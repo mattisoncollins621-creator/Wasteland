@@ -40,6 +40,39 @@ const models = {
     g.scene.position.set(-c.x, -b.min.y, -c.z);       // centred, feet on the ground
     return g.scene;
   },
+  // Models from a kit folder in a row, with two people for scale; &mute=1 recolours them towards a weathered palette.
+  // ?model=props&dir=lab&files=Rock_3:1.5,Wheat:1   (name:scale, files in assets/kits/<dir>/<name>.glb)
+  props: async () => {
+    const g = new THREE.Group(), L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/kits/' + (q.get('dir') || 'lab') + '/';
+    const list = (q.get('files') || '').split(',').filter(Boolean).map((f) => f.split(':'));
+    const loaded = await Promise.all(list.map(([f]) => L.loadAsync(B + f + '.glb')));
+    let x = 0;
+    loaded.forEach((gl, i) => {
+      const o = gl.scene; o.scale.setScalar(+(list[i][1] || 1));
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        const old = Array.isArray(m.material) ? m.material : [m.material];
+        const mats = old.map((om) => {
+          const c = om.color ? om.color.clone() : new THREE.Color(1, 1, 1);
+          if (q.get('mute')) {     // dusty and weathered: less saturated, a little darker, nudged towards olive brown
+            const hsl = {}; c.getHSL(hsl);
+            c.setHSL(hsl.h + (hsl.h > 0.15 && hsl.h < 0.45 ? -0.03 : 0), hsl.s * 0.5, hsl.l * 0.85 + 0.03);
+            c.lerp(new THREE.Color(0x6b5a44), 0.18);
+          }
+          return lambert({ color: c, map: om.map || null });
+        });
+        m.material = Array.isArray(m.material) ? mats : mats[0];
+      });
+      const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3());
+      o.position.set(x + sz.x / 2 - (b.min.x + b.max.x) / 2 * 0 - b.getCenter(new THREE.Vector3()).x, -b.min.y, -b.getCenter(new THREE.Vector3()).z);
+      x += sz.x + 0.6;
+      g.add(o);
+    });
+    await loadCharacters();
+    for (const [k, dx] of [[0, -1.2], [8, -0.5]]) { const { obj } = makeCharacter(k); obj.position.x = dx; g.add(obj); const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips.Idle_Loop).play(); m.setTime(0.3); }
+    g.position.x = -x / 2;
+    return g;
+  },
   pub: () => makePub(),
   crate: () => makeCrate(),
   char: async () => {

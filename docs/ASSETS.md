@@ -98,6 +98,18 @@ Where the gaps could be filled:
 
 ## Evaluated, not shipped
 
+- **Quaternius Ultimate Nature Pack** (CC0, License.txt read 2026-12-15; Matt's upload, not committed, 97 MB):
+  150 flat-coloured low-poly models in OBJ/FBX/Blend only. Worth using once recoloured to dusty tones: the dead
+  trees, rocks, mossy logs and stumps, bushes, wheat and corn. Snow, palm, cactus and autumn sets don't fit.
+  Convert with obj2gltf. Trees need about 2x scale.
+- **Kenney Watercraft Kit 2.1** (CC0, License.txt read 2026-12-15; Matt's upload, not committed): 46 models in
+  GLB, all coloured from one 512 px palette image, so one weathered copy of that image (faded, rust-tinted)
+  weathers every boat. Worth using for the harbor: rowboats, small fishing boat, tugs, buoys, cargo containers,
+  wooden docks. Liners, pirate ships, speedboats and race gates don't fit. Real size needs 1.3x to 2.6x scale.
+- **Quaternius Ultimate Gun Pack** (CC0, License.txt read 2026-12-15; Matt's upload, not committed): 55 guns
+  plus scopes, silencers, knives and bipods, flat-coloured. Kept for combat later.
+
+
 | Pack | License | Why not used |
 | --- | --- | --- |
 | Quaternius Universal Base Characters, free version | CC0 | Only "Superhero" (bodybuilder) bodies; clothes can only be painted on. Kept as the fallback route (`tools/reskin.mjs`). Not committed |
