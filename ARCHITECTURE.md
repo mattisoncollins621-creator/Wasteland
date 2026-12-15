@@ -1,0 +1,104 @@
+# Architecture
+
+How Wasteland's code is organised. Read this and [DECISIONS.md](DECISIONS.md) before changing anything.
+Update both in the same commit as the change they describe.
+
+**State of the project (2026-12-15):** phase 0. The repository holds the *test scene* - a throwaway
+build that measures the Chromebook. Phase 1 replaces most of `src/` with the eight foundation systems.
+What phase 1 should keep is listed at the end.
+
+## Stack
+
+| Part | Choice | Notes |
+| --- | --- | --- |
+| Language | Plain JavaScript, ES modules | No TypeScript yet. Decide in the phase 1 plan |
+| 3D | three.js 0.187, WebGL renderer | Lambert materials only; no post-processing |
+| Physics | Rapier 0.21 (`@dimforge/rapier3d-compat`) | One physics world per loaded place. Player uses Rapier's character controller |
+| Navigation | recast-navigation-js 0.44 | Navigation mesh baked in the browser when a place loads; Detour crowd moves people |
+| Build | Vite 8 | `base: './'` so the same build runs on GitHub Pages and inside a desktop wrapper |
+| Tests | Playwright driving headless Chrome | `tools/smoke-test.mjs`, run by `npm test` against the built site |
+| Hosting | GitHub Pages from the `gh-pages` branch | `npm run deploy` builds, tests and force-pushes `dist/` there |
+
+Target machine: Acer Chromebook 315. Target: at least 30 frames per second at default settings.
+
+## Folders
+
+```
+index.html            page shell, HUD markup and styles
+src/
+  main.js             boot, main loop, door transitions, save triggers, menu wiring
+  config.js           tunables and default settings
+  assets.js           loads models, merges character meshes, shares materials and clips
+  area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
+  areas/town.js       the outdoor test street
+  areas/pub.js        the two-storey test interior
+  npc.js              a person: animation, claimable-spot routine, crowd agent, collider
+  player.js           first-person controller on Rapier's character controller
+  save.js             versioned save in localStorage
+  hud.js              frame-rate counter, prompts, menu, loading screen
+  bench.js            benchmark at 25 / 50 / 75 / 100 characters
+public/assets/        trimmed models shipped with the site (see docs/ASSETS.md)
+tools/
+  build-assets.mjs    trims the downloaded packs into public/assets/
+  smoke-test.mjs      automated browser check
+  deploy.mjs          publishes dist/ to gh-pages
+docs/                 plan, story and asset register
+```
+
+## How the test scene works
+
+**One place at a time.** An `Area` owns everything for one place: a `THREE.Group`, a Rapier world, a
+navigation mesh with its crowd, the people, and the loose objects. Walking through a door calls
+`go(id)` in `main.js`, which saves the loose objects of the old area, disposes it completely, shows the
+loading screen, loads the next area's models and builds it. Nothing from the town is drawn or simulated
+while the player is in the pub. (The real game needs a cheap off-screen simulation here; the test scene
+has none.)
+
+**Building a place.** Area builders call `box()` for static geometry and `model()` for kit models. Every
+static box is merged into one mesh with vertex colours (one draw call), added to the physics world as a
+cuboid, and fed to Recast. `finalize()` bakes the navigation mesh: 0.3 m cells outdoors, 0.1 m cells
+indoors (0.15 m was too coarse for stairs to connect the floors).
+
+**People.** Each person is a clone of one of four character templates. At load the pack's six skinned
+body parts are merged into one mesh per character, materials are swapped to Lambert, and animation
+tracks for helper bones and scale are dropped. All characters share one set of clips. People move as
+Detour crowd agents; a kinematic Rapier capsule follows each one so the player and loose objects collide
+with them. The player has a motionless crowd agent so people path around them.
+
+**Routines in miniature.** Every activity happens at a *spot* that one person claims: a stand point, a
+work point, a seat or a bed. A person walks to their spot, plays its animation for a while, releases it
+and claims another. This is the plan's "no clustering" rule in its simplest form and the smoke test
+checks it.
+
+**Cheap animation.** With "animation LOD" on, a person off screen is not animated at all, beyond 22 m
+they animate every second frame, and beyond 45 m every fourth. Blob shadows are one instanced mesh.
+
+**Physics.** Fixed 60 Hz steps, at most three per frame. Loose objects are cuboid bodies that sleep when
+still. Thrown crates are capped at 30 per place.
+
+**Saves.** `save.js` keeps one JSON object in `localStorage` with a version number, the visit count, the
+player's place, position and view, settings, and the position of every loose object per place. It is
+written at doors, every 30 seconds, when the tab is hidden or closed, and on P. `migrate()` is where
+old versions get converted.
+
+## Rules that carry forward
+
+1. **The plan's three standards are engine rules**, each with an automated check: no clustering, every
+   routine step is a visible action at a real object, quests only reference things placed in the world.
+2. **Content is data.** Quests, items, people, dialogue and places live in data files, not in engine code.
+   (The test scene breaks this on purpose: its two places are built in code.)
+3. **Saves never break.** Every save carries a version; every format change adds a migration step.
+4. **Every third-party file has a row in docs/ASSETS.md** before it is committed.
+5. **Every release is built, tested and published** with `npm run deploy`, from a committed state.
+6. **The Chromebook is the judge.** Headless-browser frame rates mean nothing.
+
+## What phase 1 should keep, and what it should throw away
+
+Keep: the Area idea (one place, one physics world, one navigation mesh), the door transition, the
+character merge and clip sharing in `assets.js`, animation LOD, the spot-claiming idea, the save
+versioning, the HUD frame counter, the benchmark, the tools.
+
+Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
+with file export), the random spot-hopping routine (replace with the clock and schedules), kinematic
+capsules per person if they prove costly on the Chromebook, the KayKit city buildings if the look
+changes.

@@ -1,0 +1,223 @@
+// Phase 0 test scene. Proves the risky parts on the Chromebook: ~50 animated characters, Rapier physics,
+// an interior that loads at its door, and a save that survives closing the browser.
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { init as initRecast } from 'recast-navigation';
+import { hud } from './hud.js';
+import { Player } from './player.js';
+import { Benchmark } from './bench.js';
+import { loadSave, writeSave, clearSave, ago } from './save.js';
+import { buildTown } from './areas/town.js';
+import { buildPub } from './areas/pub.js';
+
+const builders = { town: buildTown, pub: buildPub };
+const canvas = document.getElementById('game');
+const { save, found } = loadSave();
+const firstSavedAt = save.savedAt, firstArea = save.area;
+save.launches++;
+const settings = save.settings;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xaab7b0, 30, 110);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
+const hemi = new THREE.HemisphereLight(0xdfe8ee, 0x5a5346, 1);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.6);
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 140 });
+sun.shadow.bias = -0.002;
+scene.add(hemi, sun, sun.target);
+
+const player = new Player(camera, canvas);
+const bench = new Benchmark();
+const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
+let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone };
+
+function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * settings.resolution);
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+function applyShadows() {
+  renderer.shadowMap.enabled = settings.shadows;
+  sun.castShadow = settings.shadows;
+  scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+  if (area?.blobs) area.blobs.visible = !settings.shadows;
+}
+
+function applyEnv() {
+  const e = area.env;
+  scene.background = new THREE.Color(e.bg);
+  scene.fog.color.set(e.bg); scene.fog.near = e.fogNear; scene.fog.far = e.fogFar;
+  hemi.intensity = e.hemi; sun.intensity = e.sun;
+}
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+/** Door transition: throw away the current place, load and build the next one behind a loading screen. */
+async function go(id, spawn) {
+  busy = true;
+  hud.prompt('');
+  hud.loading(true, `Loading ${id === 'pub' ? 'the pub' : 'the town'}…`);
+  await nextFrame(); await nextFrame();
+  const t0 = performance.now();
+  if (area) {
+    save.bodies[area.id] = area.dynamicState();
+    scene.remove(area.group);
+    player.leave();
+    area.dispose();
+  }
+  area = await builders[id](settings);
+  if (id === 'pub') area.populate(settings.characters);
+  area.applyDynamicState(save.bodies[id]);
+  scene.add(area.group);
+  applyEnv(); applyShadows();
+  spawn = spawn || area.spawn;
+  player.enter(area, spawn.pos, spawn.yaw);
+  if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }
+  renderer.compile(scene, camera);
+  loadMs = Math.round(performance.now() - t0);
+  hud.loading(false);
+  hud.reset();
+  busy = false;
+}
+
+function doSave(reason) {
+  if (!area || busy) return false;
+  save.area = area.id;
+  save.bodies[area.id] = area.dynamicState();
+  save.player = { p: player.feet().map((n) => Math.round(n * 100) / 100), yaw: player.yaw, pitch: player.pitch };
+  const ok = writeSave(save);
+  lastSaveAt = save.savedAt;
+  saveNote = ok ? reason : 'FAILED';
+  return ok;
+}
+
+function onBenchDone(results, text) {
+  save.lastBench = { at: Date.now(), results, text };
+  player.enabled = true; player.syncCamera();
+  doSave('after benchmark');
+}
+
+async function startBench() {
+  if (bench.active || busy) return;
+  hud.menu(false);
+  if (area.id !== 'town') await go('town');
+  player.enabled = false;
+  bench.start(ctx);
+}
+
+// ---------- menu ----------
+function fillMenu() {
+  const where = firstArea === 'pub' ? 'inside the pub' : 'in the town';
+  hud.$('savebox').innerHTML = found
+    ? `<b>Save found.</b> This is visit ${save.launches}. Last saved ${ago(firstSavedAt)}, ${where}. You start where you left off, and crates stay where you left them.`
+    : `<b>No save yet.</b> This is visit 1. Move some crates, walk somewhere, then close the browser and come back: this box should say visit 2 and you should be standing where you stopped.`;
+  hud.$('setChars').value = settings.characters;
+  hud.$('setRes').value = settings.resolution;
+  hud.$('setShadows').value = settings.shadows ? 1 : 0;
+  hud.$('setLod').value = settings.animLod ? 1 : 0;
+}
+function play() { hud.menu(false); canvas.requestPointerLock?.(); }
+hud.$('btnPlay').onclick = play;
+hud.$('btnBench').onclick = startBench;
+hud.$('btnSave').onclick = () => hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
+hud.$('btnReset').onclick = () => { clearSave(); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); location.reload(); };
+hud.$('setChars').onchange = (e) => { settings.characters = +e.target.value; area.populate(settings.characters); hud.reset(); };
+hud.$('setRes').onchange = (e) => { settings.resolution = +e.target.value; resize(); hud.reset(); };
+hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
+hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
+hud.$('btnBenchClose').onclick = () => { hud.$('bench').classList.add('hidden'); hud.menu(true); };
+hud.$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(hud.$('benchtext').textContent); hud.toast('Copied.'); }
+  catch { hud.toast('Could not copy - select the text in the box instead.'); }
+};
+document.addEventListener('pointerlockchange', () => {
+  if (!player.locked && !bench.active && !busy && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+});
+canvas.addEventListener('mousedown', () => {
+  if (hud.menuOpen() || bench.active) return;
+  if (!player.locked) canvas.requestPointerLock?.(); else player.shove();
+});
+addEventListener('keydown', (e) => {
+  if (e.repeat || busy || bench.active) return;
+  if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
+  if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
+  if (e.code === 'KeyE' && nearDoor) { const d = nearDoor; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }
+  if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
+  if (e.code === 'KeyB') startBench();
+  if (e.code === 'KeyT' && !player.throwCrate()) hud.toast('Crate limit reached for this place.');
+});
+const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') doSave('autosave on closing'); };
+document.addEventListener('visibilitychange', onHide);
+addEventListener('pagehide', onHide);
+
+// ---------- main loop ----------
+let last = performance.now(), nearDoor = null, awake = 0, sinceSave = 0;
+const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const ms = now - last; last = now;
+  const dt = Math.min(ms / 1000, 0.1);
+  if (busy || !area) return;
+  frame++;
+  hud.frame(ms);
+
+  if (bench.active) bench.update(dt, camera, info);
+  else { player.enabled = !hud.menuOpen(); player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  if (!area || busy) return;   // the benchmark may have just finished
+
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  area.update(dt, camera, frustum, frame, settings.animLod);
+
+  if (settings.shadows) {
+    sun.target.position.set(camera.position.x, 0, camera.position.z);
+    sun.position.set(camera.position.x + 30, 60, camera.position.z + 20);
+  } else sun.position.set(30, 60, 20);
+
+  renderer.render(scene, camera);
+
+  // doors
+  nearDoor = null;
+  if (!bench.active) {
+    const f = player.feet();
+    for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
+    hud.prompt(nearDoor && !hud.menuOpen() ? `<kbd>E</kbd> ${nearDoor.label}` : '');
+  }
+
+  save.playSeconds += dt; sinceSave += dt;
+  if (sinceSave > 30 && !bench.active) { sinceSave = 0; doSave('autosave'); }
+
+  if (frame % 15 === 0) { awake = 0; for (const d of area.dynamics) if (!d.body.isSleeping()) awake++; }
+  info.people = area.npcs.length; info.animated = area.animated;
+  info.calls = renderer.info.render.calls; info.tris = renderer.info.render.triangles;
+  info.dynamics = area.dynamics.length; info.awake = awake;
+  info.place = area.label; info.loadMs = loadMs;
+  info.save = `${saveNote}, ${ago(lastSaveAt)} (visit ${save.launches})`;
+  hud.update(now, info);
+}
+
+// ---------- boot ----------
+(async () => {
+  try {
+    hud.loading(true, 'Loading…', 'Starting physics and navigation');
+    await Promise.all([RAPIER.init(), initRecast()]);
+    resize(); fillMenu();
+    const p = save.player;
+    await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
+    hud.menu(true);
+    writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
+    window.__wl = { get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera };
+    requestAnimationFrame(tick);
+  } catch (e) {
+    console.error(e);
+    hud.loading(true, 'The test scene failed to start.', String(e?.message || e));
+  }
+})();

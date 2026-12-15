@@ -1,0 +1,100 @@
+// Automated check of the built site in headless Chrome: boots, walks through the door both ways,
+// saves, reloads, and confirms the save came back. Run with: npm run build && npm test
+// Frame rates measured here are meaningless (software rendering) - only the Chromebook counts.
+import { createRequire } from 'node:module';
+import { preview } from 'vite';
+import fs from 'node:fs';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
+
+const shots = process.argv.includes('--shots');
+const server = await preview({ preview: { port: 4173, strictPort: true } });
+const url = 'http://localhost:4173/';
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// One browser profile for the whole test, so closing and reopening the page keeps its storage like a real browser does.
+const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+const page = await context.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+const fail = (msg) => { console.error('FAIL:', msg); process.exitCode = 1; };
+const check = (ok, msg) => { console.log(ok ? 'ok  ' : 'FAIL', msg); if (!ok) process.exitCode = 1; };
+const ready = () => page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
+const shot = async (name) => { if (shots) { fs.mkdirSync('/tmp/shots', { recursive: true }); await page.screenshot({ path: `/tmp/shots/${name}.jpg`, type: 'jpeg', quality: 80 }); } };
+
+try {
+  await page.goto(url);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await ready();
+  check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
+  let s = await page.evaluate(() => ({ area: __wl.area.id, npcs: __wl.area.npcs.length, dyn: __wl.area.dynamics.length, spots: __wl.area.spots.length, nav: Math.round(__wl.area.navMs) }));
+  check(s.area === 'town' && s.npcs === 50, `town loads with 50 characters (${JSON.stringify(s)})`);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(4000);
+  await shot('town-start');
+
+  // Standards check from the plan: no more than three people idle within a few metres of each other.
+  const cluster = await page.evaluate(() => {
+    const idle = __wl.area.npcs.filter((n) => n.state === 'act' && n.spot?.type === 'stand');
+    let worst = 0;
+    for (const a of idle) worst = Math.max(worst, idle.filter((b) => a.obj.position.distanceTo(b.obj.position) < 3).length);
+    return worst;
+  });
+  check(cluster <= 3, `no cluster of more than three idle people (largest group: ${cluster})`);
+
+  // Physics: throw a crate, it must fall and come to rest on the ground.
+  await page.keyboard.press('KeyT');
+  await page.waitForTimeout(3500);
+  const crate = await page.evaluate(() => { const d = __wl.area.dynamics.at(-1); const t = d.body.translation(); return { id: d.id, y: t.y }; });
+  check(crate.id.startsWith('thrown') && crate.y < 1 && crate.y > 0, `thrown crate landed (${JSON.stringify(crate)})`);
+
+  // Character controller: walk forward for two seconds, position must change and stay on the ground.
+  const before = await page.evaluate(() => __wl.player.feet());
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(2000); await page.keyboard.up('KeyW');
+  const after = await page.evaluate(() => __wl.player.feet());
+  check(Math.hypot(after[0] - before[0], after[2] - before[2]) > 1 && Math.abs(after[1]) < 0.2, `player walks on the ground (${after.map((n) => n.toFixed(2))})`);
+
+  // Door: load the interior, check both floors are connected for navigation.
+  await page.evaluate(() => __wl.go('pub'));
+  await page.waitForFunction(() => __wl.area.id === 'pub');
+  await page.waitForTimeout(3000);
+  s = await page.evaluate(() => {
+    const a = __wl.area;
+    const from = a.onNav(2, 0, 3.6), to = a.onNav(-1.5, 3.2, 0);
+    const path = a.query.computePath(from, to);
+    const end = path.path?.at(-1);
+    return { area: a.id, npcs: a.npcs.length, dyn: a.dynamics.length, upstairs: !!end && Math.abs(end.y - 3.2) < 0.4, nav: Math.round(a.navMs) };
+  });
+  check(s.area === 'pub' && s.npcs >= 6, `pub interior loads at the door (${JSON.stringify(s)})`);
+  check(s.upstairs, 'navigation connects the ground floor to the upper floor by the stairs');
+  await shot('pub-door');
+
+  // Stairs: the player walks up them with the character controller.
+  await page.evaluate(() => { const p = __wl.player; p.pos.set(-5.2, 0.9, 4.3); p.yaw = 0; p.pitch = -0.3; });
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => __wl.player.feet()[1] > 2.9, null, { timeout: 20000 }).catch(() => {});
+  await page.keyboard.up('KeyW');
+  const up = await page.evaluate(() => __wl.player.feet());
+  check(up[1] > 2.9, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
+  await shot('pub-upstairs');
+
+  // Save, close the page, open a new one: the save must come back.
+  await page.evaluate(() => __wl.doSave('test'));
+  const saved = await page.evaluate(() => __wl.player.feet());
+  await page.close();
+  const page2 = await context.newPage();
+  page2.on('pageerror', (e) => errors.push(String(e)));
+  await page2.goto(url);
+  await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
+  const box = await page2.textContent('#savebox');
+  const back = await page2.evaluate(() => ({ area: __wl.area.id, feet: __wl.player.feet(), visit: __wl.save.launches, townBodies: __wl.save.bodies.town?.some((b) => b.thrown) }));
+  check(box.includes('visit 2') && back.area === 'pub', `save survives closing the page (visit ${back.visit}, in ${back.area})`);
+  check(Math.hypot(back.feet[0] - saved[0], back.feet[1] - saved[1], back.feet[2] - saved[2]) < 0.3, 'player is back where they stopped');
+  check(back.townBodies === true, 'the crate thrown in town is still in the save');
+  if (shots) await page2.screenshot({ path: '/tmp/shots/reload-menu.jpg', type: 'jpeg', quality: 80 });
+  check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+} catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }
+await browser.close();
+await server.close();

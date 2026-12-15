@@ -1,0 +1,27 @@
+{
+  "name": "wasteland",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Wasteland - a first-person browser RPG. Phase 0 test scene.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "assets": "node tools/build-assets.mjs",
+    "test": "node tools/smoke-test.mjs",
+    "deploy": "npm run build && npm test && node tools/deploy.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@recast-navigation/three": "^0.44.0",
+    "recast-navigation": "^0.44.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "vite": "^8.4.4"
+  }
+}

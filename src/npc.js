@@ -1,0 +1,168 @@
+// A person. Every person cycles through claimable spots: walk there, do the spot's visible action, move on.
+// This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { makeCharacter, clips } from './assets.js';
+import { NPC as CFG } from './config.js';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const _sphere = new THREE.Sphere();
+const WORK_ANIMS = ['Interact', 'PickUp', 'Use_Item'];
+const STAND_ANIMS = ['Idle', 'Idle', 'Cheer', 'Unarmed_Idle'];
+
+export class NPC {
+  constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
+    this.index = index;
+    const { obj, body } = makeCharacter(index);
+    this.obj = obj; this.mesh = body;
+    this.mixer = new THREE.AnimationMixer(obj);
+    this.actions = {}; this.current = null; this.currentName = '';
+    this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
+    this.script = script; this.scriptIndex = 0; this.queued = null;
+    area.group.add(obj);
+
+    this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    area.world.createCollider(RAPIER.ColliderDesc.capsule(CFG.height / 2 - CFG.radius, CFG.radius), this.body);
+
+    if (script) {
+      obj.position.set(pos[0], pos[1], pos[2]);
+      this.state = 'script'; this.timer = 0;
+    } else {
+      // Start already doing something at a spot, so the scene is varied from the first frame.
+      const spot = area.freeSpot(null);
+      spot.claimedBy = this; this.spot = spot;
+      const p = spot.approach;
+      this.agent = area.crowd.addAgent({ x: p.x, y: p.y, z: p.z }, {
+        radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: CFG.walkSpeed * rand(0.85, 1.15),
+        collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 2,
+      });
+      obj.position.copy(p);
+      this.arrive(true);
+    }
+    obj.rotation.y = this.yaw;
+  }
+
+  play(name, { once = false, fade = 0.2 } = {}) {
+    if (this.currentName === name && !once) return;
+    const a = this.actions[name] ??= this.mixer.clipAction(clips[name]);
+    a.reset();
+    a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    a.clampWhenFinished = once;
+    a.setEffectiveTimeScale(1); a.setEffectiveWeight(1);
+    if (this.current && this.current !== a) a.crossFadeFrom(this.current, fade, false);
+    a.play();
+    this.current = a; this.currentName = name;
+  }
+
+  arrive(instant = false) {
+    const s = this.spot;
+    this.agent.resetMoveTarget();
+    this.yaw = s.yaw;
+    this.queued = null;
+    if (s.type === 'sit') {
+      // The pack's sit pose moves the hips 0.3 m behind the feet, so stand that far in front of the seat.
+      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * 0.3, s.seat.y, s.seat.z + Math.cos(s.yaw) * 0.3);
+      if (instant) this.play('Sit_Chair_Idle', { fade: 0 });
+      else { this.play('Sit_Chair_Down', { once: true }); this.queued = { t: clips.Sit_Chair_Down.duration - 0.05, name: 'Sit_Chair_Idle' }; }
+      this.timer = rand(12, 35);
+    } else if (s.type === 'sleep') {
+      this.obj.position.copy(s.seat);
+      this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
+      this.timer = rand(25, 60);
+    } else if (s.type === 'work') {
+      this.play(s.anim || pick(WORK_ANIMS));
+      this.timer = rand(8, 18);
+    } else {
+      this.play(pick(STAND_ANIMS));
+      this.timer = rand(2.5, 7);
+    }
+    if (instant) this.timer *= Math.random();
+    this.state = 'act';
+  }
+
+  leave(area) {
+    if (this.spot.type === 'sit') {
+      this.play('Sit_Chair_StandUp', { once: true });
+      this.state = 'rise'; this.timer = clips.Sit_Chair_StandUp.duration;
+    } else this.next(area);
+  }
+
+  next(area) {
+    const from = this.spot;
+    const to = area.freeSpot(from) || from;
+    from.claimedBy = null; to.claimedBy = this; this.spot = to;
+    // Leaving a chair or bed: step back onto the floor where this person arrived.
+    if (from.type === 'sit' || from.type === 'sleep') {
+      this.agent.teleport({ x: from.approach.x, y: from.approach.y, z: from.approach.z });
+      this.obj.position.copy(from.approach);
+    }
+    this.agent.requestMoveTarget({ x: to.approach.x, y: to.approach.y, z: to.approach.z });
+    this.state = 'walk'; this.stuck = 0;
+  }
+
+  update(dt, area) {
+    const o = this.obj;
+    if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
+
+    if (this.state === 'script') {
+      if ((this.timer -= dt) <= 0) {
+        const [name, dur] = this.script[this.scriptIndex++ % this.script.length];
+        this.play(name, { once: true, fade: 0.15 });
+        this.timer = dur ?? clips[name].duration;
+      }
+    } else if (this.state === 'walk') {
+      const p = this.agent.position(), v = this.agent.velocity();
+      o.position.set(p.x, p.y, p.z);
+      const speed = Math.hypot(v.x, v.z);
+      if (speed > 0.15) {
+        const want = Math.atan2(v.x, v.z);
+        let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        this.yaw += d * Math.min(1, dt * 8);
+        this.play('Walking_A');
+        this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
+      } else this.play('Idle');
+      this.stuck += dt;
+      const a = this.spot.approach;
+      const dist = Math.hypot(p.x - a.x, p.z - a.z);
+      if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
+    } else if (this.state === 'act') {
+      if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
+        const p = this.agent.position();
+        o.position.set(p.x, p.y, p.z);
+        let d = this.spot.yaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        this.yaw += d * Math.min(1, dt * 6);
+      }
+      if ((this.timer -= dt) <= 0) this.leave(area);
+    } else if (this.state === 'rise') {
+      if ((this.timer -= dt) <= 0) this.next(area);
+    }
+    o.rotation.y = this.yaw;
+    this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
+  }
+
+  /** Advances the skeleton. Returns true if the animation was actually updated this frame. */
+  animate(dt, camera, frustum, frame, lod) {
+    this.animAcc = Math.min(this.animAcc + dt, 0.5);
+    const p = this.obj.position;
+    if (lod) {
+      _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
+      if (!frustum.intersectsSphere(_sphere)) return false;       // off screen: do not animate at all
+      const d2 = camera.position.distanceToSquared(p);
+      const every = d2 > 45 * 45 ? 4 : d2 > 22 * 22 ? 2 : 1;      // far away: animate at a half or a quarter of the rate
+      if ((frame + this.index) % every) return false;
+    }
+    this.mixer.update(this.animAcc);
+    this.animAcc = 0;
+    return true;
+  }
+
+  dispose(area) {
+    if (this.agent) area.crowd.removeAgent(this.agent);
+    area.world.removeRigidBody(this.body);
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.obj);
+    area.group.remove(this.obj);
+    this.mesh?.skeleton.dispose();
+  }
+}

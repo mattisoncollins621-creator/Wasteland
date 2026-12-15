@@ -1,0 +1,300 @@
+> Copy of the "Tab 1" (build plan) tab of the plan doc, taken 2026-12-15 at the start of phase 0.
+> The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase.
+
+# New game build plan
+
+Dec 14, 2026 · @Matt
+
+## Decisions so far
+
+The game is a small, deep, first-person RPG in the spirit of Fallout, built for the browser and tuned to run on an Acer Chromebook 315.
+
+| Choice | Decision |
+| --- | --- |
+| Setting | A brand new world with no ties to Fireteam Arena 3D |
+| Threats | Hostile people and mutated creatures. Zombies are not planned |
+| Tone | Gritty with dark humor |
+| Size of first version | One town and its surroundings, about 5 hours, built small to test the game. It then grows into a much longer story with faction quest lines |
+| Depth | Every building can be entered, every person has a home, job and routine, quests have several solutions and change the town for good |
+| View | First person only |
+| Platform | Browser first, hosted as a website on GitHub Pages and installable. A Steam download can wrap the same game later |
+| Loading screens | Every building loads at its door, along with caves and dungeons. Enemies can follow the player through, and people inside keep living their day |
+| Saving | Save anywhere outside combat, with autosaves at doors and on sleeping |
+| Dialogue | A list of full written replies to choose from, with skill checks shown |
+| Fireteam | Stays a separate game and keeps getting played and updated |
+
+## What carries over from Fireteam
+
+The foundation is new, and Fireteam is the parts bin for everything above it.
+
+**Comes along**
+
+- Proven rules to draw on: reputation, witnesses, settlement behavior and trading
+- The interface style, with one shared design across every screen and controller support
+- Sounds and the gun handling that already feels right
+- Self-contained code such as inventory logic and weapon behavior, after a check of the source
+- The Chromebook limits already measured, including about 50 active characters at once
+- The habit of planning each phase before building it
+
+**Stays behind**
+
+- The single-file layout
+- The flat pathfinding grid and hand-built collision
+- Separate outdoor maps. The outdoors here is one continuous map, and only interiors load
+- Top-down view and touch controls
+- Zombies, and Fireteam's story and places
+
+## Tools and assets
+
+The game is built on the current Three.js with the Rapier physics engine, uses free ready-made model packs, is kept in a GitHub repository, and is played as a GitHub Pages website.
+
+| Area | Choice |
+| --- | --- |
+| 3D engine | The current release of Three.js, using its standard WebGL renderer. Fireteam runs on a 2021 release |
+| Physics | Rapier, including its built-in character controller for walking, stairs and slopes, plus loose objects and ragdolls |
+| Navigation | A navigation-mesh library that handles multiple floors, chosen during the design brief |
+| Characters and animation | Free low-poly packs that already include walking, sitting, working and fighting animations, with licenses checked for Steam |
+| Buildings, furniture and props | Free low-poly kits in the same style as the characters, with simple shapes built in code where no model exists |
+| Project files | A GitHub repository holding every version, split into many small files and data files, with an architecture file and a decisions log |
+| Hosting | A GitHub Pages website published from the repository. On a free GitHub account the repository has to be public, and a site can be up to 1 GB ([GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)) |
+| Saves | Stored in the browser, with export to and import from a file as a backup |
+| Voices | A few voiced greetings per character from phase 5, full voices in phase 8 once dialogue is locked |
+| Controls | Keyboard and mouse, plus controller |
+
+### Performance budget
+
+These are starting targets for the Chromebook, confirmed or adjusted by a test scene during the design brief.
+
+- At least 30 frames per second on the Chromebook's default settings
+- No more than about 50 active characters at once
+- A fixed limit on loose clutter objects per interior
+- One interior or one outdoor area drawn at a time
+
+### Not in this game
+
+- Multiplayer
+- Touch controls
+- Zombies
+- Vehicles
+- Survival meters for hunger and thirst
+- Top-down view
+- See-through windows between inside and outside
+- Seasons, which stay possible for later
+
+## Build phases
+
+Ten phases run in order, and each one ends with something playable or a locked decision.
+
+| Phase | What gets built | Done when |
+| --- | --- | --- |
+| 0. Design brief | The premise, the town and the player written up. The town's size in numbers: buildings, people and quests. The navigation library and model packs chosen. A test scene on the hosted site that checks the performance budget and that models, animation, physics and saves all work | You sign off on the brief, and the test scene holds 30 frames per second on the Chromebook |
+| 1. Foundation | The eight core systems below, in a test settlement: a short street with a pub, a shop and a two-story house, six people with full routines, one creature and one quest. Animated characters, basic sound and the compass are included | You can walk the settlement, enter buildings, sit down, talk, fight, finish the quest two ways, save and load, and the three standards pass |
+| 2. Slice test | Several nights of play on the Chromebook, then fixes | It holds a smooth frame rate and nothing feels clumsy |
+| 3. Story and map lock | Full main story, factions, key people, creatures, and every place in the town and surroundings | The story and map are written down and agreed |
+| 4. Core gameplay | Fuller combat with ragdolls, stealth, crime and law, skills, perks and backgrounds, gear, trading and haggling, lockpicking, and the player's condition | The minute-to-minute play is fun without any story |
+| 5. Town and surroundings | Every building, person, routine and side quest. Weather, creatures and hunting, travelers on the roads, notes and scenes, trainers, fast travel, and voiced greetings | The whole map is filled in and tested area by area |
+| 6. Main story | The main questline with its choices and endings, and the companion | The game can be finished from a fresh save |
+| 7. Second-layer systems | A home to decorate, workbenches, deeper crafting, base building, random world events, pub games and the radio station, one release each | Each works with saves and holds frame rate |
+| 8. Polish | Full voices, music, the sound mix, weather effects, menus, a tutorial and difficulty settings | A new player can start with no help |
+| 9. Final test and release | Full playthrough from a fresh save, bug sweep, Chromebook check and install check | It is live on the website and installs on the Chromebook |
+
+Phases 5 to 7 are the long stretch, roughly three quarters of the work.
+
+### The eight foundation systems
+
+They are built in this order because each depends on the ones before it.
+
+1. **World and buildings.** One continuous outdoor map that loads what is near, laid out roads first. Each building is an outdoor shell with a door, plus a separate interior with floors, stairs and furniture spots that loads on entry. Navigation understands height, and people and enemies can pass through doors.
+2. **Physics and movement.** Rapier handles walking, stairs, jumping, vaulting and collisions, plus loose objects that can be picked up, dropped, knocked over and thrown.
+3. **One shared character model.** Player, people, creatures and followers all use the same health, inventory, gear and stats, and are animated from the first build.
+4. **Clock and schedules.** Day and night, with every person given a home, a job, a bed and a routine made of visible actions at spots one person can claim. The player can use those spots too. A cheap version runs for anyone not on screen, including people inside buildings the player is not in.
+5. **Senses and memory.** People and creatures see, hear and remember, which drives stealth, witnesses and combat awareness.
+6. **Factions and reputation.** Who owns what, down to items and beds, who likes the player, and how that changes prices, guards and hostility.
+7. **Quests and dialogue.** Quests built from real people and objects, with choices, skill checks and permanent results. Conversations offer full written replies. All of it is stored as data files.
+8. **Save and load.** Save anywhere outside combat, autosaves at doors and on sleeping, versioned saves from the first release, and export to a file.
+
+Basic shooting and melee arrive with systems 2, 3 and 5 and are deepened in phase 4. The shared interface design and basic sound are built alongside the eight systems.
+
+## Standards the game must meet
+
+Three problems from Fireteam are treated as rules of the engine, each with a check that runs on every build.
+
+| Problem in Fireteam | Rule in this game | How it is checked |
+| --- | --- | --- |
+| People cluster together | Every activity happens at a spot only one person can claim: a chair, a workbench, a guard post, a place at the bar. People keep personal space while walking, and only a few enemies attack at once while the rest take cover or flank | A test fails if more than three people stand idle within a few meters of each other |
+| Routines exist but can't be seen | No routine step is "stand here". Each step is a visible action at a real object: hammering at a bench, cooking at a stove, carrying a crate, eating at a table, sleeping in a bed. Routines run along the streets the player uses | A test follows each person through a full day and fails on any step with no action or object |
+| Quest objects are missing or imagined | A quest can only be written by pointing at people and objects that exist in the world. Those objects can be carried, stolen, broken or moved, and the quest reacts | The build refuses any quest that names something not placed in the world |
+
+The test settlement in phase 1 has to pass all three before phase 2 starts.
+
+## Town and building rules
+
+The town is laid out from its roads, and every building is a loaded interior with an owner and a purpose.
+
+- **Roads first.** The road network is drawn before anything else and has to make sense: a main street, side streets, and roads that lead somewhere.
+- **Buildings on lots.** Each building sits on its own lot facing a road, with its door on that side. The build rejects any building that overlaps a road or another lot.
+- **Interiors load at the door.** Loading keeps the town from being drawn while the player is inside, so interiors can be fuller and busier. Windows are not see-through between inside and outside.
+- **Doors don't stop the world.** Enemies chasing the player follow through a few seconds later, and people who walk inside carry on with their routines.
+- **Lived in.** Every building has an owner, a use, and furniture and belongings that match who lives or works there.
+- **Places have a life.** In a pub, people drink, eat, talk in pairs, play cards and tend bar, each at a real spot.
+- **The player can use what people use.** Any chair, stool or bed a person can use, the player can too.
+- **Peace by default.** Most townspeople are not fighters and spend their day working, resting and talking. Combat is an event, not the normal state.
+
+## World rules
+
+The game is an RPG about living in and changing a town, not a survival game, and everything in it has a cause.
+
+**Economy**
+
+- **A reason to exist.** The town's water, food and power come from places the player can see, and those can be threatened.
+- **Limited shop stock.** Traders have finite goods and money, restocked by caravans that really travel.
+- **Everything is owned.** Items and beds belong to someone, and taking them is theft if a witness sees it.
+
+**People**
+
+- **They react to the player.** A drawn weapon, trespassing, clothing and reputation all change how people respond.
+- **They know each other.** Families, friendships and grudges exist, and people talk about things that happened.
+- **Law and guards.** Crimes bring fines, jail or a bounty, not the whole town attacking.
+
+**World**
+
+- **Creatures with habits.** They have nests and territory, and they hunt, sleep and flee.
+- **Travelers on the roads.** Wanderers, traders and strangers travel the roads with somewhere to go, and the player can run into them.
+- **Loot fits the place.** Medicine is in the clinic and tools are in the workshop.
+- **Clutter can be picked up.** Cups, plates, bottles and other everyday junk can be taken, carried and dropped, useful or not.
+- **No glowing loot.** Items sit in the world as ordinary objects with no light or outline around them.
+- **Time matters.** Shops keep hours, wounds take time, and urgent quests don't wait forever.
+
+**The player's condition**
+
+- **It works like Kingdom Come: Deliverance.** Sleep, food, cleanliness and clothing affect how people treat the player: prices, persuasion, and whether guards and strangers trust them.
+- **It is not a survival meter.** Being tired, hungry, dirty or bloody makes things harder and people colder, without a constant fight to stay alive.
+
+## Sound and weather
+
+Sound is built from real recordings and judged by ear in a test room, and weather is driven by a climate table that matches the setting.
+
+**Sound**
+
+- **Real recordings.** Sounds come from licensed sound libraries or from recordings made at home, not from tones generated in code.
+- **Variation.** Each common sound has several versions and slight pitch changes, so footsteps and gunshots never repeat exactly.
+- **Position and space.** Sounds come from where they happen, get quieter with distance, and are muffled through walls. Interiors sound different from the street.
+- **Surfaces.** Footsteps change on wood, dirt, metal and gravel.
+- **Ambient layers.** Each place has its own background by time of day: wind and insects outside, murmur and glasses in the pub, rain on the roof indoors.
+- **Music.** Tracks come from royalty-free or licensed sources and are chosen in phase 8, along with the radio station's playlist.
+- **A sound test room.** One screen plays every sound in the game on demand, so each can be approved, swapped or turned down by ear.
+
+**Weather**
+
+- **A climate table.** The setting decides which weather exists and how often: clear, overcast, rain, storm, fog, wind, and anything special to this world.
+- **Gradual change.** Weather builds and clears over time, with light, sky and sound changing together.
+- **It affects the world.** People head indoors in rain, visibility drops in fog, and storms cover the sound of footsteps.
+- **Cheap by design.** Effects are built for the Chromebook from the start, with most of the look coming from light, fog and sound.
+- **Seasons are optional.** A season would only change the climate table, day length and colors, so it can be added later without rebuilding anything.
+
+## Player features
+
+These features come from Bethesda games, Kingdom Come: Deliverance and Fireteam, and each is assigned to the phase where it gets built.
+
+| Feature | What it is | Phase |
+| --- | --- | --- |
+| Compass | A simple compass bar at the top of the screen | 1 |
+| Starting background | A choice of who the player was before, setting starting stats and some dialogue | 4 |
+| Learn by doing | Skills rise as they are used | 4 |
+| Perks on level-up | One special ability chosen each level | 4 |
+| Lockpicking | A short skill-based minigame for doors and containers | 4 |
+| Haggling | Bargaining over prices, shaped by reputation and appearance | 4 |
+| Stolen goods | Pickpocketing, items marked as stolen, guard searches, a fence | 4 |
+| Trainers and skill books | People who teach for pay, and books that raise a skill | 5 |
+| Hunting | Different animals give different rewards: meat, hides and parts worth selling or crafting with | 5 |
+| Travelers on the roads | Wanderers, traders and strangers who travel the roads with somewhere to go and can be run into | 5 |
+| Notes and terminals | Journals, letters and old computers with small stories and clues | 5 |
+| Scenes without words | Rooms arranged to show what happened there | 5 |
+| Fast travel | Travel to places already discovered | 5 |
+| A companion with opinions | One follower who comments on places and reacts to choices | 6 |
+| A home to decorate | An owned place where collected items can be set out | 7 |
+| Workbenches | Real stations for modifying weapons, repairing gear and cooking | 7 |
+| Deeper crafting | Making gear from gathered materials, beyond workbench mods and repairs | 7 |
+| Base building | Building walls and structures, beyond the home | 7 |
+| Random world events | Things that happen without the player: a caravan is attacked, a stranger arrives, a creature wanders into town | 7 |
+| Pub games | Dice or cards against townspeople for money | 7 |
+| A radio station | Music and a host who reports on what the player has done | 7 |
+
+## Growing the game after the first version
+
+The first version is act one of a much longer story, and the full game adds faction quest lines that decide the ending.
+
+**Where the story is headed**
+
+- **A much longer main story.** The finished main story runs about 30 hours, not counting faction and side quests. Each part is played before the next is written, so quests can be added where the story feels thin.
+- **Joinable factions.** There are five: the Harbor Council, the Cult of the Greater Good, the Marsh Folk, the Rangers and the Gator Gang. Each has its own long quest line that fits who they are and what they want, and the player is free to join, betray or ignore any of them. The first version needs only the Harbor Council and the Cult.
+- **Factions shape the ending.** Joining a faction changes how the main story ends, the way siding with a faction does in Fallout.
+- **An ending without a faction.** The player can finish the story on their own terms.
+- **Side quests worth doing.** Every side quest has its own story and at least one real choice, and no two share the same task pattern. There are no repeating fetch or kill jobs.
+
+**What the first version does to prepare**
+
+- The full story is outlined at the story lock in phase 3, so the first five hours are written as its opening act.
+- The factions appear in the first version as groups with people, places and opinions, before their quest lines exist.
+- The quest system tracks faction membership, standing with each group and the choices that feed the ending from the first release.
+- The map leaves roads leading out of the town's surroundings toward places added later.
+- Saves carry forward, so a first-version character continues into the longer story.
+
+**Assumed for now, confirmed at the story lock**
+
+- The no-faction ending stays possible in every act.
+- The map grows by adding a smaller home for each faction in the land around the town.
+- The longer story arrives act by act.
+
+## Your side work
+
+Four setup steps come before anything is built. The story and the wish list are yours to write alongside the build, and rough notes are enough for both.
+
+### Setup
+
+- [x] Pick a working title: Wasteland.
+- [x] Create a new public GitHub repository named Wasteland on your existing GitHub account.
+- [x] Make sure Claude's GitHub connection can reach the new repository.
+- [ ] Turn on GitHub Pages for the repository, done together at the start of phase 0.
+
+### Story
+
+The first three items are needed for the design brief in phase 0. The rest are needed by the story lock in phase 3. Everything decided so far is written up in the Story tab.
+
+- [x] **The premise.** What ended the old world, how long ago, and what the world is like now.
+- [x] **The town.** Its name, who runs it, what it lives on and what it is afraid of.
+- [x] **The player.** Who they are and why they arrive in this town.
+- [ ] **Factions.** Five groups, what each wants, and why they can't all have it. All five are named, and the Harbor Council and the Cult are described.
+- [ ] **The main conflict.** The problem the player gets pulled into and the ways it could end. The opening and the end of act one are decided.
+- [ ] **Key people.** About ten characters with a line each on who they are and what they want.
+- [ ] **Creatures.** What mutated, what it looks like and where it lives.
+- [ ] **The humor.** A few examples of the dark humor you have in mind, from games, shows or your own ideas.
+
+### Wish list
+
+- [ ] A running list of things you want to see or do in the game, in any order.
+- [ ] A mark on each one: must have, nice to have, or someday.
+- [ ] Moments from other games you'd like this one to match, with what made them work.
+
+Each wish-list item gets placed into a phase, or parked with a reason, when the brief is written.
+
+### Voices
+
+These are needed by phase 5, when voiced greetings go in.
+
+- [ ] Decide whose voices will be used.
+- [ ] Get each person's permission to have their voice cloned and used in the game.
+
+## How we work
+
+Every phase is planned before it is built and checked on the Chromebook before the next one starts.
+
+- **Plan first.** Each phase opens with a short plan, and open choices come to you as a questionnaire in chat.
+- **Model and thinking mode.** Each phase plan names which to use. Planning runs on Opus at extra, building on Opus at high, and small fixes on Sonnet at medium.
+- **A fresh chat per phase.** Each phase starts in a new chat that opens the repository and this plan. The repository's architecture file and decisions log carry everything forward, so nothing depends on chat history.
+- **Test every release.** Automated tests run with each build, and a short play check follows each release.
+- **Every release goes live.** Each release is saved to the repository and published to the website, so the game being played is the game in the repository.
+- **Chromebook is the target.** Frame rate is checked there every release. Nicer graphics are an optional extra for stronger computers.
+- **Content lives in data files.** Quests, items, people and dialogue sit apart from the engine, so new content can't break it.
+- **Saves never break.** Every save carries a version, and each update converts older saves.
+- **Finish before adding.** A system or area is finished and tested before the next one begins.

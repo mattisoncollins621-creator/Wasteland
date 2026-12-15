@@ -1,0 +1,58 @@
+// Everything drawn over the 3D view: the frame-rate counter, prompts, menu and loading screen.
+const $ = (id) => document.getElementById(id);
+const frames = new Float32Array(600);   // last 600 frame times in ms
+let fi = 0, fcount = 0, lastText = 0;
+
+export const hud = {
+  fps: 0, low: 0,
+
+  frame(ms) { frames[fi] = ms; fi = (fi + 1) % frames.length; fcount = Math.min(fcount + 1, frames.length); },
+
+  /** Average frames per second over the last `n` frames and the "1% low" (the slowest 1% of frames). */
+  measure(n = fcount) {
+    n = Math.min(n, fcount);
+    if (!n) return { fps: 0, low: 0, worst: 0 };
+    const arr = [];
+    for (let i = 0; i < n; i++) arr.push(frames[(fi - 1 - i + frames.length * 2) % frames.length]);
+    const sum = arr.reduce((a, b) => a + b, 0);
+    arr.sort((a, b) => b - a);
+    const k = Math.max(1, Math.round(n * 0.01));
+    const slow = arr.slice(0, k).reduce((a, b) => a + b, 0) / k;
+    return { fps: 1000 / (sum / n), low: 1000 / slow, worst: arr[0] };
+  },
+
+  reset() { fi = 0; fcount = 0; },
+
+  update(now, info) {
+    if (now - lastText < 250) return;
+    lastText = now;
+    const recent = this.measure(Math.max(10, Math.round(this.fps || 30)));
+    const all = this.measure();
+    this.fps = recent.fps; this.low = all.low;
+    const cls = recent.fps >= 30 ? 'good' : recent.fps >= 24 ? 'ok' : 'bad';
+    $('stats').innerHTML =
+      `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS   (slowest 1%: ${all.low.toFixed(0)})\n` +
+      `frame ${(1000 / recent.fps).toFixed(1)} ms   worst ${all.worst.toFixed(0)} ms\n` +
+      `people ${info.people}  animating ${info.animated}\n` +
+      `draw calls ${info.calls}  triangles ${(info.tris / 1000).toFixed(0)}k\n` +
+      `loose objects ${info.dynamics}  awake ${info.awake}\n` +
+      `place: ${info.place}  (loaded in ${info.loadMs} ms)\n` +
+      `save: ${info.save}`;
+  },
+
+  prompt(text) { const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
+
+  toast(text, ms = 2600) {
+    const t = $('toast'); t.textContent = text; t.style.opacity = 1;
+    clearTimeout(this._tt); this._tt = setTimeout(() => (t.style.opacity = 0), ms);
+  },
+
+  loading(on, text = '', sub = '') {
+    $('loading').classList.toggle('hidden', !on);
+    $('loadtext').textContent = text; $('loadsub').textContent = sub;
+  },
+
+  menu(on) { $('menu').classList.toggle('hidden', !on); },
+  menuOpen() { return !$('menu').classList.contains('hidden'); },
+  $,
+};
