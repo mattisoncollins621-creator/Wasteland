@@ -5,8 +5,11 @@
 The head (everything above a slanted cut under the chin and above the hood) is written as its own mesh,
 attached to the Head bone, so the game can swap it for another head from the head library. The hole it leaves
 in the body becomes a collar that closes in to a neck-sized ring, so any head fits without a gap.
-Usage: python3 -I fit_character.py shape.glb picture_dir out.glb [height_m]"""
-import sys, json, struct
+An outfit made without a head (picture_landmarks.py ... headless) is scaled to the collar height given, its arms
+are found on the 3D shape (sleeves hide them in the picture), and it gets no head of its own: every person
+wearing it takes one from the head library.
+Usage: python3 -I fit_character.py shape.glb picture_dir out.glb [height_m] [collar_top_m, headless outfits only]"""
+import sys, os, json, struct
 import numpy as np, cv2
 
 shape_path, pic_dir, out_path = sys.argv[1:4]
@@ -31,12 +34,18 @@ P = acc(prim['attributes']['POSITION']).astype(np.float64)
 NRM = acc(prim['attributes']['NORMAL']).astype(np.float64)
 T = acc(prim['indices']).reshape(-1, 3).astype(np.int64)
 lo, hi = P.min(0), P.max(0)
-s = HEIGHT / (hi[1] - lo[1])
+L = json.load(open(f'{pic_dir}/landmarks.json')); W, H = L['W'], L['H']
+HEADLESS = L.get('headless', False)
+if HEADLESS:
+    # No head to measure by: the shape is scaled so the top of its collar is at the height given (all the outfits
+    # from one Meshy lineup share one scale, so give each its height in that scale).
+    s = float(sys.argv[5]) / (hi[1] - lo[1])
+else:
+    s = HEIGHT / (hi[1] - lo[1])
 P = (P - [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) * s
 lo, hi = P.min(0), P.max(0)
 
 # ---- the picture, lined up with the shape by their outlines ----
-L = json.load(open(f'{pic_dir}/landmarks.json')); W, H = L['W'], L['H']
 def to_mesh(px, py):          # picture pixel -> shape metres (front view)
     return lo[0] + px / W * (hi[0] - lo[0]), hi[1] - py / H * (hi[1] - lo[1])
 def to_uv(x, y, side):        # shape metres -> atlas UV
@@ -46,19 +55,90 @@ def row(rows, y):
     while rows[r] is None: r += 1 if r < H / 2 else -1
     cx, hw = rows[r]; return to_mesh(cx, 0)[0], hw / W * (hi[0] - lo[0])
 
+# ---- headless outfits: arms from the 3D shape ----
+HEAD_Y = 1.532 * HEIGHT / 1.80          # the Head bone, as on the fisherman: every library head is fitted to it
+SHOULDER_Y = 1.36 * HEIGHT / 1.80       # shoulder joints
+def section_loops(y):
+    """Closed outlines where the surface crosses height y, as arrays of points."""
+    global WELDED
+    if 'WELDED' not in globals():                        # join vertices split at seams, so outlines close
+        _, w = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_inverse=True)
+        WELDED = w.ravel()[T]
+    TW = WELDED
+    rep = np.zeros(TW.max() + 1, np.int64); rep[TW.ravel()] = T.ravel(); PW = P[rep]
+    above = PW[:, 1] > y
+    cnt = above[TW].sum(1); tri = TW[(cnt == 1) | (cnt == 2)]
+    parent = {}
+    def find(a):
+        while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    for t in tri:
+        es = [(min(t[i], t[j]), max(t[i], t[j])) for i, j in ((0, 1), (1, 2), (2, 0)) if above[t[i]] != above[t[j]]]
+        for e in es: parent.setdefault(e, e)
+        if len(es) == 2:
+            ra, rb = find(es[0]), find(es[1])
+            if ra != rb: parent[ra] = rb
+    groups = {}
+    for e in parent:
+        a, b = PW[e[0]], PW[e[1]]; groups.setdefault(find(e), []).append(a + (b - a) * ((y - a[1]) / (b[1] - a[1])))
+    return [np.array(g) for g in groups.values() if len(g) >= 6]
+ARM_TOP = {}                            # per side: the highest level where the arm is still apart from the body
+def arms_from_shape():
+    """Forearms and hands hang clear of the body in 3D even where the picture shows them against the coat:
+    follow each one's outline up from the hand, fit a line, and put the shoulder on the body's outline."""
+    arms, zs = {}, {}
+    torso = max(section_loops(SHOULDER_Y), key=len)
+    for side, sg in (('l', 1), ('r', -1)):
+        pts = []
+        for y in np.arange(0.65 * k, 1.30 * k, 0.01):
+            # an arm: a small outline whose inner edge is outside the legs
+            cands = [g for g in section_loops(y) if sg * g[:, 0].mean() > 0.2 and (g[:, 0].min() if sg > 0 else -g[:, 0].max()) > 0.16
+                     and 0.02 < np.ptp(g[:, 0]) < 0.2]
+            if cands:
+                g = max(cands, key=lambda g: sg * g[:, 0].mean())
+                pts.append((y, (g[:, 0].min() + g[:, 0].max()) / 2, (g[:, 2].min() + g[:, 2].max()) / 2))
+        pts = np.array(pts)
+        # the longest unbroken run of levels is the arm (skip stray bits such as a hanging tool)
+        breaks = np.where(np.diff(pts[:, 0]) > 0.025)[0]
+        run = max(np.split(pts, breaks + 1), key=len)
+        y_lo, y_hi = run[0, 0], run[-1, 0]
+        ARM_TOP[side] = y_hi
+        # fingertip: the lowest point of the hand
+        near = (np.abs(P[:, 0] - run[0, 1]) < 0.07) & (np.abs(P[:, 2] - run[0, 2]) < 0.08) & (P[:, 1] < y_lo + 0.05) & (P[:, 1] > y_lo - 0.03)
+        tip = P[near][np.argmin(P[near, 1])] if near.any() else np.array([run[0, 1], y_lo, run[0, 2]])
+        fore = run[run[:, 0] > y_lo + 0.08] if (run[:, 0] > y_lo + 0.08).sum() >= 3 else run
+        ax_ = np.polyfit(fore[:, 0], fore[:, 1], 1); az_ = np.polyfit(fore[:, 0], fore[:, 2], 1)
+        line = lambda y: (np.polyval(ax_, y), np.polyval(az_, y))
+        # shoulder: just inside the body's outline at shoulder height, on this side
+        tx = torso[:, 0]; edge = tx.max() if sg > 0 else tx.min()
+        Sx = edge - sg * 0.065
+        band = torso[np.abs(tx - Sx) < 0.04]
+        Sz = (band[:, 2].min() + band[:, 2].max()) / 2 if len(band) else 0.0
+        Wy = tip[1] + 0.19 * k * 0.95                     # wrist: a hand's length above the fingertip
+        Ey = SHOULDER_Y - 0.54 * (SHOULDER_Y - Wy)       # elbow: upper arm a little longer than the forearm
+        Wx, Wz = line(Wy); Ex, Ez = line(min(Ey, y_hi))
+        arms[side] = {'S': (Sx, SHOULDER_Y), 'E': (Ex, Ey), 'W': (Wx, Wy), 'T': (tip[0], tip[1])}
+        zs[side] = {'S': Sz, 'E': Ez, 'W': Wz, 'T': tip[2]}
+    return arms, zs
+
 # ---- skeleton: Quaternius bone names, positions from the picture and the shape ----
 k = HEIGHT / 1.81                                       # Quaternius body proportions, scaled
 def centre_z(x, y, rx=0.06, ry=0.03):
     m = (np.abs(P[:, 0] - x) < rx) & (np.abs(P[:, 1] - y) < ry)
     return float((P[m, 2].min() + P[m, 2].max()) / 2) if m.sum() > 3 else 0.0   # middle of the front and back surfaces
 J = {'root': (0, 0, 0)}
-arm = {}
-for side in 'lr':
-    a = L['arms'][side]
-    arm[side] = {n: to_mesh(*a[n]) for n in 'SEWT'}
+arm, arm_z = {}, {}
+if HEADLESS:
+    arm, arm_z = arms_from_shape()
+else:
+    for side in 'lr':
+        a = L['arms'][side]
+        arm[side] = {n: to_mesh(*a[n]) for n in 'SEWT'}
 sh_y = (arm['l']['S'][1] + arm['r']['S'][1]) / 2
-chin = to_mesh(0, L['collar'])[1]
+chin = HEAD_Y if HEADLESS else to_mesh(0, L['collar'])[1]
 cx = lambda y: row(L['trunk'], y)[0]
+if HEADLESS:       # the shape is centred on its outline, arms included; hands and pouches pull the picture's outline sideways
+    cx = lambda y: 0.0
 def put(name, x, y, z=None, rx=0.08):
     J[name] = (x, y, centre_z(x, y, rx) if z is None else z)
 put('pelvis', cx(0.949 * k), 0.949 * k, rx=0.12)
@@ -68,12 +148,17 @@ put('spine_01', cx(y1 + (y3 - y1) * 0.34), y1 + (y3 - y1) * 0.34, rx=0.12)
 put('spine_02', cx(y1 + (y3 - y1) * 0.67), y1 + (y3 - y1) * 0.67, rx=0.12)
 put('neck_01', cx(sh_y + (chin - sh_y) * 0.45), sh_y + (chin - sh_y) * 0.45, rx=0.06)
 put('Head', cx(chin), chin, rx=0.06)
-head_top = (cx(chin), hi[1], J['Head'][2])
+head_top = (cx(chin), chin + 0.25 * k if HEADLESS else hi[1], J['Head'][2])
 for side, sg in (('l', 1), ('r', -1)):
     S, E, Wr, Tp = (arm[side][n] for n in 'SEWT')
     put('clavicle_' + side, J['neck_01'][0] + sg * 0.03 * k, J['neck_01'][1] - 0.02 * k, rx=0.05)
-    put('upperarm_' + side, *S, rx=0.05); put('lowerarm_' + side, *E, rx=0.05); put('hand_' + side, *Wr, rx=0.05)
-    J['tip_' + side] = (Tp[0], Tp[1], J['hand_' + side][2])
+    if HEADLESS:
+        z = arm_z[side]
+        put('upperarm_' + side, *S, z['S']); put('lowerarm_' + side, *E, z['E']); put('hand_' + side, *Wr, z['W'])
+        J['tip_' + side] = (Tp[0], Tp[1], z['T'])
+    else:
+        put('upperarm_' + side, *S, rx=0.05); put('lowerarm_' + side, *E, rx=0.05); put('hand_' + side, *Wr, rx=0.05)
+        J['tip_' + side] = (Tp[0], Tp[1], J['hand_' + side][2])
     hip_y = 0.971 * k; knee_y = 0.542 * k; ankle_y = 0.086 * k
     lx = lambda y: row(L['leg_' + side], y)[0]
     put('thigh_' + side, J['pelvis'][0] + sg * 0.11 * k, hip_y, rx=0.08)
@@ -104,6 +189,32 @@ for i, (_, A, B) in enumerate(SEG):
     A, B = np.array(A), np.array(B); ab = B - A
     t = np.clip(((P - A) @ ab) / max(ab @ ab, 1e-9), 0, 1)
     D[:, i] = np.linalg.norm(P - (A + t[:, None] * ab), axis=1)
+if HEADLESS:
+    # Below where each arm leaves the body, only the arm itself follows the arm bones, and the arm follows only them:
+    # the hands hang close beside the coat, and by distance alone the coat would swing out with them.
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, wv = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_inverse=True); wv = wv.ravel()
+    TWv = wv[T]; nw = wv.max() + 1
+    yw = np.zeros(nw); yw[wv] = P[:, 1]
+    for side in 'lr':
+        arm_segs = [i for i, sg_ in enumerate(SEG) if sg_[0] in (f'clavicle_{side}', f'upperarm_{side}', f'lowerarm_{side}', f'hand_{side}')]
+        other = [i for i in range(len(SEG)) if i not in arm_segs]
+        cut = ARM_TOP[side] - 0.01
+        tri = TWv[(yw[TWv] < cut).all(1)]
+        e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+        _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
+        low = P[:, 1] < cut
+        wrist = np.array(J['hand_' + side])
+        cand = np.where(low)[0]
+        arm_lab = lab[wv[cand[np.argmin(np.linalg.norm(P[cand] - wrist, axis=1))]]]
+        # the arm's own piece, near the forearm and hand (a hand resting on a hanging tool can join it to a leg)
+        near_arm = D[:, [i for i in arm_segs if SEG[i][0] in (f'lowerarm_{side}', f'hand_{side}')]].min(1) < 0.08
+        is_arm = low & (lab[wv] == arm_lab) & near_arm
+        D0 = D.copy()
+        D[np.ix_(low & ~is_arm, arm_segs)] = np.inf
+        D[np.ix_(is_arm, other)] = np.inf
+        lost = ~np.isfinite(D.min(1)); D[lost] = D0[lost]       # never leave a point without a bone
 Wt = np.exp(-(D - D.min(1, keepdims=True)) / 0.022)
 top = np.argsort(-Wt, 1)[:, :4]
 w4 = np.take_along_axis(Wt, top, 1); w4[w4 < 0.02] = 0; w4 /= w4.sum(1, keepdims=True)
@@ -191,30 +302,59 @@ atlas = cv2.imread(f'{pic_dir}/atlas.jpg')
 atlas = cv2.resize(atlas, (1536, int(1536 * atlas.shape[0] / atlas.shape[1])), interpolation=cv2.INTER_AREA)
 jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 86])[1].tobytes()
 
-# ---- write the .glb: skinned body + head mesh on the Head bone (bind rotations are identity, so only positions matter) ----
+# ---- write the .glb: skinned body + (unless headless) head mesh on the Head bone (bind rotations are identity, so only positions matter) ----
 pos = {n: np.array(J[n], float) for n in ORDER}
-ibm = np.concatenate([np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-pos[n][0], -pos[n][1], -pos[n][2], 1]], np.float32).ravel() for n in ORDER])
-chunks = [BP.tobytes(), BN.tobytes(), BUV.tobytes(), BJ.tobytes(), BW.tobytes(), body_t.tobytes(), ibm.tobytes(), jpg,
-          HP.tobytes(), N2[head_v].tobytes(), uv[head_v].tobytes(), head_t.tobytes()]
+
+# ---- rest pose: every character's bones rest pointing the way the fisherman's do ----
+# The animation clips are converted once, on the fisherman's skeleton. A body whose arms hang at another angle would
+# get the same rotations from a different start (hands swinging into the body). So the skin is bound to each bone
+# with a rotation that turns the fisherman's bone direction into this body's (tools/skeleton_reference.json): at
+# rest, with every bone unrotated, the body takes the fisherman's pose, which is where the clips expect it.
+REF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skeleton_reference.json')))['directions']
+CHILD = {'pelvis': 'spine_01', 'spine_01': 'spine_02', 'spine_02': 'spine_03', 'spine_03': 'neck_01', 'neck_01': 'Head'}
+for sd in 'lr':
+    CHILD.update({f'clavicle_{sd}': f'upperarm_{sd}', f'upperarm_{sd}': f'lowerarm_{sd}', f'lowerarm_{sd}': f'hand_{sd}',
+                  f'thigh_{sd}': f'calf_{sd}', f'calf_{sd}': f'foot_{sd}', f'foot_{sd}': f'ball_{sd}', f'ball_{sd}': f'ball_leaf_{sd}'})
+def arc(a, b):
+    """Rotation (3x3) taking direction a to direction b by the shortest way."""
+    a = np.asarray(a, float) / np.linalg.norm(a); b = np.asarray(b, float) / np.linalg.norm(b)
+    v, c = np.cross(a, b), float(np.dot(a, b))
+    if np.linalg.norm(v) < 1e-3 and c > 0: return np.eye(3)
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx / (1 + c)
+Wb = {'root': np.eye(3)}
+for n in ORDER[1:]:
+    if n in CHILD and n in REF: Wb[n] = arc(REF[n], pos[CHILD[n]] - pos[n])
+    elif n.startswith('hand_'): Wb[n] = Wb['lowerarm_' + n[-1]]
+    elif n == 'Head': Wb[n] = np.eye(3)
+    else: Wb[n] = Wb[PARENT[n]]
+def inv_bind(n):
+    M = np.eye(4); M[:3, :3] = Wb[n].T; M[:3, 3] = -Wb[n].T @ pos[n]
+    return (M.T + 0.0).astype(np.float32).ravel()           # glTF matrices are column-major (+ 0.0: no negative zeros)
+ibm = np.concatenate([inv_bind(n) for n in ORDER])
+chunks = [BP.tobytes(), BN.tobytes(), BUV.tobytes(), BJ.tobytes(), BW.tobytes(), body_t.tobytes(), ibm.tobytes(), jpg]
+if not HEADLESS:     # a headless outfit's cut-off collar top is dropped: it has no head of its own
+    chunks += [HP.tobytes(), N2[head_v].tobytes(), uv[head_v].tobytes(), head_t.tobytes()]
 views, blob, off = [], b'', 0
 for ch in chunks:
     pad = (-len(ch)) % 4; views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(ch)}); blob += ch + b'\0' * pad; off += len(ch) + pad
 nodes = [{'name': 'body', 'mesh': 0, 'skin': 0}]
 for n in ORDER:
-    p = pos[n] - (pos[PARENT[n]] if n in PARENT else 0)
+    p = Wb[PARENT[n]].T @ (pos[n] - pos[PARENT[n]]) if n in PARENT else pos[n]
     nodes.append({'name': n, 'translation': [float(v) for v in p], 'children': []})
 for n in ORDER:
     if n in PARENT: nodes[1 + ORDER.index(PARENT[n])]['children'].append(1 + ORDER.index(n))
-nodes.append({'name': 'head', 'mesh': 1})
-nodes[1 + ORDER.index('Head')]['children'].append(len(nodes) - 1)
+if not HEADLESS:
+    nodes.append({'name': 'head', 'mesh': 1})
+    nodes[1 + ORDER.index('Head')]['children'].append(len(nodes) - 1)
 for nd in nodes:
     if nd.get('children') == []: nd.pop('children')
-nb, nh = len(BP), len(head_v)
+nb, nh = len(BP), (0 if HEADLESS else len(head_v))
 f32 = lambda bv, n, t, **kw: {'bufferView': bv, 'componentType': 5126, 'count': n, 'type': t, **kw}
 gltf = {
     'asset': {'version': '2.0', 'generator': 'wasteland fit_character'}, 'scene': 0, 'scenes': [{'nodes': [1, 0]}], 'nodes': nodes,
     'meshes': [{'name': 'body', 'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2, 'JOINTS_0': 3, 'WEIGHTS_0': 4}, 'indices': 5, 'material': 0}]},
-               {'name': 'head', 'primitives': [{'attributes': {'POSITION': 7, 'NORMAL': 8, 'TEXCOORD_0': 9}, 'indices': 10, 'material': 0}]}],
+               {'name': 'head', 'primitives': [{'attributes': {'POSITION': 7, 'NORMAL': 8, 'TEXCOORD_0': 9}, 'indices': 10, 'material': 0}]}][:1 if HEADLESS else 2],
     'skins': [{'joints': [1 + i for i in range(len(ORDER))], 'inverseBindMatrices': 6, 'skeleton': 1}],
     'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 1}}],
     'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
@@ -224,13 +364,14 @@ gltf = {
         {'bufferView': 3, 'componentType': 5121, 'count': nb, 'type': 'VEC4'}, f32(4, nb, 'VEC4'),
         {'bufferView': 5, 'componentType': 5123 if body_t.dtype == np.uint16 else 5125, 'count': body_t.size, 'type': 'SCALAR'},
         f32(6, len(ORDER), 'MAT4'),
-        f32(8, nh, 'VEC3', min=HP.min(0).tolist(), max=HP.max(0).tolist()), f32(9, nh, 'VEC3'), f32(10, nh, 'VEC2'),
-        {'bufferView': 11, 'componentType': 5123 if head_t.dtype == np.uint16 else 5125, 'count': head_t.size, 'type': 'SCALAR'},
     ],
 }
+if not HEADLESS:
+    gltf['accessors'] += [f32(8, nh, 'VEC3', min=HP.min(0).tolist(), max=HP.max(0).tolist()), f32(9, nh, 'VEC3'), f32(10, nh, 'VEC2'),
+                          {'bufferView': 11, 'componentType': 5123 if head_t.dtype == np.uint16 else 5125, 'count': head_t.size, 'type': 'SCALAR'}]
 js = json.dumps(gltf).encode(); js += b' ' * ((-len(js)) % 4)
 with open(out_path, 'wb') as f:
     f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob)))
     f.write(struct.pack('<II', len(js), 0x4E4F534A) + js); f.write(struct.pack('<II', len(blob), 0x004E4942) + blob)
-print(f'{out_path}: {len(body_t)} body + {len(head_t)} head triangles, {len(ORDER)} bones, {(28 + len(js) + len(blob)) / 1024:.0f} KB, {hi[1]:.2f} m tall')
+print(f'{out_path}: {len(body_t)} body + {nh and len(head_t)} head triangles, {len(ORDER)} bones, {(28 + len(js) + len(blob)) / 1024:.0f} KB, {hi[1]:.2f} m tall')
 print({n: [round(v, 2) for v in J[n]] for n in ('pelvis', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'calf_l', 'foot_l', 'ball_l')})

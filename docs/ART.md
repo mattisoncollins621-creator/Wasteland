@@ -32,8 +32,25 @@ Then a paragraph describing the one thing, then the framing line.
    download the GLB. Make shapes that will ship on a paid plan (ASSETS.md).
 3. `node tools/shrink.mjs <download>.glb art/characters/<name>/shape.glb 6000`
 4. `sh tools/make-character.sh <name>` writes `public/assets/characters/<name>.glb`.
-5. Check it: `npm run dev`, open `/preview.html?model=char&file=<name>.glb&clip=Walking_A`, or render images
-   with `tools/render-preview.mjs`. Add the name to `CHARACTER_NAMES` in `src/assets.js`.
+5. Check it: `npm run dev`, open `/preview.html?model=lineup&n=7&clip=Walking_A&t=0.3` (everyone, with heads), or
+   render images with `tools/render-preview.mjs`. Add the outfit to `OUTFITS` in `src/assets.js`.
+
+### Outfits from a lineup (no heads)
+
+Several headless outfits can come from one Gemini picture and one Meshy model of the whole row (the first:
+`art/lineups/men-1-front.jpg`).
+
+1. Split the Meshy model: `python3 -I tools/split_lineup.py lineup.glb /tmp/part_` (one file per figure, by the
+   gaps between them), then shrink each to 6,000 triangles as in step 3.
+2. Cut the picture the same way into `art/characters/<name>/front.jpg`, one figure each, and the back picture
+   (the same row from directly behind, same order) into `back.jpg`.
+3. `sh tools/make-character.sh <name> 1.80 headless <collar top>`. All figures from one lineup share one scale:
+   give each the height of its collar top so the middle figure's is 1.58 m (the first lineup: dockhand 1.597,
+   salvager 1.561, council_elder 1.579, mechanic 1.581, farmer 1.541, trader 1.602).
+
+What makes a good lineup figure: arms held a hand's width away from the body all the way up, hands not touching
+anything, and nothing hanging from the belt. Where a hand touches a hanging rope, wrench or carabiner in the
+Meshy shape, that item stretches when the arm swings.
 
 ## Outfits
 
@@ -41,7 +58,12 @@ Each outfit is a body made like the fisherman (People, above). The prompt adds a
 loose, flowing or dangling: no straps, scarf ends, tools or bags hanging off. No hat. Empty hands.` The face does
 not matter (heads come from the head library), but the collar must cover the neck.
 
-Roster so far: fisherman (oilskin coat, done), Cult recruiter (pale green and cream uniform, high collar,
+Built so far: fisherman (oilskin coat), and from the first lineup dockhand (yellow oilskin, rope coil), salvager
+(green jacket, harness), council elder (navy double-breasted peacoat, turtleneck), power plant mechanic (rust
+coveralls, tool belt), crop farmer (canvas vest over a jumper) and trader (long patched coat, scarf). The six
+lineup outfits have stand-in backs (blurred fronts) until there is a back picture of the lineup.
+
+Original roster prompts: fisherman (oilskin coat, done), Cult recruiter (pale green and cream uniform, high collar,
 neckerchief), salvager (patched canvas vest over a roll-neck sweater, cargo trousers), crop farmer (faded blue
 overalls over a work shirt, knotted neckerchief, rubber boots), barkeep (shirt buttoned to the top, waist apron
 to the knees), trader (waistcoat, high-collared shirt, snug scarf), council elder (dark green frock coat, high

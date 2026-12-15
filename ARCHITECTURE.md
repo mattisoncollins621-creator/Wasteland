@@ -108,6 +108,16 @@ clavicle, upperarm, lowerarm, hand, thigh, calf, foot, ball). Joint positions co
 from each vertex's distance to the bones. Bind rotations are identity, so only positions matter. The body's
 own head is cut off as a separate mesh, and the hole it leaves becomes a collar closing in to a neck-sized ring.
 
+Every body is bound in the fisherman's rest pose: each bone's bind rotation turns the fisherman's bone direction
+(`tools/skeleton_reference.json`) into this body's, so with the bones unrotated every body stands like him. The
+animation clips are converted once, on his skeleton, so this is what lets one set of clips play on bodies whose
+arms hang at different angles.
+
+Outfits made without a head ("headless", from a Gemini lineup) are scaled to a given collar height, get their
+arms from the 3D shape (sleeves hide the gap between arm and coat in the picture), and take every head from the
+library. Below where each arm leaves the body, only the arm's own piece follows the arm bones, so a coat beside a
+hanging hand does not swing out with it.
+
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims
 the shoulders with a cut sloped like the body's, and paints the head from its picture. Every head therefore

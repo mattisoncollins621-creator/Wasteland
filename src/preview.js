@@ -19,6 +19,7 @@ let rig = null;
 const models = {
   // A row of people as the game makes them (random heads and shape tweaks): ?model=lineup&n=6&first=0
   // Every head in the library, untweaked: ?model=lineup&heads=1   (one of them: &only=<head name>)
+  // Everyone posed: &clip=Walking_A&t=0.3
   lineup: async () => {
     await loadCharacters();
     const g = new THREE.Group(), first = num('first', 0);
@@ -27,16 +28,17 @@ const models = {
     for (let i = 0; i < n; i++) {
       const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i);
       obj.position.x = (i - (n - 1) / 2) * 0.75;
-      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips.Idle).play(); m.setTime(0.2);
+      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle']).play(); m.setTime(num('t', 0.2));
       g.add(obj);
     }
     return g;
   },
-  // Any model file as a plain grey shape, feet on the ground: ?model=shape&file=<name in assets/characters/>
+  // Any model file as a plain grey shape, centred, feet on the ground: ?model=shape&file=<name in assets/characters/>
   shape: async () => {
     const g = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/characters/' + q.get('file'));
     g.scene.traverse((o) => { if (o.isMesh) o.material = lambert({ color: 0xb8b2a6 }); });
-    const b = new THREE.Box3().setFromObject(g.scene); g.scene.position.y -= b.min.y;
+    const b = new THREE.Box3().setFromObject(g.scene), c = b.getCenter(new THREE.Vector3());
+    g.scene.position.set(-c.x, -b.min.y, -c.z);       // centred, feet on the ground
     return g.scene;
   },
   pub: () => makePub(),

@@ -29,6 +29,9 @@ AI-generated content section. Source files are in `art/`.
 | Fisherman pictures (front, back) | Google Gemini | `art/characters/fisher/front.jpg`, `back.jpg` | Matt's output under Google's terms |
 | Fisherman shape | Meshy (image-to-3D), shrunk to 6k triangles | `art/characters/fisher/shape.glb` | **Unconfirmed.** Free plan: CC BY 4.0, credit Meshy. Paid plan: owned outright |
 | Fisherman game model | Built from the three files above by `tools/make-character.sh` | `public/assets/characters/fisher.glb` | As above |
+| Wardrobe lineup picture (six men's outfits, front only so far) | Google Gemini | `art/lineups/men-1-front.jpg`, cut into `art/characters/<outfit>/front.jpg` | Matt's output under Google's terms |
+| Wardrobe lineup shapes (dockhand, salvager, council_elder, mechanic, farmer, trader) | Meshy (image-to-3D, one model of the row), split and shrunk to 6,000 triangles each | `art/characters/<outfit>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Wardrobe game models (same six) | Built by `tools/make-character.sh <outfit> 1.80 headless <collar top>` | `public/assets/characters/<outfit>.glb` | As above |
 | Head pictures (front only so far): elder, deckhand, scarred, ponytail, souwester, curly | Google Gemini | `art/heads/<name>/front.jpg` | Matt's output under Google's terms |
 | Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
 | Head game models (same six) | Built from the files above by `tools/fit_head.py` | `public/assets/characters/heads/` | As above |

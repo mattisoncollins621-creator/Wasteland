@@ -11,7 +11,12 @@ const loader = new GLTFLoader();
 // image-to-3D tool, painted with the Gemini pictures, with a Quaternius-named skeleton fitted by tools/fit_character.py.
 // Outfit bodies. set: 'm' or 'f' (men's and women's bodies take heads from their own set; necks and collars differ).
 // colors: how many colour versions tools/outfit_colors.py made (assets/characters/<name>_colors/1.jpg ...).
-const OUTFITS = [{ name: 'fisher', set: 'm', colors: 4 }];
+const OUTFITS = [
+  { name: 'fisher', set: 'm', colors: 4 },
+  // From the Gemini/Meshy wardrobe lineup, built headless (tools/make-character.sh <name> 1.80 headless <collar top>).
+  { name: 'dockhand', set: 'm' }, { name: 'salvager', set: 'm' }, { name: 'council_elder', set: 'm' },
+  { name: 'mechanic', set: 'm' }, { name: 'farmer', set: 'm' }, { name: 'trader', set: 'm' },
+];
 export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
 // Heads: every body's own head joins the library; more come from assets/characters/heads/<name>.glb.
 const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
@@ -165,8 +170,8 @@ export function makeCharacter(index, opts = {}) {
   head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);
   if (opts.plain) head.morphTargetInfluences.fill(0);
   head.castShadow = true;
-  oldHead.parent.add(head);
-  oldHead.removeFromParent();
+  (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
+  oldHead?.removeFromParent();
   return { obj, body, head: pickHead.name };
 }
 

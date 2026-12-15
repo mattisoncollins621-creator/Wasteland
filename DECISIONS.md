@@ -108,7 +108,25 @@ their own head leaves with a collar that runs in to a 10 x 9 cm ring. Without it
 the body's original left a gap you could see into the body. Heads without a back picture get a stand-in back,
 made from the front picture with the face filled in.
 
+**D-022. Outfits can come from a Gemini lineup, built without heads.** Decided by Matt on 2026-12-15 ("can you use
+these for the different male outfits?"). One Gemini picture of six headless outfits and one Meshy model of the
+row became six outfits: dockhand (new role), salvager, council elder, power plant mechanic, crop farmer and trader.
+Matt named the roles. They went into the test town at once, with stand-in backs, at his choice. Each costs about
+500 KB to download.
+
+**D-023. Every body is bound in the fisherman's rest pose.** Decided by Claude on 2026-12-15, when the lineup
+outfits' hands swung into their bodies: their arms hang at about 16 degrees where the fisherman's hang at 38, and the
+shared clips are converted on his skeleton. Each bone's bind rotation now maps his bone direction onto the body's,
+so every body rests in his pose and the clips land the same way. The fisherman's own file does not change.
+
 ## Open items
+
+- **Back picture of the outfit lineup.** The six lineup outfits' backs are stand-ins (blurred fronts) until Gemini
+  draws the same row from directly behind, same order; cut it into `art/characters/<outfit>/back.jpg` and rebuild.
+- **Hanging items stretch.** Where a hand touches a hanging rope, wrench or carabiner in the Meshy shape (dockhand,
+  salvager, mechanic, farmer), the item stretches as the arm swings. The trader's long coat splits between the legs
+  when he walks, as D-020 predicted. Later lineups: arms held clear of the body, nothing hanging from belts.
+- **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 
 - **Back pictures for the six heads.** Each head's back is a stand-in until Gemini makes the same head from
   directly behind (`art/heads/<name>/back.jpg`, then rerun `tools/fit_head.py`).
