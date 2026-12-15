@@ -35,6 +35,24 @@ Then a paragraph describing the one thing, then the framing line.
 5. Check it: `npm run dev`, open `/preview.html?model=char&file=<name>.glb&clip=Walking_A`, or render images
    with `tools/render-preview.mjs`. Add the name to `CHARACTER_NAMES` in `src/assets.js`.
 
+## Outfits
+
+Each outfit is a body made like the fisherman (People, above). The prompt adds after the description: `Nothing
+loose, flowing or dangling: no straps, scarf ends, tools or bags hanging off. No hat. Empty hands.` The face does
+not matter (heads come from the head library), but the collar must cover the neck.
+
+Roster so far: fisherman (oilskin coat, done), Cult recruiter (pale green and cream uniform, high collar,
+neckerchief), salvager (patched canvas vest over a roll-neck sweater, cargo trousers), crop farmer (faded blue
+overalls over a work shirt, knotted neckerchief, rubber boots), barkeep (shirt buttoned to the top, waist apron
+to the knees), trader (waistcoat, high-collared shirt, snug scarf), council elder (dark green frock coat, high
+stand collar, company pin), town watchman (high-collared padded jacket with armour cut from tyres and sports
+gear), power plant mechanic (coveralls zipped to the throat, tight tool belt, gloves), clinic healer (long cream
+coat from an old company lab coat, buttoned to the neck, rubber gloves).
+
+Colour versions: add `art/characters/<name>/colors.json` naming the garment's hue range and the versions
+(see `tools/outfit_colors.py`); `make-character.sh` builds them, and `OUTFIT_COLORS` in `src/assets.js` says how
+many each outfit has.
+
 ## Heads
 
 Any head goes on any outfit body. Gemini prompt: the character opening with "game character head" in place of

@@ -86,6 +86,14 @@ extra draw call per person. Heads are made from Gemini head pictures and Meshy h
 fisherman's own head is the first. Outfits come at the same time: the Cult recruiter is the second body.
 Women need their own base body.
 
+**D-019. Every outfit comes in colour versions, and Goodhaven gets a roster of outfits.** Decided by Matt on
+2026-12-15 ("different clothing for each of the people"). Each outfit body is made like the fisherman; any head
+goes on any outfit. `tools/outfit_colors.py` shifts the colour of the outfit's main garment (set per outfit in
+`art/characters/<name>/colors.json`), leaving hands, neutral fabrics and dark details alone; each person gets a
+repeatable random colour version. The fisherman has five (yellow, faded red, olive, slate blue, brown). First
+roster: fisherman, Cult recruiter, salvager, crop farmer, barkeep, trader, council elder, town watchman, power
+plant mechanic, clinic healer. All are men until a female base body exists.
+
 ## Open items
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the

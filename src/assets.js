@@ -14,10 +14,11 @@ export const CHARACTER_NAMES = ['fisher'];   // bodies (outfits)
 export const HEAD_FILES = [];
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
 const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
-const TINTS = [0xffffff, 0xeadfcb, 0xd5dcd9, 0xe8d3c2];   // slight colour shifts so a crowd of one model is less uniform
+// Colour versions of each outfit made by tools/outfit_colors.py (assets/characters/<name>_colors/1.jpg ...); 0 = its own texture.
+const OUTFIT_COLORS = { fisher: 4 };
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
-const characters = {};   // name -> { template, materials[] }
+const characters = {};   // name -> { template, materials[] (one per colour version) }
 const heads = [];        // { name, geometry (with shape-tweak morphs), materials[] }
 export let clips = {};   // clip name -> AnimationClip (shared by every character)
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
@@ -36,12 +37,18 @@ async function loadPeople() {
   const headFiles = HEAD_FILES.map((n) => loader.loadAsync(`${BASE}characters/heads/${n}.glb`));
   const [donor, ...people] = await Promise.all(files);
   const extraHeads = await Promise.all(headFiles);
+  const texLoader = new THREE.TextureLoader();
+  const colorMaps = await Promise.all(CHARACTER_NAMES.map((n) => Promise.all(
+    Array.from({ length: OUTFIT_COLORS[n] || 0 }, (_, k) => texLoader.loadAsync(`${BASE}characters/${n}_colors/${k + 1}.jpg`).then((t) => {
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;     // match how glTF textures are set up
+    })))));
   CHARACTER_NAMES.forEach((name, i) => {
     const root = people[i].scene;
     let mesh = null, head = null;
     root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
     if (head) addHead(name, head.geometry, head.material.map);
-    const materials = TINTS.map((t) => new THREE.MeshLambertMaterial({ map: mesh.material.map, color: t }));
+    const maps = [mesh.material.map, ...colorMaps[i]];
+    const materials = maps.map((map) => new THREE.MeshLambertMaterial({ map }));
     mesh.material = materials[0];
     mesh.castShadow = true;
     if (i === 0) {
@@ -124,14 +131,14 @@ export function makeCharacter(index) {
   const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
   const { template, materials } = characters[name];
   const obj = SkeletonUtils.clone(template);
-  const mat = materials[Math.floor(index / CHARACTER_NAMES.length) % materials.length];
+  const rand = seeded(index + 1);
+  const mat = materials[Math.floor(rand() * materials.length)];
   let body = null, oldHead = null;
   obj.traverse((o) => {
     if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); }   // fixed, so culling never re-measures the skinned mesh
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
   // Swap in a head from the library, with its own random shape tweaks.
-  const rand = seeded(index + 1);
   const pickHead = heads[Math.floor(rand() * heads.length)];
   const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[Math.floor(rand() * pickHead.materials.length)]);
   head.name = 'head';

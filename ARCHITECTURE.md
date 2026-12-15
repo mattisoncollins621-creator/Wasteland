@@ -49,7 +49,8 @@ tools/
   shrink.mjs          cuts a model's triangles to a budget
   picture_landmarks.py  measures a character's front/back pictures (joints, outline) and builds the texture atlas
   fit_character.py    paints a shape with those pictures and fits a skeleton with skin weights
-  make-character.sh   runs the two steps above for art/characters/<name>/
+  outfit_colors.py    makes colour versions of an outfit's texture
+  make-character.sh   runs the three steps above for art/characters/<name>/
   reskin.mjs          fallback: wraps the pictures onto a Quaternius base body instead
   render-preview.mjs  renders preview.html into images headlessly
   smoke-test.mjs      automated browser check
@@ -76,7 +77,8 @@ has one, the fisherman, in four colour tints. At load the 19 KayKit clips are co
 skeleton (`retarget.js`) and the sit and lie poses are measured, so seats and beds place people correctly.
 All people share one set of clips, so every character must use the same Quaternius bone names. Each character
 file holds a skinned body (the outfit) and a separate head mesh on the Head bone; `makeCharacter()` swaps the head
-for one from the head library and sets its shape-tweak morph targets from a generator seeded by the person's number. People move as
+for one from the head library, picks one of the outfit's colour versions, and sets the head's shape-tweak morph
+targets, all from a generator seeded by the person's number. People move as
 Detour crowd agents; a kinematic Rapier capsule follows each one so the player and loose objects collide
 with them. The player has a motionless crowd agent so people path around them.
 
