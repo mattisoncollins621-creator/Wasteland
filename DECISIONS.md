@@ -100,7 +100,18 @@ men's bodies take men's heads and women's bodies take women's heads, because nec
 (`OUTFITS` and `HEAD_FILES` in `src/assets.js` carry the set). Skirts and dresses are avoided for now: the
 skeleton splits anything between the legs when walking, so outfits use trousers or hip-length tops.
 
+**D-021. How heads are fitted.** Decided by Claude on 2026-12-15, building the first six heads (elder,
+deckhand, scarred, ponytail, souwester, curly). Every head is scaled so the distance from the middle of the neck
+to the crown is 23 cm, the same as the fisherman's, and placed with the middle of the neck 3.8 cm above the
+Head bone. Sizing by neck width was tried first and failed: beards hide the neck. Outfit bodies close the hole
+their own head leaves with a collar that runs in to a 10 x 9 cm ring. Without it, a head with a thinner neck than
+the body's original left a gap you could see into the body. Heads without a back picture get a stand-in back,
+made from the front picture with the face filled in.
+
 ## Open items
+
+- **Back pictures for the six heads.** Each head's back is a stand-in until Gemini makes the same head from
+  directly behind (`art/heads/<name>/back.jpg`, then rerun `tools/fit_head.py`).
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.

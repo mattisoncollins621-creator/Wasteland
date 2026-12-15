@@ -67,9 +67,23 @@ Any head goes on any outfit body. Gemini prompt: the character opening with "gam
 "game character", then the description, then `Head and neck only, like a sculpted bust cut off at the base of the
 neck, no shoulders, no clothing except a hat if described. Facing the camera directly, neutral expression, mouth
 closed, eyes open. Plain white background, soft even lighting, no shadows, no other objects.` Then the same head
-from directly behind. Shape it in Meshy like a body. The head tool that fits Meshy busts onto the Head bone is
-written when the first heads arrive. Outfit bodies need a collar that hides the join (turtleneck, high collar,
-neckerchief) and no hat.
+from directly behind. Shape it in Meshy like a body (a bust with shoulders is fine; the tool trims them).
+
+Put the files in `art/heads/<name>/`: `front.jpg`, `back.jpg` (optional) and `shape.glb` (the Meshy shape run
+through `node tools/shrink.mjs in.glb shape.glb 2500`). Then
+`python3 -I tools/fit_head.py art/heads/<name> public/assets/characters/fisher.glb public/assets/characters/heads/<name>.glb`
+and add the name to `HEAD_FILES` in `src/assets.js`. The tool finds the neck, sizes the head so neck-to-crown is
+23 cm (the fisherman's), puts it on the Head bone and paints it. Without `back.jpg` the back of the head is the
+front picture with the face filled in by the hair and skin around it: fine from a distance, wrong up close.
+Check it with `/preview.html?model=lineup&heads=1` (every head, untweaked; add `&only=<name>` for one).
+
+Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
+is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
+whatever is just under the chin at the front, so heads with thin necks and no beard still fit.
+
+Men's heads so far: the fisherman's own (wool cap, beard), `elder` (bald, white mutton-chops), `deckhand` (young,
+messy dark hair), `scarred` (shaved head, grey stubble), `ponytail` (grey ponytail, bushy grey beard),
+`souwester` (yellow sou'wester, mustache), `curly` (curly black hair, beard). None has a back picture yet.
 
 In the game, each person draws a head from the library and a random mix of six shape tweaks (wide, tall, jaw,
 chin, nose, brow), seeded by their number, so the same person always looks the same.

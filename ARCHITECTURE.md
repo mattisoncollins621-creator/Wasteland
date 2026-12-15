@@ -105,8 +105,14 @@ triangles, is painted with the character's front and back Gemini pictures by pro
 the side it faces, and given a 25-bone skeleton with Quaternius names (pelvis, spine_01..03, neck_01, Head,
 clavicle, upperarm, lowerarm, hand, thigh, calf, foot, ball). Joint positions come from the picture's outline
 (shoulders, elbows, wrists, fingertips, trunk and leg centres) and the shape's thickness; skin weights come
-from each vertex's distance to the bones. Bind rotations are identity, so only positions matter. The Python
-tools need `pip install numpy opencv-python-headless scipy`.
+from each vertex's distance to the bones. Bind rotations are identity, so only positions matter. The body's
+own head is cut off as a separate mesh, and the hole it leaves becomes a collar closing in to a neck-sized ring.
+
+Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
+shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims
+the shoulders with a cut sloped like the body's, and paints the head from its picture. Every head therefore
+shares one frame on the Head bone, and the shape tweaks in `assets.js` use that frame. The Python tools need
+`pip install numpy opencv-python-headless scipy`.
 
 ## Rules that carry forward
 

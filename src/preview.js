@@ -1,6 +1,7 @@
 // Model preview page (dev only): shows one model under the game's lighting so it can be approved before it goes in.
 //   npm run dev, then open /preview.html?model=pub            buildings and props built in code
 //                         /preview.html?model=crate
+//                         /preview.html?model=shape&file=tmp_head.glb      any model as a plain grey shape
 //                         /preview.html?model=char&file=fisher.glb&clip=Walking_A&t=0.4   a character with converted animations
 // Camera: angle (degrees around), height, dist, look (height looked at), fov. person=0 hides the 1.75 m scale block.
 // tools/render-preview.mjs drives this page headlessly to make preview images.
@@ -10,23 +11,33 @@ import { makePub } from './models/pub.js';
 import { makeCrate } from './models/crate.js';
 import { retarget } from './models/retarget.js';
 import { stats, box, lambert } from './models/kit.js';
-import { loadCharacters, makeCharacter, clips as peopleClips } from './assets.js';
+import { loadCharacters, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
 let rig = null;
 const models = {
   // A row of people as the game makes them (random heads and shape tweaks): ?model=lineup&n=6&first=0
+  // Every head in the library, untweaked: ?model=lineup&heads=1   (one of them: &only=<head name>)
   lineup: async () => {
     await loadCharacters();
-    const g = new THREE.Group(), n = num('n', 6), first = num('first', 0);
+    const g = new THREE.Group(), first = num('first', 0);
+    const list = q.get('heads') ? headNames().filter((h) => !q.get('only') || h === q.get('only')) : null;
+    const n = list ? list.length : num('n', 6);
     for (let i = 0; i < n; i++) {
-      const { obj } = makeCharacter(first + i);
+      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i);
       obj.position.x = (i - (n - 1) / 2) * 0.75;
       const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips.Idle).play(); m.setTime(0.2);
       g.add(obj);
     }
     return g;
+  },
+  // Any model file as a plain grey shape, feet on the ground: ?model=shape&file=<name in assets/characters/>
+  shape: async () => {
+    const g = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/characters/' + q.get('file'));
+    g.scene.traverse((o) => { if (o.isMesh) o.material = lambert({ color: 0xb8b2a6 }); });
+    const b = new THREE.Box3().setFromObject(g.scene); g.scene.position.y -= b.min.y;
+    return g.scene;
   },
   pub: () => makePub(),
   crate: () => makeCrate(),

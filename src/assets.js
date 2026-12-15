@@ -14,7 +14,10 @@ const loader = new GLTFLoader();
 const OUTFITS = [{ name: 'fisher', set: 'm', colors: 4 }];
 export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
 // Heads: every body's own head joins the library; more come from assets/characters/heads/<name>.glb.
-const HEAD_FILES = [];   // e.g. { name: 'elder', set: 'm' }
+const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
+  { name: 'elder', set: 'm' }, { name: 'deckhand', set: 'm' }, { name: 'scarred', set: 'm' },
+  { name: 'ponytail', set: 'm' }, { name: 'souwester', set: 'm' }, { name: 'curly', set: 'm' },
+];
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
 const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
@@ -73,20 +76,29 @@ function addHead(name, set, geometry, map) {
  * The bottom of the neck stays put so it always sits inside the collar. Head space: +y up, +z forward.
  */
 const MORPHS = ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'];
+// Every head is fitted to the same frame on the Head bone (tools/fit_head.py): neck middle 3.8 cm above the bone,
+// crown 26.8 cm above it. The tweaks use that frame rather than each head's own size, so hat brims, beards and
+// longer necks don't move them.
+const FRAME_BOTTOM = -0.021, FRAME_HEIGHT = 0.289;
 function addHeadMorphs(g) {
   if (g.morphAttributes.position) return;
-  g.computeBoundingBox();
-  const { min, max } = g.boundingBox, P = g.attributes.position, n = P.count;
+  const P = g.attributes.position, n = P.count;
   const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const hOf = (y) => (y - FRAME_BOTTOM) / FRAME_HEIGHT;
+  let noseZ = -Infinity;                                             // the front of the face: tip of the nose
+  for (let i = 0; i < n; i++) {
+    const h = hOf(P.getY(i));
+    if (h > 0.3 && h < 0.55 && Math.abs(P.getX(i)) < 0.03) noseZ = Math.max(noseZ, P.getZ(i));
+  }
   const targets = MORPHS.map(() => new Float32Array(n * 3));
   const [wide, tall, jaw, chin, nose, brow] = targets;
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const h = (y - min.y) / (max.y - min.y), front = ss(max.z - 0.09, max.z - 0.02, z);
+    const h = hOf(y), front = ss(noseZ - 0.09, noseZ - 0.02, z);
     const keep = ss(0.0, 0.14, h);                                  // 0 at the bottom of the neck
     const lower = keep * (1 - ss(0.3, 0.5, h));                      // jaw and chin
     wide[i * 3] = x * 0.12 * keep;
-    tall[i * 3 + 1] = (y - min.y) * 0.07 * ss(0.35, 0.6, h);
+    tall[i * 3 + 1] = (y - FRAME_BOTTOM) * 0.07 * ss(0.35, 0.6, h);
     jaw[i * 3] = x * 0.22 * lower;
     chin[i * 3 + 2] = 0.018 * lower * front;
     chin[i * 3 + 1] = -0.008 * lower * front;
@@ -128,7 +140,11 @@ function measureSit(template) {
   return Math.max(0, -z);
 }
 
-export function makeCharacter(index) {
+/** Names of the heads in the library (for the preview page). */
+export const headNames = () => heads.map((h) => h.name);
+
+/** A new person. opts.head forces a head from the library; opts.plain leaves its shape and colour untouched. */
+export function makeCharacter(index, opts = {}) {
   const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
   const { template, materials, set } = characters[name];
   const obj = SkeletonUtils.clone(template);
@@ -141,10 +157,13 @@ export function makeCharacter(index) {
   });
   // Swap in a head from the library, with its own random shape tweaks.
   const fits = heads.filter((h) => h.set === set);
-  const pickHead = fits[Math.floor(rand() * fits.length)];
-  const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[Math.floor(rand() * pickHead.materials.length)]);
+  let pickHead = fits[Math.floor(rand() * fits.length)];
+  if (opts.head) pickHead = heads.find((h) => h.name === opts.head) || pickHead;
+  const tint = Math.floor(rand() * pickHead.materials.length);
+  const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[opts.plain ? 0 : tint]);
   head.name = 'head';
   head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);
+  if (opts.plain) head.morphTargetInfluences.fill(0);
   head.castShadow = true;
   oldHead.parent.add(head);
   oldHead.removeFromParent();

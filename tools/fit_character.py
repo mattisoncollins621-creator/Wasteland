@@ -3,7 +3,8 @@
  - fits a skeleton with the Quaternius bone names, so the converted KayKit animations play on it
  - computes skin weights from the distance to each bone
 The head (everything above a slanted cut under the chin and above the hood) is written as its own mesh,
-attached to the Head bone, so the game can swap it for another head from the head library.
+attached to the Head bone, so the game can swap it for another head from the head library. The hole it leaves
+in the body becomes a collar that closes in to a neck-sized ring, so any head fits without a gap.
 Usage: python3 -I fit_character.py shape.glb picture_dir out.glb [height_m]"""
 import sys, json, struct
 import numpy as np, cv2
@@ -133,6 +134,58 @@ head_v, head_t = compact(T2[head_tri])
 idx_type = lambda n: np.uint16 if n < 65535 else np.uint32
 body_t = body_t.astype(idx_type(len(body_v))); head_t = head_t.astype(idx_type(len(head_v)))
 HP = (P2[head_v] - np.array(J['Head'], np.float32)).astype(np.float32)     # head mesh lives in the Head bone's space
+BP, BN, BUV, BJ, BW = P2[body_v], N2[body_v], uv[body_v], J2[body_v], W2[body_v]
+
+# ---- close the hole the head leaves in the body, so a swapped-in head never shows a gap into it ----
+# The opening becomes a collar: a band from the edge of the hole down and in to a neck-sized ring (10 x 9 cm),
+# where every head's neck goes in. It is painted with what is just under the opening at the front (the top of
+# the jumper or shirt), and the ring is closed off inside the neck.
+bt = body_t.astype(np.int64)
+_, weld = np.unique(np.round(BP / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+weld = weld.ravel(); wt = weld[bt]
+directed = np.concatenate([wt[:, [0, 1]], wt[:, [1, 2]], wt[:, [2, 0]]])
+und, cnt = np.unique(np.sort(directed, 1), axis=0, return_counts=True)
+open_edges = set(map(tuple, und[cnt == 1]))
+rep = np.zeros(weld.max() + 1, np.int64); rep[weld] = np.arange(len(weld))     # one body vertex for each welded position
+rim = [tuple(e) for e in directed if tuple(sorted(e)) in open_edges and BP[rep[e[0]], 1] > hy - 0.12 and BP[rep[e[1]], 1] > hy - 0.12]
+nxt = dict(rim); loops = []
+while nxt:
+    start = next(iter(nxt)); loop = [start]
+    while nxt.get(loop[-1]) is not None and nxt[loop[-1]] != start and len(loop) < 10000: loop.append(nxt.pop(loop[-1]))
+    nxt.pop(loop[-1], None); loops.append(loop)
+if loops:
+    loop = max(loops, key=len); L = len(loop)
+    rimP = BP[rep[loop]]
+    neck = np.array([hx, hy + 0.012, J['Head'][2]])                     # the ring: just under the middle of every head's neck
+    ang = np.arctan2(rimP[:, 2] - neck[2], rimP[:, 0] - neck[0])
+    rz = neck[2] + 0.045 * np.sin(ang)
+    ringP = np.stack([neck[0] + 0.05 * np.cos(ang), neck[1] - 0.5 * (rz - neck[2]), rz], 1)   # sloped like the head cuts
+    # paint it with what is just under the opening at the front (the top of the jumper or shirt), stretched round the collar
+    front_v = (BN[:, 2] > 0.5) & (np.abs(BP[:, 0] - hx) < 0.06)
+    low = rimP[:, 1].min()
+    band = front_v & (BP[:, 1] < low - 0.02) & (BP[:, 1] > low - 0.08)
+    (u0, v0), (u1, v1) = BUV[band].min(0), BUV[band].max(0)
+    t = (ang - ang.min()) / max(1e-6, np.ptp(ang))
+    rimUV = np.stack([u0 + (u1 - u0) * t, np.full(L, v0)], 1); ringUV = np.stack([u0 + (u1 - u0) * t, np.full(L, v1)], 1)
+    o = len(BP)
+    near_w = lambda q: np.argmin(np.linalg.norm(BP - q, axis=1))
+    rimW = rep[loop]; ringW = np.array([near_w(q) for q in ringP])
+    allP = np.concatenate([rimP, ringP, neck[None]]).astype(np.float32)
+    src_w = np.concatenate([rimW, ringW, [near_w(neck)]])
+    allUV = np.concatenate([rimUV, ringUV, [[(u0 + u1) / 2, v1]]]).astype(np.float32)
+    cap = []
+    for i in range(L):
+        j = (i + 1) % L; ri, rj, gi, gj = o + i, o + j, o + L + i, o + L + j
+        cap += [[rj, ri, gi], [rj, gi, gj], [gj, gi, o + 2 * L]]     # band, band, and the disc closing the ring
+    cap = np.array(cap)
+    tri_n = np.cross(allP[cap[:, 1] - o] - allP[cap[:, 0] - o], allP[cap[:, 2] - o] - allP[cap[:, 0] - o])
+    if tri_n[:, 1].sum() < 0: cap, tri_n = cap[:, ::-1], -tri_n        # face up, into the opening
+    # shaded like the front of the jumper it continues, so it reads as one piece rather than a bright ledge
+    nrm = np.tile(BN[band].mean(0) / np.linalg.norm(BN[band].mean(0)), (len(allP), 1))
+    BP = np.concatenate([BP, allP]); BN = np.concatenate([BN, nrm.astype(np.float32)]); BUV = np.concatenate([BUV, allUV])
+    BJ = np.concatenate([BJ, BJ[src_w]]); BW = np.concatenate([BW, BW[src_w]])
+    body_t = np.concatenate([bt, cap]).astype(idx_type(len(BP)))
+    print(f'closed the neck opening with a collar: {L} edges around')
 
 atlas = cv2.imread(f'{pic_dir}/atlas.jpg')
 atlas = cv2.resize(atlas, (1536, int(1536 * atlas.shape[0] / atlas.shape[1])), interpolation=cv2.INTER_AREA)
@@ -141,7 +194,7 @@ jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 86])[1].tobytes()
 # ---- write the .glb: skinned body + head mesh on the Head bone (bind rotations are identity, so only positions matter) ----
 pos = {n: np.array(J[n], float) for n in ORDER}
 ibm = np.concatenate([np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-pos[n][0], -pos[n][1], -pos[n][2], 1]], np.float32).ravel() for n in ORDER])
-chunks = [P2[body_v].tobytes(), N2[body_v].tobytes(), uv[body_v].tobytes(), J2[body_v].tobytes(), W2[body_v].tobytes(), body_t.tobytes(), ibm.tobytes(), jpg,
+chunks = [BP.tobytes(), BN.tobytes(), BUV.tobytes(), BJ.tobytes(), BW.tobytes(), body_t.tobytes(), ibm.tobytes(), jpg,
           HP.tobytes(), N2[head_v].tobytes(), uv[head_v].tobytes(), head_t.tobytes()]
 views, blob, off = [], b'', 0
 for ch in chunks:
@@ -156,7 +209,7 @@ nodes.append({'name': 'head', 'mesh': 1})
 nodes[1 + ORDER.index('Head')]['children'].append(len(nodes) - 1)
 for nd in nodes:
     if nd.get('children') == []: nd.pop('children')
-nb, nh = len(body_v), len(head_v)
+nb, nh = len(BP), len(head_v)
 f32 = lambda bv, n, t, **kw: {'bufferView': bv, 'componentType': 5126, 'count': n, 'type': t, **kw}
 gltf = {
     'asset': {'version': '2.0', 'generator': 'wasteland fit_character'}, 'scene': 0, 'scenes': [{'nodes': [1, 0]}], 'nodes': nodes,
@@ -167,7 +220,7 @@ gltf = {
     'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
     'images': [{'bufferView': 7, 'mimeType': 'image/jpeg'}], 'buffers': [{'byteLength': len(blob)}], 'bufferViews': views,
     'accessors': [
-        f32(0, nb, 'VEC3', min=P2[body_v].min(0).tolist(), max=P2[body_v].max(0).tolist()), f32(1, nb, 'VEC3'), f32(2, nb, 'VEC2'),
+        f32(0, nb, 'VEC3', min=BP.min(0).tolist(), max=BP.max(0).tolist()), f32(1, nb, 'VEC3'), f32(2, nb, 'VEC2'),
         {'bufferView': 3, 'componentType': 5121, 'count': nb, 'type': 'VEC4'}, f32(4, nb, 'VEC4'),
         {'bufferView': 5, 'componentType': 5123 if body_t.dtype == np.uint16 else 5125, 'count': body_t.size, 'type': 'SCALAR'},
         f32(6, len(ORDER), 'MAT4'),
