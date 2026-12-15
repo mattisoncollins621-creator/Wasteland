@@ -46,6 +46,11 @@ off limits while the repository is public.
 no anti-aliasing, no real shadows (blob shadows), animation LOD on, fog to hide the far distance,
 Lambert lighting with one sun and one sky light.
 
+**D-012. GitHub Pages is on.** Pushing the `gh-pages` branch switched Pages on by itself; no settings
+were changed by hand. The first deployment succeeded on 2026-12-15 and the site is at
+https://mattisoncollins621-creator.github.io/Wasteland/. `version.txt` on the site names the commit it
+was built from.
+
 ## Open items
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
