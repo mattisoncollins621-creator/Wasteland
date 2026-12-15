@@ -101,7 +101,7 @@ export async function buildPub() {
   a.addSpot('work', [1.65, 0, -3.75], 0, { anim: 'Interact' });              // behind the bar, facing the room
   a.addSpot('work', [4.9, 0, -3.6], Math.PI, { anim: 'Use_Item' });          // at the stove
   a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp' });         // at the cabinet
-  for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.35, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });
+  for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });   // seat = mattress top, yaw = towards the headboard
   for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.2, 0, 3.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], Math.random() * 6.28);
 
   a.populate = (count) => {

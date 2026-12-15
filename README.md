@@ -17,6 +17,7 @@ and a save that survives closing the browser.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organised and how to build, test and publish it |
 | [DECISIONS.md](DECISIONS.md) | Every decision made while building, newest last, with the reason |
 | [docs/ASSETS.md](docs/ASSETS.md) | Every third-party model and library, where it came from and its license |
+| [docs/ART.md](docs/ART.md) | The house style, the Gemini prompts, and how people and buildings are made |
 
 A new chat starts by reading ARCHITECTURE.md and DECISIONS.md, then the plan and story.
 

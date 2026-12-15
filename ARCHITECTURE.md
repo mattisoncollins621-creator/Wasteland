@@ -37,12 +37,24 @@ src/
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen
   bench.js            benchmark at 25 / 50 / 75 / 100 characters
-public/assets/        trimmed models shipped with the site (see docs/ASSETS.md)
+  models/kit.js       helpers for models built in code (textured boxes that repeat by real size)
+  models/pub.js       the pub's outside, built from its Gemini picture
+  models/crate.js     the crate, built from its Gemini picture
+  models/retarget.js  converts the KayKit animations onto any Quaternius-named skeleton
+  preview.js          the model preview page (preview.html, dev only)
+public/assets/        models and textures shipped with the site (see docs/ASSETS.md)
+art/                  source files for things made for the game (Gemini pictures, image-to-3D shapes)
 tools/
-  build-assets.mjs    trims the downloaded packs into public/assets/
+  build-assets.mjs    trims the downloaded KayKit packs into public/assets/
+  shrink.mjs          cuts a model's triangles to a budget
+  picture_landmarks.py  measures a character's front/back pictures (joints, outline) and builds the texture atlas
+  fit_character.py    paints a shape with those pictures and fits a skeleton with skin weights
+  make-character.sh   runs the two steps above for art/characters/<name>/
+  reskin.mjs          fallback: wraps the pictures onto a Quaternius base body instead
+  render-preview.mjs  renders preview.html into images headlessly
   smoke-test.mjs      automated browser check
   deploy.mjs          publishes dist/ to gh-pages
-docs/                 plan, story and asset register
+docs/                 plan, story, asset register, art guide
 ```
 
 ## How the test scene works
@@ -59,9 +71,10 @@ static box is merged into one mesh with vertex colours (one draw call), added to
 cuboid, and fed to Recast. `finalize()` bakes the navigation mesh: 0.3 m cells outdoors, 0.1 m cells
 indoors (0.15 m was too coarse for stairs to connect the floors).
 
-**People.** Each person is a clone of one of four character templates. At load the pack's six skinned
-body parts are merged into one mesh per character, materials are swapped to Lambert, and animation
-tracks for helper bones and scale are dropped. All characters share one set of clips. People move as
+**People.** Each person is a clone of a character made with the character pipeline (below); the test scene
+has one, the fisherman, in four colour tints. At load the 19 KayKit clips are converted onto the character's
+skeleton (`retarget.js`) and the sit and lie poses are measured, so seats and beds place people correctly.
+All people share one set of clips, so every character must use the same Quaternius bone names. People move as
 Detour crowd agents; a kinematic Rapier capsule follows each one so the player and loose objects collide
 with them. The player has a motionless crowd agent so people path around them.
 
@@ -81,6 +94,16 @@ player's place, position and view, settings, and the position of every loose obj
 written at doors, every 30 seconds, when the tab is hidden or closed, and on P. `migrate()` is where
 old versions get converted.
 
+## Making characters
+
+See docs/ART.md for the step-by-step. In short: a shape from an image-to-3D tool, cut to about 6,000
+triangles, is painted with the character's front and back Gemini pictures by projecting each triangle from
+the side it faces, and given a 25-bone skeleton with Quaternius names (pelvis, spine_01..03, neck_01, Head,
+clavicle, upperarm, lowerarm, hand, thigh, calf, foot, ball). Joint positions come from the picture's outline
+(shoulders, elbows, wrists, fingertips, trunk and leg centres) and the shape's thickness; skin weights come
+from each vertex's distance to the bones. Bind rotations are identity, so only positions matter. The Python
+tools need `pip install numpy opencv-python-headless scipy`.
+
 ## Rules that carry forward
 
 1. **The plan's three standards are engine rules**, each with an automated check: no clustering, every
@@ -95,10 +118,10 @@ old versions get converted.
 ## What phase 1 should keep, and what it should throw away
 
 Keep: the Area idea (one place, one physics world, one navigation mesh), the door transition, the
-character merge and clip sharing in `assets.js`, animation LOD, the spot-claiming idea, the save
+character pipeline and animation conversion, animation LOD, the spot-claiming idea, the save
 versioning, the HUD frame counter, the benchmark, the tools.
 
 Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
 with file export), the random spot-hopping routine (replace with the clock and schedules), kinematic
-capsules per person if they prove costly on the Chromebook, the KayKit city buildings if the look
-changes.
+capsules per person if they prove costly on the Chromebook, the KayKit city buildings (replace with
+buildings built in code, like the pub), and the KayKit animation clips once better-fitting ones are found.

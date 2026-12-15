@@ -24,7 +24,7 @@ const DROP_NODES = /Sword|Shield|Axe|Mug|Staff|Wand|Spellbook|Crossbow|Knife|Dag
 const io = new NodeIO();
 const charDir = path.join(SRC, 'KayKit-Character-Pack-Adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf');
 fs.mkdirSync(path.join(OUT, 'characters'), { recursive: true });
-const CHARS = ['Knight', 'Barbarian', 'Mage', 'Rogue'];
+const CHARS = ['Knight'];   // only its animation clips are used now: they are converted onto every person at load
 for (const [i, name] of CHARS.entries()) {
   const doc = await io.read(path.join(charDir, name + '.glb'));
   const root = doc.getRoot();

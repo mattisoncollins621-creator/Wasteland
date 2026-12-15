@@ -1,0 +1,70 @@
+// Model preview page (dev only): shows one model under the game's lighting so it can be approved before it goes in.
+//   npm run dev, then open /preview.html?model=pub            buildings and props built in code
+//                         /preview.html?model=crate
+//                         /preview.html?model=char&file=fisher.glb&clip=Walking_A&t=0.4   a character with converted animations
+// Camera: angle (degrees around), height, dist, look (height looked at), fov. person=0 hides the 1.75 m scale block.
+// tools/render-preview.mjs drives this page headlessly to make preview images.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makePub } from './models/pub.js';
+import { makeCrate } from './models/crate.js';
+import { retarget } from './models/retarget.js';
+import { stats, box, lambert } from './models/kit.js';
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? +q.get(k) : d);
+let rig = null;
+const models = {
+  pub: () => makePub(),
+  crate: () => makeCrate(),
+  char: async () => {
+    const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';
+    const [own, donor] = await Promise.all([L.loadAsync(B + (q.get('file') || 'fisher.glb')), L.loadAsync(B + 'knight.glb')]);
+    own.scene.traverse((o) => { if (o.isMesh) { o.material = lambert({ map: o.material.map }); o.frustumCulled = false; } });
+    rig = { clips: retarget(own.scene, donor.scene, donor.animations), mixer: new THREE.AnimationMixer(own.scene) };
+    return own.scene;
+  },
+};
+const name = q.get('model') in models ? q.get('model') : 'pub';
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight, false);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9b8b2);
+scene.fog = new THREE.Fog(0xa9b8b2, 35, 120);
+scene.add(new THREE.HemisphereLight(0xdfe8ee, 0x5a5346, 1.15));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.7);
+sun.position.set(30, 60, 20);
+scene.add(sun);
+scene.add(box(200, 1, 200, lambert({ color: 0x7f8f62 }), { pos: [0, -0.5, 0] }));
+
+const model = await models[name]();
+scene.add(model);
+if (q.get('person') !== '0') {
+  const grey = lambert({ color: 0x55585a });
+  const px = num('px', name === 'pub' ? 0.4 : 1.1), pz = num('pz', name === 'pub' ? 6.6 : 0.2);
+  scene.add(box(0.45, 1.45, 0.28, grey, { pos: [px, 0.725, pz] }), box(0.26, 0.3, 0.26, grey, { pos: [px, 1.6, pz] }));
+}
+const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+const a = num('angle', 35) * Math.PI / 180, dist = num('dist', size.length() * 1.25), h = num('height', size.y * 0.75);
+const camera = new THREE.PerspectiveCamera(num('fov', 45), innerWidth / innerHeight, 0.05, 300);
+camera.position.set(Math.sin(a) * dist, h, Math.cos(a) * dist);
+camera.lookAt(0, num('look', size.y * 0.45), 0);
+const s = stats(model);
+document.getElementById('info').textContent = `${name}: ${s.tris} triangles, ${s.meshes} parts, ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`;
+window.__stats = { ...s, size: size.toArray() };
+
+// Characters: window.__pose(clip, seconds) freezes a converted clip at a moment; ?clip= and ?t= do the same on load.
+if (rig) {
+  let action = null;
+  window.__clips = Object.fromEntries(Object.entries(rig.clips).map(([k, c]) => [k, c.duration]));
+  window.__pose = (clip, t) => {
+    if (action) action.stop();
+    if (clip) { action = rig.mixer.clipAction(rig.clips[clip]); action.play(); rig.mixer.setTime(t); }
+    renderer.render(scene, camera);
+  };
+  if (q.get('clip')) window.__pose(q.get('clip'), num('t', 0));
+}
+let frames = 0;
+(function loop() { renderer.render(scene, camera); if (++frames < 90 && !rig) requestAnimationFrame(loop); else window.__ready = true; })();

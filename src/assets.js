@@ -2,18 +2,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { retarget } from './models/retarget.js';
 
 const BASE = import.meta.env.BASE_URL + 'assets/';
 const loader = new GLTFLoader();
 
-export const CHARACTER_NAMES = ['knight', 'barbarian', 'mage', 'rogue'];
-const CHARACTER_SCALE = 0.76;                 // pack characters are ~2.3 units tall; this makes them ~1.75 m
-const TINTS = [0xffffff, 0xd9c9b0, 0xb9c4cf];  // three tints per model = twelve looks from four textures
+// People are made with the character pipeline (ARCHITECTURE.md, "Making characters"): a shape from an
+// image-to-3D tool, painted with the Gemini pictures, with a Quaternius-named skeleton fitted by tools/fit_character.py.
+export const CHARACTER_NAMES = ['fisher'];
+const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
+const TINTS = [0xffffff, 0xeadfcb, 0xd5dcd9, 0xe8d3c2];   // slight colour shifts so a crowd of one model is less uniform
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
 const characters = {};   // name -> { template, materials[] }
 export let clips = {};   // clip name -> AnimationClip (shared by every character)
+export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
+export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
 const kitMaterials = {};
 const models = new Map();
 
@@ -23,56 +27,48 @@ function lambertFrom(std, color = 0xffffff) {
   return m;
 }
 
-async function loadCharacter(name) {
-  const gltf = await loader.loadAsync(`${BASE}characters/${name}.glb`);
-  const root = gltf.scene;
-  const skinned = [];
-  root.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
-  const materials = TINTS.map((t) => lambertFrom(skinned[0].material, t));
-
-  // The pack splits each body into ~6 skinned meshes. Merging them cuts draw calls per character from ~6 to 1.
-  const sameSkeleton = skinned.every((s) => s.skeleton === skinned[0].skeleton);
-  if (sameSkeleton && skinned.length > 1) {
-    const keep = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
-    const geos = skinned.map((s) => {
-      const g = s.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k);
-      return g;
-    });
-    const merged = mergeGeometries(geos, false);
-    if (merged) {
-      const mesh = new THREE.SkinnedMesh(merged, materials[0]);
-      mesh.name = 'body';
-      skinned[0].parent.add(mesh);
-      mesh.bind(skinned[0].skeleton, skinned[0].bindMatrix);
-      for (const s of skinned) s.parent.remove(s);
+async function loadPeople() {
+  const files = [ANIMATION_SOURCE, ...CHARACTER_NAMES].map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
+  const [donor, ...people] = await Promise.all(files);
+  CHARACTER_NAMES.forEach((name, i) => {
+    const root = people[i].scene;
+    let mesh = null;
+    root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+    const materials = TINTS.map((t) => new THREE.MeshLambertMaterial({ map: mesh.material.map, color: t }));
+    mesh.material = materials[0];
+    mesh.castShadow = true;
+    if (i === 0) {
+      // Every person shares one skeleton layout, so the clips are converted once, while the bones are still in their bind pose.
+      clips = retarget(root, donor.scene, donor.animations);
+      sitForward = measureSit(root);
+      lie = measureLie(root);
     }
-  }
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = materials[0];
-    o.castShadow = true;
-    if (o.isSkinnedMesh) {
-      // A fixed bounding sphere lets off-screen characters be skipped without re-measuring the skinned mesh.
-      o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.9);
-      o.boundingSphere = o.geometry.boundingSphere.clone();
-      o.frustumCulled = true;
-    }
+    characters[name] = { template: root, materials };
   });
-  root.scale.setScalar(CHARACTER_SCALE);
-  characters[name] = { template: root, materials };
+}
 
-  if (gltf.animations.length) {
-    const bones = new Set(skinned[0].skeleton.bones.map((b) => b.name));
-    for (const clip of gltf.animations) {
-      // Drop tracks that cannot change the picture (helper bones, scale) so 50 mixers do less work.
-      clip.tracks = clip.tracks.filter((t) => {
-        const [node, prop] = t.name.split('.');
-        return bones.has(node) && prop !== 'scale';
-      });
-      clips[clip.name] = clip;
-    }
-  }
+/** In the lying pose: the middle of the body, which way the head points, and how low the back reaches. */
+function measureLie(template) {
+  const probe = SkeletonUtils.clone(template);
+  const mixer = new THREE.AnimationMixer(probe);
+  mixer.clipAction(clips.Lie_Idle).play();
+  mixer.setTime(0.1);
+  probe.updateMatrixWorld(true);
+  const at = (n) => probe.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const hips = at('pelvis'), head = at('Head');
+  const low = Math.min(...['pelvis', 'spine_01', 'spine_03', 'Head'].map((n) => at(n).y));
+  return { centre: hips.clone().add(head).multiplyScalar(0.5), angle: Math.atan2(head.x - hips.x, head.z - hips.z), low };
+}
+
+/** Where the hips end up in the sitting pose, so people can be placed with their hips over the seat. */
+function measureSit(template) {
+  const probe = SkeletonUtils.clone(template);
+  const mixer = new THREE.AnimationMixer(probe);
+  mixer.clipAction(clips.Sit_Chair_Idle).play();
+  mixer.setTime(0.1);
+  probe.updateMatrixWorld(true);
+  const z = probe.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3()).z;
+  return Math.max(0, -z);
 }
 
 export function makeCharacter(index) {
@@ -84,7 +80,7 @@ export function makeCharacter(index) {
   obj.traverse((o) => {
     if (!o.isMesh) return;
     o.material = mat;
-    if (o.isSkinnedMesh) { body = o; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.9); }
+    if (o.isSkinnedMesh) { body = o; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); }   // fixed, so culling never re-measures the skinned mesh
   });
   return { obj, body };
 }
@@ -115,8 +111,9 @@ export function model(kit, name) {
   return { obj: m.holder.clone(), box: m.box.clone() };
 }
 
-export async function loadCharacters() {
-  await Promise.all(CHARACTER_NAMES.filter((n) => !characters[n]).map(loadCharacter));
+let peopleLoading = null;
+export function loadCharacters() {
+  return (peopleLoading ??= loadPeople());
 }
 
 export async function loadModels(list) {

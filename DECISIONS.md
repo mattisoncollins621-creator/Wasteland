@@ -51,18 +51,46 @@ were changed by hand. The first deployment succeeded on 2026-12-15 and the site 
 https://mattisoncollins621-creator.github.io/Wasteland/. `version.txt` on the site names the commit it
 was built from.
 
+**D-013. How people are made: image-to-3D shape + Gemini pictures + fitted skeleton.** Decided by Matt on
+2026-12-15 after comparing three ways with the fisherman. For each character:
+1. Gemini draws the character from the front and from behind, A-pose, plain white background, in the house style.
+2. An image-to-3D tool (Meshy) turns the front picture into a shape. Only the shape is used; its own texture and
+   rigging steps are skipped.
+3. `tools/shrink.mjs` cuts the shape to about 6,000 triangles; `tools/make-character.sh` paints it with the two
+   pictures and fits a skeleton with Quaternius bone names and skin weights.
+Rejected: (a) inflating the picture's outline into a body (flat from the side, no feet); (b) wrapping the pictures
+onto the Quaternius Universal Base Characters (good shape and joints, but clothes can only be painted on and the
+free bodies are bodybuilders). (b) stays as the fallback: `tools/reskin.mjs`.
+
+**D-014. Animations are converted at load from the KayKit clips.** `src/models/retarget.js` copies how far each
+KayKit bone turns away from the KayKit idle stance onto the character's own relaxed stance, tones leg and arm swing
+down for realistic proportions (full bend for sit, lie, pick-up), and keeps the lowest foot on the floor. Only
+`knight.glb` is shipped now, as the animation source. Costs about a second of loading; can move to build time.
+
+**D-015. The house style is Gemini's stylised, hand-painted low-poly look.** Set by the pub, crate and fisherman
+pictures: faded cream and sage, salt-worn wood, rust, patched oilskin. New Gemini prompts start with the style
+paragraph in `docs/ART.md`.
+
+**D-016. Buildings and props are built in code from Gemini pictures, textured with Gemini textures.** The pub
+(1,802 triangles) and crate (336) in `src/models/` are the first two. Not yet placed in the test scene.
+
+**D-017. The test scene's 50 people are all the fisherman**, with four slight colour tints, replacing the KayKit
+adventurers. Sitting and sleeping spots place people by measuring the converted sit and lie poses at load.
+
 ## Open items
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
-- **The look of the game.** KayKit characters are short, big-headed fantasy adventurers. The alternative
-  checked so far is Quaternius Universal Base Characters with the Universal Animation Library (CC0,
-  realistic proportions, about 13k triangles per character - roughly three times heavier). To be decided
-  in the design brief, after the Chromebook numbers.
-- **Packs not yet inspected.** KayKit Character Animations 1.1, KayKit Adventurers 2.0, Quaternius
-  Universal Animation Library 1 and 2, Universal Base Characters. They are on itch.io / quaternius.com,
-  which the build environment cannot reach. Matt downloads the free versions and uploads the zips to a
-  chat; then their clips get inspected and the coverage table is completed.
+- **Sitting needs work.** The converted sit is made for short legs: the legs stick out and the coat splits
+  around the thighs. Needs a sit made for real proportions (phase 1).
+- **Meshy plan and app.** Confirm the fisherman's shape came from the official Meshy app (it shows in the
+  meshy.ai library). Shapes made on Meshy's free plan are CC BY 4.0 and need a credit line; shapes made on a paid
+  plan are owned outright. Ship only paid-plan shapes, or credit Meshy.
+- **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
+  so the Steam content survey's AI section must list them.
+- **Packs not yet inspected.** KayKit Character Animations 1.1 and Quaternius Universal Animation Library 1
+  and 2 (for work, eating and talking clips). They are on itch.io / quaternius.com, which the build
+  environment cannot reach; Matt downloads them and uploads the zips to a chat.
 - **Steam.** All shipped libraries and the KayKit packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.

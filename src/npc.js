@@ -2,7 +2,7 @@
 // This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips } from './assets.js';
+import { makeCharacter, clips, sitForward, lie } from './assets.js';
 import { NPC as CFG } from './config.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -61,13 +61,17 @@ export class NPC {
     this.yaw = s.yaw;
     this.queued = null;
     if (s.type === 'sit') {
-      // The pack's sit pose moves the hips 0.3 m behind the feet, so stand that far in front of the seat.
-      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * 0.3, s.seat.y, s.seat.z + Math.cos(s.yaw) * 0.3);
+      // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
+      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * sitForward, s.seat.y, s.seat.z + Math.cos(s.yaw) * sitForward);
       if (instant) this.play('Sit_Chair_Idle', { fade: 0 });
       else { this.play('Sit_Chair_Down', { once: true }); this.queued = { t: clips.Sit_Chair_Down.duration - 0.05, name: 'Sit_Chair_Idle' }; }
       this.timer = rand(12, 35);
     } else if (s.type === 'sleep') {
-      this.obj.position.copy(s.seat);
+      // The spot's seat is the middle of the mattress top and its yaw points at the headboard: turn the lying body to
+      // match, then put the middle of the body over the middle of the bed with the back resting on the mattress.
+      this.yaw = s.yaw - lie.angle;
+      const c = lie.centre.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+      this.obj.position.set(s.seat.x - c.x, s.seat.y - lie.low + 0.12, s.seat.z - c.z);
       this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
       this.timer = rand(25, 60);
     } else if (s.type === 'work') {

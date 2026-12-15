@@ -16,7 +16,21 @@ allows redistribution of the files themselves (CC0, MIT and similar) may be comm
 
 None of these is copyleft, so none conflicts with the Steamworks SDK.
 
-Build tools only (not shipped): Vite (MIT), glTF-Transform (MIT), Playwright (Apache-2.0).
+Build tools only (not shipped): Vite (MIT), glTF-Transform (MIT), meshoptimizer (MIT), Playwright (Apache-2.0).
+Python tools: NumPy, OpenCV, SciPy (all BSD-style).
+
+## Made for Wasteland (AI-assisted)
+
+Everything here was made for this game with AI tools, so it must be listed in the Steam content survey's
+AI-generated content section. Source files are in `art/`.
+
+| Asset | Made with | Files | Rights |
+| --- | --- | --- | --- |
+| Fisherman pictures (front, back) | Google Gemini | `art/characters/fisher/front.jpg`, `back.jpg` | Matt's output under Google's terms |
+| Fisherman shape | Meshy (image-to-3D), shrunk to 6k triangles | `art/characters/fisher/shape.glb` | **Unconfirmed.** Free plan: CC BY 4.0, credit Meshy. Paid plan: owned outright |
+| Fisherman game model | Built from the three files above by `tools/make-character.sh` | `public/assets/characters/fisher.glb` | As above |
+| Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
+| Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
 
 ## Models and animation (used by the phase 0 test scene)
 
@@ -25,7 +39,7 @@ no attribution required. The license file inside each pack was read on 2026-12-1
 
 | Pack | Source | What the test scene uses |
 | --- | --- | --- |
-| KayKit Adventurers 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | 4 rigged characters (4.3k-4.7k triangles each after trimming), 19 of its 76 animation clips |
+| KayKit Adventurers 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | The Knight only, as the source of 19 of its 76 animation clips, which are converted onto every person at load. The characters themselves are no longer shown |
 | KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | 8 building shells, bench, streetlight, boxes, bush, hydrant, dumpster, water tower |
 | KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Chairs, stool, tables, bed, couch, shelf, cabinet, rug, lamp, book |
 | KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Door, counter, stove, plates, bowls, pots |
@@ -65,6 +79,12 @@ Where the gaps could be filled:
 - **Mixamo** has eating, drinking and talking clips and allows use in commercial games, but, as far as its published terms read, its files are not
   CC0 and may not be redistributed as stand-alone assets, which a public repository effectively does.
   Treated as off limits unless the repository goes private.
+
+## Evaluated, not shipped
+
+| Pack | License | Why not used |
+| --- | --- | --- |
+| Quaternius Universal Base Characters, free version | CC0 | Only "Superhero" (bodybuilder) bodies; clothes can only be painted on. Kept as the fallback route (`tools/reskin.mjs`). Not committed |
 
 ## Sound, music, fonts
 
