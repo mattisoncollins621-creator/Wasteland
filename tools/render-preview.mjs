@@ -1,6 +1,7 @@
 // Renders preview.html headlessly into images, for approving models without a browser.
 // Usage: node tools/render-preview.mjs <out dir> '<json jobs>'
 //   each job: [name, query, clip or null, frames]   e.g. ["walk", "model=char&file=fisher.glb&angle=35", "Walking_A", 16]
+//   optional 5th item: [width, height] of the window (default 480 x 640).
 //   a job without a clip writes one still. Frames are evenly spaced through the clip: <out dir>/<name>/00.png ...
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
@@ -15,7 +16,8 @@ await server.listen();
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await (await browser.newContext({ viewport: { width: 480, height: 640 } })).newPage();
 page.on('pageerror', (e) => console.log('ERR', e.message));
-for (const [name, query, clip, n = 1] of JSON.parse(jobsArg)) {
+for (const [name, query, clip, n = 1, size = [480, 640]] of JSON.parse(jobsArg)) {
+  await page.setViewportSize({ width: size[0], height: size[1] });
   await page.goto('http://localhost:4181/preview.html?' + query);
   await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
   fs.mkdirSync(`${outDir}/${name}`, { recursive: true });

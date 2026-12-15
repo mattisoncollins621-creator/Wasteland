@@ -10,11 +10,24 @@ import { makePub } from './models/pub.js';
 import { makeCrate } from './models/crate.js';
 import { retarget } from './models/retarget.js';
 import { stats, box, lambert } from './models/kit.js';
+import { loadCharacters, makeCharacter, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
 let rig = null;
 const models = {
+  // A row of people as the game makes them (random heads and shape tweaks): ?model=lineup&n=6&first=0
+  lineup: async () => {
+    await loadCharacters();
+    const g = new THREE.Group(), n = num('n', 6), first = num('first', 0);
+    for (let i = 0; i < n; i++) {
+      const { obj } = makeCharacter(first + i);
+      obj.position.x = (i - (n - 1) / 2) * 0.75;
+      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips.Idle).play(); m.setTime(0.2);
+      g.add(obj);
+    }
+    return g;
+  },
   pub: () => makePub(),
   crate: () => makeCrate(),
   char: async () => {

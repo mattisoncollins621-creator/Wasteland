@@ -35,6 +35,19 @@ Then a paragraph describing the one thing, then the framing line.
 5. Check it: `npm run dev`, open `/preview.html?model=char&file=<name>.glb&clip=Walking_A`, or render images
    with `tools/render-preview.mjs`. Add the name to `CHARACTER_NAMES` in `src/assets.js`.
 
+## Heads
+
+Any head goes on any outfit body. Gemini prompt: the character opening with "game character head" in place of
+"game character", then the description, then `Head and neck only, like a sculpted bust cut off at the base of the
+neck, no shoulders, no clothing except a hat if described. Facing the camera directly, neutral expression, mouth
+closed, eyes open. Plain white background, soft even lighting, no shadows, no other objects.` Then the same head
+from directly behind. Shape it in Meshy like a body. The head tool that fits Meshy busts onto the Head bone is
+written when the first heads arrive. Outfit bodies need a collar that hides the join (turtleneck, high collar,
+neckerchief) and no hat.
+
+In the game, each person draws a head from the library and a random mix of six shape tweaks (wide, tall, jaw,
+chin, nose, brow), seeded by their number, so the same person always looks the same.
+
 ## Buildings and props
 
 Built in code in `src/models/` from the Gemini picture, textured with Gemini textures in

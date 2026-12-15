@@ -2,6 +2,8 @@
  - paints it with the front and back pictures it was made from (atlas.jpg + landmarks.json from picture_landmarks.py)
  - fits a skeleton with the Quaternius bone names, so the converted KayKit animations play on it
  - computes skin weights from the distance to each bone
+The head (everything above a slanted cut under the chin and above the hood) is written as its own mesh,
+attached to the Head bone, so the game can swap it for another head from the head library.
 Usage: python3 -I fit_character.py shape.glb picture_dir out.glb [height_m]"""
 import sys, json, struct
 import numpy as np, cv2
@@ -118,14 +120,29 @@ uv = np.array([to_uv(P[v, 0], P[v, 1], s_) for v, s_ in zip(src, sd)], np.float3
 P2, N2, J2, W2 = P[src].astype(np.float32), NRM[src].astype(np.float32), j4[src], w4[src].astype(np.float32)
 T2 = inv.reshape(-1, 3).astype(np.uint16 if len(src) < 65535 else np.uint32)
 
+# ---- split off the head: above a cut that runs under the beard at the front and above the hood at the back ----
+hx, hy = J['Head'][0], J['Head'][1]
+def is_head(v):
+    return (v[:, 1] > hy + 0.015 - 0.5 * v[:, 2]) & (np.abs(v[:, 0] - hx) < 0.14 * k)
+head_tri = is_head(P2[T2.reshape(-1)]).reshape(-1, 3).all(1)
+def compact(tris):
+    used, inv2 = np.unique(tris.reshape(-1), return_inverse=True)
+    return used, inv2.reshape(-1, 3)
+body_v, body_t = compact(T2[~head_tri])
+head_v, head_t = compact(T2[head_tri])
+idx_type = lambda n: np.uint16 if n < 65535 else np.uint32
+body_t = body_t.astype(idx_type(len(body_v))); head_t = head_t.astype(idx_type(len(head_v)))
+HP = (P2[head_v] - np.array(J['Head'], np.float32)).astype(np.float32)     # head mesh lives in the Head bone's space
+
 atlas = cv2.imread(f'{pic_dir}/atlas.jpg')
 atlas = cv2.resize(atlas, (1536, int(1536 * atlas.shape[0] / atlas.shape[1])), interpolation=cv2.INTER_AREA)
 jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 86])[1].tobytes()
 
-# ---- write the .glb: skinned mesh + bones (bind rotations are identity, so only positions matter) ----
+# ---- write the .glb: skinned body + head mesh on the Head bone (bind rotations are identity, so only positions matter) ----
 pos = {n: np.array(J[n], float) for n in ORDER}
 ibm = np.concatenate([np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-pos[n][0], -pos[n][1], -pos[n][2], 1]], np.float32).ravel() for n in ORDER])
-chunks = [P2.tobytes(), N2.tobytes(), uv.tobytes(), J2.tobytes(), W2.tobytes(), T2.tobytes(), ibm.tobytes(), jpg]
+chunks = [P2[body_v].tobytes(), N2[body_v].tobytes(), uv[body_v].tobytes(), J2[body_v].tobytes(), W2[body_v].tobytes(), body_t.tobytes(), ibm.tobytes(), jpg,
+          HP.tobytes(), N2[head_v].tobytes(), uv[head_v].tobytes(), head_t.tobytes()]
 views, blob, off = [], b'', 0
 for ch in chunks:
     pad = (-len(ch)) % 4; views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(ch)}); blob += ch + b'\0' * pad; off += len(ch) + pad
@@ -135,28 +152,32 @@ for n in ORDER:
     nodes.append({'name': n, 'translation': [float(v) for v in p], 'children': []})
 for n in ORDER:
     if n in PARENT: nodes[1 + ORDER.index(PARENT[n])]['children'].append(1 + ORDER.index(n))
+nodes.append({'name': 'head', 'mesh': 1})
+nodes[1 + ORDER.index('Head')]['children'].append(len(nodes) - 1)
 for nd in nodes:
     if nd.get('children') == []: nd.pop('children')
+nb, nh = len(body_v), len(head_v)
+f32 = lambda bv, n, t, **kw: {'bufferView': bv, 'componentType': 5126, 'count': n, 'type': t, **kw}
 gltf = {
     'asset': {'version': '2.0', 'generator': 'wasteland fit_character'}, 'scene': 0, 'scenes': [{'nodes': [1, 0]}], 'nodes': nodes,
-    'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2, 'JOINTS_0': 3, 'WEIGHTS_0': 4}, 'indices': 5, 'material': 0}]}],
+    'meshes': [{'name': 'body', 'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2, 'JOINTS_0': 3, 'WEIGHTS_0': 4}, 'indices': 5, 'material': 0}]},
+               {'name': 'head', 'primitives': [{'attributes': {'POSITION': 7, 'NORMAL': 8, 'TEXCOORD_0': 9}, 'indices': 10, 'material': 0}]}],
     'skins': [{'joints': [1 + i for i in range(len(ORDER))], 'inverseBindMatrices': 6, 'skeleton': 1}],
     'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 1}}],
     'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
     'images': [{'bufferView': 7, 'mimeType': 'image/jpeg'}], 'buffers': [{'byteLength': len(blob)}], 'bufferViews': views,
     'accessors': [
-        {'bufferView': 0, 'componentType': 5126, 'count': len(P2), 'type': 'VEC3', 'min': P2.min(0).tolist(), 'max': P2.max(0).tolist()},
-        {'bufferView': 1, 'componentType': 5126, 'count': len(P2), 'type': 'VEC3'},
-        {'bufferView': 2, 'componentType': 5126, 'count': len(P2), 'type': 'VEC2'},
-        {'bufferView': 3, 'componentType': 5121, 'count': len(P2), 'type': 'VEC4'},
-        {'bufferView': 4, 'componentType': 5126, 'count': len(P2), 'type': 'VEC4'},
-        {'bufferView': 5, 'componentType': 5123 if T2.dtype == np.uint16 else 5125, 'count': T2.size, 'type': 'SCALAR'},
-        {'bufferView': 6, 'componentType': 5126, 'count': len(ORDER), 'type': 'MAT4'},
+        f32(0, nb, 'VEC3', min=P2[body_v].min(0).tolist(), max=P2[body_v].max(0).tolist()), f32(1, nb, 'VEC3'), f32(2, nb, 'VEC2'),
+        {'bufferView': 3, 'componentType': 5121, 'count': nb, 'type': 'VEC4'}, f32(4, nb, 'VEC4'),
+        {'bufferView': 5, 'componentType': 5123 if body_t.dtype == np.uint16 else 5125, 'count': body_t.size, 'type': 'SCALAR'},
+        f32(6, len(ORDER), 'MAT4'),
+        f32(8, nh, 'VEC3', min=HP.min(0).tolist(), max=HP.max(0).tolist()), f32(9, nh, 'VEC3'), f32(10, nh, 'VEC2'),
+        {'bufferView': 11, 'componentType': 5123 if head_t.dtype == np.uint16 else 5125, 'count': head_t.size, 'type': 'SCALAR'},
     ],
 }
 js = json.dumps(gltf).encode(); js += b' ' * ((-len(js)) % 4)
 with open(out_path, 'wb') as f:
     f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob)))
     f.write(struct.pack('<II', len(js), 0x4E4F534A) + js); f.write(struct.pack('<II', len(blob), 0x004E4942) + blob)
-print(f'{out_path}: {len(T2)} triangles, {len(ORDER)} bones, {(28 + len(js) + len(blob)) / 1024:.0f} KB, {hi[1]:.2f} m tall')
+print(f'{out_path}: {len(body_t)} body + {len(head_t)} head triangles, {len(ORDER)} bones, {(28 + len(js) + len(blob)) / 1024:.0f} KB, {hi[1]:.2f} m tall')
 print({n: [round(v, 2) for v in J[n]] for n in ('pelvis', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'calf_l', 'foot_l', 'ball_l')})

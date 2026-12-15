@@ -9,12 +9,16 @@ const loader = new GLTFLoader();
 
 // People are made with the character pipeline (ARCHITECTURE.md, "Making characters"): a shape from an
 // image-to-3D tool, painted with the Gemini pictures, with a Quaternius-named skeleton fitted by tools/fit_character.py.
-export const CHARACTER_NAMES = ['fisher'];
+export const CHARACTER_NAMES = ['fisher'];   // bodies (outfits)
+// Heads: every body's own head joins the library under the body's name; more heads come from assets/characters/heads/<name>.glb.
+export const HEAD_FILES = [];
+const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
 const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
 const TINTS = [0xffffff, 0xeadfcb, 0xd5dcd9, 0xe8d3c2];   // slight colour shifts so a crowd of one model is less uniform
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
 const characters = {};   // name -> { template, materials[] }
+const heads = [];        // { name, geometry (with shape-tweak morphs), materials[] }
 export let clips = {};   // clip name -> AnimationClip (shared by every character)
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
 export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
@@ -29,11 +33,14 @@ function lambertFrom(std, color = 0xffffff) {
 
 async function loadPeople() {
   const files = [ANIMATION_SOURCE, ...CHARACTER_NAMES].map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
+  const headFiles = HEAD_FILES.map((n) => loader.loadAsync(`${BASE}characters/heads/${n}.glb`));
   const [donor, ...people] = await Promise.all(files);
+  const extraHeads = await Promise.all(headFiles);
   CHARACTER_NAMES.forEach((name, i) => {
     const root = people[i].scene;
-    let mesh = null;
-    root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+    let mesh = null, head = null;
+    root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
+    if (head) addHead(name, head.geometry, head.material.map);
     const materials = TINTS.map((t) => new THREE.MeshLambertMaterial({ map: mesh.material.map, color: t }));
     mesh.material = materials[0];
     mesh.castShadow = true;
@@ -45,6 +52,48 @@ async function loadPeople() {
     }
     characters[name] = { template: root, materials };
   });
+  extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i], m.geometry, m.material.map); });
+}
+
+function addHead(name, geometry, map) {
+  addHeadMorphs(geometry);
+  heads.push({ name, geometry, materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+}
+
+/**
+ * Shape tweaks for a head, as morph targets: each person gets a random mix, so one head gives many faces.
+ * The bottom of the neck stays put so it always sits inside the collar. Head space: +y up, +z forward.
+ */
+const MORPHS = ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'];
+function addHeadMorphs(g) {
+  if (g.morphAttributes.position) return;
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox, P = g.attributes.position, n = P.count;
+  const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const targets = MORPHS.map(() => new Float32Array(n * 3));
+  const [wide, tall, jaw, chin, nose, brow] = targets;
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const h = (y - min.y) / (max.y - min.y), front = ss(max.z - 0.09, max.z - 0.02, z);
+    const keep = ss(0.0, 0.14, h);                                  // 0 at the bottom of the neck
+    const lower = keep * (1 - ss(0.3, 0.5, h));                      // jaw and chin
+    wide[i * 3] = x * 0.12 * keep;
+    tall[i * 3 + 1] = (y - min.y) * 0.07 * ss(0.35, 0.6, h);
+    jaw[i * 3] = x * 0.22 * lower;
+    chin[i * 3 + 2] = 0.018 * lower * front;
+    chin[i * 3 + 1] = -0.008 * lower * front;
+    const nosey = Math.exp(-((x / 0.03) ** 2) - (((h - 0.42) / 0.09) ** 2)) * front;
+    nose[i * 3 + 2] = 0.02 * nosey;
+    brow[i * 3 + 2] = 0.012 * Math.exp(-(((h - 0.58) / 0.06) ** 2)) * front * (1 - Math.exp(-((x / 0.02) ** 2)) * 0.5);
+  }
+  g.morphAttributes.position = targets.map((t) => new THREE.Float32BufferAttribute(t, 3));
+  g.morphTargetsRelative = true;
+}
+
+/** A small repeatable random generator, so person 7 always gets the same face. */
+function seeded(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 /** In the lying pose: the middle of the body, which way the head points, and how low the back reaches. */
@@ -76,13 +125,21 @@ export function makeCharacter(index) {
   const { template, materials } = characters[name];
   const obj = SkeletonUtils.clone(template);
   const mat = materials[Math.floor(index / CHARACTER_NAMES.length) % materials.length];
-  let body = null;
+  let body = null, oldHead = null;
   obj.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = mat;
-    if (o.isSkinnedMesh) { body = o; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); }   // fixed, so culling never re-measures the skinned mesh
+    if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); }   // fixed, so culling never re-measures the skinned mesh
+    else if (o.isMesh && o.name === 'head') oldHead = o;
   });
-  return { obj, body };
+  // Swap in a head from the library, with its own random shape tweaks.
+  const rand = seeded(index + 1);
+  const pickHead = heads[Math.floor(rand() * heads.length)];
+  const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[Math.floor(rand() * pickHead.materials.length)]);
+  head.name = 'head';
+  head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);
+  head.castShadow = true;
+  oldHead.parent.add(head);
+  oldHead.removeFromParent();
+  return { obj, body, head: pickHead.name };
 }
 
 async function loadModel(kit, name) {

@@ -77,6 +77,15 @@ paragraph in `docs/ART.md`.
 **D-017. The test scene's 50 people are all the fisherman**, with four slight colour tints, replacing the KayKit
 adventurers. Sitting and sleeping spots place people by measuring the converted sit and lie poses at load.
 
+**D-018. People are an outfit body plus a head from a shared head library.** Decided by Matt on 2026-12-15.
+`tools/fit_character.py` cuts each character at the collar (a slanted cut under the beard and above the hood)
+and writes the head as its own mesh on the Head bone. The game swaps it for a head from the library, so any
+head goes on any outfit. Every head gets six shape tweaks (width, height, jaw, chin, nose, brow) as morph
+targets, and each person gets a repeatable random mix plus a slight skin tint, seeded by their number. Cost: one
+extra draw call per person. Heads are made from Gemini head pictures and Meshy head shapes (docs/ART.md); the
+fisherman's own head is the first. Outfits come at the same time: the Cult recruiter is the second body.
+Women need their own base body.
+
 ## Open items
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the

@@ -73,9 +73,15 @@ try {
 
   // Stairs: the player walks up them with the character controller.
   await page.evaluate(() => { const p = __wl.player; p.pos.set(-5.2, 0.9, 4.3); p.yaw = 0; p.pitch = -0.3; });
-  await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => __wl.player.feet()[1] > 2.9, null, { timeout: 20000 }).catch(() => {});
-  await page.keyboard.up('KeyW');
+  // People are solid and use the same stairs, so if someone blocks the way, step back and try again.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.keyboard.down('KeyW');
+    const up = await page.waitForFunction(() => __wl.player.feet()[1] > 2.9, null, { timeout: 15000 }).then(() => true, () => false);
+    await page.keyboard.up('KeyW');
+    if (up) break;
+    await page.evaluate(() => { const p = __wl.player; p.pos.set(-5.2, 0.9, 4.3); p.yaw = 0; });
+    await page.waitForTimeout(3000);
+  }
   const up = await page.evaluate(() => __wl.player.feet());
   check(up[1] > 2.9, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
   await shot('pub-upstairs');

@@ -74,7 +74,9 @@ indoors (0.15 m was too coarse for stairs to connect the floors).
 **People.** Each person is a clone of a character made with the character pipeline (below); the test scene
 has one, the fisherman, in four colour tints. At load the 19 KayKit clips are converted onto the character's
 skeleton (`retarget.js`) and the sit and lie poses are measured, so seats and beds place people correctly.
-All people share one set of clips, so every character must use the same Quaternius bone names. People move as
+All people share one set of clips, so every character must use the same Quaternius bone names. Each character
+file holds a skinned body (the outfit) and a separate head mesh on the Head bone; `makeCharacter()` swaps the head
+for one from the head library and sets its shape-tweak morph targets from a generator seeded by the person's number. People move as
 Detour crowd agents; a kinematic Rapier capsule follows each one so the player and loose objects collide
 with them. The player has a motionless crowd agent so people path around them.
 
