@@ -2,7 +2,7 @@
 // This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, lie } from './assets.js';
+import { makeCharacter, clips, sitForward, sitHip, lie } from './assets.js';
 import { NPC as CFG } from './config.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -14,8 +14,8 @@ const STAND_ANIMS = ['Idle', 'Idle', 'Cheer', 'Unarmed_Idle'];
 export class NPC {
   constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
     this.index = index;
-    const { obj, body } = makeCharacter(index);
-    this.obj = obj; this.mesh = body;
+    const { obj, body, scale } = makeCharacter(index);
+    this.obj = obj; this.mesh = body; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.mixer = new THREE.AnimationMixer(obj);
     this.actions = {}; this.current = null; this.currentName = '';
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
@@ -62,7 +62,9 @@ export class NPC {
     this.queued = null;
     if (s.type === 'sit') {
       // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
-      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * sitForward, s.seat.y, s.seat.z + Math.cos(s.yaw) * sitForward);
+      // A smaller person's pose lowers the hips less far, so they sit that much higher to land on the same seat.
+      const f = sitForward * this.scale, up = (1 - this.scale) * sitHip;
+      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * f, s.seat.y + up, s.seat.z + Math.cos(s.yaw) * f);
       if (instant) this.play('Sit_Chair_Idle', { fade: 0 });
       else { this.play('Sit_Chair_Down', { once: true }); this.queued = { t: clips.Sit_Chair_Down.duration - 0.05, name: 'Sit_Chair_Idle' }; }
       this.timer = rand(12, 35);
@@ -70,8 +72,8 @@ export class NPC {
       // The spot's seat is the middle of the mattress top and its yaw points at the headboard: turn the lying body to
       // match, then put the middle of the body over the middle of the bed with the back resting on the mattress.
       this.yaw = s.yaw - lie.angle;
-      const c = lie.centre.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
-      this.obj.position.set(s.seat.x - c.x, s.seat.y - lie.low + 0.12, s.seat.z - c.z);
+      const c = lie.centre.clone().multiplyScalar(this.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+      this.obj.position.set(s.seat.x - c.x, s.seat.y - lie.low * this.scale + 0.12, s.seat.z - c.z);
       this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
       this.timer = rand(25, 60);
     } else if (s.type === 'work') {

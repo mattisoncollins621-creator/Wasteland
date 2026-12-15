@@ -119,7 +119,17 @@ outfits' hands swung into their bodies: their arms hang at about 16 degrees wher
 shared clips are converted on his skeleton. Each bone's bind rotation now maps his bone direction onto the body's,
 so every body rests in his pose and the clips land the same way. The fisherman's own file does not change.
 
+**D-024. Women are built at the men's size and shown smaller.** Decided by Claude on 2026-12-15, building the first
+six women's outfits and five women's heads. This changes how D-020 is carried out: instead of building women at
+1.68 m, every body is built on the one shared skeleton (collar top 1.58 m) and women are shown at 1.68 / 1.80. The
+animation clips move the hips to fixed heights, so a body built shorter would float above the ground. Seats and beds
+scale their offsets by each person's scale. A sixth women's head upload was the men's curly head again, so there
+are five women's heads.
+
 ## Open items
+
+- **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
+- **The pub cook's apron** reaches the knees and splits between the legs when she walks, like the trader's coat.
 
 - **Back picture of the outfit lineup.** The six lineup outfits' backs are stand-ins (blurred fronts) until Gemini
   draws the same row from directly behind, same order; cut it into `art/characters/<outfit>/back.jpg` and rebuild.

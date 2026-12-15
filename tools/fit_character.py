@@ -208,9 +208,16 @@ if HEADLESS:
         wrist = np.array(J['hand_' + side])
         cand = np.where(low)[0]
         arm_lab = lab[wv[cand[np.argmin(np.linalg.norm(P[cand] - wrist, axis=1))]]]
-        # the arm's own piece, near the forearm and hand (a hand resting on a hanging tool can join it to a leg)
-        near_arm = D[:, [i for i in arm_segs if SEG[i][0] in (f'lowerarm_{side}', f'hand_{side}')]].min(1) < 0.08
-        is_arm = low & (lab[wv] == arm_lab) & near_arm
+        # The arm's own piece. When it hangs clear of the body it is the whole piece; when a hand rests on a hanging
+        # tool the piece joins a leg, and only what lies close to the arm counts.
+        piece = low & (lab[wv] == arm_lab)
+        sg = 1 if side == 'l' else -1
+        if piece.sum() < 0.3 * low.sum() and (sg * P[piece, 0]).min() > 0.1:
+            is_arm = piece
+        else:
+            near_arm = D[:, [i for i in arm_segs if not SEG[i][0].startswith('clavicle')]].min(1) < 0.08
+            is_arm = piece & near_arm
+        print(f'arm {side}: {"clear of the body" if is_arm is piece else "touches the body, kept to 8 cm of the arm"}, {int(is_arm.sum())} points')
         D0 = D.copy()
         D[np.ix_(low & ~is_arm, arm_segs)] = np.inf
         D[np.ix_(is_arm, other)] = np.inf

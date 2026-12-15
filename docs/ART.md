@@ -71,7 +71,14 @@ stand collar, company pin), town watchman (high-collared padded jacket with armo
 gear), power plant mechanic (coveralls zipped to the throat, tight tool belt, gloves), clinic healer (long cream
 coat from an old company lab coat, buttoned to the neck, rubber gloves).
 
-Women's roster (built at 1.68 m, women's heads only): net mender (hip-length oilskin smock over a roll-neck
+Women's outfits built so far (each from its own Gemini picture and Meshy shape, headless, collar top 1.58 m on the
+shared skeleton, shown at 1.68 / 1.80 of full size): net_mender (yellow smock, `Weathered_Fisherman_Outfit`),
+clinic_nurse (cream coat, `Patchwork_Wanderer`), council_member (green jacket with pin, `Patchwork_Ranger_Uniform`),
+crop_grower (overalls, `Patchwork_Farmhand`), salvage_diver (harness suit, `Wasteland_Harness_Suit`), pub_cook
+(apron, `Weathered_Workshop_Apron`). Build: `sh tools/make-character.sh <name> 1.80 headless 1.58` (set 'f' in
+`OUTFITS`). Their backs are stand-ins until there are back pictures.
+
+Women's roster prompts (women's heads only): net mender (hip-length oilskin smock over a roll-neck
 sweater, rolled work trousers, rubber boots), council member (fitted dark green wool jacket buttoned to a high
 collar, company pin, trousers tucked into boots), clinic nurse (hip-length cream work coat with a high collar,
 rubber gloves), crop grower (faded overalls over a long-sleeved shirt, knotted neckerchief), Cult recruiter
@@ -102,6 +109,11 @@ Check it with `/preview.html?model=lineup&heads=1` (every head, untweaked; add `
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
 whatever is just under the chin at the front, so heads with thin necks and no beard still fit.
+
+Women's heads so far (set 'f'): `silver_bun` (grey hair in a bun), `auburn` (red pixie cut, freckles), `braids`
+(cornrows, low bun), `grey_beanie` (beanie, grey ponytail), `short_dark` (short dark hair). No back pictures yet.
+They are fitted against the fisherman like the men's heads (`tools/fit_head.py ... fisher.glb ...`); the whole
+woman is scaled down in the game, head included.
 
 Men's heads so far: the fisherman's own (wool cap, beard), `elder` (bald, white mutton-chops), `deckhand` (young,
 messy dark hair), `scarred` (shaved head, grey stubble), `ponytail` (grey ponytail, bushy grey beard),

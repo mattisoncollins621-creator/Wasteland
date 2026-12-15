@@ -113,6 +113,9 @@ Every body is bound in the fisherman's rest pose: each bone's bind rotation turn
 animation clips are converted once, on his skeleton, so this is what lets one set of clips play on bodies whose
 arms hang at different angles.
 
+Women are built on the same skeleton at the men's size and shown at 1.68 / 1.80 (`SET_SCALE` in `assets.js`), so
+one set of clips serves everyone; seats and beds scale their offsets by the person's scale.
+
 Outfits made without a head ("headless", from a Gemini lineup) are scaled to a given collar height, get their
 arms from the 3D shape (sleeves hide the gap between arm and coat in the picture), and take every head from the
 library. Below where each arm leaves the body, only the arm's own piece follows the arm bones, so a coat beside a

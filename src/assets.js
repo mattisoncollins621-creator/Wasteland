@@ -16,12 +16,19 @@ const OUTFITS = [
   // From the Gemini/Meshy wardrobe lineup, built headless (tools/make-character.sh <name> 1.80 headless <collar top>).
   { name: 'dockhand', set: 'm' }, { name: 'salvager', set: 'm' }, { name: 'council_elder', set: 'm' },
   { name: 'mechanic', set: 'm' }, { name: 'farmer', set: 'm' }, { name: 'trader', set: 'm' },
+  // Women's outfits: built on the same skeleton at the men's size, then shown at SET_SCALE.f (1.68 m tall).
+  { name: 'net_mender', set: 'f' }, { name: 'clinic_nurse', set: 'f' }, { name: 'council_member', set: 'f' },
+  { name: 'crop_grower', set: 'f' }, { name: 'salvage_diver', set: 'f' }, { name: 'pub_cook', set: 'f' },
 ];
+// Everyone shares one skeleton size and one set of animation clips; a set is shown scaled to its height.
+const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
 export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
 // Heads: every body's own head joins the library; more come from assets/characters/heads/<name>.glb.
 const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
   { name: 'elder', set: 'm' }, { name: 'deckhand', set: 'm' }, { name: 'scarred', set: 'm' },
   { name: 'ponytail', set: 'm' }, { name: 'souwester', set: 'm' }, { name: 'curly', set: 'm' },
+  { name: 'silver_bun', set: 'f' }, { name: 'auburn', set: 'f' }, { name: 'braids', set: 'f' },
+  { name: 'grey_beanie', set: 'f' }, { name: 'short_dark', set: 'f' },
 ];
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
 const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
@@ -31,6 +38,7 @@ const characters = {};   // name -> { template, materials[] (one per colour vers
 const heads = [];        // { name, set, geometry (with shape-tweak morphs), materials[] }
 export let clips = {};   // clip name -> AnimationClip (shared by every character)
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
+export let sitHip = 0.45;      // how high the hips are in the sitting pose (measured at load)
 export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
 const kitMaterials = {};
 const models = new Map();
@@ -63,7 +71,7 @@ async function loadPeople() {
     if (i === 0) {
       // Every person shares one skeleton layout, so the clips are converted once, while the bones are still in their bind pose.
       clips = retarget(root, donor.scene, donor.animations);
-      sitForward = measureSit(root);
+      ({ forward: sitForward, hip: sitHip } = measureSit(root));
       lie = measureLie(root);
     }
     characters[name] = { template: root, materials, set: OUTFITS[i].set };
@@ -141,8 +149,8 @@ function measureSit(template) {
   mixer.clipAction(clips.Sit_Chair_Idle).play();
   mixer.setTime(0.1);
   probe.updateMatrixWorld(true);
-  const z = probe.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3()).z;
-  return Math.max(0, -z);
+  const p = probe.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3());
+  return { forward: Math.max(0, -p.z), hip: p.y };
 }
 
 /** Names of the heads in the library (for the preview page). */
@@ -153,6 +161,8 @@ export function makeCharacter(index, opts = {}) {
   const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
   const { template, materials, set } = characters[name];
   const obj = SkeletonUtils.clone(template);
+  const scale = SET_SCALE[set] ?? 1;
+  obj.scale.setScalar(scale);
   const rand = seeded(index + 1);
   const mat = materials[Math.floor(rand() * materials.length)];
   let body = null, oldHead = null;
@@ -172,7 +182,7 @@ export function makeCharacter(index, opts = {}) {
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  return { obj, body, head: pickHead.name };
+  return { obj, body, head: pickHead.name, scale };
 }
 
 async function loadModel(kit, name) {
