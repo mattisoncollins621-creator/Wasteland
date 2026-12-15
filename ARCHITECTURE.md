@@ -40,12 +40,13 @@ src/
   models/kit.js       helpers for models built in code (textured boxes that repeat by real size)
   models/pub.js       the pub's outside, built from its Gemini picture
   models/crate.js     the crate, built from its Gemini picture
-  models/retarget.js  converts the KayKit animations onto any Quaternius-named skeleton
   preview.js          the model preview page (preview.html, dev only)
 public/assets/        models and textures shipped with the site (see docs/ASSETS.md)
 art/                  source files for things made for the game (Gemini pictures, image-to-3D shapes)
 tools/
   build-assets.mjs    trims the downloaded KayKit packs into public/assets/
+  convert-animations.mjs  converts the Quaternius animation libraries onto our skeleton (animations.json)
+  game-shots.mjs      screenshots of people at their seats, beds and work spots in the built game
   shrink.mjs          cuts a model's triangles to a budget
   picture_landmarks.py  measures a character's front/back pictures (joints, outline) and builds the texture atlas
   fit_character.py    paints a shape with those pictures and fits a skeleton with skin weights
@@ -73,8 +74,10 @@ cuboid, and fed to Recast. `finalize()` bakes the navigation mesh: 0.3 m cells o
 indoors (0.15 m was too coarse for stairs to connect the floors).
 
 **People.** Each person is a clone of a character made with the character pipeline (below); the test scene
-has one, the fisherman, in four colour tints. At load the 19 KayKit clips are converted onto the character's
-skeleton (`retarget.js`) and the sit and lie poses are measured, so seats and beds place people correctly.
+has one, the fisherman, in four colour tints. Their clips come from the Quaternius Universal Animation Library,
+converted onto our skeleton at build time (`tools/convert-animations.mjs`, `animations.json`). At load the sit
+and lie poses are measured (the sit pose by posing the mesh, to find the seat of the trousers), so seats (45 cm,
+`seatH` on the spot) and beds place people correctly.
 All people share one set of clips, so every character must use the same Quaternius bone names. Each character
 file holds a skinned body (the outfit) and a separate head mesh on the Head bone; `makeCharacter()` swaps the head
 for one from the head library, picks one of the outfit's colour versions, and sets the head's shape-tweak morph
@@ -147,4 +150,4 @@ versioning, the HUD frame counter, the benchmark, the tools.
 Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
 with file export), the random spot-hopping routine (replace with the clock and schedules), kinematic
 capsules per person if they prove costly on the Chromebook, the KayKit city buildings (replace with
-buildings built in code, like the pub), and the KayKit animation clips once better-fitting ones are found.
+buildings built in code, like the pub).

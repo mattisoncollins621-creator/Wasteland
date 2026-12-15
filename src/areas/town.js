@@ -59,7 +59,7 @@ export async function buildTown(settings) {
     benches.push([22 + i * 6, 8, 0]);            // north edge, facing south into the square
     benches.push([22 + i * 6, 25, Math.PI]);     // south edge, facing north
   }
-  for (const [x, z, rot] of benches) a.model('city', 'bench', [x, 0, z], { rotY: rot, scale: 0.7 });
+  for (const [x, z, rot] of benches) a.model('city', 'bench', [x, 0, z], { rotY: rot, scale: 0.9 });   // seat 45 cm, a real bench
 
   // Street furniture.
   for (const x of [-42, -30, -18, -6, 6, 18, 30, 42]) a.model('city', 'streetlight', [x, 0, x % 12 === 6 ? 6.3 : -6.3], { nav: false, pad: -0.4, scale: 0.8 });
@@ -80,7 +80,7 @@ export async function buildTown(settings) {
   // --- Spots ---
   benches.forEach(([x, z, rot]) => {
     const fz = Math.cos(rot);                                   // which way the bench faces along z
-    for (const side of [-0.36, 0.36]) a.addSpot('sit', [x + side, 0, z], rot, { approach: [x + side, 0, z + fz * 0.9] });
+    for (const side of [-0.36, 0.36]) a.addSpot('sit', [x + side, 0, z], rot, { approach: [x + side, 0, z + fz * 0.9], seatH: 0.45 });
   });
   stalls.forEach(([x, z]) => {
     const toward = Math.abs(z) < 7 ? -Math.sign(z) : 0;         // stand on the street side of the stall
@@ -104,7 +104,7 @@ export async function buildTown(settings) {
   a.populate = (count) => {
     a.removeNpcs();
     // Two people spar in a corner of the square to exercise the fighting clips.
-    const spar = [['Unarmed_Melee_Attack_Punch_A'], ['Unarmed_Idle', 0.5], ['Block'], ['Unarmed_Melee_Attack_Punch_B'], ['Hit_A'], ['Unarmed_Idle', 0.7]];
+    const spar = [['Punch_Jab'], ['Idle_Loop', 0.5], ['Hit_Head'], ['Punch_Cross'], ['Hit_Chest'], ['Idle_Loop', 0.7]];
     a.npcs.push(new NPC(0, a, { script: spar, pos: [40.2, 0, 23], yaw: Math.PI / 2 }));
     a.npcs.push(new NPC(1, a, { script: [...spar.slice(3), ...spar.slice(0, 3)], pos: [41.5, 0, 23], yaw: -Math.PI / 2 }));
     for (let i = 2; i < count; i++) a.npcs.push(new NPC(i, a));

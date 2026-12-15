@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { retarget } from './models/retarget.js';
 
 const BASE = import.meta.env.BASE_URL + 'assets/';
 const loader = new GLTFLoader();
@@ -31,14 +30,33 @@ const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
   { name: 'grey_beanie', set: 'f' }, { name: 'short_dark', set: 'f' },
 ];
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
-const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
 const characters = {};   // name -> { template, materials[] (one per colour version) }
 const heads = [];        // { name, set, geometry (with shape-tweak morphs), materials[] }
-export let clips = {};   // clip name -> AnimationClip (shared by every character)
+export let clips = {};   // clip name -> AnimationClip (shared by every character): the Quaternius Universal Animation
+                         // Library clips, converted onto our skeleton by tools/convert-animations.mjs
+
+/** Unpacks animations.json: per clip, frames of int16 bone rotations and the hip position (0.1 mm). */
+export async function loadAnimations() {
+  const data = await (await fetch(`${BASE}characters/animations.json`)).json();
+  const unpack = (b64, T) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
+  const out = {}, nb = data.bones.length;
+  for (const c of data.clips) {
+    const times = Float32Array.from({ length: c.frames }, (_, i) => i / data.fps);
+    const q = unpack(c.q, Int16Array), p = unpack(c.p, Int16Array);
+    const tracks = data.bones.map((bone, i) => {
+      const v = new Float32Array(c.frames * 4);
+      for (let f = 0; f < c.frames; f++) for (let j = 0; j < 4; j++) v[f * 4 + j] = q[(f * nb + i) * 4 + j] / 32767;
+      return new THREE.QuaternionKeyframeTrack(`${bone}.quaternion`, times, v);
+    });
+    tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, Float32Array.from(p, (x) => x / 10000)));
+    out[c.name] = new THREE.AnimationClip(c.name, -1, tracks);
+  }
+  return out;
+}
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
-export let sitHip = 0.45;      // how high the hips are in the sitting pose (measured at load)
+export let sitBottom = 0.45;   // how high the seat of the trousers is in the sitting pose: the seat height it needs (measured at load)
 export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
 const kitMaterials = {};
 const models = new Map();
@@ -50,9 +68,11 @@ function lambertFrom(std, color = 0xffffff) {
 }
 
 async function loadPeople() {
-  const files = [ANIMATION_SOURCE, ...CHARACTER_NAMES].map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
+  const files = CHARACTER_NAMES.map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
+  const anims = loadAnimations();
   const headFiles = HEAD_FILES.map((h) => loader.loadAsync(`${BASE}characters/heads/${h.name}.glb`));
-  const [donor, ...people] = await Promise.all(files);
+  const people = await Promise.all(files);
+  clips = await anims;
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
@@ -69,9 +89,8 @@ async function loadPeople() {
     mesh.material = materials[0];
     mesh.castShadow = true;
     if (i === 0) {
-      // Every person shares one skeleton layout, so the clips are converted once, while the bones are still in their bind pose.
-      clips = retarget(root, donor.scene, donor.animations);
-      ({ forward: sitForward, hip: sitHip } = measureSit(root));
+      // Every person shares one skeleton layout and rest pose, so they share one set of clips.
+      ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
     characters[name] = { template: root, materials, set: OUTFITS[i].set };
@@ -142,15 +161,22 @@ function measureLie(template) {
   return { centre: hips.clone().add(head).multiplyScalar(0.5), angle: Math.atan2(head.x - hips.x, head.z - hips.z), low };
 }
 
-/** Where the hips end up in the sitting pose, so people can be placed with their hips over the seat. */
+/** Where the hips end up in the sitting pose, and how high the seat of the trousers is (the lowest point of the
+ *  body around the hips, found by posing the mesh), so people can be placed with their hips resting on a seat. */
 function measureSit(template) {
   const probe = SkeletonUtils.clone(template);
   const mixer = new THREE.AnimationMixer(probe);
-  mixer.clipAction(clips.Sit_Chair_Idle).play();
+  mixer.clipAction(clips.Sitting_Idle_Loop).play();
   mixer.setTime(0.1);
   probe.updateMatrixWorld(true);
   const p = probe.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3());
-  return { forward: Math.max(0, -p.z), hip: p.y };
+  let body = null; probe.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+  let bottom = Infinity; const v = new THREE.Vector3();
+  for (let i = 0; i < body.geometry.attributes.position.count; i++) {
+    body.getVertexPosition(i, v); body.localToWorld(v);
+    if (Math.abs(v.x) < 0.18 && v.z > p.z - 0.15 && v.z < p.z + 0.2 && v.y < p.y) bottom = Math.min(bottom, v.y);
+  }
+  return { forward: Math.max(0, -p.z), bottom: Number.isFinite(bottom) ? bottom : p.y - 0.1 };
 }
 
 /** Names of the heads in the library (for the preview page). */

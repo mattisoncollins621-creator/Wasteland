@@ -57,6 +57,10 @@ try {
   check(Math.hypot(after[0] - before[0], after[2] - before[2]) > 1 && Math.abs(after[1]) < 0.2, `player walks on the ground (${after.map((n) => n.toFixed(2))})`);
 
   // Door: load the interior, check both floors are connected for navigation.
+  // Every spot people stand, sit or work at must be reachable on its own floor (not on a counter or a table top).
+  const offFloor = await page.evaluate(() => __wl.area.spots.filter((s) => s.type !== 'sleep' && Math.abs(s.approach.y - s.seat.y) > 0.3).length);
+  check(offFloor === 0, `every town spot is reachable on its own floor (${offFloor} are not)`);
+
   await page.evaluate(() => __wl.go('pub'));
   await page.waitForFunction(() => __wl.area.id === 'pub');
   await page.waitForTimeout(3000);
@@ -68,6 +72,8 @@ try {
     return { area: a.id, npcs: a.npcs.length, dyn: a.dynamics.length, upstairs: !!end && Math.abs(end.y - 3.2) < 0.4, nav: Math.round(a.navMs) };
   });
   check(s.area === 'pub' && s.npcs >= 6, `pub interior loads at the door (${JSON.stringify(s)})`);
+  const pubOff = await page.evaluate(() => __wl.area.spots.filter((s) => s.type !== 'sleep' && Math.abs(s.approach.y - s.seat.y) > 0.3).map((s) => s.type + '@' + [s.seat.x, s.seat.z].join(',')));
+  check(pubOff.length === 0, `every pub spot is reachable on its own floor (${pubOff.join(' ') || 'all are'})`);
   check(s.upstairs, 'navigation connects the ground floor to the upper floor by the stairs');
   await shot('pub-door');
 

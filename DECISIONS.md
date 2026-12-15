@@ -126,6 +126,18 @@ animation clips move the hips to fixed heights, so a body built shorter would fl
 scale their offsets by each person's scale. A sixth women's head upload was the men's curly head again, so there
 are five women's heads.
 
+**D-025. Animations come from the Quaternius Universal Animation Library.** Decided by Matt on 2026-12-15, after
+his videos of people walking and sitting: the KayKit clips were made for short, big-headed characters and gave a
+high-knee walk and a sit with the legs sticking out. He downloaded the free tiers of libraries 1 and 2 (CC0), whose
+rig has our bone names and realistic proportions. `tools/convert-animations.mjs` converts 37 clips once, at build
+time, onto the fisherman's rest pose (each bone's turn away from the library's T-pose, corrected for the rest-pose
+difference; hips scaled by leg length; the lowest foot kept on the ground), and the sleeping pose is the first frame
+of LayToIdle. This replaces D-014's conversion at load and removes `knight.glb` (900 KB) and `retarget.js`.
+To match a real sit, chairs and stools are scaled up 18% and the town benches from 0.7 to 0.9, so every seat is
+45 cm high, and people rest the seat of their trousers on it. The bartender's spot moved: the floor behind the bar
+was too narrow to walk, so he was put on the counter top; the smoke test now checks that every spot is on its own
+floor. This also closes the open item on sitting and most of D-008 (eating and talking now have clips).
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
@@ -143,16 +155,13 @@ are five women's heads.
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
-- **Sitting needs work.** The converted sit is made for short legs: the legs stick out and the coat splits
-  around the thighs. Needs a sit made for real proportions (phase 1).
 - **Meshy plan and app.** Confirm the fisherman's shape came from the official Meshy app (it shows in the
   meshy.ai library). Shapes made on Meshy's free plan are CC BY 4.0 and need a credit line; shapes made on a paid
   plan are owned outright. Ship only paid-plan shapes, or credit Meshy.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
   so the Steam content survey's AI section must list them.
-- **Packs not yet inspected.** KayKit Character Animations 1.1 and Quaternius Universal Animation Library 1
-  and 2 (for work, eating and talking clips). They are on itch.io / quaternius.com, which the build
-  environment cannot reach; Matt downloads them and uploads the zips to a chat.
+- **Pack not yet inspected.** KayKit Character Animations 1.1 (hammering, sawing, digging); its rig differs
+  from ours, so it would need the old kind of conversion.
 - **Steam.** All shipped libraries and the KayKit packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.

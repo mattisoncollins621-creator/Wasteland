@@ -2,14 +2,14 @@
 // This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, sitHip, lie } from './assets.js';
+import { makeCharacter, clips, sitForward, sitBottom, lie } from './assets.js';
 import { NPC as CFG } from './config.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const _sphere = new THREE.Sphere();
-const WORK_ANIMS = ['Interact', 'PickUp', 'Use_Item'];
-const STAND_ANIMS = ['Idle', 'Idle', 'Cheer', 'Unarmed_Idle'];
+const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
+const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 export class NPC {
   constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
@@ -62,11 +62,11 @@ export class NPC {
     this.queued = null;
     if (s.type === 'sit') {
       // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
-      // A smaller person's pose lowers the hips less far, so they sit that much higher to land on the same seat.
-      const f = sitForward * this.scale, up = (1 - this.scale) * sitHip;
+      // Rest the seat of the trousers on the seat (s.seatH above the floor); a smaller person sits a little higher.
+      const f = sitForward * this.scale, up = (s.seatH ?? sitBottom) - sitBottom * this.scale;
       this.obj.position.set(s.seat.x + Math.sin(s.yaw) * f, s.seat.y + up, s.seat.z + Math.cos(s.yaw) * f);
-      if (instant) this.play('Sit_Chair_Idle', { fade: 0 });
-      else { this.play('Sit_Chair_Down', { once: true }); this.queued = { t: clips.Sit_Chair_Down.duration - 0.05, name: 'Sit_Chair_Idle' }; }
+      if (instant) this.play('Sitting_Idle_Loop', { fade: 0 });
+      else { this.play('Sitting_Enter', { once: true }); this.queued = { t: clips.Sitting_Enter.duration - 0.05, name: 'Sitting_Idle_Loop' }; }
       this.timer = rand(12, 35);
     } else if (s.type === 'sleep') {
       // The spot's seat is the middle of the mattress top and its yaw points at the headboard: turn the lying body to
@@ -89,8 +89,8 @@ export class NPC {
 
   leave(area) {
     if (this.spot.type === 'sit') {
-      this.play('Sit_Chair_StandUp', { once: true });
-      this.state = 'rise'; this.timer = clips.Sit_Chair_StandUp.duration;
+      this.play('Sitting_Exit', { once: true });
+      this.state = 'rise'; this.timer = clips.Sitting_Exit.duration;
     } else this.next(area);
   }
 
@@ -125,9 +125,9 @@ export class NPC {
         const want = Math.atan2(v.x, v.z);
         let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * Math.min(1, dt * 8);
-        this.play('Walking_A');
+        this.play('Walk_Loop');
         this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
-      } else this.play('Idle');
+      } else this.play('Idle_Loop');
       this.stuck += dt;
       const a = this.spot.approach;
       const dist = Math.hypot(p.x - a.x, p.z - a.z);

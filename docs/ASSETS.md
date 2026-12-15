@@ -41,14 +41,25 @@ AI-generated content section. Source files are in `art/`.
 | Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
 | Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
 
-## Models and animation (used by the phase 0 test scene)
+## Animation
+
+| Pack | Source | What the game uses |
+| --- | --- | --- |
+| Quaternius Universal Animation Library 1 (Standard, free) | [itch.io](https://quaternius.itch.io/universal-animation-library) | 21 of its 43 clips (idle, talking, walking, jogging, sprinting, sitting down / idle / talking / standing up, interact, pick up, kneeling repair, punches, hits, death, crouch, push, torch) |
+| Quaternius Universal Animation Library 2 (Standard, free) | [itch.io](https://quaternius.itch.io/universal-animation-library-2) | 16 of its 43 clips (folded arms, yes and no, eating and drinking, harvest, planting, watering, tree chopping, carrying, opening a chest, lantern, leaning on a rail, throwing, knockback, and getting up from lying, whose first frame is the sleeping pose) |
+
+Both are **CC0** (License.txt in each zip, read on 2026-12-15). The two library files are committed in
+`art/animations/` with the license. `node tools/convert-animations.mjs` converts the chosen clips onto our skeleton
+and writes `public/assets/characters/animations.json` (576 KB); the list of clips is at the top of that tool.
+They replaced the KayKit Adventurers clips on 2026-12-15 (D-025).
+
+## Models (used by the phase 0 test scene)
 
 All by Kay Lousberg (KayKit), all **CC0** - "free to use in personal, educational and commercial projects",
 no attribution required. The license file inside each pack was read on 2026-12-15.
 
 | Pack | Source | What the test scene uses |
 | --- | --- | --- |
-| KayKit Adventurers 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | The Knight only, as the source of 19 of its 76 animation clips, which are converted onto every person at load. The characters themselves are no longer shown |
 | KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | 8 building shells, bench, streetlight, boxes, bush, hydrant, dumpster, water tower |
 | KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Chairs, stool, tables, bed, couch, shelf, cabinet, rug, lamp, book |
 | KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Door, counter, stove, plates, bowls, pots |
@@ -59,17 +70,17 @@ The full packs are not committed (about 200 MB). `tools/build-assets.mjs` trims 
 
 ## Animation coverage against what routines need
 
-Checked by reading the clip names inside the character files, not the store page.
+Checked by reading the clip names inside the library files.
 
-| Routine needs | KayKit Adventurers 1.0 | Verdict |
+| Routine needs | Quaternius UAL 1 and 2 (free tiers) | Verdict |
 | --- | --- | --- |
-| Walking | Walking_A, Walking_B, Walking_C, Walking_Backwards, Running_A/B, strafes | Covered |
-| Sitting | Sit_Chair_Down / Idle / StandUp, Sit_Floor_Down / Idle / StandUp | Covered, with sit-down and stand-up transitions |
-| Sleeping | Lie_Down, Lie_Idle, Lie_StandUp | Covered |
-| Working | Interact, PickUp, Use_Item, Throw only | **Thin.** No hammering, cooking, carrying, sweeping or digging |
-| Eating and drinking | None | **Missing** |
-| Fighting | 1-hand and 2-hand melee, dual wield, unarmed punches and kick, block, dodge, hit, death, 1-hand and 2-hand ranged aim / shoot / reload | Covered |
-| Talking | None (Idle, Cheer only) | **Missing** |
+| Walking | Walk_Loop, Walk_Formal_Loop, Jog_Fwd_Loop, Sprint_Loop, Walk_Carry_Loop | Covered |
+| Sitting | Sitting_Enter / Idle_Loop / Exit, Sitting_Talking_Loop | Covered, with sit-down, stand-up and talking while seated |
+| Sleeping | No lying-idle clip; the first frame of LayToIdle is held, and LayToIdle itself gets up | Covered by the held pose |
+| Working | Interact, PickUp_Table, Fixing_Kneeling, Farm_Harvest / PlantSeed / Watering, TreeChopping_Loop, Chest_Open, Push_Loop | Better. No hammering, cooking or sweeping |
+| Eating and drinking | Consume | Covered |
+| Fighting | Punch_Jab / Cross, Hit_Chest / Head / Knockback, Death01 (swords and pistols in the libraries, not converted) | Covered for unarmed |
+| Talking | Idle_Talking_Loop, Sitting_Talking_Loop, Yes, Idle_No_Loop | Covered |
 
 Where the gaps could be filled:
 
@@ -78,11 +89,7 @@ Where the gaps could be filled:
   newer "Rig_Medium" characters. Its page lists eating and drinking as planned, not included.
   Not yet downloaded or inspected - itch.io cannot be reached from the build environment, so Matt has to
   download it and add it to the repository's `assets-src` hand-off (see DECISIONS.md, open items).
-- **Quaternius Universal Animation Library 1 and 2** (CC0, [1](https://quaternius.itch.io/universal-animation-library),
-  [2](https://quaternius.itch.io/universal-animation-library-2)): free tiers of 45 and about 40 clips on a
-  realistic-proportion rig. Pack 2's free tier lists HARVEST, PLANT_SEED, WALK_CARRY, IDLE_CARRY,
-  IDLE_TALKING_PHONE and sword combos. Sitting is listed for pack 1. Neither page mentions eating or drinking.
-  Not yet downloaded or inspected for the same reason.
+- **Quaternius Universal Animation Library Pro / Source** (paid, CC0): about 30-40% more clips than the free tiers.
 - **Made in code.** Eating, drinking and talking are small upper-body motions on a seated or standing pose.
   They can be authored as short clips on the arm and head bones and layered over Sit_Chair_Idle or Idle.
 - **Mixamo** has eating, drinking and talking clips and allows use in commercial games, but, as far as its published terms read, its files are not

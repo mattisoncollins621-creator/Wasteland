@@ -10,27 +10,19 @@ const SRC = process.argv[2];
 if (!SRC) { console.error('Pass the folder that holds the KayKit packs.'); process.exit(1); }
 const OUT = path.resolve('public/assets');
 
-// Clips the routines need. Everything else in the pack is dropped to keep downloads small.
-const KEEP_CLIPS = [
-  'Idle', 'Walking_A', 'Walking_B', 'Running_A',
-  'Sit_Chair_Down', 'Sit_Chair_Idle', 'Sit_Chair_StandUp', 'Lie_Idle',
-  'Interact', 'Use_Item', 'PickUp', 'Cheer',
-  'Unarmed_Idle', 'Unarmed_Melee_Attack_Punch_A', 'Unarmed_Melee_Attack_Punch_B',
-  '1H_Melee_Attack_Chop', 'Block', 'Hit_A', 'Death_A',
-];
 // Hand-held props are separate draw calls on every character; the test scene leaves them off.
 const DROP_NODES = /Sword|Shield|Axe|Mug|Staff|Wand|Spellbook|Crossbow|Knife|Dagger|Quiver|Throwable|Cape/i;
 
 const io = new NodeIO();
 const charDir = path.join(SRC, 'KayKit-Character-Pack-Adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf');
 fs.mkdirSync(path.join(OUT, 'characters'), { recursive: true });
-const CHARS = ['Knight'];   // only its animation clips are used now: they are converted onto every person at load
+const CHARS = [];   // people come from the character pipeline and their clips from tools/convert-animations.mjs
 for (const [i, name] of CHARS.entries()) {
   const doc = await io.read(path.join(charDir, name + '.glb'));
   const root = doc.getRoot();
   for (const anim of root.listAnimations()) {
     // Only the first character carries the clips; all four share one skeleton.
-    if (i > 0 || !KEEP_CLIPS.includes(anim.getName())) {
+    if (i >= 0) {
       for (const ch of anim.listChannels()) ch.dispose();
       for (const s of anim.listSamplers()) s.dispose();
       anim.dispose();

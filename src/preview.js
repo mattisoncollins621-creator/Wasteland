@@ -2,16 +2,15 @@
 //   npm run dev, then open /preview.html?model=pub            buildings and props built in code
 //                         /preview.html?model=crate
 //                         /preview.html?model=shape&file=tmp_head.glb      any model as a plain grey shape
-//                         /preview.html?model=char&file=fisher.glb&clip=Walking_A&t=0.4   a character with converted animations
+//                         /preview.html?model=char&file=fisher.glb&clip=Walk_Loop&t=0.4   one character file, animated
 // Camera: angle (degrees around), height, dist, look (height looked at), fov. person=0 hides the 1.75 m scale block.
 // tools/render-preview.mjs drives this page headlessly to make preview images.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makePub } from './models/pub.js';
 import { makeCrate } from './models/crate.js';
-import { retarget } from './models/retarget.js';
 import { stats, box, lambert } from './models/kit.js';
-import { loadCharacters, makeCharacter, headNames, clips as peopleClips } from './assets.js';
+import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
@@ -19,7 +18,7 @@ let rig = null;
 const models = {
   // A row of people as the game makes them (random heads and shape tweaks): ?model=lineup&n=6&first=0
   // Every head in the library, untweaked: ?model=lineup&heads=1   (one of them: &only=<head name>)
-  // Everyone posed: &clip=Walking_A&t=0.3
+  // Everyone posed: &clip=Walk_Loop&t=0.3
   lineup: async () => {
     await loadCharacters();
     const g = new THREE.Group(), first = num('first', 0);
@@ -28,7 +27,7 @@ const models = {
     for (let i = 0; i < n; i++) {
       const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i);
       obj.position.x = (i - (n - 1) / 2) * 0.75;
-      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle']).play(); m.setTime(num('t', 0.2));
+      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle_Loop']).play(); m.setTime(num('t', 0.2));
       g.add(obj);
     }
     return g;
@@ -45,9 +44,9 @@ const models = {
   crate: () => makeCrate(),
   char: async () => {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';
-    const [own, donor] = await Promise.all([L.loadAsync(B + (q.get('file') || 'fisher.glb')), L.loadAsync(B + 'knight.glb')]);
+    const [own, clips] = await Promise.all([L.loadAsync(B + (q.get('file') || 'fisher.glb')), loadAnimations()]);
     own.scene.traverse((o) => { if (o.isMesh) { o.material = lambert({ map: o.material.map }); o.frustumCulled = false; } });
-    rig = { clips: retarget(own.scene, donor.scene, donor.animations), mixer: new THREE.AnimationMixer(own.scene) };
+    rig = { clips, mixer: new THREE.AnimationMixer(own.scene) };
     return own.scene;
   },
 };

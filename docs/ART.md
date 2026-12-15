@@ -32,7 +32,7 @@ Then a paragraph describing the one thing, then the framing line.
    download the GLB. Make shapes that will ship on a paid plan (ASSETS.md).
 3. `node tools/shrink.mjs <download>.glb art/characters/<name>/shape.glb 6000`
 4. `sh tools/make-character.sh <name>` writes `public/assets/characters/<name>.glb`.
-5. Check it: `npm run dev`, open `/preview.html?model=lineup&n=7&clip=Walking_A&t=0.3` (everyone, with heads), or
+5. Check it: `npm run dev`, open `/preview.html?model=lineup&n=7&clip=Walk_Loop&t=0.3` (everyone, with heads), or
    render images with `tools/render-preview.mjs`. Add the outfit to `OUTFITS` in `src/assets.js`.
 
 ### Outfits from a lineup (no heads)

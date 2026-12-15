@@ -56,15 +56,16 @@ export async function buildPub() {
   a.model('furniture', 'lamp_standing', [-3.9, 0, -4.4], { nav: false });
 
   const seats = [];
+  const SEAT = 1.18;     // the kit's chairs and stools are sized for short characters: this makes the seats 45 cm high
   for (const x of [0.2, 1.65, 3.1]) {
-    a.model('furniture', 'chair_stool_wood', [x, 0, -1.95], { nav: false, collide: false });
+    a.model('furniture', 'chair_stool_wood', [x, 0, -1.95], { nav: false, collide: false, scale: SEAT });
     seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2]]);
   }
   const tables = [[-1.9, 0.7], [2.5, 0.7]];
   for (const [tx, tz] of tables) {
     a.model('furniture', 'table_medium', [tx, 0, tz], { pad: -0.2 });
     for (const [dx, dz, rot] of [[0, -1.15, 0], [0, 1.15, Math.PI], [-1.15, 0, Math.PI / 2], [1.15, 0, -Math.PI / 2]]) {
-      a.model('furniture', 'chair_A_wood', [tx + dx, 0, tz + dz], { rotY: rot, nav: false, collide: false });
+      a.model('furniture', 'chair_A_wood', [tx + dx, 0, tz + dz], { rotY: rot, nav: false, collide: false, scale: SEAT });
       seats.push([[tx + dx, 0, tz + dz], rot, [tx + dx * 1.7 + (dx ? 0 : 0.55), 0, tz + dz * 1.7 + (dz ? 0 : 0.55)]]);
     }
   }
@@ -74,7 +75,7 @@ export async function buildPub() {
   for (const [x, z] of beds) a.model('furniture', 'bed_single_A', [x, H, z]);
   a.model('furniture', 'couch', [4.9, H, 2.6], { rotY: -Math.PI / 2 });
   a.model('furniture', 'table_small', [1.2, H, 2.6]);
-  a.model('furniture', 'chair_A_wood', [1.2, H, 3.6], { rotY: Math.PI, nav: false, collide: false });
+  a.model('furniture', 'chair_A_wood', [1.2, H, 3.6], { rotY: Math.PI, nav: false, collide: false, scale: SEAT });
   seats.push([[1.2, H, 3.6], Math.PI, [2.1, H, 3.6]]);
 
   // Loose clutter: plates and bowls on the tables, pots on the bar, crates and books on the floor. 24 objects.
@@ -97,10 +98,10 @@ export async function buildPub() {
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 32 });
 
   // --- Spots ---
-  for (const [seat, rot, approach] of seats) a.addSpot('sit', seat, rot, { approach });
-  a.addSpot('work', [1.65, 0, -3.75], 0, { anim: 'Interact' });              // behind the bar, facing the room
-  a.addSpot('work', [4.9, 0, -3.6], Math.PI, { anim: 'Use_Item' });          // at the stove
-  a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp' });         // at the cabinet
+  for (const [seat, rot, approach] of seats) a.addSpot('sit', seat, rot, { approach, seatH: 0.45 });
+  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact' });              // behind the bar (clear of the shelf), facing the room
+  a.addSpot('work', [4.9, 0, -3.6], Math.PI, { anim: 'Interact' });          // at the stove
+  a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the cabinet
   for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });   // seat = mattress top, yaw = towards the headboard
   for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.2, 0, 3.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], Math.random() * 6.28);
 
