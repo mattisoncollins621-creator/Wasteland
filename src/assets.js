@@ -9,17 +9,18 @@ const loader = new GLTFLoader();
 
 // People are made with the character pipeline (ARCHITECTURE.md, "Making characters"): a shape from an
 // image-to-3D tool, painted with the Gemini pictures, with a Quaternius-named skeleton fitted by tools/fit_character.py.
-export const CHARACTER_NAMES = ['fisher'];   // bodies (outfits)
-// Heads: every body's own head joins the library under the body's name; more heads come from assets/characters/heads/<name>.glb.
-export const HEAD_FILES = [];
+// Outfit bodies. set: 'm' or 'f' (men's and women's bodies take heads from their own set; necks and collars differ).
+// colors: how many colour versions tools/outfit_colors.py made (assets/characters/<name>_colors/1.jpg ...).
+const OUTFITS = [{ name: 'fisher', set: 'm', colors: 4 }];
+export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
+// Heads: every body's own head joins the library; more come from assets/characters/heads/<name>.glb.
+const HEAD_FILES = [];   // e.g. { name: 'elder', set: 'm' }
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
 const ANIMATION_SOURCE = 'knight';            // KayKit character whose 19 clips are converted onto every person at load
-// Colour versions of each outfit made by tools/outfit_colors.py (assets/characters/<name>_colors/1.jpg ...); 0 = its own texture.
-const OUTFIT_COLORS = { fisher: 4 };
 const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
 const characters = {};   // name -> { template, materials[] (one per colour version) }
-const heads = [];        // { name, geometry (with shape-tweak morphs), materials[] }
+const heads = [];        // { name, set, geometry (with shape-tweak morphs), materials[] }
 export let clips = {};   // clip name -> AnimationClip (shared by every character)
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
 export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
@@ -34,19 +35,19 @@ function lambertFrom(std, color = 0xffffff) {
 
 async function loadPeople() {
   const files = [ANIMATION_SOURCE, ...CHARACTER_NAMES].map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
-  const headFiles = HEAD_FILES.map((n) => loader.loadAsync(`${BASE}characters/heads/${n}.glb`));
+  const headFiles = HEAD_FILES.map((h) => loader.loadAsync(`${BASE}characters/heads/${h.name}.glb`));
   const [donor, ...people] = await Promise.all(files);
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
-  const colorMaps = await Promise.all(CHARACTER_NAMES.map((n) => Promise.all(
-    Array.from({ length: OUTFIT_COLORS[n] || 0 }, (_, k) => texLoader.loadAsync(`${BASE}characters/${n}_colors/${k + 1}.jpg`).then((t) => {
+  const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
+    Array.from({ length: o.colors || 0 }, (_, k) => texLoader.loadAsync(`${BASE}characters/${o.name}_colors/${k + 1}.jpg`).then((t) => {
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;     // match how glTF textures are set up
     })))));
   CHARACTER_NAMES.forEach((name, i) => {
     const root = people[i].scene;
     let mesh = null, head = null;
     root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
-    if (head) addHead(name, head.geometry, head.material.map);
+    if (head) addHead(name, OUTFITS[i].set, head.geometry, head.material.map);
     const maps = [mesh.material.map, ...colorMaps[i]];
     const materials = maps.map((map) => new THREE.MeshLambertMaterial({ map }));
     mesh.material = materials[0];
@@ -57,14 +58,14 @@ async function loadPeople() {
       sitForward = measureSit(root);
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set };
   });
-  extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i], m.geometry, m.material.map); });
+  extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
 
-function addHead(name, geometry, map) {
+function addHead(name, set, geometry, map) {
   addHeadMorphs(geometry);
-  heads.push({ name, geometry, materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+  heads.push({ name, set, geometry, materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
 }
 
 /**
@@ -129,7 +130,7 @@ function measureSit(template) {
 
 export function makeCharacter(index) {
   const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
-  const { template, materials } = characters[name];
+  const { template, materials, set } = characters[name];
   const obj = SkeletonUtils.clone(template);
   const rand = seeded(index + 1);
   const mat = materials[Math.floor(rand() * materials.length)];
@@ -139,7 +140,8 @@ export function makeCharacter(index) {
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
   // Swap in a head from the library, with its own random shape tweaks.
-  const pickHead = heads[Math.floor(rand() * heads.length)];
+  const fits = heads.filter((h) => h.set === set);
+  const pickHead = fits[Math.floor(rand() * fits.length)];
   const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[Math.floor(rand() * pickHead.materials.length)]);
   head.name = 'head';
   head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);

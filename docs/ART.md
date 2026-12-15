@@ -49,6 +49,14 @@ stand collar, company pin), town watchman (high-collared padded jacket with armo
 gear), power plant mechanic (coveralls zipped to the throat, tight tool belt, gloves), clinic healer (long cream
 coat from an old company lab coat, buttoned to the neck, rubber gloves).
 
+Women's roster (built at 1.68 m, women's heads only): net mender (hip-length oilskin smock over a roll-neck
+sweater, rolled work trousers, rubber boots), council member (fitted dark green wool jacket buttoned to a high
+collar, company pin, trousers tucked into boots), clinic nurse (hip-length cream work coat with a high collar,
+rubber gloves), crop grower (faded overalls over a long-sleeved shirt, knotted neckerchief), Cult recruiter
+(the same uniform as the men's), salvage diver (patched rubber coverall zipped to the throat, harness tight to the
+body), pub cook (shirt buttoned up, close-fitting apron to the knees). No skirts or dresses for now (D-020).
+Women's heads: hair short or tied up, nothing past the jaw, so it never pushes through the collar.
+
 Colour versions: add `art/characters/<name>/colors.json` naming the garment's hue range and the versions
 (see `tools/outfit_colors.py`); `make-character.sh` builds them, and `OUTFIT_COLORS` in `src/assets.js` says how
 many each outfit has.

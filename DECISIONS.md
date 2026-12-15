@@ -94,6 +94,12 @@ repeatable random colour version. The fisherman has five (yellow, faded red, oli
 roster: fisherman, Cult recruiter, salvager, crop farmer, barkeep, trader, council elder, town watchman, power
 plant mechanic, clinic healer. All are men until a female base body exists.
 
+**D-020. Women get their own base bodies now, alongside the men's outfits.** Decided by Matt on 2026-12-15.
+Women's outfits are built the same way at 1.68 m (`make-character.sh <name> 1.68`). Heads come in two sets:
+men's bodies take men's heads and women's bodies take women's heads, because necks and collars differ
+(`OUTFITS` and `HEAD_FILES` in `src/assets.js` carry the set). Skirts and dresses are avoided for now: the
+skeleton splits anything between the legs when walking, so outfits use trousers or hip-length tops.
+
 ## Open items
 
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
