@@ -29,7 +29,8 @@ export async function buildHouse(index = 0) {
 
   // The stairs along the wall away from the door, climbing from near the front to the back.
   const away = doorX < 0 ? 1 : -1, x0 = away > 0 ? W / 2 - 1.05 : -W / 2, x1 = away > 0 ? W / 2 : -W / 2 + 1.05;
-  stairs(a, { x0, x1, zFoot: D / 2 - 0.75, H, W, D }, parts);
+  // A 1.1 m landing at the foot of the stairs (Dec 16: with the handrail on, 0.75 m left no way round onto them).
+  stairs(a, { x0, x1, zFoot: D / 2 - 1.1, H, W, D }, parts);
 
   // --- Downstairs: the kitchen stove against the back wall under the chimney, a dresser with a sink, a table with
   // two chairs, a chest of drawers, shelves, Eli's bed, a barrel ---

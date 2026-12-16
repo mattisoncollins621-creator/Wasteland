@@ -123,21 +123,25 @@ export function ceilingBulb(a, look, [x, hookY, z], drop, { intensity = BULB.int
  *  at the foot, posts on the treads, a handrail 0.9 m above the steps and a lower rail, and an invisible wall so
  *  nobody steps off the side. The stairs climb from zFoot (floor) to zTop (the upper floor, H) toward -z; x is the
  *  open edge, and `toward` is +1 or -1, the side of x the steps are on. */
-export function stairRail(a, look, { x, zFoot, zTop, H, steps = 16, toward }) {
+export function stairRail(a, look, { x, zFoot, zTop, H, steps = 16, toward, open = 2 }) {
   const g = new THREE.Group(); g.name = 'stair_rail';
   const run = (zFoot - zTop) / steps, rise = H / steps, slope = Math.atan2(H, zFoot - zTop);
+  // The rail starts `open` steps up, so you can step onto the bottom steps from the side as well as from the foot.
+  const zStart = zFoot - open * run;
   const line = (z) => H * (zFoot - z) / (zFoot - zTop);                 // the steps' nosings
   const tread = (z) => rise * Math.min(steps, Math.floor((zFoot - z) / run) + 1);
   const px = x + toward * 0.09, RAIL = 0.9, wood = M.drift();
-  const z0 = zFoot - 0.1, z1 = zTop + 0.05, len = Math.hypot(z0 - z1, line(z1) - line(z0));
+  const z0 = zStart - 0.05, z1 = zTop + 0.05, len = Math.hypot(z0 - z1, line(z1) - line(z0));
   for (const [h, w] of [[RAIL, 0.07], [0.32, 0.05]]) {
     const r = box(w, w, len, wood); r.position.set(px, (line(z0) + line(z1)) / 2 + h, (z0 + z1) / 2); r.rotation.x = slope; g.add(r);
   }
-  const newel = box(0.13, RAIL + 0.42, 0.13, wood); newel.position.set(px, (RAIL + 0.42) / 2, zFoot - 0.08); g.add(newel);
-  const cap = box(0.17, 0.05, 0.17, wood); cap.position.set(px, RAIL + 0.445, zFoot - 0.08); g.add(cap);
-  const n = Math.max(2, Math.round((zFoot - zTop) / 1.0));
+  // The newel post stands on the step where the rail starts, up to just above the rail.
+  const nz = zStart - run / 2, ny = tread(nz), nh = line(nz) + RAIL + 0.12 - ny;
+  const newel = box(0.13, nh, 0.13, wood); newel.position.set(px, ny + nh / 2, nz); g.add(newel);
+  const cap = box(0.17, 0.05, 0.17, wood); cap.position.set(px, ny + nh + 0.025, nz); g.add(cap);
+  const n = Math.max(2, Math.round((zStart - zTop) / 1.0));
   for (let i = 1; i < n; i++) {
-    const z = zFoot - (i / n) * (zFoot - zTop) - run / 2, y0 = tread(z), y1 = line(z) + RAIL;
+    const z = zStart - (i / n) * (zStart - zTop) - run / 2, y0 = tread(z), y1 = line(z) + RAIL;
     const p = box(0.07, y1 - y0, 0.07, wood); p.position.set(px, (y0 + y1) / 2, z); g.add(p);
   }
   look(g, [0, 0, 0]);

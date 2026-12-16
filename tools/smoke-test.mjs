@@ -347,6 +347,21 @@ try {
   await page2.evaluate(() => document.getElementById('btnRetry').click()); await page2.waitForTimeout(3500);
   const recovered = await page2.evaluate(() => document.getElementById('failbox').classList.contains('hidden') && __wl.area?.id === 'town');
   check(failShown && recovered, `a place that fails to load shows the error screen, and Try again recovers (shown: ${failShown}, back in town: ${recovered})`);
+  // The house stairs (Dec 16, Matt couldn't get round onto them): walk into the landing at their foot, turn and climb.
+  {
+    const wait = (ms) => page2.waitForTimeout(ms);
+    await page2.evaluate(() => __wl.go('house-0').then(() => __wl.area.populate(0))); await wait(1500);
+    // From the room, along the front of the house into the landing at the stairs' foot, then turn and climb.
+    const side = await page2.evaluate(() => { const P = __wl.player; P.pos.set(1.6, 0.9, 2.6); P.yaw = -Math.PI / 2; P.pitch = 0; return true; });
+    await page2.keyboard.down('KeyW'); await wait(550);
+    await page2.evaluate(() => { __wl.player.yaw = 0; });
+    const up = await page2.waitForFunction(() => __wl.player.feet()[1] > 2.6, null, { timeout: 12000 }).then(() => true, () => false);
+    await page2.keyboard.up('KeyW');
+    const landing = await page2.evaluate(() => { const W = __wl.area.world, R = __wl.RAPIER;
+      const hit = W.intersectionWithShape({ x: 3.25, y: 1.0, z: 2.75 }, { x: 0, y: 0, z: 0, w: 1 }, new R.Capsule(0.5, 0.3), undefined, undefined, __wl.player.collider);
+      return !hit; });
+    check(side && up && landing, `in the house you can walk round onto the stairs from the landing at their foot and climb them (up: ${up}, room at the foot: ${landing})`);
+  }
   // Carrying (D-060): in the pub (emptied of people), pick up a mug from a table, carry it, throw it; pick up another
   // and put it down.
   {
