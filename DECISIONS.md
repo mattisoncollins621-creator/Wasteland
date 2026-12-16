@@ -518,6 +518,18 @@ Phase 1 does not start until Matt signs off. Matt is reading the brief first (ca
 - *The phase 1 creature (Matt, card):* a free CC0 animal, such as a wild dog or a boar, repainted in our style, so the
   shared character model meets a non-human body in phase 1; replaced when creatures are designed for phase 5.
 
+## Phase 1 - 2026-12-16
+
+**D-054. Brief signed off; phase 1 started (Matt, Dec 16, 12:04: "It's signed off, we are good to go").** Matt
+ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published build with a Chromebook check:
+1. World and buildings (the store's and house's insides from catalog parts, doors, navigation, loading in slices,
+   the benchmark's per-system lines), 2. physics and movement, 3. the shared character model (with the player's own
+   body, the creator's screen and the CC0 animal stand-in), 4. clock and schedules (with people watching and the crate
+   job), 5. senses, memory and combat basics, 6. factions and reputation, 7. save and load, 8. quests and dialogue
+   (the handbook interface, the compass and the pamphlets quest), 9. the phase 1 check. Basic sound and controller
+   support land with the steps they belong to. The Story chat writes the six named people and the pamphlets quest
+   (Matt asked; needed at step 8). The art hold (D-053) is on until step 9 passes.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
