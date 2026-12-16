@@ -11,7 +11,7 @@ import { buildTown, HOUSES_WITH_INSIDES } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
@@ -310,7 +310,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

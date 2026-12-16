@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
@@ -169,6 +170,8 @@ async function loadPeople() {
     let mesh = null, head = null;
     root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
     if (head) addHead(name, OUTFITS[i].set, head.geometry, head.material.map);
+    // Openings below the collar (hip and waist gaps from the model maker) closed, before the far version is made.
+    const holes = fillHoles(mesh.geometry), holeInfo = fillHoles.last;
     const maps = [mesh.material.map, ...colorMaps[i]];
     const materials = maps.map((map) => new THREE.MeshLambertMaterial({ map }));
     mesh.material = materials[0];
@@ -178,7 +181,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -466,3 +469,16 @@ export function loadCharacters() {
   return (peopleLoading ??= loadPeople());
 }
 
+
+/** Per outfit: openings closed at load, and openings still left below the collar (tests). */
+export function holeReport() {
+  const out = {};
+  for (const [name, c] of Object.entries(characters)) {
+    let mesh = null; c.template.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+    const g = mesh.geometry; g.computeBoundingBox();
+    const top = g.boundingBox.max.y, pos = g.attributes.position;
+    const left = openLoops(g).filter((l) => l.reduce((s, i) => s + pos.getY(i), 0) / l.length < top - 0.15);
+    out[name] = { closed: c.holes, left: left.length, biggestLeft: Math.max(0, ...left.map((l) => l.length)), info: c.holeInfo };
+  }
+  return out;
+}
