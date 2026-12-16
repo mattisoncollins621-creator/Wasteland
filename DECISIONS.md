@@ -338,26 +338,26 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   personal-space rule in the plan's standards.
 - **Floors and furniture must not meet flush.** The pub chimney top flickered through the upstairs floor because
   both were at 3.2 m (fixed by stopping the chimney 25 cm lower). Anything built up to a floor or ceiling stops short.
-- **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
+- **Back pictures for the women.** Received for all six outfits and five heads; the game still uses stand-ins.
 - **The pub cook's apron** reaches the knees and splits between the legs when she walks, like the trader's coat.
 
-- **Back picture of the outfit lineup.** The six lineup outfits' backs are stand-ins (blurred fronts) until Gemini
-  draws the same row from directly behind, same order; cut it into `art/characters/<outfit>/back.jpg` and rebuild.
+- **Back picture of the outfit lineup.** Received (`art/lineups/men-1-back.jpg`); cut it into
+  `art/characters/<outfit>/back.jpg` and rebuild. The game still uses stand-ins.
 - **Hanging items stretch.** Where a hand touches a hanging rope, wrench or carabiner in the Meshy shape (dockhand,
   salvager, mechanic, farmer), the item stretches as the arm swings. The trader's long coat splits between the legs
   when he walks, as D-020 predicted. Later lineups: arms held clear of the body, nothing hanging from belts.
 - **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 
-- **Back pictures for the six heads.** Each head's back is a stand-in until Gemini makes the same head from
-  directly behind (`art/heads/<name>/back.jpg`, then rerun `tools/fit_head.py`).
+- **Back pictures for the heads.** Received for all eleven (`art/heads/<name>/back.jpg`); rerun
+  `tools/fit_head.py`. The game still uses stand-ins.
 
 - **The pub is bigger inside than outside.** The room is 12 x 10 m; the pub's outside is 8 x 7 m.
 - **The council elder's collar** shows a dark jagged patch under the chin: the band that closes the body's neck
   hole picks up the coat's dark colour on that outfit.
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Betty's back** is painted from a blurred copy of her front picture. A back picture
-  (`art/buildings/betty/back.jpg`) would let `tools/fit_statue.py` paint it properly.
+- **Betty's back** is painted from a blurred copy of her front picture. The back picture has come
+  (`art/buildings/betty/back.jpg`); rerun `tools/fit_statue.py`.
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
@@ -366,9 +366,9 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   so the Steam content survey's AI section must list them.
 - **Pack not yet inspected.** KayKit Character Animations 1.1 (hammering, sawing, digging); its rig differs
   from ours, so it would need the old kind of conversion.
-- **Market and harbor props.** Still waiting for Matt's second lineup picture (market stall, handcart, drying
-  rack with nets, lobster pots, crates and sacks, mooring bollard). Trading tables stand in for the stalls.
-- **New women's outfits.** Waiting for Matt's front and back lineup pictures and the Meshy shape (prompt in chat, Dec 15).
+- **Market and harbor props.** Picture received (see below); not built yet. Trading tables stand in for the stalls.
+- **New women's outfits.** Front, back and Meshy shape all received (see below); not built yet. The market
+  seller's shawl tail hangs to the thigh and may stretch a little as the leg swings.
 - **Holes and backs of heads (Matt's photo, Dec 15, not started).** Some people show a see-through gap at the back
   of the neck under the head, and every bare head has a blurred, twisted or bald back because the backs are stand-ins
   (a blurred copy of the face picture). Phase 0, with the character fixes: close the gap and add a check that every
@@ -379,7 +379,8 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   in code, and a warm flickering light on the room. The crackle comes with sound later.
 - **Received from Matt on Dec 15, filed, not used yet (waiting for his go):**
   - the new women's outfit lineup, front and back (`art/lineups/women-1-front.jpg`, `women-1-back.jpg`: recruiter,
-    barkeep, scavenger, harbor hand, watchwoman, market seller). The Meshy shape is still to come;
+    barkeep, scavenger, harbor hand, watchwoman, market seller) and its Meshy shape (`art/lineups/women-1.glb`:
+    six figures in the picture's order, arms held clear, no long coats; shape only, about 1 million triangles);
   - clouds (`art/textures/clouds.jpg`, magenta background), plaster, wallpaper and painted floorboards
     (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`, `floorboards_painted.jpg`);
   - backs for all eleven library heads (`art/heads/<name>/back.jpg`; rerun `tools/fit_head.py` for each);
@@ -392,7 +393,7 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
-- **Inside textures.** Plaster, wallpaper, hexagon tile and painted floorboards are still to come from Matt.
+- **Inside textures.** Plaster, wallpaper and painted floorboards received; the hexagon tile has not come yet.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
