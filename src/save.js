@@ -6,6 +6,7 @@ function blank() {
   return {
     v: SAVE_VERSION, launches: 0, playSeconds: 0, savedAt: null,
     area: 'town', player: null, bodies: {}, settings: { ...DEFAULT_SETTINGS }, lastBench: null,
+    look: null,     // the player's look (assets.js lookFor/validLook); null until the character creator sets one
   };
 }
 
@@ -14,6 +15,7 @@ function migrate(s) {
   if (!s.v) s.v = 1;
   s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
   s.bodies = s.bodies || {};
+  if (!('look' in s)) s.look = null;
   return s;
 }
 

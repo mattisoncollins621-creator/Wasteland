@@ -9,6 +9,7 @@ import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
+import { validLook, DEFAULT_PLAYER_LOOK } from './assets.js';
 
 const builders = { town: buildTown, pub: buildPub };
 const canvas = document.getElementById('game');
@@ -216,7 +217,10 @@ function tick(now) {
     await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
     hud.menu(true);
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera };
+    // The player's look: chosen in the character creator once it exists (phase 1); until then the default. Their
+    // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
+    const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

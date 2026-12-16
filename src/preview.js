@@ -34,7 +34,7 @@ const models = {
     const list = q.get('heads') ? headNames().filter((h) => !q.get('only') || h === q.get('only')) : null;
     const n = list ? list.length : num('n', 6);
     for (let i = 0; i < n; i++) {
-      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i, { drawnBuild: !!q.get('drawn'), build: q.get('build') || undefined });
+      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true, hair: q.get('hair') || undefined }) : makeCharacter(first + i, { drawnBuild: !!q.get('drawn'), build: q.get('build') || undefined, extras: q.get('extras') ? q.get('extras').split(',') : undefined });
       obj.position.x = (i - (n - 1) / 2) * 0.75;
       const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle_Loop']).play(); m.setTime(num('t', 0.2));
       g.add(obj);

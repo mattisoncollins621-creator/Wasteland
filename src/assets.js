@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
  *  don't flicker between the two at the edge). */
@@ -150,6 +151,7 @@ async function loadPeople() {
   clips = await anims;
   await MeshoptSimplifier.ready;
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
+  makeAddonShapes();
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
@@ -170,7 +172,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, lod: lodGeometry(mesh.geometry, 0.25, 0.04) };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -210,10 +212,48 @@ export function womensWalk(src) {
   return clip;
 }
 
+// Heads that already wear a hat (no cap or headscarf on top).
+const HATTED = new Set(['fisher', 'souwester', 'grey_beanie']);
+// Heads whose hair can be dyed (not bald, not under a hat): the mask is read from the crown.
+const DYEABLE = new Set(['deckhand', 'ponytail', 'curly', 'silver_bun', 'braids', 'short_dark']);     // auburn: red hair reads as skin; she keeps her own
 function addHead(name, set, geometry, map) {
   addHeadMorphs(geometry);
-  heads.push({ name, set, geometry, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+  geometry.computeBoundingBox();
+  const bb = geometry.boundingBox, P = geometry.attributes.position;
+  let noseZ = -Infinity, half = 0;
+  const eyeY = FRAME_BOTTOM + 0.5 * FRAME_HEIGHT, top = new THREE.Box3();
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i);
+    if (Math.abs(y - (FRAME_BOTTOM + 0.42 * FRAME_HEIGHT)) < 0.04 && Math.abs(P.getX(i)) < 0.03) noseZ = Math.max(noseZ, P.getZ(i));
+    if (Math.abs(y - eyeY) < 0.02) half = Math.max(half, Math.abs(P.getX(i)));
+    if (y > FRAME_BOTTOM + 0.68 * FRAME_HEIGHT && y < FRAME_BOTTOM + 0.85 * FRAME_HEIGHT) top.expandByPoint(new THREE.Vector3(P.getX(i), y, P.getZ(i)));
+  }
+  // the skull above the brow (where a cap sits): its middle and half-sizes, buns and ponytails included
+  const fit = { headWidth: Math.min(2 * half, 0.22), crown: bb.max.y, noseZ: Number.isFinite(noseZ) ? noseZ : 0.1, eyeY, hat: HATTED.has(name),
+    cx: (top.min.x + top.max.x) / 2, cz: (top.min.z + top.max.z) / 2, rx: Math.min((top.max.x - top.min.x) / 2, 0.11), rz: Math.min((top.max.z - top.min.z) / 2, 0.13) };
+  heads.push({ name, set, geometry, fit, hair: DYEABLE.has(name) ? hairMask(geometry, map) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
 }
+
+/** Where add-ons sit on an outfit: the neck opening's size and the back of the chest, in the chest bone's space. */
+function bodyFit(root, mesh) {
+  root.updateMatrixWorld(true);
+  const chest = root.getObjectByName('spine_03'), head = root.getObjectByName('Head');
+  const hp = head.getWorldPosition(new THREE.Vector3()), cp = chest.getWorldPosition(new THREE.Vector3());
+  const P = mesh.geometry.attributes.position, rs = [];
+  let back = Infinity;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    if (y > hp.y - 0.07 && y < hp.y - 0.01) rs.push(Math.hypot(x - hp.x, z - hp.z));
+    if (y > cp.y - 0.04 && y < cp.y + 0.12 && Math.abs(x) < 0.08) back = Math.min(back, z);
+  }
+  rs.sort((a, b) => a - b);
+  const toChest = (v) => chest.worldToLocal(v.clone());
+  const neck = toChest(new THREE.Vector3(hp.x, hp.y - 0.05, hp.z)), backP = toChest(new THREE.Vector3(0, cp.y + 0.04, back));
+  return { neckR: Math.min(rs[Math.floor(rs.length * 0.6)] ?? 0.07, 0.11), neck, backZ: backP.z, packY: backP.y - 0.08 };
+}
+
+// Which outfits already have something round the neck or a hood (no scarf on top).
+const NECKED = new Set(['fisher', 'dockhand', 'trader', 'net_mender', 'crop_grower', 'barkeep', 'scavenger', 'market_seller']);
 
 /**
  * Shape tweaks for a head, as morph targets: each person gets a random mix, so one head gives many faces.
@@ -305,40 +345,96 @@ function measureSit(template) {
 /** Names of the heads in the library (for the preview page). */
 export const headNames = () => heads.map((h) => h.name);
 
-/** A new person. opts.head forces a head from the library; opts.plain leaves its shape and colour untouched. */
-export function makeCharacter(index, opts = {}) {
-  const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
-  const { template, materials, set, lod } = characters[name];
+/**
+ * A person's look: everything that decides how they appear, as one plain record, so it can be saved (the player's,
+ * made in the character creator later) or worked out from a number (everyone in town):
+ *   { set: 'm'|'f', outfit, colour (outfit colour version), head, tint (skin), face: six shape tweaks -1..1,
+ *     build: 'average'|'slim'|'heavy', hair: a HAIR_COLOURS name or null (the head's own),
+ *     extras: [{ kind: 'cap'|'headscarf'|'glasses'|'eyepatch'|'scarf'|'pack', colour }] }
+ */
+export function lookFor(index, opts = {}) {
+  const outfit = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
+  const { materials, set } = characters[outfit];
+  // Build: a separate random sequence, so adding builds changed nobody's outfit colour, head or face.
+  const pickBuild = seeded(index * 7919 + 13)();
+  let build = 'average', acc = 0;
+  for (const [v, p] of BUILD_ODDS) { acc += p; if (pickBuild < acc) { build = v; break; } }
+  if (opts.build) build = opts.build;
+  const rand = seeded(index + 1);
+  const colour = Math.floor(rand() * materials.length);
+  const fits = heads.filter((h) => h.set === set);
+  let head = fits[Math.floor(rand() * fits.length)];
+  if (opts.head) head = heads.find((h) => h.name === opts.head) || head;
+  const tint = Math.floor(rand() * head.materials.length);
+  const face = MORPHS.map(() => rand() * 2 - 1);
+  const look = { set, outfit, colour, head: head.name, tint, face, build, hair: null, extras: [] };
+  if (opts.plain) { look.tint = 0; look.face.fill(0); look.hair = opts.hair ?? null; return look; }
+  // Variety (hair colours and add-ons): their own sequence too, so nobody's outfit, head or face changed.
+  const vr = seeded(index * 104729 + 7);
+  const pickOf = (list) => list[Math.floor(vr() * list.length)];
+  const cloths = Object.keys(CLOTH_COLOURS);
+  if (vr() < 0.5) look.hair = pickOf(set === 'f' ? ['black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']
+                                             : ['black', 'black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']);
+  if (!head.fit.hat && vr() < 0.3) look.extras.push({ kind: set === 'f' ? 'headscarf' : 'cap', colour: pickOf(cloths) });
+  const eyes = vr();
+  if (eyes < 0.12) look.extras.push({ kind: 'glasses' }); else if (eyes < 0.16) look.extras.push({ kind: 'eyepatch' });
+  if (!NECKED.has(outfit) && vr() < 0.22) look.extras.push({ kind: 'scarf', colour: pickOf(cloths) });
+  if (vr() < 0.15) look.extras.push({ kind: 'pack', colour: pickOf(['olive', 'grey', 'navy', 'rust', 'sage']) });
+  if (opts.extras) look.extras = opts.extras.map((kind) => ({ kind, colour: 'rust' }));     // previews and tests
+  return look;
+}
+
+/** The look a new game starts the player with, until the character creator lets them choose. */
+export const DEFAULT_PLAYER_LOOK = { set: 'm', outfit: 'fisher', colour: 0, head: 'fisher', tint: 0, face: [0, 0, 0, 0, 0, 0], build: 'average', hair: null, extras: [] };
+
+/** A look from a save or the creator, mended so it always makes a person (unknown names fall back to defaults). */
+export function validLook(look) {
+  const l = { ...DEFAULT_PLAYER_LOOK, ...(look || {}) };
+  if (!characters[l.outfit]) l.outfit = DEFAULT_PLAYER_LOOK.outfit;
+  const c = characters[l.outfit];
+  l.set = c.set;
+  if (!heads.find((h) => h.name === l.head && h.set === l.set)) l.head = heads.find((h) => h.set === l.set).name;
+  l.colour = Math.min(Math.max(0, l.colour | 0), c.materials.length - 1);
+  l.tint = Math.min(Math.max(0, l.tint | 0), HEAD_TINTS.length - 1);
+  l.face = MORPHS.map((_, i) => Math.max(-1, Math.min(1, +(l.face?.[i] ?? 0))));
+  if (!BUILD_VARIANTS[l.build]) l.build = 'average';
+  if (l.hair != null && !(l.hair in HAIR_COLOURS)) l.hair = null;
+  l.extras = (l.extras || []).filter((e) => e && ['cap', 'headscarf', 'glasses', 'eyepatch', 'scarf', 'pack'].includes(e.kind));
+  return l;
+}
+
+/** A person made from a look. */
+export function makePerson(look, opts = {}) {
+  const { template, materials, set, lod, fit } = characters[look.outfit];
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
-  // Build: a separate random sequence, so adding builds changed nobody's outfit colour, head or face.
-  const pickBuild = seeded(index * 7919 + 13)();
-  let variant = 'average', acc = 0;
-  for (const [v, p] of BUILD_ODDS) { acc += p; if (pickBuild < acc) { variant = v; break; } }
-  if (opts.build) variant = opts.build;
-  if (!opts.drawnBuild) applyBuild(obj, combineBuilds(BASE_BUILD[set] || {}, BUILD_VARIANTS[variant] || {}));
-  const rand = seeded(index + 1);
-  const mat = materials[Math.floor(rand() * materials.length)];
+  if (!opts.drawnBuild) applyBuild(obj, combineBuilds(BASE_BUILD[set] || {}, BUILD_VARIANTS[look.build] || {}));
+  const mat = materials[look.colour] || materials[0];
   let body = null, oldHead = null;
   obj.traverse((o) => {
     if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.userData.lods = [o.geometry, lod]; }   // fixed sphere, so culling never re-measures the skinned mesh
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
-  // Swap in a head from the library, with its own random shape tweaks.
-  const fits = heads.filter((h) => h.set === set);
-  let pickHead = fits[Math.floor(rand() * fits.length)];
-  if (opts.head) pickHead = heads.find((h) => h.name === opts.head) || pickHead;
-  const tint = Math.floor(rand() * pickHead.materials.length);
-  const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[opts.plain ? 0 : tint]);
+  const pickHead = heads.find((h) => h.name === look.head) || heads.find((h) => h.set === set);
+  const base = pickHead.materials[look.tint] || pickHead.materials[0];
+  const head = new THREE.Mesh(pickHead.geometry, hairMaterial(`${pickHead.name}|${look.tint}`, base, pickHead.hair, look.hair));
   head.name = 'head';
   head.userData.lods = [pickHead.geometry, pickHead.lod];
-  head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);
-  if (opts.plain) head.morphTargetInfluences.fill(0);
+  head.morphTargetInfluences = look.face.slice();
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  return { obj, body, head: pickHead.name, headMesh: head, scale, build: variant, set };
+  for (const e of look.extras) {
+    const a = makeAddon(e.kind, e.colour, { ...pickHead.fit, ...fit });
+    if (a) obj.getObjectByName(a.bone)?.add(a.object);
+  }
+  return { obj, body, head: pickHead.name, headMesh: head, scale, build: look.build, set, look };
+}
+
+/** Person number `index` in town (always the same look). opts.head forces a head; opts.plain: no tweaks or extras. */
+export function makeCharacter(index, opts = {}) {
+  return makePerson(lookFor(index, opts), opts);
 }
 
 let peopleLoading = null;
