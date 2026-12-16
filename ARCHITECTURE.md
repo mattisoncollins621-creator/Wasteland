@@ -30,14 +30,17 @@ src/
   main.js             boot, main loop, door transitions, save triggers, menu wiring
   config.js           tunables and default settings
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
-                      makePerson(look); body builds; the women's walk; far-away (simpler) meshes
+                      makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
+  meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
   people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
                       glasses, eyepatches, scarves, packs) on shared shapes
   daylight.js         light for the time of day (day, dusk; L switches): sky, fog, sun, sea, lit lamps
   props.js            loads the nature props (trees, rocks, Betty) and repaints them with our textures
   area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
   ground.js           the outdoor ground: one height grid, a painted blend map, tufts and pebbles near the player
-  water.js            the sea (laps from one level), the sky dome with drifting clouds, and the far shore
+  water.js            the sea (laps from one level, waves rolling in near the shore, heightAt for swimmers and
+                      floating things), the sky dome with drifting clouds, and the far shore
+  splash.js           splashes where things go into the water: drops and spreading rings, reused per place
   areas/town.js       the sample street: square, main street, harbor
   areas/pub.js        the pub's two-storey interior
   areas/store.js      the store's inside: the shop and Amos and Junie's back room
@@ -49,7 +52,8 @@ src/
   grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
   prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
-  player.js           first-person controller on Rapier's character controller; carrying, throwing and vaulting
+  player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
+                      wading, swimming and climbing ladders out of the water
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
   bench.js            benchmark v5: people, town size and a cluttered room in one run (press B); one line per

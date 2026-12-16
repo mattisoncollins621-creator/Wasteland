@@ -125,3 +125,17 @@ export function makeRainBarrel() {
   add(g, at(rod(0.015, 0.015, 0.08, M.rust(), 6), 0, 0.16, 0.36));
   return g;
 }
+
+/** An iron ladder fixed to a quay wall, `h` metres from its top down into the water: rails and rungs, standing 0.12 m
+ *  off the wall. Origin at the top, against the wall; it faces +z. */
+export function makeLadder(h = 2.6) {
+  const g = new THREE.Group(); g.name = 'ladder';
+  const r = M.rust();
+  for (const s of [-1, 1]) {
+    add(g, box(0.05, h + 0.45, 0.05, r, { pos: [s * 0.24, -h / 2 + 0.22, 0.12] }));                       // rails, up over the edge
+    add(g, box(0.05, 0.05, 0.16, r, { pos: [s * 0.24, 0.45, 0.06] }));                                    // handholds bent back to the top
+    for (const y of [-0.6, -h + 0.3]) add(g, box(0.05, 0.05, 0.12, r, { pos: [s * 0.24, y, 0.06] }));    // brackets into the wall
+  }
+  for (let y = -0.15; y > -h; y -= 0.3) add(g, box(0.5, 0.035, 0.035, r, { pos: [0, y, 0.12] }));        // rungs
+  return g;
+}

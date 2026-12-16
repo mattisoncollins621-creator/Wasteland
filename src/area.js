@@ -291,9 +291,24 @@ export class Area {
       d.mesh.position.set(t.x, t.y, t.z);
       d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       if (t.y < -20) { d.body.setTranslation({ x: 0, y: 2, z: 0 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
+      if (this.water) this.inWater(d, t, dt);
     }
     updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics });
     prof.mark('physics');
+  }
+
+  /** A loose thing in the sea (D-061): a splash going in; crates float and bob, the rest sink slowly to the sea bed. */
+  inWater(d, t, dt) {
+    if (t.y > this.water.level + 0.5) { d.wet = false; return; }
+    const level = this.water.surface(t.x, t.z);
+    if (t.y >= level) { d.wet = false; return; }
+    const v = d.body.linvel();
+    if (!d.wet) { d.wet = true; if (v.y < -1.5) this.splash?.(t.x, t.z, Math.min(1, Math.max(...d.half) * 1.5 + -v.y / 25), v.y < -4); }
+    d.floats ??= /^(crate|thrown)/.test(d.id);
+    if (d.floats) {
+      const under = Math.max(0, Math.min(1, (level - t.y + d.half[1] * 0.4) * 3));          // how far under it is
+      d.body.setLinvel({ x: v.x * (1 - dt * 1.5), y: v.y * (1 - dt * 4) + under * 9.81 * 2.2 * dt, z: v.z * (1 - dt * 1.5) }, true);
+    } else d.body.setLinvel({ x: v.x * (1 - dt * 3), y: Math.max(v.y, -1.2), z: v.z * (1 - dt * 3) }, true);
   }
 
   dynamicState() {

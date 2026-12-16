@@ -67,6 +67,7 @@ export const CATALOG = [
   ['Market', 'Mooring bollard', 'K.makeBollard()', K.makeBollard, 'On a timber plinth, rope wound round'],
   ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
   ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
+  ['Street', 'Quay ladder', 'S.makeLadder(2.6)', () => S.makeLadder(2.6), 'Iron ladder down a quay wall into the water, for climbing out after a swim'],
   ['Street', 'Picket fence', 'S.makePicketFence(3)', () => S.makePicketFence(3), 'Any length'],
   ['Street', 'Plank fence with gate', 'S.makePlankFence(4)', () => S.makePlankFence(4), 'Any length; gate: false for none'],
   ['Street', 'Signpost', 'S.makeSignpost()', S.makeSignpost, 'Blank boards for names painted in code'],

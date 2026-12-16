@@ -10,6 +10,12 @@ const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.V
 // there by its velocity (so walls still stop it), upright and turned with you, and drops if it snags behind
 // something. The player's body ignores what it carries (collision groups), so it can't push you about.
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.85, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
+// Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
+// deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
+// water. You walk out where the ground comes back up (the beach), or climb a ladder (swim into it, or Space beside
+// it). A swimmer is kept inside the harbor. Going in fast throws up a splash (src/splash.js).
+export const SWIM = { float: 1.25, stand: 1.05, eyes: 0.16, speed: 1.6, fast: 2.5, ladder: 0.9 };
+
 // Vaulting (phase 1 step 2, D-060): Space in front of something waist-high (a fence, a low wall, a table, a crate
 // stack) climbs over it in half a second instead of jumping, if there is room on the other side.
 export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
@@ -39,7 +45,7 @@ export class Player {
   get locked() { return document.pointerLockElement === this.dom; }
 
   enter(area, pos, yaw = 0) {
-    this.area = area; this.swing = null;
+    this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
     this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius).setCollisionGroups(PLAYER_GROUPS), this.body);
     this.held = null;
@@ -56,7 +62,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.area = null; this.body = null; this.held = null; }   // the physics world is freed with its area
+  leave() { this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -83,12 +89,24 @@ export class Player {
     const len = Math.hypot(fx, fz) || 1;
     const speed = (k.has('ShiftLeft') || k.has('ShiftRight')) ? PLAYER.run : PLAYER.walk;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    const mx = (fx * cos + fz * sin) / len * speed * dt;
-    const mz = (-fx * sin + fz * cos) / len * speed * dt;
+    let mx = (fx * cos + fz * sin) / len * speed * dt;
+    let mz = (-fx * sin + fz * cos) / len * speed * dt;
 
     const space = this.enabled && k.has('Space'), pressed = space && !this.spaceWas;
     this.spaceWas = space;
     if (this.vaulting) { this.vaultStep(dt); return; }
+    const W = this.area.water;
+    if (W) {
+      const level = W.surface(this.pos.x, this.pos.z), feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius, depth = level - feet;
+      // Going in: a splash as the feet cross the surface on the way down (bigger the faster you fall).
+      if (this.lastFeet > level && feet <= level && this.vy < -1.5) this.area.splash?.(this.pos.x, this.pos.z, Math.min(1, -this.vy / 8));
+      this.lastFeet = feet;
+      if (this.swimming || depth > SWIM.float) { this.swim(dt, mx / (speed * dt || 1), mz / (speed * dt || 1), k.has('ShiftLeft') || k.has('ShiftRight'), pressed, level); return; }
+      if (depth > 0.25) {                                  // wading: slower the deeper it gets, rings round the legs
+        const slow = Math.max(0.4, 1 - (depth - 0.25) * 0.6); mx *= slow; mz *= slow;
+        if ((this.ringT = (this.ringT || 0) - dt) <= 0 && Math.hypot(mx, mz) > 0.01) { this.area.splashes?.ring(this.pos.x, this.pos.z, 0.5); this.ringT = 0.5; }
+      }
+    }
     if (this.grounded) {
       this.vy = -1;
       if (pressed && this.tryVault()) { this.vaultStep(0); return; }
@@ -105,6 +123,56 @@ export class Player {
     this.syncCamera();
     if (this.held) this.carry(dt);
     this.tellSwingers(dt);
+  }
+
+  /** One frame in deep water: held up at the surface, slower, bobbing; out by the beach or a ladder. */
+  swim(dt, fx, fz, fast, pressed, level) {
+    if (!this.swimming) {
+      this.swimming = true;
+      if (this.held) this.putDown();                      // what you carry, you let go of
+    }
+    const sp = (fast ? SWIM.fast : SWIM.speed) * dt;
+    const target = level + SWIM.eyes - PLAYER.eye;        // body height that puts the eyes just above the water
+    // A damped spring toward the surface: you dip in after a fall and bob back up.
+    this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;
+    this.controller.computeColliderMovement(this.collider, { x: fx * sp, y: this.vy * dt, z: fz * sp });
+    const m = this.controller.computedMovement();
+    this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    // Kept inside the harbor.
+    const [x0, z0, x1, z1] = this.area.water.bounds;
+    this.pos.x = Math.max(x0, Math.min(x1, this.pos.x)); this.pos.z = Math.max(z0, Math.min(z1, this.pos.z));
+    this.body.setNextKinematicTranslation(this.pos);
+    // Treading water: a slow bob of the head; strokes leave rings.
+    this.swimT = (this.swimT || 0) + dt;
+    this.syncCamera();
+    this.camera.position.y = Math.max(this.camera.position.y + Math.sin(this.swimT * 2.2) * 0.035, level + 0.04);
+    const moving = Math.hypot(fx, fz) > 0.01;
+    // Strokes leave rings spreading behind you (not round your own eyes, where they'd show as a bright arc).
+    if ((this.ringT = (this.ringT || 0) - dt) <= 0 && moving) {
+      this.area.splashes?.ring(this.pos.x + Math.sin(this.yaw) * 0.9, this.pos.z + Math.cos(this.yaw) * 0.9, 0.9); this.ringT = 0.7;
+    }
+    // Out: the ground has come back up under your feet (the beach), or you're at a ladder pushing toward it.
+    const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
+    if (this.controller.computedGrounded() && level - feet < SWIM.stand) { this.swimming = false; this.vy = 0; }
+    for (const L of this.area.water.ladders) {
+      const d = Math.hypot(L.x - this.pos.x, L.z - this.pos.z);
+      if (d > SWIM.ladder) continue;
+      const toward = (L.x - this.pos.x) * fx + (L.z - this.pos.z) * fz > 0;
+      if (pressed || toward) { this.climbLadder(L); break; }
+    }
+    this.tellSwingers(dt);
+  }
+
+  /** Up the ladder and onto the quay or pier, as one movement (like a vault, but slower). */
+  climbLadder(L) {
+    const R = PLAYER.radius, y1 = L.top + PLAYER.halfHeight + R + 0.03;
+    this.swimming = false; this.vy = 0;
+    // Up the rungs first (staying 0.4 m off the wall), then over the top: how far along the way the climb ends.
+    const nx = L.x - L.out[0], nz = L.z - L.out[1], nl = Math.hypot(nx, nz) || 1;
+    const bx = L.x + nx / nl * 0.4 - this.pos.x, bz = L.z + nz / nl * 0.4 - this.pos.z;
+    const wx = L.out[0] - this.pos.x, wz = L.out[1] - this.pos.z, ww = wx * wx + wz * wz || 1;
+    const frac = Math.max(0, Math.min(0.6, (bx * wx + bz * wz) / ww));
+    this.vaulting = { t: 0, x0: this.pos.x, z0: this.pos.z, y0: this.pos.y, x1: L.out[0], z1: L.out[1], y1, apex: y1 + 0.12, frac, dur: 2.2, ladder: true, height: L.top - (this.pos.y - PLAYER.halfHeight - R) };
   }
 
   /** Where the body is and how fast it moves, for things that swing when you walk into them (src/swing.js). */
@@ -160,7 +228,7 @@ export class Player {
   /** Move along the vault: up and onto the top, then over and down, then back to walking. */
   vaultStep(dt) {
     const v = this.vaulting;
-    v.t = Math.min(1, v.t + dt / VAULT.time);
+    v.t = Math.min(1, v.t + dt / (v.dur || VAULT.time));
     const ease = (u) => u * u * (3 - 2 * u), up = 0.45;
     const h = v.t < up ? v.frac * ease(v.t / up) : v.frac + (1 - v.frac) * ease((v.t - up) / (1 - up));
     const y = v.t < up ? v.y0 + (v.apex - v.y0) * ease(v.t / up) : v.apex + (v.y1 - v.apex) * ease((v.t - up) / (1 - up));
@@ -175,7 +243,7 @@ export class Player {
 
   /** The loose thing under the crosshair within reach that can be carried, or null. */
   lookAtLoose() {
-    if (!this.area) return null;
+    if (!this.area || this.swimming) return null;      // nothing picked up while swimming
     this.forward(_dir);
     const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();

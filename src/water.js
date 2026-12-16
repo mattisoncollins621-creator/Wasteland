@@ -1,6 +1,9 @@
 // The sea, the sky and the far shore.
 // Water: one shader. Shallow-to-deep colour by distance from the shore, sky colour at low angles, moving ripples,
 // a sun glint and a foam line along the quay and the beach (the ripples, glint and moving foam are high detail).
+// Near the shore the surface itself moves (D-061; Matt, Dec 16: "the water comes up on the shore in one straight
+// line"): low waves roll in toward the land, uneven along the shore, so the water's edge runs up the beach and the
+// quay walls further in some places than others, with the foam thickest where a wave has just come in.
 // Sky: a dome that fades from the fog colour at the horizon to a cooler grey-blue overhead, so the edge of the
 // world disappears into haze. Far shore: low hills across the bay and inland, and land past the edges of the town.
 import * as THREE from 'three';
@@ -29,14 +32,75 @@ function shoreTexture(rect, isLand, cell = 0.5, far = 8) {
   for (let k = 0; k < nx * nz; k++) data.fill(Math.round(Math.min(1, dist[k] / far) * 255), k * 4, k * 4 + 4);
   const t = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-  return t;
+  return { tex: t, sample: (x, z) => {        // the same lookup the shader makes, for swimmers and floating things
+    const u = (x - x0) / w, v = (z - z0) / d;
+    if (u < 0 || u > 1 || v > 1) return 1;
+    return bilinear(data, nx, nz, Math.max(0, u), Math.max(0, v), false);
+  } };
+}
+
+/** A 4-channel byte picture read like the GPU does with linear filtering (red channel, 0..1). */
+function bilinear(data, nx, nz, u, v, wrap) {
+  let fx = u * nx - 0.5, fz = v * nz - 0.5;
+  const ix = Math.floor(fx), iz = Math.floor(fz); fx -= ix; fz -= iz;
+  const at = (i, j) => {
+    if (wrap) { i = ((i % nx) + nx) % nx; j = ((j % nz) + nz) % nz; } else { i = Math.max(0, Math.min(nx - 1, i)); j = Math.max(0, Math.min(nz - 1, j)); }
+    return data[(j * nx + i) * 4] / 255;
+  };
+  const a = at(ix, iz), b = at(ix + 1, iz), c = at(ix, iz + 1), e = at(ix + 1, iz + 1);
+  return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + e * fx) * fz;
+}
+
+// The waves near the shore: the same sums in the shader and in seaHeight below.
+const WAVE = { amp: 0.13, length: 3.6, period: 4.6, along: 0.0028, along2: 0.004, along3: 0.012 };
+
+/** The sea as a grid: fine (1 m by 0.5 m) over the harbor near the shore, where the waves move it, coarse beyond. */
+function seaGeometry(level, rect) {
+  const [rx0, rz0, rw, rd] = rect;
+  const line = (a, b, fineA, fineB, fine, coarse) => {
+    const out = [];
+    for (let v = a; v < fineA; v += coarse) out.push(v);
+    for (let v = fineA; v < fineB; v += fine) out.push(v);
+    for (let v = fineB; v < b; v += coarse) out.push(v);
+    out.push(b); return out;
+  };
+  const xs = line(-260, 260, rx0 - 2, rx0 + rw + 2, 1, 20), zs = line(24, 304, rz0 + 2, Math.min(rz0 + rd, 64), 0.5, 20);
+  const pos = new Float32Array(xs.length * zs.length * 3);
+  let k = 0;
+  for (const z of zs) for (const x of xs) { pos[k++] = x; pos[k++] = level; pos[k++] = z; }
+  const idx = [], nx = xs.length;
+  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
 }
 
 const WATER_VERT = `
+uniform float uTime;
+uniform sampler2D tShore, tNoise;
+uniform vec4 uShoreRect;
 varying vec3 vW;
+varying float vH;
 #include <fog_pars_vertex>
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  // Waves rolling in to the shore: they rise as the water shallows, their height and timing uneven along the shore.
+  vec2 su = (wp.xz - uShoreRect.xy) / uShoreRect.zw;
+  float d = texture2D(tShore, clamp(su, 0.0, 1.0)).r;
+  if (su.x < 0.0 || su.x > 1.0 || su.y > 1.0) d = 1.0;
+  float near = 1.0 - smoothstep(0.0, 1.0, d);
+  float n1 = texture2D(tNoise, wp.xz * ${WAVE.along} + vec2(uTime * 0.0004, 0.0)).r, n2 = texture2D(tNoise, wp.xz * ${WAVE.along2} + vec2(0.37, 0.71)).r;
+  float n3 = texture2D(tNoise, wp.xz * ${WAVE.along3} + vec2(0.13, 0.29)).r;
+  float amp = ${WAVE.amp} * near * near * (0.45 + 1.1 * n1);
+  float ph = d * 8.0 * 6.2832 / ${WAVE.length} + uTime * 6.2832 / ${WAVE.period} + n2 * 7.0 + n3 * 3.0;
+  float c = 0.5 + 0.5 * sin(ph);
+  vH = amp * (c * c * 1.6 - 0.6);              // sharp crests, long flat troughs, level on average
+  wp.y += vH;
   vW = wp.xyz;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -48,6 +112,7 @@ uniform vec3 uDeep, uShallow, uSky, uSkyTop, uSun, uSunCol, uFoam;
 uniform sampler2D tShore;
 uniform vec4 uShoreRect;
 varying vec3 vW;
+varying float vH;
 #include <common>
 #include <fog_pars_fragment>
 uniform sampler2D tNoise;
@@ -80,16 +145,18 @@ void main() {
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uSky, uSkyTop, smoothstep(0.0, 0.45, r.y));                 // the sky it reflects, horizon to overhead
   col = mix(col, sky, clamp(fres, 0.0, 0.75));
+  col *= 1.0 + vH * 1.4;                                                       // a wave coming in is lighter along its crest
+  float along = 0.6 + 0.8 * nz(p * 0.15).r;                                    // the foam band is wider in some places
   #ifdef WATER_HIGH
     vec3 h = normalize(uSun + v);
     col += uSunCol * pow(max(dot(n, h), 0.0), 160.0) * 0.55;
     // foam: a broken band along the shore that swells as the water laps in, and streaks running out from it
     float broken = 0.55 + 0.45 * nz(p * 2.2 + vec2(uTime * 0.3, -uTime * 0.2)).r;
     float wave = 0.5 + 0.5 * sin(d * 55.0 - uTime * 1.7 + sin(p.x * 0.6 + p.y * 0.4) * 1.8);
-    float reach = 0.11 + 0.05 * uLap;
+    float reach = (0.09 + 0.05 * uLap + max(vH, 0.0) * 1.6) * along;
     float foam = (1.0 - smoothstep(0.0, reach, d)) * (0.4 + 0.6 * wave) * broken + (1.0 - smoothstep(0.0, 0.03 + 0.02 * uLap, d)) * 0.55;
   #else
-    float foam = (1.0 - smoothstep(0.0, 0.05 + 0.02 * uLap, d));
+    float foam = (1.0 - smoothstep(0.0, (0.05 + 0.02 * uLap + max(vH, 0.0)) * along, d));
   #endif
   col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.8);
   gl_FragColor = vec4(col, 1.0);
@@ -132,7 +199,7 @@ function waterNoise() {
  * creeps up and down the beach and the quay walls, and the foam swells with it.
  */
 export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
-  const shore = shoreTexture(shoreRect, isLand);
+  const { tex: shore, sample: shoreAt } = shoreTexture(shoreRect, isLand);
   const mat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
@@ -143,7 +210,7 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
     }]),
   });
   mat.uniforms.tShore.value = shore; mat.uniforms.tNoise.value = waterNoise();
-  const geo = new THREE.PlaneGeometry(520, 280).rotateX(-Math.PI / 2).translate(0, level, 24 + 140);
+  const geo = seaGeometry(level, shoreRect);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'sea';
   mesh.renderOrder = 10;   // after the solid things in front of it, so hidden water isn't shaded (D-048)
@@ -160,7 +227,16 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
     U.uDeep.value.set(L.deep); U.uShallow.value.set(L.shallow); U.uSky.value.set(L.horizon); U.uSkyTop.value.set(L.top);
     U.uFoam.value.set(L.foam); U.uSunCol.value.set(L.sun); U.uSun.value.set(...L.sunDir).normalize();
   };
-  return { mesh, setDetail, tick, setLight, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
+  /** The height of the water at (x, z) right now: the level, the swell and the waves near the shore. */
+  const nd = noiseTex.image.data, nN = noiseTex.image.width;
+  const heightAt = (x, z) => {
+    const t = U.uTime.value, d = shoreAt(x, z), s = Math.min(1, Math.max(0, d)), near = 1 - s * s * (3 - 2 * s);
+    const n1 = bilinear(nd, nN, nN, x * WAVE.along + t * 0.0004, z * WAVE.along, true), n2 = bilinear(nd, nN, nN, x * WAVE.along2 + 0.37, z * WAVE.along2 + 0.71, true);
+    const n3 = bilinear(nd, nN, nN, x * WAVE.along3 + 0.13, z * WAVE.along3 + 0.29, true);
+    const amp = WAVE.amp * near * near * (0.45 + 1.1 * n1), c = 0.5 + 0.5 * Math.sin(d * 8 * 2 * Math.PI / WAVE.length + t * 2 * Math.PI / WAVE.period + n2 * 7 + n3 * 3);
+    return level + mesh.position.y + amp * (c * c * 1.6 - 0.6);
+  };
+  return { mesh, setDetail, tick, setLight, heightAt, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
 }
 
 /**
@@ -191,7 +267,7 @@ export function makeSky(horizon) {
           vec4 c = texture2D(tClouds, uv);
           float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
           vec3 cc = mix(uCloudShade, uCloud, smoothstep(0.45, 0.9, lum));
-          float a = c.a * smoothstep(0.03, 0.22, h) * 0.9;
+          float a = pow(c.a, 1.35) * smoothstep(0.03, 0.22, h) * 0.62;            // lighter: Matt, Dec 16 (D-061)
           col = mix(col, cc, a);
         }
         gl_FragColor = vec4(col, 1.0);

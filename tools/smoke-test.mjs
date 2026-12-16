@@ -397,7 +397,9 @@ try {
       const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), w = (ms) => new Promise((r) => setTimeout(r, ms));
       const picked = P.pickUp(d); await w(800);
       const tgt = P.holdTarget(new __wl.THREE.Vector3()), t = d.body.translation(), near = Math.hypot(t.x - tgt.x, t.y - tgt.y, t.z - tgt.z), held = !!P.held;
-      const before = { ...d.body.translation() }; P.throwHeld(); await w(600); const after = d.body.translation();
+      const before = { ...d.body.translation() }, gone = () => { const t = d.body.translation(); return Math.hypot(t.x - before.x, t.y - before.y, t.z - before.z); };
+      P.throwHeld(); for (let k = 0; k < 10 && gone() < 0.5; k++) await w(300);     // slow headless frames: wait on the distance, not the clock
+      const after = d.body.translation();
       return { picked, held, near: +near.toFixed(2), flew: +Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z).toFixed(2) };
     });
     const b = await one(mugs[1], async (id) => {
@@ -425,6 +427,53 @@ try {
       return { ok, why, refused, whyHigh: P.vaultWhy, from: +before[2].toFixed(2), to: +after[2].toFixed(2), feetY: +after[1].toFixed(2), done: !P.vaulting };
     });
     check(r.ok && r.done && r.to < 5.0 && Math.abs(r.feetY) < 0.4 && r.refused, `Space climbs over a 0.9 m wall and lands on the far side, and a 2 m wall is not climbed (${JSON.stringify(r)})`);
+  }
+  // Swimming (D-061): walking off the end of the pier drops you in with a splash and you swim with your eyes above
+  // the water; swimming into the pier's ladder climbs you out onto the planks; swimming in to the beach, you walk out.
+  {
+    const until = (fn, ms) => page2.waitForFunction(fn, null, { timeout: ms }).then(() => true, () => false);
+    await page2.evaluate(async () => {
+      await __wl.go('town', { pos: [-6, 0, 24 + 15.2], yaw: Math.PI }); await new Promise((r) => setTimeout(r, 1200));
+      const a = __wl.area; a.splashCount = 0; const s0 = a.splash; a.splash = (...x) => { a.splashCount++; s0(...x); };
+    });
+    await page2.keyboard.down('KeyW'); const inWater = await until(() => __wl.player.swimming, 15000); await page2.keyboard.up('KeyW');
+    await page2.waitForTimeout(1500);
+    const a = await page2.evaluate(() => {
+      const P = __wl.player, c = __wl.camera.position, s = __wl.area.water.surface(c.x, c.z);
+      return { splashes: __wl.area.splashCount, eyesAbove: +(c.y - s).toFixed(2), feet: +P.feet()[1].toFixed(2) };
+    });
+    await page2.evaluate(() => { const P = __wl.player; P.pos.x = -3.0; P.pos.z = 24 + 14.5; P.yaw = Math.PI / 2; });
+    await page2.keyboard.down('KeyW'); const climbed = await until(() => !__wl.player.swimming && !__wl.player.vaulting, 15000); await page2.keyboard.up('KeyW');
+    const b = await page2.evaluate(() => { const f = __wl.player.feet(); return { onPier: Math.abs(f[1]) < 0.15 && f[0] > -8 && f[0] < -4, at: f.map((v) => +v.toFixed(2)) }; });
+    await page2.evaluate(async () => { await __wl.go('town', { pos: [-40, 0, 24 + 17], yaw: 0 }); await new Promise((r) => setTimeout(r, 1500)); });
+    const swimsOff = await page2.evaluate(() => __wl.player.swimming);
+    await page2.keyboard.down('KeyW'); const walked = await until(() => !__wl.player.swimming && __wl.player.feet()[2] < 24 + 8.6, 60000); await page2.keyboard.up('KeyW');
+    const c = await page2.evaluate(() => { const f = __wl.player.feet(); return { beach: f.map((v) => +v.toFixed(2)) }; });
+    const r = { inWater, ...a, climbed, ...b, swimsOff, walked, ...c };
+    check(inWater && r.splashes >= 1 && r.eyesAbove > 0.02 && r.eyesAbove < 0.4 && climbed && r.onPier && swimsOff && walked && r.beach[1] > -1.7 && r.beach[2] < 24 + 8.6,
+      `off the end of the pier with a splash, swimming with your eyes above the water, out by the ladder, and walking out onto the beach (${JSON.stringify(r)})`);
+  }
+  // Floating and sinking (D-061): a crate dropped in the harbor bobs at the surface; anything else sinks to the bottom.
+  // Waves near the shore: the water rises and falls unevenly along the quay and the beach, and lies flat out in the harbor.
+  {
+    const r = await page2.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      await __wl.go('town', { pos: [-12, 0, 22], yaw: Math.PI }); await wait(1500);
+      const a = __wl.area, crates = a.dynamics.filter((d) => d.id.startsWith('crate')).slice(-2);
+      const home = crates.map((d) => ({ ...d.body.translation() }));
+      crates.forEach((d, i) => { d.body.setTranslation({ x: -14 + i * 3, y: 1.5, z: 31 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); });
+      crates[1].floats = false;                    // stands in for a bottle or a tin: it sinks
+      for (let k = 0; k < 50 && crates[1].body.translation().y > a.water.level - 3.5; k++) await wait(400);
+      await wait(1500);
+      const surf = a.water.surface(-14, 31), y0 = crates[0].body.translation().y, y1 = crates[1].body.translation().y;
+      crates.forEach((d, i) => { d.body.setTranslation(home[i], true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); d.floats = undefined; d.wet = false; });
+      const S = a.water.surface, quay = [], open = [];
+      for (let k = 0; k < 6; k++) { for (let x = -20; x <= 12; x += 2) quay.push(S(x, 24.3)); open.push(S(-10, 52)); await wait(400); }
+      const spread = (v) => Math.max(...v) - Math.min(...v);
+      return { float: +(y0 - surf).toFixed(2), sank: +(y1 - surf).toFixed(2), quayRange: +spread(quay).toFixed(3), openRange: +spread(open).toFixed(3) };
+    });
+    check(Math.abs(r.float) < 0.35 && r.sank < -3 && r.quayRange > 0.1 && r.openRange < 0.12,
+      `a crate floats in the harbor and other things sink; waves run in unevenly along the shore (${JSON.stringify(r)})`);
   }
   // Swinging (D-060): the town's signs, banners and lanterns hang live and sway in the wind; walking into the Cult's
   // banner swings it; the pub's bulbs swing on their cords when knocked.

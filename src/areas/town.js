@@ -23,6 +23,7 @@ import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
 import { onWall } from '../models/kit.js';
 import { GroundPainter, buildGround } from '../ground.js';
+import { Splashes } from '../splash.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
@@ -108,13 +109,12 @@ export async function buildTown(settings) {
   a.place(K.makeLobsterPots(), [-26.5, beachY(QUAY + 1.2), QUAY + 1.2], { rotY: -0.5, collider: [1.2, 0.6, 0.9] });
   a.place(K.makeHandcart(), [-35, 0, QUAY - 1.4], { rotY: 1.9, collider: [0.9, 0.8, 1.3] });
 
-  // Edges: water and the end of the world. Nobody walks off the quay.
+  // Edges: the end of the world. The quay, the pier and the beach are open to the water now (swimming, D-061); the
+  // harbor itself is walled off past the beach, the plant and the boats, from the sea bed up.
   const block = (w, d, x, z) => a.box([w, 3, d], [x, 1.5, z], { visible: false, nav: false });
-  block(14, 0.2, -15, QUAY + 0.1); block(18, 0.2, 5, QUAY + 0.1);
-  block(0.2, PL, PX - 2.1, QUAY + PL / 2); block(0.2, PL, PX + 2.1, QUAY + PL / 2); block(4.4, 0.2, PX, QUAY + PL + 0.1);
-  block(0.2, 18, 30.1, QUAY + 9); block(16, 0.2, 22, QUAY + 18.1); block(0.2, 18, 13.9, QUAY + 9);
-  block(38, 0.2, -41, QUAY + 9); block(0.2, 9, -21.9, QUAY + 4.5);
   block(0.2, 94, -60, QUAY - 47); block(0.2, 94, 60, QUAY - 47); block(120, 0.2, 0, QUAY - 94);
+  const seaWall = (w, d, x, z) => a.box([w, 10, d], [x, -2, z], { visible: false, nav: false });
+  seaWall(0.2, 36, -59, QUAY + 17); seaWall(0.2, 36, 59, QUAY + 17); seaWall(118, 0.2, 0, QUAY + 34.5);
 
   // --- Buildings ---
   a.place(makePub(), [PUB_AT[0], 0, PUB_AT[1]], { rotY: PUB_ROT, collider: [PUB.w, 6, PUB.d] });
@@ -177,6 +177,32 @@ export async function buildTown(settings) {
   };
   float(bake(makeRowboat()), PX - 3.2, QUAY + 5, 0.1); float(bake(makeRowboat()), PX + 3.4, QUAY + 9, -0.15);   // merged: one draw per material
   float(bake(makeWorkBoat()), PX + 7.5, QUAY + 14, 0.35);
+  // Their hulls are solid to a swimmer (D-061), up to the floor of a rowboat and the work boat's deck, so someone who
+  // jumps down into one stands in it; the work boat's cabin too.
+  for (const [x, z, rot] of [[PX - 3.2, QUAY + 5, 0.1], [PX + 3.4, QUAY + 9, -0.15]]) a.box([1.3, 0.7, 3.9], [x, WATER - 0.3, z], { visible: false, rotY: rot, nav: false });
+  {
+    const x = PX + 7.5, z = QUAY + 14, r = 0.35;
+    a.box([5.0, 1.05, 7.8], [x, WATER + 0.03, z], { visible: false, rotY: r, nav: false });
+    a.box([2.6, 1.95, 2.2], [x - 1.7 * Math.sin(r), WATER + 0.55 + 0.98, z - 1.7 * Math.cos(r)], { visible: false, rotY: r, nav: false });
+  }
+
+  // --- Swimming (phase 1 step 2, D-061) ---
+  // The water: its level, where swimmers are kept (the harbor, not out to sea), the ladders to climb out by, and a
+  // sea bed for things that sink. Splashes where things go in (src/splash.js).
+  const ladders = [];
+  const ladder = (x, z, rotY, out) => {
+    a.place(S.makeLadder(2.6), [x, 0, z], { rotY, collider: 'none' });
+    ladders.push({ x, z, top: 0, out });
+  };
+  ladder(-17, QUAY, 0, [-17, QUAY - 0.9]);
+  ladder(5, QUAY, 0, [5, QUAY - 0.9]);
+  ladder(PX + 2.0, QUAY + PL - 1.5, Math.PI / 2, [PX + 1.1, QUAY + PL - 1.5]);   // off the side of the pier, near its end
+  a.box([140, 1, 64], [0, WATER - 5.5, QUAY + 32], { visible: false, nav: false });   // the sea bed, 5 m down
+  // surface(x, z): the water's height there now, waves included (src/water.js heightAt, set once the sea is made).
+  a.water = { level: WATER, bounds: [-58, QUAY - 1, 58, QUAY + 34], ladders, surface: (x, z) => (a.seaAt ? a.seaAt(x, z) : WATER) };
+  a.splashes = new Splashes(a.group, a.water.surface);
+  a.splash = (x, z, s, rings) => a.splashes.burst(x, z, s, rings);
+  a.tickers.push((dt) => a.splashes.update(dt));
   float(bake(makeBuoy()), -16, QUAY + 20, 0);
 
   // --- Street furniture: benches round Betty, market stalls, the crate stack to knock over ---
@@ -296,6 +322,8 @@ export async function buildTown(settings) {
   });
   const sky = makeSky(a.env.bg), far = makeFarLand({ townZ1: QUAY });
   a.group.add(sea.mesh, sky.mesh, far.group);
+  a.seaLift = () => sea.mesh.position.y;      // the swell's rise and fall
+  a.seaAt = sea.heightAt;                      // the water's height at a point, waves included
   a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera, t); });
   a.setLight = (L) => { sea.setLight(L); sky.setLight(L); };
   // Benchmark only: the sea and sky drawn in flat colour, to measure what their shaders cost on the Chromebook.

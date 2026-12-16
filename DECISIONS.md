@@ -662,20 +662,52 @@ Published.
 - *Still to do in step 2:* coat and apron hems (the cloth between the legs follows both legs and the hips instead of
   stretching), and swimming with splashes off the pier.
 
+**D-061. Phase 1 step 2 finished: Matt's notes and swimming (Dec 16).** Published. From Matt's notes, pictures and
+videos of Dec 16 (taken on another computer), the ones placed in step 2:
+- *House stairs:* the foot of the stairs has a 1.1 m landing, and the handrail and its invisible wall start two steps
+  up, so you can walk round the newel onto the stairs (smoke test: walks from the room round to the stairs and up).
+- *Cloth banners:* the Cult's banners on posts are cloth now: one picture, both sides, rippling along its length in
+  the wind (a small change to its shader), while it still swings as a whole. The wooden signs swing as solid boards.
+- *See-through clothes:* openings in the outfits below the collar are closed when the outfits load
+  (src/meshfix.js): 12 openings in 5 outfits (mechanic 1, farmer 4, trader 1, recruiter 2, harbor hand 4). Smoke
+  test: none bigger than 6 edges left.
+- *Tidal plant:* its buttresses, turbine housings, pipes and back buttresses are solid (you could walk through them),
+  and a carried crate is held lower so it doesn't block the view.
+- *Coat and apron hems:* cloth hanging clear of the legs below the hips is tied to the hips and both thighs, so it
+  hangs between the legs instead of splitting with them (pub cook, trader, dockhand: smoke test). Arms and trousers
+  are untouched.
+- *Swimming (src/player.js):* the quay, the pier and the beach are open to the water (their invisible walls are gone);
+  the harbor is walled off past the beach, the plant and the boats, from the sea bed up. Water over the knees slows
+  you, down to 40% at chest height. Deeper than 1.25 m you swim: held up with your eyes 16 cm above the water,
+  bobbing as you tread water, 1.6 m/s (2.5 with Shift). You let go of anything you carry, and can't pick things up.
+  You walk out where the bottom comes back up (the beach), or climb out by one of three iron ladders (two on the
+  quay, one off the side of the pier near its end): swim into one, or press Space beside it, and you go up the rungs
+  and over the top in 2.2 s. The boats' hulls are solid; someone who jumps down into one stands in it. A sea bed 5 m
+  down catches anything that sinks.
+- *Splashes (src/splash.js):* drops thrown up and a ring spreading where something goes in: you off the pier (bigger
+  the faster you fall), a thrown crate or bottle. Rings round your legs as you wade and behind you as you swim. One
+  set of drops and rings per place, reused.
+- *Floating and sinking:* a crate in the water bobs at the surface and drifts to a stop; anything else (bottles,
+  mugs, tins) sinks slowly to the sea bed. Things that sink are gone for good for now (no diving).
+- *Waves at the shore (src/water.js):* Matt: "the water comes up on the shore in one straight line". Near land the
+  sea is a finer grid (1 m by 0.5 m) and its surface moves: low waves (up to about 20 cm) roll in toward the land,
+  taller and earlier in some places than others along the shore, so the water's edge runs up the beach and the quay
+  walls unevenly; the foam band is wider in places and thickest where a wave has just come in. Out in the harbor the
+  water is flat as before. The swimmer, the splashes and floating things follow the same waves (the same sums run on
+  the computer as in the shader). The sea is now about 13,000 points instead of 4; the town is 207,000 triangles of
+  the 500,000 limit.
+- *Clouds:* lighter (about two thirds as solid, the thin edges thinner).
+- *Not tested here:* how swimming feels at the Chromebook's frame rate, the splashes at full speed, and whether the
+  waves are visible enough or too much from the street. No sound yet.
+
 ## Open items
 
-- **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
-  and stand animations play at the seat, and on standing they jump to the spot's approach point behind the chair,
-  through the chair back (Matt's videos, Dec 15). Needs the chair to slide out or a side approach, and the body moved
-  along with the animation.
-- **For phase 1 (systems 2 and 4): people pass through each other.** Walkers sometimes bump into or walk through
-  someone, most visibly a person getting up from a table walking through one walking past. Part of the
-  personal-space rule in the plan's standards.
-- **Coats and aprons split between the legs** when walking (the trader's long coat, the pub cook's apron): the cloth
-  below the hips follows each leg. Needs the hem blended between both thighs in `tools/fit_character.py`. Not done.
+- **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
+  better), and props on the back walls of shops and other buildings that match what they sell or what the place is.
+  In the plan doc with the lived-in set pieces and the signs list.
 - **The harbor hand's right hand** is a little ragged where it was cut free of the vest pocket (D-042).
 - **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
-  creator's screen, armour (with inventory and combat), swimming and splashes, things that move when bumped.
+  creator's screen, armour (with inventory and combat).
 - **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet
   strip left on the beach stones as the water pulls back (D-041) is not built.
 
