@@ -131,6 +131,7 @@ export function makeFarLand({ townZ1 }) {
     h.scale.set(sx, sy, sz); h.position.set(x, -sy * 0.35, z); h.rotation.y = rot; g.add(h);
   };
   const rock = M.rock(), far = new THREE.MeshLambertMaterial({ color: 0x7f8467 });
+  far.userData.backdrop = true;      // distant hills in the haze: a silhouette, exempt from the no-flat-surfaces check
   hill(-95, 128, 70, 22, 26, far, 0.3); hill(-20, 150, 45, 15, 18, far, 1.1); hill(70, 122, 60, 26, 24, rock, 0.6);
   hill(135, 70, 30, 18, 60, rock, 0.2); hill(-150, 70, 30, 14, 55, far, 0.9);
   hill(-90, -125, 70, 20, 30, far, 0.4); hill(30, -140, 80, 26, 30, far, 1.4); hill(120, -90, 40, 16, 50, far, 0.8);

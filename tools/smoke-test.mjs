@@ -106,6 +106,35 @@ try {
   check(Math.hypot(back.feet[0] - saved[0], back.feet[1] - saved[1], back.feet[2] - saved[2]) < 0.3, 'player is back where they stopped');
   check(back.townBodies === true, 'the crate thrown in town is still in the save');
   if (shots) await page2.screenshot({ path: '/tmp/shots/reload-menu.jpg', type: 'jpeg', quality: 80 });
+  // Art rule (D-034): no flat, untextured surface. Any untextured face bigger than 0.1 m2 fails, in the town and the pub.
+  const flatFaces = () => page.evaluate(() => {
+    const T = __wl.THREE, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
+    let worst = { area: 0 };
+    __wl.area.group.updateMatrixWorld(true);
+    __wl.area.group.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (m.map || m.isShaderMaterial || m.userData.backdrop || m.transparent || (m.onBeforeCompile && String(m.onBeforeCompile).length > 40)) return;
+      const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
+      for (let i = 0; i < n; i += 3) {
+        a.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(o.matrixWorld);
+        const t = e1.subVectors(b, a).cross(e2.subVectors(c, a)).length() / 2;
+        if (t > worst.area) worst = { area: +t.toFixed(3), color: '#' + m.color.getHexString(), at: [a.x, a.y, a.z].map((v) => +v.toFixed(1)) };
+      }
+    });
+    return worst;
+  });
+  const memory = () => page.evaluate(() => __wl.renderer.info.memory.geometries);
+  const flatPub = await flatFaces(), geo0 = await memory();
+  check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
+  await page.evaluate(() => __wl.go('town')); await page.waitForTimeout(3000);
+  const flatTown = await flatFaces();
+  check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
+  // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => __wl.go('pub')); await page.waitForTimeout(2500); await page.evaluate(() => __wl.go('town')); await page.waitForTimeout(2500); }
+  await page.evaluate(() => __wl.go('pub')); await page.waitForTimeout(3000);
+  const geo1 = await memory();
+  check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }
 await browser.close();

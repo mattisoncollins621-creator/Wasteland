@@ -181,7 +181,7 @@ export function makeWashstand() {
   add(g, box(0.55, 0.04, 0.45, M.bleached(), { pos: [0, 0.78, 0] }));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 0.045, 0.76, sx * 0.24, sz * 0.19);
   add(g, box(0.5, 0.03, 0.4, M.bleached(), { pos: [0, 0.2, 0] }));
-  const basin = lathe([[0, 0], [0.11, 0], [0.17, 0.09], [0.16, 0.095], [0.1, 0.01], [0, 0.01]], M.tin());
+  const basin = lathe([[0, 0], [0.11, 0], [0.17, 0.09], [0.16, 0.095], [0.1, 0.01], [0, 0.01]], M.pewter());
   basin.position.y = 0.8; g.add(basin);
   return g;
 }
@@ -204,8 +204,8 @@ export function makeHangingLantern(drop) {
 // --- tableware (each centred on its own middle, for loose physics objects) ---
 function mugMesh() {
   const g = new THREE.Group();
-  g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.tin(), 10));
-  const h = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 4, 8, Math.PI), M.tin());
+  g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.pewter(), 10));
+  const h = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 4, 8, Math.PI), M.pewter());
   h.position.set(0.045, 0.05, 0); h.rotation.z = -Math.PI / 2; g.add(h);
   return g;
 }
@@ -234,7 +234,7 @@ const KINDS = {
   lantern: lanternMesh,
   candle: () => {
     const g = new THREE.Group();
-    g.add(lathe([[0, 0], [0.07, 0], [0.072, 0.018], [0.06, 0.02], [0, 0.02]], M.tin(), 10));
+    g.add(lathe([[0, 0], [0.07, 0], [0.072, 0.018], [0.06, 0.02], [0, 0.02]], M.pewter(), 10));
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen())).position.y = 0.075;
     return g;
   },

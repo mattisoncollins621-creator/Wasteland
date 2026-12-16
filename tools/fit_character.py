@@ -306,7 +306,7 @@ if loops:
     print(f'closed the neck opening with a collar: {L} edges around')
 
 atlas = cv2.imread(f'{pic_dir}/atlas.jpg')
-atlas = cv2.resize(atlas, (1536, int(1536 * atlas.shape[0] / atlas.shape[1])), interpolation=cv2.INTER_AREA)
+atlas = cv2.resize(atlas, (1024, int(1024 * atlas.shape[0] / atlas.shape[1])), interpolation=cv2.INTER_AREA)   # 1024 wide: no visible loss at 1080p from 1.5 m, 2.25 times less graphics memory (D-036)
 jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 86])[1].tobytes()
 
 # ---- write the .glb: skinned body + (unless headless) head mesh on the Head bone (bind rotations are identity, so only positions matter) ----

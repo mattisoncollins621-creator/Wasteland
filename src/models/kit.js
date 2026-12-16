@@ -189,8 +189,16 @@ export function bake(obj) {
     geo.applyMatrix4(o.matrixWorld);
     for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
-    if (!groups.has(o.material)) groups.set(o.material, []);
-    groups.get(o.material).push(geo);
+    const put = (mat, g) => { if (!groups.has(mat)) groups.set(mat, []); groups.get(mat).push(g); };
+    if (!Array.isArray(o.material)) return put(o.material, geo);
+    // A shape with one material per face (a crate's sides and lid): one piece per material.
+    for (const part of geo.groups) {
+      const piece = new THREE.BufferGeometry();
+      for (const [k, at] of Object.entries(geo.attributes)) {
+        piece.setAttribute(k, new THREE.BufferAttribute(at.array.slice(part.start * at.itemSize, (part.start + part.count) * at.itemSize), at.itemSize));
+      }
+      put(o.material[part.materialIndex], piece);
+    }
   });
   const out = new THREE.Group();
   out.name = obj.name;

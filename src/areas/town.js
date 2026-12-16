@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Area } from '../area.js';
 import { NPC } from '../npc.js';
-import { loadCharacters, loadModels } from '../assets.js';
+import { loadCharacters } from '../assets.js';
 import { loadProps, prop } from '../props.js';
 import { box, bake } from '../models/kit.js';
 import { M } from '../models/materials.js';
@@ -15,7 +15,8 @@ import { makeHouse, HOUSE } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
-import { makeParkBench } from '../models/furniture.js';
+import { makeParkBench, makeTable } from '../models/furniture.js';
+import { makeCrate } from '../models/crate.js';
 import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
 import { onWall } from '../models/kit.js';
@@ -36,7 +37,6 @@ export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI 
 export async function buildTown(settings) {
   await Promise.all([
     loadCharacters(),
-    loadModels([['city', 'box_A'], ['city', 'box_B']]),
     loadProps(PROPS),
   ]);
   const a = new Area('town', 'Goodhaven');
@@ -46,6 +46,7 @@ export async function buildTown(settings) {
   // The ground is painted as the town is laid out: every footprint keeps small details off and darkens the ground
   // around its base (see src/ground.js).
   const gp = new GroundPainter(-60, -69, 60, 42);
+  const lay = gp.rand(2026);     // every random choice in the town's layout comes from here, so the town is the same on every load
   const footprint = (x, z, w, d, rot = 0, shade = 0.6) => {
     gp.box('shade', x, z, w + 1.1, d + 1.1, rot, shade); gp.box('block', x, z, w + 0.4, d + 0.4, rot); gp.box('flat', x, z, w + 3, d + 3, rot);
   };
@@ -182,14 +183,22 @@ export async function buildTown(settings) {
     for (let k = -2; k <= 2; k++) keepClear.push([x + Math.cos(rot) * k * len / 4, z - Math.sin(rot) * k * len / 4, 1.2]);
   }
   street(S.makeSignpost(), 4.6, -25.6, 0.5, [0.25, 2.5, 0.25]);
-  for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, Math.random() * 6, 'bounds', 1.0);
+  for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, lay() * 6, 'bounds', 1.0);
 
   for (const [x, z, w, r] of [[-5.4, -12.5, 1.4, 0.4], [5.0, -4.5, 1.1, 2.0], [-4.9, 3.0, 1.3, 4.1], [5.3, 9.4, 1.0, 1.0], [-2.6, 20.5, 1.6, 3.0], [3.2, -27.5, 1.5, 5.2], [-6.5, -31, 1.2, 2.4], [8.5, -40, 1.3, 0.7]]) {
     const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground
   }
 
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
-  stalls.forEach(([x, z], i) => { a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }); spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8); });
+  // Trading tables until the market stalls are built from Matt's picture: a pub table with a crate of goods on it
+  // and one beside it (the last ready-made kit pieces, two cardboard boxes, stood here before).
+  stalls.forEach(([x, z], i) => {
+    const g = new THREE.Group(); g.add(makeTable());
+    const on = makeCrate(0.34); on.position.set(i % 2 ? 0.18 : -0.15, 0.76, 0.1); on.rotation.y = 0.3 + i; g.add(on);
+    const by = makeCrate(0.5); by.position.set(i % 2 ? -0.78 : 0.8, 0, -0.15); by.rotation.y = 0.2 * i; g.add(by);
+    a.place(g, [x, 0, z], { rotY: (i % 4) * 0.4, collider: [1.0, 0.8, 1.0] });
+    spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8);
+  });
 
   // --- Painting the ground: where the street, the square, the paths, the wet ground and the beach are ---
   const rnd = gp.rand(99);
@@ -267,11 +276,11 @@ export async function buildTown(settings) {
   };
   for (let z = -22; z <= 22; z += 3.5) for (const x of [-4.8, 4.8]) {
     if (Math.abs(z - pubDoor[1]) < 2 && x < 0) continue;
-    stand(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.4, Math.random() * 6.28);
+    stand(x + (lay() - 0.5) * 0.6, z + (lay() - 0.5) * 0.4, lay() * 6.28);
   }
-  for (let x = -20; x <= 12; x += 3.5) stand(x + (Math.random() - 0.5) * 0.3, QUAY - 1.4, (Math.random() - 0.5) * 0.8);   // watching the sea
+  for (let x = -20; x <= 12; x += 3.5) stand(x + (lay() - 0.5) * 0.3, QUAY - 1.4, (lay() - 0.5) * 0.8);   // watching the sea
   for (let i = 0, tries = 0; i < 24 && tries < 400; tries++) {
-    const x = BETTY[0] + (Math.random() - 0.5) * 24, z = BETTY[1] + (Math.random() - 0.5) * 18;
+    const x = BETTY[0] + (lay() - 0.5) * 24, z = BETTY[1] + (lay() - 0.5) * 18;
     if (Math.hypot(x - BETTY[0], z - BETTY[1]) < 2.6 || Math.abs(Math.hypot(x - BETTY[0], z - BETTY[1]) - 7) < 1) continue;
     if (stand(x, z, Math.atan2(BETTY[0] - x, BETTY[1] - z))) i++;                          // people in the square face the statue
   }

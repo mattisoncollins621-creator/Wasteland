@@ -154,7 +154,7 @@ export async function buildPub() {
   a.addSpot('work', [4.55, 0, -2.6], Math.PI / 2, { anim: 'Interact' });     // tending the fire
   a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the drawers
   for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });   // seat = mattress top, yaw = towards the headboard
-  for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], Math.random() * 6.28);
+  for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], ((x * 7.3 + z * 3.1 + y) % 6.28 + 6.28) % 6.28);   // a fixed facing per spot, the same on every load
 
   a.populate = (count) => {
     a.removeNpcs();

@@ -1,16 +1,17 @@
 // Shipping crate built from Matt's Gemini reference picture: plank sides, frame boards, a faded green stripe,
 // one rusted corner bracket, pallet runners underneath. Origin is the centre of the base.
 import * as THREE from 'three';
-import { texture, slice, lambert, box } from './kit.js';
+import { texture, slice, lambert, box, shared } from './kit.js';
 
 export function makeCrate(size = 0.8) {
   const g = new THREE.Group();
   g.name = 'crate';
   const s = size, foot = 0.07, h = s - foot;
-  const planks = lambert({ map: texture('crate_side.jpg') });                 // one repeat per side, so the stripe crosses the middle
-  const bare = lambert({ map: slice('crate_side.jpg', 0.33, 0.67) });        // the unpainted rows, for the lid and frame
-  const frame = bare, dark = lambert({ map: slice('crate_side.jpg', 0.33, 0.67), color: 0xb0b0b0 });
-  const rust = lambert({ map: texture('tin_rusted.jpg'), color: 0xc9a58f });
+  // Shared by every crate, so a stack of them is a handful of draws.
+  const planks = shared('crate:planks', () => lambert({ map: texture('crate_side.jpg') }));                 // one repeat per side, so the stripe crosses the middle
+  const bare = shared('crate:bare', () => lambert({ map: slice('crate_side.jpg', 0.33, 0.67) }));           // the unpainted rows, for the lid and frame
+  const frame = bare, dark = shared('crate:dark', () => lambert({ map: slice('crate_side.jpg', 0.33, 0.67), color: 0xb0b0b0 }));
+  const rust = shared('crate:rust', () => lambert({ map: texture('tin_rusted.jpg'), color: 0xc9a58f }));
   const add = (m) => (g.add(m), m);
   const cy = foot + h / 2;
 

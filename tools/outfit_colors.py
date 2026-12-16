@@ -37,7 +37,7 @@ if spec.get('region') == 'coat':
 weight = cv2.GaussianBlur(garment.astype(np.float32), (0, 0), 1.5)[..., None]
 out_dir = f'public/assets/characters/{name}_colors'
 os.makedirs(out_dir, exist_ok=True)
-width = 1536
+width = 1024
 for i, c in enumerate(spec['colors'], 1):
     t = hsv.copy()
     t[..., 0] = (h + c['hue']) % 180

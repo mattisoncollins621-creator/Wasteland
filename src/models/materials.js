@@ -11,7 +11,7 @@ const tex = (key, file, tint, grain) => shared(key, () => {
 });
 // Wood, paint and concrete for trim, frames, beams, posts and rails: textured, tinted to the plain colours they
 // replace (worked out from each picture's average colour), so nothing in a building is a flat untextured surface.
-const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6], METAL = [0.8, 0.8];
+const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6], METAL = [0.8, 0.8], CLOTH = [0.5, 0.5], STONE = [1.6, 1.6];
 const flat = (key, color) => shared(key, () => lambert({ color }));
 
 export const M = {
@@ -45,19 +45,28 @@ export const M = {
   barrelWood: () => tex('barrelWood', 'boards_grey.jpg', [0.95, 0.78, 0.6]),
   floorBoards: () => tex('floorBoards', 'dock_planks.jpg', [0.92, 0.82, 0.7]),
   // Plain colours for small parts, picked from the reference pictures.
-  soot: () => flat('soot', 0x1c1814),
-  linen: () => flat('linen', 0xd9d1bd),
-  blanket: () => flat('blanket', 0x6e6f45),
+  soot: () => tex('soot', 'rock_lichen.jpg', [0.16, 0.14, 0.13], STONE),          // the blackened back of a firebox
+  linen: () => tex('linen', 'cloth.jpg', [1.17, 1.13, 1.02], CLOTH),              // woven cloth cut from Matt's banner picture
+  blanket: () => tex('blanket', 'cloth.jpg', [0.6, 0.6, 0.38], CLOTH),
   glassGreen: () => flat('glassGreen', 0x6f9a83),
   glassBrown: () => flat('glassBrown', 0x6a4428),
-  tin: () => flat('tin', 0x9c9b93),
+  pewter: () => flat('pewter', 0x9c9b93),           // mugs, basins, candle holders (small; rusted sheet tin is M.tin)
   bowlWood: () => flat('bowlWood', 0x8d6a44),
   enamel: () => flat('enamel', 0xd8d3c1),
   clay: () => flat('clay', 0xa65f3c),
   ember: () => shared('ember', () => new THREE.MeshBasicMaterial({ color: 0xd8662a })),
   lampGlass: () => shared('lampGlass', () => new THREE.MeshBasicMaterial({ color: 0xeedcae })),
   drift: () => tex('drift', 'trim_wood.jpg', [1.02, 0.91, 0.76], TRIM),
-  glass: () => flat('glass', 0x3b4852),
+  driftDark: () => tex('driftDark', 'trim_wood.jpg', [0.68, 0.65, 0.55], TRIM),      // undersides and shadowed boards
+  // Dark, dirty glass for door panes and cabin windows: painted in code, with streaks and a faint reflection.
+  glass: () => shared('glass', () => lambert({ map: painted('glass', 128, (c, s) => {
+    const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, '#4b5a63'); g.addColorStop(0.5, '#333e46'); g.addColorStop(1, '#3b4852');
+    c.fillStyle = g; c.fillRect(0, 0, s, s);
+    c.globalAlpha = 0.16; c.fillStyle = '#aab4b6'; c.beginPath(); c.moveTo(s * 0.1, 0); c.lineTo(s * 0.38, 0); c.lineTo(s * 0.05, s); c.lineTo(0, s); c.lineTo(0, s * 0.3); c.fill();
+    c.globalAlpha = 0.22; c.fillStyle = '#6b6252';
+    for (let i = 0; i < 9; i++) c.fillRect(((i * 53) % 120) / 128 * s, 0, s * 0.03, s * (0.3 + ((i * 37) % 60) / 100));   // dirt runs
+    c.globalAlpha = 0.3; c.fillRect(0, s * 0.9, s, s * 0.1); c.globalAlpha = 1;
+  }) })),
   cream: () => tex('cream', 'trim_wood.jpg', [1.34, 1.32, 1.22], TRIM),
   stone: () => tex('stone', 'concrete_panels.jpg', [1.29, 1.29, 1.29], CONCRETE),
   rust: () => tex('rust', 'tin_rusted.jpg', [0.88, 0.67, 0.58], METAL),

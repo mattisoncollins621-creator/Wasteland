@@ -29,7 +29,7 @@ const hullPaint = () => shared('hullPaint', () => lambert({ map: painted('hullPa
 }) }));
 const rope = () => shared('rope', () => lambert({ color: 0xa48a5c }));
 const rubber = () => shared('rubber', () => lambert({ color: 0x262422 }));
-const motorGrey = () => shared('motorGrey', () => lambert({ color: 0x7d8078 }));
+const motorGrey = () => shared('motorGrey', () => { const m = lambert({ map: texture('steel_green_rust.jpg') }); m.color.setRGB(1.05, 1.0, 1.1); m.userData.grain = [0.8, 0.8]; return m; });
 
 /** Rowboat, 4.2 m long, 1.45 m across. */
 export function makeRowboat() {

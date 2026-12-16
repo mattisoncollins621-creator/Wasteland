@@ -1,23 +1,19 @@
 // The pub's outside shell, built from Matt's Gemini reference picture (cream siding, sage trim, shingle roof,
 // covered porch). Front faces +z. Origin is the centre of the footprint at ground level.
 import * as THREE from 'three';
-import { texture, lambert, box, shingledSlab } from './kit.js';
+import { box, shingledSlab, panel } from './kit.js';
+import { M } from './materials.js';
 import { wallGrime, makeBeamSign } from './signs.js';
 
 export const PUB = { w: 8, d: 7, wall: 5.6, rise: 2.5, doorX: -2.1 };
-const DRIFT = 0xa58f70, GLASS = 0x3b4852;
 
 export function makePub() {
   const { w, d, wall, rise } = PUB;
   const g = new THREE.Group();
   g.name = 'pub';
-  const siding = lambert({ map: texture('siding_cream.jpg') });
-  const sage = lambert({ map: texture('trim_sage.jpg') }), sageDark = lambert({ map: texture('trim_sage.jpg') });
-  sage.color.setRGB(1.3, 1.3, 1.3); sageDark.color.setRGB(0.95, 0.95, 0.95);   // the picture's paint is darker than the reference pub
-  const drift = lambert({ color: DRIFT }), glass = lambert({ color: GLASS });
-  const roofMat = lambert({ map: texture('shingles.jpg') });
-  const tin = lambert({ map: texture('tin_rusted.jpg') });
-  const under = lambert({ color: 0x6e6a58 });
+  // The same shared materials as every other building, so the pub merges into the town's draws.
+  const siding = M.siding(), sage = M.sage(), sageDark = M.sageDark(), drift = M.drift();
+  const roofMat = M.shingles(), tin = M.tin(), under = M.driftDark();
   const TILE = 2.4, TILE_U = 5.2;                      // boards 20 cm tall and long, so the repeat is hard to spot
   const add = (m) => (g.add(m), m);
   // Painted trim: the board texture repeats every 1.6 m and turns upright on posts and shutters.
@@ -59,9 +55,7 @@ export function makePub() {
   const windowAt = (u, y, side) => {
     const win = new THREE.Group();
     win.add(B(1.0, 1.45, 0.08, sage));
-    win.add(B(0.82, 1.27, 0.04, glass, { pos: [0, 0, 0.035] }));
-    win.add(B(0.86, 0.06, 0.05, sage, { pos: [0, 0.02, 0.05] }));
-    win.add(B(0.05, 0.62, 0.05, sage, { pos: [0, 0.34, 0.05] }));
+    win.add(panel(0.82, 1.27, M.window4(), 0.04).translateZ(0.035));       // the same four-pane window picture as the houses
     win.add(B(1.14, 0.07, 0.14, sage, { pos: [0, -0.76, 0.05] }));
     for (const s of [-1, 1]) {
       win.add(B(0.42, 1.45, 0.05, sage, { pos: [s * 0.73, 0, 0.02] }));
@@ -84,10 +78,10 @@ export function makePub() {
   door.add(B(1.3, 2.25, 0.1, sage, { pos: [0, 1.125, 0] }));
   door.add(B(1.06, 2.08, 0.06, sageDark, { pos: [0, 1.06, 0.04] }));
   for (const [px, py, ph] of [[-0.26, 1.55, 0.8], [0.26, 1.55, 0.8], [-0.26, 0.6, 0.85], [0.26, 0.6, 0.85]]) door.add(B(0.36, ph, 0.03, sage, { pos: [px, py, 0.075] }));
-  door.add(B(0.07, 0.07, 0.07, lambert({ color: 0x4a4038 }), { pos: [0.42, 1.05, 0.1] }));
+  door.add(B(0.07, 0.07, 0.07, M.iron(), { pos: [0.42, 1.05, 0.1] }));
   door.position.set(PUB.doorX, 0, d / 2 + 0.03);
   add(door);
-  add(B(1.6, 0.14, 0.7, lambert({ color: 0x8a8a84 }), { pos: [PUB.doorX, 0.07, d / 2 + 0.4] }));   // step
+  add(B(1.6, 0.14, 0.7, M.slab(), { pos: [PUB.doorX, 0.07, d / 2 + 0.4] }));   // step
 
   // Covered porch across the front on thick square posts.
   const pd = 2.0, py0 = 3.0, py1 = 2.55, ps = Math.atan2(py0 - py1, pd), plen = Math.hypot(pd, py0 - py1) + 0.25;

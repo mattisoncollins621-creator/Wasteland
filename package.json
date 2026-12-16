@@ -9,12 +9,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "assets": "node tools/build-assets.mjs",
-    "test": "node tools/smoke-test.mjs",
-    "deploy": "npm run build && npm test && node tools/deploy.mjs"
+    "test": "node tools/lint.mjs && node tools/smoke-test.mjs",
+    "deploy": "npm run build && npm test && node tools/deploy.mjs",
+    "audit": "node tools/audit.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@recast-navigation/three": "^0.44.0",
+    "meshoptimizer": "^1.3.0",
     "recast-navigation": "^0.44.0",
     "three": "^0.187.0"
   },
@@ -22,7 +24,6 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
-    "meshoptimizer": "^1.3.0",
     "vite": "^8.4.4"
   }
 }

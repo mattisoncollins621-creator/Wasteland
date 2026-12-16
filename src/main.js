@@ -216,7 +216,7 @@ function tick(now) {
     await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
     hud.menu(true);
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
-    window.__wl = { get area() { return area; }, lie: () => import('./assets.js').then((m) => m.lie), player, save, settings, go, doSave, bench, startBench, hud, renderer, camera };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

@@ -257,6 +257,10 @@ export class Area {
     this.staticMesh?.geometry.dispose();
     this.staticMesh?.material.dispose();
     this.baked?.traverse((o) => o.isMesh && o.geometry.dispose());   // materials are shared by every area, kept
+    // Everything else this place put on the graphics card: boats, loose tableware, signs. Shared shapes (people,
+    // heads, props) are freed too and simply go back up when the next place draws them, so the card only ever
+    // holds the place the player is in (tools/audit.mjs checks nothing is left behind).
+    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const f of this.onDispose) f();
     this.blobs?.dispose();
     this.crowd?.destroy(); this.query?.destroy(); this.navMesh?.destroy();

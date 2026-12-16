@@ -9,7 +9,7 @@ import { shared, lambert } from './models/kit.js';
 const BASE = import.meta.env.BASE_URL + 'assets/props/';
 const loader = new GLTFLoader();
 const cache = new Map();
-const PAINT = { Wood: [M.bark, 0.6], Rock: [M.rock, 0.9] };
+const PAINT = { Wood: [M.bark, 0.6], Rock: [M.rock, 0.9], White: [M.bleached, 0.5], Black: [M.bark, 0.6] };   // White/Black: the dead birch
 const LEAVES = new Set(['Green', 'DarkGreen']);
 
 /** Leaf cards spread over a leafy mesh's surface: each a square of the painted leaf cluster, facing out from the
