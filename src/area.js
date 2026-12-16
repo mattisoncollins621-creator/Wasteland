@@ -7,6 +7,7 @@ import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, texture } from './models/kit.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
+import { prof } from './prof.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -17,12 +18,30 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
 const UP = new THREE.Vector3(0, 1, 0);
 
+/**
+ * Rapier's step() ends by checking every body and collider against its JavaScript lookup tables (for soft bodies,
+ * which this game doesn't use): a few hundred calls and some garbage every step, more than the step itself in the
+ * town (Dec 16 profile: 0.07 ms against 0.04 ms on a fast machine). Do it only after something was added or removed.
+ */
+function lazyBookkeeping(world) {
+  if (typeof world.mapNewSoftBodies !== 'function') return;
+  const sync = world.mapNewSoftBodies.bind(world);
+  let dirty = true;
+  world.mapNewSoftBodies = () => { if (dirty) { dirty = false; sync(); } };
+  for (const k of ['createRigidBody', 'createCollider', 'removeRigidBody', 'removeCollider', 'createImpulseJoint', 'removeImpulseJoint', 'createMultibodyJoint', 'removeMultibodyJoint']) {
+    if (typeof world[k] !== 'function') continue;
+    const f = world[k].bind(world);
+    world[k] = (...args) => { dirty = true; return f(...args); };
+  }
+}
+
 export class Area {
   constructor(id, label) {
     this.id = id; this.label = label;
     this.group = new THREE.Group();
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = STEP;
+    lazyBookkeeping(this.world);
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
@@ -226,11 +245,14 @@ export class Area {
   update(dt, camera, frustum, frame, lod) {
     this.time += dt;
     for (const f of this.tickers) f(dt, this.time, camera);
+    prof.mark('scene');
     this.crowd.update(dt);
+    prof.mark('crowd');
+    for (let i = 0; i < this.npcs.length; i++) this.npcs[i].update(dt, this);
+    prof.mark('people');
     let animated = 0;
     for (let i = 0; i < this.npcs.length; i++) {
       const n = this.npcs[i];
-      n.update(dt, this);
       if (n.animate(dt, camera, frustum, frame, lod)) animated++;
       _m.makeTranslation(n.obj.position.x, n.obj.position.y + 0.04, n.obj.position.z);
       this.blobs.setMatrixAt(i, _m);
@@ -238,6 +260,7 @@ export class Area {
     this.blobs.count = this.npcs.length;
     this.blobs.instanceMatrix.needsUpdate = true;
     this.animated = animated;
+    prof.mark('anim');
 
     this.acc = Math.min(this.acc + dt, STEP * 3);   // never more than 3 physics steps in one frame
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
@@ -248,6 +271,7 @@ export class Area {
       d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       if (t.y < -20) { d.body.setTranslation({ x: 0, y: 2, z: 0 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
     }
+    prof.mark('physics');
   }
 
   dynamicState() {

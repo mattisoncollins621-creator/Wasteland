@@ -205,43 +205,67 @@ function makeScatter(p, heightAt, isSea) {
     else if (r < 0.07 && ((pav > 0.5 && grass < 0.2) || (cob > 0.3 && cob < 0.85))) tufts.push([jx, y, jz, rot, s * 0.6, 2]);   // weeds in the cracks
     if (rnd() < dirt * 0.18 + beach * 0.5 + grass * 0.02) pebbles.push([jx, y, jz, rnd() * 6.28, 0.5 + rnd() * 1.1, rnd()]);
   }
-  const bin = (list) => { const m = new Map(); for (const c of list) { const k = `${Math.floor(c[0] / 8)},${Math.floor(c[2] / 8)}`; if (!m.has(k)) m.set(k, []); m.get(k).push(c); } return m; };
-  const tuftBins = bin(tufts), pebbleBins = bin(pebbles);
-
   const TUFTS = 2600, PEBBLES = 900;
   const tuftMesh = new THREE.InstancedMesh(tuftGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), TUFTS);
   const pg = new THREE.IcosahedronGeometry(0.09, 0); pg.scale(1, 0.5, 0.8);
   const pebbleMesh = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), PEBBLES);
   for (const m of [tuftMesh, pebbleMesh]) { m.frustumCulled = false; m.count = 0; group.add(m); }
+  tuftMesh.setColorAt(0, new THREE.Color()); pebbleMesh.setColorAt(0, new THREE.Color());   // makes the colour buffers
   const tint = [new THREE.Color(1, 1, 1), new THREE.Color(0.72, 0.86, 0.62), new THREE.Color(0.62, 0.9, 0.5)];
-  const grey = (v) => new THREE.Color().setRGB(0.42 + v * 0.3, 0.42 + v * 0.3, 0.44 + v * 0.3);
+  const _c = new THREE.Color(), grey = (v) => _c.setRGB(0.42 + v * 0.3, 0.42 + v * 0.3, 0.44 + v * 0.3);
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+
+  // Each 8 m cell keeps its details ready to copy: positions (for the distance test), matrices and colours. Refilling
+  // as the player walks is then just copying numbers (it used to build every matrix again: a few ms on the Chromebook).
+  const CELL = 8, cellKey = (bx, bz) => (bx + 512) * 1024 + (bz + 512);
+  const bin = (list, colorOf) => {
+    const lists = new Map();
+    for (const c of list) { const k = cellKey(Math.floor(c[0] / CELL), Math.floor(c[2] / CELL)); if (!lists.has(k)) lists.set(k, []); lists.get(k).push(c); }
+    const cells = new Map();
+    for (const [k, l] of lists) {
+      const xz = new Float32Array(l.length * 2), mats = new Float32Array(l.length * 16), cols = new Float32Array(l.length * 3);
+      l.forEach((c, i) => {
+        xz[i * 2] = c[0]; xz[i * 2 + 1] = c[2];
+        _q.setFromAxisAngle(UP, c[3]); _s.setScalar(c[4]);
+        _m.compose(_v.set(c[0], c[1], c[2]), _q, _s).toArray(mats, i * 16);
+        colorOf(c).toArray(cols, i * 3);
+      });
+      cells.set(k, { n: l.length, xz, mats, cols });
+    }
+    return cells;
+  };
+  const tuftCells = bin(tufts, (c) => tint[c[5]]), pebbleCells = bin(pebbles, (c) => grey(c[5]));
 
   let lastX = 1e9, lastZ = 1e9;
   const RADIUS = 26;
-  const fill = (mesh, bins, max, x, z, colorOf) => {
+  const fill = (mesh, cells, max, x, z) => {
+    const M = mesh.instanceMatrix.array, C = mesh.instanceColor.array;
     let n = 0;
-    for (let bz = Math.floor((z - RADIUS) / 8); bz <= Math.floor((z + RADIUS) / 8) && n < max; bz++) {
-      for (let bx = Math.floor((x - RADIUS) / 8); bx <= Math.floor((x + RADIUS) / 8) && n < max; bx++) {
-        for (const c of bins.get(`${bx},${bz}`) || []) {
-          if ((c[0] - x) ** 2 + (c[2] - z) ** 2 > RADIUS * RADIUS) continue;
-          _q.setFromAxisAngle(UP, c[3]); _s.setScalar(c[4]);
-          mesh.setMatrixAt(n, _m.compose(_v.set(c[0], c[1], c[2]), _q, _s));
-          mesh.setColorAt(n, colorOf(c));
-          if (++n >= max) break;
+    for (let bz = Math.floor((z - RADIUS) / CELL); bz <= Math.floor((z + RADIUS) / CELL) && n < max; bz++) {
+      for (let bx = Math.floor((x - RADIUS) / CELL); bx <= Math.floor((x + RADIUS) / CELL) && n < max; bx++) {
+        const cell = cells.get(cellKey(bx, bz));
+        if (!cell) continue;
+        for (let i = 0; i < cell.n && n < max; i++) {
+          const dx = cell.xz[i * 2] - x, dz = cell.xz[i * 2 + 1] - z;
+          if (dx * dx + dz * dz > RADIUS * RADIUS) continue;
+          M.set(cell.mats.subarray(i * 16, i * 16 + 16), n * 16);
+          C[n * 3] = cell.cols[i * 3]; C[n * 3 + 1] = cell.cols[i * 3 + 1]; C[n * 3 + 2] = cell.cols[i * 3 + 2];
+          n++;
         }
       }
     }
     mesh.count = n;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    // upload only the part in use
+    for (const [attr, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3]]) {
+      attr.clearUpdateRanges(); attr.addUpdateRange(0, Math.max(1, n) * size); attr.needsUpdate = true;
+    }
   };
   /** Refills the details around the player when they have moved a few metres. */
   const update = (x, z) => {
     if (!group.visible || (x - lastX) ** 2 + (z - lastZ) ** 2 < 9) return;
     lastX = x; lastZ = z;
-    fill(tuftMesh, tuftBins, TUFTS, x, z, (c) => tint[c[5]]);
-    fill(pebbleMesh, pebbleBins, PEBBLES, x, z, (c) => grey(c[5]));
+    fill(tuftMesh, tuftCells, TUFTS, x, z);
+    fill(pebbleMesh, pebbleCells, PEBBLES, x, z);
   };
   const dispose = () => { for (const m of [tuftMesh, pebbleMesh]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } };
   return { group, update, dispose, counts: { tufts: tufts.length, pebbles: pebbles.length } };

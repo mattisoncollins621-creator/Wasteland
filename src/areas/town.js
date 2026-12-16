@@ -254,6 +254,11 @@ export async function buildTown(settings) {
   a.group.add(sea.mesh, sky.mesh, far.group);
   a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera, t); });
   a.setLight = (L) => { sea.setLight(L); sky.setLight(L); };
+  // Benchmark only: the sea and sky drawn in flat colour, to measure what their shaders cost on the Chromebook.
+  const plainSea = new THREE.MeshBasicMaterial({ color: 0x4d6e72, fog: true }), plainSky = new THREE.MeshBasicMaterial({ color: 0xaab7b0, side: THREE.BackSide, fog: false, depthWrite: false });
+  const fancy = { sea: sea.mesh.material, sky: sky.mesh.material };
+  a.benchPlain = (on) => { sea.mesh.material = on ? plainSea : fancy.sea; sky.mesh.material = on ? plainSky : fancy.sky; };
+  a.onDispose.push(() => { plainSea.dispose(); plainSky.dispose(); });
   a.onDispose.push(ground.dispose, sea.dispose, sky.dispose, far.dispose);
   a.setDetail = (level) => { ground.setDetail(level); sea.setDetail(level); };
 

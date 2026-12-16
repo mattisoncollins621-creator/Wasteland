@@ -11,6 +11,7 @@ import { buildTown } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
 import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
+import { prof } from './prof.js';
 
 const builders = { town: buildTown, pub: buildPub };
 const canvas = document.getElementById('game');
@@ -20,6 +21,7 @@ save.launches++;
 const settings = save.settings;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+prof.attach(renderer.getContext());
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xaab7b0, 30, 110);
@@ -35,7 +37,7 @@ const player = new Player(camera, canvas);
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; } };
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize() };
 
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * settings.resolution);
@@ -200,10 +202,12 @@ function tick(now) {
   if (busy || !area) return;
   frame++;
   hud.frame(ms);
+  prof.begin(ms);
 
   if (bench.active) bench.update(dt, camera, info);
   else { player.enabled = !hud.menuOpen(); player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   if (!area || busy) return;   // the benchmark may have just finished
+  prof.mark('input');
 
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -214,7 +218,11 @@ function tick(now) {
     sun.position.set(camera.position.x + sunDir.x, sunDir.y, camera.position.z + sunDir.z);
   } else sun.position.copy(sunDir);
 
+  prof.mark('scene');
+  prof.gpuBegin();
   renderer.render(scene, camera);
+  prof.gpuEnd();
+  prof.mark('draw');
 
   // doors
   nearDoor = null;
@@ -234,6 +242,7 @@ function tick(now) {
   info.place = area.label; info.loadMs = loadMs;
   info.save = `${saveNote}, ${ago(lastSaveAt)} (visit ${save.launches})`;
   hud.update(now, info);
+  prof.mark('hud'); prof.end();
 }
 
 // ---------- boot ----------
@@ -250,7 +259,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);
