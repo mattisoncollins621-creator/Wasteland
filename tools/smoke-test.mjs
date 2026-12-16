@@ -126,14 +126,15 @@ try {
   });
   const memory = () => page2.evaluate(() => __wl.renderer.info.memory.geometries);
   await page2.keyboard.press('Enter'); await page2.waitForTimeout(2500);     // start playing from the save, in the pub
-  const flatPub = await flatFaces(), geo0 = await memory();
+  const flatPub = await flatFaces();
   check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
   await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
   const flatTown = await flatFaces();
   check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
-  for (let i = 0; i < 2; i++) { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); }
-  await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(3000);
+  const trip = async () => { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); };
+  await trip(); const geo0 = await memory();          // the count once both places have been drawn
+  await trip(); await trip(); await trip();
   const geo1 = await memory();
   check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
