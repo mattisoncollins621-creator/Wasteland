@@ -71,10 +71,13 @@ export class NPC {
       this.timer = rand(12, 35);
     } else if (s.type === 'sleep') {
       // The spot's seat is the middle of the mattress top and its yaw points at the headboard: turn the lying body to
-      // match, then put the middle of the body over the middle of the bed with the back resting on the mattress.
+      // match, then put the top of the head s.head metres towards the headboard (on the pillow), with the back
+      // resting on the mattress. The bed is sized so the feet of the tallest person stay inside the footboard.
       this.yaw = s.yaw - lie.angle;
-      const c = lie.centre.clone().multiplyScalar(this.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
-      this.obj.position.set(s.seat.x - c.x, s.seat.y - lie.low * this.scale + 0.12, s.seat.z - c.z);
+      const c = lie.crown.clone().multiplyScalar(this.scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+      const reach = s.head ?? 0.9;
+      this.obj.position.set(s.seat.x + Math.sin(s.yaw) * reach - c.x, s.seat.y - lie.low * this.scale + 0.12,
+        s.seat.z + Math.cos(s.yaw) * reach - c.z);
       this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
       this.timer = rand(25, 60);
     } else if (s.type === 'work') {

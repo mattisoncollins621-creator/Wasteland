@@ -25,6 +25,8 @@ try {
   await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
   await page.keyboard.press('Enter'); await page.waitForTimeout(3000);
   if (process.env.PLACE) { await page.evaluate((p) => __wl.go(p), process.env.PLACE); await page.waitForTimeout(3000); }
+  // SETUP: a line of code run in the page before the shots, e.g. to put people in beds or chairs.
+  if (process.env.SETUP) { await page.evaluate(process.env.SETUP); await page.waitForTimeout(1000); }
   for (const [name, x, z, tx, tz, pitch, y = 0] of VIEWS) {
     await page.evaluate(([x, z, tx, tz, pitch, y]) => {
       __wl.player.enter(__wl.area, [x, y, z], Math.atan2(-(tx - x), -(tz - z)));

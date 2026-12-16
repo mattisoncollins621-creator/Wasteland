@@ -180,7 +180,18 @@ function measureLie(template) {
   const at = (n) => probe.getObjectByName(n).getWorldPosition(new THREE.Vector3());
   const hips = at('pelvis'), head = at('Head');
   const low = Math.min(...['pelvis', 'spine_01', 'spine_03', 'Head'].map((n) => at(n).y));
-  return { centre: hips.clone().add(head).multiplyScalar(0.5), angle: Math.atan2(head.x - hips.x, head.z - hips.z), low };
+  // How far the posed body reaches along the line from the hips to the head: the top of the head one way, the
+  // toes the other. Sleepers are placed by the top of the head, so the feet always end up the same body length away.
+  const axis = new THREE.Vector3(head.x - hips.x, 0, head.z - hips.z).normalize();
+  let body = null; probe.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+  let top = -Infinity, toes = Infinity; const v = new THREE.Vector3();
+  for (let i = 0; i < body.geometry.attributes.position.count; i++) {
+    body.getVertexPosition(i, v); body.localToWorld(v);
+    const d = (v.x - hips.x) * axis.x + (v.z - hips.z) * axis.z;
+    top = Math.max(top, d); toes = Math.min(toes, d);
+  }
+  const crown = new THREE.Vector3(hips.x + axis.x * top, 0, hips.z + axis.z * top);
+  return { centre: hips.clone().add(head).multiplyScalar(0.5), crown, length: top - toes, angle: Math.atan2(head.x - hips.x, head.z - hips.z), low };
 }
 
 /** Where the hips end up in the sitting pose, and how high the seat of the trousers is (the lowest point of the
