@@ -27,6 +27,7 @@ export class Area {
     this._visual = []; this._nav = []; this._statics = new THREE.Group();
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
     this.acc = 0; this.thrown = 0; this.navMs = 0;
+    this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up
     this.env = { bg: 0xaab7b0, fogNear: 30, fogFar: 110, hemi: 1.0, sun: 1.6 };
   }
 
@@ -201,6 +202,8 @@ export class Area {
   }
 
   update(dt, camera, frustum, frame, lod) {
+    this.time += dt;
+    for (const f of this.tickers) f(dt, this.time, camera);
     this.crowd.update(dt);
     let animated = 0;
     for (let i = 0; i < this.npcs.length; i++) {
@@ -253,6 +256,7 @@ export class Area {
     this.staticMesh?.geometry.dispose();
     this.staticMesh?.material.dispose();
     this.baked?.traverse((o) => o.isMesh && o.geometry.dispose());   // materials are shared by every area, kept
+    for (const f of this.onDispose) f();
     this.blobs?.dispose();
     this.crowd?.destroy(); this.query?.destroy(); this.navMesh?.destroy();
     this.world.free();

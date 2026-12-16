@@ -121,6 +121,7 @@ function fillMenu() {
   hud.$('setChars').value = settings.characters;
   hud.$('setRes').value = settings.resolution;
   hud.$('setShadows').value = settings.shadows ? 1 : 0;
+  hud.$('setDetail').value = settings.detail || 'high';
   hud.$('setLod').value = settings.animLod ? 1 : 0;
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -130,6 +131,7 @@ hud.$('btnSave').onclick = () => hud.toast(doSave('saved by hand') ? 'Saved.' : 
 hud.$('btnReset').onclick = () => { clearSave(); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); location.reload(); };
 hud.$('setChars').onchange = (e) => { settings.characters = +e.target.value; area.populate(settings.characters); hud.reset(); };
 hud.$('setRes').onchange = (e) => { settings.resolution = +e.target.value; resize(); hud.reset(); };
+hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.setDetail?.(settings.detail); hud.reset(); };
 hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('btnBenchClose').onclick = () => { hud.$('bench').classList.add('hidden'); hud.menu(true); };

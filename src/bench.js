@@ -55,7 +55,7 @@ export class Benchmark {
     const text = [
       'WASTELAND TEST SCENE BENCHMARK v1',
       ...this.results.map((r) => `${r.chars} chars: avg ${r.fps.toFixed(1)} fps, 1% low ${r.low.toFixed(1)}, worst ${r.worst.toFixed(0)} ms, ${r.calls} calls, ${(r.tris / 1000).toFixed(0)}k tris`),
-      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}`,
+      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu}`,
       `cores ${navigator.hardwareConcurrency}, memory ${navigator.deviceMemory ?? '?'} GB`,

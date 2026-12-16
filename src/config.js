@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   resolution: 1,        // render scale (1 = one render pixel per CSS pixel)
   shadows: false,       // real shadow map (off = cheap blob shadows only)
   animLod: true,        // distant and off-screen characters animate less often
+  detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
 };
 
 export const PLAYER = { radius: 0.3, halfHeight: 0.5, eye: 0.65, walk: 3.2, run: 5.6, jump: 4.6 };

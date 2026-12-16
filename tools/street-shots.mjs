@@ -8,10 +8,10 @@ const { chromium } = require('playwright');
 const out = process.argv[2] || '/tmp/street-shots';
 fs.mkdirSync(out, { recursive: true });
 // [name, standing at x, z, looking at x, z, pitch]
-const VIEWS = [
+const VIEWS = process.env.VIEWS ? JSON.parse(process.env.VIEWS) : [
   ['spawn', 0.5, -21, 0.5, 30, -0.05], ['square', 2, -22, -1, -50, 0.02], ['betty', 4, -30, 0, -35, 0.12],
   ['up-street', -1, 22, 0, -30, 0.02], ['harbor', -2, 20, -4, 45, -0.08], ['plant', 6, 19, 22, 32, 0.0],
-  ['beach', -28, 20, -34, 34, -0.25], ['pub', 2, -10, -11, -16, 0.05], ['store', -3, -11, 11, -16, 0.05],
+  ['beach', -28, 20, -34, 34, -0.25], ['grass', -20, -8, -30, -14, -0.3], ['quay', -14, 22, 0, 30, -0.2], ['pub', 2, -10, -11, -16, 0.05], ['store', -3, -11, 11, -16, 0.05],
 ];
 const server = await preview({ preview: { port: 4175, strictPort: true } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

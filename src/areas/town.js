@@ -14,8 +14,10 @@ import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
+import { GroundPainter, buildGround } from '../ground.js';
+import { makeWater, makeSky, makeFarLand } from '../water.js';
 
-const QUAY = 24, WATER = -1.7, BETTY = [0, -35];
+const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-11.5, -15], PUB_ROT = Math.PI / 2;
 const TREES = ['CommonTree_Dead_2', 'BirchTree_Dead_1', 'Willow_Dead_1', 'CommonTree_1'];
 const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'boat-row-small', 'boat-fishing-small', 'buoy', 'betty'];
@@ -33,8 +35,16 @@ export async function buildTown(settings) {
     loadProps(PROPS),
   ]);
   const a = new Area('town', 'Goodhaven');
-  a.env = { bg: 0xa9b8b2, fogNear: 40, fogFar: 140, hemi: 1.15, sun: 1.7 };
+  a.env = { bg: 0xa9b8b2, fogNear: 45, fogFar: 165, hemi: 1.15, sun: 1.7 };
+  const detail = settings.detail || 'high';
   const flat = (w, d, mat, tile, x, y, z, rot = [0, 0, 0]) => a.place(box(w, 0.02, d, mat, { tile, rot }), [x, y, z], { collider: 'none' });
+  // The ground is painted as the town is laid out: every footprint keeps small details off and darkens the ground
+  // around its base (see src/ground.js).
+  const gp = new GroundPainter(-60, -69, 60, 42);
+  const footprint = (x, z, w, d, rot = 0, shade = 0.6) => {
+    gp.box('shade', x, z, w + 1.1, d + 1.1, rot, shade); gp.box('block', x, z, w + 0.4, d + 0.4, rot); gp.box('flat', x, z, w + 3, d + 3, rot);
+  };
+  const spotShade = (x, z, r, shade = 0.72, block = true) => { gp.circle('shade', x, z, r, shade); if (block) gp.circle('block', x, z, r * 0.6); };
 
   // --- Ground: solid land down to the quay, the plant's apron, the beach slope (physics and navigation) ---
   a.box([120, 1, 94], [0, -0.5, QUAY - 47], { visible: false });
@@ -42,22 +52,14 @@ export async function buildTown(settings) {
   const slope = Math.atan2(3, 16), bl = Math.hypot(3, 16), bn = [Math.sin(slope), Math.cos(slope)];
   a.box([38, 1, bl], [-41, -1.5 - 0.5 * bn[1], QUAY + 8 - 0.5 * bn[0]], { visible: false, rotX: slope });
 
-  // --- Ground: what you see ---
-  flat(120, 94, M.grassDry(), 5, 0, 0.01, QUAY - 47);                      // dry grass everywhere
-  flat(24, 10, M.grassWet(), 6, -34, 0.015, QUAY - 6);                     // wet ground by the beach
-  flat(10, 22, M.grassWet(), 6, -24, 0.015, -4);
-  flat(7, 48, M.cobbles(), 2.6, 0, 0.03, 0);                               // main street
-  for (const s of [-1, 1]) flat(2.6, 48, M.dirt(), 3, s * 4.8, 0.025, 0);  // worn verges
-  flat(28, 22, M.paving(), 6, BETTY[0], 0.03, BETTY[1]);                   // the square
-  flat(6, 9, M.paving(), 6, -1.5, 0.03, -45);                              // up to the visitor center steps
-  flat(36, 3, M.cobbles(), 2.6, -4, 0.03, QUAY - 1.5);                     // along the quay
-  flat(16, 18, M.concrete(), 4, 22, 0.02, QUAY + 9);                        // the plant's apron
-  a.place(box(38, 0.05, bl, M.beach(), { tile: 4, rot: [slope, 0, 0] }), [-41, -1.5 + 0.03, QUAY + 8], { collider: 'none' });
-  a.place(box(120, 0.05, 72, M.water(), {}), [0, WATER, QUAY + 36], { collider: 'none' });
+  // --- Ground: the plant's apron is its own concrete slab; everything else is the painted ground (below) ---
+  flat(16, 18, M.concrete(), 4, 22, 0.02, QUAY + 9);
+  // A low stone kerb along both sides of the street.
+  for (const sx of [-1, 1]) a.place(box(0.22, 0.09, 46.4, M.stone(), {}), [sx * 3.6, 0.045, -0.8], { collider: 'none' });
 
   // Quay walls: stone, barnacles at the waterline.
-  const wall = (w, d, x, z) => a.place(box(w, 2.2, d, M.quay(), { tile: 2.2 }), [x, -1.1, z], { collider: 'none' });
-  wall(36, 0.6, -4, QUAY - 0.3);
+  const wall = (w, d, x, z) => a.place(box(w, 2.16, d, M.quay(), { tile: 2.16 }), [x, -1.12, z], { collider: 'none' });   // top just under the ground
+  wall(36, 0.6, -4, QUAY - 0.3); wall(0.6, 9, BEACH_X - 0.1, QUAY + 4.5);   // and a sea wall along the beach's east side
   wall(0.6, 18, 29.7, QUAY + 9); wall(16, 0.6, 22, QUAY + 17.7); wall(0.6, 18, 14.3, QUAY + 9);
 
   // The pier: planks on posts, out past the boats.
@@ -81,38 +83,54 @@ export async function buildTown(settings) {
 
   // --- Buildings ---
   a.place(makePub(), [PUB_AT[0], 0, PUB_AT[1]], { rotY: PUB_ROT, collider: [PUB.w, 6, PUB.d] });
+  footprint(PUB_AT[0] + 1, PUB_AT[1], PUB.d + 2, PUB.w, 0);
   a.place(makeStore(), [11.1, 0, -15], { rotY: -Math.PI / 2, collider: [STORE.w, 5, STORE.d] });
+  footprint(11.1, -15, STORE.d, STORE.w, 0);
   const houses = [[-11.3, -3, Math.PI / 2], [-11.3, 9, Math.PI / 2], [11.3, -3, -Math.PI / 2], [-20.3, -35, Math.PI / 2], [20.3, -35, -Math.PI / 2]];
-  houses.forEach(([x, z, rot], i) => a.place(makeHouse(i), [x, 0, z], { rotY: rot, collider: [HOUSE.w, 9, HOUSE.d] }));
+  houses.forEach(([x, z, rot], i) => {
+    a.place(makeHouse(i), [x, 0, z], { rotY: rot, collider: [HOUSE.w, 9, HOUSE.d] });
+    footprint(x, z, HOUSE.w, HOUSE.d, rot);
+    const door = toWorld([i % 2 ? -HOUSE.doorX : HOUSE.doorX, HOUSE.d / 2 + 2.4], [x, z], rot);
+    gp.circle('dirt', door[0], door[1], 1.5, 0.9);                                            // worn ground at the step
+  });
   const vz = -54.5;
   a.place(makeVisitorCenter(), [0, 0, vz], { collider: [VISITOR.w, 6, VISITOR.d] });
+  footprint(0, vz, VISITOR.w, VISITOR.d, 0, 0.55);
+  footprint(VISITOR.doorX, vz + VISITOR.d / 2 + 1.9, 4.6, 3.8, 0, 0.7);
   a.box([4.6, 4.5, VISITOR.porch + 1.3], [VISITOR.doorX, 2.25, vz + VISITOR.d / 2 + (VISITOR.porch + 1.3) / 2], { visible: false });
   a.place(makeTidalPlant(), [22, 0, QUAY + 9], { rotY: Math.PI, collider: [TIDAL.w, 6, TIDAL.d] });
+  gp.circle('dirt', 19.8, QUAY + 3.5, 1.6, 0.7);
 
   // Bountiful Betty in the middle of the square, smiling down the street at the sea.
   a.place(prop('betty').obj, [BETTY[0], 0, BETTY[1]], { collider: [1.8, 3.4, 1.9] });
+  spotShade(BETTY[0], BETTY[1], 1.7, 0.55);
 
   // --- Trees, bushes, rocks: pack pieces painted with Matt's bark, leaves and rock ---
-  const tree = (name, x, z, s = 2, rot = 0) => a.place(prop(name).obj, [x, 0, z], { scale: s, rotY: rot, collider: [0.6, 4, 0.6] });
+  const tree = (name, x, z, s = 2, rot = 0) => { a.place(prop(name).obj, [x, 0, z], { scale: s, rotY: rot, collider: [0.6, 4, 0.6] }); spotShade(x, z, 2.0, 0.74); gp.circle('dirt', x, z, 0.9, 0.5); };
   tree('CommonTree_Dead_2', -11.5, -43.5); tree('CommonTree_1', 11.5, -43.5, 1.8, 1); tree('Willow_Dead_1', -11.5, -26.5, 1.8, 2);
   tree('CommonTree_Dead_2', 11.5, -26.5, 1.9, 3); tree('BirchTree_Dead_1', -17, -47, 2.2);
   tree('CommonTree_1', 12.5, 9.5, 2, 0.5); tree('CommonTree_Dead_2', 16, 14, 1.8, 2.2); tree('Willow_Dead_1', -27, 15, 2);
   tree('CommonTree_Dead_2', -21, 5, 2, 1.2); tree('BirchTree_Dead_1', 20, -8, 2); tree('CommonTree_1', 21, 3, 1.9, 4);
   for (const [x, z, r] of [[-7.4, -6.5, 0], [-7.6, 0.6, 1], [7.5, 0.4, 2], [-7.4, 5.8, 3], [-15.6, -30, 0], [15.6, -40, 1]]) {
     a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'none' });
+    spotShade(x, z, 1.3, 0.7);
   }
-  a.place(prop('TreeStump_Moss').obj, [15, 0, 7], { scale: 1.6, collider: 'bounds' });
-  a.place(prop('WoodLog_Moss').obj, [14, 0, 10.5], { scale: 1.6, rotY: 0.6, collider: 'bounds' });
+  a.place(prop('TreeStump_Moss').obj, [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
+  a.place(prop('WoodLog_Moss').obj, [14, 0, 10.5], { scale: 1.6, rotY: 0.6, collider: 'bounds' }); spotShade(14, 10.5, 1.2);
   for (const [name, x, z, s, r] of [['Rock_Moss_1', -24, 26, 2.5, 0], ['Rock_3', -30, 28, 2, 1], ['Rock_Moss_1', -38, 25.5, 3, 2],
     ['Rock_3', -46, 29, 2.4, 3], ['Rock_Moss_1', -52, 26.5, 2, 4], ['Rock_3', -20, 22.5, 1.5, 5], ['Rock_Moss_1', 13, 22.8, 1.6, 1]]) {
     const y = z > QUAY ? -(z - QUAY) * 3 / 16 - 0.15 : 0;
     a.place(prop(name).obj, [x, y, z], { scale: s, rotY: r, collider: 'bounds' });
+    spotShade(x, z, s * 0.6, 0.68);
   }
 
   // --- Boats on the water ---
+  // Boats are not merged with the rest: they bob on the swell.
   const boat = (name, s, x, z, rot) => {
-    const { obj, box: b } = prop(name);
-    a.place(obj, [x, WATER - s * (b.min.y + 0.35 * (b.max.y - b.min.y)), z], { scale: s, rotY: rot, collider: 'none' });
+    const { obj, box: b } = prop(name), y = WATER - s * (b.min.y + 0.35 * (b.max.y - b.min.y)), ph = x * 0.37 + z * 0.11;
+    obj.scale.setScalar(s); obj.position.set(x, y, z); obj.rotation.y = rot;
+    a.group.add(obj);
+    a.tickers.push((dt, t) => { obj.position.y = y + Math.sin(t * 0.9 + ph) * 0.05; obj.rotation.z = Math.sin(t * 0.7 + ph) * 0.035; obj.rotation.x = Math.sin(t * 0.55 + ph * 2) * 0.02; });
   };
   boat('boat-row-small', 1.3, PX - 3.2, QUAY + 5, 0.1); boat('boat-row-small', 1.3, PX + 3.4, QUAY + 9, -0.15);
   boat('boat-fishing-small', 2, PX + 7, QUAY + 14, 0.35); boat('buoy', 0.8, -16, QUAY + 20, 0);
@@ -122,9 +140,51 @@ export async function buildTown(settings) {
     const t = deg * Math.PI / 180;
     return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI];
   });
-  for (const [x, z, rot] of benches) a.model('city', 'bench', [x, 0, z], { rotY: rot, scale: 0.9 });
+  for (const [x, z, rot] of benches) { a.model('city', 'bench', [x, 0, z], { rotY: rot, scale: 0.9 }); gp.box('shade', x, z, 1.9, 0.9, rot, 0.72); gp.box('block', x, z, 1.8, 1.0, rot); }
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
-  stalls.forEach(([x, z], i) => a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }));
+  stalls.forEach(([x, z], i) => { a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }); spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8); });
+
+  // --- Painting the ground: where the street, the square, the paths, the wet ground and the beach are ---
+  const rnd = gp.rand(99);
+  gp.rect('cobbles', -3.5, -24, 3.5, 24); gp.rect('cobbles', BEACH_X + 0.4, QUAY - 1.6, 14, QUAY + 1);
+  for (let z = -23.5; z < 23.5; z += 0.8) for (const sx of [-1, 1]) if (rnd() < 0.45) gp.circle('cobbles', sx * (3.0 + rnd() * 0.5), z, 0.18 + rnd() * 0.22, 0);   // grass in the gaps at the edges
+  gp.blur('cobbles', 0.3);
+  for (const sx of [-1, 1]) gp.rect('dirt', sx < 0 ? -6.2 : 3.5, -24, sx < 0 ? -3.5 : 6.2, QUAY - 1.4);
+  gp.rect('dirt', -40, QUAY - 2.2, BEACH_X + 0.4, QUAY + 0.5);                                        // lane along to the beach
+  gp.circle('dirt', -6.5, pubDoor[1], 1.8, 0.9);                                              // the pub porch
+  gp.circle('dirt', 6.4, -15, 1.6, 0.8);                                                      // the store's step
+  for (let i = 0; i < 40; i++) gp.circle('dirt', (rnd() - 0.5) * 100, -60 + rnd() * 78, 0.6 + rnd() * 1.6, 0.35 + rnd() * 0.4);   // bare patches
+  gp.blur('dirt', 0.7);
+  gp.rect('paving', -14, -46, 14, -24); gp.rect('paving', -4.5, -50.2, 1.5, -45.5);
+  for (let i = 0; i < 45; i++) gp.circle('paving', (rnd() - 0.5) * 28, -46 + rnd() * 22, 0.25 + rnd() * 0.45, 0);              // missing slabs
+  for (let z = -46; z < -24; z += 0.9) for (const sx of [-1, 1]) if (rnd() < 0.5) gp.circle('paving', sx * (13.4 + rnd() * 0.6), z, 0.3 + rnd() * 0.3, 0);
+  gp.blur('paving', 0.25);
+  for (const [x, z, r] of [[-34, 18, 6], [-28, 20.5, 4], [-43, 16, 5], [-25, -4, 4.5], [-26, -12, 3.5], [-25, 4, 4], [27, 8, 4], [-10, 21.5, 2.2]]) gp.circle('wet', x, z, r, 0.85);
+  gp.blur('wet', 1.6);
+  gp.rect('beach', -60, QUAY, BEACH_X + 0.1, 42); gp.rect('beach', -60, QUAY - 1.4, BEACH_X - 1, QUAY, 0.55);
+  gp.blur('beach', 0.8);
+  gp.rect('flat', -6.6, -24.5, 6.6, QUAY); gp.rect('flat', -15.5, -47.5, 15.5, -23); gp.rect('flat', -45, QUAY - 3, 30, QUAY + 3); gp.rect('flat', -60, QUAY, BEACH_X, 42);
+  gp.blur('flat', 1.2);
+  gp.blur('shade', 0.9);
+  gp.rect('block', -3.0, -24, 3.0, 24);                                                       // weeds only at the cobbles' edges
+  const ground = buildGround(gp, {
+    height: (x, z) => (z > QUAY ? -(z - QUAY) * 3 / 16 : 0),
+    isSea: (x, z) => z > QUAY + 0.01 && x > BEACH_X,
+    detail,
+  });
+  a.group.add(ground.mesh, ground.scatter.group);
+  a.tickers.push((dt, t, camera) => ground.scatter.update(camera.position.x, camera.position.z));
+
+  // --- The sea, the sky and the far shore ---
+  const sea = makeWater({
+    level: WATER, sky: a.env.bg, detail, shoreRect: [-60, QUAY - 2, 120, 40],
+    isLand: (x, z) => z < QUAY || (x < BEACH_X && z < QUAY + 1.7 * 16 / 3) || (x > 14 && x < 30 && z < QUAY + 18),
+  });
+  const sky = makeSky(a.env.bg), far = makeFarLand({ townZ1: QUAY });
+  a.group.add(sea.mesh, sky.mesh, far.group);
+  a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera); });
+  a.onDispose.push(ground.dispose, sea.dispose, sky.dispose, far.dispose);
+  a.setDetail = (level) => { ground.setDetail(level); sea.setDetail(level); };
 
   let c = 0;
   for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++) a.crate(`crate-${c++}`, [3.4 + i * 0.64 + row * 0.32, 0.3 + row * 0.6, 21 - 0.0]);
