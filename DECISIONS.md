@@ -229,6 +229,32 @@ are in the pub. The Cult's banners hang from the lamp posts at the square's corn
 vanished). Still to come: the four rules and their checks; plaster, wallpaper, hexagon tile and painted floorboard
 textures (Matt sent one cracked concrete tile floor, kept in `art/textures/` for the council hall or clinic).
 
+**D-036. Audit of phase 0 on Dec 15 (Matt: "make sure our foundation is strong").** The game, the plan and the
+rules were checked against each other. Found and fixed:
+- *A leak.* Each trip through the pub door left about 60 shapes on the graphics card (boats, loose tableware). A
+  place now frees every shape it put there when the player leaves, and the smoke test fails if shapes pile up.
+- *A silent name clash.* `tin` was defined twice in the materials list, so a plain grey for mugs had replaced the
+  rusted tin sheet on the house roofs. Renamed to `pewter`; a lint (`tools/lint.mjs`, run by `npm test`) fails
+  the build on any repeated name.
+- *Flat surfaces that D-034 missed.* The pub's outside still made its own plain materials (trim, window glass,
+  porch underside, step: about 270 m2), beds were plain cloth, the dead birch plain grey. The pub now uses the
+  shared textured materials like every other building (which also merges it into the town's draws), beds use a
+  cloth cut from Matt's banner picture, and the smoke test fails on any untextured face over 0.1 m2.
+- *The last ready-made pieces.* The "market stalls" were two cardboard boxes from a free kit. They are trading
+  tables with crates now, until Matt's market stall picture arrives; the unused kit files (71 files) and their
+  loader are gone, so everything in the game is built from Matt's pictures.
+- *Texture memory.* People's body textures were 1536 px wide and took about 200 MB of the 317 MB of graphics
+  memory in use. At 1024 px a person filling the screen from 1.5 m at 1080p differs by 0.15 of 255 per pixel (no
+  visible change), so bodies and colour versions are 1024 px now: 223 MB in the town, and the download to play
+  fell from 20 MB to 15 MB. The art sources are untouched; `tools/fit_character.py` builds at 1024.
+- *Randomness.* Standing places and a few props were placed with unseeded random numbers, so the town differed
+  on every load. Layout is seeded now, and the lint keeps it so.
+- *Docs.* ARCHITECTURE.md still described the first test scene (one fisherman, kit buildings); rewritten. All
+  rules and their checks are now listed in one place, docs/RULES.md. `npm run audit` prints the cost report.
+Not changed, noted for phase 1: places are merged into one mesh per material, which is cheap to draw but cannot be
+culled piece by piece, so a full-size town needs merging per block; textures stay loaded across places; the test
+scene's "stand" spots break the plan's no-"stand here" rule and go when schedules arrive.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -269,7 +295,14 @@ textures (Matt sent one cracked concrete tile floor, kept in `art/textures/` for
   so the Steam content survey's AI section must list them.
 - **Pack not yet inspected.** KayKit Character Animations 1.1 (hammering, sawing, digging); its rig differs
   from ours, so it would need the old kind of conversion.
-- **Steam.** All shipped libraries and the KayKit packs are compatible with a commercial Steam release.
+- **Market and harbor props.** Still waiting for Matt's second lineup picture (market stall, handcart, drying
+  rack with nets, lobster pots, crates and sacks, mooring bollard). Trading tables stand in for the stalls.
+- **Inside textures.** Plaster, wallpaper, hexagon tile and painted floorboards are still to come from Matt.
+- **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
+  Chromebook measurement (the benchmark does not test it yet).
+- **The benchmark only tests the sample street.** It does not show how many buildings the Chromebook can draw,
+  which the brief's "town size in numbers" needs.
+- **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.
 - **Not built in the test scene:** controller support, sound, enemies following through doors, people

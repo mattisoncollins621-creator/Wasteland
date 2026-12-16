@@ -51,7 +51,6 @@ const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
   { name: 'grey_beanie', set: 'f' }, { name: 'short_dark', set: 'f' },
 ];
 const HEAD_TINTS = [0xffffff, 0xf3e7d9, 0xe6e9e7];
-const KIT_SCALE = { city: 5, furniture: 0.75, restaurant: 0.72 };
 
 const characters = {};   // name -> { template, materials[] (one per colour version) }
 const heads = [];        // { name, set, geometry (with shape-tweak morphs), materials[] }
@@ -79,14 +78,6 @@ export async function loadAnimations() {
 export let sitForward = 0.3;   // how far in front of a seat a person stands so their hips land on it (measured at load)
 export let sitBottom = 0.45;   // how high the seat of the trousers is in the sitting pose: the seat height it needs (measured at load)
 export let lie = null;         // where the body lies in the lying pose, so people can be laid along a bed (measured at load)
-const kitMaterials = {};
-const models = new Map();
-
-function lambertFrom(std, color = 0xffffff) {
-  const m = new THREE.MeshLambertMaterial({ map: std.map || null, color });
-  if (!std.map && std.color) m.color.copy(std.color);
-  return m;
-}
 
 async function loadPeople() {
   const files = CHARACTER_NAMES.map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
@@ -245,37 +236,8 @@ export function makeCharacter(index, opts = {}) {
   return { obj, body, head: pickHead.name, headMesh: head, scale };
 }
 
-async function loadModel(kit, name) {
-  const key = `${kit}/${name}`;
-  if (models.has(key)) return;
-  const gltf = await loader.loadAsync(`${BASE}kits/${kit}/${name}.gltf`);
-  const root = gltf.scene;
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    if (!kitMaterials[kit]) kitMaterials[kit] = lambertFrom(o.material);
-    o.material = kitMaterials[kit];
-    o.castShadow = true; o.receiveShadow = true;
-  });
-  const holder = new THREE.Group();
-  root.scale.setScalar(KIT_SCALE[kit]);
-  holder.add(root);
-  holder.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(holder);
-  models.set(key, { holder, box });
-}
-
-/** Returns a fresh copy of a kit model plus its size in metres. */
-export function model(kit, name) {
-  const m = models.get(`${kit}/${name}`);
-  if (!m) throw new Error(`Model not loaded: ${kit}/${name}`);
-  return { obj: m.holder.clone(), box: m.box.clone() };
-}
-
 let peopleLoading = null;
 export function loadCharacters() {
   return (peopleLoading ??= loadPeople());
 }
 
-export async function loadModels(list) {
-  await Promise.all(list.map(([kit, name]) => loadModel(kit, name)));
-}

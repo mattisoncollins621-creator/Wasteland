@@ -16,7 +16,9 @@ allows redistribution of the files themselves (CC0, MIT and similar) may be comm
 
 None of these is copyleft, so none conflicts with the Steamworks SDK.
 
-Build tools only (not shipped): Vite (MIT), glTF-Transform (MIT), meshoptimizer (MIT), Playwright (Apache-2.0).
+meshoptimizer (MIT) ships with the game since 2026-12-15: it makes the simpler far-away meshes at load. Keep the license text in the build.
+
+Build tools only (not shipped): Vite (MIT), glTF-Transform (MIT), Playwright (Apache-2.0).
 Python tools: NumPy, OpenCV, SciPy (all BSD-style).
 
 ## Made for Wasteland (AI-assisted)
@@ -71,9 +73,9 @@ no attribution required. The license file inside each pack was read on 2026-12-1
 
 | Pack | Source | What the test scene uses |
 | --- | --- | --- |
-| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Two boxes (market stalls) on the sample street; the building shells, bench and street furniture are no longer placed |
-| KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
-| KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
+| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Nothing since 2026-12-15 (D-036); removed from the repository |
+| KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Nothing since 2026-12-15 (D-029); removed on 2026-12-15 (D-036), was in `public/assets/`, never loaded |
+| KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Nothing since 2026-12-15 (D-029); removed on 2026-12-15 (D-036), was in `public/assets/`, never loaded |
 
 The full packs are not committed (about 200 MB). `tools/build-assets.mjs` trims them into
 `public/assets/` (2.9 MB). To rebuild: clone the four repositories into one folder and run

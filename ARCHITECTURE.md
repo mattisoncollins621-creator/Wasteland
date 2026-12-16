@@ -15,8 +15,9 @@ What phase 1 should keep is listed at the end.
 | 3D | three.js 0.187, WebGL renderer | Lambert materials only; no post-processing |
 | Physics | Rapier 0.21 (`@dimforge/rapier3d-compat`) | One physics world per loaded place. Player uses Rapier's character controller |
 | Navigation | recast-navigation-js 0.44 | Navigation mesh baked in the browser when a place loads; Detour crowd moves people |
+| Mesh simplifier | meshoptimizer 1.3 (runs in the browser at load) | Makes the far-away versions of people and heads |
 | Build | Vite 8 | `base: './'` so the same build runs on GitHub Pages and inside a desktop wrapper |
-| Tests | Playwright driving headless Chrome | `tools/smoke-test.mjs`, run by `npm test` against the built site |
+| Tests | A source lint, then Playwright driving headless Chrome | `tools/lint.mjs` and `tools/smoke-test.mjs`, run by `npm test` against the built site; `npm run audit` prints the cost report |
 | Hosting | GitHub Pages from the `gh-pages` branch | `npm run deploy` builds, tests and force-pushes `dist/` there |
 
 Target machine: Acer Chromebook 315. Target: at least 30 frames per second at default settings.
@@ -28,56 +29,72 @@ index.html            page shell, HUD markup and styles
 src/
   main.js             boot, main loop, door transitions, save triggers, menu wiring
   config.js           tunables and default settings
-  assets.js           loads models, merges character meshes, shares materials and clips
+  assets.js           loads people, heads and animation clips; makes each person; far-away (simpler) meshes
+  props.js            loads the nature props (trees, rocks, Betty) and repaints them with our textures
   area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
-  areas/town.js       the outdoor test street
-  areas/pub.js        the two-storey test interior
-  npc.js              a person: animation, claimable-spot routine, crowd agent, collider
+  ground.js           the outdoor ground: one height grid, a painted blend map, tufts and pebbles near the player
+  water.js            the sea, the sky dome and the far shore
+  areas/town.js       the sample street: square, main street, harbor
+  areas/pub.js        the pub's two-storey interior
+  npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
   player.js           first-person controller on Rapier's character controller
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen
   bench.js            benchmark at 25 / 50 / 75 / 100 characters
-  models/kit.js       helpers for models built in code (textured boxes that repeat by real size)
-  models/pub.js       the pub's outside, built from its Gemini picture
-  models/crate.js     the crate, built from its Gemini picture
   preview.js          the model preview page (preview.html, dev only)
-public/assets/        models and textures shipped with the site (see docs/ASSETS.md)
-art/                  source files for things made for the game (Gemini pictures, image-to-3D shapes)
+  models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
+                      bake() (merges a model into one mesh per material), shared() materials
+  models/materials.js THE list of materials. Every surface uses one of these, so a whole place merges by material
+  models/pub.js store.js house.js visitor.js tidal.js    building exteriors, each from its Gemini picture
+  models/door.js      shared plank door and stair railing
+  models/furniture.js pub and bedroom furniture, tableware, the outdoor bench
+  models/street.js    lamp posts, lantern posts, fences, signpost, rain barrel
+  models/boats.js     rowboat, work boat, buoy
+  models/crate.js     the crate
+  models/signs.js     signs, posters, banners, rug, wear marks (pictures from atlas.json, made by tools/cutout.py)
+public/assets/        what ships: characters/ (bodies, heads, colour versions, animations.json), props/, textures/
+art/                  source pictures and shapes for everything made for the game (never loaded by the game)
 tools/
-  build-assets.mjs    trims the downloaded KayKit packs into public/assets/
-  convert-animations.mjs  converts the Quaternius animation libraries onto our skeleton (animations.json)
-  game-shots.mjs      screenshots of people at their seats, beds and work spots in the built game
-  shrink.mjs          cuts a model's triangles to a budget
-  picture_landmarks.py  measures a character's front/back pictures (joints, outline) and builds the texture atlas
-  fit_character.py    paints a shape with those pictures and fits a skeleton with skin weights
-  outfit_colors.py    makes colour versions of an outfit's texture
-  make-character.sh   runs the three steps above for art/characters/<name>/
-  reskin.mjs          fallback: wraps the pictures onto a Quaternius base body instead
-  render-preview.mjs  renders preview.html into images headlessly
-  smoke-test.mjs      automated browser check
+  lint.mjs            source checks the build does not make (duplicate material names, unseeded layout)
+  smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md)
+  audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
   deploy.mjs          publishes dist/ to gh-pages
-docs/                 plan, story, asset register, art guide
+  street-shots.mjs game-shots.mjs render-preview.mjs    screenshots of the built game and of single models
+  seamless.py         makes a Gemini texture tile without seams and shrinks it
+  cutout.py           cuts signs, posters and wear marks out of their backgrounds into two atlases
+  resize-textures.mjs resizes the pictures inside character files
+  convert-animations.mjs  converts the Quaternius animation libraries onto our skeleton (animations.json)
+  shrink.mjs picture_landmarks.py fit_character.py fit_head.py fit_statue.py split_lineup.py
+  outfit_colors.py make-character.sh reskin.mjs         the character and statue pipeline (docs/ART.md)
+docs/                 plan, story, rules, asset register, art guide
 ```
 
 ## How the test scene works
 
 **One place at a time.** An `Area` owns everything for one place: a `THREE.Group`, a Rapier world, a
 navigation mesh with its crowd, the people, and the loose objects. Walking through a door calls
-`go(id)` in `main.js`, which saves the loose objects of the old area, disposes it completely, shows the
-loading screen, loads the next area's models and builds it. Nothing from the town is drawn or simulated
-while the player is in the pub. (The real game needs a cheap off-screen simulation here; the test scene
-has none.)
+`go(id)` in `main.js`, which saves the loose objects of the old area, disposes it completely (every shape it
+put on the graphics card is freed; the smoke test checks nothing piles up), shows the loading screen and
+builds the next area. Nothing from the town is drawn or simulated while the player is in the pub. (The real
+game needs a cheap off-screen simulation here; the test scene has none.) Textures stay loaded across places.
 
-**Building a place.** Area builders call `box()` for static geometry and `model()` for kit models. Every
-static box is merged into one mesh with vertex colours (one draw call), added to the physics world as a
-cuboid, and fed to Recast. `finalize()` bakes the navigation mesh: 0.3 m cells outdoors, 0.1 m cells
-indoors (0.15 m was too coarse for stairs to connect the floors).
+**Building a place.** Everything is built in code from Matt's Gemini pictures; no ready-made kit pieces are
+left. A builder makes models with the helpers in `models/kit.js` and the materials in `models/materials.js`,
+and places them with `area.place()`. At `finalize()` every placed model is merged into one mesh per material,
+so a whole street is a few dozen draws however many pieces it has. Invisible `area.box()` shapes give physics
+and navigation their walls and floors. `finalize()` also bakes the navigation mesh: 0.3 m cells outdoors,
+0.1 m cells indoors (0.15 m was too coarse for stairs to connect the floors). Layout code uses seeded random
+numbers only, so a place is identical on every load (`tools/lint.mjs` checks this).
 
-**People.** Each person is a clone of a character made with the character pipeline (below); the test scene
-has one, the fisherman, in four colour tints. Their clips come from the Quaternius Universal Animation Library,
+**Materials.** `M.<name>()` in `models/materials.js` is the only place materials are made. Trim wood, paint,
+concrete, metal and cloth carry a "grain", and `box()` tiles them by the box's real size with no extra
+arguments. A new name must not repeat an old one (the lint fails the build if it does).
+
+**People.** Each person is a clone of an outfit body made with the character pipeline (below): thirteen
+outfits and twelve heads in the test scene. Their clips come from the Quaternius Universal Animation Library,
 converted onto our skeleton at build time (`tools/convert-animations.mjs`, `animations.json`). At load the sit
-and lie poses are measured (the sit pose by posing the mesh, to find the seat of the trousers), so seats (45 cm,
-`seatH` on the spot) and beds place people correctly.
+and lie poses are measured (the sit pose by posing the mesh, to find the seat of the trousers; the lying body
+from crown to toes), so seats (45 cm, `seatH` on the spot) and beds place people correctly.
 All people share one set of clips, so every character must use the same Quaternius bone names. Each character
 file holds a skinned body (the outfit) and a separate head mesh on the Head bone; `makeCharacter()` swaps the head
 for one from the head library, picks one of the outfit's colour versions, and sets the head's shape-tweak morph
@@ -88,10 +105,13 @@ with them. The player has a motionless crowd agent so people path around them.
 **Routines in miniature.** Every activity happens at a *spot* that one person claims: a stand point, a
 work point, a seat or a bed. A person walks to their spot, plays its animation for a while, releases it
 and claims another. This is the plan's "no clustering" rule in its simplest form and the smoke test
-checks it.
+checks it. The "stand" spots are test-scene filler: the plan bans "stand here" steps, so phase 1's
+schedules replace them with actions at objects.
 
-**Cheap animation.** With "animation LOD" on, a person off screen is not animated at all, beyond 22 m
-they animate every second frame, and beyond 45 m every fourth. Blob shadows are one instanced mesh.
+**Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
+of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at
+all, beyond 22 m they animate every second frame, and beyond 45 m every fourth. Blob shadows are one
+instanced mesh.
 
 **Physics.** Fixed 60 Hz steps, at most three per frame. Loose objects are cuboid bodies that sleep when
 still. Thrown crates are capped at 30 per place.
@@ -132,8 +152,9 @@ shares one frame on the Head bone, and the shape tweaks in `assets.js` use that 
 
 ## Rules that carry forward
 
-1. **The plan's three standards are engine rules**, each with an automated check: no clustering, every
-   routine step is a visible action at a real object, quests only reference things placed in the world.
+1. **Every rule is in docs/RULES.md with how it is checked.** The plan's three standards (no clustering, every
+   routine step is a visible action at a real object, quests only reference things placed in the world) and the art
+   and cost rules are engine rules; a rule without a check gets one before the phase that depends on it.
 2. **Content is data.** Quests, items, people, dialogue and places live in data files, not in engine code.
    (The test scene breaks this on purpose: its two places are built in code.)
 3. **Saves never break.** Every save carries a version; every format change adds a migration step.
@@ -144,10 +165,10 @@ shares one frame on the Head bone, and the shape tweaks in `assets.js` use that 
 ## What phase 1 should keep, and what it should throw away
 
 Keep: the Area idea (one place, one physics world, one navigation mesh), the door transition, the
-character pipeline and animation conversion, animation LOD, the spot-claiming idea, the save
-versioning, the HUD frame counter, the benchmark, the tools.
+character pipeline and animation conversion, far-away people and animation LOD, the spot-claiming idea, the
+save versioning, the HUD frame counter, the benchmark, the kit and materials list, the models, the tools
+and the checks (lint, smoke test, audit).
 
 Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
 with file export), the random spot-hopping routine (replace with the clock and schedules), kinematic
-capsules per person if they prove costly on the Chromebook, the KayKit city buildings (replace with
-buildings built in code, like the pub).
+capsules per person if they prove costly on the Chromebook, and the "stand" spots.

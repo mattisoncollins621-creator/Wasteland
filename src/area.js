@@ -5,7 +5,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { NavMeshQuery, Crowd } from 'recast-navigation';
 import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { model } from './assets.js';
 import { bake, texture } from './models/kit.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
 
@@ -57,22 +56,6 @@ export class Area {
     }
   }
 
-  /** A kit model placed in the world. Its bounding box becomes the collider and a navigation obstacle. */
-  model(kit, name, pos, { rotY = 0, collide = true, nav = true, pad = 0, scale = 1 } = {}) {
-    const { obj } = model(kit, name);
-    obj.scale.setScalar(scale);
-    obj.position.set(pos[0], pos[1], pos[2]);
-    obj.rotation.y = rotY;
-    obj.updateMatrixWorld(true);
-    this.group.add(obj);
-    const box = new THREE.Box3().setFromObject(obj);
-    if (collide || nav) {
-      const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, collide, nav });
-    }
-    return { obj, box };
-  }
-
   /** A textured piece built in code or loaded (a building, a tree, a patch of ground). Everything placed this way is
    *  merged at finalize into one mesh per material. collider: 'bounds' (its bounding box), 'none', or
    *  [w, h, d] (a box that size centred under it, e.g. a tree trunk). */
@@ -110,16 +93,6 @@ export class Area {
     mesh.scale.setScalar(size);
     mesh.castShadow = true; mesh.receiveShadow = true;
     return this._addDynamic(id, mesh, [size / 2, size / 2, size / 2], pos, { density: 0.5, ...opts, color });
-  }
-
-  /** A loose kit model (plate, bowl, book...). The collider is the model's bounding box. */
-  clutter(id, kit, name, pos) {
-    const { obj, box } = model(kit, name);
-    const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    obj.position.sub(c);                 // centre the model on the body origin
-    const holder = new THREE.Group(); holder.add(obj);
-    const half = [Math.max(size.x / 2, 0.03), Math.max(size.y / 2, 0.03), Math.max(size.z / 2, 0.03)];
-    return this._addDynamic(id, holder, half, [pos[0], pos[1] + half[1], pos[2]], { density: 0.6 });
   }
 
   throwCrate(from, dir) {

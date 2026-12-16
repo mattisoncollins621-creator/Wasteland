@@ -6,7 +6,8 @@ A small, deep, first-person RPG for the browser, tuned to run on an Acer Chromeb
 
 Right now that build is the **phase 0 test scene**, not the game. It checks that the Chromebook can run
 what the game needs: about 50 animated characters, Rapier physics, an interior that loads at its door,
-and a save that survives closing the browser.
+and a save that survives closing the browser. It is also where the art style is settled: a sample street
+of Goodhaven built from Matt's Gemini pictures.
 
 ## Where things are
 
@@ -16,10 +17,11 @@ and a save that survives closing the browser.
 | [docs/STORY.md](docs/STORY.md) | The story so far: premise, Goodhaven, factions, act one |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organised and how to build, test and publish it |
 | [DECISIONS.md](DECISIONS.md) | Every decision made while building, newest last, with the reason |
+| [docs/RULES.md](docs/RULES.md) | Every rule the game is built to and how each is checked |
 | [docs/ASSETS.md](docs/ASSETS.md) | Every third-party model and library, where it came from and its license |
 | [docs/ART.md](docs/ART.md) | The house style, the Gemini prompts, and how people and buildings are made |
 
-A new chat starts by reading ARCHITECTURE.md and DECISIONS.md, then the plan and story.
+A new chat starts by reading ARCHITECTURE.md, DECISIONS.md and docs/RULES.md, then the plan and story.
 
 ## Commands
 
@@ -27,6 +29,7 @@ A new chat starts by reading ARCHITECTURE.md and DECISIONS.md, then the plan and
 npm install
 npm run dev      # play locally at http://localhost:5173
 npm run build    # build the site into dist/
-npm test         # headless-browser check of the built site
+npm test         # source lint, then a headless-browser check of the built site against the rules
+npm run audit    # cost report: triangles, draw calls, texture memory, untextured surfaces, leaks
 npm run deploy   # publish dist/ to the gh-pages branch (the live website)
 ```
