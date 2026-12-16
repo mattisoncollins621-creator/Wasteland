@@ -5,6 +5,7 @@
 // with userData.swing = { axes, length, damping, wind, max }, with its origin at the hinge; Area.place() takes it out
 // of the merged building and keeps it live. Plain arithmetic for a few dozen at most: next to nothing per frame.
 import * as THREE from 'three';
+import { clothTick } from './models/signs.js';
 
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const _q = new THREE.Quaternion(), _w = new THREE.Vector3(), _c = new THREE.Vector3(), _box = new THREE.Box3();
@@ -53,6 +54,7 @@ export function windAt(t, phase, out) {
  *  and from fast loose things. */
 export function updateSwingers(list, dt, t, { outside, player, dynamics }) {
   if (!list.length) return;
+  if (outside) clothTick(t, windAt(t, 0, _w).length());
   for (const s of list) {
     let wind = null;
     if (outside) wind = windAt(t, s.phase, _w);

@@ -20,6 +20,46 @@ const decalMat = () => shared('decals', () => new THREE.MeshLambertMaterial({
   color: new THREE.Color(0.92, 0.9, 0.88),
 }));
 
+// Cloth (D-061, Matt: banners "are cloth and not one solid wood like the signs"): one sheet seen from both sides
+// (the print shows through, as it does on real cloth), cut into a grid so it can ripple. The ripple is worked out
+// on the graphics chip from each point's distance below the top edge (clothS): nothing at the pole, most at the
+// free bottom edge, stronger in gusts. CLOTH's time and wind are set each frame (clothTick, from src/swing.js).
+export const CLOTH = { time: { value: 0 }, wind: { value: 0.5 } };
+const clothMat = () => shared('cloth', () => {
+  const m = new THREE.MeshLambertMaterial({ map: atlas('signs.png'), alphaTest: 0.5, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = CLOTH.time; sh.uniforms.uWind = CLOTH.wind;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;\nattribute float clothS;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float cs = clothS * clothS;
+        float wave = sin(position.x * 4.2 + uTime * 3.1 + clothS * 2.2) * 0.55 + sin(position.x * 7.7 - uTime * 4.9 + clothS * 3.6) * 0.3;
+        transformed.z += cs * (0.03 + 0.07 * uWind) * wave;
+        transformed.x += cs * 0.02 * sin(uTime * 2.3 + clothS * 4.0) * (0.5 + uWind);
+        transformed.y += cs * 0.012 * cos(uTime * 3.7 + position.x * 5.0);`);
+  };
+  m.customProgramCacheKey = () => 'cloth';
+  return m;
+});
+/** Advance the cloth ripple (t in seconds, wind about 0 to 1.5). */
+export function clothTick(t, wind) { CLOTH.time.value = t; CLOTH.wind.value = wind; }
+
+/** A cloth picture h metres tall, facing +z (and from behind), top edge at y = h / 2, gridded so it can ripple. */
+export function clothPicture(name, h) {
+  const [x, y, w, hh] = ATLAS.rects[name], S = ATLAS.size;
+  const g = new THREE.PlaneGeometry(h * (w / hh), h, 8, 12);
+  const u0 = x / S, u1 = (x + w) / S, v0 = 1 - (y + hh) / S, v1 = 1 - y / S, uv = g.attributes.uv, pos = g.attributes.position;
+  const s = new Float32Array(uv.count);
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i);
+    uv.setXY(i, u * (u1 - u0) + u0, v * (v1 - v0) + v0);
+    s[i] = (h / 2 - pos.getY(i)) / h;
+  }
+  g.setAttribute('clothS', new THREE.BufferAttribute(s, 1));
+  const m = new THREE.Mesh(g, clothMat());
+  m.name = 'picture:' + name;
+  return m;
+}
+
 /** Width / height of a picture in the atlas. */
 export const aspect = (name) => { const [, , w, h] = ATLAS.rects[name]; return w / h; };
 
@@ -90,9 +130,7 @@ export function makePostBanner(name = 'cult_banner', h = 1.25) {
   // The cloth hangs from the arm and sways about it in the wind, heavier and slower than a board (src/swing.js).
   const hang = new THREE.Group(); hang.name = 'banner_hang';
   hang.userData.swing = { axes: ['z'], length: h / 2 + 0.02, damping: 2.4, wind: 1.6, max: 0.5 };
-  for (const [ry, dx] of [[Math.PI / 2, 0.006], [-Math.PI / 2, -0.006]]) {
-    const p = picture(name, h); p.rotation.y = ry; p.position.set(dx, -h / 2 - 0.02, w / 2 + 0.16); hang.add(p);
-  }
+  const p = clothPicture(name, h); p.rotation.y = Math.PI / 2; p.position.set(0, -h / 2 - 0.02, w / 2 + 0.16); hang.add(p);
   g.add(hang);
   return g;
 }
