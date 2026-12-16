@@ -38,7 +38,7 @@ console.log();
 const SIZE_CHART = {
   'Table': [0.72, 0.82, 'top at 0.76, a little more for the legs and lip'], 'Chair': [0.85, 1.05, 'seat 0.45, back to about 1 m'],
   'Bar stool': [0.6, 0.8, 'seat for the bar'], 'Bar': [1.0, 1.6, 'counter about 1.05 m, rail and shelf above'],
-  'Bed': [0.8, 1.1, 'mattress 0.42, headboard to 1 m'], 'Plank door': [2.1, 2.4, 'opening 2.2 m with its frame'],
+  'Bed': [0.8, 1.1, 'mattress 0.42, headboard to 1 m'], 'Double bed': [0.8, 1.1, 'as the bed, 1.42 m wide'], 'Plank door': [2.1, 2.4, 'opening 2.2 m with its frame'],
   'Plank door, inside': [2.1, 2.4, 'as the outside door'], 'Iron lamp post': [3.0, 3.8, 'lantern above head height'],
   'Lantern post': [2.8, 3.2, 'lantern clears a head'], 'Market stall': [2.0, 2.3, 'awning clears a head'],
   'Barrel': [0.7, 0.95, 'waist height'], 'Rain barrel': [0.7, 0.95, 'waist height'], 'Crate': [0.75, 0.85, 'makeCrate(0.8)'],

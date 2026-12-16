@@ -21,8 +21,9 @@ export function houseOpenings(variant) {
   for (const side of ['left', 'right']) for (const [i, u] of [-1.4, 1.4].entries()) { windows.push({ side, u, y: up, boarded: b(i + 3) }); windows.push({ side, u, y: down }); }
   for (const u of [-2.4, 0.1, 2.5]) windows.push({ side: 'back', u, y: up });
   for (const u of [-2.4, 2.5]) windows.push({ side: 'back', u, y: down });
-  // The brick chimney near the ridge: inside, the kitchen stove's pipe rises to it (src/areas/house.js).
-  return { doorX, windows, chimney: [variant % 2 ? 1.8 : -1.8, -0.6] };
+  // The brick chimney at the back wall: inside, the kitchen stove stands against that wall and its pipe rises up the
+  // wall to it (src/areas/house.js). Matt, Dec 16: the stove belongs against a wall, not in the middle of the room.
+  return { doorX, windows, chimney: [variant % 2 ? 1.0 : -1.0, -HOUSE.d / 2 + 0.35] };
 }
 
 export function makeHouse(variant = 0) {
@@ -62,10 +63,12 @@ export function makeHouse(variant = 0) {
   add(shingledSlab(pw + 0.3, 0.1, plen, M.shingles(), M.drift(), { pos: [doorX, deckY + 2.6 + 0.3, d / 2 + (pd + 0.35) / 2 - 0.05], slope: ang, seed: variant + 11 }));
   add(box(pw, 0.14, 0.14, M.drift(), { pos: [doorX, deckY + 2.58, d / 2 + pd - 0.1] }));
 
-  // Brick chimney through the roof near the ridge, and two rusted tin patches.
-  const cx = houseOpenings(variant).chimney[0];
-  add(box(0.75, 2.2, 0.75, M.brick(), { tile: 1.6, pos: [cx, wall + rise - 0.2, -0.6] }));
-  add(box(0.9, 0.12, 0.9, M.slab(), { pos: [cx, wall + rise + 0.92, -0.6] }));
+  // Brick chimney through the back slope of the roof, just inside the back wall, and two rusted tin patches.
+  const [cx, cz] = houseOpenings(variant).chimney;
+  const roofAt = (z) => wall + rise * (1 - Math.abs(z) / (d / 2)) + 0.26;    // the shingles' top over z
+  const cTop = roofAt(cz + 0.3) + 1.0, cBot = wall - 0.1;
+  add(box(0.6, cTop - cBot, 0.6, M.brick(), { tile: 1.6, pos: [cx, (cTop + cBot) / 2, cz] }));
+  add(box(0.72, 0.12, 0.72, M.slab(), { pos: [cx, cTop + 0.06, cz] }));
   const slope = Math.atan2(rise, d / 2);
   for (const [x, t] of [[2.2, 0.45], [-0.8, 0.75]]) {
     const z = t * d / 2, y = wall + rise - t * rise;

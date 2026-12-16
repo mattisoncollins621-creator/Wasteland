@@ -573,6 +573,23 @@ ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published b
   one upstairs on the back, one downstairs and two upstairs on the west gable.
 - *Bench:* moved off the quay onto the grass east of it, facing the harbor, where Matt was standing in his photo.
 
+**D-057. The house by the pub, second pass, and the double bed (Matt, Dec 16, 13:08, Chromebook photo and cards).**
+Published.
+- *Stove against the wall:* it stood in the middle of the kitchen because the chimney was near the ridge. Every
+  house's chimney now rises from the back wall (`houseOpenings` returns it; the outside's brick stack comes up just
+  inside the back wall through the back slope of the roof), and the stove stands against that wall under it, beside
+  Eli's bed and the barrel. The chest of drawers moved along the back wall past the stove.
+- *Bathtub (Matt's card: upstairs by the washstand):* the tub and the washstand are along the front wall of
+  Odessa's room, the washstand between two windows, with water rings on the floor. The back wall between the stove
+  pipe and the stairs is kept clear: it is the way in from the top of the stairs.
+- *Double bed (Matt's card: now, in Odessa's room):* `F.makeDoubleBed()`, the bed 1.42 m wide with two pillows,
+  built from the bed's parts (no new art). Odessa's has one sleep spot, on the room side; a couple's bed gets a spot
+  on each side. Amos and Junie (father and daughter) keep their two beds.
+- *Rule for bedrooms (Matt):* in two-storey houses the bedrooms are upstairs; a bed goes downstairs only where the
+  story puts someone there (Eli) or the home has one floor. Applies to the other four houses when they get insides.
+- *Fixed on the way:* the house's loose crate spawned inside the new sink dresser (moved under the side window),
+  and the tub's collision box was turned crosswise to the tub.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

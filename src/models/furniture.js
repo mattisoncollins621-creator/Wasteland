@@ -182,23 +182,31 @@ export function makeFire() {
   return { object: g, tick, light };
 }
 
-/** Single bed, head at -z: painted wooden frame, mattress top 42 cm, olive blanket, pillow. */
-export function makeBed() {
-  const g = new THREE.Group(); g.name = 'bed';
+/** Single bed, head at -z: painted wooden frame, mattress top 42 cm, olive blanket, pillow. w is the width
+ *  across the posts (0.94 single; makeDoubleBed is 1.42 with two pillows). */
+export function makeBed(w = 0.94) {
+  const g = new THREE.Group(); g.name = w > 1.2 ? 'double_bed' : 'bed';
+  const iw = w - 0.08, two = w > 1.2;
   for (const sx of [-1, 1]) {
-    leg(g, 0.08, 0.98, sx * 0.47, -0.98, M.bleached());
-    leg(g, 0.08, 0.66, sx * 0.47, 0.98, M.bleached());
-    add(g, box(0.05, 0.14, 1.9, sage(), { tile: T, pos: [sx * 0.47, 0.25, 0] }));
+    leg(g, 0.08, 0.98, sx * w / 2, -0.98, M.bleached());
+    leg(g, 0.08, 0.66, sx * w / 2, 0.98, M.bleached());
+    add(g, box(0.05, 0.14, 1.9, sage(), { tile: T, pos: [sx * w / 2, 0.25, 0] }));
   }
-  add(g, box(0.86, 0.42, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.6, -0.98] }));                  // headboard
-  add(g, box(0.86, 0.1, 0.05, sage(), { tile: T, pos: [0, 0.83, -0.98] }));
-  add(g, box(0.86, 0.22, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.42, 0.98] }));                  // footboard
-  add(g, box(0.86, 0.16, 1.88, M.linen(), { pos: [0, 0.34, 0] }));                                  // mattress
-  add(g, box(0.9, 0.05, 1.25, M.blanket(), { pos: [0, 0.44, 0.33] }));                              // blanket
-  add(g, box(0.9, 0.06, 0.16, M.linen(), { pos: [0, 0.455, -0.3] }));                               // turned-down sheet
-  add(g, box(0.52, 0.1, 0.32, M.linen(), { pos: [0, 0.47, -0.72], rot: [0.12, 0.06, 0] }));         // pillow
+  add(g, box(iw, 0.42, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.6, -0.98] }));                  // headboard
+  add(g, box(iw, 0.1, 0.05, sage(), { tile: T, pos: [0, 0.83, -0.98] }));
+  add(g, box(iw, 0.22, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.42, 0.98] }));                  // footboard
+  add(g, box(iw, 0.16, 1.88, M.linen(), { pos: [0, 0.34, 0] }));                                  // mattress
+  add(g, box(iw + 0.04, 0.05, 1.25, M.blanket(), { pos: [0, 0.44, 0.33] }));                      // blanket
+  add(g, box(iw + 0.04, 0.06, 0.16, M.linen(), { pos: [0, 0.455, -0.3] }));                       // turned-down sheet
+  for (const px of two ? [-iw / 4, iw / 4] : [0]) {                                               // pillows
+    add(g, box(0.52, 0.1, 0.32, M.linen(), { pos: [px, 0.47, -0.72], rot: [0.12, px < 0 ? -0.06 : 0.06, 0] }));
+  }
   return g;
 }
+
+/** Double bed for two, head at -z: the bed 1.42 m wide with two pillows. Give it a sleep spot on each side
+ *  (x -0.35 and +0.35) when two people share it, or one when it is one person's. */
+export function makeDoubleBed() { return makeBed(1.42); }
 
 export function makeDrawers() {
   const g = new THREE.Group(); g.name = 'drawers';

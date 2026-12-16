@@ -1,5 +1,6 @@
 // A town house's inside (phase 1, step 1): two storeys the size of the outside, built from catalog parts. Downstairs
-// the kitchen (a stove under the chimney, a dresser with a sink, a tin tub), a table and chairs, a dresser and shelves, upstairs a bed, a chest, drawers and a washstand; the stairs climb the
+// the kitchen (a stove against the back wall under the chimney, a dresser with a sink), a table and chairs, drawers,
+// shelves and Eli's bed; upstairs Odessa's double bed, a chest, drawers, a washstand and the tin tub; the stairs climb the
 // right wall. The door and every window come from the outside's own list (houseOpenings), so they line up.
 import * as THREE from 'three';
 import { Area } from '../area.js';
@@ -30,14 +31,13 @@ export async function buildHouse(index = 0) {
   const away = doorX < 0 ? 1 : -1, x0 = away > 0 ? W / 2 - 1.05 : -W / 2, x1 = away > 0 ? W / 2 : -W / 2 + 1.05;
   stairs(a, { x0, x1, zFoot: D / 2 - 0.75, H, W, D }, parts);
 
-  // --- Downstairs: the kitchen stove under the chimney, a dresser with a sink, a tin tub, a table with two chairs,
-  // a chest of drawers, shelves, a barrel ---
+  // --- Downstairs: the kitchen stove against the back wall under the chimney, a dresser with a sink, a table with
+  // two chairs, a chest of drawers, shelves, Eli's bed, a barrel ---
   const seats = [], s = -away;                    // furniture goes on the side away from the stairs
   const [chx, chz] = chimney;
   a.place(HM.makeStove(2 * H), [chx - HM.STOVE_PIPE[0], 0, chz - HM.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] });
   a.box([0.16, H, 0.16], [chx, 1.5 * H, chz], { visible: false, nav: true });          // the pipe through the room upstairs
   a.place(HM.makeDrySink(), [s * (W / 2 - 0.3), 0, 0.0], { rotY: -s * Math.PI / 2 });   // between the two side windows
-  a.place(HM.makeTinTub(), [s * (W / 2 - 0.9), 0, 1.45], { rotY: -Math.PI / 2, collider: [0.8, 0.5, 1.4] });   // its bucket on the shelves' side
   const tx = -s * 0.6, tz = 0.9;
   a.place(F.makeTable(), [tx, 0, tz], { pad: -0.1 });
   for (const [dx, dz, rot] of [[0, -0.85, 0], [0, 0.85, Math.PI]]) {
@@ -46,7 +46,7 @@ export async function buildHouse(index = 0) {
     const back = toWorld([0, -0.75], [p[0], p[2]], rot);
     seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
   }
-  a.place(F.makeDrawers(), [s * 0.2, 0, -D / 2 + 0.25]);
+  a.place(F.makeDrawers(), [-s * 0.7, 0, -D / 2 + 0.25]);   // past the stove, clear of the stairs
   a.place(F.makeShelves(1.1, 1.9, 7), [s * (W / 2 - 0.2), 0, 2.55], { rotY: -s * Math.PI / 2, pad: -0.05 });   // between the side window and the front wall
   // Eli sleeps downstairs (the Story tab: his sister Odessa has the upstairs): a bed in the back corner.
   const ex = s * (W / 2 - 0.6), ez = -D / 2 + 1.1;
@@ -55,13 +55,17 @@ export async function buildHouse(index = 0) {
   look(F.makeHangingLantern(0.7), [tx, H - 0.2, tz]);
   look(makeRug(1.3), [tx, 0, tz]);
 
-  // --- Upstairs: a bed against the back wall, a nightstand, a chest at its foot, drawers and a washstand ---
-  const bx = s * 2.4, bz = -D / 2 + 1.1;
-  a.place(F.makeBed(), [bx, H, bz]);
-  a.place(F.makeNightstand(), [bx - s * 0.9, H, -D / 2 + 0.3]);
+  // --- Upstairs, Odessa's room (she owns the house): a double bed against the back wall, a nightstand between it
+  // and the stove pipe, a chest, drawers, and a washstand and the tin tub along the front wall. The back wall from
+  // the pipe to the stairs stays clear: it is the way in from the top of the stairs. ---
+  const bx = s * 2.75, bz = -D / 2 + 1.1;
+  a.place(F.makeDoubleBed(), [bx, H, bz]);
+  a.place(F.makeNightstand(), [s * 1.65, H, -D / 2 + 0.3]);
   a.place(F.makeChest(), [s * (W / 2 - 0.6), H, 0.3]);      // by the side wall, clear of the stove pipe coming up through the floor
   a.place(F.makeDrawers(), [s * (W / 2 - 0.25), H, 2.6], { rotY: -s * Math.PI / 2 });
-  a.place(F.makeWashstand(), [-s * 0.2, H, -D / 2 + 0.3]);
+  a.place(F.makeWashstand(), [s * 1.2, H, D / 2 - 0.3], { rotY: Math.PI });           // between two front windows
+  a.place(HM.makeTinTub(), [-s * 0.25, H, D / 2 - 0.5], { rotY: s > 0 ? Math.PI : 0, collider: [1.4, 0.5, 0.8] });   // its bucket away from the washstand
+  { const m = wearMark('water_ring', 0.8); m.rotation.x = -Math.PI / 2; m.position.set(-s * 0.3, H + 0.004, D / 2 - 1.15); look(m, [0, 0, 0]); }   // splashes in front of the tub
   look(F.makeHangingLantern(0.6), [s * 1.2, 2 * H - 0.2, 0]);
   look(makeRug(1.2), [s * 1.6, H, 0.3]);
   { const m = wearMark('water_ring', 0.7); m.rotation.x = -Math.PI / 2; m.position.set(s * 0.4, 0.004, 2.0); look(m, [0, 0, 0]); }
@@ -72,19 +76,20 @@ export async function buildHouse(index = 0) {
   const TOP = 0.76;
   loose('bowl', tx - 0.2, TOP, tz); loose('mug', tx + 0.22, TOP, tz + 0.15); loose('candle', tx + 0.05, TOP, tz - 0.25);
   loose('candle', bx - s * 0.9, H + 0.58, -D / 2 + 0.3);
-  a.crate(`crate-${c++}`, [s * (W / 2 - 0.5), 0.25, 0.2], 0.5);
+  a.crate(`crate-${c++}`, [s * (W / 2 - 0.5), 0.25, 1.4], 0.5);   // under the side window, clear of the sink
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 12 });
 
   // Spots: the two chairs, the bed, the dresser and drawers, and a couple of places to stand.
   for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
-  a.addSpot('sleep', [bx, H + 0.42, bz], Math.PI, { approach: [bx - s * 0.95, H, bz + 0.6] });
+  a.addSpot('sleep', [bx - s * 0.35, H + 0.42, bz], Math.PI, { approach: [bx - s * 1.25, H, bz + 0.6] });   // Odessa's side; a second sleeper would take bx + s * 0.35
   a.addSpot('sleep', [ex, 0.42, ez], Math.PI, { approach: [ex - s * 0.95, 0, ez + 0.6] });
-  a.addSpot('work', [s * 0.2, 0, -D / 2 + 0.85], Math.PI, { anim: 'PickUp_Table' });
+  a.addSpot('work', [-s * 0.7, 0, -D / 2 + 0.85], Math.PI, { anim: 'PickUp_Table' });
   a.addSpot('work', [chx, 0, chz - HM.STOVE_PIPE[1] + 0.85], Math.PI, { anim: 'Interact' });   // cooking at the stove
   a.addSpot('work', [s * (W / 2 - 1.15), 0, 0.0], s * Math.PI / 2, { anim: 'Interact' });      // washing up at the sink
   a.addSpot('work', [s * (W / 2 - 0.85), H, 2.6], s * Math.PI / 2, { anim: 'Interact' });
+  a.addSpot('work', [s * 1.2, H, D / 2 - 0.95], 0, { anim: 'Interact' });                    // washing at the washstand
   for (const [x, y, z, yaw] of [[s * 0.3, 0, 1.6, 2.2], [s * 0.6, H, 0.8, -1.2]]) a.addSpot('stand', [x, y, z], yaw);
 
   a.populate = (count) => {
