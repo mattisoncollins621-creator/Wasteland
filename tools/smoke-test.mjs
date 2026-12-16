@@ -257,7 +257,7 @@ try {
     const info = __wl.renderer.info.render;
     return { blurry, loud, big: [...new Set(big)], calls: info.calls, tris: info.triangles };
   });
-  const LIMITS = { town: { calls: 300, tris: 500000 }, pub: { calls: 200, tris: 300000 } };
+  const LIMITS = { town: { calls: 300, tris: 500000 }, pub: { calls: 200, tris: 300000 }, store: { calls: 200, tris: 300000 }, 'house-0': { calls: 200, tris: 300000 } };
   const checkArt = async (place) => {
     const r = await artRules(), L = LIMITS[place];
     check(r.blurry.length === 0, `same sharpness in the ${place}: every textured surface gets at least 120 texels a metre${r.blurry.length ? ': ' + r.blurry.join('; ') : ''}`);
@@ -282,6 +282,33 @@ try {
   await checkArt('town');
   const flickTown = newFlicker('town', await flicker());
   check(flickTown.length === 0, `no new flicker in the town (two surfaces in the same place)${flickTown.length ? ': ' + JSON.stringify(flickTown.slice(0, 4)) : ''}`);
+  // Phase 1 step 1: the store's and a house's insides. Each opens from its door in town, matches the rules every
+  // place keeps, has every spot on its own floor, and its door leads back out to the street.
+  for (const place of ['store', 'house-0']) {
+    const d = await page2.evaluate((p) => { const d = __wl.area.doors.find((x) => x.to === p); return d && { spawn: d.spawn }; }, place);
+    check(!!d, `the town has a door into the ${place}`);
+    if (!d) continue;
+    await page2.evaluate(([p, sp]) => __wl.go(p, sp), [place, d.spawn]); await page2.waitForTimeout(3000);
+    const r = await page2.evaluate(() => { const a = __wl.area, f = __wl.player.feet();
+      const off = a.spots.filter((s) => s.type !== 'sleep' && Math.abs(s.approach.y - s.seat.y) > 0.3).map((s) => s.type + '@' + [s.seat.x, s.seat.z].join(','));
+      let upstairs = null;
+      if (a.id.startsWith('house')) { const from = a.onNav(a.spawn.pos[0], 0, a.spawn.pos[2]), to = a.onNav(0, 2.8, 0), end = a.query.computePath(from, to).path?.at(-1); upstairs = !!end && Math.abs(end.y - 2.8) < 0.4; }
+      return { id: a.id, npcs: a.npcs.length, off, upstairs, feet: f.map((v) => +v.toFixed(2)), out: a.doors.find((x) => x.to === 'town')?.spawn };
+    });
+    check(r.id === place && r.npcs >= 1 && Math.abs(r.feet[1]) < 0.3, `the ${place} loads at its door with people inside (${JSON.stringify({ npcs: r.npcs, feet: r.feet })})`);
+    check(r.off.length === 0, `every ${place} spot is reachable on its own floor (${r.off.join(' ') || 'all are'})`);
+    if (r.upstairs !== null) check(r.upstairs, `navigation in the ${place} connects the door to the upper floor by the stairs`);
+    const ov = await page2.evaluate(() => __wl.area.overlaps());
+    check(ov.length === 0, `nothing solid overlaps in the ${place}${ov.length ? ': ' + ov.slice(0, 3).join('; ') : ''}`);
+    const flat = await flatFaces();
+    check(flat.area <= 0.1, `no flat untextured surface in the ${place} (biggest untextured face ${JSON.stringify(flat)})`);
+    await checkArt(place);
+    const fl = newFlicker(place, await flicker());
+    check(fl.length === 0, `no new flicker in the ${place}${fl.length ? ': ' + JSON.stringify(fl.slice(0, 4)) : ''}`);
+    await page2.evaluate((sp) => __wl.go('town', sp), r.out); await page2.waitForTimeout(3000);
+    const back = await page2.evaluate(() => { const f = __wl.player.feet(); return { id: __wl.area.id, y: +f[1].toFixed(2), stuck: __wl.area.overlaps ? 0 : 0 }; });
+    check(back.id === 'town' && Math.abs(back.y) < 0.6, `the ${place}'s door leads back out to the street (${JSON.stringify(back)})`);
+  }
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
   const trip = async () => { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); };
   await trip(); const geo0 = await memory();          // the count once both places have been drawn

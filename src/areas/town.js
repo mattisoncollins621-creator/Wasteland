@@ -11,7 +11,7 @@ import { box, bake } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import { makePub, PUB } from '../models/pub.js';
 import { makeStore, STORE } from '../models/store.js';
-import { makeHouse, HOUSE } from '../models/house.js';
+import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
@@ -33,6 +33,14 @@ const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.si
 // The pub's door, and where you come out when you leave the pub (facing the street).
 const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
 export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI / 2 };
+// Doors into the store and the houses (phase 1, step 1). Out = in front of the door, facing away from the building.
+const STORE_AT = [11.1, -15], STORE_ROT = -Math.PI / 2;
+const HOUSES = [[-11.3, -3, Math.PI / 2], [-11.3, 9, Math.PI / 2], [11.3, -3, -Math.PI / 2], [-20.3, -35, Math.PI / 2], [20.3, -35, -Math.PI / 2]];
+const exitFrom = (doorX, d, out, at, rot) => { const p = toWorld([doorX, d / 2 + out], at, rot); return { pos: [p[0], 0, p[1]], yaw: rot + Math.PI }; };
+export const STORE_EXIT = exitFrom(STORE.doorX, STORE.d, 1.3, STORE_AT, STORE_ROT);
+export const houseExit = (i) => exitFrom(houseOpenings(i).doorX, HOUSE.d, 2.3, [HOUSES[i][0], HOUSES[i][1]], HOUSES[i][2]);
+/** The houses that can be entered (phase 1 test settlement: the one by the pub). */
+export const HOUSES_WITH_INSIDES = [0];
 
 export async function buildTown(settings) {
   await Promise.all([
@@ -109,9 +117,9 @@ export async function buildTown(settings) {
   // --- Buildings ---
   a.place(makePub(), [PUB_AT[0], 0, PUB_AT[1]], { rotY: PUB_ROT, collider: [PUB.w, 6, PUB.d] });
   footprint(PUB_AT[0] + 1, PUB_AT[1], PUB.d + 2, PUB.w, 0);
-  a.place(makeStore(), [11.1, 0, -15], { rotY: -Math.PI / 2, collider: [STORE.w, 5, STORE.d] });
+  a.place(makeStore(), [STORE_AT[0], 0, STORE_AT[1]], { rotY: STORE_ROT, collider: [STORE.w, 5, STORE.d] });
   footprint(11.1, -15, STORE.d, STORE.w, 0);
-  const houses = [[-11.3, -3, Math.PI / 2], [-11.3, 9, Math.PI / 2], [11.3, -3, -Math.PI / 2], [-20.3, -35, Math.PI / 2], [20.3, -35, -Math.PI / 2]];
+  const houses = HOUSES;
   houses.forEach(([x, z, rot], i) => {
     a.place(makeHouse(i), [x, 0, z], { rotY: rot, collider: [HOUSE.w, 9, HOUSE.d] });
     footprint(x, z, HOUSE.w, HOUSE.d, rot);
@@ -268,6 +276,12 @@ export async function buildTown(settings) {
 
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });
+  { const p = toWorld([STORE.doorX, STORE.d / 2 + 0.8], STORE_AT, STORE_ROT);
+    a.doors.push({ pos: new THREE.Vector3(p[0], 0, p[1]), radius: 1.5, to: 'store', label: 'Enter the store', spawn: { pos: [STORE.doorX, 0, STORE.d / 2 - 1.0], yaw: 0 } }); }
+  for (const i of HOUSES_WITH_INSIDES) {
+    const [hx, hz, hr] = HOUSES[i], dx = houseOpenings(i).doorX, p = toWorld([dx, HOUSE.d / 2 + 0.9], [hx, hz], hr);
+    a.doors.push({ pos: new THREE.Vector3(p[0], 0.4, p[1]), radius: 1.5, to: `house-${i}`, label: 'Enter the house', spawn: { pos: [dx, 0, HOUSE.d / 2 - 1.0], yaw: 0 } });
+  }
 
   a.finalize({ cs: 0.3, ch: 0.15 });
 

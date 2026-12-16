@@ -7,6 +7,11 @@ import { M } from './materials.js';
 import { wallGrime, makePoster, makeBracketSign } from './signs.js';
 
 export const STORE = { w: 6.4, d: 7.2, wall: 3.3, rise: 1.9, doorX: 1.45 };
+/** The store's openings, used for its outside and its inside (src/areas/store.js), so the two always match. */
+export const STORE_OPENINGS = {
+  shop: { side: 'front', u: -1.35, y: 1.75, w: 2.5, h: 1.75 },
+  windows: [{ side: 'right', u: 1.9, y: 2.0 }, { side: 'left', u: -1.2, y: 1.8 }, { side: 'back', u: 0.8, y: 1.8 }],
+};
 
 export function makeStore() {
   const { w, d, wall, rise } = STORE;
@@ -31,7 +36,7 @@ export function makeStore() {
   for (let i = 1; i < 5; i++) shop.add(trim(0.05, 0.38, 0.06, M.sage(), { pos: [-SW / 2 + 0.1 + i * (SW - 0.2) / 5, SH / 2 - 0.29, 0.06] }));
   for (let i = 1; i < 3; i++) shop.add(trim(0.06, SH - 0.6, 0.06, M.sage(), { pos: [-SW / 2 + 0.1 + i * (SW - 0.2) / 3, -0.25, 0.06] }));
   shop.add(trim(SW + 0.25, 0.08, 0.2, M.sage(), { pos: [0, -SH / 2 - 0.02, 0.08] }));   // sill
-  add(onWall(shop, 'front', -1.35, 1.75, w, d));
+  add(onWall(shop, 'front', STORE_OPENINGS.shop.u, STORE_OPENINGS.shop.y, w, d));
 
   // Door with a glass upper panel, cream frame, concrete step.
   const door = new THREE.Group();
@@ -62,9 +67,7 @@ export function makeStore() {
   add(onWall(lamp, 'front', 0.38, 2.15, w, d));
 
   // Side and back windows: the four-pane window picture.
-  add(onWall(panel(0.85, 1.15, M.window4()), 'right', 1.9, 2.0, w, d));
-  add(onWall(panel(0.85, 1.15, M.window4()), 'left', -1.2, 1.8, w, d));
-  add(onWall(panel(0.85, 1.15, M.window4()), 'back', 0.8, 1.8, w, d));
+  for (const o of STORE_OPENINGS.windows) add(onWall(panel(0.85, 1.15, M.window4()), o.side, o.u, o.y, w, d));
 
   // Patches: bare boards nailed over the right wall.
   for (const [u, y, bw, bh] of [[-0.6, 1.0, 0.32, 1.5], [-0.25, 0.75, 0.22, 1.1], [1.0, 0.5, 1.3, 0.24], [1.15, 0.78, 1.0, 0.2], [-1.5, 2.2, 0.7, 0.2]]) {

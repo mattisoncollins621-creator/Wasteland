@@ -7,14 +7,17 @@ import { hud } from './hud.js';
 import { Player } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
-import { buildTown } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
+import { buildStore } from './areas/store.js';
+import { buildHouse } from './areas/house.js';
 import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
 import { prof } from './prof.js';
 import { GRAPHICS_PRESETS } from './config.js';
 
-const builders = { town: buildTown, pub: buildPub };
+const builders = { town: buildTown, pub: buildPub, store: buildStore };
+for (const i of HOUSES_WITH_INSIDES) builders[`house-${i}`] = () => buildHouse(i);
 const canvas = document.getElementById('game');
 const { save, found } = loadSave();
 const firstSavedAt = save.savedAt, firstArea = save.area;
@@ -87,7 +90,7 @@ async function go(id, spawn) {
   try { await goNow(id, spawn); } catch (e) {
     console.warn(e);
     busy = true; area = null;
-    hud.fail(`Couldn't load ${id === 'pub' ? 'the pub' : id === 'town' ? 'the town' : `"${id}"`}`, e, () => go(builders[id] ? id : 'town', builders[id] ? spawn : null));
+    hud.fail(`Couldn't load ${builders[id] ? (id === 'town' ? 'the town' : id === 'pub' ? 'the pub' : id === 'store' ? 'the store' : 'the house') : `"${id}"`}`, e, () => go(builders[id] ? id : 'town', builders[id] ? spawn : null));
   }
 }
 async function goNow(id, spawn) {
@@ -153,7 +156,7 @@ function presetName() {
   return 'custom';
 }
 function fillMenu() {
-  const where = firstArea === 'pub' ? 'inside the pub' : 'in the town';
+  const where = firstArea === 'pub' ? 'inside the pub' : firstArea === 'store' ? 'inside the store' : firstArea?.startsWith('house') ? 'inside a house' : 'in the town';
   hud.$('savebox').innerHTML = found
     ? `<b>Save found.</b> This is visit ${save.launches}. Last saved ${ago(firstSavedAt)}, ${where}. You start where you left off, and crates stay where you left them.`
     : `<b>No save yet.</b> This is visit 1. Move some crates, walk somewhere, then close the browser and come back: this box should say visit 2 and you should be standing where you stopped.`;

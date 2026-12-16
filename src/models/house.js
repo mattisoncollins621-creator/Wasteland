@@ -8,7 +8,21 @@ import { M } from './materials.js';
 import { makeDoor } from './door.js';
 import { wallGrime } from './signs.js';
 
-export const HOUSE = { w: 7.6, d: 6.6, wall: 6.0, rise: 2.7, doorX: -1.3 };
+export const HOUSE = { w: 7.6, d: 6.6, wall: 6.0, rise: 2.7, doorX: -1.3, floorY: 0.4, storey: 2.8 };
+
+/** The door and windows of house `variant`, in the house's frame (front = +z): the outside is built from this list
+ *  and so is the inside (src/areas/house.js), so the two always match. y is the middle of a window above the ground;
+ *  the floor inside is the footing's top, HOUSE.floorY, and there are two storeys of HOUSE.storey. */
+export function houseOpenings(variant) {
+  const doorX = variant % 2 ? -HOUSE.doorX : HOUSE.doorX, up = 4.3, down = 1.75, b = (i) => (variant * 3 + i) % 7 === 0;
+  const windows = [];
+  for (const [i, u] of [-2.4, 0.1, 2.5].entries()) windows.push({ side: 'front', u, y: up, boarded: b(i) });
+  for (const u of [-2.4, 0.1, 2.5]) if (Math.abs(u - doorX) > 1.2) windows.push({ side: 'front', u, y: down });
+  for (const side of ['left', 'right']) for (const [i, u] of [-1.4, 1.4].entries()) { windows.push({ side, u, y: up, boarded: b(i + 3) }); windows.push({ side, u, y: down }); }
+  for (const u of [-2.4, 0.1, 2.5]) windows.push({ side: 'back', u, y: up });
+  for (const u of [-2.4, 2.5]) windows.push({ side: 'back', u, y: down });
+  return { doorX, windows };
+}
 
 export function makeHouse(variant = 0) {
   const { w, d, wall, rise } = HOUSE;
@@ -35,12 +49,7 @@ export function makeHouse(variant = 0) {
     if (boarded) o.add(box(0.95, 0.18, 0.04, M.drift(), { pos: [0, -0.15, 0.08], rot: [0, 0, 0.12] }));
     add(onWall(o, side, u, y, w, d));
   };
-  const up = 4.3, down = 1.75, b = (i) => (variant * 3 + i) % 7 === 0;
-  for (const [i, u] of [-2.4, 0.1, 2.5].entries()) win('front', u, up, b(i));
-  for (const u of [-2.4, 0.1, 2.5]) if (Math.abs(u - doorX) > 1.2) win('front', u, down);
-  for (const side of ['left', 'right']) for (const [i, u] of [-1.4, 1.4].entries()) { win(side, u, up, b(i + 3)); win(side, u, down); }
-  for (const u of [-2.4, 0.1, 2.5]) win('back', u, up);
-  for (const u of [-2.4, 2.5]) win('back', u, down);
+  for (const o of houseOpenings(variant).windows) win(o.side, o.u, o.y, o.boarded);
 
   // Front door under a small porch roof on two posts, with a plank deck and steps.
   add(onWall(makeDoor(0.92, 2.15, { frame: M.bleached() }), 'front', doorX, 0.4, w, d));
