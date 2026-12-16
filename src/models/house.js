@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { box, gable, onWall, panel, shingledSlab } from './kit.js';
 import { M } from './materials.js';
 import { makeDoor } from './door.js';
+import { wallGrime } from './signs.js';
 
 export const HOUSE = { w: 7.6, d: 6.6, wall: 6.0, rise: 2.7, doorX: -1.3 };
 
@@ -59,5 +60,6 @@ export function makeHouse(variant = 0) {
     const z = t * d / 2, y = wall + rise - t * rise;
     add(box(1.0, 0.04, 1.3, M.tin(), { tile: 1.7, pos: [variant % 2 ? -x : x, y + 0.26, z], rot: [slope, 0, 0] }));
   }
+  g.add(wallGrime(w, d, { seed: variant + 3 }));   // dirt splashed up the bottom of the walls, moss on the back
   return g;
 }

@@ -49,7 +49,7 @@ AI-generated content section. Source files are in `art/`.
 | Pub furniture and tableware | Code (`src/models/furniture.js`), from the pictures above | none | Ours |
 | Boat and bench pictures: rowboat, work boat, outdoor bench | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
 | Rowboat, work boat, outdoor bench | Code (`src/models/boats.js`, `furniture.js`), from the pictures above | none | Ours |
-| Trees, bushes, rocks, stump, log (Ultimate Nature Pack); buoy (Kenney Watercraft, weathered colormap; the rowboat and fishing boat were replaced on 2026-12-15) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
+| Trees, bushes, rocks, stump, log (Ultimate Nature Pack) (the Kenney buoy, rowboat and fishing boat were replaced by boats built in code on 2026-12-15) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
 
 ## Animation
 

@@ -2,6 +2,7 @@
 // covered porch). Front faces +z. Origin is the centre of the footprint at ground level.
 import * as THREE from 'three';
 import { texture, lambert, box, shingledSlab } from './kit.js';
+import { wallGrime, makeBeamSign } from './signs.js';
 
 export const PUB = { w: 8, d: 7, wall: 5.6, rise: 2.5, doorX: -2.1 };
 const DRIFT = 0xa58f70, GLASS = 0x3b4852;
@@ -109,5 +110,7 @@ export function makePub() {
     if (side === 'left') { b.position.set(-w / 2 - 0.015, y, u); b.rotation.y = Math.PI / 2; }
     add(b);
   }
+  g.add(wallGrime(w, d, { seed: 5 }));
+  const sign = makeBeamSign('sign_pub', 0.8); sign.position.set(1.7, py1 - 0.2, d / 2 + pd); add(sign);   // fish and tankard under the porch beam
   return g;
 }

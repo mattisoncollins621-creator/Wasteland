@@ -7,6 +7,7 @@ import { Area } from '../area.js';
 import { NPC } from '../npc.js';
 import { loadCharacters } from '../assets.js';
 import { makeDoor, makeRailing } from '../models/door.js';
+import { makeRug, wearMark, wallGrime } from '../models/signs.js';
 import { PUB_EXIT } from './town.js';
 import { box, panel } from '../models/kit.js';
 import { M } from '../models/materials.js';
@@ -77,6 +78,13 @@ export async function buildPub() {
 
   // --- The way out ---
   look(makeDoor(1.0, 2.2, { braced: true }), [2, 0, D / 2 - 0.06], Math.PI);
+  // Rugs by the fire and between the beds, rings left by mugs on the tables and the bar, a spill on the floor.
+  look(makeRug(1.7), [4.1, 0, -2.6], Math.PI / 2);
+  look(makeRug(1.5), [1.8, H, -2.3]);
+  const ring = (x, y, z, w) => { const m = wearMark('water_ring', w); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.004, z); look(m, [0, 0, 0]); };
+  for (const [x, z] of [[-2.1, 0.5], [-1.7, 0.95], [2.7, 0.55]]) ring(x, 0.76, z, 0.13);
+  for (const x of [0.4, 1.9, 2.9]) ring(x, 1.03, -2.75, 0.12);
+  ring(-0.4, 0, 2.3, 0.9); ring(3.4, H, 0.4, 0.8);
   a.doors.push({ pos: new THREE.Vector3(2, 0, D / 2 - 0.6), radius: 1.6, to: 'town', label: 'Leave the pub', spawn: PUB_EXIT });
 
   // --- Ground floor: the bar along the north wall, shelves behind it, the fireplace on the east wall ---

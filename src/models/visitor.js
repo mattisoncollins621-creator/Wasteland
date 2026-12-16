@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, gable, onWall } from './kit.js';
 import { M } from './materials.js';
+import { wallGrime, makePoster, picture } from './signs.js';
 
 export const VISITOR = { w: 11, d: 10, wall: 4.6, parapet: 1.1, doorX: -1.5, porch: 2.6 };
 
@@ -77,5 +78,8 @@ export function makeVisitorCenter() {
   add(box(0.9, 0.5, 0.7, M.slab(), { pos: [-2.4, wall + 0.5, -3.0] }));
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.4, 8), M.rust())).position.set(4.5, wall + 0.9, -3.8);
   add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 8), M.rust())).position.set(4.5, wall + 1.68, -3.8);
+  g.add(wallGrime(w, d, { seed: 17, height: 1.1 }));
+  add(onWall(makePoster('betty_poster', 0.8), 'front', 3.1, 1.95, w, d, 0));
+  const logo = picture('company_logo', 0.7); logo.position.set(doorX, beamY + 0.25 + 0.42, d / 2 + porch + 0.13); add(logo);   // the company sun in the pediment
   return g;
 }

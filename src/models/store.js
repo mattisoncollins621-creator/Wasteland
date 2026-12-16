@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { box, gable, onWall, panel } from './kit.js';
 import { M } from './materials.js';
+import { wallGrime, makePoster, makeBracketSign } from './signs.js';
 
 export const STORE = { w: 6.4, d: 7.2, wall: 3.3, rise: 1.9, doorX: 1.45 };
 
@@ -75,5 +76,8 @@ export function makeStore() {
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.4, 8), M.rust())).position.set(px, roofY + 0.5, pz);
   add(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 8), M.rust())).position.set(px, roofY + 1.3, pz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 8), M.rust())).position.set(px, roofY + 1.12, pz);
+  g.add(wallGrime(w, d, { seed: 11 }));
+  add(onWall(makePoster('betty_poster', 0.8), 'left', 1.6, 1.6, w, d, 0));                 // Betty, facing the square
+  add(onWall(makeBracketSign('sign_store', 0.62, 0.95), 'front', 2.75, 2.9, w, d, 0));     // the scales, over the street
   return g;
 }

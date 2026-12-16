@@ -14,16 +14,18 @@ import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
-import { makeRowboat, makeWorkBoat } from '../models/boats.js';
+import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import * as S from '../models/street.js';
+import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
+import { onWall } from '../models/kit.js';
 import { GroundPainter, buildGround } from '../ground.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-11.5, -15], PUB_ROT = Math.PI / 2;
 const TREES = ['CommonTree_Dead_2', 'BirchTree_Dead_1', 'Willow_Dead_1', 'CommonTree_1'];
-const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'buoy', 'betty'];
+const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'betty'];
 
 /** A point given in a building's own frame (front = +z), in the world. */
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
@@ -63,6 +65,12 @@ export async function buildTown(settings) {
   // Quay walls: stone, barnacles at the waterline.
   const wall = (w, d, x, z) => a.place(box(w, 2.16, d, M.quay(), { tile: 2.16 }), [x, -1.12, z], { collider: 'none' });   // top just under the ground
   wall(36, 0.6, -4, QUAY - 0.3); wall(0.6, 9, BEACH_X - 0.1, QUAY + 4.5);   // and a sea wall along the beach's east side
+  // Salt crust and green slime along the quay face above the water, rust weeping from the bollard bolts.
+  for (let x = -21, k = 0; x < 13.5; x += 2.1 + (k % 3) * 0.4, k++) {
+    const m = wearMark(k % 4 === 3 ? 'moss' : 'salt', 2.2 + (k % 2) * 0.6, { flipX: k % 2 === 1 });
+    m.scale.y = 0.45; m.position.set(x, -1.15 + (k % 3) * 0.08, QUAY + 0.002); a.place(m, [0, 0, 0], { collider: 'none' });
+  }
+  for (const x of [-12, -2.5, 8]) { const m = wearMark('rust_streaks', 0.9); m.position.set(x, -0.6, QUAY + 0.004); a.place(m, [0, 0, 0], { collider: 'none' }); }
   wall(0.6, 18, 29.7, QUAY + 9); wall(16, 0.6, 22, QUAY + 17.7); wall(0.6, 18, 14.3, QUAY + 9);
 
   // The pier: planks on posts, out past the boats.
@@ -96,6 +104,9 @@ export async function buildTown(settings) {
     const door = toWorld([i % 2 ? -HOUSE.doorX : HOUSE.doorX, HOUSE.d / 2 + 2.4], [x, z], rot);
     gp.circle('dirt', door[0], door[1], 1.5, 0.9);                                            // worn ground at the step
   });
+  // Betty on the side of a house by the street.
+  const onHouse = (obj, i, side, u, y) => { const [x, z, rot] = houses[i]; const o = new THREE.Group(); o.add(onWall(obj, side, u, y, HOUSE.w, HOUSE.d, 0)); a.place(o, [x, 0, z], { rotY: rot, collider: 'none' }); };
+  onHouse(makePoster('betty_poster', 0.8), 2, 'left', 0, 1.7);
   const vz = -54.5;
   a.place(makeVisitorCenter(), [0, 0, vz], { collider: [VISITOR.w, 6, VISITOR.d] });
   footprint(0, vz, VISITOR.w, VISITOR.d, 0, 0.55);
@@ -137,7 +148,7 @@ export async function buildTown(settings) {
   };
   float(bake(makeRowboat()), PX - 3.2, QUAY + 5, 0.1); float(bake(makeRowboat()), PX + 3.4, QUAY + 9, -0.15);   // merged: one draw per material
   float(bake(makeWorkBoat()), PX + 7.5, QUAY + 14, 0.35);
-  { const { obj, box: b } = prop('buoy'); obj.scale.setScalar(0.8); float(obj, -16, QUAY + 20, 0, 0.8 * (b.min.y + 0.35 * (b.max.y - b.min.y))); }
+  float(bake(makeBuoy()), -16, QUAY + 20, 0);
 
   // --- Street furniture: benches round Betty, market stalls, the crate stack to knock over ---
   const benches = [45, 90, 135, 225, 270, 315].map((deg) => {
@@ -153,6 +164,11 @@ export async function buildTown(settings) {
     a.place(obj, [x, 0, z], { rotY, collider }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
   };
   for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]);
+  // The Cult has hung its banners on the lamp posts at the square's corners, out over the paving.
+  for (const [x, z, rot] of [[-13, -25.2, -2.5], [13, -25.2, 2.5]]) {   // arm along the square's edge, so the cloth faces the square
+    const b = makePostBanner('cult_banner', 1.25); b.position.y = 2.72; const o = new THREE.Group(); b.position.z = 0.03; o.add(b);
+    a.place(o, [x, 0, z], { rotY: rot, collider: 'none' });
+  }
   street(S.makeLanternPost(), pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2, [0.25, 3, 0.25]);
   street(S.makeLanternPost(), 6.9, -17.0, -Math.PI / 2, [0.25, 3, 0.25]);
   street(S.makeLanternPost(), PX - 1.6, QUAY - 0.8, 0, [0.25, 3, 0.25]);
@@ -167,6 +183,10 @@ export async function buildTown(settings) {
   }
   street(S.makeSignpost(), 4.6, -25.6, 0.5, [0.25, 2.5, 0.25]);
   for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, Math.random() * 6, 'bounds', 1.0);
+
+  for (const [x, z, w, r] of [[-5.4, -12.5, 1.4, 0.4], [5.0, -4.5, 1.1, 2.0], [-4.9, 3.0, 1.3, 4.1], [5.3, 9.4, 1.0, 1.0], [-2.6, 20.5, 1.6, 3.0], [3.2, -27.5, 1.5, 5.2], [-6.5, -31, 1.2, 2.4], [8.5, -40, 1.3, 0.7]]) {
+    const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground
+  }
 
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
   stalls.forEach(([x, z], i) => { a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }); spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8); });

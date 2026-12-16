@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { box } from './kit.js';
 import { M } from './materials.js';
+import { onWall } from './kit.js';
+import { wallGrime, wearMark, picture, makeBracketSign } from './signs.js';
 
 export const TIDAL = { w: 12, d: 9, wall: 5, doorX: 2.2 };
 
@@ -99,5 +101,14 @@ export function makeTidalPlant() {
   add(box(3.6, 1.2, 0.1, M.sage(), { tile: 1.6, pos: [3.2, wall + 1.25, 2.4] }));
   add(box(3.3, 0.95, 0.06, M.bleached(), { pos: [3.2, wall + 1.25, 2.46] }));
   for (const x of [1.8, 4.6]) add(box(0.08, 0.9, 0.08, M.rust(), { pos: [x, wall + 0.45, 2.3] }));
+  // Salt crust round the bottom, rust running down from the roof edge, the company sun, and the harbor sign.
+  g.add(wallGrime(w, d, { seed: 23, mark: 'salt', height: 1.3, moss: false }));
+  for (const u of [-4.2, 0.6, 4.8]) {
+    const m = wearMark('rust_streaks', 1.3); const o = new THREE.Group(); o.add(m); m.position.y = -0.55;
+    add(onWall(o, 'front', u, TIDAL.wall - 0.05, w, d, 0));
+  }
+  const logo = new THREE.Group(); const lp = picture('company_logo', 1.2); lp.position.z = 0.015; logo.add(lp);
+  add(onWall(logo, 'front', -2.4, 3.4, w, d, 0));
+  add(onWall(makeBracketSign('sign_harbor', 0.7, 0.95), 'front', TIDAL.doorX + 2.0, 3.0, w, d, 0));
   return g;
 }

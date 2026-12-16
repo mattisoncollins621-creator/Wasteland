@@ -5,7 +5,7 @@
 // old tyres for fenders, an outboard motor and a couple of crates.
 // The bow points to +z. Origin at the waterline, in the middle of the boat.
 import * as THREE from 'three';
-import { box, painted, shared, lambert, texture } from './kit.js';
+import { box, painted, shared, lambert, texture, rod } from './kit.js';
 import { M } from './materials.js';
 
 /** Hull planks: bare grey-brown wood with sage paint over most of it, cream patches, dark seams between planks. */
@@ -172,5 +172,18 @@ export function makeWorkBoat() {
   const coil = add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 5, 14), rope())); coil.rotation.x = Math.PI / 2; coil.position.set(-0.8, base + 0.06, 2.0);
   add(box(0.45, 0.5, 0.55, motorGrey(), { pos: [0, base + 0.55, -3.55] }));
   add(box(0.12, 1.0, 0.12, motorGrey(), { pos: [0, base - 0.2, -3.65] }));
+  return g;
+}
+
+/** A steel mooring buoy, origin at the waterline: rusted can, a band of old green paint, a cone top, a lifting eye. */
+export function makeBuoy() {
+  const g = new THREE.Group(); g.name = 'buoy';
+  const put = (m, y) => { m.position.y = y; g.add(m); return m; };
+  put(rod(0.42, 0.34, 0.5, M.rust(), 12, 0.8), -0.05);
+  put(rod(0.43, 0.43, 0.18, M.steel(), 12, 0.8), 0.29);
+  put(new THREE.Mesh(new THREE.ConeGeometry(0.43, 0.42, 12), M.rust()), 0.59);
+  put(rod(0.06, 0.08, 0.06, M.iron(), 8), 0.81);
+  const eye = put(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 5, 10), M.iron()), 0.9);
+  eye.rotation.y = Math.PI / 2;
   return g;
 }
