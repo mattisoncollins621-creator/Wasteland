@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 115), during phase 1 step 1.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 116), during phase 1 step 1.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -27,8 +27,9 @@ Basic sound, controller support and the benchmark’s per-system lines are built
 
 Matt asked for homes and living quarters that feel lived in, with stoves, washbasins, a toilet, bathtubs and the like. Some are used and some are only there to look at. They are built in code from textures the game already has, so they don’t break the art hold.
 
-- **Built Dec 16:** a cast-iron stove with a kettle, under each building’s real chimney or pipe (people use it); a dry sink with a tin basin, pump and plate rack (people use it); a tin bathtub with a bucket; a privy with a moon cut in its door. The house by the pub has the stove, sink and tub. The store’s back room has the stove and sink. Three privies stand behind the house by the pub, the pub and the store.
+- **Built Dec 16:** a cast-iron stove with a kettle, against a wall under each building’s real chimney or pipe (people use it); a dry sink with a tin basin, pump and plate rack (people use it); a tin bathtub with a bucket; a privy with a moon cut in its door; a double bed for two. In the house by the pub, the stove, sink and Eli’s bed are downstairs. Odessa’s room upstairs has the double bed, a washstand and the tub. The store’s back room has the stove and sink. Three privies stand behind the house by the pub, the pub and the store. Every house’s chimney now comes up at the back wall, so the stove can stand against it.
 - **Still wanted:** a washstand with a jug in every bedroom, including the pub’s upstairs and the store’s back room; a chamber pot under the beds; pegs with coats and boots by the door; firewood by each stove; curtains, rugs and pictures on the walls; jars and tins on shelves; a wash line outside the houses. Most can be built the same way. Cloth that looks right (curtains, clothes on pegs) may need new pictures after the art hold.
+- **Bedrooms (Matt, Dec 16):** in two-storey houses, the bedrooms are upstairs. A bed goes downstairs only where the story puts someone there (like Eli) or the home has one floor. A couple shares a double bed, with a sleeping place on each side.
 
 ### Signs still to make
 
