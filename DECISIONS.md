@@ -196,8 +196,29 @@ fixes for the known character problems, and a dusk lighting test. An install tes
 left for later. The exit rule for phase 0 is unchanged: Matt signs off on the brief and the test scene holds 30 FPS
 on the Chromebook.
 
+**D-032. Far-away people use simpler meshes.** Past 17 m (back to full detail inside 15 m, so nobody flickers at
+the edge) each person's body and head switch to a version with about a quarter to a third of the triangles, made
+at load by meshoptimizer from the same vertices, so the skinning, texture and face shapes are shared and there is
+nothing extra to download. The opening view of the street drops from about 280,000 triangles to 150,000 (people
+from about 197,000 to 67,000) with the same number of draw calls. Seen in a headless test, the simple versions only
+look rougher at under about 8 m; the switch happens at twice that.
+
+**D-033. Sleepers are placed by the top of the head.** The lying pose is measured at load (1.67 m from crown to
+toes for the tallest outfit) and the crown goes on the pillow, 0.9 m from the middle of the bed. Before, the middle
+of the body went on the middle of the bed and the feet came through the footboard (Matt's video). The 1.96 m
+single bed stays: it leaves about 20 cm at the feet.
+
 ## Open items
 
+- **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
+  and stand animations play at the seat, and on standing they jump to the spot's approach point behind the chair,
+  through the chair back (Matt's videos, Dec 15). Needs the chair to slide out or a side approach, and the body moved
+  along with the animation.
+- **For phase 1 (systems 2 and 4): people pass through each other.** Walkers sometimes bump into or walk through
+  someone, most visibly a person getting up from a table walking through one walking past. Part of the
+  personal-space rule in the plan's standards.
+- **Floors and furniture must not meet flush.** The pub chimney top flickered through the upstairs floor because
+  both were at 3.2 m (fixed by stopping the chimney 25 cm lower). Anything built up to a floor or ceiling stops short.
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
 - **The pub cook's apron** reaches the knees and splits between the legs when she walks, like the trader's coat.
 
@@ -211,10 +232,6 @@ on the Chromebook.
 - **Back pictures for the six heads.** Each head's back is a stand-in until Gemini makes the same head from
   directly behind (`art/heads/<name>/back.jpg`, then rerun `tools/fit_head.py`).
 
-- **People cost more on the long street.** Looking down the main street puts 25 to 30 people in view at once:
-  about 240,000 of the 290,000 triangles and 58 of the 133 draw calls in the opening view (the buildings are
-  49,000 and 52). The old test town spread people out of sight. If the Chromebook struggles, the fix is
-  simpler far-away people (phase 1), not fewer buildings.
 - **The pub is bigger inside than outside.** The room is 12 x 10 m; the pub's outside is 8 x 7 m.
 - **The council elder's collar** shows a dark jagged patch under the chin: the band that closes the body's neck
   hole picks up the coat's dark colour on that outfit.
