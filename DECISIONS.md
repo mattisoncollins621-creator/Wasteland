@@ -382,7 +382,8 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
     barkeep, scavenger, harbor hand, watchwoman, market seller) and its Meshy shape (`art/lineups/women-1.glb`:
     six figures in the picture's order, arms held clear, no long coats; shape only, about 1 million triangles);
   - clouds (`art/textures/clouds.jpg`, magenta background), plaster, wallpaper and painted floorboards
-    (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`, `floorboards_painted.jpg`);
+    (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`, `floorboards_painted.jpg`) and the hexagon
+    floor tile (`floor_tiles_hex.jpg`);
   - backs for all eleven library heads (`art/heads/<name>/back.jpg`; rerun `tools/fit_head.py` for each);
   - the men's lineup back (`art/lineups/men-1-back.jpg`; cut with `tools/split_lineup.py` and rebuild the six);
   - real backs for the six women's outfits (`art/characters/<outfit>/back.jpg`; the blurred stand-ins they
@@ -399,8 +400,8 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
-- **Inside textures.** Plaster, wallpaper and painted floorboards received; the hexagon tile has not come yet
-  (Matt will send it, Dec 15; the clinic and council hall wait for it).
+- **Inside textures.** All received: plaster, wallpaper, painted floorboards and the hexagon tile
+  (`art/textures/floor_tiles_hex.jpg`, Dec 15); not used yet.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
