@@ -154,6 +154,7 @@ function fillMenu() {
   hud.$('setShadows').value = settings.shadows ? 1 : 0;
   hud.$('setDetail').value = settings.detail || 'high';
   hud.$('setLod').value = settings.animLod ? 1 : 0;
+  hud.$('setFps').value = settings.fps || 0;
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
 hud.$('btnPlay').onclick = play;
@@ -165,6 +166,7 @@ hud.$('setRes').onchange = (e) => { settings.resolution = +e.target.value; resiz
 hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.setDetail?.(settings.detail); hud.reset(); };
 hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
+hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
 hud.$('btnBenchClose').onclick = () => { hud.$('bench').classList.add('hidden'); hud.menu(true); };
 hud.$('btnCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(hud.$('benchtext').textContent); hud.toast('Copied.'); }
@@ -195,8 +197,14 @@ addEventListener('pagehide', onHide);
 let last = performance.now(), nearDoor = null, awake = 0, sinceSave = 0;
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
+let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
 function tick(now) {
   requestAnimationFrame(tick);
+  // Steady 30 (Matt, Dec 16, D-048): the Chromebook's graphics chip needs about 24 ms for a town frame, more than one
+  // 60 Hz refresh, so frames came 17, 33 or 50 ms apart. Drawing on every other refresh shows each for the same 33 ms.
+  // The 4 ms margin lets a refresh that arrives a touch early count. The benchmark sets its own cap per step.
+  const cap = bench.active ? bench.cap : settings.fps;
+  if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
   const dt = Math.min(ms / 1000, 0.1);
   if (busy || !area) return;
@@ -205,6 +213,7 @@ function tick(now) {
   prof.begin(ms);
 
   if (bench.active) bench.update(dt, camera, info);
+  else if (fixedView) { camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   else { player.enabled = !hud.menuOpen(); player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   if (!area || busy) return;   // the benchmark may have just finished
   prof.mark('input');
@@ -259,7 +268,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

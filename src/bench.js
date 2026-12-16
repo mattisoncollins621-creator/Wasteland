@@ -1,6 +1,7 @@
 // Benchmark: one run measures everything the design brief needs from the Chromebook, in three parts.
-//   People      - 25, 50, 75 and 100 people all on screen on the sample street, and 50 again at low detail, with the
-//                 sea and sky in flat colour (what their shaders cost), and at 85% and 70% sharpness (fewer pixels).
+//   People      - 25, 50, 75 and 100 people all on screen on the sample street, and 50 again at low detail and with the
+//                 sea and sky in flat colour (what their shaders cost); then 50 and 100 at the game's steady 30.
+// Steps run without the frame-rate cap (to show the headroom), except the steady 30 ones.
 // v3 (Dec 16): every step also says what a typical frame and the slowest 1% of frames were doing (src/prof.js),
 // to find the town's stutter (D-045).
 //   Town size   - the whole town in view from high up, with 0, 14, 28 and 42 extra buildings (9 to 51 in all).
@@ -12,7 +13,7 @@ import { prof, summarise, profLine } from './prof.js';
 let WARMUP = 2.5, MEASURE = 7;
 
 export class Benchmark {
-  constructor() { this.active = false; this.results = []; }
+  constructor() { this.active = false; this.results = []; this.cap = 0; }
 
   /** quick: very short steps, for the automated test (frame rates from it mean nothing). */
   start(ctx, { quick = false } = {}) {
@@ -36,8 +37,9 @@ export class Benchmark {
     for (const n of [25, 50, 75, 100]) S.push({ part: 'people', label: `${n} people`, cam: street, setup: async () => ctx.area.populate(n) });
     S.push({ part: 'people', label: '50 people, low detail', cam: street, setup: async () => { ctx.area.populate(50); this.detail('low'); } });
     S.push({ part: 'people', label: '50 people, plain sea and sky', cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); ctx.area.benchPlain?.(true); } });
-    for (const res of [0.85, 0.7]) {
-      S.push({ part: 'people', label: `50 people, ${Math.round(res * 100)}% sharpness`, cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); this.res(res); } });
+    // The game's own setting (D-048): every frame should arrive on the 33 ms beat.
+    for (const n of [50, 100]) {
+      S.push({ part: 'people', label: `${n} people, steady 30`, cap: 30, cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(n); } });
     }
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
@@ -72,6 +74,7 @@ export class Benchmark {
     this.pending = true;
     this.res(this.restore.resolution);      // a sharpness step sets its own
     this.ctx.area.benchPlain?.(false);
+    this.cap = this.steps[this.step]?.cap || 0;   // measured without the frame-rate cap, except the steady 30 steps
     hud.toast(`Benchmark ${this.step + 1} of ${this.steps.length}: ${s.label || 'filling the pub'}… (hands off)`, 4000);
     // A step that fails is written into the results and skipped, so a run never hangs on Matt's machine.
     s.setup().then(() => { this.pending = false; this.t = 0; this.measuring = false; this.kick = 0; }, (e) => {
@@ -123,7 +126,7 @@ export class Benchmark {
     const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     const R = this.results, part = (p) => R.filter((r) => r.part === p);
     // The most of each thing that still held 30 frames per second.
-    const most = (p, f, none) => { const ok = part(p).filter((r) => r.fps >= 30 && !r.failed && !/low detail|sharpness|plain/.test(r.label)); return ok.length ? f(ok[ok.length - 1]) : none; };
+    const most = (p, f, none) => { const ok = part(p).filter((r) => r.fps >= 30 && !r.failed && !/low detail|sharpness|plain|steady/.test(r.label)); return ok.length ? f(ok[ok.length - 1]) : none; };
     const summary = [
       'Held 30 FPS with: ' + [
         most('people', (r) => `up to ${r.people} people on screen`, 'people: below 30 at every step'),
@@ -140,23 +143,17 @@ export class Benchmark {
       ? `<b style="color:#8fdc7c">Target met:</b> ${at50.fps.toFixed(0)} FPS with 50 people all on screen (target 30).`
       : `<b style="color:#ff7a66">Below target:</b> ${at50.fps.toFixed(0)} FPS with 50 people all on screen (target 30).`) + '<br>' + summary.join('<br>');
     const line = (r) => `  ${r.label}: avg ${r.fps.toFixed(1)} fps, 1% low ${r.low.toFixed(1)}, worst ${r.worst.toFixed(0)} ms, ${r.calls} calls, ${(r.tris / 1000).toFixed(0)}k tris${r.part === 'clutter' ? `, ${r.awake} awake` : ''}${r.prof ? '\n' + profLine(r.prof) : ''}`;
-    // What the stutter is: in the street with 50 people, how the slowest frames differ from a typical one.
-    const st = R.find((r) => r.label === '50 people')?.prof;
-    if (st) {
-      const extra = Object.keys(st.slow.parts).map((p) => [p, st.slow.parts[p] - st.typical.parts[p]]).sort((a, b) => b[1] - a[1])[0];
-      const outside = (st.slow.gap - st.slow.work) - (st.typical.gap - st.typical.work);
-      summary.push(`Stutter (50 people): slowest frames ${st.slow.gap.toFixed(0)} ms apart against ${st.typical.gap.toFixed(0)} typical; `
-        + `the game's own work grew ${(st.slow.work - st.typical.work).toFixed(1)} ms (most in ${extra[0]}, +${extra[1].toFixed(1)}), time outside it grew ${outside.toFixed(1)} ms; `
-        + `memory cleared in ${st.slow.gc} of ${st.slow.n} slow frames.`);
-    }
+    // Steady 30 (the game's setting): how many frames arrived on the 33 ms beat, and how many were late.
+    const steady = R.filter((r) => /steady 30/.test(r.label) && r.prof);
+    if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.people} people ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
     const text = [
-      'WASTELAND BENCHMARK v3',
+      'WASTELAND BENCHMARK v4',
       'People, all on screen:', ...part('people').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),
       ...summary,
       `loading: pub ${this.loads.pub ?? '?'} ms, town ${this.loads.town ?? '?'} ms`,
-      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}`,
+      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked)`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu} (graphics timer ${prof.gpuTimer ? 'available' : 'not offered by the browser'})`,
       `cores ${navigator.hardwareConcurrency}, memory ${navigator.deviceMemory ?? '?'} GB`,

@@ -50,24 +50,25 @@ uniform vec4 uShoreRect;
 varying vec3 vW;
 #include <common>
 #include <fog_pars_fragment>
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+uniform sampler2D tNoise;
+// Smooth noise baked into a picture (waterNoise below): r = the noise, g and b = its change across 0.3 units in x and z.
+// One lookup replaces four of the old sine-based noise calls.
+vec3 nz(vec2 p) { vec3 t = texture2D(tNoise, p / 32.0).rgb; return vec3(t.r, t.g - 0.5, t.b - 0.5); }
 void main() {
   vec2 p = vW.xz;
   vec2 su = (p - uShoreRect.xy) / uShoreRect.zw;
   float d = texture2D(tShore, clamp(su, 0.0, 1.0)).r;
   if (su.x < 0.0 || su.x > 1.0 || su.y > 1.0) d = 1.0;
   vec3 n = vec3(0.0, 1.0, 0.0);
-  float mottle = vnoise(p * 0.045 + vec2(uTime * 0.01, 0.0));                 // slow lighter and darker patches
+  float mottle = nz(p * 0.045 + vec2(uTime * 0.01, 0.0)).r;                  // slow lighter and darker patches
   #ifdef WATER_HIGH
     n.x = 0.05 * sin(p.x * 0.9 + uTime * 1.1) + 0.035 * sin((p.x + p.y) * 1.7 - uTime * 1.6) + 0.02 * sin(p.y * 3.1 + uTime * 2.3);
     n.z = 0.05 * cos(p.y * 0.8 - uTime * 0.9) + 0.035 * sin((p.x - p.y) * 1.5 + uTime * 1.3) + 0.02 * cos(p.x * 3.3 - uTime * 2.0);
     // fine ripples: two layers of noise drifting different ways, their slopes added to the normal
     vec2 q1 = p * 1.3 + vec2(uTime * 0.35, uTime * 0.2), q2 = p * 2.7 - vec2(uTime * 0.25, -uTime * 0.4);
-    float e = 0.15;
-    n.x += (vnoise(q1 + vec2(e, 0.0)) - vnoise(q1 - vec2(e, 0.0))) * 0.35 + (vnoise(q2 + vec2(e, 0.0)) - vnoise(q2 - vec2(e, 0.0))) * 0.18;
-    n.z += (vnoise(q1 + vec2(0.0, e)) - vnoise(q1 - vec2(0.0, e))) * 0.35 + (vnoise(q2 + vec2(0.0, e)) - vnoise(q2 - vec2(0.0, e))) * 0.18;
+    vec3 r1 = nz(q1), r2 = nz(q2);
+    n.x += r1.y * 0.35 + r2.y * 0.18;
+    n.z += r1.z * 0.35 + r2.z * 0.18;
   #else
     n.x = 0.04 * sin(p.x * 0.9 + uTime); n.z = 0.04 * cos(p.y * 0.8 - uTime * 0.8);
   #endif
@@ -83,7 +84,7 @@ void main() {
     vec3 h = normalize(uSun + v);
     col += uSunCol * pow(max(dot(n, h), 0.0), 160.0) * 0.55;
     // foam: a broken band along the shore that swells as the water laps in, and streaks running out from it
-    float broken = 0.55 + 0.45 * vnoise(p * 2.2 + vec2(uTime * 0.3, -uTime * 0.2));
+    float broken = 0.55 + 0.45 * nz(p * 2.2 + vec2(uTime * 0.3, -uTime * 0.2)).r;
     float wave = 0.5 + 0.5 * sin(d * 55.0 - uTime * 1.7 + sin(p.x * 0.6 + p.y * 0.4) * 1.8);
     float reach = 0.11 + 0.05 * uLap;
     float foam = (1.0 - smoothstep(0.0, reach, d)) * (0.4 + 0.6 * wave) * broken + (1.0 - smoothstep(0.0, 0.03 + 0.02 * uLap, d)) * 0.55;
@@ -97,6 +98,34 @@ void main() {
   #include <fog_fragment>
 }`;
 
+/** The water's noise picture: smooth value noise repeating every 32 units, 8 pixels a unit. Red is the noise; green
+ *  and blue are its rise across 0.3 units (x and z), centred on half, which is what the ripples bend the light by. */
+let noiseTex = null;
+function waterNoise() {
+  if (noiseTex) return noiseTex;
+  const P = 32, R = 8, N = P * R, E = 0.15;
+  const hash = new Float32Array(P * P);
+  let s = 90217;
+  for (let i = 0; i < hash.length; i++) { s = (s * 16807) % 2147483647; hash[i] = s / 2147483647; }
+  const h = (x, z) => hash[(((z % P) + P) % P) * P + (((x % P) + P) % P)];
+  const vn = (x, z) => {
+    const ix = Math.floor(x), iz = Math.floor(z); let fx = x - ix, fz = z - iz;
+    fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    const a = h(ix, iz), b = h(ix + 1, iz), c = h(ix, iz + 1), d = h(ix + 1, iz + 1);
+    return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+  };
+  const data = new Uint8Array(N * N * 4), q = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = (i + 0.5) / R, z = (j + 0.5) / R, k = (j * N + i) * 4;
+    data[k] = q(vn(x, z)); data[k + 1] = q(0.5 + vn(x + E, z) - vn(x - E, z)); data[k + 2] = q(0.5 + vn(x, z + E) - vn(x, z - E)); data[k + 3] = 255;
+  }
+  noiseTex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  noiseTex.magFilter = THREE.LinearFilter; noiseTex.minFilter = THREE.LinearMipmapLinearFilter; noiseTex.generateMipmaps = true;
+  noiseTex.needsUpdate = true;
+  return noiseTex;
+}
+
 /**
  * The sea: a big flat plane at `level`. shoreRect [x0, z0, w, d] is where the foam map covers.
  * It laps: the whole surface rises and falls a few centimetres in slow overlapping swells, so the water's edge
@@ -107,16 +136,17 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uTime: { value: 0 }, uLap: { value: 0 }, tShore: { value: null }, uShoreRect: { value: new THREE.Vector4(...shoreRect) },
+      uTime: { value: 0 }, uLap: { value: 0 }, tShore: { value: null }, tNoise: { value: null }, uShoreRect: { value: new THREE.Vector4(...shoreRect) },
       uDeep: { value: new THREE.Color(0x3b5559) }, uShallow: { value: new THREE.Color(0x66807a) }, uSky: { value: new THREE.Color(sky) },
       uSkyTop: { value: new THREE.Color(0x8c9ea6) }, uFoam: { value: new THREE.Color(0xd9ddd4) },
       uSun: { value: new THREE.Vector3(30, 60, 20).normalize() }, uSunCol: { value: new THREE.Color(1, 0.96, 0.88) },
     }]),
   });
-  mat.uniforms.tShore.value = shore;
+  mat.uniforms.tShore.value = shore; mat.uniforms.tNoise.value = waterNoise();
   const geo = new THREE.PlaneGeometry(520, 280).rotateX(-Math.PI / 2).translate(0, level, 24 + 140);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'sea';
+  mesh.renderOrder = 10;   // after the solid things in front of it, so hidden water isn't shaded (D-048)
   const setDetail = (lvl) => { mat.defines = lvl !== 'low' ? { WATER_HIGH: 1 } : {}; mat.needsUpdate = true; };
   setDetail(detail);
   const U = mat.uniforms;
@@ -148,7 +178,9 @@ export function makeSky(horizon) {
       uCloud: { value: new THREE.Color(0xf1ece2) }, uCloudShade: { value: new THREE.Color(0x9aa2a4) }, uSunDir: { value: new THREE.Vector3(30, 60, 20).normalize() },
       uGlow: { value: new THREE.Color(0x000000) },
     },
-    vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // Drawn at the very back (depth 1) and after everything solid, so only the pixels where sky shows are shaded
+    // (it used to be drawn first, under the whole picture, and then mostly covered: Dec 16, D-048).
+    vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: `uniform vec3 uHorizon, uTop, uCloud, uCloudShade, uSunDir, uGlow; uniform sampler2D tClouds; uniform float uTime; varying vec3 vD;
       void main() {
         float h = vD.y;
@@ -167,7 +199,7 @@ export function makeSky(horizon) {
       }`,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.name = 'sky';
+  mesh.renderOrder = 20; mesh.frustumCulled = false; mesh.name = 'sky';
   const U = mat.uniforms;
   const setLight = (L) => {
     U.uHorizon.value.set(L.horizon); U.uTop.value.set(L.top); U.uCloud.value.set(L.cloud); U.uCloudShade.value.set(L.cloudShade);

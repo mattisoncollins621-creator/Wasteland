@@ -90,18 +90,26 @@ const FRAG_MIX = `
   float n = texture2D(tNoise, wp * 0.09).r;
   vec4 w = clamp((ma - 0.5 + (n - 0.5) * 0.75) * 2.6 + 0.5, 0.0, 1.0) * step(0.004, ma);
   float wb = clamp((mb.r - 0.5 + (n - 0.5) * 0.5) * 2.6 + 0.5, 0.0, 1.0) * step(0.004, mb.r);
-  vec3 c = texture2D(tGrass, wp / 5.0).rgb;
-  #ifdef GROUND_HIGH
-    float n2 = texture2D(tNoise, wp * 0.021 + 0.37).r;
-    vec3 g2 = texture2D(tGrass, vec2(wp.x * 0.766 - wp.y * 0.643, wp.x * 0.643 + wp.y * 0.766) / 11.0).rgb;
-    c = mix(c, g2, smoothstep(0.35, 0.65, n2) * 0.65);
-    c *= mix(0.9, 1.07, n2);
-  #endif
-  c = mix(c, texture2D(tWet, wp / 6.0).rgb, w.r);
-  c = mix(c, texture2D(tDirt, wp / 3.2).rgb, w.g);
-  c = mix(c, texture2D(tCobbles, wp / 2.6).rgb, w.b);
-  c = mix(c, texture2D(tPaving, wp / 6.0).rgb, w.a);
-  c = mix(c, texture2D(tBeach, wp / 4.0).rgb, wb);
+  // A layer only costs a lookup where it shows (Dec 16, D-048): most of the street is one or two layers, and the
+  // grass under full cobbles or paving is skipped. Lookups inside the ifs use the slopes measured here, outside them.
+  vec2 gx = dFdx(wp), gy = dFdy(wp);
+  float cover = max(max(max(w.r, w.g), max(w.b, w.a)), wb);
+  vec3 c = vec3(0.0);
+  if (cover < 0.999) {
+    c = textureGrad(tGrass, wp / 5.0, gx / 5.0, gy / 5.0).rgb;
+    #ifdef GROUND_HIGH
+      float n2 = texture2D(tNoise, wp * 0.021 + 0.37).r;
+      mat2 rot = mat2(0.766, 0.643, -0.643, 0.766);
+      vec3 g2 = textureGrad(tGrass, rot * wp / 11.0, rot * gx / 11.0, rot * gy / 11.0).rgb;
+      c = mix(c, g2, smoothstep(0.35, 0.65, n2) * 0.65);
+      c *= mix(0.9, 1.07, n2);
+    #endif
+  }
+  if (w.r > 0.0) c = mix(c, textureGrad(tWet, wp / 6.0, gx / 6.0, gy / 6.0).rgb, w.r);
+  if (w.g > 0.0) c = mix(c, textureGrad(tDirt, wp / 3.2, gx / 3.2, gy / 3.2).rgb, w.g);
+  if (w.b > 0.0) c = mix(c, textureGrad(tCobbles, wp / 2.6, gx / 2.6, gy / 2.6).rgb, w.b);
+  if (w.a > 0.0) c = mix(c, textureGrad(tPaving, wp / 6.0, gx / 6.0, gy / 6.0).rgb, w.a);
+  if (wb > 0.0) c = mix(c, textureGrad(tBeach, wp / 4.0, gx / 4.0, gy / 4.0).rgb, wb);
   c *= mb.g;
   diffuseColor.rgb *= c;
 `;
@@ -155,6 +163,7 @@ export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, d
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ground';
+  mesh.renderOrder = 10;   // after the buildings, people and props on it, so ground hidden behind them isn't shaded (D-048)
   mesh.receiveShadow = true;
 
   // --- small details near the player (high detail only) ---

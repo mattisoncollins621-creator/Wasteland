@@ -29,7 +29,7 @@ export const hud = {
     const recent = this.measure(Math.max(10, Math.round(this.fps || 30)));
     const all = this.measure();
     this.fps = recent.fps; this.low = all.low;
-    const cls = recent.fps >= 30 ? 'good' : recent.fps >= 24 ? 'ok' : 'bad';
+    const cls = recent.fps >= 29.5 ? 'good' : recent.fps >= 24 ? 'ok' : 'bad';
     $('stats').innerHTML =
       `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS   (slowest 1%: ${all.low.toFixed(0)})\n` +
       `frame ${(1000 / recent.fps).toFixed(1)} ms   worst ${all.worst.toFixed(0)} ms\n` +
