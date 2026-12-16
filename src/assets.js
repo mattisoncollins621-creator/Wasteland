@@ -172,6 +172,7 @@ async function loadPeople() {
     if (head) addHead(name, OUTFITS[i].set, head.geometry, head.material.map);
     // Openings below the collar (hip and waist gaps from the model maker) closed, before the far version is made.
     const holes = fillHoles(mesh.geometry), holeInfo = fillHoles.last;
+    const hem = skirtWeights(mesh);
     const maps = [mesh.material.map, ...colorMaps[i]];
     const materials = maps.map((map) => new THREE.MeshLambertMaterial({ map }));
     mesh.material = materials[0];
@@ -181,7 +182,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -470,6 +471,52 @@ export function loadCharacters() {
 }
 
 
+/**
+ * Coat and apron hems (phase 1 step 2, D-061). The model maker tied each bit of cloth below the hips to the nearest
+ * leg, so a coat's front and an apron split down the middle as the legs part, and stretch between them. Here, at
+ * load, cloth that hangs clear of the legs (more than about 12 cm from the line of either leg) is tied partly to the
+ * hips and partly to both thighs, more to the thigh on its own side: it swings with the stride as one piece, like a
+ * hem. Trousers and boots, which hug the legs, keep their own ties. Returns how many points were changed.
+ */
+function skirtWeights(mesh) {
+  const sk = mesh.skeleton, find = (n) => sk.bones.findIndex((b) => b.name === n);
+  const ids = { pelvis: find('pelvis'), tl: find('thigh_l'), tr: find('thigh_r'), cl: find('calf_l'), cr: find('calf_r'), fl: find('foot_l'), fr: find('foot_r') };
+  if (Object.values(ids).some((k) => k < 0)) return 0;
+  const at = (k) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.boneInverses[k]).invert());
+  const P = at(ids.pelvis), HL = at(ids.tl), HR = at(ids.tr), KL = at(ids.cl), KR = at(ids.cr), AL = at(ids.fl), AR = at(ids.fr);
+  const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const v = new THREE.Vector3(), q = new THREE.Vector3(), ab = new THREE.Vector3();
+  const seg = (p, a, b) => { ab.subVectors(b, a); const t = Math.max(0, Math.min(1, q.subVectors(p, a).dot(ab) / ab.lengthSq())); return q.copy(a).addScaledVector(ab, t).distanceTo(p); };
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const crotch = Math.min(HL.y, HR.y) - 0.04, floor = Math.min(AL.y, AR.y) + 0.06;
+  const half = Math.abs(HL.x - HR.x) / 2 + 0.08, toLeft = Math.sign(HL.x - HR.x) || 1, HIPS = 0.4;
+  // Only cloth already tied to the hips and legs: the hands hang beside the hips in the rest pose and must stay
+  // with the arms.
+  const lower = new Set(['pelvis', 'spine_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].map(find).filter((k) => k >= 0));
+  const w = new Map();
+  let changed = 0;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.bindMatrix);
+    if (v.y > crotch || v.y < floor) continue;
+    let onLegs = 0;
+    for (let k = 0; k < 4; k++) if (lower.has(si.getComponent(i, k))) onLegs += sw.getComponent(i, k);
+    if (onLegs < 0.95) continue;
+    const d = Math.min(seg(v, HL, KL), seg(v, KL, AL), seg(v, HR, KR), seg(v, KR, AR));
+    const f = smooth(0.12, 0.2, d);
+    if (f <= 0) continue;
+    const side = Math.max(-1, Math.min(1, (v.x - P.x) / half * toLeft));     // -1 the right leg's side .. +1 the left's
+    const wl = (1 - HIPS) * (0.5 + 0.5 * side), wr = (1 - HIPS) - wl;
+    w.clear();
+    for (let k = 0; k < 4; k++) { const b = si.getComponent(i, k), x = sw.getComponent(i, k); if (x > 0) w.set(b, (w.get(b) || 0) + x * (1 - f)); }
+    for (const [b, x] of [[ids.pelvis, HIPS], [ids.tl, wl], [ids.tr, wr]]) w.set(b, (w.get(b) || 0) + x * f);
+    const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((n, [, x]) => n + x, 0) || 1;
+    for (let k = 0; k < 4; k++) { const [b, x] = top[k] || [0, 0]; si.setComponent(i, k, b); sw.setComponent(i, k, x / sum); }
+    changed++;
+  }
+  si.needsUpdate = true; sw.needsUpdate = true;
+  return changed;
+}
+
 /** Per outfit: openings closed at load, and openings still left below the collar (tests). */
 export function holeReport() {
   const out = {};
@@ -478,7 +525,7 @@ export function holeReport() {
     const g = mesh.geometry; g.computeBoundingBox();
     const top = g.boundingBox.max.y, pos = g.attributes.position;
     const left = openLoops(g).filter((l) => l.reduce((s, i) => s + pos.getY(i), 0) / l.length < top - 0.15);
-    out[name] = { closed: c.holes, left: left.length, biggestLeft: Math.max(0, ...left.map((l) => l.length)), info: c.holeInfo };
+    out[name] = { closed: c.holes, left: left.length, biggestLeft: Math.max(0, ...left.map((l) => l.length)), info: c.holeInfo, hem: c.hem };
   }
   return out;
 }
