@@ -29,6 +29,17 @@ try {
   await page.reload();
   await ready();
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
+  // Graphics presets (D-050): a new save starts on the Chromebook settings, and the menu switches both ways.
+  const pre = await page.evaluate(() => {
+    const sel = document.getElementById('setPreset'), s = __wl.settings, fire = (el) => el.dispatchEvent(new Event('change'));
+    const out = { first: sel.value, now: [s.resolution, s.shadows, s.fps].join(',') };
+    sel.value = 'stronger'; fire(sel); out.strong = [s.resolution, s.shadows, s.fps].join(',');
+    const sh = document.getElementById('setShadows'); sh.value = '0'; fire(sh); out.custom = sel.value;
+    sel.value = 'chromebook'; fire(sel); out.back = [s.resolution, s.shadows, s.fps].join(',') + ' ' + sel.value;
+    return out;
+  });
+  check(pre.first === 'chromebook' && pre.now === '0.75,false,30' && pre.strong === '1,true,0' && pre.custom === 'custom' && pre.back === '0.75,false,30 chromebook',
+    `graphics presets: a new save starts on Chromebook (75%, shadows off, steady 30) and the menu switches both ways (${JSON.stringify(pre)})`);
   let s = await page.evaluate(() => ({ area: __wl.area.id, npcs: __wl.area.npcs.length, dyn: __wl.area.dynamics.length, spots: __wl.area.spots.length, nav: Math.round(__wl.area.navMs) }));
   check(s.area === 'town' && s.npcs === 50, `town loads with 50 characters (${JSON.stringify(s)})`);
   await page.keyboard.press('Enter');

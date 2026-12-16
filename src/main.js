@@ -12,6 +12,7 @@ import { buildPub } from './areas/pub.js';
 import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
 import { prof } from './prof.js';
+import { GRAPHICS_PRESETS } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub };
 const canvas = document.getElementById('game');
@@ -144,6 +145,13 @@ async function startBench(opts) {
 }
 
 // ---------- menu ----------
+/** Which graphics preset the current settings match, or 'custom'. */
+function presetName() {
+  for (const [name, p] of Object.entries(GRAPHICS_PRESETS)) {
+    if (p.resolution === settings.resolution && p.shadows === !!settings.shadows && p.fps === (settings.fps || 0) && p.detail === (settings.detail || 'high')) return name;
+  }
+  return 'custom';
+}
 function fillMenu() {
   const where = firstArea === 'pub' ? 'inside the pub' : 'in the town';
   hud.$('savebox').innerHTML = found
@@ -155,6 +163,7 @@ function fillMenu() {
   hud.$('setDetail').value = settings.detail || 'high';
   hud.$('setLod').value = settings.animLod ? 1 : 0;
   hud.$('setFps').value = settings.fps || 0;
+  hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
 hud.$('btnPlay').onclick = play;
@@ -167,6 +176,14 @@ hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.se
 hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
+hud.$('setPreset').onchange = (e) => {
+  const p = GRAPHICS_PRESETS[e.target.value];
+  if (!p) return;
+  Object.assign(settings, { resolution: p.resolution, shadows: p.shadows, fps: p.fps, detail: p.detail });
+  resize(); applyShadows(); area?.setDetail?.(settings.detail); hud.reset(); fillMenu();
+};
+// Changing a single graphics setting by hand shows "Custom" (or the preset it now matches).
+for (const id of ['setRes', 'setShadows', 'setFps', 'setDetail']) hud.$(id).addEventListener('change', () => { hud.$('setPreset').value = presetName(); });
 hud.$('btnBenchClose').onclick = () => { hud.$('bench').classList.add('hidden'); hud.menu(true); };
 hud.$('btnCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(hud.$('benchtext').textContent); hud.toast('Copied.'); }

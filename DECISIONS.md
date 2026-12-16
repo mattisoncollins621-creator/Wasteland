@@ -463,6 +463,16 @@ directly comparable with the v3 runs (full sharpness, shadows off).
   game's own work against 14.2 ms in the 50 people step, with the same chip time. Possibly the Chromebook slowing its
   processor after the heavy step; it did not show at steady 30 (11.9 ms).
 
+**D-050. Chromebook defaults: 75% sharpness, shadows off, steady 30; a Graphics choice for stronger computers (Matt,
+Dec 16, question cards).** "On the Chromebook 75%. Ideally I would have the option to raise the graphics depending on
+what type of computer I was using." Shadows off by default.
+- `DEFAULT_SETTINGS.resolution` is 0.75 (shadows already off, frame rate 30). A save that already has settings keeps
+  them (Matt's own save still has the 75% and real shadows he set for the v4 run).
+- The menu has a new first graphics row, "Graphics: Chromebook / Stronger computer" (`GRAPHICS_PRESETS` in
+  config.js). Chromebook = 75%, shadows off, steady 30, high detail. Stronger computer = full sharpness, real
+  shadows, as fast as it can, high detail. Changing any of those settings by hand shows "Custom". The settings are
+  kept per browser, so each computer remembers its own. A smoke check covers the defaults and switching both ways.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
