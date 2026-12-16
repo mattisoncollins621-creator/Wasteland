@@ -39,6 +39,9 @@ const OUTFITS = [
   // Women's outfits: built on the same skeleton at the men's size, then shown at SET_SCALE.f (1.68 m tall).
   { name: 'net_mender', set: 'f' }, { name: 'clinic_nurse', set: 'f' }, { name: 'council_member', set: 'f' },
   { name: 'crop_grower', set: 'f' }, { name: 'salvage_diver', set: 'f' }, { name: 'pub_cook', set: 'f' },
+  // The second women's lineup (art/lineups/women-1-*): drawn and shaped with a woman's build.
+  { name: 'recruiter', set: 'f' }, { name: 'barkeep', set: 'f' }, { name: 'scavenger', set: 'f' },
+  { name: 'harbor_hand', set: 'f' }, { name: 'watchwoman', set: 'f' }, { name: 'market_seller', set: 'f' },
 ];
 // Everyone shares one skeleton size and one set of animation clips; a set is shown scaled to its height.
 const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
@@ -177,7 +180,7 @@ async function loadPeople() {
  * standing leg and tilt up on that side while the upper body stays level, the feet land nearer the middle, and
  * the arms swing less. Bones rest with the world's axes (tools/fit_character.py), so turns are about world axes.
  */
-function womensWalk(src) {
+export function womensWalk(src) {
   const clip = src.clone(); clip.name = 'Walk_F_Loop';
   const track = (n) => clip.tracks.find((t) => t.name === n);
   const hip = track('pelvis.position'), n = hip.times.length;

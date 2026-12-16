@@ -30,7 +30,9 @@ cx = P[T].mean(1)[:, 0]
 for k, (a, b) in enumerate(parts):
     m = (cx >= a) & (cx <= b); tri = T[m]
     used, inv = np.unique(tri.ravel(), return_inverse=True)
-    p = P[used].astype(np.float32); c = (p.min(0) + p.max(0)) / 2; p = p - [c[0], 0, c[2]]; n = N[used].astype(np.float32); t = inv.reshape(-1, 3).astype(np.uint32)
+    # (the list holds int 0 next to float32s, so it becomes float64 and would turn p into float64 bytes)
+    p = P[used].astype(np.float32); c = (p.min(0) + p.max(0)) / 2; p = (p - np.array([c[0], 0, c[2]], np.float32)).astype(np.float32)
+    n = N[used].astype(np.float32); t = inv.reshape(-1, 3).astype(np.uint32)
     chunks = [p.tobytes(), n.tobytes(), t.tobytes()]
     views, blob, off = [], b'', 0
     for ch in chunks:

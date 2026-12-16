@@ -232,6 +232,15 @@ if HEADLESS:
     if bridge.any():
         T = T[~bridge]
         print(f'cut {int(bridge.sum())} triangles joining a hand to the body (hanging items would stretch)')
+    # Crumbs: small pieces left loose by the cut (or loose in the shape to begin with) would float beside the hand.
+    TWv = wv[T]
+    e = np.concatenate([TWv[:, [0, 1]], TWv[:, [1, 2]], TWv[:, [2, 0]]])
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
+    tl = lab[TWv[:, 0]]; sizes = np.bincount(tl, minlength=lab.max() + 1)
+    crumbs = sizes[tl] < 0.01 * len(T)
+    if crumbs.any():
+        T = T[~crumbs]
+        print(f'dropped {int(crumbs.sum())} triangles in {len(np.unique(tl[crumbs]))} loose crumbs')
 Wt = np.exp(-(D - D.min(1, keepdims=True)) / 0.022)
 top = np.argsort(-Wt, 1)[:, :4]
 w4 = np.take_along_axis(Wt, top, 1); w4[w4 < 0.02] = 0; w4 /= w4.sum(1, keepdims=True)

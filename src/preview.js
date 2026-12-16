@@ -19,7 +19,7 @@ import { makeRowboat, makeWorkBoat } from './models/boats.js';
 import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
 import { CATALOG, makePart } from './models/catalog.js';
-import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
+import { loadCharacters, loadAnimations, makeCharacter, headNames, womensWalk, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
@@ -131,6 +131,7 @@ const models = {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';
     const [own, clips] = await Promise.all([L.loadAsync(B + (q.get('file') || 'fisher.glb')), loadAnimations()]);
     own.scene.traverse((o) => { if (o.isMesh) { o.material = lambert({ map: o.material.map }); o.frustumCulled = false; } });
+    clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
     rig = { clips, mixer: new THREE.AnimationMixer(own.scene) };
     return own.scene;
   },
