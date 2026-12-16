@@ -189,6 +189,13 @@ deck, board cabin, timber A-frame) are built in `src/models/boats.js`; the bench
 on its own (`bake()`), or the harbor view cost 200 draw calls instead of 74. The Kenney rowboat and fishing boat and
 the KayKit bench are no longer used; the Kenney buoy stays.
 
+**D-031. Phase 0 grows by five items before the brief.** Decided by Matt on 2026-12-15 ("let's keep staying on
+phase 0 for now and really try to nail it down"): simpler far-away people (level of detail), interiors that match
+their exteriors (the outside built from the inside's floor plan), a street props kit from Gemini pictures,
+fixes for the known character problems, and a dusk lighting test. An install test and a sound test were offered and
+left for later. The exit rule for phase 0 is unchanged: Matt signs off on the brief and the test scene holds 30 FPS
+on the Chromebook.
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
