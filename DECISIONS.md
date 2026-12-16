@@ -181,6 +181,14 @@ pictures (`art/interiors/`): `src/models/furniture.js` builds every piece and th
 stools are 72 cm high, so people sit on them with their feet off the floor. The KayKit furniture and restaurant
 kits are no longer used.
 
+**D-030. Boats and outdoor benches from Matt's pictures.** Asked for by Matt on 2026-12-15 ("change the row boat
+and other boat in the harbor to fit the environment more"; "the benches outside... need to match more"). The
+rowboat (a lofted plank hull in flaking sage and cream) and the catamaran work boat (rusting steel pontoons, plank
+deck, board cabin, timber A-frame) are built in `src/models/boats.js`; the benches round Betty are
+`makeParkBench()` in `src/models/furniture.js`. Boats bob, so they are not merged with the town; each boat is merged
+on its own (`bake()`), or the harbor view cost 200 draw calls instead of 74. The Kenney rowboat and fishing boat and
+the KayKit bench are no longer used; the Kenney buoy stays.
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.

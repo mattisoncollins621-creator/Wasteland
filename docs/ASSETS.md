@@ -47,7 +47,9 @@ AI-generated content section. Source files are in `art/`.
 | Store, company house, visitor center, tidal plant | Code (`src/models/`), from Gemini reference pictures | none | Ours |
 | Pub interior pictures: room, pub furniture, bedroom furniture, tableware | Google Gemini | `art/interiors/` | Matt's output under Google's terms |
 | Pub furniture and tableware | Code (`src/models/furniture.js`), from the pictures above | none | Ours |
-| Trees, bushes, rocks, stump, log (Ultimate Nature Pack); rowboat, fishing boat, buoy (Kenney Watercraft, weathered colormap) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
+| Boat and bench pictures: rowboat, work boat, outdoor bench | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
+| Rowboat, work boat, outdoor bench | Code (`src/models/boats.js`, `furniture.js`), from the pictures above | none | Ours |
+| Trees, bushes, rocks, stump, log (Ultimate Nature Pack); buoy (Kenney Watercraft, weathered colormap; the rowboat and fishing boat were replaced on 2026-12-15) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
 
 ## Animation
 
@@ -68,7 +70,7 @@ no attribution required. The license file inside each pack was read on 2026-12-1
 
 | Pack | Source | What the test scene uses |
 | --- | --- | --- |
-| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Bench and two boxes (market stalls) on the sample street; the building shells and street furniture are no longer placed |
+| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Two boxes (market stalls) on the sample street; the building shells, bench and street furniture are no longer placed |
 | KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
 | KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
 

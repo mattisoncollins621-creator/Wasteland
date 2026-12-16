@@ -247,3 +247,34 @@ export function tableware(kind) {
   const g = new THREE.Group(); g.name = kind; g.add(inner);
   return { mesh: g, half: [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
 }
+
+/** Outdoor bench from Matt's picture (art/buildings/bench.jpg): heavy weathered timbers, four seat slats, three
+ *  back boards, armrests, three pairs of legs with cross braces, sage-painted iron straps, a couple of patches.
+ *  Seat 45 cm high, 1.9 m long (two people), faces +z. */
+export function makeParkBench() {
+  const g = new THREE.Group(); g.name = 'park_bench';
+  const t = M.woodTop(), dark = M.barrelWood();
+  for (const [i, z] of [-0.18, -0.06, 0.06, 0.18].entries()) add(g, box(1.9, 0.05, 0.11, i % 2 ? t : dark, { tile: 1.6, pos: [0, 0.425, z] }));
+  for (const x of [-0.85, 0, 0.85]) {
+    leg(g, 0.1, 0.4, x, 0.16, dark);
+    const back = add(g, box(0.1, 0.98, 0.1, dark, { tile: 1.6, swap: true, pos: [x, 0.49, -0.24] }));
+    back.rotation.x = -0.08;
+    add(g, box(0.09, 0.08, 0.52, t, { tile: 1.6, pos: [x, 0.36, -0.03] }));
+    add(g, box(0.12, 0.1, 0.03, M.rust(), { pos: [x, 0.36, 0.23] }));                               // iron strap
+  }
+  for (const s of [-1, 1]) {
+    add(g, box(0.07, 0.07, 0.45, M.sage(), { tile: 1.6, pos: [s * 0.85, 0.12, -0.03] }));           // painted side stretchers
+    const brace = add(g, box(0.9, 0.06, 0.06, dark, { pos: [s * 0.43, 0.2, -0.02] }));
+    brace.rotation.z = s * 0.22;
+    add(g, box(0.1, 0.06, 0.52, t, { tile: 1.6, pos: [s * 0.98, 0.66, 0.0] }));                     // armrest
+    add(g, box(0.08, 0.22, 0.08, M.sage(), { tile: 1.6, swap: true, pos: [s * 0.98, 0.54, 0.17] }));
+  }
+  for (const [y, w] of [[0.6, 1.95], [0.76, 2.0], [0.93, 1.95]]) {
+    const b = add(g, box(w, 0.14, 0.05, y === 0.76 ? t : dark, { tile: 1.6, pos: [0, y, -0.29 - (y - 0.6) * 0.08] }));
+    b.rotation.x = -0.08;
+  }
+  for (const [x, y, w, h, r] of [[-0.42, 0.72, 0.22, 0.12, 0.15], [-0.6, 0.7, 0.1, 0.24, -0.1], [0.62, 0.7, 0.12, 0.22, 0.05]]) {
+    add(g, box(w, h, 0.02, M.bleached(), { pos: [x, y, -0.25], rot: [-0.08, 0, r] }));                // nailed-on patches
+  }
+  return g;
+}

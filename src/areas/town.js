@@ -7,20 +7,22 @@ import { Area } from '../area.js';
 import { NPC } from '../npc.js';
 import { loadCharacters, loadModels } from '../assets.js';
 import { loadProps, prop } from '../props.js';
-import { box } from '../models/kit.js';
+import { box, bake } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import { makePub, PUB } from '../models/pub.js';
 import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
+import { makeRowboat, makeWorkBoat } from '../models/boats.js';
+import { makeParkBench } from '../models/furniture.js';
 import { GroundPainter, buildGround } from '../ground.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-11.5, -15], PUB_ROT = Math.PI / 2;
 const TREES = ['CommonTree_Dead_2', 'BirchTree_Dead_1', 'Willow_Dead_1', 'CommonTree_1'];
-const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'boat-row-small', 'boat-fishing-small', 'buoy', 'betty'];
+const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'buoy', 'betty'];
 
 /** A point given in a building's own frame (front = +z), in the world. */
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
@@ -31,7 +33,7 @@ export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI 
 export async function buildTown(settings) {
   await Promise.all([
     loadCharacters(),
-    loadModels([['city', 'bench'], ['city', 'box_A'], ['city', 'box_B']]),
+    loadModels([['city', 'box_A'], ['city', 'box_B']]),
     loadProps(PROPS),
   ]);
   const a = new Area('town', 'Goodhaven');
@@ -125,22 +127,23 @@ export async function buildTown(settings) {
   }
 
   // --- Boats on the water ---
-  // Boats are not merged with the rest: they bob on the swell.
-  const boat = (name, s, x, z, rot) => {
-    const { obj, box: b } = prop(name), y = WATER - s * (b.min.y + 0.35 * (b.max.y - b.min.y)), ph = x * 0.37 + z * 0.11;
-    obj.scale.setScalar(s); obj.position.set(x, y, z); obj.rotation.y = rot;
+  // Boats are not merged with the rest: they bob on the swell. Built from Matt's pictures (src/models/boats.js).
+  const float = (obj, x, z, rot, sink = 0) => {
+    const y = WATER - sink, ph = x * 0.37 + z * 0.11;
+    obj.position.set(x, y, z); obj.rotation.y = rot;
     a.group.add(obj);
     a.tickers.push((dt, t) => { obj.position.y = y + Math.sin(t * 0.9 + ph) * 0.05; obj.rotation.z = Math.sin(t * 0.7 + ph) * 0.035; obj.rotation.x = Math.sin(t * 0.55 + ph * 2) * 0.02; });
   };
-  boat('boat-row-small', 1.3, PX - 3.2, QUAY + 5, 0.1); boat('boat-row-small', 1.3, PX + 3.4, QUAY + 9, -0.15);
-  boat('boat-fishing-small', 2, PX + 7, QUAY + 14, 0.35); boat('buoy', 0.8, -16, QUAY + 20, 0);
+  float(bake(makeRowboat()), PX - 3.2, QUAY + 5, 0.1); float(bake(makeRowboat()), PX + 3.4, QUAY + 9, -0.15);   // merged: one draw per material
+  float(bake(makeWorkBoat()), PX + 7.5, QUAY + 14, 0.35);
+  { const { obj, box: b } = prop('buoy'); obj.scale.setScalar(0.8); float(obj, -16, QUAY + 20, 0, 0.8 * (b.min.y + 0.35 * (b.max.y - b.min.y))); }
 
   // --- Street furniture: benches round Betty, market stalls, the crate stack to knock over ---
   const benches = [45, 90, 135, 225, 270, 315].map((deg) => {
     const t = deg * Math.PI / 180;
     return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI];
   });
-  for (const [x, z, rot] of benches) { a.model('city', 'bench', [x, 0, z], { rotY: rot, scale: 0.9 }); gp.box('shade', x, z, 1.9, 0.9, rot, 0.72); gp.box('block', x, z, 1.8, 1.0, rot); }
+  for (const [x, z, rot] of benches) { a.place(makeParkBench(), [x, 0, z], { rotY: rot, collider: [2.0, 0.9, 0.6] }); gp.box('shade', x, z, 2.2, 0.9, rot, 0.72); gp.box('block', x, z, 2.1, 1.0, rot); }
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
   stalls.forEach(([x, z], i) => { a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }); spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8); });
 
@@ -197,7 +200,7 @@ export async function buildTown(settings) {
 
   // --- Spots ---
   benches.forEach(([x, z, rot]) => {
-    for (const side of [-0.36, 0.36]) {
+    for (const side of [-0.45, 0.45]) {
       const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot);
       a.addSpot('sit', [sx, 0, sz], rot, { approach: [ax, 0, az], seatH: 0.45 });
     }

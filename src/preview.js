@@ -15,6 +15,7 @@ import { makeVisitorCenter } from './models/visitor.js';
 import { makeTidalPlant } from './models/tidal.js';
 import { loadProps, prop } from './props.js';
 import * as F from './models/furniture.js';
+import { makeRowboat, makeWorkBoat } from './models/boats.js';
 import { stats, box, lambert } from './models/kit.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
@@ -85,6 +86,8 @@ const models = {
   house: () => makeHouse(Number(q.get('v') || 0)),
   visitor: () => makeVisitorCenter(),
   tidal: () => makeTidalPlant(),
+  // The harbor boats and the outdoor bench: ?model=boats
+  boats: () => { const g = new THREE.Group(); const r = makeRowboat(), w = makeWorkBoat(), b = F.makeParkBench(); r.position.set(-4.5, 0.25, 0); w.position.set(1.5, 0.45, 0); b.position.set(-4.5, 0, 3.5); g.add(r, w, b); return g; },
   // Every piece of pub furniture in a row, with tableware on the table: ?model=furniture
   furniture: () => {
     const g = new THREE.Group(); let x = 0;

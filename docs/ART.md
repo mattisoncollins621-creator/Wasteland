@@ -136,6 +136,8 @@ in `box()`), so planks are the same width on every wall.
 | Visitor center | `visitor.js` | `art/buildings/visitor_center.jpg` | sash windows are one painted texture each, not frames |
 | Tidal plant | `tidal.js` | `art/buildings/tidal_plant.jpg` | turbines on the -x side, which goes over the water |
 
+| Rowboat, work boat | `boats.js` | `art/buildings/rowboat.jpg`, `work_boat.jpg` | origin at the waterline; merged per boat with `bake()` because they bob. Preview: `?model=boats` |
+| Outdoor bench | `furniture.js` (`makeParkBench`) | `art/buildings/bench.jpg` | two seats at x = +-0.45 |
 | Pub furniture and tableware | `furniture.js` | `art/interiors/*.jpg` | table, chair, stool, bench, bar, shelves, fireplace, bed, drawers, nightstand, chest, washstand, barrel, hanging lantern; `tableware(kind)` for loose mugs, bowls, plates, bottles, jugs, lanterns, candles. Preview: `?model=furniture` |
 
 Roofs: `gable()` lays overlapping shingle rows by default (`flat: true` for a plain slab); single slopes such as
