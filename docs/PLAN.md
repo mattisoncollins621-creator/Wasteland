@@ -1,9 +1,62 @@
-> Copy of the "Tab 1" (build plan) tab of the plan doc, taken 2026-12-15 at the start of phase 0.
-> The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 102), near the end of phase 0.
+> The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
 
 Dec 14, 2026 · @Matt
+
+## Phase 0 status
+
+Phase 0 is finished except for the design brief. The test scene is live at [mattisoncollins621-creator.github.io/Wasteland](https://mattisoncollins621-creator.github.io/Wasteland/) and holds a steady 30 frames per second on the Chromebook with 50 people in view.
+
+| Step | Status on Dec 16, 2026 |
+| --- | --- |
+| Plan, story, architecture file and decisions log in the repository | Done |
+| GitHub Pages | On, published from the `gh-pages` branch |
+| Navigation library | Chosen: recast-navigation-js |
+| People and buildings | Done. People are Meshy shapes painted with Gemini pictures, and buildings are built in code from Gemini pictures. The town has nineteen outfits and twelve heads |
+| Test scene | Published: a sample street with 50 people, from the square and visitor center down the main street to the harbor and tidal plant. Physics, a loading pub interior and a save that survives closing the browser are all in it |
+| Chromebook benchmark | Done. Steady 30 with 50 people at 75% sharpness with shadows off |
+| Design brief | Not started |
+
+### Decided in phase 0
+
+- **How people are made.** A shape from Meshy, painted with the character's Gemini front and back pictures, with a skeleton fitted by the repository's tools. The steps are in `docs/ART.md`.
+- **Outfits and heads are separate.** Each outfit is its own body, and every person draws a head from a shared library. Small changes to the face, a slim, average or heavy build, hair colours and accessories make a few outfits look like many people.
+- **Animations.** The free Quaternius Universal Animation Library (CC0) supplies walking, sitting, eating, drinking, talking, farming, chopping and carrying.
+- **The house style.** A hand-painted low-poly look, with one shared style paragraph starting every picture prompt.
+- **No flat surfaces.** Everything has to look like it fits in, so every surface is textured.
+- **Interiors match exteriors.** A building's outside is built from its inside's floor plan. The pub is done.
+- **Reuse first.** Every part built so far is in the parts catalog, `docs/CATALOG.md`, and the build fails if a new part isn't added to it.
+- **Rules check themselves.** Every rule in `docs/RULES.md` has an automatic check on every build, covering flat surfaces, overlapping objects, flicker, leftovers on the graphics card and the four art rules.
+- **Chromebook defaults.** 75% sharpness, shadows off and a steady 30. A graphics choice in the menu raises them on stronger computers.
+- **Limits.** 50 people in view and 100 loose objects in a room.
+- **Only freely redistributable assets.** The repository is public, which rules out Mixamo animations.
+- **Ownership.** Every Meshy shape was made on the paid plan, so they are owned outright with no credit line. AI-made art has to be declared on Steam.
+- **The character creator is a shell for now.** Every person, and later the player, is one saved look. Its screen comes later.
+- **No skirts or dresses for now.** The skeleton splits anything between the legs when walking.
+
+### Still open
+
+- The design brief: the town's size in numbers, the plan for phase 1, and a phase for each wish-list item.
+- Must have, nice to have and someday marks on the wish list.
+- 59 known flicker spots in town, mostly trim boards lying flush with walls.
+- The trader's coat and the pub cook's apron still split between the legs when walking.
+- Men's outfits still to make: barkeep, town watchman and clinic healer.
+- An install test and a sound test, both left for later.
+
+### Saved for phase 1
+
+- People getting in and out of chairs smoothly instead of popping through them.
+- People never walking through each other.
+- Real actions in place of the test scene's plain standing spots.
+- The player's own arms and legs in view.
+- Swimming and splashes, and things that move when bumped.
+- Armour, with inventory and combat.
+- The character creator's screen.
+- Controller support, sound, enemies following through doors, people carrying on off screen, and file export of saves.
+
+The full history of phase 0 is in the repository's `DECISIONS.md`. The details are in `ARCHITECTURE.md`, `docs/RULES.md`, `docs/ART.md`, `docs/CATALOG.md` and `docs/ASSETS.md`.
 
 ## Decisions so far
 
@@ -33,7 +86,7 @@ The foundation is new, and Fireteam is the parts bin for everything above it.
 - The interface style, with one shared design across every screen and controller support
 - Sounds and the gun handling that already feels right
 - Self-contained code such as inventory logic and weapon behavior, after a check of the source
-- The Chromebook limits already measured, including about 50 active characters at once
+- The Chromebook limits already measured: 50 people in view and 100 loose objects in a room
 - The habit of planning each phase before building it
 
 **Stays behind**
@@ -46,15 +99,15 @@ The foundation is new, and Fireteam is the parts bin for everything above it.
 
 ## Tools and assets
 
-The game is built on the current Three.js with the Rapier physics engine, uses free ready-made model packs, is kept in a GitHub repository, and is played as a GitHub Pages website.
+The game is built on the current Three.js with the Rapier physics engine, uses people and buildings made from Gemini pictures, is kept in a GitHub repository, and is played as a GitHub Pages website.
 
 | Area | Choice |
 | --- | --- |
 | 3D engine | The current release of Three.js, using its standard WebGL renderer. Fireteam runs on a 2021 release |
 | Physics | Rapier, including its built-in character controller for walking, stairs and slopes, plus loose objects and ragdolls |
-| Navigation | A navigation-mesh library that handles multiple floors, chosen during the design brief |
-| Characters and animation | Free low-poly packs that already include walking, sitting, working and fighting animations, with licenses checked for Steam |
-| Buildings, furniture and props | Free low-poly kits in the same style as the characters, with simple shapes built in code where no model exists |
+| Navigation | recast-navigation-js (MIT license), chosen in phase 0. It builds a navigation mesh that handles multiple floors and steers crowds |
+| Characters and animation | Each person is a shape from Meshy, painted with the character's Gemini front and back pictures, with a skeleton fitted by the repository's tools. Animations come from the free Quaternius Universal Animation Library (CC0), converted onto our skeleton |
+| Buildings, furniture and props | Built in code from Gemini pictures and textured with Gemini textures, in the same hand-painted style as the people. Since Dec 15 nothing ready-made is left in the game except a few free nature props (trees, bushes, rocks), repainted with our textures |
 | Project files | A GitHub repository holding every version, split into many small files and data files, with an architecture file and a decisions log |
 | Hosting | A GitHub Pages website published from the repository. On a free GitHub account the repository has to be public, and a site can be up to 1 GB ([GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)) |
 | Saves | Stored in the browser, with export to and import from a file as a backup |
@@ -65,9 +118,9 @@ The game is built on the current Three.js with the Rapier physics engine, uses f
 
 These are starting targets for the Chromebook, confirmed or adjusted by a test scene during the design brief.
 
-- At least 30 frames per second on the Chromebook's default settings
-- No more than about 50 active characters at once
-- A fixed limit on loose clutter objects per interior
+- A steady 30 frames per second on the Chromebook, every frame on the 33 ms beat, at its default settings: 75% sharpness, shadows off (Matt, Dec 16). A menu choice raises the graphics on stronger computers
+- No more than 50 people in view at once (Matt, Dec 16)
+- No more than 100 loose objects in a room (Matt, Dec 16)
 - One interior or one outdoor area drawn at a time
 
 ### Not in this game
@@ -105,7 +158,7 @@ Phases 5 to 7 are the long stretch, roughly three quarters of the work.
 They are built in this order because each depends on the ones before it.
 
 1. **World and buildings.** One continuous outdoor map that loads what is near, laid out roads first. Each building is an outdoor shell with a door, plus a separate interior with floors, stairs and furniture spots that loads on entry. Navigation understands height, and people and enemies can pass through doors.
-2. **Physics and movement.** Rapier handles walking, stairs, jumping, vaulting and collisions, plus loose objects that can be picked up, dropped, knocked over and thrown.
+2. **Physics and movement.** Rapier handles walking, stairs, jumping, vaulting and collisions, plus loose objects that can be picked up, dropped, knocked over and thrown. Swimming and splashes come here too (Matt, Dec 15): wade in, swim, tread water. The free animation library already has the swim clips, and the water level set up in phase 0 is the one they use. Anything that would move in real life moves (Matt, Dec 15): a sign you walk into swings, hanging lanterns and banners sway, gates open, and small things like bottles, buckets and mugs can be knocked over. Until then, every part that will move is built as its own piece of its model so it can be hinged later.
 3. **One shared character model.** Player, people, creatures and followers all use the same health, inventory, gear and stats, and are animated from the first build.
 4. **Clock and schedules.** Day and night, with every person given a home, a job, a bed and a routine made of visible actions at spots one person can claim. The player can use those spots too. A cheap version runs for anyone not on screen, including people inside buildings the player is not in.
 5. **Senses and memory.** People and creatures see, hear and remember, which drives stealth, witnesses and combat awareness.
@@ -255,7 +308,7 @@ Four setup steps come before anything is built. The story and the wish list are 
 - [x] Pick a working title: Wasteland.
 - [x] Create a new public GitHub repository named Wasteland on your existing GitHub account.
 - [x] Make sure Claude's GitHub connection can reach the new repository.
-- [ ] Turn on GitHub Pages for the repository, done together at the start of phase 0.
+- [x] Turn on GitHub Pages for the repository, done together at the start of phase 0.
 
 ### Story
 
@@ -277,6 +330,16 @@ The first three items are needed for the design brief in phase 0. The rest are n
 - [ ] Moments from other games you'd like this one to match, with what made them work.
 
 Each wish-list item gets placed into a phase, or parked with a reason, when the brief is written.
+
+**Matt's wish list so far (Dec 16, from question cards; must have / nice to have / someday marks still to come):**
+
+- **Downtime in town:** pub nights (drinks, card and dice games, gossip), working a town job for pay (nets, unloading boats, salvage runs), fishing and hunting, fixing up a home. Also small things to do: people watching, and the choice to just go and explore, things that make you feel like you're making up your own quest.
+- **Fights:** real-time aiming, plus a pause-and-aim mode like Fallout's V.A.T.S. Melee should be hack and slash like Oblivion or Skyrim. Many fights should be avoidable (talk, sneak, bribe or scare your way out).
+- **Exploring:** places that tell a story through what's left behind, gear found nowhere else, strangers whose problems turn into quests, secrets about Greater Good Growers, and random Easter egg events (aliens or similar).
+- **The town reacts:** people talk about what you did, the town looks different because of your choices, doors and prices open or close with your standing, and named people can be gone for good.
+- **Creatures:** company products gone wrong, pack hunters, a few legendary beasts, and animals that mostly leave you alone unless you get close.
+- **Never:** choices that don't feel like they matter.
+- **Moments to match:** when Kingdom Come turned out not scary or hard but fun and rewarding: the story, the environment, a world that felt alive. Oblivion, one of his first RPGs: choices that changed the world around him, and the sandbox feeling.
 
 ### Voices
 
