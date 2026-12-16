@@ -107,7 +107,7 @@ try {
   check(back.townBodies === true, 'the crate thrown in town is still in the save');
   if (shots) await page2.screenshot({ path: '/tmp/shots/reload-menu.jpg', type: 'jpeg', quality: 80 });
   // Art rule (D-034): no flat, untextured surface. Any untextured face bigger than 0.1 m2 fails, in the town and the pub.
-  const flatFaces = () => page.evaluate(() => {
+  const flatFaces = () => page2.evaluate(() => {
     const T = __wl.THREE, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
     let worst = { area: 0 };
     __wl.area.group.updateMatrixWorld(true);
@@ -124,15 +124,16 @@ try {
     });
     return worst;
   });
-  const memory = () => page.evaluate(() => __wl.renderer.info.memory.geometries);
+  const memory = () => page2.evaluate(() => __wl.renderer.info.memory.geometries);
+  await page2.keyboard.press('Enter'); await page2.waitForTimeout(2500);     // start playing from the save, in the pub
   const flatPub = await flatFaces(), geo0 = await memory();
   check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
-  await page.evaluate(() => __wl.go('town')); await page.waitForTimeout(3000);
+  await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
   const flatTown = await flatFaces();
   check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
-  for (let i = 0; i < 2; i++) { await page.evaluate(() => __wl.go('pub')); await page.waitForTimeout(2500); await page.evaluate(() => __wl.go('town')); await page.waitForTimeout(2500); }
-  await page.evaluate(() => __wl.go('pub')); await page.waitForTimeout(3000);
+  for (let i = 0; i < 2; i++) { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); }
+  await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(3000);
   const geo1 = await memory();
   check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
