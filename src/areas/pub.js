@@ -96,6 +96,12 @@ export async function buildPub() {
     seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2], 0.72]);
   }
   a.place(F.makeFireplace(2.0, H - 0.25), [W / 2 - 0.35, 0, -2.6], { rotY: -Math.PI / 2 });
+  {   // the fire moves, so it isn't merged with the rest: flames, embers and a warm light on the room
+    const fire = F.makeFire(), at = new THREE.Group();
+    at.position.set(W / 2 - 0.35, 0, -2.6); at.rotation.y = -Math.PI / 2;
+    fire.object.position.set(...F.FIRE_SPOT); at.add(fire.object); a.group.add(at);
+    a.tickers.push((dt, t) => fire.tick(t));
+  }
   a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 });
   for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);
   const tables = [[-1.9, 0.7], [2.5, 0.7]];

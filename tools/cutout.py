@@ -72,15 +72,79 @@ def paste(atlas, rects, name, rgba, x, y):
     rects[name] = [int(x), int(y), int(w), int(h)]
 
 def poster_text(img):
-    # The slogan on Betty's ribbon, in faded red, slightly uneven like old print.
-    pil = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-    d = ImageDraw.Draw(pil)
-    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Bold.ttf', 78)
+    """The slogan on Betty's ribbon, as old print: each letter set along the ribbon's curve and kept to its flat middle,
+    in faded red ink that the paper shows through, slightly off-register, worn away along the creases and in spots."""
+    H, W = img.shape[:2]
     text = 'GROW THE GREATER GOOD!'
-    W = d.textlength(text, font=font)
-    cx, cy = 885, 1866
-    d.text((cx - W / 2, cy - 50), text, font=font, fill=(176, 72, 58))
-    out = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
+    # the ribbon's middle line, read off the picture: left end, middle, right end (x, y); the text runs between
+    pts = np.array([[345, 1914], [890, 1868], [1425, 1810]], float)
+    A = np.vstack([pts[:, 0] ** 2, pts[:, 0], np.ones(3)]).T; curve = np.linalg.solve(A, pts[:, 1])
+    y_at = lambda x: curve[0] * x * x + curve[1] * x + curve[2]
+    slope_at = lambda x: 2 * curve[0] * x + curve[1]
+    font = ImageFont.truetype('/usr/share/fonts/truetype/google-fonts/ofl/bitter/Bitter[wght].ttf', 84)
+    try: font.set_variation_by_axes([800])
+    except Exception: pass
+    widths = [font.getlength(ch) for ch in text]
+    track = 3
+    total = sum(widths) + track * (len(text) - 1)
+    x0, x1 = 400, 1390                                               # inside the ribbon's folds, with a margin
+    scale = min(1.0, (x1 - x0) / total)
+    ink = Image.new('L', (W, H), 0)
+    x = (x0 + x1) / 2 - total * scale / 2
+    for ch, w in zip(text, widths):
+        cx = x + w * scale / 2
+        g = Image.new('L', (int(w * 1.6) + 20, 140), 0)
+        ImageDraw.Draw(g).text((g.width / 2, 70), ch, font=font, fill=255, anchor='mm')
+        if scale < 1: g = g.resize((max(1, int(g.width * scale)), int(g.height * scale)), Image.LANCZOS)
+        g = g.rotate(-np.degrees(np.arctan(slope_at(cx))), resample=Image.BICUBIC, expand=True)
+        ink.paste(g, (int(cx - g.width / 2), int(y_at(cx) - g.height / 2)), g)
+        x += (w + track) * scale
+    ink = np.array(ink).astype(np.float32) / 255
+    rng = np.random.default_rng(1957)
+    # wear: blotchy loss of ink (large and small spots), heavier where the paper itself is creased or stained
+    def noise(scale_px):
+        n = rng.random((H // scale_px + 2, W // scale_px + 2)).astype(np.float32)
+        return cv2.resize(n, (W, H), interpolation=cv2.INTER_CUBIC)[:H, :W]
+    paper = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+    crease = np.clip((cv2.GaussianBlur(paper, (0, 0), 9) - paper) * 6, 0, 1)        # dark lines in the paper
+    keep = 0.55 * noise(40) + 0.3 * noise(9) + 0.15 * noise(3)
+    keep = np.clip((keep - 0.2) * 3.4, 0, 1) * (1 - 0.8 * crease)
+    worn = ink * keep
+    # faded red ink, printed slightly twice (off-register), soaked into the paper (multiplied, so its grain shows)
+    red = np.array([62, 74, 168], np.float32) / 255                              # BGR
+    shadow = np.roll(np.roll(worn, 3, 0), -4, 1) * 0.28
+    out = img.astype(np.float32) / 255
+    for amount, colour in ((shadow, np.array([80, 90, 150], np.float32) / 255), (worn * 0.85, red)):
+        a = amount[..., None]
+        out = out * (1 - a) + out * colour * a * 1.15
+    return np.clip(out * 255, 0, 255).astype(np.uint8)
+
+def age_poster(p):
+    """A poster that has hung outside for years: yellowed, sun-faded, water-stained and foxed, darker at the edges,
+    one corner torn away and the edges ragged. p is BGRA."""
+    h, w = p.shape[:2]; rng = np.random.default_rng(1961)
+    bgr = p[..., :3].astype(np.float32) / 255; a = p[..., 3].astype(np.float32) / 255
+    lum = bgr.mean(2, keepdims=True)
+    bgr = bgr * 0.7 + lum * 0.3                                                   # sun-faded
+    bgr *= np.array([0.80, 0.93, 1.02], np.float32)                               # yellowed (BGR)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / (0.12 * min(h, w))
+    bgr *= (0.78 + 0.22 * np.clip(edge, 0, 1))[..., None]                          # grubby edges
+    stain = np.zeros((h, w), np.float32)
+    for _ in range(4):                                                           # tide-marked water stains
+        cx, cy, r = rng.uniform(0.1, 0.9) * w, rng.uniform(0.05, 0.95) * h, rng.uniform(0.08, 0.2) * w
+        d = np.hypot(xx - cx, (yy - cy) * 0.8) / r
+        blot = cv2.resize(rng.random((12, 12)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+        stain += (np.clip(1 - d, 0, 1) * 0.12 + np.exp(-((d - 1) / 0.07) ** 2) * 0.09) * np.clip(blot * 1.6 - 0.2, 0, 1)
+    spots = (rng.random((h, w)) > 0.9975).astype(np.float32)
+    stain += cv2.GaussianBlur(spots, (0, 0), 1.6) * 6                               # foxing
+    bgr *= (1 - np.clip(stain, 0, 0.45))[..., None] * np.array([1, 0.97, 0.94], np.float32)   # browner where stained
+    # ragged edges and a torn corner (bottom left)
+    rag = cv2.resize(rng.random((h // 4 + 2, w // 4 + 2)).astype(np.float32), (w, h))[:h, :w]
+    a *= (edge * 6 + rag * 0.8 > 0.55).astype(np.float32)
+    tear = np.array([[0, h * 0.8], [w * 0.05, h * 0.84], [w * 0.09, h * 0.9], [w * 0.15, h * 0.93], [w * 0.2, h], [0, h]], np.int32)
+    m = np.ones((h, w), np.uint8); cv2.fillPoly(m, [tear], 0); a *= m
+    out = np.dstack([np.clip(bgr * 255, 0, 255), a * 255]).astype(np.uint8)
     return out
 
 def main():
@@ -88,7 +152,7 @@ def main():
     S = np.zeros((1024, 1024, 4), np.uint8)
     poster = poster_text(cv2.imread('art/signs/betty_poster.jpg'))
     cv2.imwrite('/tmp/poster_text.jpg', cv2.resize(poster, (876, 1168)))
-    p = white_cutout(poster); p = crop(p, max(pieces(p), key=lambda b: b[2] * b[3]))
+    p = white_cutout(poster); p = crop(p, max(pieces(p), key=lambda b: b[2] * b[3])); p = age_poster(p)
     paste(S, rects, 'betty_poster', fit(p, 330, 440), 0, 0)
     c = white_cutout(cv2.imread('art/signs/cult_banner.jpg')); c = crop(c, max(pieces(c), key=lambda b: b[2] * b[3]))
     paste(S, rects, 'cult_banner', fit(c, 350, 440), 334, 0)

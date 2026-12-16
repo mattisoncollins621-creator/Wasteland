@@ -111,20 +111,75 @@ export function makeShelves(w, h, seed = 1) {
   return g;
 }
 
-/** Stone fireplace w wide and h tall against a wall at -z: chimney breast, dark firebox, logs and embers, mantel.
- *  Stop h under any floor above: a chimney top level with a floor flickers through it. */
+/** Stone fireplace w wide and h tall against a wall at -z: chimney breast with a real recessed firebox (sooty back,
+ *  sides and roof), stone hearth, iron fire-dogs holding the logs, mantel. The fire itself moves, so it is separate:
+ *  makeFire(), set at FIRE_SPOT in the fireplace's own space. Stop h under any floor above: a chimney top level with a
+ *  floor flickers through it. */
+export const FIRE_SPOT = [0, 0.1, 0.12];
 export function makeFireplace(w, h) {
   const g = new THREE.Group(); g.name = 'fireplace';
-  add(g, box(w, h, 0.7, M.rock(), { tile: 1.6, pos: [0, h / 2, 0] }));
-  add(g, box(1.0, 0.85, 0.08, M.soot(), { pos: [0, 0.55, 0.32] }));                                 // firebox
+  const ow = 1.0, oh = 0.9, D = 0.7, back = -0.12;                   // opening width and height; firebox back wall at z
+  const side = (w - ow) / 2;
+  for (const s of [-1, 1]) add(g, box(side, h, D, M.rock(), { tile: 1.6, pos: [s * (ow / 2 + side / 2), h / 2, 0] }));
+  add(g, box(ow, h - oh, D, M.rock(), { tile: 1.6, pos: [0, oh + (h - oh) / 2, 0] }));               // above the opening
+  add(g, box(ow, oh, D / 2 + back, M.rock(), { tile: 1.6, pos: [0, oh / 2, (-D / 2 + back) / 2] }));    // behind the firebox
+  add(g, box(ow, oh, 0.02, M.soot(), { pos: [0, oh / 2, back + 0.01] }));                              // sooty back
+  for (const s of [-1, 1]) add(g, box(0.02, oh, D / 2 - back, M.soot(), { pos: [s * (ow / 2 - 0.01), oh / 2, (back + D / 2) / 2] }));
+  add(g, box(ow, 0.02, D / 2 - back, M.soot(), { pos: [0, oh - 0.01, (back + D / 2) / 2] }));          // sooty roof
   add(g, box(w + 0.3, 0.1, 0.8, M.rock(), { tile: 1.6, pos: [0, 0.05, 0.5] }));                     // hearth
+  add(g, box(ow - 0.04, 0.02, D / 2 - back, M.soot(), { pos: [0, 0.11, (back + D / 2) / 2] }));        // ash bed
   add(g, box(w + 0.2, 0.12, 0.3, M.drift(), { pos: [0, 1.32, 0.42] }));                             // mantel
-  for (const [x, rot] of [[-0.15, 0.3], [0.12, -0.25]]) {
-    const l = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 7), M.bark()));
-    l.rotation.set(0, rot, Math.PI / 2); l.position.set(x * 0.5, 0.22, 0.42);
+  for (const s of [-1, 1]) {                                                                       // fire-dogs
+    add(g, box(0.03, 0.14, 0.03, M.iron(), { pos: [s * 0.24, 0.17, 0.24] }));
+    add(g, box(0.03, 0.03, 0.34, M.iron(), { pos: [s * 0.24, 0.14, 0.08] }));
   }
-  add(g, box(0.5, 0.05, 0.2, M.ember(), { pos: [0, 0.16, 0.42] }));
+  for (const [x, z, rot] of [[0, 0.02, 0.04], [0.02, 0.15, -0.05], [-0.03, 0.09, 0.12]]) {
+    const l = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.62, 7), M.bark()));
+    l.rotation.set(0, rot, Math.PI / 2); l.position.set(x, z === 0.09 ? 0.3 : 0.2, z);
+  }
   return g;
+}
+
+/** The fire in the fireplace: flickering flames (three crossed cards drawn by a small shader), glowing embers and
+ *  a warm flickering light on the room. Returns { object, tick(t) }. */
+export function makeFire() {
+  const g = new THREE.Group(); g.name = 'fire';
+  const flameMat = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float time; varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+        vec2 uv = vUv;
+        float n = noise(vec2(uv.x * 5.0, uv.y * 3.0 - time * 2.6)) * 0.6 + noise(vec2(uv.x * 11.0, uv.y * 7.0 - time * 4.3)) * 0.4;
+        float width = 0.48 * (1.0 - uv.y * 0.8) + 0.04;
+        float body = 1.0 - smoothstep(width * 0.55, width, abs(uv.x - 0.5 + (n - 0.5) * 0.18 * uv.y));
+        float f = body * (1.0 - smoothstep(0.25, 0.95, uv.y + (n - 0.5) * 0.55)) * smoothstep(0.0, 0.08, uv.y);
+        vec3 col = mix(vec3(0.95, 0.28, 0.04), vec3(1.0, 0.82, 0.38), smoothstep(0.2, 0.9, f));
+        gl_FragColor = vec4(col * f * 1.3, f);
+      }`,
+  });
+  const card = new THREE.PlaneGeometry(0.62, 0.62);
+  for (let k = 0; k < 3; k++) {
+    const m = new THREE.Mesh(card, flameMat); m.rotation.y = k * Math.PI / 3; m.position.y = 0.36; m.renderOrder = 2; g.add(m);
+  }
+  const ember = new THREE.MeshBasicMaterial({ color: 0xe0612a });
+  const coals = [];
+  for (let k = 0; k < 9; k++) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.05), ember);
+    c.position.set((k % 3 - 1) * 0.11 + (k * 0.37 % 0.05), 0.135, (Math.floor(k / 3) - 1) * 0.08); c.rotation.y = k; g.add(c); coals.push(c);
+  }
+  const light = new THREE.PointLight(0xff9a4a, 3.2, 8, 1.6);
+  light.position.set(0, 0.55, 0.35); g.add(light);
+  const tick = (t) => {
+    flameMat.uniforms.time.value = t;
+    const f = 0.82 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1.3) + 0.04 * Math.sin(t * 23.7);
+    light.intensity = 3.2 * f;
+    ember.color.setRGB(0.88 * (0.8 + 0.2 * f), 0.38 * (0.75 + 0.25 * f), 0.16);
+  };
+  return { object: g, tick, light };
 }
 
 /** Single bed, head at -z: painted wooden frame, mattress top 42 cm, olive blanket, pillow. */
