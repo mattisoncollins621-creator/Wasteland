@@ -214,15 +214,21 @@ export async function buildTown(settings) {
   for (const [x, z, yaw] of [[PX - 1.6, QUAY + 6, -Math.PI / 2], [PX + 1.6, QUAY + 11, Math.PI / 2], [PX, QUAY + PL - 0.6, 0]]) {
     a.addSpot('work', [x, 0, z], yaw);                                                   // looking over the water from the pier
   }
+  // Places to stand, never closer than 3.1 m to one another, so idle people don't bunch up (the smoke test checks it).
+  const standing = [];
+  const stand = (x, z, yaw) => {
+    if (standing.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 3.1)) return false;
+    standing.push([x, z]); a.addSpot('stand', [x, 0, z], yaw); return true;
+  };
   for (let z = -22; z <= 22; z += 3.5) for (const x of [-4.8, 4.8]) {
     if (Math.abs(z - pubDoor[1]) < 2 && x < 0) continue;
-    a.addSpot('stand', [x + (Math.random() - 0.5) * 0.8, 0, z + (Math.random() - 0.5)], Math.random() * 6.28);
+    stand(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.4, Math.random() * 6.28);
   }
-  for (let x = -20; x <= 12; x += 3) a.addSpot('stand', [x + Math.random() - 0.5, 0, QUAY - 1.4], (Math.random() - 0.5) * 0.8);   // watching the sea
-  for (let i = 0; i < 24; i++) {
+  for (let x = -20; x <= 12; x += 3.5) stand(x + (Math.random() - 0.5) * 0.3, QUAY - 1.4, (Math.random() - 0.5) * 0.8);   // watching the sea
+  for (let i = 0, tries = 0; i < 24 && tries < 400; tries++) {
     const x = BETTY[0] + (Math.random() - 0.5) * 24, z = BETTY[1] + (Math.random() - 0.5) * 18;
-    if (Math.hypot(x - BETTY[0], z - BETTY[1]) < 2.6 || Math.abs(Math.hypot(x - BETTY[0], z - BETTY[1]) - 7) < 1) { i--; continue; }
-    a.addSpot('stand', [x, 0, z], Math.atan2(BETTY[0] - x, BETTY[1] - z));                 // people in the square face the statue
+    if (Math.hypot(x - BETTY[0], z - BETTY[1]) < 2.6 || Math.abs(Math.hypot(x - BETTY[0], z - BETTY[1]) - 7) < 1) continue;
+    if (stand(x, z, Math.atan2(BETTY[0] - x, BETTY[1] - z))) i++;                          // people in the square face the statue
   }
 
   a.populate = (count) => {
