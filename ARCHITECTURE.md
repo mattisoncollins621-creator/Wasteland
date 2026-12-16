@@ -40,7 +40,7 @@ src/
   player.js           first-person controller on Rapier's character controller
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen
-  bench.js            benchmark at 25 / 50 / 75 / 100 characters
+  bench.js            benchmark v2: people, town size and a cluttered room in one run (press B)
   preview.js          the model preview page (preview.html, dev only)
   models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
                       bake() (merges a model into one mesh per material), shared() materials

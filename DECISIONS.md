@@ -296,6 +296,23 @@ interiors matching exteriors, the error screen, character fixes and the dusk tes
   lineup prompt (recruiter, barkeep, scavenger, harbor hand, watchwoman, market seller) carries the lessons learned:
   trousers only (the skeleton splits skirts and long coats), arms clear of the body, nothing hanging from belts.
 
+**D-040. Benchmark v2: one Chromebook run measures everything the brief needs.** Done Dec 15 (D-037). Press B
+(about 3 minutes, hands off). Three parts, each step 2.5 s warm-up and 7 s measured:
+- *People:* 25, 50, 75 and 100 all on screen on the sample street, then 50 at low detail.
+- *Town size:* the whole town in view from high up, with 50 people, at 9, 23, 37 and 51 buildings. The extra
+  buildings stand in three side streets on each side, merged in blocks of up to three as a full-size town would be
+  (blocks out of view are skipped). They are not solid and only measure drawing cost.
+- *Cluttered room:* the pub with 27, 52, 102 and 202 loose objects, a tenth of the extra ones knocked about every
+  0.8 s.
+The result block ends with one line, "Held 30 FPS with: ...", giving the most people, buildings and loose objects
+that kept 30 FPS; these set the brief's town size and the loose-object limit. It also records load times. A step
+that fails is written into the results and skipped, the game is put back as it was (no benchmark objects reach the
+save), and the smoke test runs the whole benchmark in a quick mode on every build.
+Found while building it: with more people than spots (100 people, 76 spots) the extra people crashed, which stalled
+the old benchmark at 100. People with no free spot now stroll between random places and take a spot when one frees.
+Headless numbers (software rendering, meaningless for speed) show the shape of the costs: each extra building adds
+about 8 draw calls, and each loose object about 1.3 (they are not merged), so 202 loose objects is 338 draws.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -342,8 +359,6 @@ interiors matching exteriors, the error screen, character fixes and the dusk tes
 - **Inside textures.** Plaster, wallpaper, hexagon tile and painted floorboards are still to come from Matt.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
-- **The benchmark only tests the sample street.** It does not show how many buildings the Chromebook can draw,
-  which the brief's "town size in numbers" needs.
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.

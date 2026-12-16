@@ -27,9 +27,10 @@ Audited on 2026-12-15 (D-036).
 
 | Rule | Check | State |
 | --- | --- | --- |
-| At least 30 frames per second | Benchmark on the Chromebook (press B) | **Not measured yet. Waiting on Matt** |
-| About 50 active people at once | Benchmark steps 25 / 50 / 75 / 100 | Waiting on the same run |
-| A fixed limit on loose objects per interior | None yet | **No number chosen.** Thrown crates are capped at 30 a place; the pub holds 27 loose objects. The bigger benchmark (D-037) will measure it |
+| At least 30 frames per second | Benchmark v2 on the Chromebook (press B, about 3 minutes) | **Not measured yet. Waiting on Matt** |
+| About 50 active people at once | Benchmark: 25 / 50 / 75 / 100 people | Waiting on the same run |
+| How big the town can be | Benchmark: 9 / 23 / 37 / 51 buildings in view | Waiting on the same run |
+| A fixed limit on loose objects per interior | None yet | **No number chosen.** Thrown crates are capped at 30 a place; the pub holds 27 loose objects. The benchmark measures 27 / 52 / 102 / 202 (D-040) |
 | One place on the graphics card at a time | Build: shapes on the card do not grow over repeated trips through a door | Passing since the audit (a leak of about 60 shapes a round trip was fixed) |
 
 Measured in a headless browser at the audit (`npm run audit`), for comparing builds, not machines:
@@ -57,6 +58,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Things that would move in real life move: hanging signs and lanterns swing when bumped, banners and cloth sway, gates open, small things can be knocked over | Phase 1, system 2 | Until then, moving parts are built as separate parts of their model (D-038) |
 | Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
+| The benchmark always finishes and tidies up | Build: the smoke test runs it in quick mode | Passing since Dec 15 (D-040) |
 | Posters and banners never go on a wall of their own colour | By eye | |
 | Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BASE_BUILD` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
 | People vary in build: half average, a quarter slim, a quarter heavy, picked per person | `BUILD_VARIANTS` in `src/assets.js` | Since Dec 15 (D-039) |
