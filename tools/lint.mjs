@@ -61,5 +61,19 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
   const t = triCount('public/assets/characters/heads/' + f, 'head');
   if (t > 2600) fail(`public/assets/characters/heads/${f}: ${t} triangles; the limit is 2,600 (tools/shrink.mjs ... 2500)`);
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits`);
+// Interiors match exteriors (D-051): the pub's outside is the room's size, tall enough for both floors, with the door
+// where the room's door is.
+{
+  const ext = fs.readFileSync('src/models/pub.js', 'utf8').match(/export const PUB = \{ w: ([\d.]+), d: ([\d.]+), wall: ([\d.]+), rise: [\d.]+, doorX: (-?[\d.]+) \}/);
+  const room = fs.readFileSync('src/areas/pub.js', 'utf8').match(/const W = ([\d.]+), D = ([\d.]+), H = ([\d.]+);/);
+  const door = fs.readFileSync('src/areas/pub.js', 'utf8').match(/a\.doors\.push\(\{ pos: new THREE\.Vector3\((-?[\d.]+), 0, D \/ 2/);
+  if (!ext || !room || !door) fail('pub inside/outside check: could not find PUB in src/models/pub.js, W/D/H or the door in src/areas/pub.js');
+  else {
+    const [w, d, wall, doorX] = ext.slice(1).map(Number), [W, D, H] = room.slice(1).map(Number);
+    if (w !== W || d !== D) fail(`the pub is ${w} x ${d} m outside but ${W} x ${D} m inside (src/models/pub.js PUB, src/areas/pub.js W, D)`);
+    if (wall < 2 * H) fail(`the pub's walls are ${wall} m tall outside but its two floors need ${2 * H} m`);
+    if (doorX !== Number(door[1])) fail(`the pub's door is at x ${doorX} outside but ${door[1]} inside`);
+  }
+}
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);

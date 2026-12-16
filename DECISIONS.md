@@ -473,6 +473,20 @@ what type of computer I was using." Shadows off by default.
   shadows, as fast as it can, high detail. Changing any of those settings by hand shows "Custom". The settings are
   kept per browser, so each computer remembers its own. A smoke check covers the defaults and switching both ways.
 
+**D-051. The pub is the same size outside as inside (Matt, Dec 16: "We need to do this one"; card: bigger pub
+outside).** The street building grew from 8 x 7 m to the room's 12 x 10 m, its walls from 5.6 to 6.6 m (two floors of
+3.2 m) and its roof rise to 3.2 m. Its door is where the room's door is (x 2), its windows where the room's are (none
+on the stairwell wall or behind the bar), and a stone chimney climbs the wall behind the fireplace. It moved to
+(-13, -16) so its front stays on the houses' line (x -8), 3 m from the next house. The porch has five posts with the
+door between two of them. A lint check now fails if the outside and the room differ in size, height or door. Fixed on
+the way: the pub's roof edge boards and eave band no longer share a plane with the roof slabs and walls, so the
+known flicker list is down from 64 to 59.
+
+**Wish list started (Dec 16, two rounds of question cards).** Written into the plan doc's Wish list section: downtime
+in town, fights (real-time aiming, a pause-and-aim mode, Oblivion-style melee, many fights avoidable), exploring,
+the town reacting, creatures, "never: choices that don't feel like they matter", and the KCD and Oblivion moments.
+Must have / nice to have / someday marks still to come.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -482,15 +496,13 @@ what type of computer I was using." Shadows off by default.
 - **For phase 1 (systems 2 and 4): people pass through each other.** Walkers sometimes bump into or walk through
   someone, most visibly a person getting up from a table walking through one walking past. Part of the
   personal-space rule in the plan's standards.
-- **Known flicker to fix (D-044).** 64 spots in town listed in `tools/flicker-known.json`: trim boards flush with the
+- **Known flicker to fix (D-044).** 59 spots in town (64 until the pub was rebuilt, D-051) listed in `tools/flicker-known.json`: trim boards flush with the
   house, store and visitor center walls, and concrete slabs under the tidal plant. Smaller joints inside furniture
   and crates (a few square centimetres each, mostly hidden) are below the check's limit. Fix by standing trim a
   centimetre proud of the wall; then run the build with FLICKER_UPDATE=1 to shrink the list.
 - **Coats and aprons split between the legs** when walking (the trader's long coat, the pub cook's apron): the cloth
   below the hips follows each leg. Needs the hem blended between both thighs in `tools/fit_character.py`. Not done.
 - **The harbor hand's right hand** is a little ragged where it was cut free of the vest pocket (D-042).
-- **The pub is bigger inside than outside** (room 12 x 10 m; the outside 8 x 7 m). Not done on Dec 16: it needs
-  either a bigger building in the street or a smaller room, both a layout change. Chosen for phase 0 (D-037).
 - **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
   creator's screen, armour (with inventory and combat), swimming and splashes, things that move when bumped.
 - **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet

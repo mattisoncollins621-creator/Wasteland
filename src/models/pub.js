@@ -5,7 +5,9 @@ import { box, shingledSlab, panel } from './kit.js';
 import { M } from './materials.js';
 import { wallGrime, makeBeamSign } from './signs.js';
 
-export const PUB = { w: 8, d: 7, wall: 5.6, rise: 2.5, doorX: -2.1 };
+// The same size as the room inside (src/areas/pub.js: 12 x 10 m, two floors of 3.2 m), with its door, windows and
+// fireplace chimney where the room has them (Matt, Dec 16, D-051: "We need to do this one"; was 8 x 7 m).
+export const PUB = { w: 12, d: 10, wall: 6.6, rise: 3.2, doorX: 2 };
 
 export function makePub() {
   const { w, d, wall, rise } = PUB;
@@ -36,12 +38,14 @@ export function makePub() {
   const len = half / Math.cos(slope);
   for (const s of [-1, 1]) {
     const slab = { position: new THREE.Vector3(0, wall + rise - (len / 2) * Math.sin(slope) + 0.05, s * (len / 2) * Math.cos(slope)) };
-    add(shingledSlab(w + 2 * over, 0.14, len, roofMat, drift, { pos: slab.position.toArray(), slope: s * slope, seed: s > 0 ? 3 : 4 }));   // overlapping rows
+    // The two slabs and the eave boards end at slightly different places inside the sloping edge board (10 cm thick),
+    // so no two of their end faces share a plane (they flickered against each other: D-051).
+    add(shingledSlab(w + 2 * over - (s > 0 ? 0.05 : 0.02), 0.14, len, roofMat, drift, { pos: slab.position.toArray(), slope: s * slope, seed: s > 0 ? 3 : 4 }));   // overlapping rows
     for (const e of [-1, 1]) {                         // boards along the sloping edges
       const b = add(B(0.1, 0.22, len, sage));
-      b.position.set(e * (w / 2 + over), slab.position.y - 0.04, slab.position.z); b.rotation.x = s * slope;
+      b.position.set(e * (w / 2 + over), slab.position.y + 0.02, slab.position.z); b.rotation.x = s * slope;   // stands clear above the slab's top (they flickered)
     }
-    const eave = add(B(w + 2 * over, 0.16, 0.1, sage));
+    const eave = add(B(w + 2 * over + 0.03, 0.16, 0.1, sage));
     eave.position.set(0, wall + rise - len * Math.sin(slope) + 0.02, s * half);
   }
   const patch = add(B(1.1, 0.05, 1.7, tin, { tile: 1.7 }));
@@ -49,7 +53,7 @@ export function makePub() {
 
   // Sage trim: corner boards and a band under the eaves.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(B(0.2, wall, 0.2, sage, { pos: [sx * w / 2, wall / 2, sz * d / 2] }));
-  for (const sz of [-1, 1]) add(B(w + 0.2, 0.18, 0.08, sage, { pos: [0, wall - 0.09, sz * (d / 2 + 0.03)] }));
+  for (const sz of [-1, 1]) add(B(w + 0.2, 0.18, 0.08, sage, { pos: [0, wall - 0.12, sz * (d / 2 + 0.03)] }));   // top 3 cm under the wall's (they flickered)
 
   // Windows with shutters. (x along the wall, y of the sill centre, which wall.)
   const windowAt = (u, y, side) => {
@@ -67,11 +71,17 @@ export function makePub() {
     if (side === 'left') { win.position.set(-w / 2 - 0.03, y, u); win.rotation.y = -Math.PI / 2; }
     add(win);
   };
-  const up = 4.25, down = 1.5;
-  windowAt(-1.9, up, 'front'); windowAt(1.7, up, 'front'); windowAt(1.7, down, 'front');
-  windowAt(-0.9, up, 'right'); windowAt(-0.9, down, 'right');
-  windowAt(0.9, up, 'left'); windowAt(0.9, down, 'left');
-  windowAt(-2, up, 'back'); windowAt(2, up, 'back'); windowAt(2, down, 'back');
+  // Where the room's windows are (pub.js win(): south = front, east = right, north = back; the west wall is the
+  // stairwell and the bar backs onto the north wall downstairs, so neither has windows there).
+  windowAt(-0.5, 1.65, 'front'); windowAt(4.6, 1.65, 'front'); windowAt(-1.2, 4.85, 'front'); windowAt(3.6, 4.85, 'front');
+  windowAt(0.3, 1.65, 'right'); windowAt(3.6, 1.65, 'right'); windowAt(-1, 4.85, 'right'); windowAt(2.8, 4.85, 'right');
+  windowAt(0.65, 4.95, 'back'); windowAt(2.95, 4.95, 'back');
+
+  // The fireplace's chimney: stone up the right (east) wall behind it, through the eave, capped above the roof.
+  const roofAt = (z) => wall + rise * (1 - Math.abs(z) / (d / 2));
+  const chZ = -2.6, chTop = roofAt(chZ) + 0.95;
+  add(box(0.7, chTop, 1.3, M.rock(), { tile: 1.6, pos: [w / 2 + 0.35, chTop / 2, chZ] }));
+  add(box(0.86, 0.12, 1.46, M.slab(), { pos: [w / 2 + 0.35, chTop + 0.06, chZ] }));
 
   // Front door (the game's door trigger sits here).
   const door = new THREE.Group();
@@ -88,7 +98,7 @@ export function makePub() {
   add(shingledSlab(w + 0.5, 0.12, plen, roofMat, drift, { pos: [0, (py0 + py1) / 2 + 0.06, d / 2 + pd / 2 + 0.1], slope: ps, seed: 7 }));
   add(B(w + 0.5, 0.05, plen - 0.1, under, { pos: [0, (py0 + py1) / 2 - 0.02, d / 2 + pd / 2 + 0.1], rot: [ps, 0, 0] }));
   add(B(w + 0.3, 0.16, 0.16, sage, { pos: [0, py1 - 0.12, d / 2 + pd] }));
-  for (const x of [-w / 2 + 0.05, -0.5, w / 2 - 0.05]) {
+  for (const x of [-w / 2 + 0.05, -2.3, 0.85, 3.4, w / 2 - 0.05]) {     // the door (x = 2) between two posts
     add(B(0.2, py1 - 0.12, 0.2, sage, { pos: [x, (py1 - 0.12) / 2, d / 2 + pd] }));
     for (const s of [-1, 1]) {
       if (Math.abs(x + s * 0.5) > w / 2) continue;
@@ -97,7 +107,8 @@ export function makePub() {
   }
 
   // A few boards replaced with bare driftwood.
-  for (const [u, y, side, len2] of [[0.1, 3.55, 'front', 1.5], [-0.3, 0.45, 'front', 1.6], [2.6, 5.0, 'right', 1.3], [1.8, 2.6, 'right', 2.0], [-2.4, 0.6, 'right', 1.4], [-2.2, 3.1, 'left', 1.7]]) {
+  for (const [u, y, side, len2] of [[0.1, 3.55, 'front', 1.5], [-3.6, 0.45, 'front', 1.6], [1.4, 5.85, 'right', 1.3], [1.9, 2.75, 'right', 2.0], [4.4, 0.55, 'right', 1.0],
+    [-2.2, 3.1, 'left', 1.7], [2.4, 1.2, 'left', 1.8], [-3.1, 5.4, 'left', 1.4]]) {
     const b = B(len2, 0.19, 0.035, drift);
     if (side === 'front') b.position.set(u, y, d / 2 + 0.015);
     if (side === 'right') { b.position.set(w / 2 + 0.015, y, u); b.rotation.y = Math.PI / 2; }
@@ -105,6 +116,6 @@ export function makePub() {
     add(b);
   }
   g.add(wallGrime(w, d, { seed: 5 }));
-  const sign = makeBeamSign('sign_pub', 0.8); sign.position.set(1.7, py1 - 0.2, d / 2 + pd); add(sign);   // fish and tankard under the porch beam
+  const sign = makeBeamSign('sign_pub', 0.8); sign.position.set(PUB.doorX + 0.1, py1 - 0.2, d / 2 + pd); add(sign);   // fish and tankard under the porch beam
   return g;
 }

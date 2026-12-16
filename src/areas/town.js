@@ -24,7 +24,7 @@ import { GroundPainter, buildGround } from '../ground.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
-const PUB_AT = [-11.5, -15], PUB_ROT = Math.PI / 2;
+const PUB_AT = [-13, -16], PUB_ROT = Math.PI / 2;     // front on the same line as the houses (x = -8), 3 m from the next house
 const TREES = ['CommonTree_Dead_2', 'BirchTree_Dead_1', 'Willow_Dead_1', 'CommonTree_1'];
 const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'betty'];
 
