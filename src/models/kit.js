@@ -168,7 +168,7 @@ export function gable(g, { w, d, wall, rise, wallMat, tile, tileU = tile, roofMa
     if (edge) {
       for (const e of [-1, 1]) {
         const b = box(0.1, 0.22, len, edge, { tile: 1.6 });
-        b.position.set(e * (w / 2 + over), slab.position.y - 0.04, slab.position.z); b.rotation.x = s * slope;
+        b.position.set(e * (w / 2 + over), slab.position.y + 0.02, slab.position.z); b.rotation.x = s * slope;   // clear above the slab's top (D-052: they flickered)
         r.add(b);
       }
       r.add(box(w + 2 * over, 0.16, 0.1, edge, { tile: 1.6, pos: [0, wall + rise - len * Math.sin(slope) + 0.02, s * half] }));

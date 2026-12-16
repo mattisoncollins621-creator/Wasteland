@@ -79,7 +79,7 @@ export function makePlankFence(len, gate = true) {
   const gw = gate ? 1.1 : 0, body = len - gw - (gate ? 0.16 : 0);
   const posts = [-len / 2 + 0.08, -len / 2 + body / 2, -len / 2 + body - 0.08];
   if (gate) posts.push(len / 2 - gw - 0.08, len / 2 - 0.08);
-  for (const x of posts) add(g, box(0.15, 1.55, 0.15, M.drift(), { pos: [x, 0.775, -0.06] }));
+  for (const x of posts) add(g, box(0.15, 1.55, 0.15, M.drift(), { pos: [x, 0.775, -0.07] }));   // front face inside the planks (D-052)
   for (const y of [0.35, 1.08]) add(g, box(body, 0.1, 0.05, M.drift(), { pos: [-len / 2 + body / 2, y, -0.06] }));
   const planks = (x0, x1, z) => {
     for (let x = x0; x < x1 - 0.06;) {

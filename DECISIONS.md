@@ -487,6 +487,18 @@ in town, fights (real-time aiming, a pause-and-aim mode, Oblivion-style melee, m
 the town reacting, creatures, "never: choices that don't feel like they matter", and the KCD and Oblivion moments.
 Must have / nice to have / someday marks still to come.
 
+**D-052. All known flicker fixed (Dec 16, Matt: "fix the 59 known flicker spots").** The known list is empty, in the
+town and the pub, and stays a ratchet: anything new fails the build.
+- *The check measured too loosely:* faces were grouped by direction and distance from the world's centre, so two gently
+  tilted faces far apart could match (the ground and the land under it, the ground at the quay edge). It now also
+  needs the two faces to point the same way and to be within 8 mm of each other where they overlap.
+- *The real spots, all fixed at the source:* the bands under the eaves of the five houses sat level with the wall tops
+  (now 3 cm lower, as on the pub); the shared gable roof's edge boards lay within millimetres of the roof slab's top
+  (now raised clear, which fixed the store); the plank fences' posts were flush with the planks' faces (now set back
+  1 cm); the visitor center's porch floor overlapped its stone base, and its parapet copings overlapped at the corners;
+  the tidal plant's parapets overlapped at the corners and its door surround was flush with the footing; the plant
+  apron's back wall overlapped its side walls at the corners.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -496,10 +508,6 @@ Must have / nice to have / someday marks still to come.
 - **For phase 1 (systems 2 and 4): people pass through each other.** Walkers sometimes bump into or walk through
   someone, most visibly a person getting up from a table walking through one walking past. Part of the
   personal-space rule in the plan's standards.
-- **Known flicker to fix (D-044).** 59 spots in town (64 until the pub was rebuilt, D-051) listed in `tools/flicker-known.json`: trim boards flush with the
-  house, store and visitor center walls, and concrete slabs under the tidal plant. Smaller joints inside furniture
-  and crates (a few square centimetres each, mostly hidden) are below the check's limit. Fix by standing trim a
-  centimetre proud of the wall; then run the build with FLICKER_UPDATE=1 to shrink the list.
 - **Coats and aprons split between the legs** when walking (the trader's long coat, the pub cook's apron): the cloth
   below the hips follows each leg. Needs the hem blended between both thighs in `tools/fit_character.py`. Not done.
 - **The harbor hand's right hand** is a little ragged where it was cut free of the vest pocket (D-042).

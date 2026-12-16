@@ -78,7 +78,7 @@ export async function buildTown(settings) {
     m.scale.y = 0.45; m.position.set(x, -1.15 + (k % 3) * 0.08, QUAY + 0.002); a.place(m, [0, 0, 0], { collider: 'none' });
   }
   for (const x of [-12, -2.5, 8]) { const m = wearMark('rust_streaks', 0.9); m.position.set(x, -0.6, QUAY + 0.004); a.place(m, [0, 0, 0], { collider: 'none' }); }
-  wall(0.6, 18, 29.7, QUAY + 9); wall(16, 0.6, 22, QUAY + 17.7); wall(0.6, 18, 14.3, QUAY + 9);
+  wall(0.6, 18, 29.7, QUAY + 9); wall(14.8, 0.6, 22, QUAY + 17.7); wall(0.6, 18, 14.3, QUAY + 9);
 
   // The pier: planks on posts, out past the boats.
   const PX = -6, PL = 16;

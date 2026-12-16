@@ -22,8 +22,9 @@ export function makeHouse(variant = 0) {
   gable(g, { w, d, wall, rise, wallMat: M.plaster(), tile: 3.6, roofMat: M.shingles(), over: 0.4, edge: M.bleached(), under: M.drift(), seed: variant + 1 });
   add(box(w + 0.1, 0.4, d + 0.1, M.slab(), { pos: [0, 0.2, 0] }));                           // concrete footing
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(trim(0.2, wall, 0.2, M.bleached(), { pos: [sx * w / 2, wall / 2, sz * d / 2] }));
-  for (const sz of [-1, 1]) add(trim(w + 0.2, 0.18, 0.08, M.bleached(), { pos: [0, wall - 0.09, sz * (d / 2 + 0.03)] }));
-  for (const sx of [-1, 1]) add(trim(0.08, 0.16, d + 0.2, M.bleached(), { pos: [sx * (w / 2 + 0.03), wall - 0.08, 0] }));
+  // Bands under the eaves, their tops 3 cm under the wall's (level with it, the two flickered: D-052).
+  for (const sz of [-1, 1]) add(trim(w + 0.2, 0.18, 0.08, M.bleached(), { pos: [0, wall - 0.12, sz * (d / 2 + 0.03)] }));
+  for (const sx of [-1, 1]) add(trim(0.08, 0.16, d + 0.2, M.bleached(), { pos: [sx * (w / 2 + 0.03), wall - 0.11, 0] }));
 
   // Windows: the four-pane picture in a cream surround with a sill.
   const win = (side, u, y, boarded = false) => {

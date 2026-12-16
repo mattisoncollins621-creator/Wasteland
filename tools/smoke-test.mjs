@@ -136,8 +136,8 @@ try {
     return worst;
   });
   // Rule (D-036): no flicker. Two surfaces drawn in the same place, facing the same way, fight over which shows
-  // (the chimney through the upstairs floor did). Any pair of solid faces within 4 mm of one plane that overlap by
-  // more than 20 x 20 cm fails. Decals, glass and water are drawn on top on purpose and are left out, and so are
+  // (the chimney through the upstairs floor did). Any pair of solid faces facing the same way and within 8 mm of each
+  // other where they overlap by more than 20 x 20 cm fails (D-052). Decals, glass and water are drawn on top on purpose and are left out, and so are
   // faces nobody can see (pressed against another solid, or undersides on the ground). Smaller overlaps (joints in
   // furniture and crates, a few cm2 each) are listed by the same function, an open item in DECISIONS.md.
   const flicker = () => page2.evaluate(() => {
@@ -195,7 +195,16 @@ try {
         if (a.lo[1] >= b.hi[1] || b.lo[1] >= a.hi[1]) continue;
         let poly = a.t; for (let k = 0; k < 3 && poly.length; k++) poly = clip(poly, b.t[k], b.t[(k + 1) % 3]);
         const ov = poly.length > 2 ? areaOf(poly) : 0;
-        if (ov > 0.04) out.push({ cm2: Math.round(ov * 1e4), at: a.pts[0].toArray().map((v) => +v.toFixed(2)), what: [a.name, b.name].join(' / ') });
+        if (ov <= 0.04) continue;
+        // Really in the same place: nearly the same direction, and within 8 mm of each other where they overlap.
+        // (The plane groups alone let two gently tilted faces far apart match: the ground and the land under it, D-052.)
+        if (a.n.dot(b.n) < 0.999) continue;
+        const cx = poly.reduce((s2, q) => s2 + q[0], 0) / poly.length, cy = poly.reduce((s2, q) => s2 + q[1], 0) / poly.length;
+        const P = new T.Vector3().addScaledVector(U, cx).addScaledVector(V, cy);
+        const lift = (f) => (f.n.dot(f.pts[0]) - f.n.dot(P)) / f.n.dot(n);
+        if (Math.abs(lift(a) - lift(b)) > 0.008) continue;
+        out.push({ cm2: Math.round(ov * 1e4), at: a.pts[0].toArray().map((v) => +v.toFixed(2)), what: [a.name, b.name].join(' / '),
+          c: P.clone().addScaledVector(n, lift(a)).toArray().map((v) => +v.toFixed(2)), n: a.n.toArray().map((v) => +v.toFixed(2)) });
       }
     }
     out.sort((a, b) => b.cm2 - a.cm2);

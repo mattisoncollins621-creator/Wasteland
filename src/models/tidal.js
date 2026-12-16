@@ -23,8 +23,8 @@ export function makeTidalPlant() {
   add(box(w, wall, d, M.concrete(), { tile: CT, pos: [0, wall / 2, 0] }));
   add(box(w + 0.3, 0.8, d + 0.3, M.slab(), { pos: [0, 0.4, 0] }));                         // footing
   add(box(w - 0.6, 0.06, d - 0.6, M.slab(), { pos: [0, wall + 0.03, 0] }));                // roof
-  for (const [pw, pd, x, z] of [[w + 0.4, 0.5, 0, d / 2 - 0.05], [w + 0.4, 0.5, 0, -d / 2 + 0.05], [0.5, d, w / 2 - 0.05, 0], [0.5, d, -w / 2 + 0.05, 0]]) {
-    add(box(pw, 0.7, pd, M.concrete(), { tile: CT, pos: [x, wall + 0.25, z] }));            // heavy parapet
+  for (const [pw, pd, x, z] of [[w + 0.4, 0.5, 0, d / 2 - 0.05], [w + 0.4, 0.5, 0, -d / 2 + 0.05], [0.5, d - 1.0, w / 2 - 0.05, 0], [0.5, d - 1.0, -w / 2 + 0.05, 0]]) {
+    add(box(pw, 0.7, pd, M.concrete(), { tile: CT, pos: [x, wall + 0.25, z] }));            // heavy parapet (sides between front and back: D-052)
   }
   // Buttresses: two flanking the doors, three between the turbines, two on the back.
   const butt = (x, z, rotY, h = wall - 0.4) => add(box(0.7, h, 1.0, M.concrete(), { tile: CT, pos: [x, h / 2, z], rot: [0, rotY, 0] }));
@@ -33,7 +33,7 @@ export function makeTidalPlant() {
   for (const x of [-3, 3]) butt(x, -d / 2 - 0.45, 0, 3.6);
 
   // Doors: green riveted steel in a deep frame, with a concrete ramp.
-  add(box(3.0, 3.4, 0.2, M.slab(), { pos: [TIDAL.doorX, 1.7, d / 2 + 0.05] }));
+  add(box(3.0, 3.4, 0.2, M.slab(), { pos: [TIDAL.doorX, 1.7, d / 2 + 0.08] }));       // 3 cm proud of the footing (D-052)
   for (const s of [-1, 1]) {
     add(box(1.2, 3.0, 0.1, M.steel(), { tile: 2.2, pos: [TIDAL.doorX + s * 0.62, 1.5, d / 2 + 0.16] }));
     add(box(0.08, 0.35, 0.08, M.rust(), { pos: [TIDAL.doorX + s * 0.15, 1.5, d / 2 + 0.24] }));

@@ -22,7 +22,8 @@ export function makeVisitorCenter() {
   add(box(w - 0.6, 0.06, d - 0.6, M.slab(), { pos: [0, wall + 0.22, 0] }));                // flat roof
   for (const [pw, pd, x, z] of [[w, 0.3, 0, d / 2 - 0.15], [w, 0.3, 0, -d / 2 + 0.15], [0.3, d - 0.6, w / 2 - 0.15, 0], [0.3, d - 0.6, -w / 2 + 0.15, 0]]) {
     add(box(pw, parapet, pd, M.brick(), { tile: BT, pos: [x, wall + 0.2 + parapet / 2, z] }));
-    add(box(pw + 0.12, 0.14, pd + 0.12, M.sage(), { tile: 1.6, pos: [x, wall + 0.2 + parapet + 0.07, z] }));   // coping
+    const side = pw < pd;      // the side copings stop at the front and back ones (they overlapped at the corners: D-052)
+    add(box(pw + 0.12, 0.14, pd + (side ? -0.12 : 0.12), M.sage(), { tile: 1.6, pos: [x, wall + 0.2 + parapet + 0.07, z] }));   // coping
   }
   // Raised middle of the front parapet carrying the blank plaque, above the porch.
   add(box(3.6, 0.6, 0.34, M.brick(), { tile: BT, pos: [doorX, wall + 0.2 + parapet + 0.3, d / 2 - 0.15] }));
@@ -57,7 +58,7 @@ export function makeVisitorCenter() {
 
   // Porch: stone floor and three steps, four square columns, a beam, and a pediment roof.
   const pw = 4.0, colH = 3.2, floorY = 0.6, pz = d / 2 + porch / 2;
-  add(box(pw + 0.4, floorY, porch, M.stone(), { pos: [doorX, floorY / 2, pz] }));
+  add(box(pw + 0.4, floorY, porch - 0.08, M.stone(), { pos: [doorX, floorY / 2, pz + 0.04] }));   // starts where the base ends (D-052)
   for (let i = 1; i <= 3; i++) add(box(pw + 0.4 - i * 0.2, floorY - i * 0.2 + 0.02, 0.4, M.stone(), { pos: [doorX, (floorY - i * 0.2) / 2 + 0.01, d / 2 + porch + i * 0.4 - 0.2] }));
   for (const sx of [-1, 1]) for (const zz of [d / 2 + 0.25, d / 2 + porch - 0.3]) {
     const x = doorX + sx * (pw / 2 - 0.25);
