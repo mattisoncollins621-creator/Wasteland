@@ -45,6 +45,7 @@ export class Area {
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
+    this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up
     this.env = { bg: 0xaab7b0, fogNear: 30, fogFar: 110, hemi: 1.0, sun: 1.6 };
@@ -93,6 +94,7 @@ export class Area {
     holder.scale.setScalar(scale);
     holder.updateMatrixWorld(true);
     this._statics.add(holder);
+    obj.traverse((o) => { if (o.name.startsWith('picture:sign_')) this.signs.add(o.name.slice(8)); });
     const box = new THREE.Box3().setFromObject(holder);
     if (collider === 'bounds') {
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());

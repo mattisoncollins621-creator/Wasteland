@@ -59,7 +59,9 @@ export async function buildPub() {
     look(o, [x, y, z], rot);
   };
   win('east', 0.3, 1.65); win('east', 3.6, 1.65); win('south', -0.5, 1.65); win('south', 4.6, 1.65);
-  win('north', 0.65, H + 1.75); win('north', 2.95, H + 1.75); win('east', -1, H + 1.65); win('east', 2.8, H + 1.65); win('south', -1.2, H + 1.65); win('south', 3.6, H + 1.65);
+  win('north', 0.65, H + 1.75); win('north', 2.95, H + 1.75); win('north', -3.0, H + 1.75);
+  // The windows added outside on Dec 16, matched here: the north wall either side of the bar, the stairwell wall.
+  win('north', -3.6, 1.65); win('north', 4.4, 1.65); win('west', -3.2, 1.65); win('west', -3.5, H + 1.65); win('west', 2.0, H + 1.65); win('east', -1, H + 1.65); win('east', 2.8, H + 1.65); win('south', -1.2, H + 1.65); win('south', 3.6, H + 1.65);
 
   // --- Upper floor, the stairwell along the west wall, the staircase ---
   const sx0 = -W / 2, sx1 = -W / 2 + 1.5;

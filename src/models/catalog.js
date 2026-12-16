@@ -14,6 +14,7 @@ import * as S from './street.js';
 import * as B from './boats.js';
 import * as G from './signs.js';
 import * as K from './market.js';
+import * as HM from './home.js';
 import { loadProps, prop } from '../props.js';
 
 const wall = (obj, h = 1.6) => { const g = new THREE.Group(); obj.position.y = h; g.add(obj); return g; };
@@ -30,6 +31,10 @@ export const CATALOG = [
   ['Doors and rails', 'Plank door', 'makeDoor(1.0, 2.2)', () => makeDoor(1.0, 2.2), 'src/models/door.js. Outside face'],
   ['Doors and rails', 'Plank door, inside', 'makeDoor(1.0, 2.2, { braced: true })', () => makeDoor(1.0, 2.2, { braced: true }), 'Battens and brace, for inside a room'],
   ['Doors and rails', 'Railing', 'makeRailing(3)', () => makeRailing(3), 'Any length; add an invisible box so people cannot walk through'],
+  ['Home', 'Cast-iron stove', 'HM.makeStove(2.4)', () => HM.makeStove(2.4), 'src/models/home.js. Pipe to the given height at STOVE_PIPE; place it under a chimney'],
+  ['Home', 'Kitchen dresser and dry sink', 'HM.makeDrySink()', HM.makeDrySink, '1.2 m wide, against a wall at -z'],
+  ['Home', 'Tin bathtub', 'HM.makeTinTub()', HM.makeTinTub, 'With a bucket'],
+  ['Home', 'Privy', 'HM.makePrivy()', HM.makePrivy, 'Outhouse, door ajar, front +z'],
   ['Furniture', 'Table', 'F.makeTable()', F.makeTable, 'src/models/furniture.js. Top at 0.76 m'],
   ['Furniture', 'Chair', 'F.makeChair()', F.makeChair, 'Seat 0.45 m, back at -z'],
   ['Furniture', 'Bar stool', 'F.makeStool()', F.makeStool, 'Seat 0.72 m'],

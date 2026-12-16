@@ -550,6 +550,29 @@ ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published b
   "quests only from real things".
 - *Still to do in step 1:* loading what is near in slices, and one benchmark line per system.
 
+**D-056. Matt's walk-through of the new places (Dec 16, 12:38, seven Chromebook photos).** Published.
+- *Store:* "feels a little tight", and the back room's table stood in front of a bed. The store grew to 7.6 x 8.8 m (walls and the stove pipe come from `STORE_OPENINGS`, so inside and out moved together).
+  The back room was relaid: both beds' heads to the back wall, a nightstand between them, the table and its two
+  chairs on the other side of the room with a clear way in, the stove under the roof pipe and a dry sink against
+  the new wall. The market stall beside the store moved 1 m to make room.
+- *Living set pieces (Matt's cards: stove, privy, tin bathtub, kitchen dresser and sink):* `src/models/home.js`,
+  built in code from existing textures, so the art hold (D-053) is not broken. Cast-iron stove with kettle and
+  pipe (people use it: a "work" spot); dry sink with a tin basin, pump spout, plate rack and pots (also used); tin
+  bathtub with a bucket; privy with a moon cut in its door, left ajar. The stove stands under each building's real
+  chimney or pipe (`houseOpenings` now returns the chimney's place). The house got stove, sink and tub; the store's
+  back room stove and sink; the town three privies behind the house by the pub, the pub and the store (named
+  landmarks, for later routines). Still wanted, after the art hold: washbasins upstairs, a proper toilet room, rugs,
+  pictures and the small things on shelves that make a room look lived in (plan doc, set pieces).
+- *Signs:* the shop has had its scales sign since D-055, but it hung tight against the awning end and was easy to
+  miss. It now hangs at the corner under the eaves, bigger (0.75 m). Rule: every building with a trade shows its sign.
+  `src/models/trade-signs.json` says which building carries which sign; the smoke test fails if a built one is
+  missing its sign or a sign in the atlas has no building. Placed: pub, store, tidal plant. Waiting for their
+  buildings: clinic (mortar) and a mechanic's workshop (gear). Houses carry none. The signs still to make are in the
+  plan doc's list (Signs still to make), to be drawn after the art hold.
+- *Pub:* "could use more windows on the outside". Six more, each matched by a window inside: two downstairs and
+  one upstairs on the back, one downstairs and two upstairs on the west gable.
+- *Bench:* moved off the quay onto the grass east of it, facing the harbor, where Matt was standing in his photo.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -571,8 +594,8 @@ ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published b
 
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Town stutter on the Chromebook (D-045 to D-048).** Cause found (graphics time over one refresh) and fixed with a
-  steady 30 and cheaper drawing. Waiting on Matt's v4 run to confirm every frame lands on the 33 ms beat.
+- **Town stutter on the Chromebook (D-045 to D-048).** Fixed: on Matt's v4 run, 50 people at a steady 30 land
+  every frame on the 33 ms beat; 100 people had one 50 ms frame.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
   are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,

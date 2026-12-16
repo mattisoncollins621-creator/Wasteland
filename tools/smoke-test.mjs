@@ -291,6 +291,17 @@ try {
       door: !!(t && door && a.lineOfSight([door.pos.x, 1.6, door.pos.z], at)) }; });
   check(['faye_table', 'faye_chair', 'bench_by_betty', 'pub_handcart', 'chopping_block', 'quay_bench'].every((n) => lm.names.includes(n)), `the quest's places are all in the town (${lm.names.join(', ')})`);
   check(lm.cart && lm.door, `Lottie can see Faye's table from the pub's handcart and its door (cart: ${lm.cart}, door: ${lm.door})`);
+  // Trade signs (D-056): every building in src/models/trade-signs.json that has been built shows its sign in town,
+  // and every trade sign in the atlas belongs to a building, so no shop goes up without one.
+  {
+    const T = JSON.parse(fs.readFileSync('src/models/trade-signs.json', 'utf8')).buildings;
+    const placed = await page2.evaluate(() => [...__wl.area.signs]);
+    const built = T.filter((t) => fs.existsSync(t.model)), waiting = T.filter((t) => !fs.existsSync(t.model));
+    const missing = built.filter((t) => !placed.includes(t.sign)).map((t) => `${t.building} (${t.sign})`);
+    const atlas = JSON.parse(fs.readFileSync('src/models/atlas.json', 'utf8')).rects;
+    const homeless = Object.keys(atlas).filter((n) => n.startsWith('sign_') && !T.some((t) => t.sign === n));
+    check(missing.length === 0 && homeless.length === 0, `every built shop shows its sign (${built.map((t) => t.building).join(', ')}; waiting for their buildings: ${waiting.map((t) => t.building.split(' (')[0]).join(', ')})${missing.length ? '; missing: ' + missing.join(', ') : ''}${homeless.length ? '; signs with no building in trade-signs.json: ' + homeless.join(', ') : ''}`);
+  }
   // Phase 1 step 1: the store's and a house's insides. Each opens from its door in town, matches the rules every
   // place keeps, has every spot on its own floor, and its door leads back out to the street.
   for (const place of ['store', 'house-0']) {

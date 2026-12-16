@@ -1,13 +1,50 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 109), at the end of phase 0.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 115), during phase 1 step 1.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
 
 Dec 14, 2026 · @Matt
 
+## Phase 1 status
+
+Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It builds the eight foundation systems in the test settlement in the order below. Each step ends with a published build and a short list of what Matt checks on the Chromebook. The Story chat writes the six named people and the pamphlets quest, which are needed at step 8.
+
+| Step | What gets built | Status |
+| --- | --- | --- |
+| 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. Loading what is near in small slices. The benchmark gets one line per system | Under way. Done Dec 16: the store (with Amos and Junie’s back room) and the house by the pub can be entered; Faye’s table, the pub’s handcart and stump and the quay bench are placed; Lottie’s view of the table is checked. After Matt’s walk-through (12:38): the store is bigger and its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass by the harbor, and every built shop is checked for its sign. Next: loading what is near in slices, and one benchmark line per system |
+| 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems | Waiting |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in | Waiting |
+| 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
+| 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
+| 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
+| 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
+| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface, skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
+| 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
+
+Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
+
+### Lived-in set pieces
+
+Matt asked for homes and living quarters that feel lived in, with stoves, washbasins, a toilet, bathtubs and the like. Some are used and some are only there to look at. They are built in code from textures the game already has, so they don’t break the art hold.
+
+- **Built Dec 16:** a cast-iron stove with a kettle, under each building’s real chimney or pipe (people use it); a dry sink with a tin basin, pump and plate rack (people use it); a tin bathtub with a bucket; a privy with a moon cut in its door. The house by the pub has the stove, sink and tub. The store’s back room has the stove and sink. Three privies stand behind the house by the pub, the pub and the store.
+- **Still wanted:** a washstand with a jug in every bedroom, including the pub’s upstairs and the store’s back room; a chamber pot under the beds; pegs with coats and boots by the door; firewood by each stove; curtains, rugs and pictures on the walls; jars and tins on shelves; a wash line outside the houses. Most can be built the same way. Cloth that looks right (curtains, clothes on pegs) may need new pictures after the art hold.
+
+### Signs still to make
+
+Every building with a trade shows its sign, and houses carry none. The build fails if a built shop is missing its sign (`src/models/trade-signs.json`). The pub (fish and tankard), the store (scales) and the tidal plant (anchor) have theirs. The clinic (mortar) and a mechanic’s workshop (gear) are drawn and wait for their buildings. These still need drawing after the art hold, for Matt to confirm then:
+
+- **Council hall:** a name board for the Harbor Council.
+- **Visitor center:** a name board over the porch. It has the company sun and Betty’s poster but no name.
+- **The Cult’s office** in the visitor center: a door sign or painted board, for when the Council grants it.
+- **The store’s gable board** and **the tidal plant’s roof board:** both are blank now and could take lettering.
+- **The other workshops:** one sign for each trade, once the five homes or workshops have their trades.
+- **Goodhaven welcome sign** at the edge of town, in the company’s cheerful style.
+- **Signposts** in the square pointing to the harbor, the plant, the pub and the store.
+
 ## Phase 0 status
 
-Phase 0 is finished except for the design brief. The test scene is live at [mattisoncollins621-creator.github.io/Wasteland](https://mattisoncollins621-creator.github.io/Wasteland/) and holds a steady 30 frames per second on the Chromebook with 50 people in view.
+Phase 0 is finished: Matt signed off the design brief on Dec 16. The test scene is live at [mattisoncollins621-creator.github.io/Wasteland](https://mattisoncollins621-creator.github.io/Wasteland/) and holds a steady 30 frames per second on the Chromebook with 50 people in view.
 
 | Step | Status on Dec 16, 2026 |
 | --- | --- |
@@ -17,7 +54,7 @@ Phase 0 is finished except for the design brief. The test scene is live at [matt
 | People and buildings | Done. People are Meshy shapes painted with Gemini pictures, and buildings are built in code from Gemini pictures. The town has nineteen outfits and twelve heads |
 | Test scene | Published: a sample street with 50 people, from the square and visitor center down the main street to the harbor and tidal plant. Physics, a loading pub interior and a save that survives closing the browser are all in it |
 | Chromebook benchmark | Done. Steady 30 with 50 people at 75% sharpness (that run had shadows on; the default, shadows off, is cheaper) |
-| Design brief | Written Dec 16 and waiting for Matt’s sign-off: Design brief |
+| Design brief | Signed off by Matt on Dec 16: Design brief |
 
 ### Decided in phase 0
 
@@ -38,7 +75,7 @@ Phase 0 is finished except for the design brief. The test scene is live at [matt
 
 ### Still open
 
-- Matt’s sign-off on the design brief (written Dec 16, in its own tab).
+- The design brief: signed off by Matt on Dec 16.
 - Known flicker: done Dec 16. All 59 spots in town are fixed and the build fails on any new one (D-052).
 - The trader's coat and the pub cook's apron still split between the legs when walking. This is fixed in phase 1 with the movement work.
 - Men's outfits still to make: barkeep, town watchman and clinic healer.

@@ -77,6 +77,7 @@ export const M = {
   stone: () => tex('stone', 'concrete_panels.jpg', [1.29, 1.29, 1.29], CONCRETE),
   rust: () => tex('rust', 'tin_rusted.jpg', [0.88, 0.67, 0.58], METAL),
   iron: () => tex('iron', 'steel_green_rust.jpg', [0.64, 0.54, 0.6], METAL),
+  stoveIron: () => tex('stoveIron', 'steel_green_rust.jpg', [0.36, 0.33, 0.32], METAL),     // blackened cast iron (stoves)
   paneGlass: () => flat('paneGlass', 0xcfd2c4),     // lantern panes by day (the dusk test lights them)
   greenPaint: () => tex('greenPaint', 'trim_sage.jpg', [1.07, 1.2, 1.25], PAINTED),
   greenPaintDark: () => tex('greenPaintDark', 'trim_sage.jpg', [0.78, 0.9, 0.92], PAINTED),   // battens, shadowed parts

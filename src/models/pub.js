@@ -76,6 +76,10 @@ export function makePub() {
   windowAt(-0.5, 1.65, 'front'); windowAt(4.6, 1.65, 'front'); windowAt(-1.2, 4.85, 'front'); windowAt(3.6, 4.85, 'front');
   windowAt(0.3, 1.65, 'right'); windowAt(3.6, 1.65, 'right'); windowAt(-1, 4.85, 'right'); windowAt(2.8, 4.85, 'right');
   windowAt(0.65, 4.95, 'back'); windowAt(2.95, 4.95, 'back');
+  // More windows (Matt, Dec 16: the back and the side by the house were bare): the back downstairs either side of the
+  // bar, one more upstairs; the stairwell side under the landing and upstairs by the stairs.
+  windowAt(-3.6, 1.65, 'back'); windowAt(4.4, 1.65, 'back'); windowAt(-3.0, 4.95, 'back');
+  windowAt(-3.2, 1.65, 'left'); windowAt(-3.5, 4.85, 'left'); windowAt(2.0, 4.85, 'left');
 
   // The fireplace's chimney: stone up the right (east) wall behind it, through the eave, capped above the roof.
   const roofAt = (z) => wall + rise * (1 - Math.abs(z) / (d / 2));
@@ -108,7 +112,7 @@ export function makePub() {
 
   // A few boards replaced with bare driftwood.
   for (const [u, y, side, len2] of [[0.1, 3.55, 'front', 1.5], [-3.6, 0.45, 'front', 1.6], [1.4, 5.85, 'right', 1.3], [1.9, 2.75, 'right', 2.0], [4.4, 0.55, 'right', 1.0],
-    [-2.2, 3.1, 'left', 1.7], [2.4, 1.2, 'left', 1.8], [-3.1, 5.4, 'left', 1.4]]) {
+    [-2.2, 3.1, 'left', 1.7], [2.4, 1.2, 'left', 1.8], [0.2, 5.6, 'left', 1.4]]) {
     const b = B(len2, 0.19, 0.035, drift);
     if (side === 'front') b.position.set(u, y, d / 2 + 0.015);
     if (side === 'right') { b.position.set(w / 2 + 0.015, y, u); b.rotation.y = Math.PI / 2; }

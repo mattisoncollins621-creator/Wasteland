@@ -21,7 +21,8 @@ export function houseOpenings(variant) {
   for (const side of ['left', 'right']) for (const [i, u] of [-1.4, 1.4].entries()) { windows.push({ side, u, y: up, boarded: b(i + 3) }); windows.push({ side, u, y: down }); }
   for (const u of [-2.4, 0.1, 2.5]) windows.push({ side: 'back', u, y: up });
   for (const u of [-2.4, 2.5]) windows.push({ side: 'back', u, y: down });
-  return { doorX, windows };
+  // The brick chimney near the ridge: inside, the kitchen stove's pipe rises to it (src/areas/house.js).
+  return { doorX, windows, chimney: [variant % 2 ? 1.8 : -1.8, -0.6] };
 }
 
 export function makeHouse(variant = 0) {
@@ -62,7 +63,7 @@ export function makeHouse(variant = 0) {
   add(box(pw, 0.14, 0.14, M.drift(), { pos: [doorX, deckY + 2.58, d / 2 + pd - 0.1] }));
 
   // Brick chimney through the roof near the ridge, and two rusted tin patches.
-  const cx = variant % 2 ? 1.8 : -1.8;
+  const cx = houseOpenings(variant).chimney[0];
   add(box(0.75, 2.2, 0.75, M.brick(), { tile: 1.6, pos: [cx, wall + rise - 0.2, -0.6] }));
   add(box(0.9, 0.12, 0.9, M.slab(), { pos: [cx, wall + rise + 0.92, -0.6] }));
   const slope = Math.atan2(rise, d / 2);

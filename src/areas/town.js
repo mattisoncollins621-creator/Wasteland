@@ -17,6 +17,7 @@ import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import * as F from '../models/furniture.js';
+import * as HM from '../models/home.js';
 import * as K from '../models/market.js';
 import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
@@ -35,7 +36,7 @@ const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.si
 const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
 export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI / 2 };
 // Doors into the store and the houses (phase 1, step 1). Out = in front of the door, facing away from the building.
-const STORE_AT = [11.1, -15], STORE_ROT = -Math.PI / 2;
+const STORE_AT = [7.5 + STORE.d / 2, -14.6], STORE_ROT = -Math.PI / 2;     // front on the street line (x = 7.5)
 const HOUSES = [[-11.3, -3, Math.PI / 2], [-11.3, 9, Math.PI / 2], [11.3, -3, -Math.PI / 2], [-20.3, -35, Math.PI / 2], [20.3, -35, -Math.PI / 2]];
 const exitFrom = (doorX, d, out, at, rot) => { const p = toWorld([doorX, d / 2 + out], at, rot); return { pos: [p[0], 0, p[1]], yaw: rot + Math.PI }; };
 export const STORE_EXIT = exitFrom(STORE.doorX, STORE.d, 1.3, STORE_AT, STORE_ROT);
@@ -119,7 +120,7 @@ export async function buildTown(settings) {
   a.place(makePub(), [PUB_AT[0], 0, PUB_AT[1]], { rotY: PUB_ROT, collider: [PUB.w, 6, PUB.d] });
   footprint(PUB_AT[0] + 1, PUB_AT[1], PUB.d + 2, PUB.w, 0);
   a.place(makeStore(), [STORE_AT[0], 0, STORE_AT[1]], { rotY: STORE_ROT, collider: [STORE.w, 5, STORE.d] });
-  footprint(11.1, -15, STORE.d, STORE.w, 0);
+  footprint(STORE_AT[0], STORE_AT[1], STORE.d, STORE.w, 0);
   const houses = HOUSES;
   houses.forEach(([x, z, rot], i) => {
     a.place(makeHouse(i), [x, 0, z], { rotY: rot, collider: [HOUSE.w, 9, HOUSE.d] });
@@ -199,9 +200,17 @@ export async function buildTown(settings) {
   a.place(K.makeHandcart(), [-9.3, 0, -23.9], { rotY: 0.5, collider: [0.9, 0.8, 1.3] });
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [-11.2, 0, -23.7], { scale: 1.2, collider: 'bounds' }); spotShade(-11.2, -23.7, 0.8);
   mark('pub_handcart', -9.3, 0, -23.9); mark('chopping_block', -11.2, 0, -23.7);
-  // A bench on the quay facing the water, for Odessa's catch tally.
-  a.place(makeParkBench(), [1.2, 0, 21.9], { rotY: 0, collider: [2.0, 0.9, 0.6] }); gp.box('shade', 1.2, 21.9, 2.2, 0.9, 0, 0.72); gp.box('block', 1.2, 21.9, 2.1, 1.0, 0);
-  mark('quay_bench', 1.2, 0, 21.9, 0);
+  // A bench by the quay for Odessa's catch tally: on the grass at the quay's east end, looking out over the harbor
+  // towards the pier (Matt, Dec 16: moved off the cobbles onto the grass he was looking at).
+  const QB = [10.6, 20.4], QBR = -0.55;
+  a.place(makeParkBench(), [QB[0], 0, QB[1]], { rotY: QBR, collider: [2.0, 0.9, 0.6] }); gp.box('shade', QB[0], QB[1], 2.2, 0.9, QBR, 0.72); gp.box('block', QB[0], QB[1], 2.1, 1.0, QBR);
+  mark('quay_bench', QB[0], 0, QB[1], QBR);
+  // Privies behind the homes in the test settlement: the house by the pub, the pub and the store (Matt, Dec 16).
+  for (const [x, z, rot, name] of [[-17.6, -4.5, Math.PI / 2, 'privy_house_0'], [-21.6, -13.2, Math.PI / 2, 'privy_pub'], [19.6, -12.2, -Math.PI / 2, 'privy_store']]) {
+    a.place(HM.makePrivy(), [x, 0, z], { rotY: rot, collider: [1.3, 2.4, 1.4] });
+    footprint(x, z, 1.3, 1.4, rot, 0.7);
+    mark(name, x, 0, z, rot);
+  }
   // Lamp posts along the kerbs and at the square's corners, lantern posts at the pub, the store and the pier,
   // picket fences between the house yards, plank fences towards the harbor, a signpost, rain barrels.
   // keepClear: standing places are kept away from all of them (see stand() below).
@@ -234,7 +243,7 @@ export async function buildTown(settings) {
     const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground
   }
 
-  const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
+  const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -20.4], [-14, 21], [18, 21.5]];
   // Market stalls from Matt's picture, facing the street; a handcart or a stack of cargo by some of them.
   stalls.forEach(([x, z], i) => {
     const face = Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4;

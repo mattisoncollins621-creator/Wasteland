@@ -1,0 +1,10 @@
+{
+  "about": "Which building carries which trade sign (pictures in public/assets/textures/signs.png). The smoke test checks that every building here that has been built shows its sign in town, and that every trade sign in the atlas belongs to a building. Houses carry none. Signs still to make are listed in the plan doc (Signs still to make) and docs/PLAN.md.",
+  "buildings": [
+    { "building": "pub", "sign": "sign_pub", "model": "src/models/pub.js", "shows": "a fish and a tankard, hung under the porch beam" },
+    { "building": "general store", "sign": "sign_store", "model": "src/models/store.js", "shows": "scales, on an iron bracket over the street" },
+    { "building": "tidal plant", "sign": "sign_harbor", "model": "src/models/tidal.js", "shows": "an anchor, on a bracket by the doors" },
+    { "building": "clinic", "sign": "sign_clinic", "model": "src/models/clinic.js", "shows": "a mortar and pestle" },
+    { "building": "mechanic's workshop (one of the five homes or workshops)", "sign": "sign_mechanic", "model": "src/models/workshop.js", "shows": "a gear" }
+  ]
+}

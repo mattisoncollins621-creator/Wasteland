@@ -6,11 +6,14 @@ import { box, gable, onWall, panel } from './kit.js';
 import { M } from './materials.js';
 import { wallGrime, makePoster, makeBracketSign } from './signs.js';
 
-export const STORE = { w: 6.4, d: 7.2, wall: 3.3, rise: 1.9, doorX: 1.45 };
-/** The store's openings, used for its outside and its inside (src/areas/store.js), so the two always match. */
+// 7.6 x 8.8 m since Dec 16 (Matt: the shop felt tight; it was 6.4 x 7.2 before the back room went in).
+export const STORE = { w: 7.6, d: 8.8, wall: 3.3, rise: 2.1, doorX: 1.9 };
+/** The store's openings and its stove pipe, used for its outside and its inside (src/areas/store.js), so the two
+ *  always match. The pipe rises from the back-room stove through the roof. */
 export const STORE_OPENINGS = {
-  shop: { side: 'front', u: -1.35, y: 1.75, w: 2.5, h: 1.75 },
-  windows: [{ side: 'right', u: 1.9, y: 2.0 }, { side: 'left', u: -1.2, y: 1.8 }, { side: 'back', u: 0.8, y: 1.8 }],
+  shop: { side: 'front', u: -1.6, y: 1.75, w: 2.5, h: 1.75 },
+  windows: [{ side: 'right', u: 2.9, y: 2.0 }, { side: 'left', u: -2.9, y: 1.8 }, { side: 'back', u: 0.8, y: 1.8 }],
+  pipe: [2.9, -4.05],
 };
 
 export function makeStore() {
@@ -48,7 +51,7 @@ export function makeStore() {
   add(box(1.5, 0.14, 0.6, M.slab(), { pos: [STORE.doorX, 0.07, d / 2 + 0.3] }));
 
   // Striped awning over window and door: sloping canvas, a short front flap, wooden brackets at the ends.
-  const aw = 5.3, ax = -0.45, out = 1.15, top = 3.0, drop = 0.5;
+  const aw = 5.7, ax = -0.2, out = 1.15, top = 3.0, drop = 0.5;      // over the shop window and the door
   const ang = Math.atan2(drop, out), alen = Math.hypot(out, drop);
   add(box(aw, 0.05, alen, M.awning(), { pos: [ax, top - drop / 2, d / 2 + out / 2], rot: [ang, 0, 0] }));
   add(box(aw, 0.28, 0.04, M.awning(), { pos: [ax, top - drop - 0.12, d / 2 + out] }));
@@ -75,12 +78,12 @@ export function makeStore() {
   }
 
   // Rusty stove pipe through the back of the roof.
-  const px = 1.3, pz = -2.3, roofY = wall + rise - (px / (w / 2)) * rise;
+  const [px, pz] = STORE_OPENINGS.pipe, roofY = wall + rise - (px / (w / 2)) * rise;
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.4, 8), M.rust())).position.set(px, roofY + 0.5, pz);
   add(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 8), M.rust())).position.set(px, roofY + 1.3, pz);
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 8), M.rust())).position.set(px, roofY + 1.12, pz);
   g.add(wallGrime(w, d, { seed: 11 }));
   add(onWall(makePoster('betty_poster', 0.8), 'left', 1.6, 1.6, w, d, 0));                 // Betty, facing the square
-  add(onWall(makeBracketSign('sign_store', 0.62, 0.95), 'front', 2.75, 2.9, w, d, 0));     // the scales, over the street
+  add(onWall(makeBracketSign('sign_store', 0.75, 1.1), 'front', 3.45, 3.15, w, d, 0));    // the scales, at the corner under the eaves, clear of the awning
   return g;
 }
