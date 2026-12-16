@@ -73,6 +73,18 @@ export function box(w, h, d, mat, { tile = 0, tileU = tile, swap = false, flipV 
   return m;
 }
 
+/** Rescales a geometry's texture coordinates (for cylinders and other shapes box() doesn't size): su, sv repeats. */
+export function scaleUV(geo, su, sv) {
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  return geo;
+}
+
+/** A round rod or column from r0 (top) to r1 (bottom), h tall, textured at m metres per repeat. */
+export function rod(r0, r1, h, mat, seg = 8, m = 1) {
+  return new THREE.Mesh(scaleUV(new THREE.CylinderGeometry(r0, r1, h, seg), (2 * Math.PI * Math.max(r0, r1)) / m, h / m), mat);
+}
+
 /** One material per key, shared by every building, so the town can merge all walls of a kind into one draw. */
 export function shared(key, make) {
   const k = 'mat:' + key;

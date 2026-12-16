@@ -16,6 +16,7 @@ import { makeTidalPlant } from './models/tidal.js';
 import { loadProps, prop } from './props.js';
 import * as F from './models/furniture.js';
 import { makeRowboat, makeWorkBoat } from './models/boats.js';
+import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
@@ -88,6 +89,13 @@ const models = {
   tidal: () => makeTidalPlant(),
   // The harbor boats and the outdoor bench: ?model=boats
   boats: () => { const g = new THREE.Group(); const r = makeRowboat(), w = makeWorkBoat(), b = F.makeParkBench(); r.position.set(-4.5, 0.25, 0); w.position.set(1.5, 0.45, 0); b.position.set(-4.5, 0, 3.5); g.add(r, w, b); return g; },
+  // The street furniture in the same order as Matt's picture: ?model=street
+  street: () => {
+    const g = new THREE.Group();
+    [[S.makeLampPost(), -5.2], [S.makeLanternPost(), -4.2], [S.makePicketFence(1.6), -2.2], [S.makePlankFence(3.2), 0.6], [S.makeSignpost(), 3.4], [S.makeRainBarrel(), 4.8]]
+      .forEach(([o, x]) => { o.position.x = x; g.add(o); });
+    return g;
+  },
   // Every piece of pub furniture in a row, with tableware on the table: ?model=furniture
   furniture: () => {
     const g = new THREE.Group(); let x = 0;

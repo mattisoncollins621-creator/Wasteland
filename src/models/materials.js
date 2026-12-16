@@ -11,7 +11,7 @@ const tex = (key, file, tint, grain) => shared(key, () => {
 });
 // Wood, paint and concrete for trim, frames, beams, posts and rails: textured, tinted to the plain colours they
 // replace (worked out from each picture's average colour), so nothing in a building is a flat untextured surface.
-const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6];
+const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6], METAL = [0.8, 0.8];
 const flat = (key, color) => shared(key, () => lambert({ color }));
 
 export const M = {
@@ -60,8 +60,9 @@ export const M = {
   glass: () => flat('glass', 0x3b4852),
   cream: () => tex('cream', 'trim_wood.jpg', [1.34, 1.32, 1.22], TRIM),
   stone: () => tex('stone', 'concrete_panels.jpg', [1.29, 1.29, 1.29], CONCRETE),
-  rust: () => flat('rust', 0x7a4a30),
-  iron: () => flat('iron', 0x4a4038),
+  rust: () => tex('rust', 'tin_rusted.jpg', [0.88, 0.67, 0.58], METAL),
+  iron: () => tex('iron', 'steel_green_rust.jpg', [0.64, 0.54, 0.6], METAL),
+  paneGlass: () => flat('paneGlass', 0xcfd2c4),     // lantern panes by day (the dusk test lights them)
   greenPaint: () => tex('greenPaint', 'trim_sage.jpg', [1.07, 1.2, 1.25], PAINTED),
   greenPaintDark: () => tex('greenPaintDark', 'trim_sage.jpg', [0.78, 0.9, 0.92], PAINTED),   // battens, shadowed parts
   slab: () => tex('slab', 'concrete_panels.jpg', [1.09, 1.1, 1.13], CONCRETE),

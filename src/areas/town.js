@@ -16,6 +16,7 @@ import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
+import * as S from '../models/street.js';
 import { GroundPainter, buildGround } from '../ground.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 
@@ -144,6 +145,29 @@ export async function buildTown(settings) {
     return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI];
   });
   for (const [x, z, rot] of benches) { a.place(makeParkBench(), [x, 0, z], { rotY: rot, collider: [2.0, 0.9, 0.6] }); gp.box('shade', x, z, 2.2, 0.9, rot, 0.72); gp.box('block', x, z, 2.1, 1.0, rot); }
+  // Lamp posts along the kerbs and at the square's corners, lantern posts at the pub, the store and the pier,
+  // picket fences between the house yards, plank fences towards the harbor, a signpost, rain barrels.
+  // keepClear: standing places are kept away from all of them (see stand() below).
+  const keepClear = [];
+  const street = (obj, x, z, rotY, collider, r = 1.3) => {
+    a.place(obj, [x, 0, z], { rotY, collider }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
+  };
+  for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]);
+  street(S.makeLanternPost(), pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2, [0.25, 3, 0.25]);
+  street(S.makeLanternPost(), 6.9, -17.0, -Math.PI / 2, [0.25, 3, 0.25]);
+  street(S.makeLanternPost(), PX - 1.6, QUAY - 0.8, 0, [0.25, 3, 0.25]);
+  for (const sx of [-1, 1]) {
+    const fx = sx * 11.2, fz = 3.0;
+    a.place(S.makePicketFence(8), [fx, 0, fz], { collider: [8, 1.0, 0.15] });
+    for (let k = -3; k <= 3; k++) keepClear.push([fx + k * 1.3, fz, 1.0]);
+  }
+  for (const [x, z, len, gate, rot] of [[-18, 17.2, 5, true, 0.3], [17, 17.2, 4, false, -0.25]]) {
+    a.place(S.makePlankFence(len, gate), [x, 0, z], { rotY: rot, collider: [len, 1.5, 0.18] });
+    for (let k = -2; k <= 2; k++) keepClear.push([x + Math.cos(rot) * k * len / 4, z - Math.sin(rot) * k * len / 4, 1.2]);
+  }
+  street(S.makeSignpost(), 4.6, -25.6, 0.5, [0.25, 2.5, 0.25]);
+  for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, Math.random() * 6, 'bounds', 1.0);
+
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
   stalls.forEach(([x, z], i) => { a.model('city', i % 2 ? 'box_B' : 'box_A', [x, 0, z], { scale: 0.6 }); spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8); });
 
@@ -218,6 +242,7 @@ export async function buildTown(settings) {
   const standing = [];
   const stand = (x, z, yaw) => {
     if (standing.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 3.1)) return false;
+    if (keepClear.some(([kx, kz, r]) => Math.hypot(kx - x, kz - z) < r)) return false;
     standing.push([x, z]); a.addSpot('stand', [x, 0, z], yaw); return true;
   };
   for (let z = -22; z <= 22; z += 3.5) for (const x of [-4.8, 4.8]) {
