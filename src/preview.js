@@ -9,6 +9,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makePub } from './models/pub.js';
 import { makeCrate } from './models/crate.js';
+import { makeStore } from './models/store.js';
+import { makeHouse } from './models/house.js';
+import { makeVisitorCenter } from './models/visitor.js';
+import { makeTidalPlant } from './models/tidal.js';
 import { stats, box, lambert } from './models/kit.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
@@ -75,6 +79,16 @@ const models = {
   },
   pub: () => makePub(),
   crate: () => makeCrate(),
+  store: () => makeStore(),
+  house: () => makeHouse(Number(q.get('v') || 0)),
+  visitor: () => makeVisitorCenter(),
+  tidal: () => makeTidalPlant(),
+  // A prop model file as the game shows it: ?model=prop&file=betty.glb (in assets/props/)
+  prop: async () => {
+    const o = (await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/props/' + (q.get('file') || 'betty.glb'))).scene;
+    o.traverse((m) => { if (m.isMesh) m.material = lambert({ map: m.material.map }); });
+    return o;
+  },
   char: async () => {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';
     const [own, clips] = await Promise.all([L.loadAsync(B + (q.get('file') || 'fisher.glb')), loadAnimations()]);

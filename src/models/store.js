@@ -1,0 +1,79 @@
+// The general store, built from Matt's Gemini picture (art/buildings/store.jpg): cream boards, gable to the street,
+// a big green-framed shop window, glass-panel door, striped awning on brackets, blank sign, shingled roof with a
+// stove pipe, patched side wall. Front faces +z. Origin is the centre of the footprint at ground level.
+import * as THREE from 'three';
+import { box, gable, onWall, panel } from './kit.js';
+import { M } from './materials.js';
+
+export const STORE = { w: 6.4, d: 7.2, wall: 3.3, rise: 1.9, doorX: 1.45 };
+
+export function makeStore() {
+  const { w, d, wall, rise } = STORE;
+  const g = new THREE.Group();
+  g.name = 'store';
+  const add = (m) => (g.add(m), m);
+  const TILE = 2.4, TILE_U = 5.2;                               // same board size as the pub
+  const trim = (bw, bh, bd, mat, o = {}) => box(bw, bh, bd, mat, { tile: 1.6, swap: bh > Math.max(bw, bd), ...o });
+
+  add(box(w, wall, d, M.siding(), { tile: TILE, tileU: TILE_U, pos: [0, wall / 2, 0] }));
+  gable(g, { w, d, wall, rise, wallMat: M.siding(), tile: TILE, tileU: TILE_U, roofMat: M.shingles(), over: 0.35, edge: M.drift(), ridgeZ: true });
+
+  // Corner boards, weathered bare wood.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(trim(0.18, wall, 0.18, M.bleached(), { pos: [sx * w / 2, wall / 2, sz * d / 2] }));
+
+  // Shop window: green frame, a row of five small panes over three big ones.
+  const shop = new THREE.Group();
+  const SW = 2.5, SH = 1.75;
+  shop.add(trim(SW, SH, 0.1, M.sage()));
+  shop.add(box(SW - 0.2, SH - 0.2, 0.05, M.shopGlass(), { pos: [0, 0, 0.04] }));
+  shop.add(trim(SW - 0.2, 0.07, 0.07, M.sage(), { pos: [0, SH / 2 - 0.5, 0.06] }));
+  for (let i = 1; i < 5; i++) shop.add(trim(0.05, 0.38, 0.06, M.sage(), { pos: [-SW / 2 + 0.1 + i * (SW - 0.2) / 5, SH / 2 - 0.29, 0.06] }));
+  for (let i = 1; i < 3; i++) shop.add(trim(0.06, SH - 0.6, 0.06, M.sage(), { pos: [-SW / 2 + 0.1 + i * (SW - 0.2) / 3, -0.25, 0.06] }));
+  shop.add(trim(SW + 0.25, 0.08, 0.2, M.sage(), { pos: [0, -SH / 2 - 0.02, 0.08] }));   // sill
+  add(onWall(shop, 'front', -1.35, 1.75, w, d));
+
+  // Door with a glass upper panel, cream frame, concrete step.
+  const door = new THREE.Group();
+  door.add(box(1.15, 2.3, 0.1, M.bleached(), { pos: [0, 1.15, 0] }));
+  door.add(box(0.92, 2.15, 0.06, M.cream(), { pos: [0, 1.075, 0.04] }));
+  door.add(box(0.62, 0.85, 0.04, M.glass(), { pos: [0, 1.55, 0.075] }));
+  door.add(box(0.07, 0.07, 0.07, M.iron(), { pos: [0.34, 1.05, 0.1] }));
+  add(onWall(door, 'front', STORE.doorX, 0, w, d));
+  add(box(1.5, 0.14, 0.6, M.slab(), { pos: [STORE.doorX, 0.07, d / 2 + 0.3] }));
+
+  // Striped awning over window and door: sloping canvas, a short front flap, wooden brackets at the ends.
+  const aw = 5.3, ax = -0.45, out = 1.15, top = 3.0, drop = 0.5;
+  const ang = Math.atan2(drop, out), alen = Math.hypot(out, drop);
+  add(box(aw, 0.05, alen, M.awning(), { pos: [ax, top - drop / 2, d / 2 + out / 2], rot: [ang, 0, 0] }));
+  add(box(aw, 0.28, 0.04, M.awning(), { pos: [ax, top - drop - 0.12, d / 2 + out] }));
+  for (const e of [-1, 1]) {
+    const bx = ax + e * (aw / 2 - 0.15);
+    add(box(0.08, 0.08, out * 0.95, M.drift(), { pos: [bx, top - drop - 0.02, d / 2 + out / 2], rot: [ang, 0, 0] }));
+    add(box(0.07, 0.07, 1.05, M.drift(), { pos: [bx, top - drop - 0.36, d / 2 + 0.36], rot: [-Math.PI / 4 + 0.1, 0, 0] }));
+  }
+
+  // Blank sign board in the gable, a wall lantern between window and door.
+  add(onWall(box(2.4, 0.6, 0.07, M.bleached()), 'front', -0.2, wall + 0.45, w, d, 0.05));
+  const lamp = new THREE.Group();
+  lamp.add(box(0.08, 0.08, 0.22, M.iron(), { pos: [0, 0.2, 0.08] }));
+  lamp.add(box(0.2, 0.3, 0.2, M.iron(), { pos: [0, 0, 0.2] }));
+  lamp.add(box(0.14, 0.2, 0.21, M.cream(), { pos: [0, 0, 0.2] }));
+  add(onWall(lamp, 'front', 0.38, 2.15, w, d));
+
+  // Side and back windows: the four-pane window picture.
+  add(onWall(panel(0.85, 1.15, M.window4()), 'right', 1.9, 2.0, w, d));
+  add(onWall(panel(0.85, 1.15, M.window4()), 'left', -1.2, 1.8, w, d));
+  add(onWall(panel(0.85, 1.15, M.window4()), 'back', 0.8, 1.8, w, d));
+
+  // Patches: bare boards nailed over the right wall.
+  for (const [u, y, bw, bh] of [[-0.6, 1.0, 0.32, 1.5], [-0.25, 0.75, 0.22, 1.1], [1.0, 0.5, 1.3, 0.24], [1.15, 0.78, 1.0, 0.2], [-1.5, 2.2, 0.7, 0.2]]) {
+    add(onWall(box(bw, bh, 0.04, M.drift()), 'right', u, y, w, d, 0.02));
+  }
+
+  // Rusty stove pipe through the back of the roof.
+  const px = 1.3, pz = -2.3, roofY = wall + rise - (px / (w / 2)) * rise;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.4, 8), M.rust())).position.set(px, roofY + 0.5, pz);
+  add(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 8), M.rust())).position.set(px, roofY + 1.3, pz);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 8), M.rust())).position.set(px, roofY + 1.12, pz);
+  return g;
+}
