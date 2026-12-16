@@ -152,6 +152,24 @@ street. Materials are shared across buildings (`src/models/materials.js`) for th
 comes out onto the new street (`PUB_EXIT` in `src/areas/town.js`). The layout is a phase 0 sample, not
 Goodhaven's final plan.
 
+**D-027. A high/low detail setting, and ground and water that cost little at run time.** Decided by Matt on
+2026-12-15, after seeing the street on his work computer ("the tiles don't blend at all... is there no middle
+ground where it still works well on a Chromebook?"). He chose a detail switch rather than one version for all, and
+ground and water as the first fix. The ground is now one surface (`src/ground.js`): a 1.5 m height grid with gentle
+bumps where nobody needs a flat floor, coloured by one shader that mixes the six ground textures through a blend map
+painted in code as the town is laid out, with noisy edges, and darkened around walls, trees and benches (shading
+painted into the map, free at run time). Grass tufts, weeds in the paving cracks and pebbles are instanced near the
+player. The sea (`src/water.js`) is one shader: shallow-to-deep colour by distance from the shore, sky colour at low
+angles, ripples, a sun glint and moving foam along the quay and beach. Boats bob. A sky dome and low hills across the
+bay and inland hide the edge of the world in haze. High detail adds the second grass sample, the small details, the
+ripples, glint and moving foam; low keeps the blended ground and a still foam line. Normal maps were left out: they
+need a heavier material. The stone kerb is for looks only (no collision): feet sink into it by 9 cm.
+
+**D-028. Pub furniture will be built in code from Gemini pictures.** Decided by Matt on 2026-12-15. The KayKit
+furniture is a toy kit made for big-headed characters: next to realistic people it looks giant, and its bowls are
+the size of hubcaps. Furniture will be built like the buildings, at real sizes (seats 45 cm, tables 75 cm, bowls
+15 cm), with plank walls, beams and windows matching the outside.
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
@@ -171,9 +189,15 @@ Goodhaven's final plan.
   about 240,000 of the 290,000 triangles and 58 of the 133 draw calls in the opening view (the buildings are
   49,000 and 52). The old test town spread people out of sight. If the Chromebook struggles, the fix is
   simpler far-away people (phase 1), not fewer buildings.
+- **Roofs look flat.** Shingles are a picture on a slab; build them as overlapping rows with slipped and missing
+  shingles (about 300 triangles a roof).
+- **Bushes look like stacked burgers.** The leaf texture projected onto the pack's layered bush shape does not work.
+  Needs a Gemini leaf-cluster picture for cut-out leaf cards, or plain muted colours again.
+- **Heads float on open collars.** Heads are cut just under the chin, so an open neckline (the tan jacket) shows a
+  gap. Give every head a longer neck that tucks into the collar (`tools/fit_head.py`, no new pictures).
+- **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
 - **Betty's back** is painted from a blurred copy of her front picture. A back picture
   (`art/buildings/betty/back.jpg`) would let `tools/fit_statue.py` paint it properly.
-- **The beach and quay are flat-coloured water.** No waves, foam or reflections yet; boats do not bob.
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
 - **Meshy plan and app.** Confirm the fisherman's shape came from the official Meshy app (it shows in the

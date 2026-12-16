@@ -145,6 +145,12 @@ materials.
 The tool paints the front from the picture, the back from a blurred copy, and the plinth top from where the
 picture shows it.
 
+**The town's ground** is painted, not placed: `src/areas/town.js` paints where the cobbles, dirt, paving, wet
+ground and beach go (and which spots stay flat, which get no small details, and where the ground is shaded) with
+a `GroundPainter`, and `buildGround()` turns that into one surface. To add a path, paint it there; don't lay a
+textured box on the grass. A new ground texture means a new layer in `src/ground.js` (the blend maps have room
+for one more).
+
 **Textures** go through `python3 -I tools/seamless.py in.jpg out.jpg 1024 [band] [axes]` before they ship: it
 cross-fades the edges so the repeat has no seam, and shrinks to 1024 px. Use `none` for textures with a regular
 pattern (the checker paving, the riveted steel), whose own edges already match, and `x` for the quay stone, which
