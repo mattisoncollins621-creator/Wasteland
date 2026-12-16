@@ -105,12 +105,16 @@ export const MAX_LIGHTS = 4;
 /** A bulb on a cord from the ceiling hook at [x, hookY, z], with its warm light and soft glow; the light is
  *  registered in a.lamps so it follows the plant's power (src/power.js). */
 export function ceilingBulb(a, look, [x, hookY, z], drop, { intensity = BULB.intensity, range = BULB.range } = {}) {
-  look(makeCeilingBulb(drop), [x, hookY, z]);
-  const y = hookY - drop + BULB_AT;
+  // The bulb, its glow and its light hang together on the cord and swing if something knocks them (src/swing.js).
+  const hang = new THREE.Group(); hang.name = 'bulb_hang';
+  hang.userData.swing = { axes: ['x', 'z'], length: drop, damping: 0.7, wind: 0, max: 0.8 };
+  hang.add(makeCeilingBulb(drop));
+  const y = -drop + BULB_AT;
   const halo = new THREE.Sprite(M.bulbHalo());
-  halo.scale.setScalar(0.75); halo.position.set(x, y - 0.03, z); halo.renderOrder = 3; a.group.add(halo);
+  halo.scale.setScalar(0.75); halo.position.set(0, y - 0.03, 0); halo.renderOrder = 3; hang.add(halo);
   const light = new THREE.PointLight(BULB.color, intensity, range, BULB.decay);
-  light.position.set(x, y - 0.1, z); a.group.add(light);
+  light.position.set(0, y - 0.1, 0); hang.add(light);
+  look(hang, [x, hookY, z]);
   a.lamps.push({ light, base: intensity });
   return light;
 }

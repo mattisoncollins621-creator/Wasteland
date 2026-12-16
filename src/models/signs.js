@@ -55,14 +55,19 @@ export function makeBracketSign(name, h = 0.7, reach = 1.0) {
   g.add(box(0.05, 0.05, reach, M.iron(), { pos: [0, 0, reach / 2] }));
   g.add(box(0.035, 0.035, Math.hypot(reach * 0.6, 0.45), M.iron(), { pos: [0, -0.22, reach * 0.3], rot: [Math.atan2(reach * 0.6, 0.45) - Math.PI / 2, 0, 0] }));
   g.add(box(0.12, 0.2, 0.03, M.iron(), { pos: [0, -0.08, 0.015] }));
-  const s = twoSided(name, h); s.rotation.y = Math.PI / 2; s.position.set(0, -h / 2 - 0.03, reach * 0.55); g.add(s);
+  // The board hangs on rings from the bar and swings across the street (src/swing.js).
+  const hang = new THREE.Group(); hang.name = 'sign_hang'; hang.position.set(0, 0, reach * 0.55);
+  hang.userData.swing = { axes: ['z'], length: h / 2 + 0.03, damping: 1.4, wind: 0.5, max: 0.7 };
+  const s = twoSided(name, h); s.rotation.y = Math.PI / 2; s.position.set(0, -h / 2 - 0.03, 0); hang.add(s); g.add(hang);
   return g;
 }
 
 /** A sign hanging flat under a beam, facing +z; origin at the beam's underside. */
 export function makeBeamSign(name, h = 0.75) {
   const g = new THREE.Group(); g.name = 'beam_sign';
-  const s = twoSided(name, h); s.position.y = -h / 2; g.add(s);
+  const hang = new THREE.Group(); hang.name = 'sign_hang';
+  hang.userData.swing = { axes: ['x'], length: h / 2, damping: 1.4, wind: 0.4, max: 0.6 };      // swings in and out from the beam
+  const s = twoSided(name, h); s.position.y = -h / 2; hang.add(s); g.add(hang);
   return g;
 }
 
@@ -82,9 +87,13 @@ export function makePostBanner(name = 'cult_banner', h = 1.25) {
   const w = h * aspect(name);
   g.add(box(0.035, 0.035, w + 0.2, M.iron(), { pos: [0, 0, (w + 0.2) / 2 + 0.06] }));
   g.add(box(0.12, 0.14, 0.12, M.iron(), { pos: [0, 0, 0] }));
+  // The cloth hangs from the arm and sways about it in the wind, heavier and slower than a board (src/swing.js).
+  const hang = new THREE.Group(); hang.name = 'banner_hang';
+  hang.userData.swing = { axes: ['z'], length: h / 2 + 0.02, damping: 2.4, wind: 1.6, max: 0.5 };
   for (const [ry, dx] of [[Math.PI / 2, 0.006], [-Math.PI / 2, -0.006]]) {
-    const p = picture(name, h); p.rotation.y = ry; p.position.set(dx, -h / 2 - 0.02, w / 2 + 0.16); g.add(p);
+    const p = picture(name, h); p.rotation.y = ry; p.position.set(dx, -h / 2 - 0.02, w / 2 + 0.16); hang.add(p);
   }
+  g.add(hang);
   return g;
 }
 

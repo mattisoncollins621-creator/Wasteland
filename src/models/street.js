@@ -48,12 +48,15 @@ export function makeLanternPost() {
   add(g, box(0.1, 0.78, 0.1, w, { pos: [0.31, 2.33, 0], rot: [0, 0, -0.66] }));                          // brace, post to arm
   for (const y of [1.1, 2.05]) add(g, box(0.2, 0.06, 0.2, r, { pos: [0, y, 0] }));                      // iron bands
   add(g, box(0.17, 0.17, 0.17, r, { pos: [0.85, 2.72, 0] }));
+  // The chain, handle and lantern hang from the arm and swing on it (src/swing.js), hinge at the chain's top.
+  const hang = add(g, new THREE.Group()); hang.name = 'lantern_hang'; hang.position.set(0.85, 2.64, 0);
+  hang.userData.swing = { axes: ['x', 'z'], length: 0.55, damping: 1.0, wind: 0.35, max: 0.6 };
   for (let i = 0; i < 4; i++) {                                                                         // chain
-    const l = add(g, at(new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 4, 8), r), 0.85, 2.6 - i * 0.07, 0));
+    const l = add(hang, at(new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 4, 8), r), 0, -0.04 - i * 0.07, 0));
     l.rotation.y = i % 2 ? Math.PI / 2 : 0;
   }
-  const lamp = add(g, lanternHead(0.16, 0.24, r)); lamp.position.set(0.85, 2.06, 0);
-  add(g, at(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.008, 4, 10, Math.PI), r), 0.85, 2.44, 0));   // handle
+  const lamp = add(hang, lanternHead(0.16, 0.24, r)); lamp.position.set(0, 2.06 - 2.64, 0);
+  add(hang, at(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.008, 4, 10, Math.PI), r), 0, 2.44 - 2.64, 0));   // handle
   return g;
 }
 

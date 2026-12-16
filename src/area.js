@@ -6,6 +6,7 @@ import { NavMeshQuery, Crowd } from 'recast-navigation';
 import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, texture } from './models/kit.js';
+import { Swinger, updateSwingers } from './swing.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
 import { prof } from './prof.js';
 
@@ -45,6 +46,7 @@ export class Area {
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
+    this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
     this.acc = 0; this.thrown = 0; this.navMs = 0;
@@ -124,6 +126,10 @@ export class Area {
         } else this.solids.push(rec);
       }
     }
+    // Parts that swing (marked userData.swing, origin at the hinge) stay live instead of merging into the building.
+    const swings = [];
+    obj.traverse((o) => { if (o.userData.swing) swings.push(o); });
+    for (const o of swings) { this.group.attach(o); this.swingers.push(new Swinger(o, o.userData.swing)); }
     return box;
   }
 
@@ -286,6 +292,7 @@ export class Area {
       d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       if (t.y < -20) { d.body.setTranslation({ x: 0, y: 2, z: 0 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
     }
+    updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics });
     prof.mark('physics');
   }
 

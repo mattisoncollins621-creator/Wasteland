@@ -39,7 +39,7 @@ export class Player {
   get locked() { return document.pointerLockElement === this.dom; }
 
   enter(area, pos, yaw = 0) {
-    this.area = area;
+    this.area = area; this.swing = null;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
     this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius).setCollisionGroups(PLAYER_GROUPS), this.body);
     this.held = null;
@@ -104,6 +104,15 @@ export class Player {
     this.body.setNextKinematicTranslation(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
+    this.tellSwingers(dt);
+  }
+
+  /** Where the body is and how fast it moves, for things that swing when you walk into them (src/swing.js). */
+  tellSwingers(dt) {
+    const s = this.swing ||= { x: this.pos.x, z: this.pos.z, feet: 0, head: 0, vx: 0, vz: 0, r: PLAYER.radius };
+    s.vx = dt > 0 ? (this.pos.x - s.x) / dt : 0; s.vz = dt > 0 ? (this.pos.z - s.z) / dt : 0;
+    s.x = this.pos.x; s.z = this.pos.z; s.feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius; s.head = this.pos.y + PLAYER.halfHeight + PLAYER.radius;
+    this.area.swingPlayer = s;
   }
 
   /** Is there something waist-high just ahead, with room above it and ground to land on behind it? If so, start
@@ -160,6 +169,7 @@ export class Player {
     this.syncCamera();
     this.camera.rotation.z = Math.sin(v.t * Math.PI) * 0.06;               // a little lean as you go over
     if (this.held) this.carry(dt);
+    this.tellSwingers(dt);
     if (v.t >= 1) { this.vaulting = null; this.vy = 0; this.grounded = true; this.lastVault = v; }
   }
 
