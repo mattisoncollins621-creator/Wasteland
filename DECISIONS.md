@@ -449,6 +449,20 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
 - *Benchmark v4:* the sharpness steps are gone; new steps "50 people, steady 30" and "100 people, steady 30", and a
   closing "Steady 30" line with how many frames came on the 33 ms beat and how many were late.
 
+**D-049. The v4 run: steady 30 holds (Matt, Dec 16, 09:19).** Result block in `docs/bench/2026-12-16-chromebook-v4.txt`.
+Matt's settings for this run were 75% sharpness (1440 x 708) with real shadows on, not the defaults, so it is not
+directly comparable with the v3 runs (full sharpness, shadows off).
+- *Steady 30 works:* with 50 people every frame came on the 33 ms beat (worst 34 ms); with 100 people too, apart from
+  one 50 ms frame (the game's own drawing work reaches 29 to 31 ms there, mostly the shadow pass's extra draws).
+- *The cheaper drawing worked:* the plain sea and sky and low detail steps now save almost nothing on the graphics
+  chip (13.6 against 13.6 and 13.2 ms; they saved 2 to 3 ms each before), so the sea, sky and ground details are now
+  close to free. At 75% sharpness with shadows on, 50 people take 13.6 ms of chip time, where the old drawing would
+  have needed about 16.6 ms at 75% without shadows (from the v3 fit). Uncapped, the street ran at 58 fps with 97% of
+  frames on the 17 ms beat; the whole town at 48 to 56 fps; the pub at 55 to 60.
+- *Not explained:* the low detail and plain sea and sky steps (right after the 100 people step) needed 20.6 ms of the
+  game's own work against 14.2 ms in the 50 people step, with the same chip time. Possibly the Chromebook slowing its
+  processor after the heavy step; it did not show at steady 30 (11.9 ms).
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
