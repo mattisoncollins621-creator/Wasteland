@@ -41,7 +41,10 @@ export async function buildHouse(index = 0) {
   }
   a.place(F.makeDrawers(), [s * 0.2, 0, -D / 2 + 0.25]);
   a.place(F.makeShelves(1.1, 1.9, 7), [s * (W / 2 - 0.2), 0, 2.55], { rotY: -s * Math.PI / 2, pad: -0.05 });   // between the side window and the front wall
-  a.place(F.makeBarrel(), [s * (W / 2 - 0.45), 0, -D / 2 + 0.45]);
+  // Eli sleeps downstairs (the Story tab: his sister Odessa has the upstairs): a bed in the back corner.
+  const ex = s * (W / 2 - 0.6), ez = -D / 2 + 1.1;
+  a.place(F.makeBed(), [ex, 0, ez]);
+  a.place(F.makeBarrel(), [s * 2.2, 0, -D / 2 + 0.4]);
   look(F.makeHangingLantern(0.7), [tx, H - 0.2, tz]);
   look(makeRug(1.3), [tx, 0, tz]);
 
@@ -70,6 +73,7 @@ export async function buildHouse(index = 0) {
   // Spots: the two chairs, the bed, the dresser and drawers, and a couple of places to stand.
   for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
   a.addSpot('sleep', [bx, H + 0.42, bz], Math.PI, { approach: [bx - s * 0.95, H, bz + 0.6] });
+  a.addSpot('sleep', [ex, 0.42, ez], Math.PI, { approach: [ex - s * 0.95, 0, ez + 0.6] });
   a.addSpot('work', [s * 0.2, 0, -D / 2 + 0.85], Math.PI, { anim: 'PickUp_Table' });
   a.addSpot('work', [s * (W / 2 - 0.85), H, 2.6], s * Math.PI / 2, { anim: 'Interact' });
   for (const [x, y, z, yaw] of [[s * 0.3, 0, 1.6, 2.2], [s * 0.6, H, 0.8, -1.2]]) a.addSpot('stand', [x, y, z], yaw);

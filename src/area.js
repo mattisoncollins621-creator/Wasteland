@@ -234,6 +234,16 @@ export class Area {
     for (const s of this.spots) s.claimedBy = null;
   }
 
+  /** Whether a straight line from one point to another is clear of anything solid that stands still (walls,
+   *  buildings, furniture). People and loose objects don't block it. The start of senses (phase 1, system 5). */
+  lineOfSight(from, to) {
+    const d = { x: to[0] - from[0], y: to[1] - from[1], z: to[2] - from[2] }, len = Math.hypot(d.x, d.y, d.z);
+    if (len < 1e-3) return true;
+    const ray = new RAPIER.Ray({ x: from[0], y: from[1], z: from[2] }, { x: d.x / len, y: d.y / len, z: d.z / len });
+    const hit = this.world.castRay(ray, len - 0.05, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    return !hit;
+  }
+
   /** Keeps a motionless crowd agent on the player so people walk around them instead of into them. */
   avoid(x, y, z) {
     const p = this.onNav(x, y, z);

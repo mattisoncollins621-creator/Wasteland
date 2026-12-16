@@ -16,6 +16,7 @@ import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
+import * as F from '../models/furniture.js';
 import * as K from '../models/market.js';
 import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
@@ -179,6 +180,28 @@ export async function buildTown(settings) {
     return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI];
   });
   for (const [x, z, rot] of benches) { a.place(makeParkBench(), [x, 0, z], { rotY: rot, collider: [2.0, 0.9, 0.6] }); gp.box('shade', x, z, 2.2, 0.9, rot, 0.72); gp.box('block', x, z, 2.1, 1.0, rot); }
+
+  // --- Phase 1's quest and routines (the Story tab, "Phase 1: the pamphlets quest"; Matt's choices, Dec 16) ---
+  // Named places the quest and the six people's routines point at. Each is a real thing standing here: the build
+  // refuses a quest that names a place not on this list (phase 1 standard: quests only from real things).
+  a.landmarks = {};
+  const mark = (name, x, y, z, yaw = 0) => { a.landmarks[name] = { pos: [x, y, z], yaw }; };
+  // Faye's table and chair in the square, in sight of Betty and of the street (she faces the street).
+  const FT = [-2.2, -28.2];
+  a.place(F.makeTable(), [FT[0], 0, FT[1]], { collider: [0.95, 0.8, 0.95] });
+  a.place(F.makeChair(), [FT[0], 0, FT[1] - 0.85], { collider: [0.5, 0.9, 0.5] });
+  spotShade(FT[0], FT[1], 1.2, 0.8);
+  mark('faye_table', FT[0], 0, FT[1]); mark('faye_chair', FT[0], 0, FT[1] - 0.85, 0);
+  // The bench by Betty the routines use: the north-west one, facing the statue and Faye's table.
+  { const [x, z, rot] = benches[5]; mark('bench_by_betty', x, 0, z, rot); }
+  // Beside the pub, at its square end: a handcart for empties and a mossy stump to chop wood on (copies of parts
+  // already in the town). From the cart, Lottie can see Faye's table (checked by the smoke test).
+  a.place(K.makeHandcart(), [-9.3, 0, -23.9], { rotY: 0.5, collider: [0.9, 0.8, 1.3] });
+  a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [-11.2, 0, -23.7], { scale: 1.2, collider: 'bounds' }); spotShade(-11.2, -23.7, 0.8);
+  mark('pub_handcart', -9.3, 0, -23.9); mark('chopping_block', -11.2, 0, -23.7);
+  // A bench on the quay facing the water, for Odessa's catch tally.
+  a.place(makeParkBench(), [1.2, 0, 21.9], { rotY: 0, collider: [2.0, 0.9, 0.6] }); gp.box('shade', 1.2, 21.9, 2.2, 0.9, 0, 0.72); gp.box('block', 1.2, 21.9, 2.1, 1.0, 0);
+  mark('quay_bench', 1.2, 0, 21.9, 0);
   // Lamp posts along the kerbs and at the square's corners, lantern posts at the pub, the store and the pier,
   // picket fences between the house yards, plank fences towards the harbor, a signpost, rain barrels.
   // keepClear: standing places are kept away from all of them (see stand() below).

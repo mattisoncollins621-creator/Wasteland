@@ -282,6 +282,15 @@ try {
   await checkArt('town');
   const flickTown = newFlicker('town', await flicker());
   check(flickTown.length === 0, `no new flicker in the town (two surfaces in the same place)${flickTown.length ? ': ' + JSON.stringify(flickTown.slice(0, 4)) : ''}`);
+  // The pamphlets quest's places (Story tab): every named landmark stands on solid ground, and Lottie, at the pub's
+  // handcart or its door, can see Faye's table (the story makes her a witness only if she can).
+  const lm = await page2.evaluate(() => { const a = __wl.area, L = a.landmarks || {}, t = L.faye_table?.pos;
+    const eye = (p) => [p[0], p[1] + 1.6, p[2]], at = t && [t[0], 0.9, t[2]];
+    const door = a.doors.find((d) => d.to === 'pub');
+    return { names: Object.keys(L), cart: !!(t && L.pub_handcart && a.lineOfSight(eye(L.pub_handcart.pos), at)),
+      door: !!(t && door && a.lineOfSight([door.pos.x, 1.6, door.pos.z], at)) }; });
+  check(['faye_table', 'faye_chair', 'bench_by_betty', 'pub_handcart', 'chopping_block', 'quay_bench'].every((n) => lm.names.includes(n)), `the quest's places are all in the town (${lm.names.join(', ')})`);
+  check(lm.cart && lm.door, `Lottie can see Faye's table from the pub's handcart and its door (cart: ${lm.cart}, door: ${lm.door})`);
   // Phase 1 step 1: the store's and a house's insides. Each opens from its door in town, matches the rules every
   // place keeps, has every spot on its own floor, and its door leads back out to the street.
   for (const place of ['store', 'house-0']) {

@@ -530,6 +530,26 @@ ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published b
    support land with the steps they belong to. The Story chat writes the six named people and the pamphlets quest
    (Matt asked; needed at step 8). The art hold (D-053) is on until step 9 passes.
 
+**D-055. Step 1, part one: the store's and the house's insides, and the quest's places (Dec 16).** Published.
+- *Insides:* `src/areas/interior.js` holds the shared pieces (room, windows, door, stairs); the store and house
+  insides are built from catalog parts, in their outsides' frame, from the same openings lists the outsides use
+  (`STORE_OPENINGS`, `houseOpenings`), so windows and doors can't drift apart. The house by the pub (house 0) can be
+  entered; the others stay shells until phase 5. Smoke checks: each loads at its door with people inside, every spot
+  on its own floor, stairs navigable, nothing overlapping, no flat faces, art and cost rules, no flicker, and the
+  door leads back to the street.
+- *The Story chat's check (Matt relayed it):* its list of places and props was checked against the street. Already
+  there: the benches by Betty, the pub's stools and two tables, the bollards, the drying rack with nets, the crate
+  stack near the quay, the house's kitchen table, every outfit. Placed from existing parts: Faye's table and chair in
+  the square, a bed downstairs for Eli. Swapped for the nearest thing: the pub's "two bedrooms" are two of the three
+  beds in the open room upstairs; the corner table is the west table, the table by the fire the east table, and the
+  window table the bench under the front window. Matt's cards: build the store's back room (two beds and a table
+  for Amos and Junie, behind a new wall with a doorway); copy a handcart and a mossy stump to the pub's square end;
+  add a bench on the quay. Lottie can see Faye's table from that handcart and from the pub door (a smoke check, using
+  the new `area.lineOfSight`, the start of system 5).
+- *Landmarks:* the town keeps a named list of the places the quest and routines use (`a.landmarks`), the start of
+  "quests only from real things".
+- *Still to do in step 1:* loading what is near in slices, and one benchmark line per system.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
