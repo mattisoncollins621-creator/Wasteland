@@ -30,18 +30,34 @@ export class NPC {
       obj.position.set(pos[0], pos[1], pos[2]);
       this.state = 'script'; this.timer = 0;
     } else {
-      // Start already doing something at a spot, so the scene is varied from the first frame.
+      // Start already doing something at a spot, so the scene is varied from the first frame. With more people than
+      // spots (the benchmark asks for 100), the rest stroll between random places and take a spot when one frees up.
       const spot = area.freeSpot(null);
-      spot.claimedBy = this; this.spot = spot;
-      const p = spot.approach;
+      const p = spot ? spot.approach : this.randomPlace(area);
       this.agent = area.crowd.addAgent({ x: p.x, y: p.y, z: p.z }, {
         radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: CFG.walkSpeed * rand(0.85, 1.15),
         collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 2,
       });
       obj.position.copy(p);
-      this.arrive(true);
+      if (spot) { spot.claimedBy = this; this.spot = spot; this.arrive(true); } else this.stroll(area);
     }
     obj.rotation.y = this.yaw;
+  }
+
+  /** A random walkable point (or, failing that, any spot's approach point). */
+  randomPlace(area) {
+    const r = area.query.findRandomPoint();
+    if (r.success) return new THREE.Vector3(r.randomPoint.x, r.randomPoint.y, r.randomPoint.z);
+    const s = area.spots[Math.floor(Math.random() * area.spots.length)];
+    return s.approach.clone();
+  }
+
+  /** No spot free: walk to a random place, then look for a spot again. */
+  stroll(area) {
+    this.spot = null;
+    this.target = this.randomPlace(area);
+    this.agent.requestMoveTarget({ x: this.target.x, y: this.target.y, z: this.target.z });
+    this.state = 'stroll'; this.stuck = 0;
   }
 
   play(name, { once = false, fade = 0.2 } = {}) {
@@ -136,6 +152,25 @@ export class NPC {
       const a = this.spot.approach;
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
       if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
+    } else if (this.state === 'stroll') {
+      const p = this.agent.position(), v = this.agent.velocity();
+      o.position.set(p.x, p.y, p.z);
+      const speed = Math.hypot(v.x, v.z);
+      if (speed > 0.15) {
+        let d = Math.atan2(v.x, v.z) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        this.yaw += d * Math.min(1, dt * 8);
+        this.play('Walk_Loop');
+        this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
+      } else this.play('Idle_Loop');
+      this.stuck += dt;
+      if (Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.6 || this.stuck > 30) {
+        const to = area.freeSpot(null);
+        if (to) {
+          to.claimedBy = this; this.spot = to;
+          this.agent.requestMoveTarget({ x: to.approach.x, y: to.approach.y, z: to.approach.z });
+          this.state = 'walk'; this.stuck = 0;
+        } else this.stroll(area);
+      }
     } else if (this.state === 'act') {
       if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
         const p = this.agent.position();

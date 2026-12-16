@@ -33,7 +33,7 @@ const player = new Player(camera, canvas);
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone };
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; } };
 
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * settings.resolution);
@@ -104,12 +104,12 @@ function onBenchDone(results, text) {
   doSave('after benchmark');
 }
 
-async function startBench() {
+async function startBench(opts) {
   if (bench.active || busy) return;
   hud.menu(false);
   if (area.id !== 'town') await go('town');
   player.enabled = false;
-  bench.start(ctx);
+  bench.start(ctx, opts && !(opts instanceof Event) ? opts : {});
 }
 
 // ---------- menu ----------

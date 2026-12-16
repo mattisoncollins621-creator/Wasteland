@@ -295,5 +295,25 @@ export async function buildTown(settings) {
   };
   a.populate(settings.characters);
   a.spawn = { pos: [0.5, 0, -21], yaw: Math.PI };
+
+  // For the benchmark only: up to 42 more buildings in three side streets on each side of the town, nearest first,
+  // merged in blocks of up to three (as a full-size town would be, so blocks out of view are skipped). Not solid,
+  // no navigation: they only measure what drawing a bigger town costs. Returns a function that removes them.
+  a.benchBuildings = (count) => {
+    const kinds = [(i) => makeHouse(i), (i) => makeHouse(i + 1), () => makeStore(), () => makePub(), (i) => makeHouse(i + 2), () => makeVisitorCenter()];
+    const rows = [-63, -51, -39, -27, -15, -3, 9], spots = [];
+    for (const col of [31, 43, 55]) for (const side of [-1, 1]) rows.forEach((z, r) => spots.push({ x: side * col, z, side, band: `${side * col}:${Math.floor(r / 3)}` }));
+    const blocks = new Map();
+    spots.slice(0, count).forEach((sp, i) => {
+      const b = kinds[i % kinds.length](i);
+      b.position.set(sp.x, 0, sp.z); b.rotation.y = sp.side > 0 ? -Math.PI / 2 : Math.PI / 2;   // facing the town
+      if (!blocks.has(sp.band)) blocks.set(sp.band, new THREE.Group());
+      blocks.get(sp.band).add(b);
+    });
+    const group = new THREE.Group(); group.name = 'bench-buildings';
+    for (const g of blocks.values()) group.add(bake(g));
+    a.group.add(group);
+    return () => { a.group.remove(group); group.traverse((o) => o.geometry?.dispose()); };
+  };
   return a;
 }

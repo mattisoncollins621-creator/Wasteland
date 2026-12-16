@@ -1,6 +1,6 @@
 // Everything drawn over the 3D view: the frame-rate counter, prompts, menu and loading screen.
 const $ = (id) => document.getElementById(id);
-const frames = new Float32Array(600);   // last 600 frame times in ms
+const frames = new Float32Array(2400);   // last 2400 frame times in ms (a benchmark step at up to 240 FPS)
 let fi = 0, fcount = 0, lastText = 0;
 
 export const hud = {

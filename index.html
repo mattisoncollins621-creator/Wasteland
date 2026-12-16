@@ -22,6 +22,8 @@
   .card { background: #24201a; border: 1px solid #4b4336; border-radius: 10px; padding: 22px 26px; max-width: 560px; width: calc(100% - 40px); max-height: calc(100% - 40px); overflow: auto; box-sizing: border-box; }
   .card h1 { margin: 0 0 4px; font-size: 24px; } .card h2 { margin: 0 0 10px; font-size: 19px; }
   .card p { margin: 8px 0; color: #cfc8b8; }
+  .card h3 { margin: 14px 0 0; font-size: 14px; }
+  #bench .card { max-height: 92vh; overflow-y: auto; }
   .card table { border-collapse: collapse; width: 100%; margin: 10px 0; font: 13px ui-monospace, Menlo, Consolas, monospace; }
   .card td, .card th { padding: 4px 8px; border-bottom: 1px solid #3c352b; text-align: right; } .card td:first-child, .card th:first-child { text-align: left; }
   button, select { font: inherit; background: #e9e4d8; color: #14110e; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; margin: 4px 6px 4px 0; }
@@ -48,7 +50,7 @@
   <div id="savebox"></div>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
      <kbd>E</kbd> use a door · click to shove a crate · <kbd>T</kbd> throw a crate<br>
-     <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
+     <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 3 minutes, hands off) · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
   <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>

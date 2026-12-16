@@ -142,6 +142,13 @@ try {
   await trip(); await trip(); await trip();
   const geo1 = await memory();
   check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
+  // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
+  await page2.evaluate(() => __wl.startBench({ quick: true }));
+  await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
+  const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
+    area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length }));
+  check(bench.steps === 13 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+    `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }
 await browser.close();

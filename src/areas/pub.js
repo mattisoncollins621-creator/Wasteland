@@ -163,5 +163,23 @@ export async function buildPub() {
   };
   a.populate(50);
   a.spawn = { pos: [2, 0, 3.9], yaw: 0 };
+
+  // For the benchmark only: n more loose things (tableware and small crates) dropped into the ground-floor room
+  // from under the ceiling. Returns them, and a function that takes them out again (so none reach the save).
+  a.benchClutter = (n) => {
+    let seed = 777; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const kinds = ['mug', 'bowl', 'plate', 'bottle', 'jug', 'candle', 'crate'];
+    const added = [];
+    for (let i = 0; i < n; i++) {
+      const k = kinds[i % kinds.length], pos = [-4.2 + rnd() * 9.4, 2.2 + rnd() * 0.35, -4.2 + rnd() * 8.4];
+      if (k === 'crate') added.push(a.crate(`bench-${i}`, pos, 0.35));
+      else { const { mesh, half } = F.tableware(k); added.push(a._addDynamic(`bench-${i}`, mesh, half, pos, { density: 0.6 })); }
+    }
+    const remove = () => {
+      for (const d of added) { a.world.removeRigidBody(d.body); a.group.remove(d.mesh); if (!d.mesh.isMesh) d.mesh.traverse((o) => o.geometry?.dispose()); }   // crates share one shape: keep it
+      a.dynamics = a.dynamics.filter((d) => !added.includes(d));
+    };
+    return { added, remove };
+  };
   return a;
 }
