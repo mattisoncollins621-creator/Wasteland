@@ -151,7 +151,7 @@ async function loadPeople() {
   clips = await anims;
   await MeshoptSimplifier.ready;
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
-  makeAddonShapes();
+  addonShapes = makeAddonShapes();
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
@@ -435,6 +435,24 @@ export function makePerson(look, opts = {}) {
 /** Person number `index` in town (always the same look). opts.head forces a head; opts.plain: no tweaks or extras. */
 export function makeCharacter(index, opts = {}) {
   return makePerson(lookFor(index, opts), opts);
+}
+
+/**
+ * Puts every shared person shape on the graphics card once (every outfit, head and add-on, at both detail levels),
+ * so they stay there for the whole game instead of going up one by one as people first come near or walk away:
+ * the card's count of shapes then only changes with the place (the leak check in tools/smoke-test.mjs counts them).
+ */
+let warmed = false, addonShapes = [];
+export function warmPeople(renderer) {
+  if (warmed) return; warmed = true;
+  const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), cam = new THREE.PerspectiveCamera();
+  const add = (g) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); };
+  for (const c of Object.values(characters)) { c.template.traverse((o) => { if (o.isSkinnedMesh) add(o.geometry); }); add(c.lod); }
+  for (const h of heads) { add(h.geometry); add(h.lod); }
+  addonShapes.forEach(add);
+  const rt = new THREE.WebGLRenderTarget(1, 1);
+  renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  rt.dispose(); mat.dispose();
 }
 
 let peopleLoading = null;

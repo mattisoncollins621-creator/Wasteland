@@ -9,7 +9,7 @@ import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
-import { validLook, DEFAULT_PLAYER_LOOK } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
 
 const builders = { town: buildTown, pub: buildPub };
@@ -93,6 +93,7 @@ async function go(id, spawn) {
   area.applyDynamicState(save.bodies[id]);
   scene.add(area.group);
   applyEnv(); applyShadows();
+  warmPeople(renderer);
   spawn = spawn || area.spawn;
   player.enter(area, spawn.pos, spawn.yaw);
   if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }

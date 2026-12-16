@@ -138,7 +138,7 @@ const DISC = () => shape('disc', () => new THREE.CircleGeometry(1, 14));
 const STRAP = () => shape('strap', () => new THREE.TorusGeometry(1, 0.003, 4, 28));
 /** Makes every shared shape up front, so the count of shapes on the graphics card doesn't creep up as new kinds of
  *  add-on first appear (the leak check in tools/smoke-test.mjs counts them). */
-export function makeAddonShapes() { [HEMI, SCARFCAP, BAND, PEAK, BALL, CUBE, ROLL, RING, RIM, DISC, STRAP].forEach((f) => f()); }
+export function makeAddonShapes() { return [HEMI, SCARFCAP, BAND, PEAK, BALL, CUBE, ROLL, RING, RIM, DISC, STRAP].map((f) => f()); }
 const sized = (geo, mat, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); return m; };
 const wire = new THREE.MeshLambertMaterial({ color: 0x2e2b28 });
 const lens = new THREE.MeshLambertMaterial({ color: 0x9fb2b0, transparent: true, opacity: 0.35, depthWrite: false });
