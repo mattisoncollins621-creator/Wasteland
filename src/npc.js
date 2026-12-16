@@ -73,6 +73,22 @@ export class NPC {
     this.current = a; this.currentName = name;
   }
 
+  /** Where a sitter stands just before sitting (and just after rising): in front of the seat, facing away from it. */
+  seatFront(s, out) {
+    const f = sitForward * this.scale;
+    return out.set(s.seat.x + Math.sin(s.yaw) * f, s.approach.y, s.seat.z + Math.cos(s.yaw) * f);
+  }
+
+  /** Getting into or out of a chair smoothly (phase 1 step 2, D-060): instead of jumping from where they arrived to
+   *  the seat, people step round the side of the chair to stand in front of it, turning as they go, and back out the
+   *  same way after they stand up. A curve from a to b bending round c, over `dur` seconds. */
+  glide(a, b, out, dur = 1.15) {
+    const s = this.spot, side = this.index % 2 ? 1 : -1;
+    const c = new THREE.Vector3(s.seat.x + Math.cos(s.yaw) * 0.7 * side, s.approach.y, s.seat.z - Math.sin(s.yaw) * 0.7 * side);
+    this.path = { a: a.clone(), b: b.clone(), c, t: 0, dur, out, yaw0: this.yaw };
+    this.state = 'glide';
+  }
+
   arrive(instant = false) {
     const s = this.spot;
     this.agent.resetMoveTarget();
@@ -115,6 +131,25 @@ export class NPC {
     } else this.next(area);
   }
 
+  /** One frame along a glide; at its end, sit down (in) or walk on (out). */
+  stepGlide(dt, area) {
+    const P = this.path, o = this.obj;
+    P.t = Math.min(1, P.t + dt / P.dur);
+    const t = P.t, u = 1 - t;
+    const x = u * u * P.a.x + 2 * u * t * P.c.x + t * t * P.b.x, z = u * u * P.a.z + 2 * u * t * P.c.z + t * t * P.b.z;
+    const dx = x - o.position.x, dz = z - o.position.z;
+    o.position.set(x, P.a.y + (P.b.y - P.a.y) * t, z);
+    // Face the way you step, then turn to sit facing the table (in) or away from the chair (out).
+    const travel = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.yaw;
+    const end = P.out ? travel : this.spot.yaw, w = t * t * (3 - 2 * t);
+    let d = travel - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.yaw += d * Math.min(1, dt * 8) * (1 - w);
+    d = end - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.yaw += d * Math.min(1, dt * 10) * w;
+    this.play(this.walk); this.current.setEffectiveTimeScale(0.65);
+    if (t >= 1) { this.path = null; if (P.out) this.next(area); else this.arrive(); }
+  }
+
   next(area) {
     const from = this.spot;
     const to = area.freeSpot(from) || from;
@@ -152,7 +187,8 @@ export class NPC {
       this.stuck += dt;
       const a = this.spot.approach;
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
-      if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
+      if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit') { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
+      else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
     } else if (this.state === 'stroll') {
       const p = this.agent.position(), v = this.agent.velocity();
       o.position.set(p.x, p.y, p.z);
@@ -181,8 +217,13 @@ export class NPC {
       }
       if ((this.timer -= dt) <= 0) this.leave(area);
     } else if (this.state === 'rise') {
-      if ((this.timer -= dt) <= 0) this.next(area);
-    }
+      if ((this.timer -= dt) <= 0) {
+        // Stood up in front of the seat: step back round the chair to where you came from, then go on.
+        const front = this.seatFront(this.spot, new THREE.Vector3());
+        o.position.copy(front);
+        this.glide(front, this.spot.approach, true);
+      }
+    } else if (this.state === 'glide') this.stepGlide(dt, area);
     o.rotation.y = this.yaw;
     this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
   }

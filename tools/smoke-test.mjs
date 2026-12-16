@@ -419,6 +419,30 @@ try {
     check(r.count >= 8 && r.kinds.includes('sign_hang') && r.kinds.includes('banner_hang') && r.kinds.includes('lantern_hang') && r.moving >= 4 && r.kicked && r.bulbs === 3 && r.bulbSwings && r.lightMoves,
       `signs, banners and lanterns sway in the wind and swing when walked into; the pub's bulbs swing with their light (${JSON.stringify(r)})`);
   }
+  // Sitting (D-060): a person arriving at a chair steps round it into the seat with no jump, sits, and on standing
+  // steps back out the same way.
+  {
+    const r = await page2.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      await __wl.go('pub'); await wait(1500);
+      const A = __wl.area, s = A.spots.find((x) => x.type === 'sit' && !x.claimedBy), n = A.npcs.find((x) => x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep'));
+      if (!s || !n) return { none: true };
+      if (n.spot) n.spot.claimedBy = null;
+      s.claimedBy = n; n.spot = s; n.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); n.obj.position.copy(s.approach); n.state = 'walk';
+      const states = new Set();
+      // The biggest move from one drawn frame to the next (a jump would be most of a metre).
+      // As a speed (metres per second between drawn frames), so slow headless frames don't look like jumps.
+      const track = (ms) => new Promise((res) => { let last = n.obj.position.clone(), lt = performance.now(), max = 0; const t0 = lt;
+        const f = (now) => { const p = n.obj.position, dt = Math.max(0.016, (now - lt) / 1000); max = Math.max(max, p.distanceTo(last) / dt); last = p.clone(); lt = now; states.add(n.state); if (now - t0 < ms) requestAnimationFrame(f); else res(max); };
+        requestAnimationFrame(f); });
+      const maxStep = await track(3000);
+      const seated = n.state === 'act' && /Sitting/.test(n.currentName);
+      n.timer = 0; const outStep = await track(4000);
+      return { seated, maxIn: +maxStep.toFixed(2), maxOut: +outStep.toFixed(2), states: [...states] };
+    });
+    check(!r.none && r.seated && r.maxIn < 4 && r.maxOut < 4 && r.states.includes('glide') && r.states.includes('rise'),
+      `people step round a chair into the seat and back out with no jumps, never faster than 4 m/s (${JSON.stringify(r)})`);
+  }
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
   await page2.evaluate(() => __wl.startBench({ quick: true }));
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
