@@ -121,8 +121,11 @@ export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, d
   const idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
-    if (!(sea[a] || sea[b] || sea[c])) idx.push(a, c, b);          // a triangle touching the sea is left out, so the
-    if (!(sea[b] || sea[c] || sea[d])) idx.push(b, c, d);          // land stops at the quay edge on a grid line
+    // A triangle touching the sea is left out, so the land stops at the quay edge on a grid line; so is one whose
+    // middle is over the sea (at the beach's corner a triangle reached past the sea wall over the harbor water).
+    const mid = (u, v, w) => isSea((pos[u * 3] + pos[v * 3] + pos[w * 3]) / 3, (pos[u * 3 + 2] + pos[v * 3 + 2] + pos[w * 3 + 2]) / 3);
+    if (!(sea[a] || sea[b] || sea[c] || mid(a, c, b))) idx.push(a, c, b);
+    if (!(sea[b] || sea[c] || sea[d] || mid(b, c, d))) idx.push(b, c, d);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

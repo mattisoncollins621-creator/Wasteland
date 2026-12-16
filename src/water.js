@@ -43,37 +43,52 @@ void main() {
   #include <fog_vertex>
 }`;
 const WATER_FRAG = `
-uniform float uTime;
-uniform vec3 uDeep, uShallow, uSky, uSun, uFoam;
+uniform float uTime, uLap;
+uniform vec3 uDeep, uShallow, uSky, uSkyTop, uSun, uSunCol, uFoam;
 uniform sampler2D tShore;
 uniform vec4 uShoreRect;
 varying vec3 vW;
 #include <common>
 #include <fog_pars_fragment>
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   vec2 p = vW.xz;
   vec2 su = (p - uShoreRect.xy) / uShoreRect.zw;
   float d = texture2D(tShore, clamp(su, 0.0, 1.0)).r;
   if (su.x < 0.0 || su.x > 1.0 || su.y > 1.0) d = 1.0;
   vec3 n = vec3(0.0, 1.0, 0.0);
+  float mottle = vnoise(p * 0.045 + vec2(uTime * 0.01, 0.0));                 // slow lighter and darker patches
   #ifdef WATER_HIGH
-    n.x = 0.06 * sin(p.x * 0.9 + uTime * 1.1) + 0.04 * sin((p.x + p.y) * 1.7 - uTime * 1.6) + 0.025 * sin(p.y * 3.1 + uTime * 2.3);
-    n.z = 0.06 * cos(p.y * 0.8 - uTime * 0.9) + 0.04 * sin((p.x - p.y) * 1.5 + uTime * 1.3) + 0.025 * cos(p.x * 3.3 - uTime * 2.0);
+    n.x = 0.05 * sin(p.x * 0.9 + uTime * 1.1) + 0.035 * sin((p.x + p.y) * 1.7 - uTime * 1.6) + 0.02 * sin(p.y * 3.1 + uTime * 2.3);
+    n.z = 0.05 * cos(p.y * 0.8 - uTime * 0.9) + 0.035 * sin((p.x - p.y) * 1.5 + uTime * 1.3) + 0.02 * cos(p.x * 3.3 - uTime * 2.0);
+    // fine ripples: two layers of noise drifting different ways, their slopes added to the normal
+    vec2 q1 = p * 1.3 + vec2(uTime * 0.35, uTime * 0.2), q2 = p * 2.7 - vec2(uTime * 0.25, -uTime * 0.4);
+    float e = 0.15;
+    n.x += (vnoise(q1 + vec2(e, 0.0)) - vnoise(q1 - vec2(e, 0.0))) * 0.35 + (vnoise(q2 + vec2(e, 0.0)) - vnoise(q2 - vec2(e, 0.0))) * 0.18;
+    n.z += (vnoise(q1 + vec2(0.0, e)) - vnoise(q1 - vec2(0.0, e))) * 0.35 + (vnoise(q2 + vec2(0.0, e)) - vnoise(q2 - vec2(0.0, e))) * 0.18;
   #else
     n.x = 0.04 * sin(p.x * 0.9 + uTime); n.z = 0.04 * cos(p.y * 0.8 - uTime * 0.8);
   #endif
   n = normalize(n);
   vec3 v = normalize(cameraPosition - vW);
-  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
   vec3 col = mix(uShallow, uDeep, smoothstep(0.0, 0.7, d));
-  col = mix(col, uSky, clamp(fres * 0.7, 0.0, 0.7));
+  col *= 0.93 + 0.14 * mottle;
+  vec3 r = reflect(-v, n);
+  vec3 sky = mix(uSky, uSkyTop, smoothstep(0.0, 0.45, r.y));                 // the sky it reflects, horizon to overhead
+  col = mix(col, sky, clamp(fres, 0.0, 0.75));
   #ifdef WATER_HIGH
     vec3 h = normalize(uSun + v);
-    col += vec3(1.0, 0.96, 0.88) * pow(max(dot(n, h), 0.0), 140.0) * 0.45;
+    col += uSunCol * pow(max(dot(n, h), 0.0), 160.0) * 0.55;
+    // foam: a broken band along the shore that swells as the water laps in, and streaks running out from it
+    float broken = 0.55 + 0.45 * vnoise(p * 2.2 + vec2(uTime * 0.3, -uTime * 0.2));
     float wave = 0.5 + 0.5 * sin(d * 55.0 - uTime * 1.7 + sin(p.x * 0.6 + p.y * 0.4) * 1.8);
-    float foam = (1.0 - smoothstep(0.0, 0.13, d)) * (0.45 + 0.55 * wave) + (1.0 - smoothstep(0.0, 0.035, d)) * 0.5;
+    float reach = 0.11 + 0.05 * uLap;
+    float foam = (1.0 - smoothstep(0.0, reach, d)) * (0.4 + 0.6 * wave) * broken + (1.0 - smoothstep(0.0, 0.03 + 0.02 * uLap, d)) * 0.55;
   #else
-    float foam = 1.0 - smoothstep(0.0, 0.06, d);
+    float foam = (1.0 - smoothstep(0.0, 0.05 + 0.02 * uLap, d));
   #endif
   col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.8);
   gl_FragColor = vec4(col, 1.0);
@@ -82,15 +97,20 @@ void main() {
   #include <fog_fragment>
 }`;
 
-/** The sea: a big flat plane at `level`. shoreRect [x0, z0, w, d] is where the foam map covers. */
+/**
+ * The sea: a big flat plane at `level`. shoreRect [x0, z0, w, d] is where the foam map covers.
+ * It laps: the whole surface rises and falls a few centimetres in slow overlapping swells, so the water's edge
+ * creeps up and down the beach and the quay walls, and the foam swells with it.
+ */
 export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
   const shore = shoreTexture(shoreRect, isLand);
   const mat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uTime: { value: 0 }, tShore: { value: null }, uShoreRect: { value: new THREE.Vector4(...shoreRect) },
+      uTime: { value: 0 }, uLap: { value: 0 }, tShore: { value: null }, uShoreRect: { value: new THREE.Vector4(...shoreRect) },
       uDeep: { value: new THREE.Color(0x3b5559) }, uShallow: { value: new THREE.Color(0x66807a) }, uSky: { value: new THREE.Color(sky) },
-      uFoam: { value: new THREE.Color(0xd9ddd4) }, uSun: { value: new THREE.Vector3(30, 60, 20).normalize() },
+      uSkyTop: { value: new THREE.Color(0x8c9ea6) }, uFoam: { value: new THREE.Color(0xd9ddd4) },
+      uSun: { value: new THREE.Vector3(30, 60, 20).normalize() }, uSunCol: { value: new THREE.Color(1, 0.96, 0.88) },
     }]),
   });
   mat.uniforms.tShore.value = shore;
@@ -99,21 +119,61 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
   mesh.name = 'sea';
   const setDetail = (lvl) => { mat.defines = lvl !== 'low' ? { WATER_HIGH: 1 } : {}; mat.needsUpdate = true; };
   setDetail(detail);
-  return { mesh, setDetail, tick: (t) => { mat.uniforms.uTime.value = t; }, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
+  const U = mat.uniforms;
+  const tick = (t) => {
+    U.uTime.value = t;
+    const lap = 0.7 * Math.sin(t * 2 * Math.PI / 6.5) + 0.3 * Math.sin(t * 2 * Math.PI / 2.9 + 1.3);   // -1 .. 1
+    U.uLap.value = lap; mesh.position.y = 0.045 * lap;
+  };
+  /** Colours for the time of day (daylight.js). */
+  const setLight = (L) => {
+    U.uDeep.value.set(L.deep); U.uShallow.value.set(L.shallow); U.uSky.value.set(L.horizon); U.uSkyTop.value.set(L.top);
+    U.uFoam.value.set(L.foam); U.uSunCol.value.set(L.sun); U.uSun.value.set(...L.sunDir).normalize();
+  };
+  return { mesh, setDetail, tick, setLight, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
 }
 
-/** Sky dome: fog colour at the horizon to a cooler grey-blue overhead. Follows the camera. */
+/**
+ * Sky dome: the fog colour at the horizon to the sky colour overhead, with Matt's painted clouds drifting across
+ * it as one layer high up, fading into the haze towards the horizon. Follows the camera.
+ */
 export function makeSky(horizon) {
   const geo = new THREE.SphereGeometry(185, 24, 12);
+  const clouds = texture('clouds.png');
+  clouds.wrapS = clouds.wrapT = THREE.RepeatWrapping;
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uHorizon: { value: new THREE.Color(horizon) }, uTop: { value: new THREE.Color(0x8c9ea6) } },
-    vertexShader: 'varying float vH; void main() { vH = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 uHorizon, uTop; varying float vH; void main() { gl_FragColor = vec4(mix(uHorizon, uTop, smoothstep(0.02, 0.6, vH)), 1.0);\n#include <colorspace_fragment>\n}',
+    uniforms: {
+      uHorizon: { value: new THREE.Color(horizon) }, uTop: { value: new THREE.Color(0x8c9ea6) }, tClouds: { value: clouds }, uTime: { value: 0 },
+      uCloud: { value: new THREE.Color(0xf1ece2) }, uCloudShade: { value: new THREE.Color(0x9aa2a4) }, uSunDir: { value: new THREE.Vector3(30, 60, 20).normalize() },
+      uGlow: { value: new THREE.Color(0x000000) },
+    },
+    vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uHorizon, uTop, uCloud, uCloudShade, uSunDir, uGlow; uniform sampler2D tClouds; uniform float uTime; varying vec3 vD;
+      void main() {
+        float h = vD.y;
+        vec3 col = mix(uHorizon, uTop, smoothstep(0.02, 0.6, h));
+        col += uGlow * pow(max(dot(vD, uSunDir), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, h));     // the glow round a low sun
+        if (h > 0.02) {
+          vec2 uv = vD.xz / (h + 0.12) * 0.22 + vec2(uTime * 0.0035, uTime * 0.0012);              // a flat layer high up
+          vec4 c = texture2D(tClouds, uv);
+          float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+          vec3 cc = mix(uCloudShade, uCloud, smoothstep(0.45, 0.9, lum));
+          float a = c.a * smoothstep(0.03, 0.22, h) * 0.9;
+          col = mix(col, cc, a);
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }`,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.name = 'sky';
-  return { mesh, follow: (camera) => mesh.position.copy(camera.position), dispose: () => { geo.dispose(); mat.dispose(); } };
+  const U = mat.uniforms;
+  const setLight = (L) => {
+    U.uHorizon.value.set(L.horizon); U.uTop.value.set(L.top); U.uCloud.value.set(L.cloud); U.uCloudShade.value.set(L.cloudShade);
+    U.uSunDir.value.set(...L.sunDir).normalize(); U.uGlow.value.set(L.glow);
+  };
+  return { mesh, follow: (camera, t = 0) => { mesh.position.copy(camera.position); U.uTime.value = t; }, setLight, dispose: () => { geo.dispose(); mat.dispose(); } };
 }
 
 /** Land past the town's edges and low hills on the far shore and inland: fades into the haze. */
@@ -130,8 +190,12 @@ export function makeFarLand({ townZ1 }) {
     const h = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat);
     h.scale.set(sx, sy, sz); h.position.set(x, -sy * 0.35, z); h.rotation.y = rot; g.add(h);
   };
-  const rock = M.rock(), far = new THREE.MeshLambertMaterial({ color: 0x7f8467 });
-  far.userData.backdrop = true;      // distant hills in the haze: a silhouette, exempt from the no-flat-surfaces check
+  // Distant hills: Matt's dry grass and lichen rock, tinted towards the haze (the fog does the rest), so the far shore
+  // has texture when it's seen clearly on a bright day rather than flat colour.
+  const farMap = texture('grass_dry.jpg').clone(); farMap.wrapS = farMap.wrapT = THREE.RepeatWrapping; farMap.repeat.set(14, 7); farMap.needsUpdate = true;
+  const rock = M.rock(), far = new THREE.MeshLambertMaterial({ map: farMap });
+  far.color.setRGB(0.82, 0.86, 0.74);
+  far.userData.backdrop = true;      // distant hills in the haze: exempt from the no-flat-surfaces check
   hill(-95, 128, 70, 22, 26, far, 0.3); hill(-20, 150, 45, 15, 18, far, 1.1); hill(70, 122, 60, 26, 24, rock, 0.6);
   hill(135, 70, 30, 18, 60, rock, 0.2); hill(-150, 70, 30, 14, 55, far, 0.9);
   hill(-90, -125, 70, 20, 30, far, 0.4); hill(30, -140, 80, 26, 30, far, 1.4); hill(120, -90, 40, 16, 50, far, 0.8);

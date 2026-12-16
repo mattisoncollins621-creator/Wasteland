@@ -40,7 +40,7 @@ export async function buildTown(settings) {
     loadProps(PROPS),
   ]);
   const a = new Area('town', 'Goodhaven');
-  a.env = { bg: 0xa9b8b2, fogNear: 45, fogFar: 165, hemi: 1.15, sun: 1.7 };
+  a.env = { bg: 0xa9b8b2, fogNear: 45, fogFar: 165, hemi: 1.15, sun: 1.7, daylight: true };     // open sky: light from daylight.js
   const detail = settings.detail || 'high';
   const flat = (w, d, mat, tile, x, y, z, rot = [0, 0, 0]) => a.place(box(w, 0.02, d, mat, { tile, rot }), [x, y, z], { collider: 'none' });
   // The ground is painted as the town is laid out: every footprint keeps small details off and darkens the ground
@@ -65,7 +65,13 @@ export async function buildTown(settings) {
 
   // Quay walls: stone, barnacles at the waterline.
   const wall = (w, d, x, z) => a.place(box(w, 2.16, d, M.quay(), { tile: 2.16 }), [x, -1.12, z], { collider: 'none' });   // top just under the ground
-  wall(36, 0.6, -4, QUAY - 0.3); wall(0.6, 9, BEACH_X - 0.1, QUAY + 4.5);   // and a sea wall along the beach's east side
+  wall(36, 0.6, -4, QUAY - 0.3);
+  // The sea wall along the beach's east side steps down with the beach, so it ends low at the water's edge with a
+  // few rocks round its end, instead of standing out into the harbor at full height.
+  for (let k = 0; k < 6; k++) {
+    const z0 = QUAY + k * 1.5, top = Math.min(-0.04, -(z0 - QUAY) * 3 / 16 + 0.35), bottom = WATER - 0.6;
+    a.place(box(0.6, top - bottom, 1.5, M.quay(), { tile: 2.16 }), [BEACH_X - 0.1, (top + bottom) / 2, z0 + 0.75], { collider: 'none' });
+  }
   // Salt crust and green slime along the quay face above the water, rust weeping from the bollard bolts.
   for (let x = -21, k = 0; x < 13.5; x += 2.1 + (k % 3) * 0.4, k++) {
     const m = wearMark(k % 4 === 3 ? 'moss' : 'salt', 2.2 + (k % 2) * 0.6, { flipX: k % 2 === 1 });
@@ -133,7 +139,8 @@ export async function buildTown(settings) {
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
   a.place(Object.assign(prop('WoodLog_Moss').obj, { name: 'WoodLog_Moss' }), [17.8, 0, 11.4], { scale: 1.6, rotY: 0.6, collider: 'bounds' }); spotShade(17.8, 11.4, 1.2);
   for (const [name, x, z, s, r] of [['Rock_Moss_1', -24, 26, 2.5, 0], ['Rock_3', -30, 28, 2, 1], ['Rock_Moss_1', -38, 25.5, 3, 2],
-    ['Rock_3', -46, 29, 2.4, 3], ['Rock_Moss_1', -52, 26.5, 2, 4], ['Rock_3', -20, 22.5, 1.5, 5], ['Rock_Moss_1', 13, 22.8, 1.6, 1]]) {
+    ['Rock_3', -46, 29, 2.4, 3], ['Rock_Moss_1', -52, 26.5, 2, 4], ['Rock_3', -20, 22.5, 1.5, 5], ['Rock_Moss_1', 13, 22.8, 1.6, 1],
+    ['Rock_3', BEACH_X - 0.4, QUAY + 9.4, 1.3, 2], ['Rock_Moss_1', BEACH_X + 1.4, QUAY + 7.4, 1.1, 0.5]]) {     // round the sea wall's end
     const y = z > QUAY ? -(z - QUAY) * 3 / 16 - 0.15 : 0;
     a.place(Object.assign(prop(name).obj, { name }), [x, y, z], { scale: s, rotY: r, collider: 'bounds' });
     spotShade(x, z, s * 0.6, 0.68);
@@ -238,7 +245,8 @@ export async function buildTown(settings) {
   });
   const sky = makeSky(a.env.bg), far = makeFarLand({ townZ1: QUAY });
   a.group.add(sea.mesh, sky.mesh, far.group);
-  a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera); });
+  a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera, t); });
+  a.setLight = (L) => { sea.setLight(L); sky.setLight(L); };
   a.onDispose.push(ground.dispose, sea.dispose, sky.dispose, far.dispose);
   a.setDetail = (level) => { ground.setDetail(level); sea.setDetail(level); };
 

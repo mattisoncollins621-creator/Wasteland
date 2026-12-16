@@ -10,6 +10,7 @@ import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
 import { validLook, DEFAULT_PLAYER_LOOK } from './assets.js';
+import { TIMES, lightLamps } from './daylight.js';
 
 const builders = { town: buildTown, pub: buildPub };
 const canvas = document.getElementById('game');
@@ -51,11 +52,25 @@ function applyShadows() {
   if (area?.blobs) area.blobs.visible = !settings.shadows;
 }
 
+// Time of day (daylight.js): places open to the sky take their light from it; inside places keep their own.
+let timeOfDay = 'day';
+const sunDir = new THREE.Vector3(30, 60, 20);
 function applyEnv() {
   const e = area.env;
-  scene.background = new THREE.Color(e.bg);
-  scene.fog.color.set(e.bg); scene.fog.near = e.fogNear; scene.fog.far = e.fogFar;
-  hemi.intensity = e.hemi; sun.intensity = e.sun;
+  if (e.daylight) {
+    const L = TIMES[timeOfDay];
+    scene.background = new THREE.Color(L.horizon);
+    scene.fog.color.set(L.horizon); scene.fog.near = L.fogNear; scene.fog.far = L.fogFar;
+    hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiI;
+    sun.color.set(L.sun); sun.intensity = L.sunI; sunDir.set(...L.sunDir);
+    area.setLight?.(L);
+  } else {
+    scene.background = new THREE.Color(e.bg);
+    scene.fog.color.set(e.bg); scene.fog.near = e.fogNear; scene.fog.far = e.fogFar;
+    hemi.color.set(0xdfe8ee); hemi.groundColor.set(0x5a5346); hemi.intensity = e.hemi;
+    sun.color.set(0xfff1d6); sun.intensity = e.sun; sunDir.set(30, 60, 20);
+  }
+  lightLamps(TIMES[timeOfDay].lamps > 0);
 }
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -154,6 +169,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && nearDoor) { const d = nearDoor; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }
   if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
   if (e.code === 'KeyB') startBench();
+  if (e.code === 'KeyL') { timeOfDay = timeOfDay === 'day' ? 'dusk' : 'day'; applyEnv(); hud.toast(timeOfDay === 'dusk' ? 'Dusk (the dusk test). L for day.' : 'Day. L for dusk.'); }
   if (e.code === 'KeyT' && !player.throwCrate()) hud.toast('Crate limit reached for this place.');
 });
 const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') doSave('autosave on closing'); };
@@ -182,8 +198,8 @@ function tick(now) {
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);
-    sun.position.set(camera.position.x + 30, 60, camera.position.z + 20);
-  } else sun.position.set(30, 60, 20);
+    sun.position.set(camera.position.x + sunDir.x, sunDir.y, camera.position.z + sunDir.z);
+  } else sun.position.copy(sunDir);
 
   renderer.render(scene, camera);
 
@@ -220,7 +236,8 @@ function tick(now) {
     // The player's look: chosen in the character creator once it exists (phase 1); until then the default. Their
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook };
+    const setTime = (t) => { timeOfDay = t; applyEnv(); };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

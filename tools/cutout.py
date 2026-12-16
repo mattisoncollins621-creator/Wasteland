@@ -1,8 +1,8 @@
 """Cuts Matt's Gemini pictures out of their plain backgrounds and packs them into texture atlases.
 
 Usage: python3 -I tools/cutout.py
-Reads art/signs/*.jpg, art/interiors/rug.jpg and art/decals/wear_marks.jpg; writes
-public/assets/textures/signs.png, public/assets/textures/decals.png and src/models/atlas.json (pixel rectangles).
+Reads art/signs/*.jpg, art/interiors/rug.jpg, art/decals/wear_marks.jpg and art/textures/clouds.jpg; writes
+public/assets/textures/signs.png, decals.png, clouds.png and src/models/atlas.json (pixel rectangles).
 White backgrounds are found by flooding in from the edges (so cream paint inside a sign is kept); the magenta
 background of the wear marks is unmixed, so soft edges keep their own colour without a pink fringe.
 """
@@ -178,6 +178,10 @@ def main():
         paste(D, rects, n, fit(crop(m, b, 2), 336, 336), (i % 3) * 341, (i // 3) * 341)
     Image.fromarray(cv2.cvtColor(D, cv2.COLOR_BGRA2RGBA)).save('public/assets/textures/decals.png')
     json.dump({'size': 1024, 'rects': rects}, open('src/models/atlas.json', 'w'), indent=1)
+    # The sky's clouds: Matt's cloud picture off its magenta, as one repeating layer (water.js makeSky).
+    cl = magenta_cutout(cv2.imread('art/textures/clouds.jpg'))
+    cl = cv2.resize(cl, (1024, 1024), interpolation=cv2.INTER_AREA)
+    Image.fromarray(cv2.cvtColor(cl, cv2.COLOR_BGRA2RGBA)).save('public/assets/textures/clouds.png')
     print(json.dumps(rects))
 
 main()
