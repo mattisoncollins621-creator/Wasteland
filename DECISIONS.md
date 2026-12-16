@@ -393,7 +393,8 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
-- **Inside textures.** Plaster, wallpaper and painted floorboards received; the hexagon tile has not come yet.
+- **Inside textures.** Plaster, wallpaper and painted floorboards received; the hexagon tile has not come yet
+  (Matt will send it, Dec 15; the clinic and council hall wait for it).
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
