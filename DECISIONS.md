@@ -313,6 +313,20 @@ the old benchmark at 100. People with no free spot now stroll between random pla
 Headless numbers (software rendering, meaningless for speed) show the shape of the costs: each extra building adds
 about 8 draw calls, and each loose object about 1.3 (they are not merged), so 202 loose objects is 338 draws.
 
+**D-041. Water and sky join phase 0; swimming goes to phase 1.** Matt's choices, Dec 15 (not started yet).
+- *Lapping water:* the sea level rises and falls a few centimetres every few seconds, so on the sloped beach the
+  edge moves back and forth with foam riding it and a strip of wet, darker stones left as it pulls back; on the
+  quay walls it climbs and drops. One shared water level, which later boats, floating things, swimming and splashes
+  all read.
+- *Water look, in code:* shallow green to deep dark, the sky reflected at low angles, two drifting ripple layers.
+  No painted water texture (they look wrong when they move).
+- *Sky, with the dusk test:* painted clouds from one Gemini picture (cut out of magenta like the wear marks),
+  sky colours that change with the time of day, and the far hills textured instead of flat. Weather stays later.
+- *Fix with it:* the stone sea wall that runs out into open water at the east end of the beach, and a triangle of
+  cobbles floating at the quay corner (Matt's photos).
+- *Swimming and splashes:* phase 1, system 2 (movement). The Quaternius library we already use has Swim_Fwd_Loop
+  and Swim_Idle_Loop (UAL1, CC0), so it needs only the usual conversion.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

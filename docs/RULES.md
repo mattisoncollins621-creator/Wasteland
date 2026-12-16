@@ -55,6 +55,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Every material comes from `src/models/materials.js`, each name once | Build (lint): no name defined twice | Passing since the audit |
 | A place is the same on every load | Build (lint): no unseeded randomness in layout code | Passing since the audit |
 | No two solid things overlap (trees: trunk and crown checked separately) | Build: every solid thing placed, in the town and the pub | Passing since Dec 15 (D-038) |
+| One shared water level (with the tide) that everything touching water reads: shore foam, wet stones, boats, later swimming and splashes | Built with the lapping water (D-041) | To build |
 | Things that would move in real life move: hanging signs and lanterns swing when bumped, banners and cloth sway, gates open, small things can be knocked over | Phase 1, system 2 | Until then, moving parts are built as separate parts of their model (D-038) |
 | Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
