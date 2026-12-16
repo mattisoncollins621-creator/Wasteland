@@ -217,6 +217,18 @@ so any new trim piece is textured without extra work. Doors and stair railings a
 `src/models/door.js`: a ledged-and-braced plank door with iron strap hinges and a ring pull, and a railing with
 posts, handrail and painted balusters. Plain colours are left only on small things (tableware, iron fittings).
 
+**D-035. Four art rules with build checks, and three more art sets, before the brief.** Matt's choice (Dec 15):
+a size chart, cost limits, colours and wear, and same sharpness, each written down and checked on every build; and
+signs and posters, inside walls and floors, and dirt and wear marks from his Gemini pictures. Done the same day:
+the street furniture (lamp posts, lantern posts, picket and plank fences, a signpost, rain barrels;
+`src/models/street.js`), rust and iron textured, the pack buoy replaced by a steel buoy built in code, and his
+signs, posters, Cult banner, company sun, rug and wear marks cut out by `tools/cutout.py` into two atlases
+(`signs.png`, `decals.png`, one draw each per area). Grime runs along the bottom of every building, salt and slime
+along the quay and the tidal plant, rust weeps from the plant's roof edge, mud lies on the street, rugs and mug rings
+are in the pub. The Cult's banners hang from the lamp posts at the square's corners (on a sage house wall they
+vanished). Still to come: the four rules and their checks; plaster, wallpaper, hexagon tile and painted floorboard
+textures (Matt sent one cracked concrete tile floor, kept in `art/textures/` for the council hall or clinic).
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

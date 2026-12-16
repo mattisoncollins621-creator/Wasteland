@@ -169,3 +169,13 @@ Every surface bigger than a hand gets a texture. For trim, frames, beams, posts 
 `M.bleached()` or `M.cream()` (trim wood), `M.greenPaint()` / `M.greenPaintDark()` (painted boards) and `M.slab()` /
 `M.stone()` (concrete). They carry a grain, so a plain `box(w, h, d, M.drift())` comes out textured with the grain
 along the long side; no `tile` needed. Doors and railings: `makeDoor()` and `makeRailing()` in `src/models/door.js`.
+
+## Signs, posters and wear marks (D-035)
+
+Pictures on a plain background (white, or solid magenta for soft marks) go in `art/signs/`, `art/decals/` or
+`art/interiors/`; `python3 -I tools/cutout.py` cuts them out and packs `public/assets/textures/signs.png` and
+`decals.png`, with their rectangles in `src/models/atlas.json`. White is found by flooding in from the edges, so cream
+paint inside a sign survives; magenta is unmixed, and soft edges take the colour of the solid paint beside them.
+Builders in `src/models/signs.js`: `picture()`, `makeBracketSign()`, `makeBeamSign()`, `makePostBanner()`,
+`makePoster()`, `makeRug()`, `wearMark()` and `wallGrime()` (grime, or salt, along the bottom of a building, moss on
+its back). Keep posters off walls of the same colour: a sage banner on a sage wall disappears.
