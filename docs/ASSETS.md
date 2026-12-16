@@ -45,6 +45,8 @@ AI-generated content section. Source files are in `art/`.
 | Texture sources for the sample street (2048 px; the game copies are 1024 px in `public/assets/textures/`): wet grass, mossy bark, dusty leaves, lichen rock, grey boards, green rusted steel, concrete panels, quay stone (barnacles along the bottom edge, so it tiles sideways only), green plaster, red brick, four-pane window (a single picture, not a tile) | Google Gemini | `art/textures/` | Matt's output under Google's terms |
 | Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
 | Store, company house, visitor center, tidal plant | Code (`src/models/`), from Gemini reference pictures | none | Ours |
+| Pub interior pictures: room, pub furniture, bedroom furniture, tableware | Google Gemini | `art/interiors/` | Matt's output under Google's terms |
+| Pub furniture and tableware | Code (`src/models/furniture.js`), from the pictures above | none | Ours |
 | Trees, bushes, rocks, stump, log (Ultimate Nature Pack); rowboat, fishing boat, buoy (Kenney Watercraft, weathered colormap) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
 
 ## Animation
@@ -66,9 +68,9 @@ no attribution required. The license file inside each pack was read on 2026-12-1
 
 | Pack | Source | What the test scene uses |
 | --- | --- | --- |
-| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | 8 building shells, bench, streetlight, boxes, bush, hydrant, dumpster, water tower |
-| KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Chairs, stool, tables, bed, couch, shelf, cabinet, rug, lamp, book |
-| KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Door, counter, stove, plates, bowls, pots |
+| KayKit City Builder Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) | Bench and two boxes (market stalls) on the sample street; the building shells and street furniture are no longer placed |
+| KayKit Furniture Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
+| KayKit Restaurant Bits 1.0 | [GitHub](https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0) | Nothing since 2026-12-15 (D-029); still in `public/assets/`, never loaded |
 
 The full packs are not committed (about 200 MB). `tools/build-assets.mjs` trims them into
 `public/assets/` (2.9 MB). To rebuild: clone the four repositories into one folder and run

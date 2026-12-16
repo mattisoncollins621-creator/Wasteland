@@ -136,6 +136,11 @@ in `box()`), so planks are the same width on every wall.
 | Visitor center | `visitor.js` | `art/buildings/visitor_center.jpg` | sash windows are one painted texture each, not frames |
 | Tidal plant | `tidal.js` | `art/buildings/tidal_plant.jpg` | turbines on the -x side, which goes over the water |
 
+| Pub furniture and tableware | `furniture.js` | `art/interiors/*.jpg` | table, chair, stool, bench, bar, shelves, fireplace, bed, drawers, nightstand, chest, washstand, barrel, hanging lantern; `tableware(kind)` for loose mugs, bowls, plates, bottles, jugs, lanterns, candles. Preview: `?model=furniture` |
+
+Roofs: `gable()` lays overlapping shingle rows by default (`flat: true` for a plain slab); single slopes such as
+porch roofs use `shingledSlab()` in place of a box.
+
 All of them take their materials from `src/models/materials.js`, one per surface for the whole town, so the town
 merges every wall of a kind into one draw (`bake()`). A new building should do the same rather than make its own
 materials.

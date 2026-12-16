@@ -170,6 +170,17 @@ furniture is a toy kit made for big-headed characters: next to realistic people 
 the size of hubcaps. Furniture will be built like the buildings, at real sizes (seats 45 cm, tables 75 cm, bowls
 15 cm), with plank walls, beams and windows matching the outside.
 
+**D-029. Necks, roofs, leaves and the pub, as proposed on 2026-12-15.** Matt said "go" to the fixes after his
+review. Heads keep their cut but carry the cut edge 9 cm further down, narrowing slightly, so the neck fills an open
+collar (`tools/fit_head.py`, all eleven heads rebuilt; the shape tweaks leave the new part alone). Roofs are built
+from overlapping rows of shingle strips that lift at their lower edge, with slipped and missing shingles over a dark
+underlay (`shingleRows()` in `src/models/kit.js`, about 1,000 triangles a roof; the pediment of the visitor
+center stays a plain slab). Bushes and leafy trees keep the pack's shape as a shaded core and get leaf cards over
+it, cut out from a leaf cluster painted in code (`src/props.js`). The pub interior is rebuilt from Matt's four
+pictures (`art/interiors/`): `src/models/furniture.js` builds every piece and the tableware at real sizes; bar
+stools are 72 cm high, so people sit on them with their feet off the floor. The KayKit furniture and restaurant
+kits are no longer used.
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
@@ -189,12 +200,10 @@ the size of hubcaps. Furniture will be built like the buildings, at real sizes (
   about 240,000 of the 290,000 triangles and 58 of the 133 draw calls in the opening view (the buildings are
   49,000 and 52). The old test town spread people out of sight. If the Chromebook struggles, the fix is
   simpler far-away people (phase 1), not fewer buildings.
-- **Roofs look flat.** Shingles are a picture on a slab; build them as overlapping rows with slipped and missing
-  shingles (about 300 triangles a roof).
-- **Bushes look like stacked burgers.** The leaf texture projected onto the pack's layered bush shape does not work.
-  Needs a Gemini leaf-cluster picture for cut-out leaf cards, or plain muted colours again.
-- **Heads float on open collars.** Heads are cut just under the chin, so an open neckline (the tan jacket) shows a
-  gap. Give every head a longer neck that tucks into the collar (`tools/fit_head.py`, no new pictures).
+- **The pub is bigger inside than outside.** The room is 12 x 10 m; the pub's outside is 8 x 7 m.
+- **The council elder's collar** shows a dark jagged patch under the chin: the band that closes the body's neck
+  hole picks up the coat's dark colour on that outfit.
+- **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
 - **Betty's back** is painted from a blurred copy of her front picture. A back picture
   (`art/buildings/betty/back.jpg`) would let `tools/fit_statue.py` paint it properly.
