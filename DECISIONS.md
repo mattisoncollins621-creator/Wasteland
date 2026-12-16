@@ -514,7 +514,9 @@ size in act one, where each wish-list item goes, the design choices) and the Sto
 - *A hold on new art until the foundation is in:* no new Gemini pictures, Meshy shapes, textures or outfits until
   phase 1 is done; fixes to existing art and stand-ins from existing parts are allowed; the phase 1 creature is a
   stand-in; sound isn't held. The three men's outfits, colour versions, the remaining buildings and creature art wait.
-Phase 1 does not start until Matt signs off.
+Phase 1 does not start until Matt signs off. Matt is reading the brief first (card, Dec 16).
+- *The phase 1 creature (Matt, card):* a free CC0 animal, such as a wild dog or a boar, repainted in our style, so the
+  shared character model meets a non-human body in phase 1; replaced when creatures are designed for phase 5.
 
 ## Open items
 

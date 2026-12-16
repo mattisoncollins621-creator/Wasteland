@@ -151,7 +151,7 @@ Both ceilings leave about 10 ms spare.
 - **No new art until the foundation is in.** From sign-off until phase 1 is done, no new Gemini pictures, Meshy shapes, textures or outfits go into the game.
 - **Phase 1 is built from what exists.** That means the 19 outfits, the 12 heads, the parts catalog and the town’s buildings. The store’s and the house’s insides are put together from catalog parts.
 - **Still allowed during the hold:** fixes to art already in the game, such as the coat and apron hems, and stand-ins made from existing parts and pictures, such as pamphlets from the Cult’s poster and crates for the harbor job.
-- **The phase 1 creature is a stand-in** until the creatures are designed for phase 5.
+- **The phase 1 creature is a stand-in:** a free animal from a CC0 pack, such as a wild dog or a boar, repainted in our style (Matt, Dec 16). It tests a non-human body in the shared character model now, and it is replaced when the creatures are designed for phase 5.
 - **Sound isn’t held.** Phase 1’s basic sounds come from licensed libraries or home recordings, as the plan says.
 - **Waiting until after phase 1:**
   - The barkeep, town watchman and clinic healer outfits, and colour versions of the outfits.
