@@ -190,14 +190,16 @@ export class Player {
     const b = d.body, c = b.collider(0);
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
-    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * 1.6; this.stuck = 0;
+    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * (Math.max(...d.half) > 0.15 ? 2.0 : 1.6); this.stuck = 0;
     return true;
   }
 
   /** Where a carried thing is held: in front of you, low and a little to the right (clear of the prompt in the middle
    *  of the screen), never below the knees. */
   holdTarget(out) {
-    const p = Math.max(-0.95, Math.min(0.9, this.pitch - 0.32)), r = 0.24;
+    // Big things (crates) lower, further out and more to the side, so they don't fill the view.
+    const big = this.held && Math.max(...this.held.half) > 0.15;
+    const p = Math.max(-0.95, Math.min(0.9, this.pitch - (big ? 0.55 : 0.32))), r = big ? 0.34 : 0.24;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
     out.y = Math.max(out.y, this.pos.y - PLAYER.halfHeight + 0.1);

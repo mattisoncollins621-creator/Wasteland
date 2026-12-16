@@ -11,6 +11,20 @@ import { wallGrime, wearMark, picture, makeBracketSign } from './signs.js';
 
 export const TIDAL = { w: 12, d: 9, wall: 5, doorX: 2.2 };
 
+/** The solid parts outside the main walls, as boxes [w, h, d, x, y, z] in the plant's own frame (D-061: Matt walked
+ *  into the turbines and buttresses, which only had the main walls' box round them). */
+export function tidalSolids() {
+  const { w, d, wall, doorX } = TIDAL, out = [], x0 = -w / 2;
+  for (const s of [-1, 1]) out.push([0.7, wall - 0.4, 1.0, doorX + s * 1.9, (wall - 0.4) / 2, d / 2 + 0.45]);     // by the doors
+  for (const z of [-2.9, 0, 2.9]) {
+    out.push([1.0, 3.2, 0.7, x0 - 0.45, 1.6, z + 1.45]);                                                        // between the turbines
+    out.push([1.85, 2.1, 2.15, x0 - 0.9, 1.55, z]);                                                             // turbine housing
+    out.push([1.75, 1.3, 1.05, x0 - 2.7, 0.65, z]);                                                             // its elbow pipe
+  }
+  for (const x of [-3, 3]) out.push([0.7, 3.6, 1.0, x, 1.8, -d / 2 - 0.45]);                                    // back
+  return out;
+}
+
 const cyl = (r, len, mat, seg = 12) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
 
 export function makeTidalPlant() {

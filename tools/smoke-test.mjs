@@ -369,6 +369,15 @@ try {
     const closed = Object.values(h).reduce((n, v) => n + v.closed, 0);
     check(bad.length === 0 && closed >= 10, `no outfit has an opening left below the collar (${closed} closed at load${bad.length ? '; still open: ' + bad.join(', ') : ''})`);
   }
+  // The tidal plant's turbines and pipes are solid (D-061): a ray from over the water toward them stops at the pipe.
+  {
+    const toi = await page2.evaluate(async () => {
+      await __wl.go('town'); await new Promise((r) => setTimeout(r, 1500));
+      const R = __wl.RAPIER, hit = __wl.area.world.castRay(new R.Ray({ x: 33, y: 1.0, z: 33 }, { x: -1, y: 0, z: 0 }), 10, true);
+      return hit ? +hit.timeOfImpact.toFixed(2) : null;
+    });
+    check(toi != null && toi < 2.5, `the tidal plant's turbine pipes are solid (a ray from over the water stops ${toi} m in)`);
+  }
   // Carrying (D-060): in the pub (emptied of people), pick up a mug from a table, carry it, throw it; pick up another
   // and put it down.
   {

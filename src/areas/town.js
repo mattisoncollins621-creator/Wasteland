@@ -13,7 +13,7 @@ import { makePub, PUB } from '../models/pub.js';
 import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
-import { makeTidalPlant, TIDAL } from '../models/tidal.js';
+import { makeTidalPlant, TIDAL, tidalSolids } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import * as F from '../models/furniture.js';
@@ -137,6 +137,10 @@ export async function buildTown(settings) {
   footprint(VISITOR.doorX, vz + VISITOR.d / 2 + 1.9, 4.6, 3.8, 0, 0.7);
   a.box([4.6, 4.5, VISITOR.porch + 1.3], [VISITOR.doorX, 2.25, vz + VISITOR.d / 2 + (VISITOR.porch + 1.3) / 2], { visible: false });
   a.place(makeTidalPlant(), [22, 0, QUAY + 9], { rotY: Math.PI, collider: [TIDAL.w, 6, TIDAL.d] });
+  for (const [w, h, d, x, y, z] of tidalSolids()) {       // turbines, pipes and buttresses are solid too
+    const [wx, wz] = toWorld([x, z], [22, QUAY + 9], Math.PI);
+    a.box([w, h, d], [wx, y, wz], { visible: false, rotY: Math.PI, nav: true });
+  }
   gp.circle('dirt', 19.8, QUAY + 3.5, 1.6, 0.7);
 
   // Bountiful Betty in the middle of the square, smiling down the street at the sea.
