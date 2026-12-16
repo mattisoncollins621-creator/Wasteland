@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Area } from '../area.js';
 import { NPC } from '../npc.js';
 import { loadCharacters } from '../assets.js';
+import { makeDoor, makeRailing } from '../models/door.js';
 import { PUB_EXIT } from './town.js';
 import { box, panel } from '../models/kit.js';
 import { M } from '../models/materials.js';
@@ -68,15 +69,14 @@ export async function buildPub() {
     const top = rise * (i + 1);
     solid([1.5, top, run], [(sx0 + sx1) / 2, top / 2, 3.5 - run / 2 - i * run], M.woodTop(), { tile: 1.2 });
   }
-  solid([0.08, 1.0, 6.3], [sx1 + 0.04, H + 0.5, 1.85], M.drift(), { nav: true });          // railing beside the stairwell upstairs
-  solid([1.5, 1.0, 0.08], [(sx0 + sx1) / 2, H + 0.5, 4.96], M.drift());
+  // Railings round the stairwell upstairs: an invisible wall people can't walk through, and the railing you see.
+  a.box([0.1, 1.0, 6.3], [sx1 + 0.04, H + 0.5, 1.85], { visible: false, nav: true });
+  a.box([1.5, 1.0, 0.1], [(sx0 + sx1) / 2, H + 0.5, 4.95], { visible: false, nav: true });
+  look(makeRailing(6.3), [sx1 + 0.04, H, 1.85], Math.PI / 2);
+  look(makeRailing(1.5), [(sx0 + sx1) / 2, H, 4.95]);
 
   // --- The way out ---
-  const door = new THREE.Group();
-  door.add(box(1.3, 2.35, 0.06, M.drift(), { pos: [0, 1.175, 0] }));
-  door.add(box(1.0, 2.2, 0.05, M.greenPaint(), { pos: [0, 1.1, 0.04] }));
-  door.add(box(0.06, 0.06, 0.06, M.iron(), { pos: [-0.38, 1.05, 0.09] }));
-  look(door, [2, 0, D / 2 - 0.04], Math.PI);
+  look(makeDoor(1.0, 2.2, { braced: true }), [2, 0, D / 2 - 0.06], Math.PI);
   a.doors.push({ pos: new THREE.Vector3(2, 0, D / 2 - 0.6), radius: 1.6, to: 'town', label: 'Leave the pub', spawn: PUB_EXIT });
 
   // --- Ground floor: the bar along the north wall, shelves behind it, the fireplace on the east wall ---

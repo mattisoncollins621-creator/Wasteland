@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, gable, onWall, panel, shingledSlab } from './kit.js';
 import { M } from './materials.js';
+import { makeDoor } from './door.js';
 
 export const HOUSE = { w: 7.6, d: 6.6, wall: 6.0, rise: 2.7, doorX: -1.3 };
 
@@ -40,11 +41,7 @@ export function makeHouse(variant = 0) {
   for (const u of [-2.4, 2.5]) win('back', u, down);
 
   // Front door under a small porch roof on two posts, with a plank deck and steps.
-  const door = new THREE.Group();
-  door.add(box(1.15, 2.3, 0.08, M.bleached(), { pos: [0, 1.15, 0] }));
-  door.add(box(0.92, 2.15, 0.06, M.greenPaint(), { pos: [0, 1.15, 0.04] }));
-  door.add(box(0.07, 0.07, 0.07, M.iron(), { pos: [0.33, 1.1, 0.09] }));
-  add(onWall(door, 'front', doorX, 0.4, w, d));
+  add(onWall(makeDoor(0.92, 2.15, { frame: M.bleached() }), 'front', doorX, 0.4, w, d));
   const pw = 2.4, pd = 1.6, deckY = 0.42;
   add(box(pw, 0.12, pd, M.boards(), { tile: 1.6, pos: [doorX, deckY - 0.06, d / 2 + pd / 2] }));
   add(box(1.0, 0.12, 0.4, M.boards(), { tile: 1.6, pos: [doorX + 0.4, 0.14, d / 2 + pd + 0.22] }));   // step

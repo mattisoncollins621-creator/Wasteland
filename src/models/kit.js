@@ -44,7 +44,21 @@ export function slice(file, repeatY, offsetY) {
 /** A box whose texture repeats every `tile` metres, so planks stay the same size on every wall. */
 export function box(w, h, d, mat, { tile = 0, tileU = tile, swap = false, flipV = false, pos = [0, 0, 0], rot = [0, 0, 0] } = {}) {
   const g = new THREE.BoxGeometry(w, h, d);
-  if (tile) {
+  const grain = mat?.userData?.grain;           // wins over tile, so every trim piece in every building matches
+  if (grain) {
+    // Materials with a grain (trim wood, painted boards, concrete) tile by size on their own, and the grain (the
+    // texture's v direction) runs along the longer side of each face, so beams, posts and rails all read as wood.
+    // grain[2] true: the picture's grain runs across it (u), as in the sage boards.
+    const [across, along, grainU = false] = grain, uv = g.attributes.uv;
+    const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+      const k = f * 4 + i, [a, b] = dims[f];
+      let u = uv.getX(k) * a, v = uv.getY(k) * b;
+      if (grainU ? b > a : a > b) [u, v] = [v, u];
+      if (grainU) uv.setXY(k, u / along + f * 0.37, v / across + f * 0.21);
+      else uv.setXY(k, u / across + f * 0.37, v / along + f * 0.21);   // each face starts at a different place in the picture
+    }
+  } else if (tile) {
     const uv = g.attributes.uv;
     const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];   // +x -x +y -y +z -z
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {

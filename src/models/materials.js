@@ -3,11 +3,15 @@
 import * as THREE from 'three';
 import { texture, painted, shared, lambert } from './kit.js';
 
-const tex = (key, file, tint) => shared(key, () => {
+const tex = (key, file, tint, grain) => shared(key, () => {
   const m = lambert({ map: texture(file) });
   if (tint) m.color.setRGB(...tint);
+  if (grain) m.userData.grain = grain;      // [metres across, metres along the grain] per repeat: box() tiles by size
   return m;
 });
+// Wood, paint and concrete for trim, frames, beams, posts and rails: textured, tinted to the plain colours they
+// replace (worked out from each picture's average colour), so nothing in a building is a flat untextured surface.
+const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6];
 const flat = (key, color) => shared(key, () => lambert({ color }));
 
 export const M = {
@@ -52,15 +56,16 @@ export const M = {
   clay: () => flat('clay', 0xa65f3c),
   ember: () => shared('ember', () => new THREE.MeshBasicMaterial({ color: 0xd8662a })),
   lampGlass: () => shared('lampGlass', () => new THREE.MeshBasicMaterial({ color: 0xeedcae })),
-  drift: () => flat('drift', 0xa58f70),
+  drift: () => tex('drift', 'trim_wood.jpg', [1.02, 0.91, 0.76], TRIM),
   glass: () => flat('glass', 0x3b4852),
-  cream: () => flat('cream', 0xd9cfb4),
-  stone: () => flat('stone', 0xb9b3a3),
+  cream: () => tex('cream', 'trim_wood.jpg', [1.34, 1.32, 1.22], TRIM),
+  stone: () => tex('stone', 'concrete_panels.jpg', [1.29, 1.29, 1.29], CONCRETE),
   rust: () => flat('rust', 0x7a4a30),
   iron: () => flat('iron', 0x4a4038),
-  greenPaint: () => flat('greenPaint', 0x8fae98),
-  slab: () => flat('slab', 0x9c998f),
-  bleached: () => flat('bleached', 0xcbbf9f),
+  greenPaint: () => tex('greenPaint', 'trim_sage.jpg', [1.07, 1.2, 1.25], PAINTED),
+  greenPaintDark: () => tex('greenPaintDark', 'trim_sage.jpg', [0.78, 0.9, 0.92], PAINTED),   // battens, shadowed parts
+  slab: () => tex('slab', 'concrete_panels.jpg', [1.09, 1.1, 1.13], CONCRETE),
+  bleached: () => tex('bleached', 'trim_wood.jpg', [1.25, 1.21, 1.08], TRIM),
   // Tall sash window, six panes over six, green frame, a couple of cracked panes; painted in code.
   sash: () => shared('sash', () => lambert({ map: painted('sash', 256, (c, s) => {
     c.fillStyle = '#7f9e86'; c.fillRect(0, 0, s, s);
