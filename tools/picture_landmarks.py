@@ -32,7 +32,16 @@ b_img = cv2.resize(b_img, (W, H), interpolation=cv2.INTER_AREA)
 f_mask = cv2.resize(f_mask, (W, H), interpolation=cv2.INTER_NEAREST)
 b_mask = cv2.resize(b_mask, (W, H), interpolation=cv2.INTER_NEAREST)
 
+def paint_mask(img, mask):
+    # For painting only: pockets of the white background closed in by the figure (between an arm and the body where
+    # a hand touches the hip) count as background too, so the surface there takes the colours around it, not white.
+    # Plain white or cream cloth is never this bright and grey-free across a whole pocket.
+    wh = ((img.min(2) > 236) & (img.max(2).astype(int) - img.min(2) < 14) & (mask == 1)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(wh, connectivity=4)
+    holes = np.isin(lab, 1 + np.where(st[1:, cv2.CC_STAT_AREA] > mask.size * 0.0004)[0])
+    return (mask & ~holes).astype(np.uint8)
 def pad_edges(img, mask):
+    mask = paint_mask(img, mask)
     inner = cv2.erode(mask, np.ones((7, 7), np.uint8))
     idx = ndimage.distance_transform_edt(inner == 0, return_distances=False, return_indices=True)
     return img[idx[0], idx[1]]

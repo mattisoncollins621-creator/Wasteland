@@ -82,7 +82,8 @@ front = cv2.resize(front, (TW, TH), interpolation=cv2.INTER_AREA); fmask = cv2.r
 # ---- paint ----
 uvf = np.stack([(P[:, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - P[:, 1]) / Hs], 1)
 if os.path.exists(f'{head_dir}/back.jpg'):
-    back, _ = load(f'{head_dir}/back.jpg', mirror=True); back = cv2.resize(back, (TW, TH), interpolation=cv2.INTER_AREA)
+    back, bmask = load(f'{head_dir}/back.jpg', mirror=True); back = cv2.resize(back, (TW, TH), interpolation=cv2.INTER_AREA)
+    bmask = cv2.resize(bmask, (TW, TH), interpolation=cv2.INTER_NEAREST)
     made_back = False
 else:
     # Stand-in back of the head: fill the face with the hair, hat and skin around it.
@@ -94,13 +95,14 @@ else:
     cv2.ellipse(face, (xc, yc), (half, int(0.36 * hh)), 0, 0, 360, 1, -1)
     back = cv2.inpaint(front, face, 25, cv2.INPAINT_TELEA)
     back = cv2.GaussianBlur(back, (0, 0), 2)
+    bmask = fmask
     made_back = True
 def pad(img, mask):
     from scipy import ndimage
     inner = cv2.erode(mask, np.ones((5, 5), np.uint8))
     idx = ndimage.distance_transform_edt(inner == 0, return_distances=False, return_indices=True)
     return img[idx[0], idx[1]]
-atlas = np.concatenate([pad(front, fmask), pad(back, fmask)], 1)
+atlas = np.concatenate([pad(front, fmask), pad(back, bmask)], 1)     # each side filled out from its own picture's outline
 jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
 
 # ---- place on the Head bone and trim: a slanted cut 3.5 cm under the body's own head cut (lower at the front) ----
@@ -139,9 +141,15 @@ radial = RP - cen; radial[:, 1] = 0; radial /= np.linalg.norm(radial, axis=1, ke
 rside = (radial[:, 2] < 0).astype(np.int64)
 ruv = np.stack([uvf[ring, 0] * 0.5 + 0.5 * rside, uvf[ring, 1]], 1)
 NEW_P, NEW_N, NEW_UV = [], [], []
+def picture_uv(q, side):
+    # where a point on the carried-down neck falls on the picture (the bust picture runs on below the cut), so the
+    # neck shows the neck, hair or collar actually painted there instead of the cut edge's colours streaked downwards
+    Ps = (q - head_joint - [0, NECK_ABOVE_JOINT, 0]) / scale + nc
+    u = np.clip((Ps[:, 0] - lo[0]) / (hi[0] - lo[0]), 0.01, 0.99); v = np.clip((hi[1] - Ps[:, 1]) / Hs, 0, 0.995)
+    return np.stack([u * 0.5 + 0.5 * side, v], 1)
 for drop, shrink in ((0.0, 1.0), (0.045, 0.96), (0.09, 0.88)):
     q = cen + (RP - cen) * [shrink, 1, shrink]; q[:, 1] = RP[:, 1] - drop
-    NEW_P.append(q); NEW_N.append(radial); NEW_UV.append(ruv)
+    NEW_P.append(q); NEW_N.append(radial); NEW_UV.append(ruv if drop == 0 else picture_uv(q, rside))
 base = len(HP); L = len(ring)
 HP = np.concatenate([HP] + [(q - head_joint).astype(np.float32) for q in NEW_P])
 HN = np.concatenate([HN] + [n.astype(np.float32) for n in NEW_N])

@@ -27,5 +27,27 @@ for (const f of fs.readdirSync('src/models').filter((f) => f.endsWith('.js') && 
     if (!catalog.includes(m[1])) fail(`${m[1]} (src/models/${f}) is not in the parts catalog, src/models/catalog.js`);
   }
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog`);
+// 4. Every head reaches down into the collar all the way round: a head whose neck stops short at the back shows
+//    a see-through gap under the hair or hat on other bodies (Matt's photo, Dec 15: the wool cap on the trader).
+//    (Positions are read as plain floats: run it on files as the build tools write them.)
+function glbMeshes(file) {
+  const d = fs.readFileSync(file), jl = d.readUInt32LE(12), G = JSON.parse(d.subarray(20, 20 + jl).toString());
+  const bin = d.subarray(20 + jl + 8);
+  const pos = (i) => { const a = G.accessors[i], v = G.bufferViews[a.bufferView], o = bin.byteOffset + (v.byteOffset || 0) + (a.byteOffset || 0);
+    return new Float32Array(bin.buffer.slice(o, o + a.count * 12)); };
+  return Object.fromEntries(G.meshes.map((m) => [m.name, pos(m.primitives[0].attributes.POSITION)]));
+}
+const headFiles = [...fs.readdirSync('public/assets/characters/heads').map((f) => 'public/assets/characters/heads/' + f),
+  ...fs.readdirSync('public/assets/characters').filter((f) => f.endsWith('.glb')).map((f) => 'public/assets/characters/' + f)];
+let headCount = 0;
+for (const f of headFiles) {
+  const meshes = glbMeshes(f), p = meshes.head; if (!p) continue;
+  headCount++;
+  // The front always runs down under the chin; the back is where a high cut leaves a gap (the collar's ring sits
+  // 3.5 cm above the Head bone at the back, so the neck must reach below the bone there).
+  let back = Infinity;     // lowest point of the back of the neck, in the Head bone's space
+  for (let i = 0; i < p.length; i += 3) if (p[i + 2] < -0.03) back = Math.min(back, p[i + 1]);
+  if (back > -0.02) fail(`${f}: the back of the neck stops ${(back * 100).toFixed(1)} cm from the Head bone; it must reach 2 cm below it (see tools/fit_head.py)`);
+}
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar`);
 process.exit(bad ? 1 : 0);

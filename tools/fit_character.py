@@ -197,6 +197,7 @@ if HEADLESS:
     _, wv = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_inverse=True); wv = wv.ravel()
     TWv = wv[T]; nw = wv.max() + 1
     yw = np.zeros(nw); yw[wv] = P[:, 1]
+    bridge = np.zeros(len(T), bool)
     for side in 'lr':
         arm_segs = [i for i, sg_ in enumerate(SEG) if sg_[0] in (f'clavicle_{side}', f'upperarm_{side}', f'lowerarm_{side}', f'hand_{side}')]
         other = [i for i in range(len(SEG)) if i not in arm_segs]
@@ -222,6 +223,15 @@ if HEADLESS:
         D[np.ix_(low & ~is_arm, arm_segs)] = np.inf
         D[np.ix_(is_arm, other)] = np.inf
         lost = ~np.isfinite(D.min(1)); D[lost] = D0[lost]       # never leave a point without a bone
+        if is_arm is not piece:     # only at the hand and below it: higher up, the sleeve itself would be cut open
+            below_hand = P[:, 1] < J['hand_' + side][1] + 0.05
+            bridge |= (low & below_hand)[T].all(1) & is_arm[T].any(1) & ~is_arm[T].all(1)
+    # Where a hand rests on a hanging rope, tool or coat edge, the strip of surface joining the arm's own piece to
+    # the body would stretch as the arm swings (a rope or wrench pulled long). It is cut away: the part in the hand
+    # goes with the hand, the part on the belt stays on the belt.
+    if bridge.any():
+        T = T[~bridge]
+        print(f'cut {int(bridge.sum())} triangles joining a hand to the body (hanging items would stretch)')
 Wt = np.exp(-(D - D.min(1, keepdims=True)) / 0.022)
 top = np.argsort(-Wt, 1)[:, :4]
 w4 = np.take_along_axis(Wt, top, 1); w4[w4 < 0.02] = 0; w4 /= w4.sum(1, keepdims=True)
@@ -252,6 +262,48 @@ head_v, head_t = compact(T2[head_tri])
 idx_type = lambda n: np.uint16 if n < 65535 else np.uint32
 body_t = body_t.astype(idx_type(len(body_v))); head_t = head_t.astype(idx_type(len(head_v)))
 HP = (P2[head_v] - np.array(J['Head'], np.float32)).astype(np.float32)     # head mesh lives in the Head bone's space
+HN, HUV = N2[head_v], uv[head_v]
+if not HEADLESS:
+    # Carry the neck 9 cm down from the cut, narrowing a little, as tools/fit_head.py does for library heads: the
+    # cut is high at the back (above the hood), so on another body the back of the neck showed a see-through gap.
+    from collections import defaultdict
+    OT = src[T2[head_tri].astype(np.int64)]                   # the head's triangles in the shape's own vertices
+    edges = defaultdict(int)
+    for tri_ in OT:
+        for u_, v_ in ((tri_[0], tri_[1]), (tri_[1], tri_[2]), (tri_[2], tri_[0])): edges[(min(u_, v_), max(u_, v_))] += 1
+    nxt = {}
+    for tri_ in OT:
+        for u_, v_ in ((tri_[0], tri_[1]), (tri_[1], tri_[2]), (tri_[2], tri_[0])):
+            if edges[(min(u_, v_), max(u_, v_))] == 1: nxt[u_] = v_
+    loops, seen = [], set()
+    for st_ in nxt:
+        if st_ in seen: continue
+        lp, u_ = [], st_
+        while u_ not in seen and u_ in nxt: seen.add(u_); lp.append(u_); u_ = nxt[u_]
+        loops.append(lp)
+    ring = np.array(max(loops, key=len))
+    RP = P[ring].astype(float); cen = RP.mean(0)
+    radial = RP - cen; radial[:, 1] = 0; radial /= np.linalg.norm(radial, axis=1, keepdims=True) + 1e-9
+    rside = (radial[:, 2] < 0).astype(np.int64)
+    rings = []
+    for drop, shrink in ((0.0, 1.0), (0.045, 0.96), (0.09, 0.88)):
+        q = cen + (RP - cen) * [shrink, 1, shrink]; q[:, 1] = RP[:, 1] - drop; rings.append(q)
+    base, L = len(HP), len(ring)
+    NP = np.concatenate(rings)
+    NUV = np.array([to_uv(x_, y_, sd_) for (x_, y_, _), sd_ in zip(NP, np.tile(rside, 3))], np.float32)
+    HP = np.concatenate([HP, (NP - np.array(J['Head'])).astype(np.float32)])
+    HN = np.concatenate([HN, np.tile(radial, (3, 1)).astype(np.float32)])
+    HUV = np.concatenate([HUV, NUV])
+    quads = []
+    for kk in range(2):
+        for i_ in range(L):
+            a_, b_ = base + kk * L + i_, base + kk * L + (i_ + 1) % L
+            quads += [(b_, a_, a_ + L), (b_, a_ + L, b_ + L)]
+    quads = np.array(quads, np.int64)
+    qn = np.cross(HP[quads[:, 1]] - HP[quads[:, 0]], HP[quads[:, 2]] - HP[quads[:, 0]])
+    if (qn * HN[quads[:, 0]]).sum() < 0: quads = quads[:, [0, 2, 1]]
+    head_t = np.concatenate([head_t.astype(np.int64), quads]).astype(idx_type(len(HP)))
+    print(f'carried its own neck 9 cm down from a {L}-point cut')
 BP, BN, BUV, BJ, BW = P2[body_v], N2[body_v], uv[body_v], J2[body_v], W2[body_v]
 
 # ---- close the hole the head leaves in the body, so a swapped-in head never shows a gap into it ----
@@ -341,7 +393,7 @@ def inv_bind(n):
 ibm = np.concatenate([inv_bind(n) for n in ORDER])
 chunks = [BP.tobytes(), BN.tobytes(), BUV.tobytes(), BJ.tobytes(), BW.tobytes(), body_t.tobytes(), ibm.tobytes(), jpg]
 if not HEADLESS:     # a headless outfit's cut-off collar top is dropped: it has no head of its own
-    chunks += [HP.tobytes(), N2[head_v].tobytes(), uv[head_v].tobytes(), head_t.tobytes()]
+    chunks += [HP.tobytes(), HN.tobytes(), HUV.tobytes(), head_t.tobytes()]
 views, blob, off = [], b'', 0
 for ch in chunks:
     pad = (-len(ch)) % 4; views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(ch)}); blob += ch + b'\0' * pad; off += len(ch) + pad
@@ -356,7 +408,7 @@ if not HEADLESS:
     nodes[1 + ORDER.index('Head')]['children'].append(len(nodes) - 1)
 for nd in nodes:
     if nd.get('children') == []: nd.pop('children')
-nb, nh = len(BP), (0 if HEADLESS else len(head_v))
+nb, nh = len(BP), (0 if HEADLESS else len(HP))
 f32 = lambda bv, n, t, **kw: {'bufferView': bv, 'componentType': 5126, 'count': n, 'type': t, **kw}
 gltf = {
     'asset': {'version': '2.0', 'generator': 'wasteland fit_character'}, 'scene': 0, 'scenes': [{'nodes': [1, 0]}], 'nodes': nodes,

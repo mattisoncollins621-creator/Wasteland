@@ -1,8 +1,8 @@
 """Paints a Meshy statue (shape only, no colours) from its Gemini picture and sizes it, for props like Betty.
  - stands it on the ground (lowest point at y = 0), centred, at the given total height
- - paints the front from the picture (projected straight on), the back from a blurred copy, so the back of the
-   head and dress carry the paint colours without a second face
-Usage: python3 -I fit_statue.py <dir with shape.glb (shrunk) and front.jpg> <shape.glb> <height m> <out.glb>"""
+ - paints the front from the picture (projected straight on), the back from back.jpg if there is one (the statue
+   from behind), otherwise from a blurred copy of the front, so the back carries the paint colours without a second face
+Usage: python3 -I fit_statue.py <dir with shape.glb (shrunk), front.jpg [, back.jpg]> <shape.glb> <height m> <out.glb>"""
 import sys, os, json, struct
 import numpy as np, cv2
 d, shape_path, height, out_path = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
@@ -48,7 +48,13 @@ front = cv2.resize(front, (TW, TH), interpolation=cv2.INTER_AREA); fmask = cv2.r
 from scipy import ndimage
 idx = ndimage.distance_transform_edt(cv2.erode(fmask, np.ones((5, 5), np.uint8)) == 0, return_distances=False, return_indices=True)
 front = front[idx[0], idx[1]]
-back = cv2.GaussianBlur(cv2.medianBlur(front, 31), (0, 0), 6)
+if os.path.exists(f'{d}/back.jpg'):     # the statue seen from behind: mirrored so it lines up with the front's outline
+    back, bmask = load(f'{d}/back.jpg'); back, bmask = back[:, ::-1], bmask[:, ::-1]
+    back = cv2.resize(back, (TW, TH), interpolation=cv2.INTER_AREA); bmask = cv2.resize(bmask, (TW, TH), interpolation=cv2.INTER_NEAREST)
+    idx = ndimage.distance_transform_edt(cv2.erode(bmask, np.ones((5, 5), np.uint8)) == 0, return_distances=False, return_indices=True)
+    back = back[idx[0], idx[1]]
+else:
+    back = cv2.GaussianBlur(cv2.medianBlur(front, 31), (0, 0), 6)
 atlas = np.concatenate([front, back], 1)
 
 uvf = np.stack([(P[:, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - P[:, 1]) / (hi[1] - lo[1])], 1)
