@@ -65,6 +65,13 @@ export async function buildPub() {
   const sx0 = -W / 2, sx1 = -W / 2 + 1.5;
   solid([W - 1.5, 0.2, D], [(sx1 + W / 2) / 2, H - 0.1, 0], M.floorBoards());
   solid([1.5, 0.2, 3.7], [(sx0 + sx1) / 2, H - 0.1, -D / 2 + 1.85], M.floorBoards());
+  // Upstairs is the lodging: the company's wallpaper above the wainscot and painted boards underfoot (a thin layer on
+  // the floor, so the ceiling below keeps its plain boards).
+  for (const [w, d, x, z] of [[W, 0.01, 0, -D / 2 + 0.006], [W, 0.01, 0, D / 2 - 0.006], [0.01, D, -W / 2 + 0.006, 0], [0.01, D, W / 2 - 0.006, 0]]) {
+    look(box(w, H - 1.05, d, M.wallpaper()), [x, H + 1.05 + (H - 1.05) / 2, z]);
+  }
+  look(box(W - 1.5, 0.006, D, M.floorPainted()), [(sx1 + W / 2) / 2, H + 0.003, 0]);
+  look(box(1.5, 0.006, 3.7, M.floorPainted()), [(sx0 + sx1) / 2, H + 0.003, -D / 2 + 1.85]);
   const steps = 16, rise = H / steps, run = 0.3;
   for (let i = 0; i < steps; i++) {
     const top = rise * (i + 1);

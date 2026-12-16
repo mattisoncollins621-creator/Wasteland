@@ -44,6 +44,12 @@ export const M = {
   woodTop: () => tex('woodTop', 'dock_planks.jpg', [1.0, 0.84, 0.64]),        // worn brown boards
   barrelWood: () => tex('barrelWood', 'boards_grey.jpg', [0.95, 0.78, 0.6]),
   floorBoards: () => tex('floorBoards', 'dock_planks.jpg', [0.92, 0.82, 0.7]),
+  // Inside walls and floors (Matt's Gemini pictures, Dec 15): for rooms people live and work in.
+  plasterCream: () => tex('plasterCream', 'plaster_cream.jpg', null, [1.8, 1.8]),             // cracked cream plaster, brick showing
+  wallpaper: () => tex('wallpaper', 'wallpaper_company.jpg', null, [2.4, 2.4]),                 // the company's sun-and-sheaf paper
+  floorPainted: () => tex('floorPainted', 'floorboards_painted.jpg', null, [1.4, 1.4]),          // sage paint worn off the boards
+  hexTile: () => tex('hexTile', 'floor_tiles_hex.jpg', null, [1.0, 1.0]),                       // small hexagon tiles: clinic, washrooms
+  tileConcrete: () => tex('tileConcrete', 'floor_tiles_concrete.jpg', null, [1.6, 1.6]),         // cracked concrete tiles: council hall
   // Plain colours for small parts, picked from the reference pictures.
   soot: () => tex('soot', 'rock_lichen.jpg', [0.16, 0.14, 0.13], STONE),          // the blackened back of a firebox
   linen: () => tex('linen', 'cloth.jpg', [1.17, 1.13, 1.02], CLOTH),              // woven cloth cut from Matt's banner picture
