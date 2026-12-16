@@ -369,6 +369,9 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **Market and harbor props.** Still waiting for Matt's second lineup picture (market stall, handcart, drying
   rack with nets, lobster pots, crates and sacks, mooring bollard). Trading tables stand in for the stalls.
 - **New women's outfits.** Waiting for Matt's front and back lineup pictures and the Meshy shape (prompt in chat, Dec 15).
+- **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
+  code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
+  library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
 - **Inside textures.** Plaster, wallpaper, hexagon tile and painted floorboards are still to come from Matt.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
