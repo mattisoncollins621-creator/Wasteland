@@ -13,7 +13,7 @@ Audited on 2026-12-15 (D-036).
 | Every report says what could not be tested (sound, the Chromebook) and what Matt needs to check | By hand |
 | The plan doc is updated as decisions are made; DECISIONS.md gets an entry | By hand; ARCHITECTURE.md had fallen behind and was rewritten at the audit |
 | Matt sees each new asset before it is treated as done | Pictures of every new model go to Matt in chat |
-| Only freely redistributable files go in the repository; each has a row in docs/ASSETS.md | By hand. Open: which Meshy plan made the shapes |
+| Only freely redistributable files go in the repository; each has a row in docs/ASSETS.md | By hand. Meshy shapes are owned outright (paid plan, Dec 15) |
 
 ## The plan's standards
 

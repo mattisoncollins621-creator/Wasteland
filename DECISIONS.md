@@ -346,9 +346,8 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   (`art/buildings/betty/back.jpg`) would let `tools/fit_statue.py` paint it properly.
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
-- **Meshy plan and app.** Confirm the fisherman's shape came from the official Meshy app (it shows in the
-  meshy.ai library). Shapes made on Meshy's free plan are CC BY 4.0 and need a credit line; shapes made on a paid
-  plan are owned outright. Ship only paid-plan shapes, or credit Meshy.
+- **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
+  are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
   so the Steam content survey's AI section must list them.
 - **Pack not yet inspected.** KayKit Character Animations 1.1 (hammering, sawing, digging); its rig differs

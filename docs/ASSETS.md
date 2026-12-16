@@ -29,20 +29,20 @@ AI-generated content section. Source files are in `art/`.
 | Asset | Made with | Files | Rights |
 | --- | --- | --- | --- |
 | Fisherman pictures (front, back) | Google Gemini | `art/characters/fisher/front.jpg`, `back.jpg` | Matt's output under Google's terms |
-| Fisherman shape | Meshy (image-to-3D), shrunk to 6k triangles | `art/characters/fisher/shape.glb` | **Unconfirmed.** Free plan: CC BY 4.0, credit Meshy. Paid plan: owned outright |
+| Fisherman shape | Meshy (image-to-3D), shrunk to 6k triangles | `art/characters/fisher/shape.glb` | Owned outright: made on Meshy's paid plan (Matt, 2026-12-15) |
 | Fisherman game model | Built from the three files above by `tools/make-character.sh` | `public/assets/characters/fisher.glb` | As above |
 | Wardrobe lineup picture (six men's outfits, front only so far) | Google Gemini | `art/lineups/men-1-front.jpg`, cut into `art/characters/<outfit>/front.jpg` | Matt's output under Google's terms |
-| Wardrobe lineup shapes (dockhand, salvager, council_elder, mechanic, farmer, trader) | Meshy (image-to-3D, one model of the row), split and shrunk to 6,000 triangles each | `art/characters/<outfit>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Wardrobe lineup shapes (dockhand, salvager, council_elder, mechanic, farmer, trader) | Meshy (image-to-3D, one model of the row), split and shrunk to 6,000 triangles each | `art/characters/<outfit>/shape.glb` | Owned outright (Meshy paid plan) |
 | Wardrobe game models (same six) | Built by `tools/make-character.sh <outfit> 1.80 headless <collar top>` | `public/assets/characters/<outfit>.glb` | As above |
 | Women's outfit pictures (net mender, clinic nurse, council member, crop grower, salvage diver, pub cook; front only so far) | Google Gemini | `art/characters/<outfit>/front.jpg` | Matt's output under Google's terms |
-| Women's outfit shapes (same six) | Meshy (image-to-3D), shrunk to 6,000 triangles | `art/characters/<outfit>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Women's outfit shapes (same six) | Meshy (image-to-3D), shrunk to 6,000 triangles | `art/characters/<outfit>/shape.glb` | Owned outright (Meshy paid plan) |
 | Women's head pictures and shapes (silver_bun, auburn, braids, grey_beanie, short_dark) | Google Gemini, Meshy | `art/heads/<name>/` | As above |
 | Head pictures (front only so far): elder, deckhand, scarred, ponytail, souwester, curly | Google Gemini | `art/heads/<name>/front.jpg` | Matt's output under Google's terms |
-| Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | Owned outright (Meshy paid plan) |
 | Head game models (same six) | Built from the files above by `tools/fit_head.py` | `public/assets/characters/heads/` | As above |
 | Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
 | Building pictures: general store, company house, visitor center, tidal plant, Betty | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
-| Betty statue shape | Meshy (image-to-3D), shrunk to 9,000 triangles, painted by `tools/fit_statue.py` | `art/buildings/betty/`, `public/assets/props/betty.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Betty statue shape | Meshy (image-to-3D), shrunk to 9,000 triangles, painted by `tools/fit_statue.py` | `art/buildings/betty/`, `public/assets/props/betty.glb` | Owned outright (Meshy paid plan) |
 | Ground textures: dry grass, cobbles, dirt road, checker paving, beach shingle, dock planks | Google Gemini | `art/textures/` (sources), `public/assets/textures/` (1024 px, seams smoothed) | Matt's output under Google's terms |
 | Texture sources for the sample street (2048 px; the game copies are 1024 px in `public/assets/textures/`): wet grass, mossy bark, dusty leaves, lichen rock, grey boards, green rusted steel, concrete panels, quay stone (barnacles along the bottom edge, so it tiles sideways only), green plaster, red brick, four-pane window (a single picture, not a tile) | Google Gemini | `art/textures/` | Matt's output under Google's terms |
 | Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
