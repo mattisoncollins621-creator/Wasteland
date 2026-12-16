@@ -111,7 +111,8 @@ export function makeShelves(w, h, seed = 1) {
   return g;
 }
 
-/** Stone fireplace w wide and h tall against a wall at -z: chimney breast, dark firebox, logs and embers, mantel. */
+/** Stone fireplace w wide and h tall against a wall at -z: chimney breast, dark firebox, logs and embers, mantel.
+ *  Stop h under any floor above: a chimney top level with a floor flickers through it. */
 export function makeFireplace(w, h) {
   const g = new THREE.Group(); g.name = 'fireplace';
   add(g, box(w, h, 0.7, M.rock(), { tile: 1.6, pos: [0, h / 2, 0] }));

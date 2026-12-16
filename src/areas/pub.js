@@ -87,7 +87,7 @@ export async function buildPub() {
     look(F.makeStool(), [x, 0, -1.95]);
     seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2], 0.72]);
   }
-  a.place(F.makeFireplace(2.0, H), [W / 2 - 0.35, 0, -2.6], { rotY: -Math.PI / 2 });
+  a.place(F.makeFireplace(2.0, H - 0.25), [W / 2 - 0.35, 0, -2.6], { rotY: -Math.PI / 2 });
   a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 });
   for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);
   const tables = [[-1.9, 0.7], [2.5, 0.7]];

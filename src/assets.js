@@ -2,6 +2,27 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptSimplifier } from 'meshoptimizer';
+
+/** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
+ *  don't flicker between the two at the edge). */
+export const PEOPLE_LOD = { far: 17, near: 15 };
+
+/** A simpler version of a mesh that shares all its vertex data (skinning, texture coordinates, shape tweaks) and
+ *  only has fewer triangles, so it costs no download and almost no memory. */
+function lodGeometry(geo, ratio, error) {
+  const pos = geo.attributes.position, positions = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { positions[i * 3] = pos.getX(i); positions[i * 3 + 1] = pos.getY(i); positions[i * 3 + 2] = pos.getZ(i); }
+  const idx = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: pos.count }, (_, i) => i);
+  const target = Math.floor((idx.length / 3) * ratio) * 3;
+  const [out] = MeshoptSimplifier.simplify(idx, positions, 3, target, error);
+  const lod = new THREE.BufferGeometry();
+  for (const [k, v] of Object.entries(geo.attributes)) lod.setAttribute(k, v);
+  lod.morphAttributes = geo.morphAttributes; lod.morphTargetsRelative = geo.morphTargetsRelative;
+  lod.setIndex(new THREE.BufferAttribute(out, 1));
+  if (geo.boundingSphere) lod.boundingSphere = geo.boundingSphere.clone();
+  return lod;
+}
 
 const BASE = import.meta.env.BASE_URL + 'assets/';
 const loader = new GLTFLoader();
@@ -73,6 +94,7 @@ async function loadPeople() {
   const headFiles = HEAD_FILES.map((h) => loader.loadAsync(`${BASE}characters/heads/${h.name}.glb`));
   const people = await Promise.all(files);
   clips = await anims;
+  await MeshoptSimplifier.ready;
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
@@ -93,14 +115,14 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, lod: lodGeometry(mesh.geometry, 0.25, 0.04) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
 
 function addHead(name, set, geometry, map) {
   addHeadMorphs(geometry);
-  heads.push({ name, set, geometry, materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+  heads.push({ name, set, geometry, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
 }
 
 /**
@@ -185,7 +207,7 @@ export const headNames = () => heads.map((h) => h.name);
 /** A new person. opts.head forces a head from the library; opts.plain leaves its shape and colour untouched. */
 export function makeCharacter(index, opts = {}) {
   const name = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
-  const { template, materials, set } = characters[name];
+  const { template, materials, set, lod } = characters[name];
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
@@ -193,7 +215,7 @@ export function makeCharacter(index, opts = {}) {
   const mat = materials[Math.floor(rand() * materials.length)];
   let body = null, oldHead = null;
   obj.traverse((o) => {
-    if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); }   // fixed, so culling never re-measures the skinned mesh
+    if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.userData.lods = [o.geometry, lod]; }   // fixed sphere, so culling never re-measures the skinned mesh
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
   // Swap in a head from the library, with its own random shape tweaks.
@@ -203,12 +225,13 @@ export function makeCharacter(index, opts = {}) {
   const tint = Math.floor(rand() * pickHead.materials.length);
   const head = new THREE.Mesh(pickHead.geometry, pickHead.materials[opts.plain ? 0 : tint]);
   head.name = 'head';
+  head.userData.lods = [pickHead.geometry, pickHead.lod];
   head.morphTargetInfluences = MORPHS.map(() => rand() * 2 - 1);
   if (opts.plain) head.morphTargetInfluences.fill(0);
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  return { obj, body, head: pickHead.name, scale };
+  return { obj, body, head: pickHead.name, headMesh: head, scale };
 }
 
 async function loadModel(kit, name) {

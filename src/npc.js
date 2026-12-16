@@ -2,7 +2,7 @@
 // This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, sitBottom, lie } from './assets.js';
+import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD } from './assets.js';
 import { NPC as CFG } from './config.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -14,8 +14,9 @@ const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldAr
 export class NPC {
   constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
     this.index = index;
-    const { obj, body, scale } = makeCharacter(index);
-    this.obj = obj; this.mesh = body; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
+    const { obj, body, headMesh, scale } = makeCharacter(index);
+    this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
+    this.far = false;
     this.mixer = new THREE.AnimationMixer(obj);
     this.actions = {}; this.current = null; this.currentName = '';
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
@@ -151,6 +152,14 @@ export class NPC {
   animate(dt, camera, frustum, frame, lod) {
     this.animAcc = Math.min(this.animAcc + dt, 0.5);
     const p = this.obj.position;
+    // Far away: the simpler body and head (same skeleton and texture, about a quarter of the triangles).
+    const dd = camera.position.distanceToSquared(p);
+    const far = this.far ? dd > PEOPLE_LOD.near ** 2 : dd > PEOPLE_LOD.far ** 2;
+    if (far !== this.far) {
+      this.far = far;
+      this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0];
+      if (this.headMesh) this.headMesh.geometry = this.headMesh.userData.lods[far ? 1 : 0];
+    }
     if (lod) {
       _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
       if (!frustum.intersectsSphere(_sphere)) return false;       // off screen: do not animate at all
