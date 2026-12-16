@@ -39,6 +39,7 @@ AI-generated content section. Source files are in `art/`.
 | Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
 | Head game models (same six) | Built from the files above by `tools/fit_head.py` | `public/assets/characters/heads/` | As above |
 | Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
+| Texture sources for the sample street, not yet in the game (2048 px): wet grass, mossy bark, dusty leaves, lichen rock, grey boards, green rusted steel, concrete panels, quay stone (barnacles along the bottom edge, so it tiles sideways only), green plaster, red brick, four-pane window (a single picture, not a tile) | Google Gemini | `art/textures/` | Matt's output under Google's terms |
 | Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
 
 ## Animation
