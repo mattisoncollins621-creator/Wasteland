@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { Player } from './player.js';
+import { Player, thingName } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown, HOUSES_WITH_INSIDES } from './areas/town.js';
@@ -41,6 +41,7 @@ sun.shadow.bias = -0.002;
 scene.add(hemi, sun, sun.target);
 
 const player = new Player(camera, canvas);
+player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
@@ -212,12 +213,14 @@ document.addEventListener('pointerlockchange', () => {
 });
 canvas.addEventListener('mousedown', () => {
   if (hud.menuOpen() || bench.active) return;
-  if (!player.locked) canvas.requestPointerLock?.(); else player.shove();
+  if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) player.shove();
 });
 addEventListener('keydown', (e) => {
   if (e.repeat || busy || bench.active) return;
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
   if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
+  // E: put down what you carry, else pick up what you look at, else use the door (D-060).
+  if (e.code === 'KeyE' && (player.putDown() || player.pickUp(player.lookAtLoose()))) return;
   if (e.code === 'KeyE' && nearDoor) { const d = nearDoor; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }
   if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
   if (e.code === 'KeyB') startBench();
@@ -275,7 +278,9 @@ function tick(now) {
   if (!bench.active) {
     const f = player.feet();
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
-    hud.prompt(nearDoor && !hud.menuOpen() ? `<kbd>E</kbd> ${nearDoor.label}` : '');
+    const look = player.held || hud.menuOpen() ? null : player.lookAtLoose();
+    hud.prompt(hud.menuOpen() ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
+      : look ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : '');
   }
 
   save.playSeconds += dt; sinceSave += dt;

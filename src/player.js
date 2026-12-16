@@ -3,7 +3,17 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 
-const _dir = new THREE.Vector3();
+const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+
+// Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
+// half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
+// there by its velocity (so walls still stop it), upright and turned with you, and drops if it snags behind
+// something. The player's body ignores what it carries (collision groups), so it can't push you about.
+export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.85, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
+const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
+const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate' };
+/** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
+export const thingName = (id) => NAMES[String(id).split('-')[0]] || 'thing';
 
 export class Player {
   constructor(camera, dom) {
@@ -28,7 +38,8 @@ export class Player {
   enter(area, pos, yaw = 0) {
     this.area = area;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
-    this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius), this.body);
+    this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius).setCollisionGroups(PLAYER_GROUPS), this.body);
+    this.held = null;
     const c = this.controller = area.world.createCharacterController(0.02);
     c.enableAutostep(0.32, 0.15, true);        // climbs stairs up to 32 cm per step
     c.enableSnapToGround(0.3);                 // stays glued to the ground walking down stairs
@@ -42,7 +53,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.area = null; this.body = null; }   // the physics world is freed with its area
+  leave() { this.area = null; this.body = null; this.held = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -77,13 +88,83 @@ export class Player {
       if (this.enabled && k.has('Space')) { this.vy = PLAYER.jump; this.grounded = false; }
     } else this.vy -= 12 * dt;
 
-    this.controller.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz });
+    const heldCol = this.held?.body.collider(0);
+    this.controller.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, heldCol ? (c) => c.handle !== heldCol.handle : undefined);
     const m = this.controller.computedMovement();
     this.grounded = this.controller.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
     this.body.setNextKinematicTranslation(this.pos);
     this.syncCamera();
+    if (this.held) this.carry(dt);
+  }
+
+  /** The loose thing under the crosshair within reach that can be carried, or null. */
+  lookAtLoose() {
+    if (!this.area) return null;
+    this.forward(_dir);
+    const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, undefined, this.collider);
+    const body = hit?.collider.parent();
+    if (!body || !body.isDynamic()) return null;
+    const d = this.area.dynamics.find((x) => x.body.handle === body.handle);
+    return d && Math.max(...d.half) <= CARRY.maxHalf ? d : null;
+  }
+
+  /** Pick up a loose thing (from lookAtLoose). */
+  pickUp(d) {
+    if (!d || this.held) return false;
+    const b = d.body, c = b.collider(0);
+    b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    c.setCollisionGroups(HELD_GROUPS);
+    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * 1.6; this.stuck = 0;
+    return true;
+  }
+
+  /** Where a carried thing is held: in front of you, low and a little to the right (clear of the prompt in the middle
+   *  of the screen), never below the knees. */
+  holdTarget(out) {
+    const p = Math.max(-0.95, Math.min(0.9, this.pitch - 0.32)), r = 0.24;
+    out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
+    out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
+    out.y = Math.max(out.y, this.pos.y - PLAYER.halfHeight + 0.1);
+    return out;
+  }
+
+  carry(dt) {
+    const b = this.held.body, t = b.translation();
+    this.holdTarget(_dir);
+    const dx = _dir.x - t.x, dy = _dir.y - t.y, dz = _dir.z - t.z, dist = Math.hypot(dx, dy, dz);
+    // Caught behind something (a counter between you and it, a wall as you turn): let go after a moment.
+    this.stuck = dist > 0.35 ? (this.stuck || 0) + dt : 0;
+    if (dist > CARRY.snag || this.stuck > 0.6) { this.putDown(); this.onSnag?.(); return; }
+    const k = Math.min(CARRY.pull, CARRY.maxSpeed / Math.max(dist, 1e-3));
+    b.setLinvel({ x: dx * k, y: dy * k, z: dz * k }, true);
+    _q.setFromAxisAngle(_up, this.yaw);
+    b.setRotation(_q, true);
+  }
+
+  /** Let go of what is carried; `v` is its velocity as it leaves the hands. */
+  release(v) {
+    const d = this.held; if (!d) return null;
+    const b = d.body;
+    b.setGravityScale(1, true); b.lockRotations(false, true);
+    b.collider(0).setCollisionGroups(ALL_GROUPS);
+    if (v) b.setLinvel(v, true);
+    this.held = null;
+    return d;
+  }
+
+  /** Put it down gently where it is (it drops the last few centimetres). */
+  putDown() { const b = this.held?.body; if (!b) return false; const v = b.linvel(); this.release({ x: v.x * 0.2, y: Math.min(v.y, 0) * 0.2, z: v.z * 0.2 }); return true; }
+
+  /** Throw it where you are looking: small things fly faster than crates. */
+  throwHeld() {
+    if (!this.held) return false;
+    const big = Math.max(...this.held.half) > 0.15, s = big ? CARRY.throwBig : CARRY.throwSmall;
+    this.forward(_dir);
+    const d = this.release({ x: _dir.x * s, y: _dir.y * s + 1.2, z: _dir.z * s });
+    d.body.setAngvel({ x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
+    return true;
   }
 
   syncCamera() {

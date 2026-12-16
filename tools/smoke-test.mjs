@@ -347,6 +347,25 @@ try {
   await page2.evaluate(() => document.getElementById('btnRetry').click()); await page2.waitForTimeout(3500);
   const recovered = await page2.evaluate(() => document.getElementById('failbox').classList.contains('hidden') && __wl.area?.id === 'town');
   check(failShown && recovered, `a place that fails to load shows the error screen, and Try again recovers (shown: ${failShown}, back in town: ${recovered})`);
+  // Carrying (D-060): in the pub, pick up a mug, carry it in front of you, throw it; pick it up again and put it down.
+  {
+    const mug = await page2.evaluate(async () => {
+      await __wl.go('pub'); const d = __wl.area.dynamics.find((x) => x.id.startsWith('mug-')); const t = d.body.translation();
+      return { id: d.id, x: t.x, y: t.y, z: t.z };
+    });
+    await page2.evaluate((m) => __wl.go('pub', { pos: [m.x, 0, m.z + 1.3], yaw: 0 }), mug); await page2.waitForTimeout(2500);
+    const r = await page2.evaluate(async (id) => {
+      const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const picked = P.pickUp(d); await wait(800);
+      const tgt = P.holdTarget(new __wl.THREE.Vector3()), t = d.body.translation(), held = !!P.held, near = Math.hypot(t.x - tgt.x, t.y - tgt.y, t.z - tgt.z);
+      const before = { ...d.body.translation() }; P.throwHeld(); await wait(700); const after = d.body.translation();
+      const flew = Math.hypot(after.x - before.x, after.z - before.z);
+      await __wl.go('pub', { pos: [after.x, 0, after.z + 1.3], yaw: 0 }); await wait(2000);
+      const d2 = __wl.area.dynamics.find((x) => x.id === id); const again = P.pickUp(d2); await wait(500); const down = P.putDown(); await wait(1500);
+      return { picked, held, near: +near.toFixed(2), flew: +flew.toFixed(2), again, down, rests: !P.held && d2.body.linvel().y > -0.5 };
+    }, mug.id);
+    check(r.picked && r.held && r.near < 0.35 && r.flew > 1 && r.again && r.down && r.rests, `you can pick up a mug, carry it in front of you, throw it and put it down (${JSON.stringify(r)})`);
+  }
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
   await page2.evaluate(() => __wl.startBench({ quick: true }));
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
