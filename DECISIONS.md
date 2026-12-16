@@ -499,6 +499,23 @@ town and the pub, and stays a ratchet: anything new fails the build.
   the tidal plant's parapets overlapped at the corners and its door surround was flush with the footing; the plant
   apron's back wall overlapped its side walls at the corners.
 
+**D-053. The design brief is written (Dec 16; waiting for Matt's sign-off).** In the plan doc's new "Design brief"
+tab, copied to `docs/BRIEF.md`. It is written from the Plan tab's "Decided for the design brief" choices (Goodhaven's
+size in act one, where each wish-list item goes, the design choices) and the Story tab, and adds what Matt asked for:
+- *Phase 1's plan:* the sample street as the test settlement (pub, store, a two-story house, the harbor), the store's
+  and house's insides from catalog parts, six named people with full routines, one creature, the pamphlets quest, and
+  what each of the eight systems builds and how it is shown. The rest of the 50 people stay as background walkers.
+- *A time budget per frame for the systems phase 1 adds:* the game's own work under 24 ms and the graphics chip under
+  22 ms of the 33.3 ms frame at a steady 30. Per part: drawing 11 ms (9 to 10 today), animation 1.5, crowd 1, physics
+  1.5, loading what is near 1 on average (never over 3 in a frame), schedules 1.5, senses 1.5, combat 1, characters,
+  factions and reputation 0.5, quests and dialogue 0.5, interface and compass 0.7, sound 0.5, sea, sky and details 0.3,
+  save nothing per frame: 22.5 ms in all against about 12 today. Plus no per-frame garbage, work spread across
+  frames, loading under 1 s inside and 2 s outside, and a benchmark line per system checked on the Chromebook.
+- *A hold on new art until the foundation is in:* no new Gemini pictures, Meshy shapes, textures or outfits until
+  phase 1 is done; fixes to existing art and stand-ins from existing parts are allowed; the phase 1 creature is a
+  stand-in; sound isn't held. The three men's outfits, colour versions, the remaining buildings and creature art wait.
+Phase 1 does not start until Matt signs off.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

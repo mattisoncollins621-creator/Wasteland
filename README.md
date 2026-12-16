@@ -15,6 +15,7 @@ of Goodhaven built from Matt's Gemini pictures.
 | --- | --- |
 | [docs/PLAN.md](docs/PLAN.md) | The build plan: decisions, phases, standards, world rules |
 | [docs/STORY.md](docs/STORY.md) | The story so far: premise, Goodhaven, factions, act one |
+| [docs/BRIEF.md](docs/BRIEF.md) | The design brief: Goodhaven's size, design choices, the wish list by phase, phase 1's plan, the time budget per frame and the hold on new art |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organised and how to build, test and publish it |
 | [DECISIONS.md](DECISIONS.md) | Every decision made while building, newest last, with the reason |
 | [docs/CATALOG.md](docs/CATALOG.md) | Every part built so far, with pictures: start new buildings and rooms from these |

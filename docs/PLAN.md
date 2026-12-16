@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 108), at the end of phase 0.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 109), at the end of phase 0.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -16,8 +16,8 @@ Phase 0 is finished except for the design brief. The test scene is live at [matt
 | Navigation library | Chosen: recast-navigation-js |
 | People and buildings | Done. People are Meshy shapes painted with Gemini pictures, and buildings are built in code from Gemini pictures. The town has nineteen outfits and twelve heads |
 | Test scene | Published: a sample street with 50 people, from the square and visitor center down the main street to the harbor and tidal plant. Physics, a loading pub interior and a save that survives closing the browser are all in it |
-| Chromebook benchmark | Done. Steady 30 with 50 people at 75% sharpness with shadows off |
-| Design brief | Not started |
+| Chromebook benchmark | Done. Steady 30 with 50 people at 75% sharpness (that run had shadows on; the default, shadows off, is cheaper) |
+| Design brief | Written Dec 16 and waiting for Matt’s sign-off: Design brief |
 
 ### Decided in phase 0
 
@@ -38,8 +38,8 @@ Phase 0 is finished except for the design brief. The test scene is live at [matt
 
 ### Still open
 
-- The design brief, written from the choices below, and Matt’s sign-off on it.
-- 59 known flicker spots in town, mostly trim boards lying flush with walls. These get fixed before phase 1 starts.
+- Matt’s sign-off on the design brief (written Dec 16, in its own tab).
+- Known flicker: done Dec 16. All 59 spots in town are fixed and the build fails on any new one (D-052).
 - The trader's coat and the pub cook's apron still split between the legs when walking. This is fixed in phase 1 with the movement work.
 - Men's outfits still to make: barkeep, town watchman and clinic healer.
 - An install test and a sound test, both left for later.
