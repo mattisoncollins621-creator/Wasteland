@@ -175,6 +175,7 @@ export class Area {
 
   /** Call once after all static geometry is placed: merges the picture and bakes the navigation mesh. */
   finalize({ cs = 0.3, ch = 0.15, agentRadius = NPC_CFG.radius, maxAgents = 128 } = {}) {
+    const tb = performance.now();
     if (this._visual.length) {
       const geo = mergeGeometries(this._visual, false);
       this.staticMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -189,6 +190,7 @@ export class Area {
       this._statics = null;
     }
     const t0 = performance.now();
+    this.bakeMs = t0 - tb;
     const navGeo = mergeGeometries(this._nav, false);
     const navSource = new THREE.Mesh(navGeo);
     navSource.updateMatrixWorld(true);

@@ -67,6 +67,7 @@ function applyShadows() {
 // Time of day (daylight.js): places open to the sky take their light from it; inside places keep their own.
 let timeOfDay = 'day';
 const sunDir = new THREE.Vector3(30, 60, 20);
+const PLACE_NAMES = { town: 'the town', pub: 'the pub', store: 'the store' };
 function applyEnv() {
   const e = area.env;
   if (e.daylight) {
@@ -103,7 +104,7 @@ async function go(id, spawn) {
 async function goNow(id, spawn) {
   busy = true;
   hud.prompt('');
-  hud.loading(true, `Loading ${id === 'pub' ? 'the pub' : 'the town'}…`);
+  hud.loading(true, `Loading ${PLACE_NAMES[id] || (id.startsWith('house') ? 'the house' : 'the town')}…`);
   await nextFrame(); await nextFrame();
   const t0 = performance.now();
   if (area) {
@@ -113,8 +114,10 @@ async function goNow(id, spawn) {
     area.dispose();
   }
   if (!builders[id]) throw new Error(`There is no place called "${id}".`);
+  const tBuild = performance.now();
   area = await builders[id](settings);
   if (id === 'pub') area.populate(settings.characters);
+  const tBuilt = performance.now();
   area.applyDynamicState(save.bodies[id]);
   scene.add(area.group);
   applyEnv(); applyShadows();
@@ -122,8 +125,11 @@ async function goNow(id, spawn) {
   spawn = spawn || area.spawn;
   player.enter(area, spawn.pos, spawn.yaw);
   if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }
+  const tCompile = performance.now();
   renderer.compile(scene, camera);
   loadMs = Math.round(performance.now() - t0);
+  // Where the load went (D-059): building (parts, merging, the walking map, people), shaders.
+  area.loadParts = { total: loadMs, build: Math.round(tBuilt - tBuild - (area.bakeMs || 0) - (area.navMs || 0)), merge: Math.round(area.bakeMs || 0), nav: Math.round(area.navMs || 0), shaders: Math.round(performance.now() - tCompile) };
   hud.loading(false);
   hud.reset();
   busy = false;

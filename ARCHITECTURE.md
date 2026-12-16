@@ -12,7 +12,7 @@ What phase 1 should keep is listed at the end.
 | Part | Choice | Notes |
 | --- | --- | --- |
 | Language | Plain JavaScript, ES modules | No TypeScript yet. Decide in the phase 1 plan |
-| 3D | three.js 0.187, WebGL renderer | Lambert materials only; no post-processing |
+| 3D | three.js 0.187, WebGL renderer | Lambert materials; Phong only for glass and a few metal things (D-058). No post-processing pass: the colour filter is folded into each surface's shader (custom tone mapping, `src/grade.js`) |
 | Physics | Rapier 0.21 (`@dimforge/rapier3d-compat`) | One physics world per loaded place. Player uses Rapier's character controller |
 | Navigation | recast-navigation-js 0.44 | Navigation mesh baked in the browser when a place loads; Detour crowd moves people |
 | Mesh simplifier | meshoptimizer 1.3 (runs in the browser at load) | Makes the far-away versions of people and heads |
@@ -40,11 +40,19 @@ src/
   water.js            the sea (laps from one level), the sky dome with drifting clouds, and the far shore
   areas/town.js       the sample street: square, main street, harbor
   areas/pub.js        the pub's two-storey interior
+  areas/store.js      the store's inside: the shop and Amos and Junie's back room
+  areas/house.js      a town house's two-storey inside (house 0, by the pub, is Odessa's and Eli's)
+  areas/interior.js   shared inside parts built from the outside's own openings list: shell, windows, front door,
+                      stairs with handrails, ceiling bulbs with their light (at most 4 lights a place)
+  power.js            the tidal plant's power level: every electric bulb follows it (dips, the story's blackout)
+  grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
+  prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
   player.js           first-person controller on Rapier's character controller
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
-  bench.js            benchmark v2: people, town size and a cluttered room in one run (press B)
+  bench.js            benchmark v5: people, town size and a cluttered room in one run (press B); one line per
+                      system against the design brief's time budget, and every place's loading time
   preview.js          the model preview page (preview.html, dev only)
   models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
                       bake() (merges a model into one mesh per material), shared() materials

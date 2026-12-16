@@ -548,7 +548,7 @@ ticked the sign-off in the brief. Phase 1 runs in nine steps, each a published b
   the new `area.lineOfSight`, the start of system 5).
 - *Landmarks:* the town keeps a named list of the places the quest and routines use (`a.landmarks`), the start of
   "quests only from real things".
-- *Still to do in step 1:* loading what is near in slices, and one benchmark line per system.
+- *Step 1 finished Dec 16* (D-059): loading what is near waits until the map grows; the benchmark has its line per system.
 
 **D-056. Matt's walk-through of the new places (Dec 16, 12:38, seven Chromebook photos).** Published.
 - *Store:* "feels a little tight", and the back room's table stood in front of a bed. The store grew to 7.6 x 8.8 m (walls and the stove pipe come from `STORE_OPENINGS`, so inside and out moved together).
@@ -623,6 +623,21 @@ Published.
   and it was applied even to the six outfits drawn as women. Now those six keep their drawn shape, the others'
   shoulders come in a little (0.88) with full-length arms, slim builds change less, and the women's walk swings the
   arms more.
+
+**D-059. Loading what is near waits until the map grows; the benchmark reports each system (Matt's card, Dec 16).**
+- *Why wait:* the test town is about 120 by 110 m, so from almost anywhere all of it is inside the view distance
+  (fog ends at 165 m by day), and it already loads in 0.5 to 0.9 s on the Chromebook (headless: 0.26 to 0.33 s,
+  of which building 150 to 230 ms, merging 40 to 55, the walking map about 50, shaders under 20). Loading in pieces
+  would change nothing you can see. Matt chose "when the map grows". It gets built when the outdoor map reaches past
+  what you can see from one place, or the town takes over 1.5 s to load on the Chromebook, whichever comes first.
+  It will need the walking map in tiles (built per piece, or from each lot's footprint) and per-piece colliders, so
+  the town's layout code should keep grouping things by lot as it grows (each building and its yard together).
+- *The benchmark (v5)* prints one line per system for 50 people at a steady 30, each against its phase 1 budget
+  (sending the picture 11 ms, animation 1.5, crowd steering 1, physics and movement 1.5, people's decisions 1.5,
+  interface 0.7, scene 0.3; the game's work under 24, the graphics chip under 22), the pub with its lights, and
+  the loading time of every place (pub, store, house, town with its parts). Each place's load is split into
+  building, merging, the walking map and shaders (`area.loadParts`).
+- *Loading screen:* names the store and the house too (it said "the town" for both).
 
 ## Open items
 

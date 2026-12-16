@@ -1,4 +1,4 @@
-> Copy of the "Design brief" tab of the plan doc, written 2026-12-16 at the end of phase 0, waiting for Matt's sign-off.
+> Copy of the "Design brief" tab of the plan doc (revision 5, Dec 16): signed off by Matt on Dec 16; step 1 note added the same day (D-059).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt#a780e067-11c9 - refresh this copy whenever the tab changes.
 
 # Design brief
@@ -73,7 +73,7 @@ The other townsfolk stay as background walkers, so the time budget below is test
 
 | System | What phase 1 builds | How it is shown |
 | --- | --- | --- |
-| 1. World and buildings | The street as one map that loads what is near, the store’s and house’s insides loading at their doors, and navigation through doors and up stairs | Walk the street and enter all three buildings |
+| 1. World and buildings | The street as one map, the store’s and house’s insides loading at their doors, and navigation through doors and up stairs. Loading what is near in pieces waits until the map reaches past what you can see (Matt, Dec 16) | Walk the street and enter all three buildings |
 | 2. Physics and movement | Walking, stairs, jumping and vaulting. Picking up, dropping and throwing loose things. Swimming and splashes, and signs, lanterns and banners that swing. People getting in and out of chairs smoothly and never walking through each other. Coats and aprons no longer split between the legs | Swim off the pier, knock the hanging sign, sit at a table |
 | 3. One shared character model | Health, inventory by weight, gear and armour, the core attributes and skills, the same for the player, people and the creature. The player’s own arms and legs in view. The character creator’s screen | The creature, a person and the player fight under the same rules |
 | 4. Clock and schedules | Day and night, about an hour. Six full routines made of real actions at spots one person can claim, in place of the test scene’s standing spots. Waiting by sitting, sleeping or the wait menu. A cheap version for people off screen | A test follows each of the six through a full day |
@@ -126,7 +126,7 @@ Both ceilings leave about 10 ms spare.
 | Animation | 0.5 ms | 1.5 ms | Real actions at spots and the player’s body. Far and off-screen people keep the cheaper animation |
 | Crowd steering | 0.5 to 0.7 ms | 1 ms | The same method, with more people walking at once |
 | Physics and movement | 0.3 to 0.7 ms | 1.5 ms | Loose things go to sleep when still, and swinging signs and banners are a few hinges each. The pub with 202 loose objects already runs at 1.1 to 1.7 ms |
-| World and buildings: loading what is near | none yet | 1 ms on average, never over 3 ms in one frame | Loading runs in small slices, and insides load behind the loading screen |
+| World and buildings: loading what is near | none yet | 1 ms on average, never over 3 ms in one frame | Insides load behind the loading screen. Loading in small slices comes when the map grows past what you can see (Dec 16) |
 | Clock and schedules | 0.1 to 0.2 ms | 1.5 ms | Each person decides at most a few times a second, spread across frames. People off screen run a cheap version in slices, inside this budget |
 | Senses and memory | none yet | 1.5 ms | Each person or creature looks about 4 times a second, spread across frames, with at most 30 sight checks a frame |
 | Combat basics | none yet | 1 ms | Hits are found with rays, and only a few shots are in the air at once |
@@ -167,4 +167,6 @@ Both ceilings leave about 10 ms spare.
 
 ## Sign-off
 
-- [ ] Matt signs off on this brief, and phase 1 can start.
+- [x] Matt signs off on this brief, and phase 1 can start.
+
+Signed off by Matt on Dec 16, 2026. Phase 1 started the same day.

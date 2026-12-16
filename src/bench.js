@@ -12,6 +12,18 @@ import { prof, summarise, profLine } from './prof.js';
 
 let WARMUP = 2.5, MEASURE = 7;
 
+// The design brief's time budget, by system (ms per frame at a steady 30), and the profiler parts that measure each.
+const SYSTEMS = [
+  ['Sending the picture to the graphics chip', ['draw'], 11],
+  ['Animation', ['anim'], 1.5],
+  ['Crowd steering', ['crowd'], 1],
+  ['Physics and movement (the player and loose things)', ['physics', 'input'], 1.5],
+  ["People's decisions (clock and schedules)", ['people'], 1.5],
+  ['Interface and compass', ['hud'], 0.7],
+  ['Sea, sky, ground details, lights and the rest of the scene', ['scene'], 0.3],
+];
+const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'senses and memory', 'combat', 'characters, factions and reputation', 'quests and dialogue', 'sound'];
+
 export class Benchmark {
   constructor() { this.active = false; this.results = []; this.cap = 0; }
 
@@ -111,13 +123,43 @@ export class Benchmark {
     }
   }
 
+  /** One line per system against its phase 1 budget (the design brief's time budget, D-059), from the game's own
+   *  setting: 50 people at a steady 30. Then the pub with its lights, and what is not built yet. */
+  systemLines(R) {
+    const r = R.find((x) => x.label === '50 people, steady 30' && x.prof) || R.find((x) => x.label === '50 people' && x.prof);
+    if (!r) return ['Per system: not measured (the 50 people step did not finish).'];
+    const t = r.prof.typical, s = r.prof.slow, f = (x) => x.toFixed(1);
+    const sum = (a, parts) => parts.reduce((n, p) => n + (a.parts[p] || 0), 0);
+    const out = [`Per system, ${r.label} (typical frame, slowest 1% in brackets, against the phase 1 budget):`];
+    for (const [name, parts, budget] of SYSTEMS) {
+      const v = sum(t, parts);
+      out.push(`  ${name}: ${f(v)} ms (${f(sum(s, parts))}) of ${budget} - ${v <= budget ? 'ok' : 'OVER'}`);
+    }
+    out.push(`  The game's own work in all: ${f(t.work)} ms (${f(s.work)}) of 24 - ${t.work <= 24 ? 'ok' : 'OVER'}`);
+    out.push(t.gpu != null ? `  Graphics chip: ${f(t.gpu)} ms (${s.gpu != null ? f(s.gpu) : '?'}) of 22 - ${t.gpu <= 22 ? 'ok' : 'OVER'}`
+      : '  Graphics chip: not measured (this browser offers no graphics timer); the frame gaps above show it');
+    out.push(`  Not built yet: ${NOT_YET.join(', ')}.`);
+    const pub = R.find((x) => x.part === 'clutter' && x.prof);
+    if (pub) out.push(`In the pub with its lights (${pub.label}): work ${f(pub.prof.typical.work)} ms (${f(pub.prof.slow.work)})`
+      + `${pub.prof.typical.gpu != null ? `, graphics chip ${f(pub.prof.typical.gpu)} ms` : ''}, ${pub.prof.beats[0]}% of frames at 17 ms (uncapped)`);
+    return out;
+  }
+
+  loadLine() {
+    const L = this.loads, p = L.townParts, ms = (v, limit) => v == null ? '?' : `${v} ms${v > limit ? ' (OVER ' + limit + ')' : ''}`;
+    return `loading: pub ${ms(L.pub, 1000)}, store ${ms(L.store, 1000)}, house ${ms(L['house-0'], 1000)}, town ${ms(L.town, 2000)}`
+      + (p ? ` (town: building ${p.build}, merging ${p.merge}, walking map ${p.nav}, shaders ${p.shaders})` : '');
+  }
+
   async finish() {
     const { ctx } = this;
     this.pending = true;
     this.cleanup?.(); this.cleanup = null;
     prof.stop();
     this.detail(this.restore.detail); this.res(this.restore.resolution); ctx.area.benchPlain?.(false);
-    await ctx.go('town', this.back); this.loads.town = ctx.loadMs;
+    // The new insides' loading times (the brief: an inside under 1 s), then back to town.
+    for (const id of ['store', 'house-0']) { await ctx.go(id); this.loads[id] = ctx.loadMs; }
+    await ctx.go('town', this.back); this.loads.town = ctx.loadMs; this.loads.townParts = ctx.area.loadParts;
     ctx.area.populate(this.restore.characters);
     this.active = false; this.pending = false;
     const s = ctx.settings, c = ctx.renderer.domElement;
@@ -147,12 +189,13 @@ export class Benchmark {
     const steady = R.filter((r) => /steady 30/.test(r.label) && r.prof);
     if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.people} people ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
     const text = [
-      'WASTELAND BENCHMARK v4',
+      'WASTELAND BENCHMARK v5',
       'People, all on screen:', ...part('people').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),
       ...summary,
-      `loading: pub ${this.loads.pub ?? '?'} ms, town ${this.loads.town ?? '?'} ms`,
+      ...this.systemLines(R),
+      this.loadLine(),
       `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked)`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu} (graphics timer ${prof.gpuTimer ? 'available' : 'not offered by the browser'})`,
