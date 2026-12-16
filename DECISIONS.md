@@ -390,6 +390,12 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   - Betty's back (`art/buildings/betty/back.jpg`; rerun `tools/fit_statue.py`);
   - the market and harbor props (`art/props/market_harbor.jpg`: stall, handcart, drying rack with nets, lobster
     pots, crates and sacks, mooring bollard).
+- **Betty poster slogan (Matt's photos, Dec 15, not started).** "GROW THE GREATER GOOD!" runs off both ends of the
+  ribbon onto its folds, and the lettering looks freshly printed. `tools/cutout.py` draws it straight across in one
+  clean font while the ribbon curves. Fix: smaller lettering bent along the ribbon's curve and kept on its flat middle;
+  aged to match the paper (faded, uneven ink, cracks and missing bits along the creases, a slightly off-register
+  print), and the poster itself more beaten up (yellowing, water stains, a torn corner, peeling edges). Check the
+  lettering on the shop signs the same way.
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
