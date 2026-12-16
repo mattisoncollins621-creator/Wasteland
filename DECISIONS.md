@@ -327,6 +327,65 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - *Swimming and splashes:* phase 1, system 2 (movement). The Quaternius library we already use has Swim_Fwd_Loop
   and Swim_Idle_Loop (UAL1, CC0), so it needs only the usual conversion.
 
+**D-042. Matt's "go" (Dec 15, 23:07): the whole phase 0 list, built overnight.** Published 45dce9f.
+- *People:* real backs from Matt's pictures on all eleven library heads, the twelve outfits and Betty. The
+  see-through hole in Matt's photo was the fisherman's own wool-cap head stopping short at the back of the neck;
+  it is now carried down like the library heads, and the build (lint) fails any head whose neck does not reach
+  into the collar. Necks take their colours from the picture (no streaks); white background closed in between an
+  arm and the body is painted from around it; where a hand rests on a hanging tool the joining strip is cut away
+  (mechanic, farmer, trader, recruiter, harbor hand), so nothing stretches. Collar bands are one colour from the
+  middle of the shirt front (the council elder's black ring is gone).
+- *Women:* wider hips, narrower waist and shoulders, smaller hands and feet in code, and their own walk made from
+  the ordinary one (hips sway over the standing leg, feet land nearer the middle, less arm swing): the library
+  has no other walk. Six new outfits from the second lineup: recruiter, barkeep, scavenger, harbor hand,
+  watchwoman, market seller (19 outfits in all). `tools/cut_lineup_picture.py` cuts a lineup picture;
+  `tools/split_lineup.py` had been writing 64-bit numbers into 32-bit slots and is fixed.
+- *Pub:* a real fire (recessed sooty firebox, fire-dogs, logs, moving flames, flickering embers, a warm
+  flickering light; kept apart from the merged fireplace because it moves). Upstairs lodging: the company
+  wallpaper above the wainscot and painted boards. Plaster, hexagon tile and concrete tile are materials ready for
+  the clinic and council hall.
+- *Betty poster:* the slogan bends along the ribbon and stays on its flat middle, in worn, off-register ink; the
+  poster is yellowed, faded, stained, grubby at the edges and torn at one corner. The shop signs have no
+  lettering (pictures only), so nothing to fix there.
+- *Water and sky (D-041):* the sea laps (rises and falls about 4.5 cm in slow overlapping swells; the edge creeps
+  up the beach and the walls, the foam swells with it), finer drifting ripples, the sky reflected, broken foam.
+  Matt's clouds drift across the sky. Day and dusk light (L switches): low warm sun over the sea, pink clouds,
+  lanterns and windows lit. Far hills textured. The sea wall steps down with the beach to end among rocks; no
+  ground triangle reaches over the harbor water at the beach corner.
+- *Market and harbor props* built in code from Matt's picture and in the catalog: stall, handcart, drying rack
+  with nets and fish, lobster pots, crates and sacks, mooring bollard. Stalls replace the trading tables;
+  bollards on the quay; gear on the pier and the beach.
+
+**D-043. Townsfolk variety and one look per person; the character creator's shell.** Matt's choices, Dec 15
+(question cards): the variety kit now, in phase 0; the player's own body (arms and legs in view) in phase 1 with
+movement; the character creator as a shell now and its screen later; armour in phase 1 with inventory and combat.
+- Every person is one *look* record: `{ set, outfit, colour, head, tint, face (six tweaks), build, hair, extras }`
+  (`src/assets.js`: `lookFor(index)` for townsfolk, `validLook` mends a saved one, `makePerson(look)` builds it).
+  Townsfolk keep their outfits, heads and faces (the variety draws from its own random sequence).
+- Hair and beard colours (black, browns, auburn, blond, grey, white) dye only the hair: the mask is read from each
+  head's own picture (crown against cheeks), with the eyes, nose and forehead never dyed. Six heads take dye; the
+  bald, hatted and red-haired ones keep their own.
+- Add-ons built in code and fitted to each head and outfit (`src/people.js`): caps (men), headscarves (women),
+  round glasses, eyepatches, knitted scarves (not on outfits that already have a hood, scarf or neckerchief),
+  canvas packs. Armour pieces will attach the same way in phase 1.
+- The save has `look` (null until the creator sets it; `DEFAULT_PLAYER_LOOK` meanwhile).
+
+**D-044. Groundwork checks added on Dec 16 (D-035, D-037).**
+- *Error screen:* a place that fails to load, lost graphics (WebGL context lost) or a stray error show a screen
+  with the detail to photograph, Try again and Reload. The build makes a place fail on purpose and checks it.
+- *Flicker:* the build looks for two solid surfaces within 4 mm of one plane, facing the same way, overlapping by
+  more than 20 x 20 cm (left out: decals, glass, water, faces pressed against another solid, undersides on the
+  ground). It found and fixed the bar shelves against the wainscot, the work boat's deck over its pontoons, the two
+  oars, crate lids and the far land. 64 known spots in town (trim boards flush with house and store walls, slabs
+  under the tidal plant) are listed in `tools/flicker-known.json` to fix; anything new fails.
+- *The four art rules:* size chart (heights for tables, chairs, beds, doors, posts, stalls and more; the catalog
+  build fails outside it), cost limits (at most 300 draws and 500,000 triangles in town at the start, 200 and
+  300,000 in the pub; pictures at most 1024 wide; outfits 6,100 and heads 2,600 triangles), colours and wear (no
+  loud or washed-out colour), same sharpness (every textured surface at least 120 texels a metre; painted
+  windows, glass, hulls and awnings were raised to meet it; Betty's picture brought within 1024).
+- People's shared shapes go up to the graphics card once at load and stay, so the count of shapes is the same on
+  every trip (it had crept as people first came near or walked away).
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -336,28 +395,24 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **For phase 1 (systems 2 and 4): people pass through each other.** Walkers sometimes bump into or walk through
   someone, most visibly a person getting up from a table walking through one walking past. Part of the
   personal-space rule in the plan's standards.
-- **Floors and furniture must not meet flush.** The pub chimney top flickered through the upstairs floor because
-  both were at 3.2 m (fixed by stopping the chimney 25 cm lower). Anything built up to a floor or ceiling stops short.
-- **Back pictures for the women.** Received for all six outfits and five heads; the game still uses stand-ins.
-- **The pub cook's apron** reaches the knees and splits between the legs when she walks, like the trader's coat.
+- **Known flicker to fix (D-044).** 64 spots in town listed in `tools/flicker-known.json`: trim boards flush with the
+  house, store and visitor center walls, and concrete slabs under the tidal plant. Smaller joints inside furniture
+  and crates (a few square centimetres each, mostly hidden) are below the check's limit. Fix by standing trim a
+  centimetre proud of the wall; then run the build with FLICKER_UPDATE=1 to shrink the list.
+- **Coats and aprons split between the legs** when walking (the trader's long coat, the pub cook's apron): the cloth
+  below the hips follows each leg. Needs the hem blended between both thighs in `tools/fit_character.py`. Not done.
+- **The harbor hand's right hand** is a little ragged where it was cut free of the vest pocket (D-042).
+- **The pub is bigger inside than outside** (room 12 x 10 m; the outside 8 x 7 m). Not done on Dec 16: it needs
+  either a bigger building in the street or a smaller room, both a layout change. Chosen for phase 0 (D-037).
+- **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
+  creator's screen, armour (with inventory and combat), swimming and splashes, things that move when bumped.
+- **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet
+  strip left on the beach stones as the water pulls back (D-041) is not built.
 
-- **Back picture of the outfit lineup.** Received (`art/lineups/men-1-back.jpg`); cut it into
-  `art/characters/<outfit>/back.jpg` and rebuild. The game still uses stand-ins.
-- **Hanging items stretch.** Where a hand touches a hanging rope, wrench or carabiner in the Meshy shape (dockhand,
-  salvager, mechanic, farmer), the item stretches as the arm swings. The trader's long coat splits between the legs
-  when he walks, as D-020 predicted. Later lineups: arms held clear of the body, nothing hanging from belts.
 - **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 
-- **Back pictures for the heads.** Received for all eleven (`art/heads/<name>/back.jpg`); rerun
-  `tools/fit_head.py`. The game still uses stand-ins.
-
-- **The pub is bigger inside than outside.** The room is 12 x 10 m; the pub's outside is 8 x 7 m.
-- **The council elder's collar** shows a dark jagged patch under the chin: the band that closes the body's neck
-  hole picks up the coat's dark colour on that outfit.
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Betty's back** is painted from a blurred copy of her front picture. The back picture has come
-  (`art/buildings/betty/back.jpg`); rerun `tools/fit_statue.py`.
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
@@ -366,42 +421,6 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
   so the Steam content survey's AI section must list them.
 - **Pack not yet inspected.** KayKit Character Animations 1.1 (hammering, sawing, digging); its rig differs
   from ours, so it would need the old kind of conversion.
-- **Market and harbor props.** Picture received (see below); not built yet. Trading tables stand in for the stalls.
-- **New women's outfits.** Front, back and Meshy shape all received (see below); not built yet. The market
-  seller's shawl tail hangs to the thigh and may stretch a little as the leg swings.
-- **Holes and backs of heads (Matt's photo, Dec 15, not started).** Some people show a see-through gap at the back
-  of the neck under the head, and every bare head has a blurred, twisted or bald back because the backs are stand-ins
-  (a blurred copy of the face picture). Phase 0, with the character fixes: close the gap and add a check that every
-  head is closed; until Matt's back pictures arrive, paint each head's back from its own hair or hat colour, and
-  each outfit's back from its garment colours, instead of a blurred front. Back pictures move up Matt's list.
-- **Fire in the pub fireplace (Matt, Dec 15, not started).** Today a flat black box and an orange slab. Phase 0, with
-  the dusk test: a real recessed firebox with a sooty back, logs on irons, flickering flames and glowing embers made
-  in code, and a warm flickering light on the room. The crackle comes with sound later.
-- **Received from Matt on Dec 15, filed, not used yet (waiting for his go):**
-  - the new women's outfit lineup, front and back (`art/lineups/women-1-front.jpg`, `women-1-back.jpg`: recruiter,
-    barkeep, scavenger, harbor hand, watchwoman, market seller) and its Meshy shape (`art/lineups/women-1.glb`:
-    six figures in the picture's order, arms held clear, no long coats; shape only, about 1 million triangles);
-  - clouds (`art/textures/clouds.jpg`, magenta background), plaster, wallpaper and painted floorboards
-    (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`, `floorboards_painted.jpg`) and the hexagon
-    floor tile (`floor_tiles_hex.jpg`);
-  - backs for all eleven library heads (`art/heads/<name>/back.jpg`; rerun `tools/fit_head.py` for each);
-  - the men's lineup back (`art/lineups/men-1-back.jpg`; cut with `tools/split_lineup.py` and rebuild the six);
-  - real backs for the six women's outfits (`art/characters/<outfit>/back.jpg`; the blurred stand-ins they
-    replace are kept as `back_standin.jpg`; rebuild each with `tools/make-character.sh`);
-  - Betty's back (`art/buildings/betty/back.jpg`; rerun `tools/fit_statue.py`);
-  - the market and harbor props (`art/props/market_harbor.jpg`: stall, handcart, drying rack with nets, lobster
-    pots, crates and sacks, mooring bollard).
-- **Betty poster slogan (Matt's photos, Dec 15, not started).** "GROW THE GREATER GOOD!" runs off both ends of the
-  ribbon onto its folds, and the lettering looks freshly printed. `tools/cutout.py` draws it straight across in one
-  clean font while the ribbon curves. Fix: smaller lettering bent along the ribbon's curve and kept on its flat middle;
-  aged to match the paper (faded, uneven ink, cracks and missing bits along the creases, a slightly off-register
-  print), and the poster itself more beaten up (yellowing, water stains, a torn corner, peeling edges). Check the
-  lettering on the shop signs the same way.
-- **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
-  code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
-  library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
-- **Inside textures.** All received: plaster, wallpaper, painted floorboards and the hexagon tile
-  (`art/textures/floor_tiles_hex.jpg`, Dec 15); not used yet.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.

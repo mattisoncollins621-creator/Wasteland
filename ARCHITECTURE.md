@@ -29,17 +29,21 @@ index.html            page shell, HUD markup and styles
 src/
   main.js             boot, main loop, door transitions, save triggers, menu wiring
   config.js           tunables and default settings
-  assets.js           loads people, heads and animation clips; makes each person; far-away (simpler) meshes
+  assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
+                      makePerson(look); body builds; the women's walk; far-away (simpler) meshes
+  people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
+                      glasses, eyepatches, scarves, packs) on shared shapes
+  daylight.js         light for the time of day (day, dusk; L switches): sky, fog, sun, sea, lit lamps
   props.js            loads the nature props (trees, rocks, Betty) and repaints them with our textures
   area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
   ground.js           the outdoor ground: one height grid, a painted blend map, tufts and pebbles near the player
-  water.js            the sea, the sky dome and the far shore
+  water.js            the sea (laps from one level), the sky dome with drifting clouds, and the far shore
   areas/town.js       the sample street: square, main street, harbor
   areas/pub.js        the pub's two-storey interior
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
   player.js           first-person controller on Rapier's character controller
   save.js             versioned save in localStorage
-  hud.js              frame-rate counter, prompts, menu, loading screen
+  hud.js              frame-rate counter, prompts, menu, loading screen, error screen
   bench.js            benchmark v2: people, town size and a cluttered room in one run (press B)
   preview.js          the model preview page (preview.html, dev only)
   models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
@@ -47,7 +51,8 @@ src/
   models/materials.js THE list of materials. Every surface uses one of these, so a whole place merges by material
   models/pub.js store.js house.js visitor.js tidal.js    building exteriors, each from its Gemini picture
   models/door.js      shared plank door and stair railing
-  models/furniture.js pub and bedroom furniture, tableware, the outdoor bench
+  models/furniture.js pub and bedroom furniture, tableware, the outdoor bench, the fireplace and its moving fire
+  models/market.js    market stall, handcart, drying rack, lobster pots, cargo stack, mooring bollard
   models/street.js    lamp posts, lantern posts, fences, signpost, rain barrel
   models/boats.js     rowboat, work boat, buoy
   models/crate.js     the crate
@@ -58,7 +63,8 @@ art/                  source pictures and shapes for everything made for the gam
 tools/
   lint.mjs            source checks the build does not make (duplicate material names, unseeded layout, parts
                       missing from the catalog)
-  smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md)
+  smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
+                      rules included; tools/flicker-known.json lists known flicker still to fix)
   audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
   catalog.mjs         renders every part and texture into docs/CATALOG.md (npm run catalog)
   deploy.mjs          publishes dist/ to gh-pages
@@ -67,7 +73,7 @@ tools/
   cutout.py           cuts signs, posters and wear marks out of their backgrounds into two atlases
   resize-textures.mjs resizes the pictures inside character files
   convert-animations.mjs  converts the Quaternius animation libraries onto our skeleton (animations.json)
-  shrink.mjs picture_landmarks.py fit_character.py fit_head.py fit_statue.py split_lineup.py
+  shrink.mjs picture_landmarks.py fit_character.py fit_head.py fit_statue.py split_lineup.py cut_lineup_picture.py
   outfit_colors.py make-character.sh reskin.mjs         the character and statue pipeline (docs/ART.md)
 docs/                 plan, story, rules, asset register, art guide
 ```

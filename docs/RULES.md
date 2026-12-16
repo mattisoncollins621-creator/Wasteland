@@ -2,7 +2,7 @@
 
 Every rule the game is built to, where it came from, and how it is checked. A rule with no check gets one before
 the phase that depends on it. "Build" means `npm test` (run by `npm run deploy`, which refuses to publish on a failure).
-Audited on 2026-12-15 (D-036).
+Audited on 2026-12-15 (D-036); the art rules and groundwork checks were added on 2026-12-16 (D-044).
 
 ## How we work (Matt's rules)
 
@@ -55,9 +55,15 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Every material comes from `src/models/materials.js`, each name once | Build (lint): no name defined twice | Passing since the audit |
 | A place is the same on every load | Build (lint): no unseeded randomness in layout code | Passing since the audit |
 | No two solid things overlap (trees: trunk and crown checked separately) | Build: every solid thing placed, in the town and the pub | Passing since Dec 15 (D-038) |
-| One shared water level (with the tide) that everything touching water reads: shore foam, wet stones, boats, later swimming and splashes | Built with the lapping water (D-041) | To build |
+| One shared water level (with the tide) that everything touching water reads: shore foam, wet stones, boats, later swimming and splashes | The sea laps from one level in `src/water.js` and the foam follows it (D-042) | Water and foam done; boats, wet stones and swimming still to read it |
 | Things that would move in real life move: hanging signs and lanterns swing when bumped, banners and cloth sway, gates open, small things can be knocked over | Phase 1, system 2 | Until then, moving parts are built as separate parts of their model (D-038) |
-| Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
+| Floors, ceilings and furniture never meet flush (they flicker) | Build: no two solid surfaces within 4 mm of one plane overlapping by more than 20 x 20 cm, in the town and the pub; known spots in `tools/flicker-known.json`, anything new fails | Passing (D-044). **64 known spots in town to fix** |
+| Size chart: things are the size people need (tables, chairs, beds, doors, posts, stalls...) | Catalog build (`npm run catalog`) fails outside the chart in docs/CATALOG.md | Passing (D-044) |
+| Cost limits: at most 300 draws and 500,000 triangles in town at the start, 200 and 300,000 in the pub; pictures at most 1024 wide (1536 tall for people); an outfit 6,100 triangles, a head 2,600 | Build (smoke test and lint) | Passing: 199 draws and 197,000 triangles in town, 41 and 42,000 in the pub (headless, Dec 16) |
+| Colours and wear: no loud or washed-out colour; everything worn (Matt's pictures carry the wear) | Build: no flat colour more saturated than 0.55 or near pure white or black over 0.05 m2; no texture tinted brighter than 1.35 | Passing (D-044) |
+| Same sharpness: no surface noticeably blurrier than its neighbours | Build: every textured surface gets at least 120 texels a metre (most get 200 to 900) | Passing (D-044); the far hills are exempt |
+| Every head reaches into its collar (no see-through gap at the back of the neck) | Build (lint) | Passing (D-042) |
+| A place that fails to load says so and offers a way out | Build: a place is made to fail and the error screen and Try again are checked | Passing (D-044) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
 | The benchmark always finishes and tidies up | Build: the smoke test runs it in quick mode | Passing since Dec 15 (D-040) |
 | Posters and banners never go on a wall of their own colour | By eye | |

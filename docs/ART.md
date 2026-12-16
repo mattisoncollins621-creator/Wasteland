@@ -43,7 +43,8 @@ Several headless outfits can come from one Gemini picture and one Meshy model of
 1. Split the Meshy model: `python3 -I tools/split_lineup.py lineup.glb /tmp/part_` (one file per figure, by the
    gaps between them), then shrink each to 6,000 triangles as in step 3.
 2. Cut the picture the same way into `art/characters/<name>/front.jpg`, one figure each, and the back picture
-   (the same row from directly behind, same order) into `back.jpg`.
+   (the same row from directly behind, same order) into `back.jpg`: `python3 -I tools/cut_lineup_picture.py
+   art/lineups/<lineup>-front.jpg front <name> <name> ...` and the same with `back`.
 3. `sh tools/make-character.sh <name> 1.80 headless <collar top>`. All figures from one lineup share one scale:
    give each the height of its collar top so the middle figure's is 1.58 m (the first lineup: dockhand 1.597,
    salvager 1.561, council_elder 1.579, mechanic 1.581, farmer 1.541, trader 1.602).
@@ -76,7 +77,8 @@ shared skeleton, shown at 1.68 / 1.80 of full size): net_mender (yellow smock, `
 clinic_nurse (cream coat, `Patchwork_Wanderer`), council_member (green jacket with pin, `Patchwork_Ranger_Uniform`),
 crop_grower (overalls, `Patchwork_Farmhand`), salvage_diver (harness suit, `Wasteland_Harness_Suit`), pub_cook
 (apron, `Weathered_Workshop_Apron`). Build: `sh tools/make-character.sh <name> 1.80 headless 1.58` (set 'f' in
-`OUTFITS`). Their backs are stand-ins until there are back pictures.
+`OUTFITS`). All have real backs (Dec 16). The second women's lineup (`art/lineups/women-1-*`): recruiter, barkeep,
+scavenger, harbor hand, watchwoman, market seller, collar tops 1.571 / 1.577 / 1.585 / 1.575 / 1.575 / 1.560.
 
 Women's roster prompts (women's heads only): net mender (hip-length oilskin smock over a roll-neck
 sweater, rolled work trousers, rubber boots), council member (fitted dark green wool jacket buttoned to a high
@@ -111,16 +113,24 @@ is built, the hole its own head leaves is closed with a collar that runs in to a
 whatever is just under the chin at the front, so heads with thin necks and no beard still fit.
 
 Women's heads so far (set 'f'): `silver_bun` (grey hair in a bun), `auburn` (red pixie cut, freckles), `braids`
-(cornrows, low bun), `grey_beanie` (beanie, grey ponytail), `short_dark` (short dark hair). No back pictures yet.
+(cornrows, low bun), `grey_beanie` (beanie, grey ponytail), `short_dark` (short dark hair). All have back pictures.
 They are fitted against the fisherman like the men's heads (`tools/fit_head.py ... fisher.glb ...`); the whole
 woman is scaled down in the game, head included.
 
 Men's heads so far: the fisherman's own (wool cap, beard), `elder` (bald, white mutton-chops), `deckhand` (young,
 messy dark hair), `scarred` (shaved head, grey stubble), `ponytail` (grey ponytail, bushy grey beard),
-`souwester` (yellow sou'wester, mustache), `curly` (curly black hair, beard). None has a back picture yet.
+`souwester` (yellow sou'wester, mustache), `curly` (curly black hair, beard). Every head has a back picture (Dec 16).
 
 In the game, each person draws a head from the library and a random mix of six shape tweaks (wide, tall, jaw,
 chin, nose, brow), seeded by their number, so the same person always looks the same.
+
+## Variety (hair colours and add-ons)
+
+Each person's look (D-043) can dye the hair (`HAIR_COLOURS` in `src/people.js`; the mask is read from the head's
+own picture, so a new head needs nothing extra, but bald, hatted or red-haired heads should stay out of `DYEABLE`
+in `src/assets.js`) and add caps, headscarves, glasses, eyepatches, scarves and packs, built in code and fitted to
+the head and outfit. A new add-on: a builder in `makeAddon` using the shared shapes there (never a shape per
+person), and a chance in `lookFor`.
 
 ## Buildings and props
 
