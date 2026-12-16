@@ -386,6 +386,20 @@ movement; the character creator as a shell now and its screen later; armour in p
 - People's shared shapes go up to the graphics card once at load and stay, so the count of shapes is the same on
   every trip (it had crept as people first came near or walked away).
 
+**D-045. The Chromebook numbers (Matt, Dec 16, 08:10; the build published as 45dce9f).** The full result block is
+in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake), 2 cores, 4 GB, drawing the full
+1920 x 945 window (resolution 1, shadows off, detail high).
+- *On average the budget holds everywhere:* the street at 34 to 41 fps with 25 to 100 people, 43 to 48 fps with the
+  whole town in view and up to 51 buildings, the pub at a steady 60 (the screen's limit) even with 202 loose objects.
+  Loading takes a third to half a second.
+- *But the town stutters:* in every town step 1 frame in 100 takes 50 to 67 ms (15 to 20 fps for that moment),
+  even with only 25 people or 9 buildings, while the pub never drops a frame. So it is something the town does
+  now and then (people, the crowd, the ground details or the water), not how much is drawn.
+- *What costs what:* each extra 25 people costs about 1.5 ms a frame; extra buildings and draw calls cost little
+  (645 draws still ran at 43 fps); low detail gains about 12 %. The street view is slower than the high wide view,
+  which points at the screen's pixels (water, ground and people up close) more than the number of things drawn.
+- *Not measured:* a lower render resolution, a full-size town with its people walking about, sound.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -413,8 +427,8 @@ movement; the character creator as a shell now and its screen later; armour in p
 
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
-  performance budget in the plan is unconfirmed. Paste the result block here when it exists.
+- **Town stutter on the Chromebook (D-045).** 1 frame in 100 takes 50 to 67 ms in town, none in the pub. Cause not
+  found yet.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
   are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,

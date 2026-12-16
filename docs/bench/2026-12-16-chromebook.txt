@@ -1,0 +1,24 @@
+WASTELAND BENCHMARK v2
+People, all on screen:
+  25 people: avg 40.6 fps, 1% low 20.0, worst 50 ms, 181 calls, 172k tris
+  50 people: avg 38.3 fps, 1% low 20.0, worst 50 ms, 291 calls, 229k tris
+  75 people: avg 36.2 fps, 1% low 18.0, worst 67 ms, 418 calls, 291k tris
+  100 people: avg 34.2 fps, 1% low 15.0, worst 67 ms, 504 calls, 347k tris
+  50 people, low detail: avg 42.8 fps, 1% low 20.0, worst 50 ms, 295 calls, 220k tris
+Town size, whole town in view (50 people):
+  9 buildings: avg 46.7 fps, 1% low 20.0, worst 50 ms, 319 calls, 223k tris
+  23 buildings: avg 48.3 fps, 1% low 20.0, worst 50 ms, 426 calls, 253k tris
+  37 buildings: avg 47.7 fps, 1% low 20.0, worst 50 ms, 537 calls, 283k tris
+  51 buildings: avg 43.0 fps, 1% low 20.0, worst 50 ms, 645 calls, 312k tris
+Cluttered room (the pub):
+  27 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 125 calls, 122k tris, 1 awake
+  52 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 156 calls, 123k tris, 5 awake
+  102 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 230 calls, 133k tris, 16 awake
+  202 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 366 calls, 147k tris, 42 awake
+Held 30 FPS with: up to 100 people on screen; up to 51 buildings in view; up to 202 loose objects in a room.
+loading: pub 324 ms, town 463 ms
+render 1920x945, resolution 1, shadows off, anim LOD on, detail high
+screen 1920x1080 dpr 1
+gpu: ANGLE (Intel, Vulkan 1.3.289 (Intel(R) UHD Graphics (JSL) (0x00004E55)), Intel open-source Mesa driver)
+cores 2, memory 4 GB
+Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
