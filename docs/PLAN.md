@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 102), near the end of phase 0.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 108), at the end of phase 0.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -38,12 +38,49 @@ Phase 0 is finished except for the design brief. The test scene is live at [matt
 
 ### Still open
 
-- The design brief: the town's size in numbers, the plan for phase 1, and a phase for each wish-list item.
-- Must have, nice to have and someday marks on the wish list.
-- 59 known flicker spots in town, mostly trim boards lying flush with walls.
-- The trader's coat and the pub cook's apron still split between the legs when walking.
+- The design brief, written from the choices below, and Matt’s sign-off on it.
+- 59 known flicker spots in town, mostly trim boards lying flush with walls. These get fixed before phase 1 starts.
+- The trader's coat and the pub cook's apron still split between the legs when walking. This is fixed in phase 1 with the movement work.
 - Men's outfits still to make: barkeep, town watchman and clinic healer.
 - An install test and a sound test, both left for later.
+
+### Decided for the design brief
+
+These choices were made on Dec 16 and are what the brief is written from.
+
+**Goodhaven in act one**
+
+- **About 12 buildings to enter.** The pub, store, visitor center, council hall, clinic, tidal plant, the player’s inherited house, and five homes or workshops.
+- **About 25 named people.** Each has a home, a job, a routine and things to say. The rest of the 50 in view are background townsfolk.
+- **6 main quests and 10 side quests.** That is about three hours of main story and two of side quests. These numbers cover act one only.
+- **The near edges outside town.** The beach, the crop fields, the edge of the marsh and one wreck to salvage. Roads lead on but are closed for now.
+
+**Where the wish list goes**
+
+- **Phase 1.** Basic aiming and melee swings, one town job (carrying crates at the harbor), people watching, and the rule that quests must survive a named person’s death.
+- **Phase 4.** Hack-and-slash melee, the slow-motion aim mode, avoidable fights, pay for jobs, prices and doors that follow standing, and named people gone for good.
+- **Phase 5.** The other town jobs, fishing, hunting, the creatures, places that tell a story, gear found nowhere else, strangers with problems, secrets about Greater Good Growers, and people talking about what the player did.
+- **Phase 6.** The town looking different because of the player’s choices, starting with the council’s vote.
+- **Phase 7.** Pub card and dice games, fixing up a home, legendary beasts and Easter egg events.
+
+**Design choices**
+
+| Choice | Decision |
+| --- | --- |
+| Aim mode | Slow motion: time slows while a meter drains and the player aims |
+| Permanent death | Anyone can die for good, except a few people who are protected until their part in the main story is finished |
+| Town changes | Dressing and people: banners, signs, lights, the Cult’s office, who stands where and what they say |
+| Weapons | Guns are everywhere, as in Fallout |
+| Enemies in act one | Marsh and shore creatures, rival salvagers and outlaws on the roads |
+| Day length | One day and night lasts about an hour |
+| Interface | Styled as a Greater Good Growers employee handbook |
+| Inventory | Limited by weight |
+| Passing time | Sit on a chair or bench or sleep in a bed to wait, and a wait menu anywhere the player is safe |
+| Stats | A few core attributes plus about ten skills that grow with use, with perks on top |
+| Skill checks | A chance to succeed, shown or hinted. The roll is set when a conversation starts, so reloading inside it gives the same result. Loading a save made before the conversation rolls again |
+| Healing | Slow healing from food, rest and bandages, plus a rare old-world product that heals at once |
+| Compass | Shows quest markers and undiscovered places nearby. Enemies are not shown |
+| Phase 1 test quest | The pamphlets: a council member wants the recruiter’s pamphlets gone from the square. The player can ask nicely, take them at night, or refuse |
 
 ### Saved for phase 1
 
@@ -251,7 +288,7 @@ These features come from Bethesda games, Kingdom Come: Deliverance and Fireteam,
 
 | Feature | What it is | Phase |
 | --- | --- | --- |
-| Compass | A simple compass bar at the top of the screen | 1 |
+| Compass | A compass bar at the top of the screen that shows quest markers and undiscovered places nearby, without enemies | 1 |
 | Starting background | A choice of who the player was before, setting starting stats and some dialogue | 4 |
 | Learn by doing | Skills rise as they are used | 4 |
 | Perks on level-up | One special ability chosen each level | 4 |
@@ -331,7 +368,7 @@ The first three items are needed for the design brief in phase 0. The rest are n
 
 Each wish-list item gets placed into a phase, or parked with a reason, when the brief is written.
 
-**Matt's wish list so far (Dec 16, from question cards; must have / nice to have / someday marks still to come):**
+**Matt's wish list so far (Dec 16, from question cards; each item now has a phase, listed under Phase 0 status):**
 
 - **Downtime in town:** pub nights (drinks, card and dice games, gossip), working a town job for pay (nets, unloading boats, salvage runs), fishing and hunting, fixing up a home. Also small things to do: people watching, and the choice to just go and explore, things that make you feel like you're making up your own quest.
 - **Fights:** real-time aiming, plus a pause-and-aim mode like Fallout's V.A.T.S. Melee should be hack and slash like Oblivion or Skyrim. Many fights should be avoidable (talk, sneak, bribe or scare your way out).
