@@ -343,15 +343,21 @@ if loops:
     front_v = (BN[:, 2] > 0.5) & (np.abs(BP[:, 0] - hx) < 0.06)
     low = rimP[:, 1].min()
     band = front_v & (BP[:, 1] < low - 0.02) & (BP[:, 1] > low - 0.08)
-    (u0, v0), (u1, v1) = BUV[band].min(0), BUV[band].max(0)
-    t = (ang - ang.min()) / max(1e-6, np.ptp(ang))
-    rimUV = np.stack([u0 + (u1 - u0) * t, np.full(L, v0)], 1); ringUV = np.stack([u0 + (u1 - u0) * t, np.full(L, v1)], 1)
+    # One colour all round: the jumper or shirt's own, taken from the middle of the front (the council elder's band
+    # had taken the dark inside of his open coat collar and showed as a black ring under the chin).
+    mid_band = band & (np.abs(BP[:, 0] - hx) < 0.035)
+    if mid_band.sum() < 3: mid_band = band
+    pic = cv2.imread(f'{pic_dir}/atlas.jpg'); ph, pw = pic.shape[:2]
+    cols = np.array([pic[min(ph - 1, int(v * ph)), min(pw - 1, int(u * pw))] for u, v in BUV[mid_band]], np.float32)
+    lum = cols @ np.array([0.114, 0.587, 0.299], np.float32)
+    pick = np.where(mid_band)[0][np.argsort(lum)[int(len(lum) * 0.6)]]      # a little lighter than the middle: cloth, not shadow
+    rimUV = np.tile(BUV[pick], (L, 1)); ringUV = rimUV.copy()
     o = len(BP)
     near_w = lambda q: np.argmin(np.linalg.norm(BP - q, axis=1))
     rimW = rep[loop]; ringW = np.array([near_w(q) for q in ringP])
     allP = np.concatenate([rimP, ringP, neck[None]]).astype(np.float32)
     src_w = np.concatenate([rimW, ringW, [near_w(neck)]])
-    allUV = np.concatenate([rimUV, ringUV, [[(u0 + u1) / 2, v1]]]).astype(np.float32)
+    allUV = np.concatenate([rimUV, ringUV, [BUV[pick]]]).astype(np.float32)
     cap = []
     for i in range(L):
         j = (i + 1) % L; ri, rj, gi, gj = o + i, o + j, o + L + i, o + L + j

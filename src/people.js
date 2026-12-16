@@ -175,8 +175,8 @@ export function makeAddon(kind, colour, fit) {
     for (const sd of [-1, 1]) {
       const f = new THREE.Mesh(RIM(), wire); f.position.set(sd * 0.031, fit.eyeY, fit.noseZ - 0.012);
       const l = sized(DISC(), lens, 0.018, 0.018, 1); l.position.copy(f.position);
-      const arm = sized(CUBE(), wire, 0.003, 0.003, r * 1.05);
-      arm.position.set(sd * (r * 0.92), fit.eyeY + 0.004, fit.noseZ - 0.012 - r * 0.52); arm.rotation.y = -sd * 0.08;
+      const arm = sized(CUBE(), wire, 0.003, 0.003, r * 0.8);                       // back along the temple to the ear
+      arm.position.set(sd * 0.055, fit.eyeY + 0.004, fit.noseZ - 0.016 - r * 0.4); arm.rotation.y = sd * 0.12;
       g.add(f, l, arm);
     }
     const bridge = sized(CUBE(), wire, 0.024, 0.003, 0.003); bridge.position.set(0, fit.eyeY + 0.004, fit.noseZ - 0.01);
