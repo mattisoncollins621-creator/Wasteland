@@ -67,7 +67,7 @@ export function makeVisitorCenter() {
   const beamY = floorY + colH + 0.25;
   add(box(pw + 0.3, 0.5, porch + 0.1, M.cream(), { pos: [doorX, beamY, pz] }));
   const ped = new THREE.Group();
-  gable(ped, { w: pw + 0.3, d: porch + 0.1, wall: 0, rise: 1.0, wallMat: M.cream(), tile: 2, roofMat: M.slab(), roofTile: 2, over: 0.15, edge: M.stone(), ridgeZ: true, thick: 0.12 });
+  gable(ped, { w: pw + 0.3, d: porch + 0.1, wall: 0, rise: 1.0, wallMat: M.cream(), tile: 2, roofMat: M.slab(), roofTile: 2, over: 0.15, edge: M.stone(), ridgeZ: true, thick: 0.12, flat: true });
   ped.position.set(doorX, beamY + 0.25, pz);
   add(ped);
 

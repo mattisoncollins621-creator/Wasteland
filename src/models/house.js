@@ -3,7 +3,7 @@
 // a steep shingled roof with tin patches and a brick chimney, a small wooden porch. Front faces +z.
 // Greater Good Growers built every house alike; variant tweaks which windows are boarded and where the porch is.
 import * as THREE from 'three';
-import { box, gable, onWall, panel } from './kit.js';
+import { box, gable, onWall, panel, shingledSlab } from './kit.js';
 import { M } from './materials.js';
 
 export const HOUSE = { w: 7.6, d: 6.6, wall: 6.0, rise: 2.7, doorX: -1.3 };
@@ -17,7 +17,7 @@ export function makeHouse(variant = 0) {
   const doorX = variant % 2 ? -HOUSE.doorX : HOUSE.doorX;
 
   add(box(w, wall, d, M.plaster(), { tile: 3.6, pos: [0, wall / 2, 0] }));
-  gable(g, { w, d, wall, rise, wallMat: M.plaster(), tile: 3.6, roofMat: M.shingles(), over: 0.4, edge: M.bleached() });
+  gable(g, { w, d, wall, rise, wallMat: M.plaster(), tile: 3.6, roofMat: M.shingles(), over: 0.4, edge: M.bleached(), under: M.drift(), seed: variant + 1 });
   add(box(w + 0.1, 0.4, d + 0.1, M.slab(), { pos: [0, 0.2, 0] }));                           // concrete footing
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(trim(0.2, wall, 0.2, M.bleached(), { pos: [sx * w / 2, wall / 2, sz * d / 2] }));
   for (const sz of [-1, 1]) add(trim(w + 0.2, 0.18, 0.08, M.bleached(), { pos: [0, wall - 0.09, sz * (d / 2 + 0.03)] }));
@@ -50,7 +50,7 @@ export function makeHouse(variant = 0) {
   add(box(1.0, 0.12, 0.4, M.boards(), { tile: 1.6, pos: [doorX + 0.4, 0.14, d / 2 + pd + 0.22] }));   // step
   for (const s of [-1, 1]) add(trim(0.14, 2.6, 0.14, M.drift(), { pos: [doorX + s * (pw / 2 - 0.1), deckY + 1.3, d / 2 + pd - 0.1] }));
   const ang = 0.32, plen = (pd + 0.35) / Math.cos(ang);
-  add(box(pw + 0.3, 0.1, plen, M.shingles(), { tile: 3.8, pos: [doorX, deckY + 2.6 + 0.3, d / 2 + (pd + 0.35) / 2 - 0.05], rot: [ang, 0, 0] }));
+  add(shingledSlab(pw + 0.3, 0.1, plen, M.shingles(), M.drift(), { pos: [doorX, deckY + 2.6 + 0.3, d / 2 + (pd + 0.35) / 2 - 0.05], slope: ang, seed: variant + 11 }));
   add(box(pw, 0.14, 0.14, M.drift(), { pos: [doorX, deckY + 2.58, d / 2 + pd - 0.1] }));
 
   // Brick chimney through the roof near the ridge, and two rusted tin patches.
@@ -60,7 +60,7 @@ export function makeHouse(variant = 0) {
   const slope = Math.atan2(rise, d / 2);
   for (const [x, t] of [[2.2, 0.45], [-0.8, 0.75]]) {
     const z = t * d / 2, y = wall + rise - t * rise;
-    add(box(1.0, 0.04, 1.3, M.tin(), { tile: 1.7, pos: [variant % 2 ? -x : x, y + 0.2, z], rot: [slope, 0, 0] }));
+    add(box(1.0, 0.04, 1.3, M.tin(), { tile: 1.7, pos: [variant % 2 ? -x : x, y + 0.26, z], rot: [slope, 0, 0] }));
   }
   return g;
 }

@@ -16,7 +16,7 @@ export function makeStore() {
   const trim = (bw, bh, bd, mat, o = {}) => box(bw, bh, bd, mat, { tile: 1.6, swap: bh > Math.max(bw, bd), ...o });
 
   add(box(w, wall, d, M.siding(), { tile: TILE, tileU: TILE_U, pos: [0, wall / 2, 0] }));
-  gable(g, { w, d, wall, rise, wallMat: M.siding(), tile: TILE, tileU: TILE_U, roofMat: M.shingles(), over: 0.35, edge: M.drift(), ridgeZ: true });
+  gable(g, { w, d, wall, rise, wallMat: M.siding(), tile: TILE, tileU: TILE_U, roofMat: M.shingles(), over: 0.35, edge: M.drift(), ridgeZ: true, seed: 5 });
 
   // Corner boards, weathered bare wood.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(trim(0.18, wall, 0.18, M.bleached(), { pos: [sx * w / 2, wall / 2, sz * d / 2] }));

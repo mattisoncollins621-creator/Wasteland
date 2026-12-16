@@ -78,9 +78,50 @@ export function onWall(obj, side, u, y, W, D, out = 0.03) {
   return obj;
 }
 
+/** Overlapping rows of shingles on a roof plane w wide and len long, running downhill towards +z, centred on the
+ *  origin, sitting on y = 0. Each row is a strip that lifts at its lower edge, so it casts its own little step; a few
+ *  shingles have slipped and a few are missing (the dark underlay shows through). The texture's twelve shingle
+ *  rows line up with the strips. About 4 triangles per strip, so 800-1,000 a roof. */
+export function shingleRows(w, len, { tile = 3.8, seed = 1 } = {}) {
+  let r = seed * 7919 % 2147483647 || 1; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const h = tile / 12, rows = Math.ceil(len / h), pos = [], uv = [], z0 = -len / 2;
+  const quad = (a, b, c, d, ua, ub, uc, ud) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); uv.push(...ua, ...ub, ...uc, ...ua, ...uc, ...ud); };
+  for (let row = 0; row < rows; row++) {
+    const s0 = row * h, s1 = Math.min(len, (row + 1) * h), v0 = -s0 / tile, v1 = -s1 / tile;
+    for (let u = -w / 2; u < w / 2 - 0.01;) {
+      const u1 = Math.min(w / 2, u + 0.5 + rnd() * 1.3);
+      if (row > 0 && row < rows - 1 && rnd() < 0.035) { u = u1; continue; }          // missing
+      const lift = 0.035 + rnd() * 0.03, slip = rnd() < 0.08 ? rnd() * 0.06 : 0;
+      const a = z0 + s0 + slip, b = Math.min(z0 + len + 0.03, z0 + s1 + slip);
+      const U0 = u / tile, U1 = u1 / tile;
+      quad([u, 0, a], [u, lift, b], [u1, lift, b], [u1, 0, a], [U0, v0], [U0, v1], [U1, v1], [U1, v0]);          // top, facing up
+      quad([u, 0, b], [u1, 0, b], [u1, lift, b], [u, lift, b], [U0, v1 + 0.004], [U1, v1 + 0.004], [U1, v1 + 0.006], [U0, v1 + 0.006]);   // lower edge
+      u = u1;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A shingled roof slab: takes the place of box(w, thick, len) placed at pos and tilted by slope about x
+ *  (slope > 0: downhill towards +z, slope < 0: towards -z). The slab is the dark underlay, the rows sit on top. */
+export function shingledSlab(w, thick, len, roofMat, under, { pos = [0, 0, 0], slope = 0, tile = 3.8, seed = 1 } = {}) {
+  const g = new THREE.Group();
+  g.position.set(...pos);
+  g.rotation.set(Math.abs(slope), slope < 0 ? Math.PI : 0, 0, 'YXZ');
+  g.add(box(w, thick, len, under));
+  const rows = new THREE.Mesh(shingleRows(w, len, { tile, seed }), roofMat);
+  rows.position.y = thick / 2;
+  g.add(rows);
+  return g;
+}
+
 /** Gable roof and the two triangle ends above the walls. Ridge along x, or along z with ridgeZ (gable to the front).
  *  edge: material for the boards along the roof edges (optional). Returns { slope, peak }. */
-export function gable(g, { w, d, wall, rise, wallMat, tile, tileU = tile, roofMat, roofTile = 3.8, over = 0.4, edge = null, ridgeZ = false, thick = 0.14 }) {
+export function gable(g, { w, d, wall, rise, wallMat, tile, tileU = tile, roofMat, roofTile = 3.8, over = 0.4, edge = null, ridgeZ = false, thick = 0.14, under = null, flat = false, seed = 1 }) {
   const r = new THREE.Group();
   if (ridgeZ) { [w, d] = [d, w]; r.rotation.y = Math.PI / 2; }
   for (const s of [-1, 1]) {
@@ -93,9 +134,10 @@ export function gable(g, { w, d, wall, rise, wallMat, tile, tileU = tile, roofMa
   }
   const half = d / 2 + over, slope = Math.atan2(rise, d / 2), len = half / Math.cos(slope);
   for (const s of [-1, 1]) {
-    const slab = box(w + 2 * over, thick, len, roofMat, { tile: roofTile, flipV: s < 0 });
-    slab.position.set(0, wall + rise - (len / 2) * Math.sin(slope) + thick / 2 - 0.02, s * (len / 2) * Math.cos(slope));
-    slab.rotation.x = s * slope;
+    const pos = [0, wall + rise - (len / 2) * Math.sin(slope) + thick / 2 - 0.02, s * (len / 2) * Math.cos(slope)];
+    // flat: a plain textured slab (pediments and other small roofs); otherwise overlapping shingle rows.
+    const slab = flat ? box(w + 2 * over, thick, len, roofMat, { tile: roofTile, flipV: s < 0, pos, rot: [s * slope, 0, 0] })
+      : shingledSlab(w + 2 * over, thick, len, roofMat, under || edge || roofMat, { pos, slope: s * slope, tile: roofTile, seed: seed + (s > 0 ? 0 : 50) });
     r.add(slab);
     if (edge) {
       for (const e of [-1, 1]) {
@@ -106,6 +148,7 @@ export function gable(g, { w, d, wall, rise, wallMat, tile, tileU = tile, roofMa
       r.add(box(w + 2 * over, 0.16, 0.1, edge, { tile: 1.6, pos: [0, wall + rise - len * Math.sin(slope) + 0.02, s * half] }));
     }
   }
+  if (!flat && edge) r.add(box(w + 2 * over + 0.04, 0.1, 0.34, edge, { tile: 1.6, pos: [0, wall + rise + thick + 0.02, 0] }));   // ridge cap
   g.add(r);
   return { slope, peak: wall + rise };
 }

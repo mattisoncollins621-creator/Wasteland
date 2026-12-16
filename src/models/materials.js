@@ -25,6 +25,7 @@ export const M = {
   window4: () => tex('window4', 'window_4pane.jpg'),
   bark: () => tex('bark', 'bark_moss.jpg'),
   leaves: () => tex('leaves', 'leaves_dusty.jpg'),
+  leavesCore: () => tex('leavesCore', 'leaves_dusty.jpg', [0.62, 0.66, 0.55]),     // the shaded inside of a bush
   rock: () => tex('rock', 'rock_lichen.jpg'),
   // Ground
   grassDry: () => tex('grassDry', 'grass_dry.jpg'),
@@ -57,6 +58,29 @@ export const M = {
     }
     c.fillStyle = '#6d8a75'; c.fillRect(0, s / 2 - fw, s, fw * 2);                      // meeting rail between the sashes
   }) })),
+  // A cluster of leaves on a clear background, painted in code, for leaf cards on bushes and trees (cut out with
+  // alphaTest, so no sorting). Dusty olive, sage and dry brown, like Matt's leaves texture.
+  leafCards: () => shared('leafCards', () => {
+    const map = painted('leafCards', 256, (c, s) => {
+      c.clearRect(0, 0, s, s);
+      let r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+      const cols = ['#6f7444', '#7f7b49', '#8b6c40', '#5f6a45', '#9b8b56', '#737a52', '#a07a46'];
+      for (let i = 0; i < 360; i++) {
+        const a = rnd() * Math.PI * 2, d = Math.pow(rnd(), 0.65) * s * 0.42, x = s / 2 + Math.cos(a) * d, y = s / 2 + Math.sin(a) * d * 0.9;
+        const len = 18 + rnd() * 22, wid = len * (0.32 + rnd() * 0.12), rot = rnd() * Math.PI * 2;
+        c.save(); c.translate(x, y); c.rotate(rot);
+        const col = cols[Math.floor(rnd() * cols.length)], shade = 0.72 + (d / (s * 0.4)) * 0.0 + rnd() * 0.28;
+        c.fillStyle = col; c.globalAlpha = 1;
+        c.beginPath(); c.moveTo(-len / 2, 0); c.quadraticCurveTo(0, -wid, len / 2, 0); c.quadraticCurveTo(0, wid, -len / 2, 0); c.fill();
+        c.fillStyle = `rgba(0,0,0,${(1 - shade).toFixed(2)})`;                                 // darker lower half
+        c.beginPath(); c.moveTo(-len / 2, 0); c.quadraticCurveTo(0, wid, len / 2, 0); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(40,35,20,0.45)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-len / 2, 0); c.lineTo(len / 2, 0); c.stroke();   // midrib
+        c.restore();
+      }
+    });
+    map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+    return lambert({ map, alphaTest: 0.5 });
+  }),
   // Shop window glass with dim boxes and shelves behind it, painted in code.
   shopGlass: () => shared('shopGlass', () => lambert({ map: painted('shopGlass', 256, (c, s) => {
     const g = c.createLinearGradient(0, 0, 0, s); g.addColorStop(0, '#46535c'); g.addColorStop(1, '#2f383f');

@@ -115,7 +115,48 @@ uniq, inv = np.unique(keys, return_inverse=True)
 src, sd = uniq // 2, uniq % 2
 HP = (Pw[src] - head_joint).astype(np.float32); HN = N[src]
 UV = np.stack([uvf[src, 0] * 0.5 + 0.5 * sd, uvf[src, 1]], 1).astype(np.float32)
-HT = inv.reshape(-1, 3).astype(np.uint16 if len(src) < 65535 else np.uint32)
+HT = inv.reshape(-1, 3).astype(np.int64)
+
+# ---- a longer neck: the cut edge carried 9 cm further down, narrowing a little, so the neck fills the
+#      opening of any collar (an open shirt or jacket showed a gap under the chin) ----
+from collections import defaultdict
+edges = defaultdict(int)
+for a, b, c in T:
+    for u, v in ((a, b), (b, c), (c, a)): edges[(min(u, v), max(u, v))] += 1
+nxt = {}
+for a, b, c in T:
+    for u, v in ((a, b), (b, c), (c, a)):
+        if edges[(min(u, v), max(u, v))] == 1: nxt[u] = v          # boundary edge, in the triangle's own direction
+loops, seen = [], set()
+for start in nxt:
+    if start in seen: continue
+    loop, u = [], start
+    while u not in seen and u in nxt: seen.add(u); loop.append(u); u = nxt[u]
+    loops.append(loop)
+ring = max(loops, key=len)
+RP = Pw[ring]; cen = RP.mean(0)
+radial = RP - cen; radial[:, 1] = 0; radial /= np.linalg.norm(radial, axis=1, keepdims=True) + 1e-9
+rside = (radial[:, 2] < 0).astype(np.int64)
+ruv = np.stack([uvf[ring, 0] * 0.5 + 0.5 * rside, uvf[ring, 1]], 1)
+NEW_P, NEW_N, NEW_UV = [], [], []
+for drop, shrink in ((0.0, 1.0), (0.045, 0.96), (0.09, 0.88)):
+    q = cen + (RP - cen) * [shrink, 1, shrink]; q[:, 1] = RP[:, 1] - drop
+    NEW_P.append(q); NEW_N.append(radial); NEW_UV.append(ruv)
+base = len(HP); L = len(ring)
+HP = np.concatenate([HP] + [(q - head_joint).astype(np.float32) for q in NEW_P])
+HN = np.concatenate([HN] + [n.astype(np.float32) for n in NEW_N])
+UV = np.concatenate([UV] + [u.astype(np.float32) for u in NEW_UV])
+quads = []
+for k in range(2):
+    for i in range(L):
+        a, b = base + k * L + i, base + k * L + (i + 1) % L
+        a2, b2 = a + L, b + L
+        quads += [(b, a, a2), (b, a2, b2)]                          # opposite to the edge's direction above
+quads = np.array(quads, dtype=np.int64)
+qn = np.cross(HP[quads[:, 1]] - HP[quads[:, 0]], HP[quads[:, 2]] - HP[quads[:, 0]])
+if (qn * HN[quads[:, 0]]).sum() < 0: quads = quads[:, [0, 2, 1]]     # face outwards
+HT = np.concatenate([HT, quads]).astype(np.uint16 if len(HP) < 65535 else np.uint32)
+neck_note = f', neck carried 9 cm down from a {L}-point cut'
 
 # ---- write ----
 chunks = [HP.tobytes(), HN.tobytes(), UV.tobytes(), HT.tobytes(), jpg]
@@ -139,4 +180,4 @@ with open(out_path, 'wb') as f:
     f.write(struct.pack('<II', len(js), 0x4E4F534A) + js); f.write(struct.pack('<II', len(blob), 0x004E4942) + blob)
 cv2.imwrite(f'{head_dir}/atlas.jpg', atlas)
 print(f'{out_path}: {len(HT)} triangles, {(28 + len(js) + len(blob)) / 1024:.0f} KB, neck {width[k] * scale * 100:.1f} cm wide, head {np.ptp(HP[:, 0]) * 100:.0f} cm wide x {(HP[:, 1].max() + head_joint[1]) :.2f} m to the crown'
-      + (', back of head filled in from the front (no back.jpg)' if made_back else ''))
+      + neck_note + (', back of head filled in from the front (no back.jpg)' if made_back else ''))

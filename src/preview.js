@@ -13,6 +13,7 @@ import { makeStore } from './models/store.js';
 import { makeHouse } from './models/house.js';
 import { makeVisitorCenter } from './models/visitor.js';
 import { makeTidalPlant } from './models/tidal.js';
+import { loadProps, prop } from './props.js';
 import { stats, box, lambert } from './models/kit.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
@@ -84,10 +85,18 @@ const models = {
   visitor: () => makeVisitorCenter(),
   tidal: () => makeTidalPlant(),
   // A prop model file as the game shows it: ?model=prop&file=betty.glb (in assets/props/)
+  // several in a row: &files=Bush_1:1.4,CommonTree_1:2   (name:scale, as the town loads them)
   prop: async () => {
-    const o = (await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/props/' + (q.get('file') || 'betty.glb'))).scene;
-    o.traverse((m) => { if (m.isMesh) m.material = lambert({ map: m.material.map }); });
-    return o;
+    const list = (q.get('files') || (q.get('file') || 'betty.glb').replace('.glb', '') + ':1').split(',').map((f) => f.split(':'));
+    await loadProps(list.map(([f]) => f));
+    const g = new THREE.Group(); let x = 0;
+    for (const [f, sc] of list) {
+      const { obj } = prop(f); obj.scale.setScalar(+sc || 1);
+      const b = new THREE.Box3().setFromObject(obj), w = b.getSize(new THREE.Vector3()).x;
+      obj.position.x = x + w / 2 - b.getCenter(new THREE.Vector3()).x; x += w + 0.8; g.add(obj);
+    }
+    g.position.x = -x / 2;
+    return g;
   },
   char: async () => {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';

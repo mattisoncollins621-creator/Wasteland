@@ -1,7 +1,7 @@
 // The pub's outside shell, built from Matt's Gemini reference picture (cream siding, sage trim, shingle roof,
 // covered porch). Front faces +z. Origin is the centre of the footprint at ground level.
 import * as THREE from 'three';
-import { texture, lambert, box } from './kit.js';
+import { texture, lambert, box, shingledSlab } from './kit.js';
 
 export const PUB = { w: 8, d: 7, wall: 5.6, rise: 2.5, doorX: -2.1 };
 const DRIFT = 0xa58f70, GLASS = 0x3b4852;
@@ -38,9 +38,8 @@ export function makePub() {
   const over = 0.45, half = d / 2 + over, slope = Math.atan2(rise, d / 2);
   const len = half / Math.cos(slope);
   for (const s of [-1, 1]) {
-    const slab = add(B(w + 2 * over, 0.14, len, roofMat, { tile: 3.8, flipV: s < 0 }));   // rows overlap downhill on both sides
-    slab.position.set(0, wall + rise - (len / 2) * Math.sin(slope) + 0.05, s * (len / 2) * Math.cos(slope));
-    slab.rotation.x = s * slope;
+    const slab = { position: new THREE.Vector3(0, wall + rise - (len / 2) * Math.sin(slope) + 0.05, s * (len / 2) * Math.cos(slope)) };
+    add(shingledSlab(w + 2 * over, 0.14, len, roofMat, drift, { pos: slab.position.toArray(), slope: s * slope, seed: s > 0 ? 3 : 4 }));   // overlapping rows
     for (const e of [-1, 1]) {                         // boards along the sloping edges
       const b = add(B(0.1, 0.22, len, sage));
       b.position.set(e * (w / 2 + over), slab.position.y - 0.04, slab.position.z); b.rotation.x = s * slope;
@@ -49,7 +48,7 @@ export function makePub() {
     eave.position.set(0, wall + rise - len * Math.sin(slope) + 0.02, s * half);
   }
   const patch = add(B(1.1, 0.05, 1.7, tin, { tile: 1.7 }));
-  patch.position.set(2.1, wall + rise - 1.25 * Math.sin(slope) + 0.14, 1.25 * Math.cos(slope)); patch.rotation.x = slope;
+  patch.position.set(2.1, wall + rise - 1.25 * Math.sin(slope) + 0.21, 1.25 * Math.cos(slope)); patch.rotation.x = slope;
 
   // Sage trim: corner boards and a band under the eaves.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(B(0.2, wall, 0.2, sage, { pos: [sx * w / 2, wall / 2, sz * d / 2] }));
@@ -91,8 +90,7 @@ export function makePub() {
 
   // Covered porch across the front on thick square posts.
   const pd = 2.0, py0 = 3.0, py1 = 2.55, ps = Math.atan2(py0 - py1, pd), plen = Math.hypot(pd, py0 - py1) + 0.25;
-  const proof = add(B(w + 0.5, 0.12, plen, roofMat, { tile: 3.8 }));
-  proof.position.set(0, (py0 + py1) / 2 + 0.06, d / 2 + pd / 2 + 0.1); proof.rotation.x = ps;
+  add(shingledSlab(w + 0.5, 0.12, plen, roofMat, drift, { pos: [0, (py0 + py1) / 2 + 0.06, d / 2 + pd / 2 + 0.1], slope: ps, seed: 7 }));
   add(B(w + 0.5, 0.05, plen - 0.1, under, { pos: [0, (py0 + py1) / 2 - 0.02, d / 2 + pd / 2 + 0.1], rot: [ps, 0, 0] }));
   add(B(w + 0.3, 0.16, 0.16, sage, { pos: [0, py1 - 0.12, d / 2 + pd] }));
   for (const x of [-w / 2 + 0.05, -0.5, w / 2 - 0.05]) {
