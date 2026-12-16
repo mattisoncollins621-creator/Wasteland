@@ -434,6 +434,21 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
 - *What is not the cause:* memory clear-outs (1 to 9 a step, never before a slow frame), the crowd, people logic,
   animation and physics (each under about 1 ms).
 
+**D-048. Steady 30, and cheaper drawing (Matt, Dec 16, question cards; published as fe8433c).**
+- *Frame rate:* Matt chose a steady 30 over lower sharpness or automatic sharpness: full 1920 x 945 picture, a
+  frame on every other 60 Hz refresh, so each one shows for the same 33 ms. The town's 24 ms of graphics time fits
+  under that with room to spare. The menu has "Frame rate: Steady 30 / As fast as it can" (setting `fps`, 30 by
+  default; old saves get it). The benchmark measures without the cap, to show the headroom, except two new steps.
+- *Cheaper drawing, same look (Matt chose "yes, in phase 0"):* the sky is drawn last and only where it shows (it was
+  shaded under the whole picture first); the ground and the sea are drawn after the things standing on them, so
+  hidden ground and water aren't shaded; the ground looks up a layer's picture only where that layer is (and skips
+  the grass under full cobbles or paving); the water's ripple and foam noise comes from a baked picture (4 lookups in
+  place of about 40 sines a pixel). On the test machine (software drawing, so only a guide) graphics time fell by a
+  third to two fifths in five views: street 224 to 141 ms, lane 207 to 124, harbor 131 to 76. Side by side, the
+  pictures look the same.
+- *Benchmark v4:* the sharpness steps are gone; new steps "50 people, steady 30" and "100 people, steady 30", and a
+  closing "Steady 30" line with how many frames came on the 33 ms beat and how many were late.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -461,8 +476,8 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
 
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Town stutter on the Chromebook (D-045 to D-047).** Cause found: the graphics chip needs about 24 ms a frame for
-  the full-size town picture. Fix waiting on Matt's choice of how to draw fewer pixels.
+- **Town stutter on the Chromebook (D-045 to D-048).** Cause found (graphics time over one refresh) and fixed with a
+  steady 30 and cheaper drawing. Waiting on Matt's v4 run to confirm every frame lands on the 33 ms beat.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
   are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
