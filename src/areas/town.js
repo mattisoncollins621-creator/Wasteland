@@ -121,21 +121,21 @@ export async function buildTown(settings) {
   spotShade(BETTY[0], BETTY[1], 1.7, 0.55);
 
   // --- Trees, bushes, rocks: pack pieces painted with Matt's bark, leaves and rock ---
-  const tree = (name, x, z, s = 2, rot = 0) => { a.place(prop(name).obj, [x, 0, z], { scale: s, rotY: rot, collider: [0.6, 4, 0.6] }); spotShade(x, z, 2.0, 0.74); gp.circle('dirt', x, z, 0.9, 0.5); };
-  tree('CommonTree_Dead_2', -11.5, -43.5); tree('CommonTree_1', 11.5, -43.5, 1.8, 1); tree('Willow_Dead_1', -11.5, -26.5, 1.8, 2);
-  tree('CommonTree_Dead_2', 11.5, -26.5, 1.9, 3); tree('BirchTree_Dead_1', -17, -47, 2.2);
+  const tree = (name, x, z, s = 2, rot = 0) => { const o = prop(name).obj; o.name = name; a.place(o, [x, 0, z], { scale: s, rotY: rot, collider: [0.6, 4, 0.6], tree: true }); spotShade(x, z, 2.0, 0.74); gp.circle('dirt', x, z, 0.9, 0.5); };
+  tree('CommonTree_Dead_2', -11.5, -43.5); tree('CommonTree_1', 11.5, -43.5, 1.8, 1); tree('Willow_Dead_1', -9.5, -29.5, 1.8, 2);
+  tree('CommonTree_Dead_2', 9.5, -29.5, 1.9, 3); tree('BirchTree_Dead_1', -17, -47, 2.2);
   tree('CommonTree_1', 12.5, 9.5, 2, 0.5); tree('CommonTree_Dead_2', 16, 14, 1.8, 2.2); tree('Willow_Dead_1', -27, 15, 2);
   tree('CommonTree_Dead_2', -21, 5, 2, 1.2); tree('BirchTree_Dead_1', 20, -8, 2); tree('CommonTree_1', 21, 3, 1.9, 4);
   for (const [x, z, r] of [[-7.4, -6.5, 0], [-7.6, 0.6, 1], [7.5, 0.4, 2], [-7.4, 5.8, 3], [-15.6, -30, 0], [15.6, -40, 1]]) {
     a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'none' });
     spotShade(x, z, 1.3, 0.7);
   }
-  a.place(prop('TreeStump_Moss').obj, [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
-  a.place(prop('WoodLog_Moss').obj, [14, 0, 10.5], { scale: 1.6, rotY: 0.6, collider: 'bounds' }); spotShade(14, 10.5, 1.2);
+  a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
+  a.place(Object.assign(prop('WoodLog_Moss').obj, { name: 'WoodLog_Moss' }), [17.8, 0, 11.4], { scale: 1.6, rotY: 0.6, collider: 'bounds' }); spotShade(17.8, 11.4, 1.2);
   for (const [name, x, z, s, r] of [['Rock_Moss_1', -24, 26, 2.5, 0], ['Rock_3', -30, 28, 2, 1], ['Rock_Moss_1', -38, 25.5, 3, 2],
     ['Rock_3', -46, 29, 2.4, 3], ['Rock_Moss_1', -52, 26.5, 2, 4], ['Rock_3', -20, 22.5, 1.5, 5], ['Rock_Moss_1', 13, 22.8, 1.6, 1]]) {
     const y = z > QUAY ? -(z - QUAY) * 3 / 16 - 0.15 : 0;
-    a.place(prop(name).obj, [x, y, z], { scale: s, rotY: r, collider: 'bounds' });
+    a.place(Object.assign(prop(name).obj, { name }), [x, y, z], { scale: s, rotY: r, collider: 'bounds' });
     spotShade(x, z, s * 0.6, 0.68);
   }
 
@@ -161,8 +161,8 @@ export async function buildTown(settings) {
   // picket fences between the house yards, plank fences towards the harbor, a signpost, rain barrels.
   // keepClear: standing places are kept away from all of them (see stand() below).
   const keepClear = [];
-  const street = (obj, x, z, rotY, collider, r = 1.3) => {
-    a.place(obj, [x, 0, z], { rotY, collider }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
+  const street = (obj, x, z, rotY, collider, r = 1.3, touch = false) => {
+    a.place(obj, [x, 0, z], { rotY, collider, touch }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
   };
   for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]);
   // The Cult has hung its banners on the lamp posts at the square's corners, out over the paving.
@@ -171,7 +171,7 @@ export async function buildTown(settings) {
     a.place(o, [x, 0, z], { rotY: rot, collider: 'none' });
   }
   street(S.makeLanternPost(), pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2, [0.25, 3, 0.25]);
-  street(S.makeLanternPost(), 6.9, -17.0, -Math.PI / 2, [0.25, 3, 0.25]);
+  street(S.makeLanternPost(), 5.7, -19.4, -Math.PI / 2, [0.25, 3, 0.25]);   // clear of the store's awning
   street(S.makeLanternPost(), PX - 1.6, QUAY - 0.8, 0, [0.25, 3, 0.25]);
   for (const sx of [-1, 1]) {
     const fx = sx * 11.2, fz = 3.0;
@@ -183,7 +183,7 @@ export async function buildTown(settings) {
     for (let k = -2; k <= 2; k++) keepClear.push([x + Math.cos(rot) * k * len / 4, z - Math.sin(rot) * k * len / 4, 1.2]);
   }
   street(S.makeSignpost(), 4.6, -25.6, 0.5, [0.25, 2.5, 0.25]);
-  for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, lay() * 6, 'bounds', 1.0);
+  for (const [x, z] of [[-7.6, 1.3], [7.6, 1.3], [-7.6, -19.6], [7.6, -11.2]]) street(S.makeRainBarrel(), x, z, lay() * 6, 'bounds', 1.0, true);
 
   for (const [x, z, w, r] of [[-5.4, -12.5, 1.4, 0.4], [5.0, -4.5, 1.1, 2.0], [-4.9, 3.0, 1.3, 4.1], [5.3, 9.4, 1.0, 1.0], [-2.6, 20.5, 1.6, 3.0], [3.2, -27.5, 1.5, 5.2], [-6.5, -31, 1.2, 2.4], [8.5, -40, 1.3, 0.7]]) {
     const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground

@@ -127,9 +127,14 @@ try {
   const memory = () => page2.evaluate(() => __wl.renderer.info.memory.geometries);
   await page2.keyboard.press('Enter'); await page2.waitForTimeout(2500);     // start playing from the save, in the pub
   const flatPub = await flatFaces();
+  // Art rule: no two solid things overlap (a tree through a lamp post, a log through a trunk).
+  const overlapsPub = await page2.evaluate(() => __wl.area.overlaps());
+  check(overlapsPub.length === 0, `nothing solid overlaps in the pub${overlapsPub.length ? ': ' + overlapsPub.slice(0, 3).join('; ') : ''}`);
   check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
   await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
   const flatTown = await flatFaces();
+  const overlapsTown = await page2.evaluate(() => __wl.area.overlaps());
+  check(overlapsTown.length === 0, `nothing solid overlaps in the town${overlapsTown.length ? ': ' + overlapsTown.slice(0, 3).join('; ') : ''}`);
   check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
   const trip = async () => { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); };

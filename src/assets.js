@@ -42,6 +42,41 @@ const OUTFITS = [
 ];
 // Everyone shares one skeleton size and one set of animation clips; a set is shown scaled to its height.
 const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
+/**
+ * Body build, applied to each person's own copy of the skeleton (animations only turn bones, so these stay put).
+ * The women's outfits were drawn and shaped with the men's build: square shoulders, thick arms, big hands. This
+ * narrows the shoulders (shorter collarbones), slims and shortens the arms, shrinks the hands, narrows the chest
+ * and gives the head back a little of its size. Values are fractions of the drawn size.
+ */
+const BUILDS = {
+  m: null,
+  f: { shoulders: 0.72, arms: 0.9, hands: 0.86, chest: [0.9, 1, 0.94], waist: [0.86, 1, 0.9], legs: [0.92, 1, 0.92], head: 1.06 },
+};
+const _v = new THREE.Vector3();
+function applyBuild(obj, b) {
+  if (!b) return;
+  const bone = (n) => obj.getObjectByName(n);
+  for (const side of ['l', 'r']) {
+    const arm = bone('upperarm_' + side);
+    if (arm) { arm.position.multiplyScalar(b.shoulders); arm.scale.multiplyScalar(b.arms); }
+    const hand = bone('hand_' + side);
+    if (hand) hand.scale.multiplyScalar(b.hands / 1);
+  }
+  // Waist: the lowest spine bone narrower, the one above it widened back, so only the middle draws in.
+  const low = bone('spine_01'), mid = bone('spine_02');
+  if (low && mid && b.waist) { low.scale.set(...b.waist); mid.scale.set(1 / b.waist[0], 1 / b.waist[1], 1 / b.waist[2]); }
+  // Legs a little slimmer (the boots with them); length unchanged, so feet stay on the ground.
+  if (b.legs) for (const side of ['l', 'r']) { const t = bone('thigh_' + side); if (t) t.scale.set(...b.legs); }
+  const chest = bone('spine_03'), neck = bone('neck_01');
+  if (chest && b.chest) {
+    chest.scale.set(...b.chest);
+    // The neck and head (children of the chest) get the chest's narrowing undone, and the head its own size back.
+    if (neck) neck.scale.set(b.head / b.chest[0], b.head / b.chest[1], b.head / b.chest[2]);
+    // Arms are children of the chest too: undo the chest's narrowing on the collarbones, so only the collarbone
+    // shortening narrows the shoulders and the arms keep their shape.
+    for (const side of ['l', 'r']) { const c = bone('clavicle_' + side); if (c) c.scale.set(1 / b.chest[0], 1 / b.chest[1], 1 / b.chest[2]); }
+  }
+}
 export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
 // Heads: every body's own head joins the library; more come from assets/characters/heads/<name>.glb.
 const HEAD_FILES = [   // made with tools/fit_head.py from art/heads/<name>/
@@ -213,6 +248,7 @@ export function makeCharacter(index, opts = {}) {
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
+  if (!opts.drawnBuild) applyBuild(obj, BUILDS[set]);
   const rand = seeded(index + 1);
   const mat = materials[Math.floor(rand() * materials.length)];
   let body = null, oldHead = null;

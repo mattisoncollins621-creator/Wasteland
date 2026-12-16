@@ -24,7 +24,7 @@ export class Area {
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = STEP;
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this._visual = []; this._nav = []; this._statics = new THREE.Group();
+    this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up
@@ -58,14 +58,23 @@ export class Area {
 
   /** A textured piece built in code or loaded (a building, a tree, a patch of ground). Everything placed this way is
    *  merged at finalize into one mesh per material. collider: 'bounds' (its bounding box), 'none', or
-   *  [w, h, d] (a box that size centred under it, e.g. a tree trunk). */
-  place(obj, pos, { rotY = 0, scale = 1, collider = 'bounds', nav = true, pad = 0 } = {}) {
-    obj.position.set(pos[0], pos[1], pos[2]);
-    obj.rotation.y = rotY;
-    obj.scale.setScalar(scale);
-    obj.updateMatrixWorld(true);
-    this._statics.add(obj);
-    const box = new THREE.Box3().setFromObject(obj);
+   *  [w, h, d] (a box that size centred under it, e.g. a tree trunk).
+   *  The object goes inside a holder at pos, turned by rotY and scaled, so any position, turn or scale the object
+   *  already has is kept (until Dec 15 they were overwritten, and every wear mark placed this way landed in the
+   *  middle of the street).
+   *  Solid things (any collider but 'none') are recorded so the smoke test can check that no two of them overlap,
+   *  like a tree growing through a lamp post. touch: true allows one to touch its neighbours (a barrel against a
+   *  wall, a fence meeting a house). */
+  place(obj, pos, { rotY = 0, scale = 1, collider = 'bounds', nav = true, pad = 0, touch = false, tree = false } = {}) {
+    const holder = new THREE.Group();
+    holder.name = obj.name || '';
+    holder.add(obj);
+    holder.position.set(pos[0], pos[1], pos[2]);
+    holder.rotation.y = rotY;
+    holder.scale.setScalar(scale);
+    holder.updateMatrixWorld(true);
+    this._statics.add(holder);
+    const box = new THREE.Box3().setFromObject(holder);
     if (collider === 'bounds') {
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, nav });
@@ -73,7 +82,46 @@ export class Area {
       const [w, h, d] = collider;
       this.box([w, h, d], [pos[0], pos[1] + h / 2, pos[2]], { visible: false, rotY, nav });
     }
+    if (collider !== 'none') {
+      // Its own outline before the turn, for the overlap check: a box in the holder's space, turned by rotY.
+      const local = new THREE.Box3();
+      obj.updateMatrix(); obj.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert();
+      obj.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); local.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
+      if (!local.isEmpty()) {
+        const c = local.getCenter(new THREE.Vector3()).multiplyScalar(scale), h = local.getSize(new THREE.Vector3()).multiplyScalar(scale / 2);
+        const cos = Math.cos(rotY), sin = Math.sin(rotY);
+        const rec = { name: holder.name || 'unnamed', touch, rotY, hx: h.x, hz: h.z,
+          x: pos[0] + c.x * cos + c.z * sin, z: pos[2] - c.x * sin + c.z * cos, y0: pos[1] + c.y - h.y, y1: pos[1] + c.y + h.y };
+        if (tree && Array.isArray(collider)) {
+          // A tree is its trunk (the collider) up to where the branches start, and its crown above that, so a log
+          // or a bench can sit under the branches but a lamp post can't stand in them.
+          const crown = rec.y0 + (rec.y1 - rec.y0) * 0.3;
+          this.solids.push({ ...rec, name: rec.name + ' (crown)', y0: crown });
+          this.solids.push({ name: rec.name + ' (trunk)', touch, rotY, hx: collider[0] / 2, hz: collider[2] / 2, x: pos[0], z: pos[2], y0: pos[1], y1: crown });
+        } else this.solids.push(rec);
+      }
+    }
     return box;
+  }
+
+  /** Pairs of solid placed things that overlap by more than `slack` metres (footprints as turned rectangles). */
+  overlaps(slack = 0.05) {
+    const out = [];
+    const axes = (s) => [[Math.cos(s.rotY), -Math.sin(s.rotY)], [Math.sin(s.rotY), Math.cos(s.rotY)]];
+    const reach = (s, [ax, az]) => { const [u, v] = axes(s); return s.hx * Math.abs(u[0] * ax + u[1] * az) + s.hz * Math.abs(v[0] * ax + v[1] * az); };
+    for (let i = 0; i < this.solids.length; i++) for (let j = i + 1; j < this.solids.length; j++) {
+      const a = this.solids[i], b = this.solids[j];
+      if (a.touch || b.touch) continue;
+      if (Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) < slack) continue;
+      let depth = Infinity;
+      for (const ax of [...axes(a), ...axes(b)]) {
+        const d = reach(a, ax) + reach(b, ax) - Math.abs((b.x - a.x) * ax[0] + (b.z - a.z) * ax[1]);
+        depth = Math.min(depth, d);
+      }
+      if (depth > slack) out.push(`${a.name} at (${a.x.toFixed(1)}, ${a.z.toFixed(1)}) and ${b.name} at (${b.x.toFixed(1)}, ${b.z.toFixed(1)}) overlap by ${depth.toFixed(2)} m`);
+    }
+    return out;
   }
 
   _addDynamic(id, mesh, half, pos, { density = 1, thrown = false, color = 0 } = {}) {
