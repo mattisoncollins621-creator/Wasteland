@@ -377,14 +377,18 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **Fire in the pub fireplace (Matt, Dec 15, not started).** Today a flat black box and an orange slab. Phase 0, with
   the dusk test: a real recessed firebox with a sooty back, logs on irons, flickering flames and glowing embers made
   in code, and a warm flickering light on the room. The crackle comes with sound later.
-- **Received from Matt on Dec 15, filed, not used yet (waiting for his go):** the new women's outfit lineup
-  (`art/lineups/women-1-front.jpg`, `women-1-back.jpg`; recruiter, barkeep, scavenger, harbor hand, watchwoman,
-  market seller; the Meshy shape is still to come), the clouds (`art/textures/clouds.jpg`, magenta background),
-  plaster, wallpaper and painted floorboards (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`,
-  `floorboards_painted.jpg`), and backs for four heads (`art/heads/{elder,deckhand,scarred,ponytail}/back.jpg`;
-  rerun `tools/fit_head.py` for each). Still to come: backs for curly, souwester, auburn, braids, grey_beanie,
-  short_dark and silver_bun, the men's lineup back, the six women's outfit backs, Betty's back, and the market and
-  harbor props picture.
+- **Received from Matt on Dec 15, filed, not used yet (waiting for his go):**
+  - the new women's outfit lineup, front and back (`art/lineups/women-1-front.jpg`, `women-1-back.jpg`: recruiter,
+    barkeep, scavenger, harbor hand, watchwoman, market seller). The Meshy shape is still to come;
+  - clouds (`art/textures/clouds.jpg`, magenta background), plaster, wallpaper and painted floorboards
+    (`art/textures/plaster_cream.jpg`, `wallpaper_company.jpg`, `floorboards_painted.jpg`);
+  - backs for all eleven library heads (`art/heads/<name>/back.jpg`; rerun `tools/fit_head.py` for each);
+  - the men's lineup back (`art/lineups/men-1-back.jpg`; cut with `tools/split_lineup.py` and rebuild the six);
+  - real backs for the six women's outfits (`art/characters/<outfit>/back.jpg`; the blurred stand-ins they
+    replace are kept as `back_standin.jpg`; rebuild each with `tools/make-character.sh`);
+  - Betty's back (`art/buildings/betty/back.jpg`; rerun `tools/fit_statue.py`);
+  - the market and harbor props (`art/props/market_harbor.jpg`: stall, handcart, drying rack with nets, lobster
+    pots, crates and sacks, mooring bollard).
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.

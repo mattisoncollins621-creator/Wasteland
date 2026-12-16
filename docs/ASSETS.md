@@ -51,7 +51,7 @@ AI-generated content section. Source files are in `art/`.
 | Pub furniture and tableware | Code (`src/models/furniture.js`), from the pictures above | none | Ours |
 | Boat and bench pictures: rowboat, work boat, outdoor bench | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
 | Rowboat, work boat, outdoor bench | Code (`src/models/boats.js`, `furniture.js`), from the pictures above | none | Ours |
-| Received Dec 15 (not in the game yet): women's outfit lineup front and back, clouds, plaster, wallpaper, painted floorboards, four head backs | Google Gemini | `art/lineups/`, `art/textures/`, `art/heads/<name>/back.jpg` | Matt's output under Google's terms |
+| Received Dec 15 (not in the game yet): women's outfit lineup front and back, clouds, plaster, wallpaper, painted floorboards, backs for the eleven heads, the men's lineup, the six women's outfits and Betty, market and harbor props | Google Gemini | `art/lineups/`, `art/textures/`, `art/heads/<name>/back.jpg`, `art/characters/<outfit>/back.jpg`, `art/buildings/betty/back.jpg`, `art/props/market_harbor.jpg` | Matt's output under Google's terms |
 | Street furniture, signs, posters, Cult banner, company logo, rug, wear marks (Matt's Gemini pictures in `art/props/`, `art/signs/`, `art/decals/`, `art/interiors/`) | Matt (Gemini) | `src/models/street.js`, `signs.png`, `decals.png` | Matt's own |
 | Trees, bushes, rocks, stump, log (Ultimate Nature Pack) (the Kenney buoy, rowboat and fishing boat were replaced by boats built in code on 2026-12-15) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
 
