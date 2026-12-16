@@ -400,6 +400,25 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
   which points at the screen's pixels (water, ground and people up close) more than the number of things drawn.
 - *Not measured:* a lower render resolution, a full-size town with its people walking about, sound.
 
+**D-046. Limits for the brief, and the stutter hunted in phase 0 (Matt, Dec 16, question cards).**
+- *Limits:* up to 50 people in view and up to 100 loose objects in a room go into the design brief as the budget.
+  The Chromebook held both on average (D-045); 50 leaves room for the systems phase 1 adds.
+- *Stutter:* found and fixed in phase 0, before the brief. Matt runs the benchmark (B) once more afterwards.
+- *Design brief:* waits for Matt's wish list.
+- *What was done (published as 31bf931):* the benchmark is v3 (16 steps, about 4 minutes). Every step now prints what
+  a typical frame and the slowest 1% were doing: the time between frames, the game's own work by part (input, scene,
+  crowd, people, animation, physics, drawing, HUD), the graphics chip's time where Chrome offers its timer, memory
+  clear-outs before them, and how the frames fall on the screen's 60 Hz beat (17, 33 or 50+ ms). A frame's wait is
+  matched with the work of the frame before it, which is what the screen was waiting for. New steps: 50 people with
+  the sea and sky in flat colour (what their shaders cost), and at 85% and 70% sharpness (fewer pixels to draw). A
+  closing line says what grew in the slowest frames. Two fixes on the way: the physics library's per-step
+  bookkeeping (it checked all 162 town colliders every step, costing more than the step itself) now runs only after
+  something is added or removed, and the grass and pebble details refill by copying ready-made numbers instead of
+  building 3,500 placements each time the view moves 3 m.
+- *Measured here (headless, software drawing):* the game's own work is 5 to 12 ms a frame and the drawing dominates;
+  no memory clear-out sat before a slow frame. Here that says nothing about the Chromebook's graphics chip, which is
+  what the new numbers are for.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -427,8 +446,8 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
 
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Town stutter on the Chromebook (D-045).** 1 frame in 100 takes 50 to 67 ms in town, none in the pub. Cause not
-  found yet.
+- **Town stutter on the Chromebook (D-045, D-046).** 1 frame in 100 takes 50 to 67 ms in town, none in the pub. The
+  benchmark now breaks each frame down; waiting for Matt's rerun to see the cause, then fix it.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
   are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
