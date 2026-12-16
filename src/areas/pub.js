@@ -1,109 +1,152 @@
-// Test interior: a two-storey pub. It is built and loaded only when the player walks through the door.
+// The pub's inside: two storeys, built and loaded only when the player walks through the door. Room, furniture
+// and tableware are built in code from Matt's Gemini pictures (art/interiors/): plank floors, cream board walls over
+// sage wainscoting, ceiling beams, a stone fireplace, the bar with shelves of bottles behind it, square tables with
+// slatted chairs, bar stools, a bench; upstairs three beds, bedside tables, drawers, a chest and a washstand.
 import * as THREE from 'three';
 import { Area } from '../area.js';
 import { NPC } from '../npc.js';
-import { loadCharacters, loadModels } from '../assets.js';
+import { loadCharacters } from '../assets.js';
 import { PUB_EXIT } from './town.js';
+import { box, panel } from '../models/kit.js';
+import { M } from '../models/materials.js';
+import * as F from '../models/furniture.js';
 
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 
+/** A point in an object's own frame (front = +z), in the world. */
+const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
+
 export async function buildPub() {
-  await Promise.all([
-    loadCharacters(),
-    loadModels([
-      ['furniture', 'chair_A_wood'], ['furniture', 'chair_stool_wood'], ['furniture', 'table_medium'], ['furniture', 'table_small'],
-      ['furniture', 'bed_single_A'], ['furniture', 'shelf_B_large_decorated'], ['furniture', 'cabinet_medium_decorated'],
-      ['furniture', 'rug_rectangle_A'], ['furniture', 'lamp_standing'], ['furniture', 'couch'], ['furniture', 'book_single'],
-      ['restaurant', 'door_A'], ['restaurant', 'plate'], ['restaurant', 'bowl'], ['restaurant', 'pot_A'], ['restaurant', 'crate'],
-      ['restaurant', 'kitchencounter_straight_A'], ['restaurant', 'stove_single'], ['restaurant', 'food_stew'],
-    ]),
-  ]);
+  await loadCharacters();
   const a = new Area('pub', 'the pub');
   a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 1.5, sun: 0.5 };
-  const wall = 0x8b7a63, wood = 0x6d5238, floor = 0x5b4632;
+  // Solid and seen: a physics/navigation box plus a textured copy of it (merged with everything else at the end).
+  const solid = (size, pos, mat, { tile = 2.4, swap = false, nav = true } = {}) => {
+    a.box(size, pos, { visible: false, nav });
+    a.place(box(...size, mat, { tile, swap }), pos, { collider: 'none' });
+  };
+  const look = (obj, pos, rotY = 0) => a.place(obj, pos, { rotY, collider: 'none' });
 
-  // Shell: floor, four walls, ceiling.
-  a.box([W, 0.4, D], [0, -0.2, 0], { color: floor });
-  a.box([W + 0.4, 2 * H, 0.2], [0, H, -D / 2 - 0.1], { color: wall });
-  a.box([W + 0.4, 2 * H, 0.2], [0, H, D / 2 + 0.1], { color: wall });
-  a.box([0.2, 2 * H, D], [-W / 2 - 0.1, H, 0], { color: wall });
-  a.box([0.2, 2 * H, D], [W / 2 + 0.1, H, 0], { color: wall });
-  a.box([W, 0.2, D], [0, 2 * H + 0.1, 0], { color: 0x4a3a2b, nav: false });
+  // --- The room: floor, walls, ceiling ---
+  solid([W, 0.4, D], [0, -0.2, 0], M.floorBoards());
+  solid([W + 0.4, 2 * H, 0.2], [0, H, -D / 2 - 0.1], M.siding(), { swap: true });
+  solid([W + 0.4, 2 * H, 0.2], [0, H, D / 2 + 0.1], M.siding(), { swap: true });
+  solid([0.2, 2 * H, D], [-W / 2 - 0.1, H, 0], M.siding(), { swap: true });
+  solid([0.2, 2 * H, D], [W / 2 + 0.1, H, 0], M.siding(), { swap: true });
+  solid([W, 0.2, D], [0, 2 * H + 0.1, 0], M.boards(), { nav: false });
+  // Sage wainscoting with a rail on both floors, beams under each ceiling, posts in the corners.
+  for (const y0 of [0, H]) {
+    for (const [w, d, x, z] of [[W, 0.03, 0, -D / 2 + 0.015], [W, 0.03, 0, D / 2 - 0.015], [0.03, D, -W / 2 + 0.015, 0], [0.03, D, W / 2 - 0.015, 0]]) {
+      look(box(w, 1.0, d, M.sage(), { tile: 1.6, swap: true }), [x, y0 + 0.5, z]);
+      look(box(w + (w > d ? 0 : 0.04), 0.06, d + (d > w ? 0 : 0.04), M.drift()), [x, y0 + 1.02, z]);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) look(box(0.18, H, 0.18, M.drift()), [sx * (W / 2 - 0.09), y0 + H / 2, sz * (D / 2 - 0.09)]);
+  }
+  for (const z of [-2.6, 0.6, 3.6]) {
+    look(box(W - 1.5, 0.24, 0.2, M.drift()), [0.75, H - 0.32, z]);
+    look(box(W, 0.24, 0.2, M.drift()), [0, 2 * H - 0.12, z]);
+  }
 
-  // Upper floor with a stairwell opening along the west wall, and the staircase itself.
-  const sx0 = -W / 2, sx1 = -W / 2 + 1.5;                  // staircase runs between these x values
-  a.box([W - 1.5, 0.2, D], [(sx1 + W / 2) / 2, H - 0.1, 0], { color: wood });
-  a.box([1.5, 0.2, 3.7], [(sx0 + sx1) / 2, H - 0.1, -D / 2 + 1.85], { color: wood });
+  // Windows on the inside of the walls, with a sill: (wall, position along it, height of the middle).
+  const win = (side, u, y) => {
+    const o = new THREE.Group();
+    o.add(box(1.05, 1.45, 0.04, M.sage(), { tile: 1.6 }));
+    o.add(panel(0.88, 1.28, M.window4(), 0.04).translateZ(0.025));
+    o.add(box(1.2, 0.06, 0.14, M.drift(), { pos: [0, -0.74, 0.06] }));
+    const [x, z, rot] = side === 'east' ? [W / 2 - 0.02, u, -Math.PI / 2] : side === 'south' ? [u, D / 2 - 0.02, Math.PI] : side === 'west' ? [-W / 2 + 0.02, u, Math.PI / 2] : [u, -D / 2 + 0.02, 0];
+    look(o, [x, y, z], rot);
+  };
+  win('east', 0.3, 1.65); win('east', 3.6, 1.65); win('south', -0.5, 1.65); win('south', 4.6, 1.65);
+  win('north', 0.65, H + 1.75); win('north', 2.95, H + 1.75); win('east', -1, H + 1.65); win('east', 2.8, H + 1.65); win('south', -1.2, H + 1.65); win('south', 3.6, H + 1.65);
+
+  // --- Upper floor, the stairwell along the west wall, the staircase ---
+  const sx0 = -W / 2, sx1 = -W / 2 + 1.5;
+  solid([W - 1.5, 0.2, D], [(sx1 + W / 2) / 2, H - 0.1, 0], M.floorBoards());
+  solid([1.5, 0.2, 3.7], [(sx0 + sx1) / 2, H - 0.1, -D / 2 + 1.85], M.floorBoards());
   const steps = 16, rise = H / steps, run = 0.3;
   for (let i = 0; i < steps; i++) {
     const top = rise * (i + 1);
-    a.box([1.5, top, run], [(sx0 + sx1) / 2, top / 2, 3.5 - run / 2 - i * run], { color: i % 2 ? 0x7a5d40 : 0x6d5238 });
+    solid([1.5, top, run], [(sx0 + sx1) / 2, top / 2, 3.5 - run / 2 - i * run], M.woodTop(), { tile: 1.2 });
   }
-  a.box([0.1, 1.0, 6.3], [sx1 + 0.05, H + 0.5, 1.85], { color: wood });       // railing beside the stairwell upstairs
-  a.box([1.5, 1.0, 0.1], [(sx0 + sx1) / 2, H + 0.5, 4.95], { color: wood });
+  solid([0.08, 1.0, 6.3], [sx1 + 0.04, H + 0.5, 1.85], M.drift(), { nav: true });          // railing beside the stairwell upstairs
+  solid([1.5, 1.0, 0.08], [(sx0 + sx1) / 2, H + 0.5, 4.96], M.drift());
 
-  // Way out.
-  a.model('restaurant', 'door_A', [2, 0, D / 2 - 0.05], { rotY: Math.PI, collide: false, nav: false });
+  // --- The way out ---
+  const door = new THREE.Group();
+  door.add(box(1.3, 2.35, 0.06, M.drift(), { pos: [0, 1.175, 0] }));
+  door.add(box(1.0, 2.2, 0.05, M.greenPaint(), { pos: [0, 1.1, 0.04] }));
+  door.add(box(0.06, 0.06, 0.06, M.iron(), { pos: [-0.38, 1.05, 0.09] }));
+  look(door, [2, 0, D / 2 - 0.04], Math.PI);
   a.doors.push({ pos: new THREE.Vector3(2, 0, D / 2 - 0.6), radius: 1.6, to: 'town', label: 'Leave the pub', spawn: PUB_EXIT });
 
-  // Ground floor: bar along the north wall, stove behind it, stools, two tables with four chairs each.
-  const counters = [0.2, 1.65, 3.1];
-  for (const x of counters) a.model('restaurant', 'kitchencounter_straight_A', [x, 0, -2.9]);
-  a.model('restaurant', 'stove_single', [4.9, 0, -4.4]);
-  a.model('furniture', 'shelf_B_large_decorated', [1.6, 0, -4.6]);
-  a.model('furniture', 'cabinet_medium_decorated', [5.4, 0, 2.5], { rotY: -Math.PI / 2 });
-  a.model('furniture', 'rug_rectangle_A', [0.3, 0.01, 3.4], { collide: false, nav: false });
-  a.model('furniture', 'lamp_standing', [-3.9, 0, -4.4], { nav: false });
-
+  // --- Ground floor: the bar along the north wall, shelves behind it, the fireplace on the east wall ---
   const seats = [];
-  const SEAT = 1.18;     // the kit's chairs and stools are sized for short characters: this makes the seats 45 cm high
+  a.place(F.makeBar(4.6), [1.65, 0, -2.9]);
+  a.place(F.makeShelves(2.6, 2.1, 1), [0.65, 0, -4.84], { pad: -0.05 });
   for (const x of [0.2, 1.65, 3.1]) {
-    a.model('furniture', 'chair_stool_wood', [x, 0, -1.95], { nav: false, collide: false, scale: SEAT });
-    seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2]]);
+    look(F.makeStool(), [x, 0, -1.95]);
+    seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2], 0.72]);
   }
+  a.place(F.makeFireplace(2.0, H), [W / 2 - 0.35, 0, -2.6], { rotY: -Math.PI / 2 });
+  a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 });
+  for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);
   const tables = [[-1.9, 0.7], [2.5, 0.7]];
   for (const [tx, tz] of tables) {
-    a.model('furniture', 'table_medium', [tx, 0, tz], { pad: -0.2 });
-    for (const [dx, dz, rot] of [[0, -1.15, 0], [0, 1.15, Math.PI], [-1.15, 0, Math.PI / 2], [1.15, 0, -Math.PI / 2]]) {
-      a.model('furniture', 'chair_A_wood', [tx + dx, 0, tz + dz], { rotY: rot, nav: false, collide: false, scale: SEAT });
-      seats.push([[tx + dx, 0, tz + dz], rot, [tx + dx * 1.7 + (dx ? 0 : 0.55), 0, tz + dz * 1.7 + (dz ? 0 : 0.55)]]);
+    a.place(F.makeTable(), [tx, 0, tz], { pad: -0.1 });
+    for (const [dx, dz, rot] of [[0, -0.85, 0], [0, 0.85, Math.PI], [-0.85, 0, Math.PI / 2], [0.85, 0, -Math.PI / 2]]) {
+      const p = [tx + dx, 0, tz + dz];
+      look(F.makeChair(), p, rot);
+      const back = toWorld([0, -0.75], [p[0], p[2]], rot);
+      seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
     }
+    look(F.makeHangingLantern(0.95), [tx, H - 0.2, tz]);
+  }
+  const benchAt = [-2.6, D / 2 - 0.3], benchRot = Math.PI;
+  look(F.makeBench(), [benchAt[0], 0, benchAt[1]], benchRot);
+  for (const side of [-0.35, 0.35]) {
+    const s = toWorld([side, 0], benchAt, benchRot), ap = toWorld([side, 0.9], benchAt, benchRot);
+    seats.push([[s[0], 0, s[1]], benchRot, [ap[0], 0, ap[1]], 0.45]);
   }
 
-  // Upstairs: three beds, a couch and a small table.
+  // --- Upstairs: three beds along the north wall, bedside tables, drawers, a chest, a washstand, a small table ---
   const beds = [[-0.5, -3.9], [1.8, -3.9], [4.1, -3.9]];
-  for (const [x, z] of beds) a.model('furniture', 'bed_single_A', [x, H, z]);
-  a.model('furniture', 'couch', [4.9, H, 2.6], { rotY: -Math.PI / 2 });
-  a.model('furniture', 'table_small', [1.2, H, 2.6]);
-  a.model('furniture', 'chair_A_wood', [1.2, H, 3.6], { rotY: Math.PI, nav: false, collide: false, scale: SEAT });
-  seats.push([[1.2, H, 3.6], Math.PI, [2.1, H, 3.6]]);
+  for (const [x, z] of beds) a.place(F.makeBed(), [x, H, z]);
+  for (const x of [0.65, 2.95]) a.place(F.makeNightstand(), [x, H, -D / 2 + 0.3]);
+  a.place(F.makeChest(), [4.1, H, -2.35]);
+  a.place(F.makeDrawers(), [W / 2 - 0.25, H, 0.2], { rotY: -Math.PI / 2 });
+  a.place(F.makeWashstand(), [W / 2 - 0.3, H, 1.5], { rotY: -Math.PI / 2 });
+  a.place(F.makeTable(), [1.2, H, 2.6], { pad: -0.1 });
+  look(F.makeChair(), [1.2, H, 3.45], Math.PI);
+  seats.push([[1.2, H, 3.45], Math.PI, [2.1, H, 3.45], 0.45]);
+  look(F.makeHangingLantern(0.8), [1.5, 2 * H - 0.2, -1]);
 
-  // Loose clutter: plates and bowls on the tables, pots on the bar, crates and books on the floor. 24 objects.
+  // --- Loose things to knock about: tableware on the tables and the bar, crates on the floors ---
   let c = 0;
+  const loose = (kind, x, y, z) => { const { mesh, half } = F.tableware(kind); a._addDynamic(`${kind}-${c++}`, mesh, half, [x, y + half[1] + 0.003, z], { density: 0.6 }); };
+  const TOP = 0.76;
   for (const [tx, tz] of tables) {
-    a.clutter(`plate-${c++}`, 'restaurant', 'plate', [tx - 0.4, 0.78, tz - 0.35]);
-    a.clutter(`plate-${c++}`, 'restaurant', 'plate', [tx + 0.4, 0.78, tz + 0.35]);
-    a.clutter(`bowl-${c++}`, 'restaurant', 'bowl', [tx + 0.35, 0.78, tz - 0.4]);
-    a.clutter(`stew-${c++}`, 'restaurant', 'food_stew', [tx - 0.35, 0.78, tz + 0.4]);
+    loose('mug', tx - 0.22, TOP, tz - 0.2); loose('mug', tx + 0.25, TOP, tz + 0.18);
+    loose('bowl', tx + 0.2, TOP, tz - 0.22); loose('plate', tx - 0.2, TOP, tz + 0.2);
+    loose('lantern', tx + 0.05, TOP, tz + 0.02);
   }
-  for (const x of counters) a.clutter(`pot-${c++}`, 'restaurant', 'pot_A', [x, 0.95, -2.9]);
-  a.clutter(`plate-${c++}`, 'restaurant', 'plate', [0.9, 0.95, -2.9]);
-  a.clutter(`bowl-${c++}`, 'restaurant', 'bowl', [2.4, 0.95, -2.9]);
+  const BAR = 1.03;
+  loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.2, BAR, -2.75); loose('mug', 2.45, BAR, -2.8); loose('bottle', 3.4, BAR, -2.95);
+  loose('candle', 0.65, H + 0.58, -D / 2 + 0.3); loose('candle', 2.95, H + 0.58, -D / 2 + 0.3);
+  loose('bowl', 1.2, H + TOP, 2.6); loose('mug', 1.45, H + TOP, 2.45);
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [5.2, 0.75, -0.25], 0.5);
-  for (const [x, z] of [[1.0, 2.5], [1.4, 2.7]]) a.clutter(`book-${c++}`, 'furniture', 'book_single', [x, H + 0.6, z]);
-  for (const [x, z] of [[-2.5, H + 0.02, 1], [3.5, H + 0.02, 0.5], [0, H + 0.02, -1]].map(([x, , z]) => [x, z])) a.crate(`crate-${c++}`, [x, H + 0.25, z], 0.5);
+  for (const [x, z] of [[-2.5, 1], [3.5, 0.5], [0, -1]]) a.crate(`crate-${c++}`, [x, H + 0.25, z], 0.5);
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 32 });
 
   // --- Spots ---
-  for (const [seat, rot, approach] of seats) a.addSpot('sit', seat, rot, { approach, seatH: 0.45 });
-  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact' });              // behind the bar (clear of the shelf), facing the room
-  a.addSpot('work', [4.9, 0, -3.6], Math.PI, { anim: 'Interact' });          // at the stove
-  a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the cabinet
+  for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
+  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact' });              // behind the bar, facing the room
+  a.addSpot('work', [4.55, 0, -2.6], Math.PI / 2, { anim: 'Interact' });     // tending the fire
+  a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the drawers
   for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });   // seat = mattress top, yaw = towards the headboard
-  for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.2, 0, 3.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], Math.random() * 6.28);
+  for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], Math.random() * 6.28);
 
   a.populate = (count) => {
     a.removeNpcs();

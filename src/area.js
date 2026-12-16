@@ -6,12 +6,13 @@ import { NavMeshQuery, Crowd } from 'recast-navigation';
 import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { model } from './assets.js';
-import { bake } from './models/kit.js';
+import { bake, texture } from './models/kit.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
-const crateMats = [0x8a6a45, 0x7a5c3a, 0x96754d].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
+const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) => new THREE.MeshLambertMaterial({ color: c, map: texture('crate_side.jpg') })))[i];
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
@@ -104,8 +105,8 @@ export class Area {
 
   /** A loose wooden crate. */
   crate(id, pos, size = 0.6, opts = {}) {
-    const color = opts.color ?? this.dynamics.length % crateMats.length;
-    const mesh = new THREE.Mesh(crateGeo, crateMats[color]);
+    const color = opts.color ?? this.dynamics.length % 3;
+    const mesh = new THREE.Mesh(crateGeo, crateMat(color));
     mesh.scale.setScalar(size);
     mesh.castShadow = true; mesh.receiveShadow = true;
     return this._addDynamic(id, mesh, [size / 2, size / 2, size / 2], pos, { density: 0.5, ...opts, color });

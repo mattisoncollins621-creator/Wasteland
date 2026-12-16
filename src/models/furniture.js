@@ -1,0 +1,249 @@
+// Pub and bedroom furniture and tableware, built from Matt's Gemini pictures (art/interiors/): worn wooden tops,
+// frames in flaking sage paint, cream panels, rusty iron fittings. Real sizes: chair seats 45 cm, tables 76 cm,
+// bar 1.05 m, stools 72 cm, beds 42 cm to the top of the mattress, mugs 10 cm, bowls 15 cm, plates 22 cm.
+// Every piece faces +z, origin on the floor at its centre.
+import * as THREE from 'three';
+import { box } from './kit.js';
+import { M } from './materials.js';
+
+const add = (g, m) => (g.add(m), m);
+const wood = () => M.woodTop(), sage = () => M.sage(), cream = () => M.siding();
+const T = 1.2;                                                   // furniture boards repeat every 1.2 m
+const leg = (g, w, h, x, z, mat = sage(), y0 = 0) => add(g, box(w, h, w, mat, { tile: T, swap: true, pos: [x, y0 + h / 2, z] }));
+const lathe = (pts, mat, seg = 12) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat);
+
+export function makeTable() {
+  const g = new THREE.Group(); g.name = 'table';
+  add(g, box(0.9, 0.05, 0.9, wood(), { tile: T, pos: [0, 0.735, 0] }));
+  for (const s of [-1, 1]) {
+    add(g, box(0.76, 0.08, 0.03, sage(), { tile: T, pos: [0, 0.67, s * 0.37] }));
+    add(g, box(0.03, 0.08, 0.76, sage(), { tile: T, pos: [s * 0.37, 0.67, 0] }));
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    leg(g, 0.07, 0.71, sx * 0.38, sz * 0.38);
+    add(g, box(0.1, 0.02, 0.1, M.iron(), { pos: [sx * 0.42, 0.762, sz * 0.42] }));              // iron corner caps
+  }
+  add(g, box(0.7, 0.05, 0.04, sage(), { tile: T, pos: [0, 0.2, 0] }));                           // stretchers
+  add(g, box(0.04, 0.05, 0.7, sage(), { tile: T, pos: [0, 0.2, 0] }));
+  return g;
+}
+
+/** Chair: seat 45 cm high, slatted back at -z, faces +z. */
+export function makeChair() {
+  const g = new THREE.Group(); g.name = 'chair';
+  add(g, box(0.44, 0.04, 0.42, wood(), { tile: T, pos: [0, 0.43, 0] }));
+  for (const sx of [-1, 1]) {
+    leg(g, 0.045, 0.41, sx * 0.19, 0.18);
+    leg(g, 0.05, 0.98, sx * 0.19, -0.18);
+    add(g, box(0.03, 0.04, 0.36, sage(), { tile: T, pos: [sx * 0.19, 0.16, 0] }));
+  }
+  add(g, box(0.44, 0.08, 0.045, sage(), { tile: T, pos: [0, 0.92, -0.18] }));
+  for (const x of [-0.12, -0.04, 0.04, 0.12]) add(g, box(0.035, 0.36, 0.025, sage(), { tile: T, swap: true, pos: [x, 0.69, -0.18] }));
+  add(g, box(0.36, 0.035, 0.03, sage(), { tile: T, pos: [0, 0.18, 0.18] }));
+  return g;
+}
+
+/** Bar stool: round seat 72 cm high, splayed legs, a footrest. */
+export function makeStool() {
+  const g = new THREE.Group(); g.name = 'stool';
+  add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 12), wood())).position.y = 0.705;
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, top = [Math.cos(a) * 0.12, Math.sin(a) * 0.12], bot = [Math.cos(a) * 0.19, Math.sin(a) * 0.19];
+    const l = add(g, box(0.045, 0.7, 0.045, M.bleached(), { pos: [(top[0] + bot[0]) / 2, 0.34, (top[1] + bot[1]) / 2] }));
+    l.rotation.set(-(bot[1] - top[1]) / 0.68, 0, (bot[0] - top[0]) / 0.68);
+  }
+  for (const [w, d] of [[0.34, 0.03], [0.03, 0.34]]) for (const s of [-1, 1]) {
+    add(g, box(w, 0.03, d, M.bleached(), { pos: [w > d ? 0 : s * 0.155, 0.27, w > d ? s * 0.155 : 0] }));
+  }
+  add(g, new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.008, 4, 12), M.rust())).rotation.x = Math.PI / 2;
+  g.children.at(-1).position.y = 0.66;
+  return g;
+}
+
+/** Bench with a back, two seats, faces +z. */
+export function makeBench() {
+  const g = new THREE.Group(); g.name = 'bench';
+  for (const z of [-0.1, 0.0, 0.1]) add(g, box(1.3, 0.035, 0.095, M.bleached(), { pos: [0, 0.43, z] }));
+  for (const sx of [-1, 1]) {
+    leg(g, 0.06, 0.41, sx * 0.55, 0.12, M.bleached()); leg(g, 0.06, 0.9, sx * 0.55, -0.15, M.bleached());
+    add(g, box(0.05, 0.05, 0.3, M.bleached(), { pos: [sx * 0.55, 0.14, 0] }));
+  }
+  for (const y of [0.62, 0.76]) add(g, box(1.3, 0.1, 0.03, M.bleached(), { pos: [0, y, -0.16] }));
+  add(g, box(0.25, 0.12, 0.01, M.rust(), { pos: [0.3, 0.76, -0.14] }));                         // a tin patch
+  return g;
+}
+
+/** Bar counter `len` long: cream panels in sage frames, worn top overhanging the front, iron foot rail. */
+export function makeBar(len) {
+  const g = new THREE.Group(); g.name = 'bar';
+  add(g, box(len, 0.96, 0.55, cream(), { tile: 2.4, swap: true, pos: [0, 0.48, 0] }));
+  const posts = Math.round(len / 1.1);
+  for (let i = 0; i <= posts; i++) add(g, box(0.1, 0.96, 0.04, sage(), { tile: T, swap: true, pos: [-len / 2 + i * len / posts, 0.48, 0.29] }));
+  add(g, box(len, 0.12, 0.04, sage(), { tile: T, pos: [0, 0.06, 0.29] }));
+  add(g, box(len, 0.08, 0.04, sage(), { tile: T, pos: [0, 0.9, 0.29] }));
+  add(g, box(len + 0.1, 0.07, 0.72, wood(), { tile: T, pos: [0, 0.995, 0.06] }));
+  const rail = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len - 0.2, 8), M.iron()));
+  rail.rotation.z = Math.PI / 2; rail.position.set(0, 0.2, 0.42);
+  for (const x of [-len / 2 + 0.3, 0, len / 2 - 0.3]) add(g, box(0.04, 0.04, 0.16, M.iron(), { pos: [x, 0.2, 0.35] }));
+  // Beer taps near the middle.
+  add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), M.rust())).position.set(0.3, 1.19, -0.05);
+  add(g, box(0.3, 0.05, 0.05, M.rust(), { pos: [0.3, 1.32, 0.0] }));
+  for (const x of [0.2, 0.3, 0.4]) add(g, box(0.025, 0.14, 0.025, M.drift(), { pos: [x, 1.42, 0.02] }));
+  return g;
+}
+
+/** Wall shelves w wide, h high: bottles and mugs on them. Against a wall at -z, faces +z. */
+export function makeShelves(w, h, seed = 1) {
+  const g = new THREE.Group(); g.name = 'shelves';
+  let r = seed * 48271 % 2147483647; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  add(g, box(w, h, 0.03, M.boards(), { tile: 1.6, pos: [0, h / 2, -0.14] }));
+  for (const s of [-1, 1]) add(g, box(0.05, h, 0.3, sage(), { tile: T, swap: true, pos: [s * (w / 2 - 0.025), h / 2, 0] }));
+  const levels = Math.round(h / 0.45);
+  for (let i = 0; i < levels; i++) {
+    const y = 0.3 + i * (h - 0.4) / (levels - 1 || 1);
+    add(g, box(w - 0.1, 0.03, 0.28, wood(), { tile: T, pos: [0, y, 0] }));
+    for (let x = -w / 2 + 0.15; x < w / 2 - 0.12; x += 0.12 + rnd() * 0.1) {
+      const item = rnd() < 0.55 ? bottleMesh(rnd() < 0.5 ? M.glassGreen() : M.glassBrown()) : mugMesh();
+      item.position.set(x, y + 0.015, -0.03 + rnd() * 0.06); item.rotation.y = rnd() * 6;
+      g.add(item);
+    }
+  }
+  return g;
+}
+
+/** Stone fireplace w wide and h tall against a wall at -z: chimney breast, dark firebox, logs and embers, mantel. */
+export function makeFireplace(w, h) {
+  const g = new THREE.Group(); g.name = 'fireplace';
+  add(g, box(w, h, 0.7, M.rock(), { tile: 1.6, pos: [0, h / 2, 0] }));
+  add(g, box(1.0, 0.85, 0.08, M.soot(), { pos: [0, 0.55, 0.32] }));                                 // firebox
+  add(g, box(w + 0.3, 0.1, 0.8, M.rock(), { tile: 1.6, pos: [0, 0.05, 0.5] }));                     // hearth
+  add(g, box(w + 0.2, 0.12, 0.3, M.drift(), { pos: [0, 1.32, 0.42] }));                             // mantel
+  for (const [x, rot] of [[-0.15, 0.3], [0.12, -0.25]]) {
+    const l = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 7), M.bark()));
+    l.rotation.set(0, rot, Math.PI / 2); l.position.set(x * 0.5, 0.22, 0.42);
+  }
+  add(g, box(0.5, 0.05, 0.2, M.ember(), { pos: [0, 0.16, 0.42] }));
+  return g;
+}
+
+/** Single bed, head at -z: painted wooden frame, mattress top 42 cm, olive blanket, pillow. */
+export function makeBed() {
+  const g = new THREE.Group(); g.name = 'bed';
+  for (const sx of [-1, 1]) {
+    leg(g, 0.08, 0.98, sx * 0.47, -0.98, M.bleached());
+    leg(g, 0.08, 0.66, sx * 0.47, 0.98, M.bleached());
+    add(g, box(0.05, 0.14, 1.9, sage(), { tile: T, pos: [sx * 0.47, 0.25, 0] }));
+  }
+  add(g, box(0.86, 0.42, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.6, -0.98] }));                  // headboard
+  add(g, box(0.86, 0.1, 0.05, sage(), { tile: T, pos: [0, 0.83, -0.98] }));
+  add(g, box(0.86, 0.22, 0.04, M.boards(), { tile: 1.2, pos: [0, 0.42, 0.98] }));                  // footboard
+  add(g, box(0.86, 0.16, 1.88, M.linen(), { pos: [0, 0.34, 0] }));                                  // mattress
+  add(g, box(0.9, 0.05, 1.25, M.blanket(), { pos: [0, 0.44, 0.33] }));                              // blanket
+  add(g, box(0.9, 0.06, 0.16, M.linen(), { pos: [0, 0.455, -0.3] }));                               // turned-down sheet
+  add(g, box(0.52, 0.1, 0.32, M.linen(), { pos: [0, 0.47, -0.72], rot: [0.12, 0.06, 0] }));         // pillow
+  return g;
+}
+
+export function makeDrawers() {
+  const g = new THREE.Group(); g.name = 'drawers';
+  add(g, box(0.8, 0.86, 0.45, cream(), { tile: 2.4, pos: [0, 0.47, 0] }));
+  add(g, box(0.86, 0.04, 0.5, wood(), { tile: T, pos: [0, 0.92, 0] }));
+  for (const s of [-1, 1]) leg(g, 0.06, 0.92, s * 0.38, 0.21);
+  for (let i = 0; i < 3; i++) {
+    const y = 0.22 + i * 0.25;
+    add(g, box(0.66, 0.21, 0.03, M.bleached(), { pos: [0, y, 0.235] }));
+    add(g, box(0.14, 0.025, 0.03, M.iron(), { pos: [0, y, 0.26] }));
+  }
+  return g;
+}
+
+export function makeNightstand() {
+  const g = new THREE.Group(); g.name = 'nightstand';
+  add(g, box(0.48, 0.04, 0.42, wood(), { tile: T, pos: [0, 0.56, 0] }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 0.045, 0.54, sx * 0.2, sz * 0.17);
+  add(g, box(0.4, 0.12, 0.36, M.bleached(), { pos: [0, 0.47, 0.01] }));
+  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M.rust())).position.set(0, 0.47, 0.2);
+  add(g, box(0.42, 0.03, 0.36, wood(), { tile: T, pos: [0, 0.12, 0] }));
+  return g;
+}
+
+export function makeChest() {
+  const g = new THREE.Group(); g.name = 'chest';
+  add(g, box(0.85, 0.48, 0.5, wood(), { tile: T, pos: [0, 0.24, 0] }));
+  for (const x of [-0.3, 0.3]) add(g, box(0.06, 0.49, 0.51, M.iron(), { pos: [x, 0.245, 0] }));
+  add(g, box(0.09, 0.12, 0.02, M.rust(), { pos: [0, 0.36, 0.26] }));
+  return g;
+}
+
+export function makeWashstand() {
+  const g = new THREE.Group(); g.name = 'washstand';
+  add(g, box(0.55, 0.04, 0.45, M.bleached(), { pos: [0, 0.78, 0] }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) leg(g, 0.045, 0.76, sx * 0.24, sz * 0.19);
+  add(g, box(0.5, 0.03, 0.4, M.bleached(), { pos: [0, 0.2, 0] }));
+  const basin = lathe([[0, 0], [0.11, 0], [0.17, 0.09], [0.16, 0.095], [0.1, 0.01], [0, 0.01]], M.tin());
+  basin.position.y = 0.8; g.add(basin);
+  return g;
+}
+
+export function makeBarrel() {
+  const g = new THREE.Group(); g.name = 'barrel';
+  add(g, lathe([[0, 0], [0.25, 0], [0.3, 0.42], [0.25, 0.84], [0, 0.84]], M.barrelWood(), 12));
+  for (const y of [0.12, 0.72]) { const b = add(g, new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.014, 4, 14), M.iron())); b.rotation.x = Math.PI / 2; b.position.y = y; }
+  return g;
+}
+
+/** A lantern hanging on a chain from the ceiling at height `drop` below the hook. */
+export function makeHangingLantern(drop) {
+  const g = new THREE.Group(); g.name = 'lantern';
+  add(g, box(0.015, drop - 0.3, 0.015, M.rust(), { pos: [0, -(drop - 0.3) / 2, 0] }));
+  const l = lanternMesh(); l.position.y = -drop; g.add(l);
+  return g;
+}
+
+// --- tableware (each centred on its own middle, for loose physics objects) ---
+function mugMesh() {
+  const g = new THREE.Group();
+  g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.tin(), 10));
+  const h = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 4, 8, Math.PI), M.tin());
+  h.position.set(0.045, 0.05, 0); h.rotation.z = -Math.PI / 2; g.add(h);
+  return g;
+}
+function bottleMesh(mat) {
+  return lathe([[0, 0], [0.035, 0], [0.037, 0.17], [0.014, 0.22], [0.013, 0.28], [0, 0.28]], mat, 8);
+}
+function lanternMesh() {
+  const g = new THREE.Group();
+  g.add(lathe([[0, 0], [0.07, 0], [0.07, 0.04], [0.045, 0.05], [0.055, 0.17], [0.03, 0.2], [0.03, 0.23], [0, 0.23]], M.greenPaint(), 8));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), M.lampGlass())).position.y = 0.1;
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 4, 8), M.rust()); r.position.y = 0.25; g.add(r);
+  return g;
+}
+const KINDS = {
+  mug: mugMesh,
+  bowl: () => lathe([[0, 0], [0.045, 0], [0.075, 0.055], [0.069, 0.06], [0.042, 0.012], [0, 0.012]], M.bowlWood()),
+  plate: () => lathe([[0, 0], [0.075, 0], [0.11, 0.018], [0.105, 0.022], [0.072, 0.006], [0, 0.006]], M.enamel(), 14),
+  bottle: () => bottleMesh(M.glassGreen()),
+  jug: () => {
+    const g = new THREE.Group();
+    g.add(lathe([[0, 0], [0.06, 0], [0.085, 0.09], [0.07, 0.17], [0.04, 0.2], [0.045, 0.23], [0, 0.23]], M.clay(), 10));
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 4, 8, Math.PI), M.clay());
+    h.position.set(0.075, 0.15, 0); h.rotation.z = -Math.PI / 2; g.add(h);
+    return g;
+  },
+  lantern: lanternMesh,
+  candle: () => {
+    const g = new THREE.Group();
+    g.add(lathe([[0, 0], [0.07, 0], [0.072, 0.018], [0.06, 0.02], [0, 0.02]], M.tin(), 10));
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen())).position.y = 0.075;
+    return g;
+  },
+};
+
+/** A loose tableware item, centred on its middle, and its half size (for its physics box). */
+export function tableware(kind) {
+  const inner = KINDS[kind]();
+  const b = new THREE.Box3().setFromObject(inner), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  inner.position.sub(c);
+  const g = new THREE.Group(); g.name = kind; g.add(inner);
+  return { mesh: g, half: [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
+}

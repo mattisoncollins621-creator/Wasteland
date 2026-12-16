@@ -36,7 +36,22 @@ export const M = {
   beach: () => tex('beach', 'beach_shingle.jpg'),
   planks: () => tex('planks', 'dock_planks.jpg'),
   water: () => shared('water', () => lambert({ color: 0x4d6668 })),
+  // Furniture
+  woodTop: () => tex('woodTop', 'dock_planks.jpg', [1.0, 0.84, 0.64]),        // worn brown boards
+  barrelWood: () => tex('barrelWood', 'boards_grey.jpg', [0.95, 0.78, 0.6]),
+  floorBoards: () => tex('floorBoards', 'dock_planks.jpg', [0.92, 0.82, 0.7]),
   // Plain colours for small parts, picked from the reference pictures.
+  soot: () => flat('soot', 0x1c1814),
+  linen: () => flat('linen', 0xd9d1bd),
+  blanket: () => flat('blanket', 0x6e6f45),
+  glassGreen: () => flat('glassGreen', 0x6f9a83),
+  glassBrown: () => flat('glassBrown', 0x6a4428),
+  tin: () => flat('tin', 0x9c9b93),
+  bowlWood: () => flat('bowlWood', 0x8d6a44),
+  enamel: () => flat('enamel', 0xd8d3c1),
+  clay: () => flat('clay', 0xa65f3c),
+  ember: () => shared('ember', () => new THREE.MeshBasicMaterial({ color: 0xd8662a })),
+  lampGlass: () => shared('lampGlass', () => new THREE.MeshBasicMaterial({ color: 0xeedcae })),
   drift: () => flat('drift', 0xa58f70),
   glass: () => flat('glass', 0x3b4852),
   cream: () => flat('cream', 0xd9cfb4),

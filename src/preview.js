@@ -14,6 +14,7 @@ import { makeHouse } from './models/house.js';
 import { makeVisitorCenter } from './models/visitor.js';
 import { makeTidalPlant } from './models/tidal.js';
 import { loadProps, prop } from './props.js';
+import * as F from './models/furniture.js';
 import { stats, box, lambert } from './models/kit.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
@@ -84,6 +85,20 @@ const models = {
   house: () => makeHouse(Number(q.get('v') || 0)),
   visitor: () => makeVisitorCenter(),
   tidal: () => makeTidalPlant(),
+  // Every piece of pub furniture in a row, with tableware on the table: ?model=furniture
+  furniture: () => {
+    const g = new THREE.Group(); let x = 0;
+    const row = [F.makeTable(), F.makeChair(), F.makeStool(), F.makeBench(), F.makeBar(2.2), F.makeShelves(1.2, 2.1), F.makeBed(), F.makeDrawers(), F.makeNightstand(), F.makeChest(), F.makeWashstand(), F.makeBarrel()];
+    for (const o of row) {
+      const b = new THREE.Box3().setFromObject(o), w = b.getSize(new THREE.Vector3()).x;
+      o.position.x = x + w / 2; x += w + 0.35; g.add(o);
+    }
+    ['mug', 'bowl', 'plate', 'bottle', 'jug', 'lantern', 'candle'].forEach((k, i) => {
+      const { mesh, half } = F.tableware(k); mesh.position.set(0.45 - 0.33 + (i % 4) * 0.22, 0.76 + half[1], -0.25 + Math.floor(i / 4) * 0.45); g.add(mesh);
+    });
+    g.position.x = -x / 2;
+    return g;
+  },
   // A prop model file as the game shows it: ?model=prop&file=betty.glb (in assets/props/)
   // several in a row: &files=Bush_1:1.4,CommonTree_1:2   (name:scale, as the town loads them)
   prop: async () => {

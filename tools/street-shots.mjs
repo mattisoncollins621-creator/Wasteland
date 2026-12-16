@@ -1,5 +1,6 @@
 // Screenshots of the town from fixed viewpoints in the built game (dist/), for checking the street layout.
 // Usage: npm run build && node tools/street-shots.mjs <out dir>
+//   VIEWS='[[name, x, z, look x, look z, pitch, floor y], ...]' to choose views; PLACE=pub to shoot inside the pub.
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 import fs from 'node:fs';
@@ -23,11 +24,12 @@ try {
   await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
   await page.keyboard.press('Enter'); await page.waitForTimeout(3000);
-  for (const [name, x, z, tx, tz, pitch] of VIEWS) {
-    await page.evaluate(([x, z, tx, tz, pitch]) => {
-      __wl.player.enter(__wl.area, [x, 0, z], Math.atan2(-(tx - x), -(tz - z)));
+  if (process.env.PLACE) { await page.evaluate((p) => __wl.go(p), process.env.PLACE); await page.waitForTimeout(3000); }
+  for (const [name, x, z, tx, tz, pitch, y = 0] of VIEWS) {
+    await page.evaluate(([x, z, tx, tz, pitch, y]) => {
+      __wl.player.enter(__wl.area, [x, y, z], Math.atan2(-(tx - x), -(tz - z)));
       __wl.player.pitch = pitch;
-    }, [x, z, tx, tz, pitch]);
+    }, [x, z, tx, tz, pitch, y]);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80 });
   }
