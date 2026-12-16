@@ -138,6 +138,20 @@ To match a real sit, chairs and stools are scaled up 18% and the town benches fr
 was too narrow to walk, so he was put on the counter top; the smoke test now checks that every spot is on its own
 floor. This also closes the open item on sitting and most of D-008 (eating and talking now have clips).
 
+**D-026. The sample street replaces the test town, running down to the water.** Decided by Matt on 2026-12-15
+(question card: "Street runs down to the water"; the second card's answer came through as "Here are the
+buildings", taken as the recommended "replace it"). The square sits at the top with Bountiful Betty in the middle
+and the visitor center behind her; the main street runs down past the pub and the general store, between company
+houses, to the quay, a plank pier with moored boats, a shingle beach to the west and the tidal plant on a concrete
+apron to the east. The store, house, visitor center and tidal plant are built in code from Matt's Gemini pictures
+(`src/models/`); Betty is Matt's Meshy model, shrunk to 9,000 triangles and painted from her picture
+(`tools/fit_statue.py`); trees, bushes, rocks and boats are the Quaternius and Kenney pieces evaluated earlier, with
+the trees and rocks painted with Matt's bark, leaves and rock textures. Every textured piece is merged at load into
+one mesh per material (`bake()` in `src/models/kit.js`): about 50 draw calls and 49,000 triangles for the whole
+street. Materials are shared across buildings (`src/models/materials.js`) for that reason. The pub's exit now
+comes out onto the new street (`PUB_EXIT` in `src/areas/town.js`). The layout is a phase 0 sample, not
+Goodhaven's final plan.
+
 ## Open items
 
 - **Back pictures for the women.** The six women's outfits and five women's heads have stand-in backs.
@@ -153,6 +167,13 @@ floor. This also closes the open item on sitting and most of D-008 (eating and t
 - **Back pictures for the six heads.** Each head's back is a stand-in until Gemini makes the same head from
   directly behind (`art/heads/<name>/back.jpg`, then rerun `tools/fit_head.py`).
 
+- **People cost more on the long street.** Looking down the main street puts 25 to 30 people in view at once:
+  about 240,000 of the 290,000 triangles and 58 of the 133 draw calls in the opening view (the buildings are
+  49,000 and 52). The old test town spread people out of sight. If the Chromebook struggles, the fix is
+  simpler far-away people (phase 1), not fewer buildings.
+- **Betty's back** is painted from a blurred copy of her front picture. A back picture
+  (`art/buildings/betty/back.jpg`) would let `tools/fit_statue.py` paint it properly.
+- **The beach and quay are flat-coloured water.** No waves, foam or reflections yet; boats do not bob.
 - **Chromebook numbers.** The benchmark has to be run on the Acer Chromebook 315. Until then the
   performance budget in the plan is unconfirmed. Paste the result block here when it exists.
 - **Meshy plan and app.** Confirm the fisherman's shape came from the official Meshy app (it shows in the

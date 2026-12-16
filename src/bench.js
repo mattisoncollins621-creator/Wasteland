@@ -25,8 +25,8 @@ export class Benchmark {
   /** Called every frame instead of player movement. */
   update(dt, camera, info) {
     this.angle += dt * 0.12;
-    camera.position.set(8 + Math.sin(this.angle) * 46, 15, 6 + Math.cos(this.angle) * 40);
-    camera.lookAt(8, 0, 6);
+    camera.position.set(Math.sin(this.angle) * 46, 16, -12 + Math.cos(this.angle) * 50);   // round the sample street
+    camera.lookAt(0, 0, -12);
     this.t += dt;
     if (!this.measuring && this.t > WARMUP) { this.measuring = true; hud.reset(); this.calls = 0; this.tris = 0; this.n = 0; }
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.n++; }

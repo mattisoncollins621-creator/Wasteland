@@ -6,6 +6,7 @@ import { NavMeshQuery, Crowd } from 'recast-navigation';
 import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { model } from './assets.js';
+import { bake } from './models/kit.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
 
 const STEP = 1 / 60;
@@ -23,16 +24,16 @@ export class Area {
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = STEP;
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this._visual = []; this._nav = [];
+    this._visual = []; this._nav = []; this._statics = new THREE.Group();
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.env = { bg: 0xaab7b0, fogNear: 30, fogFar: 110, hemi: 1.0, sun: 1.6 };
   }
 
   /** A static box: drawn (merged into one mesh), solid, and part of the navigation input unless switched off. */
-  box(size, pos, { color = 0x888888, rotY = 0, visible = true, collide = true, nav = true } = {}) {
+  box(size, pos, { color = 0x888888, rotY = 0, rotX = 0, visible = true, collide = true, nav = true } = {}) {
     const [w, h, d] = size;
-    _q.setFromAxisAngle(UP, rotY);
+    _q.setFromEuler(new THREE.Euler(rotX, rotY, 0, 'YXZ'));
     _m.compose(_v.set(pos[0], pos[1], pos[2]), _q, _s);
     if (visible) {
       const g = new THREE.BoxGeometry(w, h, d).applyMatrix4(_m);
@@ -68,6 +69,26 @@ export class Area {
       this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, collide, nav });
     }
     return { obj, box };
+  }
+
+  /** A textured piece built in code or loaded (a building, a tree, a patch of ground). Everything placed this way is
+   *  merged at finalize into one mesh per material. collider: 'bounds' (its bounding box), 'none', or
+   *  [w, h, d] (a box that size centred under it, e.g. a tree trunk). */
+  place(obj, pos, { rotY = 0, scale = 1, collider = 'bounds', nav = true, pad = 0 } = {}) {
+    obj.position.set(pos[0], pos[1], pos[2]);
+    obj.rotation.y = rotY;
+    obj.scale.setScalar(scale);
+    obj.updateMatrixWorld(true);
+    this._statics.add(obj);
+    const box = new THREE.Box3().setFromObject(obj);
+    if (collider === 'bounds') {
+      const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+      this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, nav });
+    } else if (Array.isArray(collider)) {
+      const [w, h, d] = collider;
+      this.box([w, h, d], [pos[0], pos[1] + h / 2, pos[2]], { visible: false, rotY, nav });
+    }
+    return box;
   }
 
   _addDynamic(id, mesh, half, pos, { density = 1, thrown = false, color = 0 } = {}) {
@@ -115,6 +136,12 @@ export class Area {
       this.staticMesh.receiveShadow = true;
       this.group.add(this.staticMesh);
       this._visual.forEach((g) => g.dispose());
+    }
+    if (this._statics.children.length) {
+      this.baked = bake(this._statics);
+      this.baked.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; } });
+      this.group.add(this.baked);
+      this._statics = null;
     }
     const t0 = performance.now();
     const navGeo = mergeGeometries(this._nav, false);
@@ -225,6 +252,7 @@ export class Area {
     this.removeNpcs();
     this.staticMesh?.geometry.dispose();
     this.staticMesh?.material.dispose();
+    this.baked?.traverse((o) => o.isMesh && o.geometry.dispose());   // materials are shared by every area, kept
     this.blobs?.dispose();
     this.crowd?.destroy(); this.query?.destroy(); this.navMesh?.destroy();
     this.world.free();

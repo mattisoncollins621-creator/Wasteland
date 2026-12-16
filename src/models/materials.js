@@ -23,6 +23,18 @@ export const M = {
   steel: () => tex('steel', 'steel_green_rust.jpg'),
   quay: () => tex('quay', 'quay_stone.jpg'),
   window4: () => tex('window4', 'window_4pane.jpg'),
+  bark: () => tex('bark', 'bark_moss.jpg'),
+  leaves: () => tex('leaves', 'leaves_dusty.jpg'),
+  rock: () => tex('rock', 'rock_lichen.jpg'),
+  // Ground
+  grassDry: () => tex('grassDry', 'grass_dry.jpg'),
+  grassWet: () => tex('grassWet', 'grass_wet.jpg'),
+  cobbles: () => tex('cobbles', 'cobbles.jpg'),
+  dirt: () => tex('dirt', 'dirt_road.jpg'),
+  paving: () => tex('paving', 'paving_check.jpg'),
+  beach: () => tex('beach', 'beach_shingle.jpg'),
+  planks: () => tex('planks', 'dock_planks.jpg'),
+  water: () => shared('water', () => lambert({ color: 0x4d6668 })),
   // Plain colours for small parts, picked from the reference pictures.
   drift: () => flat('drift', 0xa58f70),
   glass: () => flat('glass', 0x3b4852),

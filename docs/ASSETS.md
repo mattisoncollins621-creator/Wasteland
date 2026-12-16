@@ -39,8 +39,13 @@ AI-generated content section. Source files are in `art/`.
 | Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | **Unconfirmed**, as for the fisherman's shape |
 | Head game models (same six) | Built from the files above by `tools/fit_head.py` | `public/assets/characters/heads/` | As above |
 | Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
-| Texture sources for the sample street, not yet in the game (2048 px): wet grass, mossy bark, dusty leaves, lichen rock, grey boards, green rusted steel, concrete panels, quay stone (barnacles along the bottom edge, so it tiles sideways only), green plaster, red brick, four-pane window (a single picture, not a tile) | Google Gemini | `art/textures/` | Matt's output under Google's terms |
+| Building pictures: general store, company house, visitor center, tidal plant, Betty | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
+| Betty statue shape | Meshy (image-to-3D), shrunk to 9,000 triangles, painted by `tools/fit_statue.py` | `art/buildings/betty/`, `public/assets/props/betty.glb` | **Unconfirmed**, as for the fisherman's shape |
+| Ground textures: dry grass, cobbles, dirt road, checker paving, beach shingle, dock planks | Google Gemini | `art/textures/` (sources), `public/assets/textures/` (1024 px, seams smoothed) | Matt's output under Google's terms |
+| Texture sources for the sample street (2048 px; the game copies are 1024 px in `public/assets/textures/`): wet grass, mossy bark, dusty leaves, lichen rock, grey boards, green rusted steel, concrete panels, quay stone (barnacles along the bottom edge, so it tiles sideways only), green plaster, red brick, four-pane window (a single picture, not a tile) | Google Gemini | `art/textures/` | Matt's output under Google's terms |
 | Pub and crate models | Code (`src/models/`), from Gemini reference pictures | none | Ours |
+| Store, company house, visitor center, tidal plant | Code (`src/models/`), from Gemini reference pictures | none | Ours |
+| Trees, bushes, rocks, stump, log (Ultimate Nature Pack); rowboat, fishing boat, buoy (Kenney Watercraft, weathered colormap) | Quaternius, Kenney (CC0) | `public/assets/props/` | CC0 |
 
 ## Animation
 
@@ -102,8 +107,10 @@ Where the gaps could be filled:
 - **Quaternius Ultimate Nature Pack** (CC0, License.txt read 2026-12-15; Matt's upload, not committed, 97 MB):
   150 flat-coloured low-poly models in OBJ/FBX/Blend only. Worth using once recoloured to dusty tones: the dead
   trees, rocks, mossy logs and stumps, bushes, wheat and corn. Snow, palm, cactus and autumn sets don't fit.
-  Convert with obj2gltf. Trees need about 2x scale.
-- **Kenney Watercraft Kit 2.1** (CC0, License.txt read 2026-12-15; Matt's upload, not committed): 46 models in
+  Convert with obj2gltf. Trees need about 2x scale. **Now partly shipped:** four trees, a bush, two rocks, a stump
+  and a log are in `public/assets/props/` (see the table above).
+- **Kenney Watercraft Kit 2.1** (CC0, License.txt read 2026-12-15; Matt's upload, not committed; the rowboat, small
+  fishing boat and buoy now ship in `public/assets/props/`): 46 models in
   GLB, all coloured from one 512 px palette image, so one weathered copy of that image (faded, rust-tinted)
   weathers every boat. Worth using for the harbor: rowboats, small fishing boat, tugs, buoys, cargo containers,
   wooden docks. Liners, pirate ships, speedboats and race gates don't fit. Real size needs 1.3x to 2.6x scale.

@@ -127,3 +127,25 @@ chin, nose, brow), seeded by their number, so the same person always looks the s
 Built in code in `src/models/` from the Gemini picture, textured with Gemini textures in
 `public/assets/textures/`. Preview with `/preview.html?model=<name>`. Textures repeat by real size (`tile`
 in `box()`), so planks are the same width on every wall.
+
+| Model | Code | Picture | Notes |
+|---|---|---|---|
+| Pub (outside) | `pub.js` | (the second pub picture) | cream siding, sage trim, porch |
+| General store | `store.js` | `art/buildings/store.jpg` | gable to the street, striped awning (painted in code), shop window with goods painted in |
+| Company house | `house.js` | `art/buildings/company_house.jpg` | `makeHouse(variant)`: odd variants mirror the door and chimney, boarded windows vary |
+| Visitor center | `visitor.js` | `art/buildings/visitor_center.jpg` | sash windows are one painted texture each, not frames |
+| Tidal plant | `tidal.js` | `art/buildings/tidal_plant.jpg` | turbines on the -x side, which goes over the water |
+
+All of them take their materials from `src/models/materials.js`, one per surface for the whole town, so the town
+merges every wall of a kind into one draw (`bake()`). A new building should do the same rather than make its own
+materials.
+
+**Statues and other figures** are too organic to build from boxes: Gemini picture, then Meshy, then
+`node tools/shrink.mjs shape.glb small.glb 9000` and `python3 -I tools/fit_statue.py <dir> small.glb <height> out.glb`.
+The tool paints the front from the picture, the back from a blurred copy, and the plinth top from where the
+picture shows it.
+
+**Textures** go through `python3 -I tools/seamless.py in.jpg out.jpg 1024 [band] [axes]` before they ship: it
+cross-fades the edges so the repeat has no seam, and shrinks to 1024 px. Use `none` for textures with a regular
+pattern (the checker paving, the riveted steel), whose own edges already match, and `x` for the quay stone, which
+only repeats sideways.

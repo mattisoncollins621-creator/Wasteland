@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Area } from '../area.js';
 import { NPC } from '../npc.js';
 import { loadCharacters, loadModels } from '../assets.js';
-import { PUB_DOOR } from './town.js';
+import { PUB_EXIT } from './town.js';
 
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 
@@ -44,7 +44,7 @@ export async function buildPub() {
 
   // Way out.
   a.model('restaurant', 'door_A', [2, 0, D / 2 - 0.05], { rotY: Math.PI, collide: false, nav: false });
-  a.doors.push({ pos: new THREE.Vector3(2, 0, D / 2 - 0.6), radius: 1.6, to: 'town', label: 'Leave the pub', spawn: { pos: [PUB_DOOR.x, 0, PUB_DOOR.z + 2.2], yaw: Math.PI } });
+  a.doors.push({ pos: new THREE.Vector3(2, 0, D / 2 - 0.6), radius: 1.6, to: 'town', label: 'Leave the pub', spawn: PUB_EXIT });
 
   // Ground floor: bar along the north wall, stove behind it, stools, two tables with four chairs each.
   const counters = [0.2, 1.65, 3.1];
