@@ -15,8 +15,8 @@ import { makeHouse, HOUSE } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
-import { makeParkBench, makeTable } from '../models/furniture.js';
-import { makeCrate } from '../models/crate.js';
+import { makeParkBench } from '../models/furniture.js';
+import * as K from '../models/market.js';
 import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
 import { onWall } from '../models/kit.js';
@@ -88,8 +88,15 @@ export async function buildTown(settings) {
     a.place(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.2, 8), M.drift()), [PX + s * 1.85, -1.4, z], { collider: 'none' });
   }
   for (let x = -20; x <= 12; x += 6) if (Math.abs(x - PX) > 3) {
-    a.place(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.55, 8), M.iron()), [x, 0.27, QUAY - 0.45], { collider: [0.4, 0.55, 0.4] });
+    a.place(K.makeBollard(), [x, 0, QUAY - 0.45], { rotY: x * 0.3, collider: [0.62, 0.62, 0.62] });      // mooring bollards
   }
+  // Fishing gear: lobster pots and cargo out on the pier, nets drying and pots on the beach, a handcart on the lane.
+  a.place(K.makeLobsterPots(), [PX + 1.1, 0, QUAY + 12.5], { rotY: 0.3, collider: [1.2, 0.6, 0.9] });
+  a.place(K.makeCargoStack(), [PX - 1.0, 0, QUAY + 6.5], { rotY: -0.4, collider: [1.3, 1.1, 1.0] });
+  const beachY = (z) => -(z - QUAY) * 3 / 16;
+  a.place(K.makeDryingRack(), [-31, beachY(QUAY + 1.6), QUAY + 1.6], { rotY: 0.15, collider: [2.2, 2, 0.9] });
+  a.place(K.makeLobsterPots(), [-26.5, beachY(QUAY + 1.2), QUAY + 1.2], { rotY: -0.5, collider: [1.2, 0.6, 0.9] });
+  a.place(K.makeHandcart(), [-35, 0, QUAY - 1.4], { rotY: 1.9, collider: [0.9, 0.8, 1.3] });
 
   // Edges: water and the end of the world. Nobody walks off the quay.
   const block = (w, d, x, z) => a.box([w, 3, d], [x, 1.5, z], { visible: false, nav: false });
@@ -197,15 +204,15 @@ export async function buildTown(settings) {
   }
 
   const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -19.4], [-14, 21], [18, 21.5]];
-  // Trading tables until the market stalls are built from Matt's picture: a pub table with a crate of goods on it
-  // and one beside it (the last ready-made kit pieces, two cardboard boxes, stood here before).
+  // Market stalls from Matt's picture, facing the street; a handcart or a stack of cargo by some of them.
   stalls.forEach(([x, z], i) => {
-    const g = new THREE.Group(); g.add(makeTable());
-    const on = makeCrate(0.34); on.position.set(i % 2 ? 0.18 : -0.15, 0.76, 0.1); on.rotation.y = 0.3 + i; g.add(on);
-    const by = makeCrate(0.5); by.position.set(i % 2 ? -0.78 : 0.8, 0, -0.15); by.rotation.y = 0.2 * i; g.add(by);
-    a.place(g, [x, 0, z], { rotY: (i % 4) * 0.4, collider: [1.0, 0.8, 1.0] });
-    spotShade(x, z, 0.9, 0.7); gp.circle('dirt', x, z, 1.6, 0.8);
+    const face = Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4;
+    a.place(K.makeStall(), [x, 0, z], { rotY: face, collider: [1.9, 2.2, 1.0] });
+    spotShade(x, z, 1.1, 0.7); gp.circle('dirt', x, z, 1.8, 0.8);
   });
+  for (const [x, z, r, make] of [[-5.6, 16.6, 0.4, K.makeCargoStack], [7.2, 14.2, -1.2, K.makeHandcart]]) {
+    a.place(make(), [x, 0, z], { rotY: r, collider: make === K.makeHandcart ? [0.9, 0.8, 1.3] : [1.3, 1.1, 1.0] });
+  }
 
   // --- Painting the ground: where the street, the square, the paths, the wet ground and the beach are ---
   const rnd = gp.rand(99);

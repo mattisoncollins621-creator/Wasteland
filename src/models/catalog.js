@@ -13,6 +13,7 @@ import * as F from './furniture.js';
 import * as S from './street.js';
 import * as B from './boats.js';
 import * as G from './signs.js';
+import * as K from './market.js';
 import { loadProps, prop } from '../props.js';
 
 const wall = (obj, h = 1.6) => { const g = new THREE.Group(); obj.position.y = h; g.add(obj); return g; };
@@ -51,6 +52,12 @@ export const CATALOG = [
     return g;
   }, 'Each is centred for a physics body and returns its half size'],
   ['Crates', 'Crate', 'makeCrate(0.8)', () => makeCrate(0.8), 'src/models/crate.js. Any size'],
+  ['Market', 'Market stall', 'K.makeStall()', K.makeStall, 'src/models/market.js. 1.7 m wide, awning 2.15 m'],
+  ['Market', 'Handcart', 'K.makeHandcart()', K.makeHandcart, 'Handles to -z'],
+  ['Market', 'Drying rack with nets', 'K.makeDryingRack()', K.makeDryingRack, 'Nets see-through; fish on hooks'],
+  ['Market', 'Lobster pots', 'K.makeLobsterPots()', K.makeLobsterPots, 'Three, stacked'],
+  ['Market', 'Crates and sacks', 'K.makeCargoStack()', K.makeCargoStack, 'Rope coil on top'],
+  ['Market', 'Mooring bollard', 'K.makeBollard()', K.makeBollard, 'On a timber plinth, rope wound round'],
   ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
   ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
   ['Street', 'Picket fence', 'S.makePicketFence(3)', () => S.makePicketFence(3), 'Any length'],
