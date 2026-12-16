@@ -262,6 +262,26 @@ at the same height or depth), and a loading error screen (what failed, with a re
 benchmark first, so Matt's Chromebook run covers everything; then the four art rules (D-035), the flicker check,
 interiors matching exteriors, the error screen, character fixes and the dusk test.
 
+**D-038. Matt's Dec 15 evening check: three fixes, one new rule for phase 1.**
+- *Wear marks in the middle of the street.* `area.place()` set an object's position, turn and scale outright, so
+  every wear mark and mug ring that had its own position landed at the map's centre (0, 0, 0): salt, moss and rust
+  marks standing upright in the road, mud and mug rings on the floor. `place()` now puts the object in a holder and
+  keeps its own transform. My screenshots missed it because none looked at the centre of the street.
+- *A tree growing through a lamp post and its Cult banner.* A new check fails the build when two solid things
+  overlap (trees count as a trunk below and a crown above, so a bench or log can sit under branches but a post
+  can't stand in them). It found five more: the store's lantern post inside its awning, a log through a tree trunk
+  and the stump, and rain barrels under eaves (allowed: they stand against walls on purpose, `touch: true`).
+- *The women looked like bodybuilders.* Their Gemini outfits were drawn with the men's build (square shoulders,
+  thick arms, big hands, no waist), not a wrong body file. Each person now gets a body build applied to their own
+  copy of the skeleton (`BUILDS` in `src/assets.js`; animations only turn bones, so it stays): for women narrower
+  shoulders (collarbones 72 %), slimmer and slightly shorter arms (90 %), smaller hands (86 %), a narrower chest
+  and waist, slimmer legs, and the head 6 % bigger. Walking and sitting still line up. The same mechanism can give
+  any outfit slim, average or heavy builds. New pictures drawn with a woman's build would still look better.
+- *Things that would move in real life must move* (Matt): a sign you walk into swings, hanging lanterns and
+  banners sway, gates open, small things (bottles, buckets, mugs, crates) can be knocked over. This is phase 1,
+  system 2 (physics). Until then, anything that will move is built as its own part of its model (the sign under
+  its bracket, the lantern under its arm, the gate in its fence), so it can be hinged later without rebuilding.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

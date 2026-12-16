@@ -52,9 +52,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | No flat, untextured surfaces (D-034) | Build: no untextured face bigger than 0.1 m2 in the town or the pub. The far hills are exempt (a silhouette in haze) | Passing since the audit |
 | Every material comes from `src/models/materials.js`, each name once | Build (lint): no name defined twice | Passing since the audit |
 | A place is the same on every load | Build (lint): no unseeded randomness in layout code | Passing since the audit |
+| No two solid things overlap (trees: trunk and crown checked separately) | Build: every solid thing placed, in the town and the pub | Passing since Dec 15 (D-038) |
+| Things that would move in real life move: hanging signs and lanterns swing when bumped, banners and cloth sway, gates open, small things can be knocked over | Phase 1, system 2 | Until then, moving parts are built as separate parts of their model (D-038) |
 | Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
 | Posters and banners never go on a wall of their own colour | By eye | |
+| Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BUILDS` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
 | One house style: every prompt starts with the style paragraph in docs/ART.md | By hand | |
 | Sources for everything made for the game are kept in `art/` | By hand | |
 | Sizes: doors, seats, tables, counters, beds, stairs and ceilings follow one chart | Build | **To build** (chosen Dec 15) |
