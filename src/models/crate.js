@@ -29,8 +29,8 @@ export function makeCrate(size = 0.8) {
     add(pivot);
   }
   for (const e of [-1, 1]) {
-    add(box(s, p, t, frame, { pos: [0, s - p / 2, e * (s / 2 - t / 2)] }));
-    add(box(t, p, s - 2 * t, frame, { pos: [e * (s / 2 - t / 2), s - p / 2, 0] }));
+    add(box(s, p, t, frame, { pos: [0, s - p / 2 + 0.004, e * (s / 2 - t / 2)] }));       // the lid's rim stands just proud of the
+    add(box(t, p, s - 2 * t, frame, { pos: [e * (s / 2 - t / 2), s - p / 2 + 0.004, 0] }));   // sides' top boards (no flicker)
   }
   // Rusted bracket wrapping one top corner.
   const c = s / 2 + 0.004, b = 0.12 * s / 0.8;

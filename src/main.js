@@ -44,6 +44,9 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+// The graphics can stop (the browser takes WebGL away when the machine is short of memory): say so, don't freeze.
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); hud.fail('The graphics stopped', new Error('WebGL context lost: the browser took the graphics away, usually when the computer is short of memory. Reload the page to carry on from your last save.'), null); });
+addEventListener('unhandledrejection', (e) => { if (!hud.failing()) hud.fail('Something went wrong', e.reason, null); });
 
 function applyShadows() {
   renderer.shadowMap.enabled = settings.shadows;
@@ -76,7 +79,15 @@ function applyEnv() {
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 /** Door transition: throw away the current place, load and build the next one behind a loading screen. */
+// A place that fails to load shows the error screen (with Try again) instead of hanging on the loading screen.
 async function go(id, spawn) {
+  try { await goNow(id, spawn); } catch (e) {
+    console.warn(e);
+    busy = true; area = null;
+    hud.fail(`Couldn't load ${id === 'pub' ? 'the pub' : id === 'town' ? 'the town' : `"${id}"`}`, e, () => go(builders[id] ? id : 'town', builders[id] ? spawn : null));
+  }
+}
+async function goNow(id, spawn) {
   busy = true;
   hud.prompt('');
   hud.loading(true, `Loading ${id === 'pub' ? 'the pub' : 'the town'}…`);
@@ -88,6 +99,7 @@ async function go(id, spawn) {
     player.leave();
     area.dispose();
   }
+  if (!builders[id]) throw new Error(`There is no place called "${id}".`);
   area = await builders[id](settings);
   if (id === 'pub') area.populate(settings.characters);
   area.applyDynamicState(save.bodies[id]);

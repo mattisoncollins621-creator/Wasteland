@@ -96,7 +96,7 @@ export function makeBar(len) {
 export function makeShelves(w, h, seed = 1) {
   const g = new THREE.Group(); g.name = 'shelves';
   let r = seed * 48271 % 2147483647; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-  add(g, box(w, h, 0.03, M.boards(), { tile: 1.6, pos: [0, h / 2, -0.14] }));
+  add(g, box(w - 0.1, h, 0.03, M.boards(), { tile: 1.6, pos: [0, h / 2, -0.14] }));      // between the sides, not through them
   for (const s of [-1, 1]) add(g, box(0.05, h, 0.3, sage(), { tile: T, swap: true, pos: [s * (w / 2 - 0.025), h / 2, 0] }));
   const levels = Math.round(h / 0.45);
   for (let i = 0; i < levels; i++) {

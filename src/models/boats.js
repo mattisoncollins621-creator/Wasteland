@@ -82,11 +82,11 @@ export function makeRowboat() {
     g.add(box(w, 0.04, d, M.woodTop(), { tile: 1.2, pos: [0, y, z] }));
   }
   // Oars lying across the thwarts, a bucket, a coil of rope at the bow, oarlocks, a bow ring, a tin patch.
-  for (const [x, rot] of [[-0.12, 0.05], [0.1, -0.04]]) {
+  for (const [x, rot, up] of [[-0.12, 0.05, 0], [0.1, -0.04, 0.03]]) {     // the second oar lies across the first
     const oar = new THREE.Group();
     oar.add(box(0.045, 0.045, 2.2, M.bleached(), { pos: [0, 0, 0] }));
     oar.add(box(0.15, 0.02, 0.5, M.bleached(), { pos: [0, 0, 1.25] }));
-    oar.position.set(x, top(0.45) - 0.1, -0.15); oar.rotation.set(0.04, rot, 0);
+    oar.position.set(x, top(0.45) - 0.1 + up, -0.15); oar.rotation.set(0.04, rot, 0);
     g.add(oar);
   }
   const bucket = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.11, 0], [0.13, 0.22], [0.12, 0.22], [0.1, 0.01], [0, 0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 10), M.tin());
@@ -122,7 +122,7 @@ export function makeWorkBoat() {
     }
   }
   // Deck between the pontoons.
-  add(box(3.0, 0.1, 6.8, M.planks(), { tile: 2.2, pos: [0, 0.5, 0.0] }));
+  add(box(2.88, 0.1, 6.8, M.planks(), { tile: 2.2, pos: [0, 0.5, 0.0] }));     // short of the pontoons' tops (no flicker)
   add(box(2.9, 0.3, 0.12, M.steel(), { tile: 2.2, pos: [0, 0.35, 3.35] }));
   add(box(2.9, 0.3, 0.12, M.steel(), { tile: 2.2, pos: [0, 0.35, -3.35] }));
   // Cabin aft: cream boards, sage trim, windows, a door at the front, planked roof with a sage edge.

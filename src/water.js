@@ -184,7 +184,7 @@ export function makeFarLand({ townZ1 }) {
   const plane = new THREE.PlaneGeometry(520, 300, 1, 1).rotateX(-Math.PI / 2);
   const uv = plane.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 104, uv.getY(i) * 60);
   const land = new THREE.Mesh(plane, grass);
-  land.position.set(0, -0.16, townZ1 - 150);
+  land.position.set(0, -0.4, townZ1 - 150);     // below the lowest dips of the town's ground (no flicker where they cross)
   g.add(land);
   const hill = (x, z, sx, sy, sz, mat, rot = 0) => {
     const h = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat);

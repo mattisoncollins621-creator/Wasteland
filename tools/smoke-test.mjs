@@ -124,6 +124,80 @@ try {
     });
     return worst;
   });
+  // Rule (D-036): no flicker. Two surfaces drawn in the same place, facing the same way, fight over which shows
+  // (the chimney through the upstairs floor did). Any pair of solid faces within 4 mm of one plane that overlap by
+  // more than 20 x 20 cm fails. Decals, glass and water are drawn on top on purpose and are left out, and so are
+  // faces nobody can see (pressed against another solid, or undersides on the ground). Smaller overlaps (joints in
+  // furniture and crates, a few cm2 each) are listed by the same function, an open item in DECISIONS.md.
+  const flicker = () => page2.evaluate(() => {
+    const T = __wl.THREE, faces = new Map(), out = [];
+    const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), N = new T.Vector3(), U = new T.Vector3(), V = new T.Vector3();
+    __wl.area.group.updateMatrixWorld(true);
+    __wl.area.group.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.visible) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const g = o.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+      const groups = g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+      for (const gr of groups) {
+        const m = mats[gr.materialIndex] || mats[0];
+        if (!m || m.transparent || m.polygonOffset || m.isShaderMaterial || m.userData.backdrop || m.depthWrite === false || m.alphaTest > 0 || !m.visible) continue;
+        for (let i = gr.start; i < gr.start + gr.count; i += 3) {
+          A.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld);
+          B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(o.matrixWorld);
+          C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(o.matrixWorld);
+          N.subVectors(B, A).cross(V.subVectors(C, A)); const area2 = N.length(); if (area2 < 0.004) continue; N.divideScalar(area2);
+          if (N.y < -0.9 && (A.y + B.y + C.y) / 3 < 0.1) continue;            // undersides resting on the ground: never seen
+          const nk = [Math.round(N.x * 25), Math.round(N.y * 25), Math.round(N.z * 25)].join(','), d = N.dot(A);
+          const key = nk + '|' + Math.round(d / 0.004);
+          if (!faces.has(key)) faces.set(key, []);
+          faces.get(key).push({ pts: [A.clone(), B.clone(), C.clone()], n: N.clone(), id: o.uuid + ':' + gr.materialIndex, name: (o.name ? o.name + ':' : '') + (m.map?.image?.src?.split('/').pop() || m.map?.image?.width && 'painted' || '#' + m.color.getHexString()) });
+        }
+      }
+    });
+    // 2D overlap area of two triangles in their shared plane (one clipped by the other)
+    const clip = (poly, a, b) => { const res = [], side = (q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+      for (let i = 0; i < poly.length; i++) { const P = poly[i], Q = poly[(i + 1) % poly.length], sp = side(P), sq = side(Q);
+        if (sp >= 0) res.push(P); if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); res.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); } } return res; };
+    const areaOf = (poly) => { let s = 0; for (let i = 0; i < poly.length; i++) { const P = poly[i], Q = poly[(i + 1) % poly.length]; s += P[0] * Q[1] - Q[0] * P[1]; } return Math.abs(s) / 2; };
+    const ccw = (t) => (areaOf(t) && ((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])) < 0 ? [t[0], t[2], t[1]] : t);
+    // A face pressed flat against another solid's face (the back of a board against a wall) can't be seen: left out.
+    const covered = (f) => {
+      const nk = [Math.round(-f.n.x * 25), Math.round(-f.n.y * 25), Math.round(-f.n.z * 25)].join(','), d = -f.n.dot(f.pts[0]);
+      const c = [f.pts[0], f.pts[1], f.pts[2]].reduce((s, q) => s.add(q), new T.Vector3()).divideScalar(3);
+      for (const dk of [Math.round(d / 0.004) - 1, Math.round(d / 0.004), Math.round(d / 0.004) + 1]) for (const g of faces.get(nk + '|' + dk) || []) {
+        const e0 = new T.Vector3(), e1 = new T.Vector3(), w = new T.Vector3();   // is the face's middle inside the facing triangle?
+        const [a, b, cc] = g.pts; e0.subVectors(b, a); e1.subVectors(cc, a); w.subVectors(c, a);
+        const d00 = e0.dot(e0), d01 = e0.dot(e1), d11 = e1.dot(e1), d20 = w.dot(e0), d21 = w.dot(e1), den = d00 * d11 - d01 * d01;
+        const v = (d11 * d20 - d01 * d21) / den, u = (d00 * d21 - d01 * d20) / den;
+        if (v >= -0.01 && u >= -0.01 && u + v <= 1.01) return true;
+      }
+      return false;
+    };
+    for (const [key, list] of faces) {
+      const [nk, dk] = key.split('|'), others = [...list, ...(faces.get(nk + '|' + (+dk + 1)) || [])].filter((f) => !covered(f));
+      if (others.length < 2) continue;
+      const n = list[0].n; U.set(1, 0, 0); if (Math.abs(n.x) > 0.9) U.set(0, 1, 0); U.cross(n).normalize(); V.crossVectors(n, U);
+      const flat = others.map((f) => { const t = f.pts.map((q) => [q.dot(U), q.dot(V)]); return { ...f, t: ccw(t), lo: [Math.min(...t.map((q) => q[0])), Math.min(...t.map((q) => q[1]))], hi: [Math.max(...t.map((q) => q[0])), Math.max(...t.map((q) => q[1]))] }; });
+      flat.sort((a, b) => a.lo[0] - b.lo[0]);
+      for (let i = 0; i < flat.length && out.length < 400; i++) for (let j = i + 1; j < flat.length && flat[j].lo[0] < flat[i].hi[0]; j++) {
+        const a = flat[i], b = flat[j];
+        if (a.lo[1] >= b.hi[1] || b.lo[1] >= a.hi[1]) continue;
+        let poly = a.t; for (let k = 0; k < 3 && poly.length; k++) poly = clip(poly, b.t[k], b.t[(k + 1) % 3]);
+        const ov = poly.length > 2 ? areaOf(poly) : 0;
+        if (ov > 0.04) out.push({ cm2: Math.round(ov * 1e4), at: a.pts[0].toArray().map((v) => +v.toFixed(2)), what: [a.name, b.name].join(' / ') });
+      }
+    }
+    out.sort((a, b) => b.cm2 - a.cm2);
+    return out;
+  });
+  // Flicker known on Dec 16 (trim boards flush with walls on the houses and store, slabs under the tidal plant) is
+  // listed in tools/flicker-known.json and is to be fixed; anything not on it fails. FLICKER_UPDATE=1 rewrites the list.
+  const knownFile = 'tools/flicker-known.json', known = fs.existsSync(knownFile) ? JSON.parse(fs.readFileSync(knownFile, 'utf8')) : {};
+  const fkey = (h) => h.what + '@' + h.at.map((v) => Math.round(v * 2) / 2).join(',');
+  const newFlicker = (place, hits) => {
+    if (process.env.FLICKER_UPDATE) { known[place] = [...new Set(hits.map(fkey))].sort(); fs.writeFileSync(knownFile, JSON.stringify(known, null, 1)); return []; }
+    const k = new Set(known[place] || []); return hits.filter((h) => !k.has(fkey(h)));
+  };
   const memory = () => page2.evaluate(() => __wl.renderer.info.memory.geometries);
   await page2.keyboard.press('Enter'); await page2.waitForTimeout(2500);     // start playing from the save, in the pub
   const flatPub = await flatFaces();
@@ -131,17 +205,27 @@ try {
   const overlapsPub = await page2.evaluate(() => __wl.area.overlaps());
   check(overlapsPub.length === 0, `nothing solid overlaps in the pub${overlapsPub.length ? ': ' + overlapsPub.slice(0, 3).join('; ') : ''}`);
   check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
+  const flickPub = newFlicker('pub', await flicker());
+  check(flickPub.length === 0, `no new flicker in the pub (two surfaces in the same place)${flickPub.length ? ': ' + JSON.stringify(flickPub.slice(0, 4)) : ''}`);
   await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
   const flatTown = await flatFaces();
   const overlapsTown = await page2.evaluate(() => __wl.area.overlaps());
   check(overlapsTown.length === 0, `nothing solid overlaps in the town${overlapsTown.length ? ': ' + overlapsTown.slice(0, 3).join('; ') : ''}`);
   check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
+  const flickTown = newFlicker('town', await flicker());
+  check(flickTown.length === 0, `no new flicker in the town (two surfaces in the same place)${flickTown.length ? ': ' + JSON.stringify(flickTown.slice(0, 4)) : ''}`);
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
   const trip = async () => { await page2.evaluate(() => __wl.go('pub')); await page2.waitForTimeout(2500); await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(2500); };
   await trip(); const geo0 = await memory();          // the count once both places have been drawn
   await trip(); await trip(); await trip();
   const geo1 = await memory();
   check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
+  // A place that fails to load shows the error screen with a way out, and Try again works.
+  await page2.evaluate(() => __wl.go('nowhere')); await page2.waitForTimeout(500);
+  const failShown = await page2.evaluate(() => !document.getElementById('failbox').classList.contains('hidden') && document.getElementById('faildetail').textContent.includes('nowhere'));
+  await page2.evaluate(() => document.getElementById('btnRetry').click()); await page2.waitForTimeout(3500);
+  const recovered = await page2.evaluate(() => document.getElementById('failbox').classList.contains('hidden') && __wl.area?.id === 'town');
+  check(failShown && recovered, `a place that fails to load shows the error screen, and Try again recovers (shown: ${failShown}, back in town: ${recovered})`);
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
   await page2.evaluate(() => __wl.startBench({ quick: true }));
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });

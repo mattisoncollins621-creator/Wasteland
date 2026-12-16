@@ -52,6 +52,18 @@ export const hud = {
     $('loadtext').textContent = text; $('loadsub').textContent = sub;
   },
 
+  /** The error screen: what failed, the technical detail (to photograph), and a way out. retry: what Try again does. */
+  fail(title, err, retry) {
+    $('loading').classList.add('hidden');
+    $('failtitle').textContent = title;
+    $('failtext').textContent = 'The game hit a problem it couldn\'t get past. You can try again, or reload the page.';
+    $('faildetail').textContent = String(err?.stack || err?.message || err).slice(0, 1500);
+    $('failbox').classList.remove('hidden');
+    $('btnRetry').style.display = retry ? '' : 'none';
+    $('btnRetry').onclick = () => { $('failbox').classList.add('hidden'); retry?.(); };
+    $('btnReload').onclick = () => location.reload();
+  },
+  failing() { return !$('failbox').classList.contains('hidden'); },
   menu(on) { $('menu').classList.toggle('hidden', !on); },
   menuOpen() { return !$('menu').classList.contains('hidden'); },
   $,
