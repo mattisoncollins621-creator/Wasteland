@@ -162,3 +162,10 @@ for one more).
 cross-fades the edges so the repeat has no seam, and shrinks to 1024 px. Use `none` for textures with a regular
 pattern (the checker paving, the riveted steel), whose own edges already match, and `x` for the quay stone, which
 only repeats sideways.
+
+## No flat surfaces (D-034)
+
+Every surface bigger than a hand gets a texture. For trim, frames, beams, posts and rails use `M.drift()`,
+`M.bleached()` or `M.cream()` (trim wood), `M.greenPaint()` / `M.greenPaintDark()` (painted boards) and `M.slab()` /
+`M.stone()` (concrete). They carry a grain, so a plain `box(w, h, d, M.drift())` comes out textured with the grain
+along the long side; no `tile` needed. Doors and railings: `makeDoor()` and `makeRailing()` in `src/models/door.js`.

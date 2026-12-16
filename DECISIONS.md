@@ -208,6 +208,15 @@ toes for the tallest outfit) and the crown goes on the pillow, 0.9 m from the mi
 of the body went on the middle of the bed and the feet came through the footboard (Matt's video). The 1.96 m
 single bed stays: it leaves about 20 cm at the feet.
 
+**D-034. No flat, untextured surfaces.** Matt's rule (Dec 15): everything in the game has to look like it fits
+in. The plain colours used for trim, frames, beams, posts, doors and concrete (drift, bleached, cream, greenPaint,
+slab, stone) are now textures tinted to the same colours: a trim wood made from one plank of Matt's boards picture
+(`trim_wood.jpg`, source in `art/textures/trim_wood_source.png`), his sage boards for paint, his concrete for
+slabs. These materials carry a grain, and `box()` tiles them by size with the grain along each face's longer side,
+so any new trim piece is textured without extra work. Doors and stair railings are shared parts in
+`src/models/door.js`: a ledged-and-braced plank door with iron strap hinges and a ring pull, and a railing with
+posts, handrail and painted balusters. Plain colours are left only on small things (tableware, iron fittings).
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
