@@ -50,9 +50,11 @@ const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
  * VARIANTS on top, for everyone: slim, average or heavy, picked per person, so 13 outfits look like many people.
  * Values are fractions of the drawn size; [x, y, z] is side to side, up, front to back.
  */
+// Women (Matt, Dec 15: "remake the women to look more feminine ... in their code"): wider hips, a narrower waist
+// and shoulders, smaller hands and feet, and their own lighter walk (womensWalk, below).
 const BASE_BUILD = {
   m: {},
-  f: { shoulders: 0.72, arms: 0.9, hands: 0.86, chest: [0.9, 1, 0.94], waist: [0.86, 1, 0.9], legs: [0.92, 1, 0.92], head: 1.06 },
+  f: { shoulders: 0.66, arms: 0.88, hands: 0.8, chest: [0.88, 1, 0.94], waist: [0.78, 1, 0.86], hips: 1.16, legs: [0.94, 1, 0.94], feet: 0.86, head: 1.06 },
 };
 export const BUILD_VARIANTS = {
   average: {},
@@ -60,7 +62,7 @@ export const BUILD_VARIANTS = {
   heavy: { shoulders: 1.05, arms: 1.08, hands: 1.05, chest: [1.1, 1, 1.16], waist: [1.26, 1, 1.4], legs: [1.12, 1, 1.12] },
 };
 const BUILD_ODDS = [['average', 0.5], ['slim', 0.25], ['heavy', 0.25]];
-const ONE = { shoulders: 1, arms: 1, hands: 1, chest: [1, 1, 1], waist: [1, 1, 1], legs: [1, 1, 1], head: 1 };
+const ONE = { shoulders: 1, arms: 1, hands: 1, chest: [1, 1, 1], waist: [1, 1, 1], hips: 1, legs: [1, 1, 1], feet: 1, head: 1 };
 function combineBuilds(...list) {
   const out = structuredClone(ONE);
   for (const b of list) for (const [k, v] of Object.entries(b)) out[k] = Array.isArray(v) ? out[k].map((x, i) => x * v[i]) : out[k] * v;
@@ -80,6 +82,16 @@ function applyBuild(obj, b) {
   if (low && mid && b.waist) { low.scale.set(...b.waist); mid.scale.set(1 / b.waist[0], 1 / b.waist[1], 1 / b.waist[2]); }
   // Legs a little slimmer (the boots with them); length unchanged, so feet stay on the ground.
   if (b.legs) for (const side of ['l', 'r']) { const t = bone('thigh_' + side); if (t) t.scale.set(...b.legs); }
+  // Hips: the pelvis wider side to side (which also sets the hip joints a little further apart), with the widening
+  // undone on the spine and the thighs above and below it, so only the hips themselves fill out.
+  const pelvis = bone('pelvis');
+  if (pelvis && b.hips && b.hips !== 1) {
+    pelvis.scale.x *= b.hips;
+    if (low) low.scale.x /= b.hips;
+    for (const side of ['l', 'r']) { const t = bone('thigh_' + side); if (t) t.scale.x /= b.hips; }
+  }
+  // Feet: shorter and narrower, not lower, so the soles stay on the ground (bone axes are the world's at rest).
+  if (b.feet && b.feet !== 1) for (const side of ['l', 'r']) { const f = bone('foot_' + side); if (f) f.scale.set(f.scale.x * b.feet, f.scale.y, f.scale.z * b.feet); }
   const chest = bone('spine_03'), neck = bone('neck_01');
   if (chest && b.chest) {
     chest.scale.set(...b.chest);
@@ -134,6 +146,7 @@ async function loadPeople() {
   const people = await Promise.all(files);
   clips = await anims;
   await MeshoptSimplifier.ready;
+  clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
@@ -157,6 +170,41 @@ async function loadPeople() {
     characters[name] = { template: root, materials, set: OUTFITS[i].set, lod: lodGeometry(mesh.geometry, 0.25, 0.04) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
+}
+
+/**
+ * The women's walk, made from the ordinary walk (the animation library has no other): the hips sway over the
+ * standing leg and tilt up on that side while the upper body stays level, the feet land nearer the middle, and
+ * the arms swing less. Bones rest with the world's axes (tools/fit_character.py), so turns are about world axes.
+ */
+function womensWalk(src) {
+  const clip = src.clone(); clip.name = 'Walk_F_Loop';
+  const track = (n) => clip.tracks.find((t) => t.name === n);
+  const hip = track('pelvis.position'), n = hip.times.length;
+  const xs = Array.from({ length: n }, (_, i) => hip.values[i * 3]);
+  const mid = xs.reduce((a, x) => a + x, 0) / n, amp = Math.max(...xs.map((x) => Math.abs(x - mid))) || 1;
+  const sway = xs.map((x) => (x - mid) / amp);                      // -1 .. 1: over the right leg .. over the left
+  for (let i = 0; i < n; i++) hip.values[i * 3] = mid + (xs[i] - mid) * 1.6;
+  const q = new THREE.Quaternion(), r = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+  const turn = (name, angleAt) => {
+    const t = track(name + '.quaternion'); if (!t) return;
+    for (let i = 0; i < t.times.length; i++) {
+      q.fromArray(t.values, i * 4); r.setFromAxisAngle(Z, angleAt(i)); q.premultiply(r).toArray(t.values, i * 4);
+    }
+  };
+  const ROLL = 0.07, IN = 0.05;                                     // radians: hip tilt, feet towards the middle
+  turn('pelvis', (i) => ROLL * sway[i]);                            // the standing leg's side rises
+  turn('spine_01', (i) => -0.75 * ROLL * sway[i]);                  // and the body above stays level
+  turn('thigh_l', (i) => -ROLL * sway[i] - IN);                     // legs keep their own line, feet a little in
+  turn('thigh_r', (i) => -ROLL * sway[i] + IN);
+  for (const side of ['l', 'r']) {                                  // less arm swing: each key part way to the average
+    const t = track(`upperarm_${side}.quaternion`); if (!t) continue;
+    const m = new THREE.Quaternion(0, 0, 0, 0), first = new THREE.Quaternion().fromArray(t.values, 0);
+    for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.dot(first) < 0) q.set(-q.x, -q.y, -q.z, -q.w); m.set(m.x + q.x, m.y + q.y, m.z + q.z, m.w + q.w); }
+    m.normalize();
+    for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); r.copy(m).slerp(q, 0.65).toArray(t.values, i * 4); }
+  }
+  return clip;
 }
 
 function addHead(name, set, geometry, map) {
@@ -287,7 +335,7 @@ export function makeCharacter(index, opts = {}) {
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  return { obj, body, head: pickHead.name, headMesh: head, scale, build: variant };
+  return { obj, body, head: pickHead.name, headMesh: head, scale, build: variant, set };
 }
 
 let peopleLoading = null;

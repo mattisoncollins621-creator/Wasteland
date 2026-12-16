@@ -14,7 +14,8 @@ const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldAr
 export class NPC {
   constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
     this.index = index;
-    const { obj, body, headMesh, scale } = makeCharacter(index);
+    const { obj, body, headMesh, scale, set } = makeCharacter(index);
+    this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false;
     this.mixer = new THREE.AnimationMixer(obj);
@@ -145,7 +146,7 @@ export class NPC {
         const want = Math.atan2(v.x, v.z);
         let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * Math.min(1, dt * 8);
-        this.play('Walk_Loop');
+        this.play(this.walk);
         this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
       } else this.play('Idle_Loop');
       this.stuck += dt;
@@ -159,7 +160,7 @@ export class NPC {
       if (speed > 0.15) {
         let d = Math.atan2(v.x, v.z) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * Math.min(1, dt * 8);
-        this.play('Walk_Loop');
+        this.play(this.walk);
         this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
       } else this.play('Idle_Loop');
       this.stuck += dt;
