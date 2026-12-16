@@ -99,6 +99,7 @@ export class NPC {
       // Rest the seat of the trousers on the seat (s.seatH above the floor); a smaller person sits a little higher.
       const f = sitForward * this.scale, up = (s.seatH ?? sitBottom) - sitBottom * this.scale;
       this.obj.position.set(s.seat.x + Math.sin(s.yaw) * f, s.seat.y + up, s.seat.z + Math.cos(s.yaw) * f);
+      this.keepSpace(this.obj.position);
       if (instant) this.play('Sitting_Idle_Loop', { fade: 0 });
       else { this.play('Sitting_Enter', { once: true }); this.queued = { t: clips.Sitting_Enter.duration - 0.05, name: 'Sitting_Idle_Loop' }; }
       this.timer = rand(12, 35);
@@ -131,6 +132,14 @@ export class NPC {
     } else this.next(area);
   }
 
+  /** Personal space (phase 1 step 2, D-060): the crowd steers walkers round each person's place on the walking map,
+   *  so while someone steps round a chair or sits in it, that place follows their body (it used to stay where they
+   *  arrived, so walkers passed through people sitting at tables). */
+  keepSpace(p) {
+    const a = this.agent.position();
+    if (Math.hypot(a.x - p.x, a.z - p.z) > 0.15) this.agent.teleport({ x: p.x, y: this.spot?.approach.y ?? p.y, z: p.z });
+  }
+
   /** One frame along a glide; at its end, sit down (in) or walk on (out). */
   stepGlide(dt, area) {
     const P = this.path, o = this.obj;
@@ -139,6 +148,7 @@ export class NPC {
     const x = u * u * P.a.x + 2 * u * t * P.c.x + t * t * P.b.x, z = u * u * P.a.z + 2 * u * t * P.c.z + t * t * P.b.z;
     const dx = x - o.position.x, dz = z - o.position.z;
     o.position.set(x, P.a.y + (P.b.y - P.a.y) * t, z);
+    this.keepSpace(o.position);
     // Face the way you step, then turn to sit facing the table (in) or away from the chair (out).
     const travel = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.yaw;
     const end = P.out ? travel : this.spot.yaw, w = t * t * (3 - 2 * t);
