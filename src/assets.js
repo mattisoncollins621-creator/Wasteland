@@ -41,8 +41,9 @@ const OUTFITS = [
   { name: 'net_mender', set: 'f' }, { name: 'clinic_nurse', set: 'f' }, { name: 'council_member', set: 'f' },
   { name: 'crop_grower', set: 'f' }, { name: 'salvage_diver', set: 'f' }, { name: 'pub_cook', set: 'f' },
   // The second women's lineup (art/lineups/women-1-*): drawn and shaped with a woman's build.
-  { name: 'recruiter', set: 'f' }, { name: 'barkeep', set: 'f' }, { name: 'scavenger', set: 'f' },
-  { name: 'harbor_hand', set: 'f' }, { name: 'watchwoman', set: 'f' }, { name: 'market_seller', set: 'f' },
+  // They get no BASE_BUILD reshaping (D-058: reshaping them a second time pulled their arms into their bodies).
+  { name: 'recruiter', set: 'f', womanBuilt: true }, { name: 'barkeep', set: 'f', womanBuilt: true }, { name: 'scavenger', set: 'f', womanBuilt: true },
+  { name: 'harbor_hand', set: 'f', womanBuilt: true }, { name: 'watchwoman', set: 'f', womanBuilt: true }, { name: 'market_seller', set: 'f', womanBuilt: true },
 ];
 // Everyone shares one skeleton size and one set of animation clips; a set is shown scaled to its height.
 const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
@@ -55,14 +56,19 @@ const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
  * Values are fractions of the drawn size; [x, y, z] is side to side, up, front to back.
  */
 // Women (Matt, Dec 15: "remake the women to look more feminine ... in their code"): wider hips, a narrower waist
-// and shoulders, smaller hands and feet, and their own lighter walk (womensWalk, below).
+// and shoulders, smaller hands and feet, and their own lighter walk (womensWalk, below). Only for the women's outfits
+// drawn on the men's build; the second lineup (womanBuilt) is drawn as women and keeps its own shape.
+// Dec 16 (Matt: arms "like dinosaur arms ... squeezed or compressed together", D-058): the shoulders were cut to
+// two thirds and the arms shortened, which in the walk pushed the forearms into the body and the hands up to the
+// waist. Now the shoulders come in a little, the arms keep their full length (slimmer only through the chest's own
+// narrowing being undone less), and the women's walk swings the arms more.
 const BASE_BUILD = {
   m: {},
-  f: { shoulders: 0.66, arms: 0.88, hands: 0.8, chest: [0.88, 1, 0.94], waist: [0.78, 1, 0.86], hips: 1.16, legs: [0.94, 1, 0.94], feet: 0.86, head: 1.06 },
+  f: { shoulders: 0.88, arms: 0.97, hands: 0.84, chest: [0.9, 1, 0.94], waist: [0.8, 1, 0.88], hips: 1.14, legs: [0.95, 1, 0.95], feet: 0.88, head: 1.05 },
 };
 export const BUILD_VARIANTS = {
   average: {},
-  slim: { shoulders: 0.92, arms: 0.92, hands: 0.96, chest: [0.9, 1, 0.88], waist: [0.85, 1, 0.82], legs: [0.88, 1, 0.88] },
+  slim: { shoulders: 0.97, arms: 0.98, hands: 0.97, chest: [0.92, 1, 0.9], waist: [0.86, 1, 0.84], legs: [0.9, 1, 0.9] },
   heavy: { shoulders: 1.05, arms: 1.08, hands: 1.05, chest: [1.1, 1, 1.16], waist: [1.26, 1, 1.4], legs: [1.12, 1, 1.12] },
 };
 const BUILD_ODDS = [['average', 0.5], ['slim', 0.25], ['heavy', 0.25]];
@@ -172,7 +178,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -202,12 +208,12 @@ export function womensWalk(src) {
   turn('spine_01', (i) => -0.75 * ROLL * sway[i]);                  // and the body above stays level
   turn('thigh_l', (i) => -ROLL * sway[i] - IN);                     // legs keep their own line, feet a little in
   turn('thigh_r', (i) => -ROLL * sway[i] + IN);
-  for (const side of ['l', 'r']) {                                  // less arm swing: each key part way to the average
+  for (const side of ['l', 'r']) {                                  // a little less arm swing: each key part way to the average
     const t = track(`upperarm_${side}.quaternion`); if (!t) continue;
     const m = new THREE.Quaternion(0, 0, 0, 0), first = new THREE.Quaternion().fromArray(t.values, 0);
     for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.dot(first) < 0) q.set(-q.x, -q.y, -q.z, -q.w); m.set(m.x + q.x, m.y + q.y, m.z + q.z, m.w + q.w); }
     m.normalize();
-    for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); r.copy(m).slerp(q, 0.65).toArray(t.values, i * 4); }
+    for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); r.copy(m).slerp(q, 0.85).toArray(t.values, i * 4); }
   }
   return clip;
 }
@@ -405,11 +411,11 @@ export function validLook(look) {
 
 /** A person made from a look. */
 export function makePerson(look, opts = {}) {
-  const { template, materials, set, lod, fit } = characters[look.outfit];
+  const { template, materials, set, lod, fit, womanBuilt } = characters[look.outfit];
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
-  if (!opts.drawnBuild) applyBuild(obj, combineBuilds(BASE_BUILD[set] || {}, BUILD_VARIANTS[look.build] || {}));
+  if (!opts.drawnBuild) applyBuild(obj, combineBuilds((!womanBuilt && BASE_BUILD[set]) || {}, BUILD_VARIANTS[look.build] || {}));
   const mat = materials[look.colour] || materials[0];
   let body = null, oldHead = null;
   obj.traverse((o) => {

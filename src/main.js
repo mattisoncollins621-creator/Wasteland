@@ -13,6 +13,8 @@ import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
 import { validLook, DEFAULT_PLAYER_LOOK, warmPeople } from './assets.js';
 import { TIMES, lightLamps } from './daylight.js';
+import { power, powerTick, applyPower, setPlant } from './power.js';
+import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
 import { GRAPHICS_PRESETS } from './config.js';
 
@@ -27,6 +29,7 @@ const settings = save.settings;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 prof.attach(renderer.getContext());
 renderer.shadowMap.type = THREE.PCFShadowMap;
+applyFilter(renderer, settings.filter);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xaab7b0, 30, 110);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
@@ -76,9 +79,13 @@ function applyEnv() {
   } else {
     scene.background = new THREE.Color(e.bg);
     scene.fog.color.set(e.bg); scene.fog.near = e.fogNear; scene.fog.far = e.fogFar;
-    hemi.color.set(0xdfe8ee); hemi.groundColor.set(0x5a5346); hemi.intensity = e.hemi;
-    sun.color.set(0xfff1d6); sun.intensity = e.sun; sunDir.set(30, 60, 20);
+    // Inside, the room light is warm (D-058, Matt: "I want the light cast to be slightly yellow"); the bulbs add
+    // their own pools of light on top (interior.js ceilingBulb).
+    hemi.color.set(e.hemiSky ?? 0xffecd2); hemi.groundColor.set(e.hemiGround ?? 0x5a4a3a); hemi.intensity = e.hemi;
+    sun.color.set(0xffe9c8); sun.intensity = e.sun; sunDir.set(30, 60, 20);
   }
+  gradePlace(renderer, !e.daylight);
+  applyPower(area);
   lightLamps(TIMES[timeOfDay].lamps > 0);
 }
 
@@ -166,6 +173,7 @@ function fillMenu() {
   hud.$('setDetail').value = settings.detail || 'high';
   hud.$('setLod').value = settings.animLod ? 1 : 0;
   hud.$('setFps').value = settings.fps || 0;
+  hud.$('setFilter').value = settings.filter ? 1 : 0;
   hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -179,6 +187,7 @@ hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.se
 hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
+hud.$('setFilter').onchange = (e) => { settings.filter = e.target.value === '1'; applyFilter(renderer, settings.filter); hud.reset(); };
 hud.$('setPreset').onchange = (e) => {
   const p = GRAPHICS_PRESETS[e.target.value];
   if (!p) return;
@@ -240,6 +249,8 @@ function tick(now) {
 
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
+  powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
 
   if (settings.shadows) {
@@ -288,7 +299,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

@@ -44,6 +44,7 @@ export const CATALOG = [
   ['Furniture', 'Fireplace', 'F.makeFireplace(2, 2.9)', () => F.makeFireplace(2, 2.9), 'Stop its height short of any floor above'],
   ['Furniture', 'Fire (moves; set at FIRE_SPOT in a fireplace)', 'F.makeFire()', () => { const g = F.makeFireplace(2, 2.9), f = F.makeFire(); f.tick(1); f.object.position.set(...F.FIRE_SPOT); g.add(f.object); return g; }, 'Not merged: flames, embers and light flicker every frame'],
   ['Furniture', 'Bed', 'F.makeBed()', () => F.makeBed(), 'Mattress top 0.42 m, head at -z, 1.96 m long'],
+  ['Furniture', 'Ceiling bulb', 'F.makeCeilingBulb(0.7)', () => F.makeCeilingBulb(0.7), 'Electric bulb under an enamel shade on a cord; the place adds its warm light and glow (interior.js ceilingBulb)'],
   ['Furniture', 'Double bed', 'F.makeDoubleBed()', F.makeDoubleBed, '1.42 m wide, two pillows. A sleep spot each side (x -0.35, +0.35) for a couple, or one for one person'],
   ['Furniture', 'Chest of drawers', 'F.makeDrawers()', F.makeDrawers, ''],
   ['Furniture', 'Nightstand', 'F.makeNightstand()', F.makeNightstand, ''],

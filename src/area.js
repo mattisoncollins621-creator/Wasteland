@@ -45,6 +45,7 @@ export class Area {
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
+    this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up

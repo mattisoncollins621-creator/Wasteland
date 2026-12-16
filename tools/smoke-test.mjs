@@ -317,6 +317,12 @@ try {
     });
     check(r.id === place && r.npcs >= 1 && Math.abs(r.feet[1]) < 0.3, `the ${place} loads at its door with people inside (${JSON.stringify({ npcs: r.npcs, feet: r.feet })})`);
     check(r.off.length === 0, `every ${place} spot is reachable on its own floor (${r.off.join(' ') || 'all are'})`);
+    // Electric light (D-058): every inside has bulbs that follow the plant's power, within the light limit.
+    const L = await page2.evaluate(() => { const a = __wl.area; let n = 0; a.group.traverse((o) => { if (o.isPointLight) n++; });
+      const base = a.lamps.map((l) => l.light.intensity); __wl.power.setPlant(false); for (let i = 0; i < 200; i++) __wl.power.tick(0.05);
+      __wl.power.apply(a); const dark = a.lamps.every((l) => l.light.intensity < 0.05); __wl.power.setPlant(true); for (let i = 0; i < 200; i++) __wl.power.tick(0.05); __wl.power.apply(a);
+      return { n, lamps: a.lamps.length, lit: base.every((v) => v > 1), dark, back: a.lamps.every((l) => l.light.intensity > 1) }; });
+    check(L.lamps >= 1 && L.n <= 4 && L.lit && L.dark && L.back, `the ${place}'s bulbs light it and follow the plant's power, ${L.n} lights in all, at most 4 (${JSON.stringify(L)})`);
     if (r.upstairs !== null) check(r.upstairs, `navigation in the ${place} connects the door to the upper floor by the stairs`);
     const ov = await page2.evaluate(() => __wl.area.overlaps());
     check(ov.length === 0, `nothing solid overlaps in the ${place}${ov.length ? ': ' + ov.slice(0, 3).join('; ') : ''}`);

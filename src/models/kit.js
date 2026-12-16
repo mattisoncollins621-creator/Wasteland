@@ -34,6 +34,54 @@ export function painted(key, size, draw) {
 
 export const lambert = (opts) => new THREE.MeshLambertMaterial(opts);
 
+/** Shiny surfaces (D-058, Matt: "the bottles to have a glare"): a highlight from each lamp and the sun, and for glass
+ *  a faint reflection of a painted room. Phong costs a little more than the matte surfaces, so only glass and a few
+ *  metal things use it. */
+export const phong = (opts) => new THREE.MeshPhongMaterial(opts);
+
+/** What glass reflects: a painted surroundings picture, warm light above and two bright window shapes on the
+ *  horizon, dark floor below (an equirectangular picture, so one texture lookup). */
+export function reflection() {
+  if (!cache.has('env:room')) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 128);
+    sky.addColorStop(0, '#fff1d8'); sky.addColorStop(0.42, '#c9b89c'); sky.addColorStop(0.52, '#5c4c3c'); sky.addColorStop(1, '#1e1812');
+    g.fillStyle = sky; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = 'rgba(255, 246, 226, 0.85)';
+    for (const x of [40, 150]) g.fillRect(x, 38, 34, 22);              // two windows
+    const t = new THREE.CanvasTexture(c);
+    t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+    cache.set('env:room', t);
+  }
+  return cache.get('env:room');
+}
+
+/** Where a window picture is glass: the dark panes white, the light frames black, made from the picture itself once
+ *  it loads (black until then), so only the panes take the shine and the reflection. */
+export function paneMask(file) {
+  const key = 'mask:' + file;
+  if (!cache.has(key)) {
+    const c = document.createElement('canvas'); c.width = c.height = 4;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    new THREE.ImageLoader().load(BASE + file, (img) => {
+      const w = Math.min(512, img.width), h = Math.round(img.height * w / img.width);
+      c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const l = (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) / 255;
+        const v = Math.max(0, Math.min(1, (0.5 - l) * 3.2)) * 255;
+        p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
+      }
+      g.putImageData(d, 0, 0); t.needsUpdate = true;
+    });
+    cache.set(key, t);
+  }
+  return cache.get(key);
+}
+
 /** Part of a texture as its own repeating texture (for example the unpainted rows of a striped one). */
 export function slice(file, repeatY, offsetY) {
   const key = `${file}:${repeatY}:${offsetY}`;

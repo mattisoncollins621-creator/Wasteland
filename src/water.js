@@ -195,6 +195,7 @@ export function makeSky(horizon) {
           col = mix(col, cc, a);
         }
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });

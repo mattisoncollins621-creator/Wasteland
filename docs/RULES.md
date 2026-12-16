@@ -67,6 +67,8 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
 | The benchmark always finishes and tidies up | Build: the smoke test runs it in quick mode | Passing since Dec 15 (D-040) |
 | Posters and banners never go on a wall of their own colour | By eye | |
+| At most 4 lights in a place, the fire counting; electric bulbs follow the plant's power (D-058) | Build (smoke test): the store and the house have bulbs that light them, go dark when the plant stops and come back, with at most 4 lights | Passing: pub 4 (3 bulbs and the fire), store 2, house 2 |
+| Only glass and a few metal things inside are shiny; the colour filter is a switch, not a cost (D-058) | By eye; headless frame times in DECISIONS D-058 | Shiny: bottles, panes, the stove, tub and pots, pewter |
 | Every building with a trade shows its sign; houses carry none (Matt, Dec 16) | Build (smoke test): each built building in `src/models/trade-signs.json` shows its sign in town, and every trade sign in the atlas belongs to a building | Passing (D-056): pub, store, tidal plant. Clinic and mechanic's workshop wait for their buildings |
 | Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BASE_BUILD` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
 | People vary in build: half average, a quarter slim, a quarter heavy, picked per person | `BUILD_VARIANTS` in `src/assets.js` | Since Dec 15 (D-039) |

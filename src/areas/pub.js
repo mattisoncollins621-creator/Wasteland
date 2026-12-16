@@ -12,6 +12,7 @@ import { PUB_EXIT } from './town.js';
 import { box, panel } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
+import { ceilingBulb, stairRail } from './interior.js';
 
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 
@@ -21,7 +22,7 @@ const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.si
 export async function buildPub() {
   await loadCharacters();
   const a = new Area('pub', 'the pub');
-  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 1.5, sun: 0.5 };
+  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
   // Solid and seen: a physics/navigation box plus a textured copy of it (merged with everything else at the end).
   const solid = (size, pos, mat, { tile = 2.4, swap = false, nav = true } = {}) => {
     a.box(size, pos, { visible: false, nav });
@@ -84,6 +85,7 @@ export async function buildPub() {
   a.box([1.5, 1.0, 0.1], [(sx0 + sx1) / 2, H + 0.5, 4.95], { visible: false, nav: true });
   look(makeRailing(6.3), [sx1 + 0.04, H, 1.85], Math.PI / 2);
   look(makeRailing(1.5), [(sx0 + sx1) / 2, H, 4.95]);
+  stairRail(a, look, { x: sx1, zFoot: 3.5, zTop: 3.5 - steps * run, H, steps, toward: -1 });   // up the open side of the stairs
 
   // --- The way out ---
   look(makeDoor(1.0, 2.2, { braced: true }), [2, 0, D / 2 - 0.06], Math.PI);
@@ -122,7 +124,7 @@ export async function buildPub() {
       const back = toWorld([0, -0.75], [p[0], p[2]], rot);
       seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
     }
-    look(F.makeHangingLantern(0.95), [tx, H - 0.2, tz]);
+    ceilingBulb(a, look, [tx, H - 0.2, tz], 0.95);          // electric bulbs on the plant (D-058)
   }
   const benchAt = [-2.6, D / 2 - 0.3], benchRot = Math.PI;
   look(F.makeBench(), [benchAt[0], 0, benchAt[1]], benchRot);
@@ -141,7 +143,7 @@ export async function buildPub() {
   a.place(F.makeTable(), [1.2, H, 2.6], { pad: -0.1 });
   look(F.makeChair(), [1.2, H, 3.45], Math.PI);
   seats.push([[1.2, H, 3.45], Math.PI, [2.1, H, 3.45], 0.45]);
-  look(F.makeHangingLantern(0.8), [1.5, 2 * H - 0.2, -1]);
+  ceilingBulb(a, look, [1.5, 2 * H - 0.2, -1], 0.8);
 
   // --- Loose things to knock about: tableware on the tables and the bar, crates on the floors ---
   let c = 0;

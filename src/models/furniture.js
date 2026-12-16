@@ -256,6 +256,24 @@ export function makeBarrel() {
   return g;
 }
 
+/** Where the bulb of makeCeilingBulb(drop) is: this far above the bottom of the drop. */
+export const BULB_AT = 0.06;
+/** An electric bulb under an enamel shade, on a cord `drop` below the hook (D-058: Goodhaven's lights run on the
+ *  tidal plant). The light it gives and its glow are added by the place (interior.js ceilingBulb). */
+export function makeCeilingBulb(drop) {
+  const g = new THREE.Group(); g.name = 'ceiling_bulb';
+  add(g, box(0.09, 0.025, 0.09, M.driftDark(), { pos: [0, -0.0125, 0] }));                           // ceiling block
+  add(g, box(0.012, drop - 0.17, 0.012, M.driftDark(), { pos: [0, -(drop - 0.17) / 2, 0] }));       // the cord
+  const top = -drop + 0.17;
+  const shade = [[0.03, 0], [0.045, -0.02], [0.17, -0.12], [0.2, -0.15]].map(([r, y]) => [r, top + y]);
+  add(g, lathe(shade.slice().reverse(), M.greenPaintDark(), 16));                                     // green outside
+  add(g, lathe(shade.map(([r, y]) => [r - 0.008, y - 0.004]), M.enamel(), 16));                       // white enamel inside
+  add(g, lathe([[0, -0.05], [0.022, -0.05], [0.022, 0], [0, 0]].map(([r, y]) => [r, top - 0.01 + y]), M.iron(), 8));   // socket
+  const b = -drop + BULB_AT;
+  add(g, lathe([[0, b - 0.05], [0.03, b - 0.04], [0.045, b - 0.005], [0.04, b + 0.03], [0.018, b + 0.05], [0, b + 0.05]], M.bulbGlass(), 10));
+  return g;
+}
+
 /** A lantern hanging on a chain from the ceiling at height `drop` below the hook. */
 export function makeHangingLantern(drop) {
   const g = new THREE.Group(); g.name = 'lantern';

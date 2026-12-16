@@ -11,7 +11,7 @@ import { HOUSE, houseOpenings } from '../models/house.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
-import { shell, window, frontDoor, stairs, toWorld } from './interior.js';
+import { shell, window, frontDoor, stairs, toWorld, ceilingBulb } from './interior.js';
 import { houseExit } from './town.js';
 
 /** House number `index` of the town (its variant decides the door side and the windows). */
@@ -20,7 +20,7 @@ export async function buildHouse(index = 0) {
   const W = HOUSE.w, D = HOUSE.d, H = HOUSE.storey;
   const { doorX, windows, chimney } = houseOpenings(index);
   const a = new Area(`house-${index}`, 'a house');
-  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 1.5, sun: 0.5 };
+  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
   const parts = shell(a, { W, D, floors: [H, H], wall: M.plaster(), upper: M.wallpaper() });
   const { look } = parts;
   // Window heights outside are from the ground; inside, the floor is the footing's top.
@@ -52,7 +52,7 @@ export async function buildHouse(index = 0) {
   const ex = s * (W / 2 - 0.6), ez = -D / 2 + 1.1;
   a.place(F.makeBed(), [ex, 0, ez]);
   a.place(F.makeBarrel(), [s * 2.2, 0, -D / 2 + 0.4]);
-  look(F.makeHangingLantern(0.7), [tx, H - 0.2, tz]);
+  ceilingBulb(a, look, [tx, H - 0.2, tz], 0.7);             // electric bulbs on the plant (D-058)
   look(makeRug(1.3), [tx, 0, tz]);
 
   // --- Upstairs, Odessa's room (she owns the house): a double bed against the back wall, a nightstand between it
@@ -66,7 +66,7 @@ export async function buildHouse(index = 0) {
   a.place(F.makeWashstand(), [s * 1.2, H, D / 2 - 0.3], { rotY: Math.PI });           // between two front windows
   a.place(HM.makeTinTub(), [-s * 0.25, H, D / 2 - 0.5], { rotY: s > 0 ? Math.PI : 0, collider: [1.4, 0.5, 0.8] });   // its bucket away from the washstand
   { const m = wearMark('water_ring', 0.8); m.rotation.x = -Math.PI / 2; m.position.set(-s * 0.3, H + 0.004, D / 2 - 1.15); look(m, [0, 0, 0]); }   // splashes in front of the tub
-  look(F.makeHangingLantern(0.6), [s * 1.2, 2 * H - 0.2, 0]);
+  ceilingBulb(a, look, [s * 1.2, 2 * H - 0.2, 0], 0.6);
   look(makeRug(1.2), [s * 1.6, H, 0.3]);
   { const m = wearMark('water_ring', 0.7); m.rotation.x = -Math.PI / 2; m.position.set(s * 0.4, 0.004, 2.0); look(m, [0, 0, 0]); }
 

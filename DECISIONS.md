@@ -590,6 +590,40 @@ Published.
 - *Fixed on the way:* the house's loose crate spawned inside the new sink dresser (moved under the side window),
   and the tub's collision box was turned crosswise to the tub.
 
+**D-058. Light, shine, a colour filter, stair handrails, and the women's arms (Matt, Dec 16, 15:06 to 15:10; cards).**
+Published.
+- *Electric light (card: bulbs on the plant):* the hanging lanterns inside are now electric bulbs under green
+  enamel shades (`F.makeCeilingBulb`), as the Story tab has the tidal plant running the lights. Each bulb gives a real
+  warm light (`interior.js ceilingBulb`, card: "real warm light from each lamp") and a soft glow. Pub: two over the
+  tables and one upstairs, plus the fire; store: one in the shop and one in the back room (it had none); house: the
+  kitchen and Odessa's room. At most 4 lights in a place, the fire counting, because each one costs drawing time on
+  every surface (smoke test). The room light inside is warm instead of blue-white, and dimmer, so the bulbs make
+  pools of light and the corners go darker.
+- *The plant's power (`src/power.js`):* every bulb follows one power level. Now and then (every 40 to 110 seconds)
+  the lights sag and flicker for half a second to a second and a half, because the plant is failing; `setPlant(false)`
+  fades them out for the story's blackout. No dips during the benchmark or test views. Street lamps are not on it yet.
+- *Shine (card: bottles and jars, window panes, metal, the lamps' glass):* glass (bottles, door and shop panes) and
+  the window picture's panes (only the panes: a mask made from the picture) catch a highlight from each lamp and the
+  sun and reflect a painted room faintly; the stove, the tub, bucket, basin, kettle and pots, and pewter take a dull
+  sheen. Tin roofs and rusted iron outside stay matte. The bulb glass brightens and glows.
+- *Colour filter (card: a menu switch):* "Goodhaven grade", folded into each surface's own drawing (three.js custom
+  tone mapping), so no extra pass: a little less colour, amber (warmer inside), bright lamps rolling off softly, a
+  touch more contrast, faded blacks outside; dark screen edges as a browser overlay. Menu: Colour filter, Goodhaven or
+  Off; on by default; the graphics presets leave it alone. Bloom (glow bleeding off lights) left out: too costly on
+  the Chromebook.
+- *Cost (headless, drawing on the processor):* insides about 20% slower to draw (2 to 4 lights and the shiny
+  surfaces), town unchanged. The insides were well under the town's cost, so this should stay inside the graphics
+  budget; the benchmark's pub steps on the Chromebook will say.
+- *Stair handrails (Matt: "should we add railings to the stairs?"):* both staircases were open on one side all the
+  way up. `interior.js stairRail`: a newel post at the foot, posts on the treads, a handrail 0.9 m above the steps
+  and a lower rail, and an invisible wall the player cannot step off past (kept out of the walking map, which needs
+  the full stair width).
+- *Women's arms (Matt: "dinosaur arms ... squeezed or compressed together"):* not the last change but the Dec 15
+  women's build: shoulders cut to two thirds and arms shortened, which in the walk pushed the forearms into the body,
+  and it was applied even to the six outfits drawn as women. Now those six keep their drawn shape, the others'
+  shoulders come in a little (0.88) with full-length arms, slim builds change less, and the women's walk swings the
+  arms more.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit

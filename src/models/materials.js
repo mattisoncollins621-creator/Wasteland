@@ -1,7 +1,7 @@
 // Materials shared by every building built in code. One material per surface across the whole town, so the town
 // can merge all walls of one kind into a single draw. Textures are Matt's Gemini pictures (docs/ASSETS.md).
 import * as THREE from 'three';
-import { texture, painted, shared, lambert } from './kit.js';
+import { texture, painted, shared, lambert, phong, reflection, paneMask } from './kit.js';
 
 const tex = (key, file, tint, grain) => shared(key, () => {
   const m = lambert({ map: texture(file) });
@@ -13,6 +13,15 @@ const tex = (key, file, tint, grain) => shared(key, () => {
 // replace (worked out from each picture's average colour), so nothing in a building is a flat untextured surface.
 const TRIM = [0.26, 1.2], PAINTED = [1.6, 1.6, true], CONCRETE = [1.6, 1.6], METAL = [0.8, 0.8], CLOTH = [0.5, 0.5], STONE = [1.6, 1.6];
 const flat = (key, color) => shared(key, () => lambert({ color }));
+// Shiny (D-058): glass catches each lamp and a faint reflection; metal a broad, dull sheen.
+const GLASS = { specular: 0xf4efe4, shininess: 90, combine: THREE.MixOperation, reflectivity: 0.22 };
+const glassy = (key, opts) => shared(key, () => phong({ ...GLASS, envMap: reflection(), ...opts }));
+const shinyTex = (key, file, tint, grain, opts) => shared(key, () => {
+  const m = phong({ map: texture(file), ...opts });
+  if (tint) m.color.setRGB(...tint);
+  if (grain) m.userData.grain = grain;
+  return m;
+});
 
 export const M = {
   siding: () => tex('siding', 'siding_cream.jpg'),
@@ -26,7 +35,7 @@ export const M = {
   concrete: () => tex('concrete', 'concrete_panels.jpg'),
   steel: () => tex('steel', 'steel_green_rust.jpg'),
   quay: () => tex('quay', 'quay_stone.jpg'),
-  window4: () => tex('window4', 'window_4pane.jpg'),
+  window4: () => shared('window4', () => phong({ map: texture('window_4pane.jpg'), ...GLASS, envMap: reflection(), reflectivity: 0.3, specularMap: paneMask('window_4pane.jpg') })),   // only the panes shine (paneMask)
   bark: () => tex('bark', 'bark_moss.jpg'),
   leaves: () => tex('leaves', 'leaves_dusty.jpg'),
   leavesCore: () => tex('leavesCore', 'leaves_dusty.jpg', [0.62, 0.66, 0.55]),     // the shaded inside of a bush
@@ -54,18 +63,29 @@ export const M = {
   soot: () => tex('soot', 'rock_lichen.jpg', [0.16, 0.14, 0.13], STONE),          // the blackened back of a firebox
   linen: () => tex('linen', 'cloth.jpg', [1.17, 1.13, 1.02], CLOTH),              // woven cloth cut from Matt's banner picture
   blanket: () => tex('blanket', 'cloth.jpg', [0.6, 0.6, 0.38], CLOTH),
-  glassGreen: () => flat('glassGreen', 0x6f9a83),
-  glassBrown: () => flat('glassBrown', 0x6a4428),
-  pewter: () => flat('pewter', 0x9c9b93),           // mugs, basins, candle holders (small; rusted sheet tin is M.tin)
+  glassGreen: () => glassy('glassGreen', { color: 0x6f9a83 }),
+  glassBrown: () => glassy('glassBrown', { color: 0x6a4428 }),
+  pewter: () => shared('pewter', () => phong({ color: 0x9c9b93, specular: 0x6a6862, shininess: 30 })),   // mugs, basins, candle holders (small; rusted sheet tin is M.tin)
+  tinShine: () => shinyTex('tinShine', 'tin_rusted.jpg', null, [0.8, 0.8], { specular: 0x4a4640, shininess: 22 }),   // the tub, bucket, basin, kettle and pots (roofs keep M.tin)
   bowlWood: () => flat('bowlWood', 0x8d6a44),
   enamel: () => flat('enamel', 0xd8d3c1),
   clay: () => flat('clay', 0xa65f3c),
   ember: () => shared('ember', () => new THREE.MeshBasicMaterial({ color: 0xd8662a })),
   lampGlass: () => shared('lampGlass', () => new THREE.MeshBasicMaterial({ color: 0xeedcae })),
+  // Electric bulbs on the tidal plant's power (D-058): their glass and glow follow the power level (src/power.js).
+  bulbGlass: () => shared('bulbGlass', () => new THREE.MeshBasicMaterial({ color: 0xfff1d2 })),
+  bulbHalo: () => shared('bulbHalo', () => new THREE.SpriteMaterial({
+    map: painted('bulbHalo', 128, (c, s) => {
+      const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,240,210,0.85)'); g.addColorStop(0.4, 'rgba(255,214,150,0.22)'); g.addColorStop(1, 'rgba(255,200,130,0)');
+      c.fillStyle = g; c.fillRect(0, 0, s, s);
+    }),
+    color: 0xffd9a0, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending,
+  })),
   drift: () => tex('drift', 'trim_wood.jpg', [1.02, 0.91, 0.76], TRIM),
   driftDark: () => tex('driftDark', 'trim_wood.jpg', [0.68, 0.65, 0.55], TRIM),      // undersides and shadowed boards
   // Dark, dirty glass for door panes and cabin windows: painted in code, with streaks and a faint reflection.
-  glass: () => shared('glass', () => lambert({ map: painted('glass', 256, (c, s) => {
+  glass: () => shared('glass', () => phong({ ...GLASS, envMap: reflection(), map: painted('glass', 256, (c, s) => {
     const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, '#4b5a63'); g.addColorStop(0.5, '#333e46'); g.addColorStop(1, '#3b4852');
     c.fillStyle = g; c.fillRect(0, 0, s, s);
     c.globalAlpha = 0.16; c.fillStyle = '#aab4b6'; c.beginPath(); c.moveTo(s * 0.1, 0); c.lineTo(s * 0.38, 0); c.lineTo(s * 0.05, s); c.lineTo(0, s); c.lineTo(0, s * 0.3); c.fill();
@@ -77,7 +97,7 @@ export const M = {
   stone: () => tex('stone', 'concrete_panels.jpg', [1.29, 1.29, 1.29], CONCRETE),
   rust: () => tex('rust', 'tin_rusted.jpg', [0.88, 0.67, 0.58], METAL),
   iron: () => tex('iron', 'steel_green_rust.jpg', [0.64, 0.54, 0.6], METAL),
-  stoveIron: () => tex('stoveIron', 'steel_green_rust.jpg', [0.36, 0.33, 0.32], METAL),     // blackened cast iron (stoves)
+  stoveIron: () => shinyTex('stoveIron', 'steel_green_rust.jpg', [0.36, 0.33, 0.32], METAL, { specular: 0x2c2a28, shininess: 16 }),   // blackened cast iron (stoves), a dull sheen
   paneGlass: () => flat('paneGlass', 0xcfd2c4),     // lantern panes by day (the dusk test lights them)
   greenPaint: () => tex('greenPaint', 'trim_sage.jpg', [1.07, 1.2, 1.25], PAINTED),
   greenPaintDark: () => tex('greenPaintDark', 'trim_sage.jpg', [0.78, 0.9, 0.92], PAINTED),   // battens, shadowed parts
@@ -119,7 +139,7 @@ export const M = {
     return lambert({ map, alphaTest: 0.5 });
   }),
   // Shop window glass with dim boxes and shelves behind it, painted in code.
-  shopGlass: () => shared('shopGlass', () => lambert({ map: painted('shopGlass', 512, (c, s) => {
+  shopGlass: () => shared('shopGlass', () => phong({ ...GLASS, envMap: reflection(), reflectivity: 0.18, map: painted('shopGlass', 512, (c, s) => {
     const g = c.createLinearGradient(0, 0, 0, s); g.addColorStop(0, '#46535c'); g.addColorStop(1, '#2f383f');
     c.fillStyle = g; c.fillRect(0, 0, s, s);
     c.fillStyle = '#5b5246'; c.fillRect(0, s * 0.72, s, s * 0.05);                       // shelf

@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 116), during phase 1 step 1.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 117), during phase 1 step 1.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -11,7 +11,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 
 | Step | What gets built | Status |
 | --- | --- | --- |
-| 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. Loading what is near in small slices. The benchmark gets one line per system | Under way. Done Dec 16: the store (with Amos and Junie’s back room) and the house by the pub can be entered; Faye’s table, the pub’s handcart and stump and the quay bench are placed; Lottie’s view of the table is checked. After Matt’s walk-through (12:38): the store is bigger and its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass by the harbor, and every built shop is checked for its sign. Next: loading what is near in slices, and one benchmark line per system |
+| 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. Loading what is near in small slices. The benchmark gets one line per system | Under way. Done Dec 16: the store (with Amos and Junie’s back room) and the house by the pub can be entered; Faye’s table, the pub’s handcart and stump and the quay bench are placed; Lottie’s view of the table is checked. After Matt’s walk-through (12:38): the store is bigger and its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass by the harbor, and every built shop is checked for its sign. Then (15:10): electric bulbs with real warm light indoors, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. Next: loading what is near in slices, and one benchmark line per system |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems | Waiting |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in | Waiting |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
@@ -42,6 +42,14 @@ Every building with a trade shows its sign, and houses carry none. The build fai
 - **The other workshops:** one sign for each trade, once the five homes or workshops have their trades.
 - **Goodhaven welcome sign** at the edge of town, in the company’s cheerful style.
 - **Signposts** in the square pointing to the harbor, the plant, the pub and the store.
+
+### Light and the colour filter
+
+Matt asked for better lamps, warmer light, a shine on glass and a filter (Dec 16). Decided by card:
+
+- **Electric bulbs on the tidal plant.** The ceiling lights inside are bulbs under green enamel shades, and each gives a real warm light. A place has at most 4 lights, counting the fire, because each one costs drawing time. All bulbs follow the plant’s power. Now and then they sag and flicker for a moment, and the story’s blackout can turn them off. Oil lamps and candles are the backup for the blackout, still to make. Street lamps aren’t on the plant’s power yet.
+- **Shine:** bottles, glass panes and the window panes catch each lamp and faintly reflect the room. The stove, tub, kettle, pots and pewter have a dull sheen. Outside, tin roofs and rusted iron stay matte.
+- **Goodhaven grade:** a colour filter that is on by default and can be switched off in the menu. It adds a little less colour, an amber warmth (warmer inside), softer bright lamps, a touch more contrast and dark screen edges. It costs almost nothing. Glow that bleeds off lights (bloom) was left out because it’s too costly on the Chromebook. It could be offered on the stronger-computer setting later.
 
 ## Phase 0 status
 

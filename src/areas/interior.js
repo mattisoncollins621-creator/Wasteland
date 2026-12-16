@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { box, panel } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import { makeDoor, makeRailing } from '../models/door.js';
+import { makeCeilingBulb, BULB_AT } from '../models/furniture.js';
 
 /** A point in an object's own frame (front = +z), in the world. */
 export const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
@@ -93,5 +94,49 @@ export function stairs(a, { x0, x1, zFoot, H, W, D, steps = 16 }, { solid, look 
   a.box([x1 - x0, 1.0, 0.1], [(x0 + x1) / 2, H + 0.5, zFoot], { visible: false, nav: true });
   look(makeRailing(len), [inner, H, (zFoot + zTop) / 2], Math.PI / 2);
   look(makeRailing(x1 - x0), [(x0 + x1) / 2, H, zFoot]);
+  stairRail(a, look, { x: inner, zFoot, zTop, H, steps, toward: x0 > 0 ? 1 : -1 });
   return { zTop };
+}
+
+/** Electric light (D-058): how bright, how far, warm. Each place keeps to MAX_LIGHTS lights in all (the fire counts),
+ *  because every light costs drawing time on every surface in the room. */
+export const BULB = { color: 0xffc47c, intensity: 6.5, range: 7.5, decay: 1.7 };
+export const MAX_LIGHTS = 4;
+/** A bulb on a cord from the ceiling hook at [x, hookY, z], with its warm light and soft glow; the light is
+ *  registered in a.lamps so it follows the plant's power (src/power.js). */
+export function ceilingBulb(a, look, [x, hookY, z], drop, { intensity = BULB.intensity, range = BULB.range } = {}) {
+  look(makeCeilingBulb(drop), [x, hookY, z]);
+  const y = hookY - drop + BULB_AT;
+  const halo = new THREE.Sprite(M.bulbHalo());
+  halo.scale.setScalar(0.75); halo.position.set(x, y - 0.03, z); halo.renderOrder = 3; a.group.add(halo);
+  const light = new THREE.PointLight(BULB.color, intensity, range, BULB.decay);
+  light.position.set(x, y - 0.1, z); a.group.add(light);
+  a.lamps.push({ light, base: intensity });
+  return light;
+}
+
+/** A handrail up the open side of a staircase (D-058, Matt: "should we add railings to the stairs?"): a sturdy post
+ *  at the foot, posts on the treads, a handrail 0.9 m above the steps and a lower rail, and an invisible wall so
+ *  nobody steps off the side. The stairs climb from zFoot (floor) to zTop (the upper floor, H) toward -z; x is the
+ *  open edge, and `toward` is +1 or -1, the side of x the steps are on. */
+export function stairRail(a, look, { x, zFoot, zTop, H, steps = 16, toward }) {
+  const g = new THREE.Group(); g.name = 'stair_rail';
+  const run = (zFoot - zTop) / steps, rise = H / steps, slope = Math.atan2(H, zFoot - zTop);
+  const line = (z) => H * (zFoot - z) / (zFoot - zTop);                 // the steps' nosings
+  const tread = (z) => rise * Math.min(steps, Math.floor((zFoot - z) / run) + 1);
+  const px = x + toward * 0.09, RAIL = 0.9, wood = M.drift();
+  const z0 = zFoot - 0.1, z1 = zTop + 0.05, len = Math.hypot(z0 - z1, line(z1) - line(z0));
+  for (const [h, w] of [[RAIL, 0.07], [0.32, 0.05]]) {
+    const r = box(w, w, len, wood); r.position.set(px, (line(z0) + line(z1)) / 2 + h, (z0 + z1) / 2); r.rotation.x = slope; g.add(r);
+  }
+  const newel = box(0.13, RAIL + 0.42, 0.13, wood); newel.position.set(px, (RAIL + 0.42) / 2, zFoot - 0.08); g.add(newel);
+  const cap = box(0.17, 0.05, 0.17, wood); cap.position.set(px, RAIL + 0.445, zFoot - 0.08); g.add(cap);
+  const n = Math.max(2, Math.round((zFoot - zTop) / 1.0));
+  for (let i = 1; i < n; i++) {
+    const z = zFoot - (i / n) * (zFoot - zTop) - run / 2, y0 = tread(z), y1 = line(z) + RAIL;
+    const p = box(0.07, y1 - y0, 0.07, wood); p.position.set(px, (y0 + y1) / 2, z); g.add(p);
+  }
+  look(g, [0, 0, 0]);
+  // nav: false, so the walking map keeps the full stair width (people already keep clear of the open edge).
+  a.box([0.08, 1.0, len], [px, (line(z0) + line(z1)) / 2 + 0.5, (z0 + z1) / 2], { rotX: slope, visible: false, nav: false });
 }

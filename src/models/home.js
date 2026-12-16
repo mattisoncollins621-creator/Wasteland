@@ -26,9 +26,9 @@ export function makeStove(pipeTop = 2.4) {
   add(g, box(0.1, 0.03, 0.05, M.iron(), { pos: [0.12, lift + h * 0.45, d / 2 + 0.045] }));            // its handle
   for (const x of [-0.17, 0.17]) add(g, cyl(0.075, 0.012, M.rust(), 12)).position.set(x, lift + h + 0.056, 0.05);   // stove lids
   // A kettle on the front lid.
-  const kettle = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.09, 0], [0.1, 0.05], [0.08, 0.11], [0.03, 0.14], [0, 0.14]].map(([r, y]) => new THREE.Vector2(r, y)), 10), M.tin()));
+  const kettle = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.09, 0], [0.1, 0.05], [0.08, 0.11], [0.03, 0.14], [0, 0.14]].map(([r, y]) => new THREE.Vector2(r, y)), 10), M.tinShine()));
   kettle.position.set(0.17, lift + h + 0.062, 0.05);
-  add(g, cyl(0.012, 0.1, M.tin(), 6)).position.set(0.27, lift + h + 0.14, 0.05);
+  add(g, cyl(0.012, 0.1, M.tinShine(), 6)).position.set(0.27, lift + h + 0.14, 0.05);
   // The pipe: up from the back of the top, a collar where it leaves the stove.
   const y0 = lift + h + 0.05, len = Math.max(0.3, pipeTop - y0);
   add(g, cyl(0.07, len, M.rust(), 10)).position.set(STOVE_PIPE[0], y0 + len / 2, STOVE_PIPE[1]);
@@ -46,9 +46,9 @@ export function makeDrySink() {
   for (const x of [-0.08, 0.08]) add(g, box(0.03, 0.08, 0.03, M.iron(), { pos: [x, 0.5, D / 2 + 0.035] }));                             // knobs
   // The worktop, a tin basin on its left half and the spout of a hand pump.
   add(g, box(W + 0.06, 0.04, D + 0.04, top, { tile: 1.2, pos: [0, H + 0.02, 0] }));
-  const basin = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0.005], [0.18, 0.005], [0.21, 0.12], [0.23, 0.13], [0.2, 0.125], [0.17, 0.02], [0, 0.02]].map(([r, y]) => new THREE.Vector2(r, y)), 16), M.tin()));
+  const basin = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0.005], [0.18, 0.005], [0.21, 0.12], [0.23, 0.13], [0.2, 0.125], [0.17, 0.02], [0, 0.02]].map(([r, y]) => new THREE.Vector2(r, y)), 16), M.tinShine()));
   basin.scale.set(1.15, 1, 0.85); basin.position.set(-0.29, H + 0.04, 0.02);
-  add(g, box(0.06, 0.25, 0.05, M.tin(), { pos: [-0.29, H + 0.17, -D / 2 + 0.06] }));                                  // pump spout
+  add(g, box(0.06, 0.25, 0.05, M.tinShine(), { pos: [-0.29, H + 0.17, -D / 2 + 0.06] }));                                  // pump spout
   // Back board with a plate rack and a shelf; pots and a ladle hang below the shelf.
   add(g, box(W, 0.8, 0.03, wood, { tile: 1.2, swap: true, pos: [0, H + 0.45, -D / 2 + 0.015] }));
   add(g, box(W, 0.03, 0.2, top, { pos: [0, H + 0.82, -D / 2 + 0.11] }));
@@ -56,8 +56,8 @@ export function makeDrySink() {
     const p = add(g, cyl(0.1, 0.015, M.pewter(), 12)); p.rotation.x = Math.PI / 2 - 0.25; p.position.set(-0.42 + i * 0.1, H + 0.94, -D / 2 + 0.12);
   }
   for (const [x, r] of [[0.12, 0.08], [0.3, 0.1], [0.47, 0.07]]) {
-    add(g, box(0.01, 0.08, 0.01, M.iron(), { pos: [x, H + 0.76, -D / 2 + 0.08] }));
-    add(g, cyl(r, r * 1.1, M.iron(), 10)).position.set(x, H + 0.7 - r * 0.55, -D / 2 + 0.03 + r);
+    add(g, box(0.01, 0.08, 0.01, M.stoveIron(), { pos: [x, H + 0.76, -D / 2 + 0.08] }));
+    add(g, cyl(r, r * 1.1, M.stoveIron(), 10)).position.set(x, H + 0.7 - r * 0.55, -D / 2 + 0.03 + r);
   }
   return g;
 }
@@ -66,9 +66,9 @@ export function makeDrySink() {
 export function makeTinTub() {
   const g = new THREE.Group(); g.name = 'tin_tub';
   const pts = [[0, 0.02], [0.3, 0.02], [0.33, 0.06], [0.36, 0.45], [0.39, 0.48], [0.37, 0.49], [0.34, 0.46], [0.31, 0.08], [0, 0.08]];
-  const tub = add(g, new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 20), M.tin()));
+  const tub = add(g, new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 20), M.tinShine()));
   tub.scale.set(1.75, 1, 0.95);
-  const bucket = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.12, 0], [0.15, 0.3], [0.14, 0.31], [0.11, 0.02], [0, 0.02]].map(([r, y]) => new THREE.Vector2(r, y)), 12), M.tin()));
+  const bucket = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.12, 0], [0.15, 0.3], [0.14, 0.31], [0.11, 0.02], [0, 0.02]].map(([r, y]) => new THREE.Vector2(r, y)), 12), M.tinShine()));
   bucket.position.set(0.85, 0, 0.25);
   return g;
 }

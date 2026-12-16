@@ -33,11 +33,14 @@
   label.row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 12px; }
   #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
   .hidden { display: none !important; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
   pre#benchtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; user-select: all; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<!-- The colour filter's dark edges (src/grade.js): drawn by the browser over the picture, so it costs the graphics chip nothing. -->
+<div id="vignette" class="hidden"></div>
 <div id="stats"></div>
 <div id="cross"></div>
 <div id="prompt"></div>
@@ -65,6 +68,7 @@
   <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
   <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
   <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>
+  <label class="row">Colour filter <select id="setFilter"><option value="1">Goodhaven</option><option value="0">Off</option></select></label>
   <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
   <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
   <p>

@@ -11,7 +11,7 @@ import { STORE, STORE_OPENINGS } from '../models/store.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
 import * as H_ from '../models/home.js';
-import { shell, window, frontDoor } from './interior.js';
+import { shell, window, frontDoor, ceilingBulb } from './interior.js';
 import { box } from '../models/kit.js';
 import { STORE_EXIT } from './town.js';
 
@@ -19,7 +19,7 @@ export async function buildStore() {
   await loadCharacters();
   const W = STORE.w, D = STORE.d, H = STORE.wall;
   const a = new Area('store', 'the store');
-  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 1.5, sun: 0.5 };
+  a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
   const parts = shell(a, { W, D, floors: [H], wall: M.siding() });
   const { look } = parts;
   const s = STORE_OPENINGS.shop;
@@ -49,6 +49,9 @@ export async function buildStore() {
   const [sx, sz] = STORE_OPENINGS.pipe;                                            // the stove, under the roof pipe
   a.place(H_.makeStove(H), [sx - H_.STOVE_PIPE[0], 0, sz - H_.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] });
   a.place(H_.makeDrySink(), [2.75, 0, PZ - 0.4], { rotY: Math.PI });                // against the new wall (clear of its rail), facing the room
+  // Electric bulbs on the plant (D-058): one over the shop floor in front of the counter, one in the back room.
+  ceilingBulb(a, look, [0.2, H, 1.7], 0.85);
+  ceilingBulb(a, look, [-0.4, H, -2.7], 0.75);
   const seats = [], TX = 1.2, TZ = -3.0;
   a.place(F.makeTable(), [TX, 0, TZ], { pad: -0.1 });
   for (const [dx, rot] of [[-0.85, Math.PI / 2], [0.85, -Math.PI / 2]]) {
