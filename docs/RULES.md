@@ -50,6 +50,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Rule | Check | State |
 | --- | --- | --- |
 | No flat, untextured surfaces (D-034) | Build: no untextured face bigger than 0.1 m2 in the town or the pub. The far hills are exempt (a silhouette in haze) | Passing since the audit |
+| Reuse first: every part is in `src/models/catalog.js` and shown in docs/CATALOG.md; a new building starts from those parts | Build (lint): any part builder missing from the catalog fails | Passing since Dec 15 (D-039) |
 | Every material comes from `src/models/materials.js`, each name once | Build (lint): no name defined twice | Passing since the audit |
 | A place is the same on every load | Build (lint): no unseeded randomness in layout code | Passing since the audit |
 | No two solid things overlap (trees: trunk and crown checked separately) | Build: every solid thing placed, in the town and the pub | Passing since Dec 15 (D-038) |
@@ -57,7 +58,9 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
 | Posters and banners never go on a wall of their own colour | By eye | |
-| Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BUILDS` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
+| Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BASE_BUILD` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
+| People vary in build: half average, a quarter slim, a quarter heavy, picked per person | `BUILD_VARIANTS` in `src/assets.js` | Since Dec 15 (D-039) |
+| New women's outfits: trousers, no skirts or long coats; arms clear of the body; nothing hanging from belts | The prompt in docs/ART.md | Since Dec 15 (D-039) |
 | One house style: every prompt starts with the style paragraph in docs/ART.md | By hand | |
 | Sources for everything made for the game are kept in `art/` | By hand | |
 | Sizes: doors, seats, tables, counters, beds, stairs and ceilings follow one chart | Build | **To build** (chosen Dec 15) |

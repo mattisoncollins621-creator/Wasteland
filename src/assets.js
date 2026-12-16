@@ -44,15 +44,28 @@ const OUTFITS = [
 const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
 /**
  * Body build, applied to each person's own copy of the skeleton (animations only turn bones, so these stay put).
- * The women's outfits were drawn and shaped with the men's build: square shoulders, thick arms, big hands. This
- * narrows the shoulders (shorter collarbones), slims and shortens the arms, shrinks the hands, narrows the chest
- * and gives the head back a little of its size. Values are fractions of the drawn size.
+ * BASE: the women's outfits were drawn and shaped with the men's build (square shoulders, thick arms, big hands,
+ * no waist), so women get narrower shoulders (shorter collarbones), slimmer and shorter arms, smaller hands, a
+ * narrower chest and waist, slimmer legs and the head back a little of its size.
+ * VARIANTS on top, for everyone: slim, average or heavy, picked per person, so 13 outfits look like many people.
+ * Values are fractions of the drawn size; [x, y, z] is side to side, up, front to back.
  */
-const BUILDS = {
-  m: null,
+const BASE_BUILD = {
+  m: {},
   f: { shoulders: 0.72, arms: 0.9, hands: 0.86, chest: [0.9, 1, 0.94], waist: [0.86, 1, 0.9], legs: [0.92, 1, 0.92], head: 1.06 },
 };
-const _v = new THREE.Vector3();
+export const BUILD_VARIANTS = {
+  average: {},
+  slim: { shoulders: 0.92, arms: 0.92, hands: 0.96, chest: [0.9, 1, 0.88], waist: [0.85, 1, 0.82], legs: [0.88, 1, 0.88] },
+  heavy: { shoulders: 1.05, arms: 1.08, hands: 1.05, chest: [1.1, 1, 1.16], waist: [1.26, 1, 1.4], legs: [1.12, 1, 1.12] },
+};
+const BUILD_ODDS = [['average', 0.5], ['slim', 0.25], ['heavy', 0.25]];
+const ONE = { shoulders: 1, arms: 1, hands: 1, chest: [1, 1, 1], waist: [1, 1, 1], legs: [1, 1, 1], head: 1 };
+function combineBuilds(...list) {
+  const out = structuredClone(ONE);
+  for (const b of list) for (const [k, v] of Object.entries(b)) out[k] = Array.isArray(v) ? out[k].map((x, i) => x * v[i]) : out[k] * v;
+  return out;
+}
 function applyBuild(obj, b) {
   if (!b) return;
   const bone = (n) => obj.getObjectByName(n);
@@ -248,7 +261,12 @@ export function makeCharacter(index, opts = {}) {
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
-  if (!opts.drawnBuild) applyBuild(obj, BUILDS[set]);
+  // Build: a separate random sequence, so adding builds changed nobody's outfit colour, head or face.
+  const pickBuild = seeded(index * 7919 + 13)();
+  let variant = 'average', acc = 0;
+  for (const [v, p] of BUILD_ODDS) { acc += p; if (pickBuild < acc) { variant = v; break; } }
+  if (opts.build) variant = opts.build;
+  if (!opts.drawnBuild) applyBuild(obj, combineBuilds(BASE_BUILD[set] || {}, BUILD_VARIANTS[variant] || {}));
   const rand = seeded(index + 1);
   const mat = materials[Math.floor(rand() * materials.length)];
   let body = null, oldHead = null;
@@ -269,7 +287,7 @@ export function makeCharacter(index, opts = {}) {
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  return { obj, body, head: pickHead.name, headMesh: head, scale };
+  return { obj, body, head: pickHead.name, headMesh: head, scale, build: variant };
 }
 
 let peopleLoading = null;

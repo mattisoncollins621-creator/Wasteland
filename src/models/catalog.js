@@ -1,0 +1,97 @@
+// THE list of every part built for the game, so a new building or room starts from what exists.
+// `npm run catalog` renders each one and writes docs/CATALOG.md (pictures, sizes, triangles, how to call it).
+// Add a new part here when you add its builder; the catalog check in tools/lint.mjs fails if a builder is missing.
+import * as THREE from 'three';
+import { makePub } from './pub.js';
+import { makeStore } from './store.js';
+import { makeHouse } from './house.js';
+import { makeVisitorCenter } from './visitor.js';
+import { makeTidalPlant } from './tidal.js';
+import { makeCrate } from './crate.js';
+import { makeDoor, makeRailing } from './door.js';
+import * as F from './furniture.js';
+import * as S from './street.js';
+import * as B from './boats.js';
+import * as G from './signs.js';
+import { loadProps, prop } from '../props.js';
+
+const wall = (obj, h = 1.6) => { const g = new THREE.Group(); obj.position.y = h; g.add(obj); return g; };
+const lying = (obj) => { obj.rotation.x = -Math.PI / 2; obj.position.y = 0.02; const g = new THREE.Group(); g.add(obj); return g; };
+
+export const CATALOG = [
+  // [group, name, how to call it, make, note]
+  ['Buildings', 'Pub', 'makePub()', makePub, 'src/models/pub.js. 8 x 7 m, front door at PUB.doorX'],
+  ['Buildings', 'General store', 'makeStore()', makeStore, 'src/models/store.js. 6.4 x 7.2 m, awning and shop window'],
+  ['Buildings', 'Company house', 'makeHouse(0)', () => makeHouse(0), 'src/models/house.js. 7.6 x 6.6 m, two storeys; odd variants mirror the door'],
+  ['Buildings', 'Company house, mirrored', 'makeHouse(1)', () => makeHouse(1), ''],
+  ['Buildings', 'Visitor center', 'makeVisitorCenter()', makeVisitorCenter, 'src/models/visitor.js. 11 x 10 m, brick, columned porch'],
+  ['Buildings', 'Tidal plant', 'makeTidalPlant()', makeTidalPlant, 'src/models/tidal.js. 12 x 9 m, turbines on one side'],
+  ['Doors and rails', 'Plank door', 'makeDoor(1.0, 2.2)', () => makeDoor(1.0, 2.2), 'src/models/door.js. Outside face'],
+  ['Doors and rails', 'Plank door, inside', 'makeDoor(1.0, 2.2, { braced: true })', () => makeDoor(1.0, 2.2, { braced: true }), 'Battens and brace, for inside a room'],
+  ['Doors and rails', 'Railing', 'makeRailing(3)', () => makeRailing(3), 'Any length; add an invisible box so people cannot walk through'],
+  ['Furniture', 'Table', 'F.makeTable()', F.makeTable, 'src/models/furniture.js. Top at 0.76 m'],
+  ['Furniture', 'Chair', 'F.makeChair()', F.makeChair, 'Seat 0.45 m, back at -z'],
+  ['Furniture', 'Bar stool', 'F.makeStool()', F.makeStool, 'Seat 0.72 m'],
+  ['Furniture', 'Bench', 'F.makeBench()', F.makeBench, 'Indoor bench'],
+  ['Furniture', 'Bar', 'F.makeBar(3)', () => F.makeBar(3), 'Any length, top at 1.03 m'],
+  ['Furniture', 'Shelves with bottles', 'F.makeShelves(1.6, 2.1)', () => F.makeShelves(1.6, 2.1), 'Width, height, seed'],
+  ['Furniture', 'Fireplace', 'F.makeFireplace(2, 2.9)', () => F.makeFireplace(2, 2.9), 'Stop its height short of any floor above'],
+  ['Furniture', 'Bed', 'F.makeBed()', F.makeBed, 'Mattress top 0.42 m, head at -z, 1.96 m long'],
+  ['Furniture', 'Chest of drawers', 'F.makeDrawers()', F.makeDrawers, ''],
+  ['Furniture', 'Nightstand', 'F.makeNightstand()', F.makeNightstand, ''],
+  ['Furniture', 'Chest', 'F.makeChest()', F.makeChest, ''],
+  ['Furniture', 'Washstand', 'F.makeWashstand()', F.makeWashstand, ''],
+  ['Furniture', 'Barrel', 'F.makeBarrel()', F.makeBarrel, ''],
+  ['Furniture', 'Hanging lantern', 'F.makeHangingLantern(1)', () => wall(F.makeHangingLantern(1), 2.2), 'Hangs from the origin; drop in metres'],
+  ['Furniture', 'Outdoor bench', 'F.makeParkBench()', F.makeParkBench, 'Seats at x = +-0.45'],
+  ['Tableware (loose)', 'Mug, bowl, plate, bottle, jug, lantern, candle', "F.tableware('mug')", () => {
+    const g = new THREE.Group();
+    ['mug', 'bowl', 'plate', 'bottle', 'jug', 'lantern', 'candle'].forEach((k, i) => { const { mesh, half } = F.tableware(k); mesh.position.set(i * 0.2, half[1], 0); g.add(mesh); });
+    return g;
+  }, 'Each is centred for a physics body and returns its half size'],
+  ['Crates', 'Crate', 'makeCrate(0.8)', () => makeCrate(0.8), 'src/models/crate.js. Any size'],
+  ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
+  ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
+  ['Street', 'Picket fence', 'S.makePicketFence(3)', () => S.makePicketFence(3), 'Any length'],
+  ['Street', 'Plank fence with gate', 'S.makePlankFence(4)', () => S.makePlankFence(4), 'Any length; gate: false for none'],
+  ['Street', 'Signpost', 'S.makeSignpost()', S.makeSignpost, 'Blank boards for names painted in code'],
+  ['Street', 'Rain barrel', 'S.makeRainBarrel()', S.makeRainBarrel, ''],
+  ['Harbor', 'Rowboat', 'B.makeRowboat()', () => wall(B.makeRowboat(), 0.35), 'src/models/boats.js. Origin at the waterline'],
+  ['Harbor', 'Work boat', 'B.makeWorkBoat()', () => wall(B.makeWorkBoat(), 0.6), 'Origin at the waterline'],
+  ['Harbor', 'Buoy', 'B.makeBuoy()', () => wall(B.makeBuoy(), 0.4), 'Origin at the waterline (shown lifted out of the water here)'],
+  ['Signs and posters', 'Pub sign', "G.makeBeamSign('sign_pub')", () => wall(G.makeBeamSign('sign_pub'), 2.4), "src/models/signs.js. Hangs under a beam. Any sign name works in either holder"],
+  ['Signs and posters', 'Store sign (scales)', "G.makeBracketSign('sign_store')", () => wall(G.makeBracketSign('sign_store'), 2.4), 'On an iron bracket out of a wall'],
+  ['Signs and posters', 'Clinic sign (mortar)', "G.makeBracketSign('sign_clinic')", () => wall(G.makeBracketSign('sign_clinic'), 2.4), 'Not placed yet'],
+  ['Signs and posters', 'Harbor sign (anchor)', "G.makeBracketSign('sign_harbor')", () => wall(G.makeBracketSign('sign_harbor'), 2.4), ''],
+  ['Signs and posters', 'Mechanic sign (gear)', "G.makeBracketSign('sign_mechanic')", () => wall(G.makeBracketSign('sign_mechanic'), 2.4), 'Not placed yet'],
+  ['Signs and posters', 'Betty poster', "G.makePoster('betty_poster', 0.8)", () => wall(G.makePoster('betty_poster', 0.8), 1.5), 'Pasted on a wall'],
+  ['Signs and posters', 'Cult banner on a post arm', "G.makePostBanner('cult_banner')", () => wall(G.makePostBanner('cult_banner'), 2.7), 'Clamp it to a post; keep it off sage walls'],
+  ['Signs and posters', 'Banner on a wall pole', "G.makeBanner('cult_banner')", () => wall(G.makeBanner('cult_banner', 1.35), 3), 'For walls that are not sage green'],
+  ['Signs and posters', 'Company sun', "G.picture('company_logo', 1)", () => wall(G.picture('company_logo', 1), 1.5), 'Any flat picture in the atlas'],
+  ['Signs and posters', 'Rug', 'G.makeRug(1.6)', () => G.makeRug(1.6), 'Lies on a floor'],
+  ['Wear marks', 'Grime', "G.wearMark('grime', 1.5)", () => wall(G.wearMark('grime', 1.5), 0.6), 'Or G.wallGrime(w, d) along a whole building'],
+  ['Wear marks', 'Rust streaks', "G.wearMark('rust_streaks', 1)", () => wall(G.wearMark('rust_streaks', 1), 1.0), ''],
+  ['Wear marks', 'Moss', "G.wearMark('moss', 1)", () => wall(G.wearMark('moss', 1), 0.6), ''],
+  ['Wear marks', 'Salt crust', "G.wearMark('salt', 1.2)", () => wall(G.wearMark('salt', 1.2), 0.6), ''],
+  ['Wear marks', 'Water ring', "G.wearMark('water_ring', 0.6)", () => lying(G.wearMark('water_ring', 0.6)), 'On tables and floors: rotation.x = -PI / 2'],
+  ['Wear marks', 'Mud', "G.wearMark('mud', 1.2)", () => lying(G.wearMark('mud', 1.2)), 'On the ground'],
+  ['Nature (pack, repainted)', 'Trees', "prop('CommonTree_1')", async () => {
+    const names = ['CommonTree_1', 'CommonTree_Dead_2', 'Willow_Dead_1', 'BirchTree_Dead_1'];
+    await loadProps(names); const g = new THREE.Group();
+    names.forEach((n, i) => { const { obj } = prop(n); obj.scale.setScalar(1.9); obj.position.x = i * 4.5; g.add(obj); });
+    return g;
+  }, 'src/props.js. Quaternius Ultimate Nature (CC0). Place with tree: true so the overlap check treats trunk and crown apart'],
+  ['Nature (pack, repainted)', 'Bush, rocks, stump, log', "prop('Bush_1')", async () => {
+    const names = ['Bush_1', 'Rock_Moss_1', 'Rock_3', 'TreeStump_Moss', 'WoodLog_Moss'];
+    await loadProps(names); const g = new THREE.Group();
+    names.forEach((n, i) => { const { obj } = prop(n); obj.scale.setScalar(1.5); obj.position.x = i * 2.6; g.add(obj); });
+    return g;
+  }, ''],
+  ['Statues', 'Bountiful Betty', "prop('betty')", async () => { await loadProps(['betty']); return prop('betty').obj; }, 'Meshy shape painted by tools/fit_statue.py'],
+];
+
+/** Builds one catalog part by its index. */
+export async function makePart(i) {
+  const [, , , make] = CATALOG[i];
+  return await make();
+}

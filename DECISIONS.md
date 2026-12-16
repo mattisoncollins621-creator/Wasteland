@@ -282,6 +282,20 @@ interiors matching exteriors, the error screen, character fixes and the dusk tes
   system 2 (physics). Until then, anything that will move is built as its own part of its model (the sign under
   its bracket, the lantern under its arm, the gate in its fence), so it can be hinged later without rebuilding.
 
+**D-039. Reuse groundwork: a parts catalog and body builds for everyone.** Matt's choice, Dec 15.
+- *Parts catalog.* `src/models/catalog.js` lists every part built so far (54: buildings, doors and rails,
+  furniture, tableware, crates, street furniture, boats, signs and posters, wear marks, nature props, Betty) with how
+  to call it; `npm run catalog` renders each beside a 1.75 m person and writes docs/CATALOG.md with sizes,
+  triangles and every texture with the materials that use it. The lint fails the build if a part builder is not in
+  the catalog, so it can't fall behind. A new building or room starts from this page.
+- *Builds for everyone.* The women's build (D-038) became a base, and everyone now gets a slim, average or heavy
+  variant on top (half average, a quarter each of the others), picked from its own seeded sequence so nobody's
+  outfit colour, head or face changed. Slim: narrower chest, waist and legs; heavy: broader chest, a belly, thicker
+  arms and legs. Checked standing, walking and sitting.
+- *Women's outfits.* Matt would rather add a few more feminine post-apocalyptic outfits than redraw the six. The
+  lineup prompt (recruiter, barkeep, scavenger, harbor hand, watchwoman, market seller) carries the lessons learned:
+  trousers only (the skeleton splits skirts and long coats), arms clear of the body, nothing hanging from belts.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -324,6 +338,7 @@ interiors matching exteriors, the error screen, character fixes and the dusk tes
   from ours, so it would need the old kind of conversion.
 - **Market and harbor props.** Still waiting for Matt's second lineup picture (market stall, handcart, drying
   rack with nets, lobster pots, crates and sacks, mooring bollard). Trading tables stand in for the stalls.
+- **New women's outfits.** Waiting for Matt's front and back lineup pictures and the Meshy shape (prompt in chat, Dec 15).
 - **Inside textures.** Plaster, wallpaper, hexagon tile and painted floorboards are still to come from Matt.
 - **No limit on loose objects per interior has been chosen.** The plan's budget asks for one; it needs a
   Chromebook measurement (the benchmark does not test it yet).

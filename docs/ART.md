@@ -179,3 +179,12 @@ paint inside a sign survives; magenta is unmixed, and soft edges take the colour
 Builders in `src/models/signs.js`: `picture()`, `makeBracketSign()`, `makeBeamSign()`, `makePostBanner()`,
 `makePoster()`, `makeRug()`, `wearMark()` and `wallGrime()` (grime, or salt, along the bottom of a building, moss on
 its back). Keep posters off walls of the same colour: a sage banner on a sage wall disappears.
+
+## Women's outfit lineup (D-039)
+
+Same house style paragraph, then: "A row of six separate women's outfits on invisible mannequins, no heads, no hands,
+all at the same scale, with a woman's build: narrower shoulders, a defined waist, fitted clothes." List the outfits,
+then: "Trousers on every outfit, no skirts or long coats. Arms held slightly away from the body, nothing hanging from
+belts or hands. Straight front view, standing upright, plain white background, soft even lighting, no shadows."
+The back picture is the same prompt with "Straight back view, the same six outfits in the same order, seen from
+directly behind". Run the front through Meshy as one shape; `tools/split_lineup.py` cuts both.

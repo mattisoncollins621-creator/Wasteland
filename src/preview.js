@@ -18,6 +18,7 @@ import * as F from './models/furniture.js';
 import { makeRowboat, makeWorkBoat } from './models/boats.js';
 import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
+import { CATALOG, makePart } from './models/catalog.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
@@ -33,7 +34,7 @@ const models = {
     const list = q.get('heads') ? headNames().filter((h) => !q.get('only') || h === q.get('only')) : null;
     const n = list ? list.length : num('n', 6);
     for (let i = 0; i < n; i++) {
-      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i, { drawnBuild: !!q.get('drawn') });
+      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true }) : makeCharacter(first + i, { drawnBuild: !!q.get('drawn'), build: q.get('build') || undefined });
       obj.position.x = (i - (n - 1) / 2) * 0.75;
       const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle_Loop']).play(); m.setTime(num('t', 0.2));
       g.add(obj);
@@ -89,6 +90,8 @@ const models = {
   tidal: () => makeTidalPlant(),
   // The harbor boats and the outdoor bench: ?model=boats
   boats: () => { const g = new THREE.Group(); const r = makeRowboat(), w = makeWorkBoat(), b = F.makeParkBench(); r.position.set(-4.5, 0.25, 0); w.position.set(1.5, 0.45, 0); b.position.set(-4.5, 0, 3.5); g.add(r, w, b); return g; },
+  // One part from src/models/catalog.js by its number: ?model=part&i=3 (tools/catalog.mjs renders them all)
+  part: async () => makePart(num('i', 0)),
   // The street furniture in the same order as Matt's picture: ?model=street
   street: () => {
     const g = new THREE.Group();
@@ -148,16 +151,24 @@ scene.add(box(200, 1, 200, lambert({ color: 0x7f8f62 }), { pos: [0, -0.5, 0] }))
 
 const model = await models[name]();
 scene.add(model);
+if (name === 'part') {     // catalog parts: centred on the spot the camera looks at
+  const b = new THREE.Box3().setFromObject(model), c = b.getCenter(new THREE.Vector3());
+  model.position.x -= c.x; model.position.z -= c.z;
+}
+const bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3()), mid = bounds.getCenter(new THREE.Vector3());
 if (q.get('person') !== '0') {
+  // A 1.75 m grey stand-in person for scale.
   const grey = lambert({ color: 0x55585a });
-  const px = num('px', name === 'pub' ? 0.4 : 1.1), pz = num('pz', name === 'pub' ? 6.6 : 0.2);
+  const px = num('px', name === 'pub' ? 0.4 : name === 'part' ? -(size.x / 2 + 0.45) : 1.1), pz = num('pz', name === 'pub' ? 6.6 : 0.2);
   scene.add(box(0.45, 1.45, 0.28, grey, { pos: [px, 0.725, pz] }), box(0.26, 0.3, 0.26, grey, { pos: [px, 1.6, pz] }));
 }
-const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
-const a = num('angle', 35) * Math.PI / 180, dist = num('dist', size.length() * 1.25), h = num('height', size.y * 0.75);
+// Catalog parts are framed on their own middle, from a little above, so signs up a wall and rugs on the floor show.
+const part = name === 'part', span = Math.max(size.length(), 1.2);
+const a = num('angle', 35) * Math.PI / 180, dist = num('dist', part ? span * 1.25 + 0.6 : size.length() * 1.25);
+const h = num('height', part ? mid.y + span * 0.45 : size.y * 0.75);
 const camera = new THREE.PerspectiveCamera(num('fov', 45), innerWidth / innerHeight, 0.05, 300);
 camera.position.set(Math.sin(a) * dist, h, Math.cos(a) * dist);
-camera.lookAt(0, num('look', size.y * 0.45), 0);
+camera.lookAt(0, num('look', part ? mid.y : size.y * 0.45), 0);
 const s = stats(model);
 document.getElementById('info').textContent = `${name}: ${s.tris} triangles, ${s.meshes} parts, ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} m`;
 window.__stats = { ...s, size: size.toArray() };

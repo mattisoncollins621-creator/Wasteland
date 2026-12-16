@@ -52,12 +52,15 @@ src/
   models/boats.js     rowboat, work boat, buoy
   models/crate.js     the crate
   models/signs.js     signs, posters, banners, rug, wear marks (pictures from atlas.json, made by tools/cutout.py)
+  models/catalog.js   THE list of every part, with how to call it (docs/CATALOG.md is made from it)
 public/assets/        what ships: characters/ (bodies, heads, colour versions, animations.json), props/, textures/
 art/                  source pictures and shapes for everything made for the game (never loaded by the game)
 tools/
-  lint.mjs            source checks the build does not make (duplicate material names, unseeded layout)
+  lint.mjs            source checks the build does not make (duplicate material names, unseeded layout, parts
+                      missing from the catalog)
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md)
   audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
+  catalog.mjs         renders every part and texture into docs/CATALOG.md (npm run catalog)
   deploy.mjs          publishes dist/ to gh-pages
   street-shots.mjs game-shots.mjs render-preview.mjs    screenshots of the built game and of single models
   seamless.py         makes a Gemini texture tile without seams and shrinks it
@@ -80,7 +83,8 @@ game needs a cheap off-screen simulation here; the test scene has none.) Texture
 
 **Building a place.** Everything is built in code from Matt's Gemini pictures; no ready-made kit pieces are
 left. A builder makes models with the helpers in `models/kit.js` and the materials in `models/materials.js`,
-and places them with `area.place()`. At `finalize()` every placed model is merged into one mesh per material,
+and places them with `area.place()`, which puts each in a holder and keeps the model's own position, turn and
+scale. Solid things are recorded, and the smoke test fails if two overlap (trees as a trunk and a crown). At `finalize()` every placed model is merged into one mesh per material,
 so a whole street is a few dozen draws however many pieces it has. Invisible `area.box()` shapes give physics
 and navigation their walls and floors. `finalize()` also bakes the navigation mesh: 0.3 m cells outdoors,
 0.1 m cells indoors (0.15 m was too coarse for stairs to connect the floors). Layout code uses seeded random
@@ -98,7 +102,9 @@ from crown to toes), so seats (45 cm, `seatH` on the spot) and beds place people
 All people share one set of clips, so every character must use the same Quaternius bone names. Each character
 file holds a skinned body (the outfit) and a separate head mesh on the Head bone; `makeCharacter()` swaps the head
 for one from the head library, picks one of the outfit's colour versions, and sets the head's shape-tweak morph
-targets, all from a generator seeded by the person's number. People move as
+targets, all from a generator seeded by the person's number. Each person also gets a body build (`BUILDS` in
+`assets.js`): a base for women (narrower shoulders, slimmer arms, a waist) and slim, average or heavy for everyone,
+set on their own copy of the skeleton (animations only turn bones, so it stays). People move as
 Detour crowd agents; a kinematic Rapier capsule follows each one so the player and loose objects collide
 with them. The player has a motionless crowd agent so people path around them.
 

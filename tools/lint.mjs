@@ -18,5 +18,14 @@ for (const f of layout) {
   const n = (fs.readFileSync(f, 'utf8').match(/Math\.random\(/g) || []).length;
   if (n) fail(`${f} uses Math.random() ${n} time(s): use a seeded random so the place is the same on every load`);
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded`);
+// 3. Every part builder is in the parts catalog (src/models/catalog.js), so docs/CATALOG.md shows everything there is.
+const catalog = fs.readFileSync('src/models/catalog.js', 'utf8');
+let builders = 0;
+for (const f of fs.readdirSync('src/models').filter((f) => f.endsWith('.js') && f !== 'catalog.js')) {
+  for (const m of fs.readFileSync('src/models/' + f, 'utf8').matchAll(/^export function (make\w+|tableware)\(/gm)) {
+    builders++;
+    if (!catalog.includes(m[1])) fail(`${m[1]} (src/models/${f}) is not in the parts catalog, src/models/catalog.js`);
+  }
+}
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog`);
 process.exit(bad ? 1 : 0);

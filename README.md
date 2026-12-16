@@ -17,6 +17,7 @@ of Goodhaven built from Matt's Gemini pictures.
 | [docs/STORY.md](docs/STORY.md) | The story so far: premise, Goodhaven, factions, act one |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is organised and how to build, test and publish it |
 | [DECISIONS.md](DECISIONS.md) | Every decision made while building, newest last, with the reason |
+| [docs/CATALOG.md](docs/CATALOG.md) | Every part built so far, with pictures: start new buildings and rooms from these |
 | [docs/RULES.md](docs/RULES.md) | Every rule the game is built to and how each is checked |
 | [docs/ASSETS.md](docs/ASSETS.md) | Every third-party model and library, where it came from and its license |
 | [docs/ART.md](docs/ART.md) | The house style, the Gemini prompts, and how people and buildings are made |
@@ -30,6 +31,7 @@ npm install
 npm run dev      # play locally at http://localhost:5173
 npm run build    # build the site into dist/
 npm test         # source lint, then a headless-browser check of the built site against the rules
+npm run catalog  # re-render docs/CATALOG.md after adding or changing a part
 npm run audit    # cost report: triangles, draw calls, texture memory, untextured surfaces, leaks
 npm run deploy   # publish dist/ to the gh-pages branch (the live website)
 ```

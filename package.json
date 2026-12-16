@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node tools/lint.mjs && node tools/smoke-test.mjs",
     "deploy": "npm run build && npm test && node tools/deploy.mjs",
-    "audit": "node tools/audit.mjs"
+    "audit": "node tools/audit.mjs",
+    "catalog": "node tools/catalog.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
