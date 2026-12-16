@@ -1,0 +1,76 @@
+WASTELAND BENCHMARK v3
+People, all on screen:
+  25 people: avg 40.4 fps, 1% low 25.7, worst 50 ms, 175 calls, 170k tris
+    typical: 24.2 ms apart, work 7.3 (input 0.1 scene 0.1 crowd 0.3 people 0.1 anim 0.4 physics 0.3 draw 6.1), gpu 22.4
+    slowest 1%: 38.9 ms apart, work 5.7 (input 0.2 crowd 0.2 anim 0.3 physics 0.2 draw 4.7 hud 0.1), gpu 22.8
+    beats: 52% at 17 ms, 47% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 9 in all (big 0)
+  50 people: avg 36.2 fps, 1% low 20.0, worst 50 ms, 287 calls, 228k tris
+    typical: 29.2 ms apart, work 12.4 (input 0.1 scene 0.1 crowd 0.7 people 0.2 anim 0.6 physics 0.6 draw 10.2 hud 0.1), gpu 25.3
+    slowest 1%: 50.1 ms apart, work 11.7 (input 0.1 crowd 0.7 people 0.2 anim 0.6 physics 0.4 draw 9.7 hud 0.1), gpu 25.1
+    beats: 37% at 17 ms, 60% at 33 ms, 3% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 6 in all (big 0)
+  75 people: avg 34.0 fps, 1% low 15.0, worst 67 ms, 414 calls, 291k tris
+    typical: 24.1 ms apart, work 19.6 (scene 0.1 crowd 1.1 people 0.2 anim 1.0 physics 0.6 draw 16.5), gpu 26.9
+    slowest 1%: 66.8 ms apart, work 16.8 (input 0.1 scene 0.1 crowd 1.0 people 0.3 anim 0.8 physics 0.1 draw 14.4), gpu 27.2
+    beats: 58% at 17 ms, 11% at 33 ms, 30% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 4 in all (big 2)
+  100 people: avg 29.6 fps, 1% low 15.0, worst 67 ms, 506 calls, 348k tris
+    typical: 33.2 ms apart, work 24.3 (input 0.1 scene 0.1 crowd 1.0 people 0.3 anim 1.2 physics 0.5 draw 21.2 hud 0.1), gpu 28.9
+    slowest 1%: 66.8 ms apart, work 48.4 (input 0.1 crowd 0.8 people 0.4 anim 3.6 physics 1.6 draw 41.8 hud 0.1), gpu 28.8
+    beats: 25% at 17 ms, 51% at 33 ms, 24% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 5 in all (big 0)
+  50 people, low detail: avg 40.5 fps, 1% low 20.0, worst 50 ms, 285 calls, 217k tris
+    typical: 24.0 ms apart, work 13.6 (input 0.1 scene 0.1 crowd 0.7 people 0.1 anim 0.6 physics 0.4 draw 11.6), gpu 22.1
+    slowest 1%: 44.4 ms apart, work 15.1 (scene 0.1 crowd 1.2 people 0.1 anim 0.5 physics 0.4 draw 12.7 hud 0.1), gpu 22.6
+    beats: 53% at 17 ms, 46% at 33 ms, 1% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 2 in all (big 1)
+  50 people, plain sea and sky: avg 39.4 fps, 1% low 20.0, worst 50 ms, 295 calls, 231k tris
+    typical: 24.8 ms apart, work 12.7 (input 0.1 scene 0.1 crowd 0.7 people 0.1 anim 0.6 physics 0.5 draw 10.6 hud 0.1), gpu 23.0
+    slowest 1%: 50.0 ms apart, work 12.9 (crowd 0.7 people 0.1 anim 0.6 physics 0.5 draw 10.9 hud 0.1), gpu 23.1
+    beats: 51% at 17 ms, 46% at 33 ms, 3% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 2 in all (big 2)
+  50 people, 85% sharpness: avg 45.1 fps, 1% low 25.7, worst 50 ms, 293 calls, 232k tris
+    typical: 19.3 ms apart, work 11.6 (crowd 0.6 people 0.1 anim 0.6 physics 0.3 draw 9.8), gpu 19.9
+    slowest 1%: 39.0 ms apart, work 12.0 (scene 0.1 crowd 0.5 people 0.2 anim 0.6 physics 0.2 draw 10.3), gpu 20.2
+    beats: 67% at 17 ms, 33% at 33 ms, 0% at 50 ms or more; memory clear-outs before 1 of the 3 slowest (big 0), 3 in all (big 2)
+  50 people, 70% sharpness: avg 55.7 fps, 1% low 29.9, worst 33 ms, 287 calls, 228k tris
+    typical: 16.7 ms apart, work 11.9 (scene 0.1 crowd 0.7 people 0.1 anim 0.6 physics 0.3 draw 9.9), gpu 15.6
+    slowest 1%: 33.4 ms apart, work 12.7 (scene 0.1 crowd 0.6 people 0.2 anim 0.5 physics 0.3 draw 11.0), gpu 15.4
+    beats: 92% at 17 ms, 8% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 4 slowest (big 0), 2 in all (big 1)
+Town size, whole town in view (50 people):
+  9 buildings: avg 43.4 fps, 1% low 15.0, worst 83 ms, 319 calls, 223k tris
+    typical: 20.1 ms apart, work 13.7 (input 0.1 scene 0.1 crowd 0.7 people 0.2 anim 0.5 physics 0.4 draw 11.8), gpu 20.1
+    slowest 1%: 66.6 ms apart, work 14.6 (scene 0.1 crowd 0.6 people 0.1 anim 0.5 physics 0.4 draw 12.9), gpu 19.7
+    beats: 65% at 17 ms, 33% at 33 ms, 2% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 2 in all (big 2)
+  23 buildings: avg 45.9 fps, 1% low 20.0, worst 50 ms, 426 calls, 253k tris
+    typical: 18.3 ms apart, work 13.5 (crowd 0.6 people 0.1 anim 0.5 physics 0.4 draw 11.7), gpu 19.5
+    slowest 1%: 49.9 ms apart, work 12.9 (scene 0.1 crowd 0.7 people 0.1 anim 0.5 physics 0.5 draw 11.0), gpu 19.3
+    beats: 70% at 17 ms, 29% at 33 ms, 1% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 3 in all (big 2)
+  37 buildings: avg 46.5 fps, 1% low 20.0, worst 50 ms, 537 calls, 283k tris
+    typical: 16.7 ms apart, work 15.4 (crowd 0.7 people 0.1 anim 0.5 physics 0.4 draw 13.6), gpu 19.1
+    slowest 1%: 50.1 ms apart, work 13.7 (input 0.1 crowd 0.7 people 0.1 anim 0.5 physics 0.2 draw 12.1), gpu 19.0
+    beats: 76% at 17 ms, 20% at 33 ms, 4% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 3 in all (big 2)
+  51 buildings: avg 46.0 fps, 1% low 20.0, worst 50 ms, 645 calls, 312k tris
+    typical: 17.0 ms apart, work 17.8 (crowd 0.7 people 0.2 anim 0.5 physics 0.4 draw 16.0), gpu 18.7
+    slowest 1%: 50.1 ms apart, work 20.9 (scene 0.1 crowd 0.6 people 0.1 anim 0.6 physics 0.4 draw 19.0 hud 0.1), gpu 18.5
+    beats: 74% at 17 ms, 21% at 33 ms, 5% at 50 ms or more; memory clear-outs before 0 of the 3 slowest (big 0), 2 in all (big 2)
+Cluttered room (the pub):
+  27 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 128 calls, 124k tris, 0 awake
+    typical: 16.7 ms apart, work 5.0 (input 0.1 crowd 0.2 people 0.1 anim 0.4 physics 0.3 draw 3.9), gpu 9.5
+    slowest 1%: 16.8 ms apart, work 5.8 (scene 0.1 crowd 0.3 anim 0.4 physics 0.2 draw 4.6 hud 0.1), gpu 9.6
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 4 slowest (big 0), 1 in all (big 1)
+  52 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 162 calls, 126k tris, 5 awake
+    typical: 16.7 ms apart, work 5.2 (input 0.1 crowd 0.2 people 0.1 anim 0.4 physics 0.5 draw 4.0), gpu 9.5
+    slowest 1%: 16.8 ms apart, work 5.6 (input 0.1 scene 0.1 crowd 0.2 people 0.1 anim 0.6 physics 0.4 draw 4.2), gpu 9.3
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 4 slowest (big 0), 1 in all (big 1)
+  102 loose objects: avg 60.0 fps, 1% low 59.5, worst 17 ms, 229 calls, 133k tris, 17 awake
+    typical: 16.7 ms apart, work 5.7 (input 0.1 crowd 0.2 people 0.1 anim 0.4 physics 0.7 draw 4.3), gpu 9.7
+    slowest 1%: 16.8 ms apart, work 5.7 (crowd 0.2 anim 0.4 physics 0.5 draw 4.5), gpu 9.7
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 4 slowest (big 0), 2 in all (big 1)
+  202 loose objects: avg 59.7 fps, 1% low 39.9, worst 33 ms, 361 calls, 143k tris, 43 awake
+    typical: 16.7 ms apart, work 7.6 (crowd 0.2 people 0.1 anim 0.4 physics 1.1 draw 5.7), gpu 10.3
+    slowest 1%: 25.1 ms apart, work 13.5 (input 0.1 scene 0.1 crowd 0.3 people 0.1 anim 0.4 physics 1.4 draw 11.1 hud 0.1), gpu 10.2
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 4 slowest (big 0), 3 in all (big 2)
+Held 30 FPS with: up to 75 people on screen; up to 51 buildings in view; up to 202 loose objects in a room.
+Stutter (50 people): slowest frames 50 ms apart against 29 typical; the game's own work grew -0.7 ms (most in people, +0.0), time outside it grew 21.5 ms; memory cleared in 0 of 3 slow frames.
+loading: pub 176 ms, town 881 ms
+render 1920x945, resolution 1, shadows off, anim LOD on, detail high
+screen 1920x1080 dpr 1
+gpu: ANGLE (Intel, Vulkan 1.3.289 (Intel(R) UHD Graphics (JSL) (0x00004E55)), Intel open-source Mesa driver) (graphics timer available)
+cores 2, memory 4 GB
+Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36

@@ -419,6 +419,21 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
   no memory clear-out sat before a slow frame. Here that says nothing about the Chromebook's graphics chip, which is
   what the new numbers are for.
 
+**D-047. The stutter is the graphics chip, not a hiccup (Matt's two v3 runs, Dec 16, 08:52).** Result blocks in
+`docs/bench/2026-12-16-chromebook-v3-run1.txt` and `-run2.txt`; the browser offers the graphics timer.
+- *In town at full sharpness the graphics chip needs 22 to 29 ms a frame* (24 to 25 ms with 50 people), more than one
+  60 Hz beat (16.7 ms). So frames alternate between 17 and 33 ms apart, and now and then fall two beats behind (50 ms).
+  The pub needs about 10 ms and holds a steady 60.
+- *The slow frames are not caused by a spike:* in them the game's own work and the chip's time are the same as in a
+  typical frame, and no memory clear-out came before any of them. The whole extra wait is outside the game.
+- *Pixels are most of the cost:* the chip's time fits about 7 ms fixed plus 17 ms for the full 1920 x 945 picture.
+  85% sharpness: 19 to 20 ms, 45 to 48 fps, a few 33 ms frames, rare 50s. 70% sharpness: 15 to 16 ms, 56 to 57 fps,
+  92 to 95% of frames on the 17 ms beat and no frame slower than 33 ms, in both runs.
+- *Smaller savings:* plain sea and sky save about 2 to 3 ms; low detail about 3 ms; each 25 people about 1 to 2 ms on
+  the chip and 2 to 6 ms of the game's own drawing work (100 people reach 19 to 24 ms of it, too much by itself).
+- *What is not the cause:* memory clear-outs (1 to 9 a step, never before a slow frame), the crowd, people logic,
+  animation and physics (each under about 1 ms).
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
@@ -446,8 +461,8 @@ in `docs/bench/2026-12-16-chromebook.txt`. The machine: Intel UHD (Jasper Lake),
 
 - **Close up, bushes show the pack's layers** as dark lines between the leaf cards.
 - **The stairs check can fail by chance** when someone stands on the stairs for all three tries (seen once).
-- **Town stutter on the Chromebook (D-045, D-046).** 1 frame in 100 takes 50 to 67 ms in town, none in the pub. The
-  benchmark now breaks each frame down; waiting for Matt's rerun to see the cause, then fix it.
+- **Town stutter on the Chromebook (D-045 to D-047).** Cause found: the graphics chip needs about 24 ms a frame for
+  the full-size town picture. Fix waiting on Matt's choice of how to draw fewer pixels.
 - **Meshy plan: settled.** Matt made every shape (people, heads, Betty) on Meshy's paid plan (2026-12-15), so they
   are owned outright and need no credit line.
 - **Steam AI disclosure.** Gemini pictures and textures and Meshy shapes are AI-generated content players see,
