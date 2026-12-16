@@ -369,6 +369,14 @@ about 8 draw calls, and each loose object about 1.3 (they are not merged), so 20
 - **Market and harbor props.** Still waiting for Matt's second lineup picture (market stall, handcart, drying
   rack with nets, lobster pots, crates and sacks, mooring bollard). Trading tables stand in for the stalls.
 - **New women's outfits.** Waiting for Matt's front and back lineup pictures and the Meshy shape (prompt in chat, Dec 15).
+- **Holes and backs of heads (Matt's photo, Dec 15, not started).** Some people show a see-through gap at the back
+  of the neck under the head, and every bare head has a blurred, twisted or bald back because the backs are stand-ins
+  (a blurred copy of the face picture). Phase 0, with the character fixes: close the gap and add a check that every
+  head is closed; until Matt's back pictures arrive, paint each head's back from its own hair or hat colour, and
+  each outfit's back from its garment colours, instead of a blurred front. Back pictures move up Matt's list.
+- **Fire in the pub fireplace (Matt, Dec 15, not started).** Today a flat black box and an orange slab. Phase 0, with
+  the dusk test: a real recessed firebox with a sooty back, logs on irons, flickering flames and glowing embers made
+  in code, and a warm flickering light on the room. The crackle comes with sound later.
 - **More feminine women, in code (Matt, Dec 15, not started).** Keep the six outfits; push the build further in
   code: wider hips, narrower waist and shoulders, smaller hands and feet, and a lighter walk if the animation
   library has one. Code reshapes the body under the clothes, but cannot change how the clothes were drawn.
