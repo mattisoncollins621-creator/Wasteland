@@ -10,6 +10,9 @@ const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.V
 // there by its velocity (so walls still stop it), upright and turned with you, and drops if it snags behind
 // something. The player's body ignores what it carries (collision groups), so it can't push you about.
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.85, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
+// Vaulting (phase 1 step 2, D-060): Space in front of something waist-high (a fence, a low wall, a table, a crate
+// stack) climbs over it in half a second instead of jumping, if there is room on the other side.
+export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
 const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate' };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
@@ -83,9 +86,13 @@ export class Player {
     const mx = (fx * cos + fz * sin) / len * speed * dt;
     const mz = (-fx * sin + fz * cos) / len * speed * dt;
 
+    const space = this.enabled && k.has('Space'), pressed = space && !this.spaceWas;
+    this.spaceWas = space;
+    if (this.vaulting) { this.vaultStep(dt); return; }
     if (this.grounded) {
       this.vy = -1;
-      if (this.enabled && k.has('Space')) { this.vy = PLAYER.jump; this.grounded = false; }
+      if (pressed && this.tryVault()) { this.vaultStep(0); return; }
+      if (space) { this.vy = PLAYER.jump; this.grounded = false; }
     } else this.vy -= 12 * dt;
 
     const heldCol = this.held?.body.collider(0);
@@ -97,6 +104,63 @@ export class Player {
     this.body.setNextKinematicTranslation(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
+  }
+
+  /** Is there something waist-high just ahead, with room above it and ground to land on behind it? If so, start
+   *  climbing over it. Only fixed things count (not people, not loose crates, which would move under you). */
+  tryVault() {
+    const W = this.area.world, R = PLAYER.radius, feet = this.pos.y - PLAYER.halfHeight - R;
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    const fixed = (c) => { const b = c.parent(); return !b || b.isFixed(); };
+    const ray = (x, y, z, dx, dy, dz, len) => {
+      const h = W.castRay(new RAPIER.Ray({ x, y, z }, { x: dx, y: dy, z: dz }), len, true, undefined, undefined, this.collider, undefined, fixed);
+      return h ? h.timeOfImpact : null;
+    };
+    const ahead = ray(this.pos.x, feet + 0.35, this.pos.z, fx, 0, fz, R + VAULT.reach);
+    if (ahead == null) return this.noVault('nothing ahead');
+    const hx = this.pos.x + fx * ahead, hz = this.pos.z + fz * ahead;
+    if (ray(this.pos.x, feet + VAULT.maxH + 0.12, this.pos.z, fx, 0, fz, ahead + 0.4) != null) return this.noVault('too tall');
+    let top = -Infinity;
+    for (const o of [0.06, 0.18]) {
+      const d = ray(hx + fx * o, feet + VAULT.maxH + 0.1, hz + fz * o, 0, -1, 0, VAULT.maxH + 0.1);
+      if (d != null) top = Math.max(top, feet + VAULT.maxH + 0.1 - d);
+    }
+    if (!(top - feet >= VAULT.minH && top - feet <= VAULT.maxH)) return this.noVault(`height ${(top - feet).toFixed(2)}`);
+    // The far side: the first spot where the ground is clearly below the top, within a small drop.
+    let land = null, landY = 0;
+    for (const o of [0.4, 0.6, 0.85, 1.1, 1.4]) {
+      const x = hx + fx * o, z = hz + fz * o, d = ray(x, top + 0.3, z, 0, -1, 0, top + 0.3 - (feet - VAULT.maxDrop));
+      if (d == null) continue;
+      const y = top + 0.3 - d;
+      if (y < top - 0.25) { land = [x + fx * R * 0.6, z + fz * R * 0.6]; landY = y; break; }
+    }
+    if (!land) return this.noVault('no ground behind it');
+    // Room for the body: clear over the top at head height, and where you land.
+    if (ray(this.pos.x, top + 1.0, this.pos.z, fx, 0, fz, Math.hypot(land[0] - this.pos.x, land[1] - this.pos.z)) != null) return this.noVault('no headroom');
+    const c = landY + PLAYER.halfHeight + R + 0.03;
+    // The landing spot: a slightly smaller body, lifted clear of bumps in the ground.
+    if (W.intersectionWithShape({ x: land[0], y: c + 0.12, z: land[1] }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(PLAYER.halfHeight * 0.85, R * 0.85), undefined, undefined, this.collider, undefined, fixed)) return this.noVault('no room to land');
+    const total = Math.hypot(land[0] - this.pos.x, land[1] - this.pos.z), over = ahead + 0.12;
+    this.vaulting = { t: 0, x0: this.pos.x, z0: this.pos.z, y0: this.pos.y, x1: land[0], z1: land[1], y1: c,
+      apex: top + VAULT.over + PLAYER.halfHeight + R, frac: Math.min(0.8, over / total), height: top - feet };
+    return true;
+  }
+
+  noVault(why) { this.vaultWhy = why; return false; }
+
+  /** Move along the vault: up and onto the top, then over and down, then back to walking. */
+  vaultStep(dt) {
+    const v = this.vaulting;
+    v.t = Math.min(1, v.t + dt / VAULT.time);
+    const ease = (u) => u * u * (3 - 2 * u), up = 0.45;
+    const h = v.t < up ? v.frac * ease(v.t / up) : v.frac + (1 - v.frac) * ease((v.t - up) / (1 - up));
+    const y = v.t < up ? v.y0 + (v.apex - v.y0) * ease(v.t / up) : v.apex + (v.y1 - v.apex) * ease((v.t - up) / (1 - up));
+    this.pos.set(v.x0 + (v.x1 - v.x0) * h, y, v.z0 + (v.z1 - v.z0) * h);
+    this.body.setNextKinematicTranslation(this.pos);
+    this.syncCamera();
+    this.camera.rotation.z = Math.sin(v.t * Math.PI) * 0.06;               // a little lean as you go over
+    if (this.held) this.carry(dt);
+    if (v.t >= 1) { this.vaulting = null; this.vy = 0; this.grounded = true; this.lastVault = v; }
   }
 
   /** The loose thing under the crosshair within reach that can be carried, or null. */

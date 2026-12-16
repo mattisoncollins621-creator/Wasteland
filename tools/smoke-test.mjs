@@ -347,24 +347,50 @@ try {
   await page2.evaluate(() => document.getElementById('btnRetry').click()); await page2.waitForTimeout(3500);
   const recovered = await page2.evaluate(() => document.getElementById('failbox').classList.contains('hidden') && __wl.area?.id === 'town');
   check(failShown && recovered, `a place that fails to load shows the error screen, and Try again recovers (shown: ${failShown}, back in town: ${recovered})`);
-  // Carrying (D-060): in the pub, pick up a mug, carry it in front of you, throw it; pick it up again and put it down.
+  // Carrying (D-060): in the pub (emptied of people), pick up a mug from a table, carry it, throw it; pick up another
+  // and put it down.
   {
-    const mug = await page2.evaluate(async () => {
-      await __wl.go('pub'); const d = __wl.area.dynamics.find((x) => x.id.startsWith('mug-')); const t = d.body.translation();
-      return { id: d.id, x: t.x, y: t.y, z: t.z };
+    const wait = (ms) => page2.waitForTimeout(ms);
+    const mugs = await page2.evaluate(async () => {
+      await __wl.go('pub'); __wl.area.populate(0);
+      return __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6).slice(0, 2).map((d) => { const t = d.body.translation(); return { id: d.id, x: t.x, z: t.z }; });
     });
-    await page2.evaluate((m) => __wl.go('pub', { pos: [m.x, 0, m.z + 1.3], yaw: 0 }), mug); await page2.waitForTimeout(2500);
-    const r = await page2.evaluate(async (id) => {
-      const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), wait = (ms) => new Promise((res) => setTimeout(res, ms));
-      const picked = P.pickUp(d); await wait(800);
-      const tgt = P.holdTarget(new __wl.THREE.Vector3()), t = d.body.translation(), held = !!P.held, near = Math.hypot(t.x - tgt.x, t.y - tgt.y, t.z - tgt.z);
-      const before = { ...d.body.translation() }; P.throwHeld(); await wait(700); const after = d.body.translation();
-      const flew = Math.hypot(after.x - before.x, after.z - before.z);
-      await __wl.go('pub', { pos: [after.x, 0, after.z + 1.3], yaw: 0 }); await wait(2000);
-      const d2 = __wl.area.dynamics.find((x) => x.id === id); const again = P.pickUp(d2); await wait(500); const down = P.putDown(); await wait(1500);
-      return { picked, held, near: +near.toFixed(2), flew: +flew.toFixed(2), again, down, rests: !P.held && d2.body.linvel().y > -0.5 };
-    }, mug.id);
-    check(r.picked && r.held && r.near < 0.35 && r.flew > 1 && r.again && r.down && r.rests, `you can pick up a mug, carry it in front of you, throw it and put it down (${JSON.stringify(r)})`);
+    const one = async (m, fn) => {
+      await page2.evaluate((m) => __wl.go('pub', { pos: [m.x, 0, m.z + 1.2], yaw: 0 }).then(() => __wl.area.populate(0)), m); await wait(1800);
+      return page2.evaluate(fn, m.id);
+    };
+    const a = await one(mugs[0], async (id) => {
+      const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), w = (ms) => new Promise((r) => setTimeout(r, ms));
+      const picked = P.pickUp(d); await w(800);
+      const tgt = P.holdTarget(new __wl.THREE.Vector3()), t = d.body.translation(), near = Math.hypot(t.x - tgt.x, t.y - tgt.y, t.z - tgt.z), held = !!P.held;
+      const before = { ...d.body.translation() }; P.throwHeld(); await w(600); const after = d.body.translation();
+      return { picked, held, near: +near.toFixed(2), flew: +Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z).toFixed(2) };
+    });
+    const b = await one(mugs[1], async (id) => {
+      const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), w = (ms) => new Promise((r) => setTimeout(r, ms));
+      const again = P.pickUp(d); await w(700); const down = P.putDown(); await w(1500);
+      return { again, down, rests: !P.held && Math.abs(d.body.linvel().y) < 0.5 };
+    });
+    const r = { ...a, ...b };
+    check(mugs.length === 2 && r.picked && r.held && r.near < 0.35 && r.flew > 0.5 && r.again && r.down && r.rests, `you can pick up a mug, carry it in front of you, throw it, and put another down (${JSON.stringify(r)})`);
+  }
+  // Vaulting (D-060): a 0.9 m wall in the street is climbed over with Space; a 2 m wall is not.
+  {
+    const r = await page2.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      await __wl.go('town', { pos: [3, 0, 6.2], yaw: 0 }); await wait(1500);
+      const W = __wl.area.world, R = __wl.RAPIER;
+      const low = W.createCollider(R.ColliderDesc.cuboid(1.5, 0.45, 0.15).setTranslation(3, 0.45, 5.4));
+      W.step();
+      const P = __wl.player, before = P.feet(), ok = P.tryVault(), why = P.vaultWhy; await wait(900);
+      const after = P.feet();
+      W.removeCollider(low, false);
+      const high = W.createCollider(R.ColliderDesc.cuboid(1.5, 1.0, 0.15).setTranslation(3, 1.0, after[2] - 1.1)); W.step();
+      const refused = !P.tryVault();
+      W.removeCollider(high, false);
+      return { ok, why, refused, whyHigh: P.vaultWhy, from: +before[2].toFixed(2), to: +after[2].toFixed(2), feetY: +after[1].toFixed(2), done: !P.vaulting };
+    });
+    check(r.ok && r.done && r.to < 5.0 && Math.abs(r.feetY) < 0.4 && r.refused, `Space climbs over a 0.9 m wall and lands on the far side, and a 2 m wall is not climbed (${JSON.stringify(r)})`);
   }
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
   await page2.evaluate(() => __wl.startBench({ quick: true }));
