@@ -44,11 +44,12 @@ src/
   areas/house.js      a town house's two-storey inside (house 0, by the pub, is Odessa's and Eli's)
   areas/interior.js   shared inside parts built from the outside's own openings list: shell, windows, front door,
                       stairs with handrails, ceiling bulbs with their light (at most 4 lights a place)
+  swing.js            things that hang and swing (signs, banners, lanterns, bulbs): damped pendulums, wind, bumps
   power.js            the tidal plant's power level: every electric bulb follows it (dips, the story's blackout)
   grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
   prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
-  player.js           first-person controller on Rapier's character controller
+  player.js           first-person controller on Rapier's character controller; carrying, throwing and vaulting
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
   bench.js            benchmark v5: people, town size and a cluttered room in one run (press B); one line per

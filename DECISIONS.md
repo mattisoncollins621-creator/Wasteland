@@ -639,6 +639,29 @@ Published.
   building, merging, the walking map and shaders (`area.loadParts`).
 - *Loading screen:* names the store and the house too (it said "the town" for both).
 
+**D-060. Phase 1 step 2 (physics and movement), first parts (Dec 16).** Published.
+- *Carrying (src/player.js):* E picks up a loose thing under the crosshair within 2.6 m whose longest half-size is
+  under 0.36 m (bottles, mugs, bowls, candles, crates). It is held low and right of centre (clear of the prompt),
+  pulled there by its velocity so walls still stop it, upright and turned with you; your body ignores it (collision
+  groups). Click throws it (10 m/s small things, 7 m/s crates, with a little spin); E puts it down. If it is caught
+  (more than 0.35 m from where it should be for 0.6 s, or 1.6 m away), you let go and are told why.
+- *Vaulting:* Space in front of something fixed and 0.42 to 1.25 m high within 0.75 m climbs over it in half a
+  second, if there is headroom over it and room to land no more than 1.6 m lower; otherwise Space jumps. Loose
+  things and people don't count (they would move under you).
+- *Swinging (src/swing.js):* the shop signs, the pub's sign, the Cult's banners, the lantern posts' lanterns and the
+  ceiling bulbs hang live (marked `userData.swing` in their models, taken out of the merged building by
+  `Area.place`) and swing as damped pendulums: gusts of wind outside, bumps from walking into them and from thrown
+  things. A bulb's light swings with it. About 8 in town and 2 to 3 inside: next to nothing per frame, about 20
+  extra draws in town (within the 300).
+- *Getting in and out of chairs:* people no longer jump from where they arrive to the seat. They step round the side
+  of the chair into the seat, turning as they go, sit, and after standing step back out the same way (1.15 s each
+  way; smoke test: never faster than 4 m/s between frames).
+- *Personal space:* walking people already kept 0.6 m or more apart (75 people, 6 s). But a seated person's place on
+  the walking map stayed where they had arrived, so walkers passed through people at tables. It now follows their
+  body (pub, 100 people asked for, 30 s, twice: 43 and 235 close passes before, 0 and 4 after).
+- *Still to do in step 2:* coat and apron hems (the cloth between the legs follows both legs and the hips instead of
+  stretching), and swimming with splashes off the pier.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
