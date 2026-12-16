@@ -29,7 +29,7 @@ Audited on 2026-12-15 (D-036).
 | --- | --- | --- |
 | At least 30 frames per second | Benchmark on the Chromebook (press B) | **Not measured yet. Waiting on Matt** |
 | About 50 active people at once | Benchmark steps 25 / 50 / 75 / 100 | Waiting on the same run |
-| A fixed limit on loose objects per interior | None yet | **No number chosen.** Thrown crates are capped at 30 a place; the pub holds 27 loose objects |
+| A fixed limit on loose objects per interior | None yet | **No number chosen.** Thrown crates are capped at 30 a place; the pub holds 27 loose objects. The bigger benchmark (D-037) will measure it |
 | One place on the graphics card at a time | Build: shapes on the card do not grow over repeated trips through a door | Passing since the audit (a leak of about 60 shapes a round trip was fixed) |
 
 Measured in a headless browser at the audit (`npm run audit`), for comparing builds, not machines:
@@ -52,7 +52,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | No flat, untextured surfaces (D-034) | Build: no untextured face bigger than 0.1 m2 in the town or the pub. The far hills are exempt (a silhouette in haze) | Passing since the audit |
 | Every material comes from `src/models/materials.js`, each name once | Build (lint): no name defined twice | Passing since the audit |
 | A place is the same on every load | Build (lint): no unseeded randomness in layout code | Passing since the audit |
-| Floors, ceilings and furniture never meet flush (they flicker) | By eye | No check yet |
+| Floors, ceilings and furniture never meet flush (they flicker) | By eye | **Check to build** (chosen Dec 15, D-037) |
 | Standing places at least 3.1 m apart | Built into `stand()` in the town; the cluster check catches failures | Passing |
 | Posters and banners never go on a wall of their own colour | By eye | |
 | One house style: every prompt starts with the style paragraph in docs/ART.md | By hand | |

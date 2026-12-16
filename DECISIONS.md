@@ -255,6 +255,13 @@ Not changed, noted for phase 1: places are merged into one mesh per material, wh
 culled piece by piece, so a full-size town needs merging per block; textures stay loaded across places; the test
 scene's "stand" spots break the plan's no-"stand here" rule and go when schedules arrive.
 
+**D-037. Three more groundwork items for phase 0.** Chosen by Matt on 2026-12-15 after the audit: a bigger
+benchmark (the one Chromebook run also tests a full-size town and a cluttered room, so the brief's "town size in
+numbers" and the loose-object limit come from measurements), a flicker check (the build fails when two surfaces sit
+at the same height or depth), and a loading error screen (what failed, with a report Matt can copy). Order: the
+benchmark first, so Matt's Chromebook run covers everything; then the four art rules (D-035), the flicker check,
+interiors matching exteriors, the error screen, character fixes and the dusk test.
+
 ## Open items
 
 - **For phase 1 (systems 2 and 4): getting in and out of chairs.** People pop into and out of a chair: the sit
