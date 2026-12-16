@@ -65,7 +65,7 @@ export const M = {
   drift: () => tex('drift', 'trim_wood.jpg', [1.02, 0.91, 0.76], TRIM),
   driftDark: () => tex('driftDark', 'trim_wood.jpg', [0.68, 0.65, 0.55], TRIM),      // undersides and shadowed boards
   // Dark, dirty glass for door panes and cabin windows: painted in code, with streaks and a faint reflection.
-  glass: () => shared('glass', () => lambert({ map: painted('glass', 128, (c, s) => {
+  glass: () => shared('glass', () => lambert({ map: painted('glass', 256, (c, s) => {
     const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, '#4b5a63'); g.addColorStop(0.5, '#333e46'); g.addColorStop(1, '#3b4852');
     c.fillStyle = g; c.fillRect(0, 0, s, s);
     c.globalAlpha = 0.16; c.fillStyle = '#aab4b6'; c.beginPath(); c.moveTo(s * 0.1, 0); c.lineTo(s * 0.38, 0); c.lineTo(s * 0.05, s); c.lineTo(0, s); c.lineTo(0, s * 0.3); c.fill();
@@ -83,7 +83,7 @@ export const M = {
   slab: () => tex('slab', 'concrete_panels.jpg', [1.09, 1.1, 1.13], CONCRETE),
   bleached: () => tex('bleached', 'trim_wood.jpg', [1.25, 1.21, 1.08], TRIM),
   // Tall sash window, six panes over six, green frame, a couple of cracked panes; painted in code.
-  sash: () => shared('sash', () => lambert({ map: painted('sash', 256, (c, s) => {
+  sash: () => shared('sash', () => lambert({ map: painted('sash', 512, (c, s) => {
     c.fillStyle = '#7f9e86'; c.fillRect(0, 0, s, s);
     const cols = 3, rows = 4, fw = s * 0.07, gx = (s - fw * (cols + 1)) / cols, gy = (s - fw * (rows + 1) - fw) / rows;
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
@@ -118,7 +118,7 @@ export const M = {
     return lambert({ map, alphaTest: 0.5 });
   }),
   // Shop window glass with dim boxes and shelves behind it, painted in code.
-  shopGlass: () => shared('shopGlass', () => lambert({ map: painted('shopGlass', 256, (c, s) => {
+  shopGlass: () => shared('shopGlass', () => lambert({ map: painted('shopGlass', 512, (c, s) => {
     const g = c.createLinearGradient(0, 0, 0, s); g.addColorStop(0, '#46535c'); g.addColorStop(1, '#2f383f');
     c.fillStyle = g; c.fillRect(0, 0, s, s);
     c.fillStyle = '#5b5246'; c.fillRect(0, s * 0.72, s, s * 0.05);                       // shelf
@@ -129,11 +129,11 @@ export const M = {
     c.beginPath(); c.moveTo(s * 0.55, 0); c.lineTo(s * 0.7, 0); c.lineTo(s * 0.25, s); c.lineTo(s * 0.1, s); c.fill();   // reflection
   }) })),
   // Faded green-and-white awning stripes, painted in code.
-  awning: () => shared('awning', () => lambert({ map: painted('awning', 256, (c, s) => {
+  awning: () => shared('awning', () => lambert({ map: painted('awning', 512, (c, s) => {
     for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#b9cdb8' : '#8fae98'; c.fillRect(i * s / 8, 0, s / 8, s); }
     c.globalAlpha = 0.18; c.fillStyle = '#7a5a3a';
     let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);   // fixed stains, same every load
-    for (let i = 0; i < 40; i++) c.fillRect(rnd() * s, rnd() * s, 2 + rnd() * 10, 2 + rnd() * 30);
+    for (let i = 0; i < 40; i++) c.fillRect(rnd() * s, rnd() * s, (2 + rnd() * 10) * s / 256, (2 + rnd() * 30) * s / 256);
   }) })),
 };
 

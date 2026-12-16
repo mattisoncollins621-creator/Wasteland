@@ -56,6 +56,7 @@ if os.path.exists(f'{d}/back.jpg'):     # the statue seen from behind: mirrored 
 else:
     back = cv2.GaussianBlur(cv2.medianBlur(front, 31), (0, 0), 6)
 atlas = np.concatenate([front, back], 1)
+if atlas.shape[1] > 1024: atlas = cv2.resize(atlas, (1024, round(atlas.shape[0] * 1024 / atlas.shape[1])), interpolation=cv2.INTER_AREA)   # cost limit: 1024 wide
 
 uvf = np.stack([(P[:, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - P[:, 1]) / (hi[1] - lo[1])], 1)
 fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])

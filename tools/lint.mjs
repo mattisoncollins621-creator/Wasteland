@@ -49,5 +49,17 @@ for (const f of headFiles) {
   for (let i = 0; i < p.length; i += 3) if (p[i + 2] < -0.03) back = Math.min(back, p[i + 1]);
   if (back > -0.02) fail(`${f}: the back of the neck stops ${(back * 100).toFixed(1)} cm from the Head bone; it must reach 2 cm below it (see tools/fit_head.py)`);
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar`);
+// 5. Cost limits for people (D-035): an outfit body at most 6,100 triangles, a head at most 2,600.
+const triCount = (file, mesh) => { const d = fs.readFileSync(file), jl = d.readUInt32LE(12), G = JSON.parse(d.subarray(20, 20 + jl).toString());
+  const m = G.meshes.find((x) => x.name === mesh) || G.meshes[0]; return m ? G.accessors[m.primitives[0].indices].count / 3 : 0; };
+let people = 0;
+for (const f of fs.readdirSync('public/assets/characters').filter((f) => f.endsWith('.glb'))) {
+  people++; const t = triCount('public/assets/characters/' + f, 'body');
+  if (t > 6100) fail(`public/assets/characters/${f}: ${t} triangles in the body; the limit is 6,100 (tools/shrink.mjs ... 6000)`);
+}
+for (const f of fs.readdirSync('public/assets/characters/heads')) {
+  const t = triCount('public/assets/characters/heads/' + f, 'head');
+  if (t > 2600) fail(`public/assets/characters/heads/${f}: ${t} triangles; the limit is 2,600 (tools/shrink.mjs ... 2500)`);
+}
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits`);
 process.exit(bad ? 1 : 0);

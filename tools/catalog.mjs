@@ -34,6 +34,26 @@ for (const [i, [group, name, call, note]] of list.entries()) {
 await browser.close(); await server.close();
 console.log();
 
+// Size chart (D-035): heights things must have so a person fits them; the build of the catalog fails on any outside.
+const SIZE_CHART = {
+  'Table': [0.72, 0.82, 'top at 0.76, a little more for the legs and lip'], 'Chair': [0.85, 1.05, 'seat 0.45, back to about 1 m'],
+  'Bar stool': [0.6, 0.8, 'seat for the bar'], 'Bar': [1.0, 1.6, 'counter about 1.05 m, rail and shelf above'],
+  'Bed': [0.8, 1.1, 'mattress 0.42, headboard to 1 m'], 'Plank door': [2.1, 2.4, 'opening 2.2 m with its frame'],
+  'Plank door, inside': [2.1, 2.4, 'as the outside door'], 'Iron lamp post': [3.0, 3.8, 'lantern above head height'],
+  'Lantern post': [2.8, 3.2, 'lantern clears a head'], 'Market stall': [2.0, 2.3, 'awning clears a head'],
+  'Barrel': [0.7, 0.95, 'waist height'], 'Rain barrel': [0.7, 0.95, 'waist height'], 'Crate': [0.75, 0.85, 'makeCrate(0.8)'],
+  'Picket fence': [0.9, 1.2, 'waist to chest'], 'Signpost': [2.2, 2.8, 'signs above head height'], 'Handcart': [0.7, 1.0, 'box at hip height'],
+  'Mooring bollard': [0.5, 0.75, 'knee height on its plinth'],
+};
+const sizeRows = [], sizeBad = [];
+for (const r of rows) {
+  const c = SIZE_CHART[r.name]; if (!c) continue;
+  const h = +r.size.split(' x ')[1];
+  const ok = h >= c[0] - 0.05 && h <= c[1] + 0.05;           // sizes are measured to 0.1 m
+  sizeRows.push(`| ${r.name} | ${c[0]} to ${c[1]} m | ${h} m | ${c[2]} | ${ok ? 'ok' : '**outside**'} |`);
+  if (!ok) sizeBad.push(`${r.name} is ${h} m tall; the size chart says ${c[0]} to ${c[1]} m`);
+}
+
 // Textures: a small swatch of each, and which materials in src/models/materials.js use it.
 const mats = fs.readFileSync('src/models/materials.js', 'utf8');
 const uses = {};
@@ -65,5 +85,7 @@ md += `\n## Textures and materials\n\nEvery surface uses a material from \`src/m
 for (const f of tex) md += `| ![${f}](catalog/tex_${path.parse(f).name}.jpg) | \`${f}\` | ${(uses[f] || ['used directly in code']).join(', ')} |\n`;
 md += `\nPainted in code (no file): shop window, sash window, awning stripes, leaf cards, glass, hull paint.\n`;
 md += `\nSigns, posters, the rug and wear marks come from two atlases made by \`tools/cutout.py\`: \`signs.png\` and \`decals.png\`.\n`;
+md += `\n## Size chart\n\nHeights a part must have so people fit it (people are 1.80 m, women shown at 1.68 m). Checked every time this\ncatalog is built; a part outside its range fails the build of the catalog.\n\n| Part | Allowed height | Measured | Why | |\n| --- | --- | --- | --- | --- |\n${sizeRows.join('\n')}\n`;
 fs.writeFileSync('docs/CATALOG.md', md);
+if (sizeBad.length) { console.log('FAIL size chart: ' + sizeBad.join('; ')); process.exitCode = 1; }
 console.log(`docs/CATALOG.md: ${rows.length} parts, ${tex.length} textures${errors.length ? '; page errors: ' + errors.slice(0, 3).join(' | ') : ''}`);

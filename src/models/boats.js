@@ -9,7 +9,7 @@ import { box, painted, shared, lambert, texture, rod } from './kit.js';
 import { M } from './materials.js';
 
 /** Hull planks: bare grey-brown wood with sage paint over most of it, cream patches, dark seams between planks. */
-const hullPaint = () => shared('hullPaint', () => lambert({ map: painted('hullPaint', 256, (c, s) => {
+const hullPaint = () => shared('hullPaint', () => lambert({ map: painted('hullPaint', 512, (c, s) => {
   let r = 31; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   c.fillStyle = '#857660'; c.fillRect(0, 0, s, s);
   c.strokeStyle = 'rgba(60,50,40,0.25)'; c.lineWidth = 1;

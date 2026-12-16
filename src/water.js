@@ -193,7 +193,8 @@ export function makeFarLand({ townZ1 }) {
   // Distant hills: Matt's dry grass and lichen rock, tinted towards the haze (the fog does the rest), so the far shore
   // has texture when it's seen clearly on a bright day rather than flat colour.
   const farMap = texture('grass_dry.jpg').clone(); farMap.wrapS = farMap.wrapT = THREE.RepeatWrapping; farMap.repeat.set(14, 7); farMap.needsUpdate = true;
-  const rock = M.rock(), far = new THREE.MeshLambertMaterial({ map: farMap });
+  const rock = M.rock().clone(), far = new THREE.MeshLambertMaterial({ map: farMap });
+  rock.userData.backdrop = true;     // the rocky far hills: seen only across the bay, exempt from the sharpness rule
   far.color.setRGB(0.82, 0.86, 0.74);
   far.userData.backdrop = true;      // distant hills in the haze: exempt from the no-flat-surfaces check
   hill(-95, 128, 70, 22, 26, far, 0.3); hill(-20, 150, 45, 15, 18, far, 1.1); hill(70, 122, 60, 26, 24, rock, 0.6);

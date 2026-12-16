@@ -198,6 +198,52 @@ try {
     if (process.env.FLICKER_UPDATE) { known[place] = [...new Set(hits.map(fkey))].sort(); fs.writeFileSync(knownFile, JSON.stringify(known, null, 1)); return []; }
     const k = new Set(known[place] || []); return hits.filter((h) => !k.has(fkey(h)));
   };
+  // Art rules with numbers (D-035, docs/RULES.md): same sharpness, colours and wear, cost limits.
+  const artRules = () => page2.evaluate(() => {
+    const T = __wl.THREE, A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), mats = new Map(), big = [];
+    __wl.area.group.updateMatrixWorld(true);
+    __wl.area.group.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material], g = o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index, n = ix ? ix.count : p.count;
+      for (const gr of (g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }])) {
+        const m = ms[gr.materialIndex] || ms[0]; if (!m) continue;
+        const img = m.map?.image, custom = m.isShaderMaterial || (m.onBeforeCompile && String(m.onBeforeCompile).length > 40);
+        if (img && !custom && (img.width > 1024 || img.height > 1536)) big.push(`${img.src?.split('/').pop() || 'painted'} ${img.width}x${img.height}`);   // (the ground's paint map is data, not a picture)
+        if (custom || m.isMeshBasicMaterial || m.userData.backdrop || m.transparent || m.alphaTest > 0 || o.isSkinnedMesh) continue;
+        if (!mats.has(m.uuid)) mats.set(m.uuid, { name: img?.src?.split('/').pop() || (img ? `${o.name || o.parent?.name || 'painted'} (${img.width} px)` : '#' + m.color.getHexString()), m, img, d: [], area: 0 });
+        const r = mats.get(m.uuid);
+        for (let i = gr.start; i < gr.start + gr.count; i += 3) {
+          const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2;
+          A.fromBufferAttribute(p, a).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(p, b).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(p, c).applyMatrix4(o.matrixWorld);
+          const wa = B.clone().sub(A).cross(C.clone().sub(A)).length() / 2; if (wa < 0.01) continue;
+          r.area += wa;
+          if (uv && img) { const rx = m.map.repeat.x * img.width, ry = m.map.repeat.y * img.height;
+            const ta = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - uv.getY(a))) * rx * ry / 2;
+            if (ta > 0) r.d.push([Math.sqrt(ta / wa), wa]); }
+        }
+      }
+    });
+    const blurry = [], loud = [];
+    for (const r of mats.values()) {
+      if (r.img && r.area >= 1 && r.d.length) {        // sharpness: the texels per metre most of the surface gets
+        r.d.sort((x, y) => x[0] - y[0]); const tot = r.d.reduce((s, x) => s + x[1], 0); let acc = 0, med = 0;
+        for (const [d, w] of r.d) { acc += w; if (acc >= tot / 2) { med = d; break; } }
+        if (med < 120) blurry.push(`${r.name} ${Math.round(med)} px/m over ${r.area.toFixed(0)} m2`);
+      }
+      if (!r.img && r.area >= 0.05) { const hsl = r.m.color.getHSL({}); if (hsl.s > 0.55 || hsl.l < 0.06 || hsl.l > 0.94) loud.push(`${r.name} over ${r.area.toFixed(2)} m2`); }
+      if (r.img && Math.max(r.m.color.r, r.m.color.g, r.m.color.b) > 1.35) loud.push(`${r.name} tinted ${r.m.color.getHexString()} (washed out)`);
+    }
+    __wl.renderer.render(__wl.area.group.parent, __wl.camera);
+    const info = __wl.renderer.info.render;
+    return { blurry, loud, big: [...new Set(big)], calls: info.calls, tris: info.triangles };
+  });
+  const LIMITS = { town: { calls: 300, tris: 500000 }, pub: { calls: 200, tris: 300000 } };
+  const checkArt = async (place) => {
+    const r = await artRules(), L = LIMITS[place];
+    check(r.blurry.length === 0, `same sharpness in the ${place}: every textured surface gets at least 120 texels a metre${r.blurry.length ? ': ' + r.blurry.join('; ') : ''}`);
+    check(r.loud.length === 0, `colours and wear in the ${place}: no loud or washed-out colour${r.loud.length ? ': ' + r.loud.join('; ') : ''}`);
+    check(r.big.length === 0 && r.calls <= L.calls && r.tris <= L.tris, `cost limits in the ${place}: ${r.calls} draws (max ${L.calls}), ${r.tris} triangles (max ${L.tris}), pictures at most 1024 wide${r.big.length ? ': too big ' + r.big.join(', ') : ''}`);
+  };
   const memory = () => page2.evaluate(() => __wl.renderer.info.memory.geometries);
   await page2.keyboard.press('Enter'); await page2.waitForTimeout(2500);     // start playing from the save, in the pub
   const flatPub = await flatFaces();
@@ -205,6 +251,7 @@ try {
   const overlapsPub = await page2.evaluate(() => __wl.area.overlaps());
   check(overlapsPub.length === 0, `nothing solid overlaps in the pub${overlapsPub.length ? ': ' + overlapsPub.slice(0, 3).join('; ') : ''}`);
   check(flatPub.area <= 0.1, `no flat untextured surface in the pub (biggest untextured face ${JSON.stringify(flatPub)})`);
+  await checkArt('pub');
   const flickPub = newFlicker('pub', await flicker());
   check(flickPub.length === 0, `no new flicker in the pub (two surfaces in the same place)${flickPub.length ? ': ' + JSON.stringify(flickPub.slice(0, 4)) : ''}`);
   await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
@@ -212,6 +259,7 @@ try {
   const overlapsTown = await page2.evaluate(() => __wl.area.overlaps());
   check(overlapsTown.length === 0, `nothing solid overlaps in the town${overlapsTown.length ? ': ' + overlapsTown.slice(0, 3).join('; ') : ''}`);
   check(flatTown.area <= 0.1, `no flat untextured surface in the town (biggest untextured face ${JSON.stringify(flatTown)})`);
+  await checkArt('town');
   const flickTown = newFlicker('town', await flicker());
   check(flickTown.length === 0, `no new flicker in the town (two surfaces in the same place)${flickTown.length ? ': ' + JSON.stringify(flickTown.slice(0, 4)) : ''}`);
   // Cost rule: one place on the graphics card at a time. Two more trips through the door must not pile shapes up.
