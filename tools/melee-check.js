@@ -38,6 +38,7 @@
       n.update = realUpdate; n.fightMode(false); n.foe = null; n.blow = null; n.lunge = null; n.state = 'act'; n.spot = null; n.timer = 99; n.guardUp = 0; n.openT = 0; n.slide.set(0, 0, 0); n.shoves = []; n.onlyShoved = false; n.floored = null; n.untouchable = false; n.hitStop = 0;
       n.sheet.health = n.sheet.maxHealth; n.sheet.mendLimbs(1); n.brave = true;
       n.agent.teleport({ x: X, y: 0, z: Z }); n.agent.resetMoveTarget(); n.obj.position.set(X, 0, Z); n.yaw = 0; n.obj.rotation.y = 0; n.play('Idle_Loop', { fade: 0 });
+      n.body.setTranslation({ x: X, y: n.body.translation().y, z: Z }, true);      // their solid body with them (it is only moved by their own update)
       n.update = () => { n.mixer.update(1 / 60); };                // stands still until the test says otherwise
       P.pos.set(X, 0.95, Z + dist); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = 0; P.pitch = 0; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
       __wl.melee.guardUp(); __wl.melee.attackUp(); P.punchCool = 0; P.blow = null; P.step = null; P.dodge = null; P.dodgeCool = 0; P.knockV.set(0, 0, 0); P.lastPunch = null;
@@ -199,7 +200,8 @@
       pad.axes = [0, 0, 0, 0]; await wait(150); B.fists = true; P.punchCool = 0;
       pad.buttons[5] = btn(1); await until(() => P.blow || P.lastPunch, 800); const rb = !!(P.blow || P.lastPunch); pad.buttons[5] = btn(0); await wait(700);
       pad.buttons[6] = btn(1); await until(() => P.guarding, 800); const lt = P.guarding; pad.buttons[6] = btn(0); await until(() => !P.guarding, 800);
-      P.yaw = 0; await raf(); const x0 = P.pos.z; pad.buttons[1] = btn(1);       // (facing up the open street, so back is clear) await until(() => P.dodge, 800); const b = !!P.dodge; pad.buttons[1] = btn(0); await wait(500);
+      // (Facing up the open street, so the way back is clear.)
+      P.yaw = 0; await raf(); const x0 = P.pos.z; pad.buttons[1] = btn(1); await until(() => P.dodge, 800); const b = !!P.dodge; pad.buttons[1] = btn(0); await wait(500);
       pad.buttons[3] = btn(1); await wait(150); pad.buttons[3] = btn(0); await wait(100); const y = B.fists === false;
       B.fists = true; P.punchCool = 0; P.lastPunch = null; pad.buttons[7] = { pressed: false, value: 0.2 }; await until(() => P.blow?.kind === 'heavy' || P.lastPunch?.kind === 'heavy', 900); const rt = P.blow?.kind === 'heavy' || P.lastPunch?.kind === 'heavy'; pad.buttons[7] = btn(0); await wait(600); B.fists = false;
       navigator.getGamepads = real; await wait(100);
