@@ -323,12 +323,14 @@
       const pel = bone(n.obj, 'pelvis'), hy = () => pel.getWorldPosition(new V()).y - n.obj.position.y;
       const roomHere = n.roomBehind(P, 1.5), roomNever = n.roomBehind(P, 400);
       const res = strike(P, n, ATTACKS.heavy); n.onStruck(res, P);
-      let low = 9, lay = false, jump = 0, prev = hy(), frames = 0;
-      await until(() => { const y = hy(); frames++; low = Math.min(low, y); if (y < 0.2) lay = true; if (lay) jump = Math.max(jump, Math.abs(y - prev) - 0.12); prev = y; return !n.floored; }, 7000);
+      // (Counted, not timed, so a slow test machine reads the same: once they are down, the hips come up through
+      // knee height exactly once. The old fault came up twice: a snap to a crouch, back down, then the real rise.)
+      let low = 9, lay = false, rises = 0, prev = hy(), frames = 0;
+      await until(() => { const y = hy(); frames++; low = Math.min(low, y); if (y < 0.2) lay = true; if (lay && prev < 0.4 && y >= 0.4) rises++; prev = y; return !n.floored; }, 7000);
       const endY = hy();
       // Against a wall (no room to fall) a heavy blow only sends them reeling.
       scene(1.3); await wait(150); n.roomBehind = () => false; const r2nd = strike(P, n, ATTACKS.heavy); n.onStruck(r2nd, P); const noRoom = { floored: !!n.floored, clip: n.currentName }; delete n.roomBehind;
-      out.fall = { floored: res.floored, frames, lowest: r2(low), lay, biggestJump: r2(Math.max(0, jump)), endHips: r2(endY), roomHere, roomNever, noRoom, recorded: Array.isArray(__wl.sound.recorded) };
+      out.fall = { floored: res.floored, frames, lowest: r2(low), lay, rises, endHips: r2(endY), roomHere, roomNever, noRoom, recorded: Array.isArray(__wl.sound.recorded) };
     }
 
     // ---- 10. The Betty in the pack ----
