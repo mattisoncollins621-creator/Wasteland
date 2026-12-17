@@ -78,8 +78,10 @@ for (const full of names) {
   await page.evaluate(() => { __wl.body.fists = false; __wl.body.always = false; __wl.body.act = null; __wl.player.pitch = 0; });
   await own();
   await SHOTS[name]();
-  if (cam === 'side') await outside(2.4, 1.2, 0, 1.0); else if (cam === 'front') await outside(0.5, 1.5, -2.4, 1.1); else if (cam === 'back') await outside(0.6, 1.7, 2.2, 1.1); else if (cam === 'high') await outside(0.3, 2.6, -1.6, 0.9);
+  if (cam === 'side') await outside(2.4, 1.2, 0, 1.0); else if (cam === 'front') await outside(0.5, 1.5, -2.4, 1.1); else if (cam === 'back') await outside(0.6, 1.7, 2.2, 1.1); else if (cam === 'high') await outside(0.3, 2.6, -1.6, 0.9); else if (cam === 'hands') await outside(0.12, 0.95, -0.7, 0.86); else if (cam === 'handsback') await outside(-0.12, 0.95, 0.7, 0.86);
   if (cam !== 'own') await wait(120);
+  if (process.env.NOHANDS) await page.evaluate(() => { for (const k of ['l', 'r']) if (__wl.body.arm[k].jointed) __wl.body.arm[k].jointed.mesh.visible = false; });
+  if (process.env.NOHANDS) await wait(200);
   const hands = await page.evaluate(() => __wl.body.hands(__wl.camera));
   await page.screenshot({ path: `${out}/${full.replace('@', '_')}.jpg`, type: 'jpeg', quality: 85 });
   for (const k of ['KeyW', 'ShiftLeft']) await page.keyboard.up(k);

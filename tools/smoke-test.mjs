@@ -699,6 +699,62 @@ try {
       && carry.shove.kind === 'shove' && carry.shove.l > 0.3 && carry.shove.r > 0.3,
       `your hands hold what you carry (one at a mug, one on each side of a crate), follow a throw through, and shove (${JSON.stringify(carry)})`);
 
+    // The jointed hands (D-067; Matt, Dec 16: "the hands need to be working"): your body has a hand with fingers that
+    // bend on each wrist in place of the outfit's drawn one, in the outfit's glove colour or your skin's; F closes
+    // them into fists; carrying a mug the fingers are round it.
+    {
+      const reach = () => page2.evaluate(() => {
+        const b = __wl.body, V = __wl.THREE.Vector3, out = {};
+        for (const s of ['l', 'r']) { const h = b.arm[s].jointed; out[s] = +(h.bones.index_03.getWorldPosition(new V()).distanceTo(h.root.getWorldPosition(new V())) / b.arm[s].size).toFixed(3); }
+        return out;            // the index finger's last joint from the wrist, in metres at the hand's own size
+      });
+      const made = await page2.evaluate(() => {
+        const b = __wl.body, T = __wl.THREE, body = b.person.body, own = body.geometry, orig = body.userData.lods[0], bones = body.skeleton.bones, m = new T.Matrix4();
+        let left = 0;
+        for (const s of ['l', 'r']) {
+          const hi = bones.findIndex((x) => x.name === 'hand_' + s), li = bones.findIndex((x) => x.name === 'lowerarm_' + s);
+          const H = new T.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[hi]).invert()), E = new T.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[li]).invert());
+          const al = H.clone().sub(E).normalize(), p = new T.Vector3(), si = orig.attributes.skinIndex, sw = orig.attributes.skinWeight;
+          for (const i of new Set(own.index.array)) {
+            let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi) w += sw.getComponent(i, k);
+            if (w > 0.1 && p.fromBufferAttribute(own.attributes.position, i).sub(H).dot(al) > 0.035) left++;
+          }
+        }
+        const colour = (s) => { const c = b.arm[s].jointed.mesh.geometry.attributes.color, a = [0, 0, 0]; for (let i = 0; i < c.count; i++) { a[0] += c.getX(i); a[1] += c.getY(i); a[2] += c.getZ(i); } return a.map((v) => v / c.count); };
+        const fit = __wl.handsFit(b.look.outfit), glove = new T.Color().setRGB(...fit.glove[b.look.colour], T.SRGBColorSpace);
+        const near = (a, t) => a.every((v, k) => v > t[k] * 0.8 && v < t[k] * 1.08);
+        return { both: !!(b.arm.l.jointed && b.arm.r.jointed), triangles: b.arm.r.jointed.mesh.geometry.index.count / 3, joints: b.arm.r.jointed.mesh.skeleton.bones.length,
+          cut: orig.index.count - own.index.count, left, mode: fit.mode, gloveMatches: near(colour('r'), [glove.r, glove.g, glove.b]) && near(colour('l'), [glove.r, glove.g, glove.b]),
+          inScene: !!b.arm.r.jointed.mesh.parent && b.arm.r.jointed.mesh.visible, casts: b.arm.r.jointed.mesh.castShadow };
+      });
+      const open = await reach();
+      await page2.keyboard.press('KeyF'); await wait(800); const fist = await reach();
+      await page2.keyboard.press('KeyF'); await wait(800); const again = await reach();
+      const mug = await page2.evaluate(async () => {
+        const P = __wl.player, a = __wl.area, c = __wl.camera.position, w = (ms) => new Promise((r) => setTimeout(r, ms));
+        const d = a.drop('mug', [c.x, c.y - 0.3, c.z - 0.9]); P.pickUp(d); await w(1100);
+        const b = __wl.body, V = __wl.THREE.Vector3, h = b.arm.r.jointed, t = d.body.translation();
+        const r = { reach: +(h.bones.index_03.getWorldPosition(new V()).distanceTo(h.root.getWorldPosition(new V())) / b.arm.r.size).toFixed(3),
+          // the fingertip joints are round the mug: nearer its middle than the wrist is
+          tip: +h.bones.middle_03.getWorldPosition(new V()).distanceTo(new V(t.x, t.y, t.z)).toFixed(3), wrist: +h.root.getWorldPosition(new V()).distanceTo(new V(t.x, t.y, t.z)).toFixed(3) };
+        P.putDown(); await w(500);
+        return r;
+      });
+      // A bare-handed look: the hands take the face's skin colour.
+      const bare = await page2.evaluate(() => {
+        const b = __wl.body, mine = b.look, look = __wl.people.validLook({ set: 'm', outfit: 'fisher', head: 'deckhand' });
+        b.make(look);
+        const c = b.arm.r.jointed.mesh.geometry.attributes.color, a = [0, 0, 0], s = b.person.skinColour; let n = 0;
+        for (let i = 0; i < c.count; i++) { a[0] += c.getX(i); a[1] += c.getY(i); a[2] += c.getZ(i); n++; }
+        const r = { mode: __wl.handsFit('fisher').mode, skin: a.every((v, k) => v / n > [s.r, s.g, s.b][k] * 0.8 && v / n < [s.r, s.g, s.b][k] * 1.1) };
+        b.make(mine); __wl.player.setEyeHeight(b.eyeHeight, b.scale);
+        return r;
+      });
+      check(made.both && made.inScene && made.casts && made.triangles > 1000 && made.triangles <= 1700 && made.joints === 17 && made.cut > 100 && made.left === 0 && made.mode === 'glove' && made.gloveMatches
+        && fist.l < open.l * 0.72 && fist.r < open.r * 0.72 && Math.abs(again.r - open.r) < 0.01 && mug.reach < open.r - 0.008 && mug.tip < mug.wrist && bare.mode === 'bare' && bare.skin,
+        `your hands have fingers that bend: the outfit's drawn hands are off and jointed ones are on your wrists, in the glove's colour or your skin's; F closes them to fists; they close round a mug (${JSON.stringify({ made, open, fist, again, mug, bare })})`);
+    }
+
     // Looking down: the body stands back from the camera and your feet are below you, on the screen.
     await page2.evaluate(() => { __wl.player.pitch = -1.45; }); await wait(900);
     const down = await page2.evaluate(() => {

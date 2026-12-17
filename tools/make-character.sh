@@ -20,5 +20,8 @@ python3 -I tools/fit_character.py "$DIR/shape.glb" "$WORK" "public/assets/charac
 python3 -I tools/outfit_colors.py "$WORK" "$NAME" "$DIR/colors.json"
 # Where its hands and forearms are bare skin, so the game can colour them to match the head (D-065).
 python3 -I tools/skin_mask.py > /dev/null
+# Where the jointed hand goes on this outfit, its size and its glove colours (D-067).
+[ -f public/assets/characters/hand.glb ] || python3 -I tools/make_hand.py
+python3 -I tools/hand_fit.py > /dev/null
 cp "$WORK/atlas.jpg" "$WORK/landmarks.json" "$WORK/landmarks.jpg" "$DIR/" 2>/dev/null || true
 echo "Check $DIR/landmarks.jpg: the red dots should sit on the shoulders, elbows, wrists and fingertips."

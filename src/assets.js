@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { loadHands } from './hands.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
@@ -156,8 +157,10 @@ async function loadPeople() {
   const files = CHARACTER_NAMES.map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
   const anims = loadAnimations();
   const headFiles = HEAD_FILES.map((h) => loader.loadAsync(`${BASE}characters/heads/${h.name}.glb`));
+  const hands = loadHands(BASE);          // the jointed hand for the player's own body (src/hands.js, D-067)
   const people = await Promise.all(files);
   clips = await anims;
+  await hands;
   await MeshoptSimplifier.ready;
   townsfolkClips(people[0].scene);
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);

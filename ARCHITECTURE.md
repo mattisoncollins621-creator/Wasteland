@@ -33,6 +33,7 @@ src/
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
   creator.js          the character creator's screen: the figure drawn by the game, the panel, the result (D-065)
   body.js             the player's own body, seen from its eyes: legs from clips, arms placed by reaching (D-066)
+  hands.js            the jointed hand: loads it, colours it (skin, glove, fingerless), poses its fingers (D-067)
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
   solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
@@ -90,7 +91,9 @@ tools/
   catalog.mjs         renders every part and texture into docs/CATALOG.md (npm run catalog)
   deploy.mjs          publishes dist/ to gh-pages
   street-shots.mjs game-shots.mjs render-preview.mjs    screenshots of the built game and of single models
-  body-shots.mjs      the player's own body from its eyes and from outside (shot@side, @front, @high)
+  body-shots.mjs      the player's own body from its eyes and from outside (shot@side, @front, @high, @hands)
+  make_hand.py        builds the jointed hand (hand.glb) and its joints' axes (hands.json); no input files
+  hand_fit.py         measures where that hand goes on every outfit, its size, bare or gloved, the glove colours
   seamless.py         makes a Gemini texture tile without seams and shrinks it
   cutout.py           cuts signs, posters and wear marks out of their backgrounds into two atlases
   resize-textures.mjs resizes the pictures inside character files
@@ -218,6 +221,16 @@ what it does through `player.onAct(kind, arg)` ('throw', 'shove', 'reach'); carr
 on the Head joint are swapped to a material that writes no colour, so they cast a shadow without being drawn; a
 test's fixed view (`__wl.view`) shows the head. `PlayerBody.hands(camera)` says where the hands are on the screen
 (tests), and `freeze(t)` holds a short action still for a picture.
+
+The player's hands are not the outfit's (D-067). `withoutHands` in `src/body.js` copies the body's shape and draws
+the outfit's own fused hands in to the wrist; `makeHand` (`src/hands.js`) makes a jointed hand from
+`public/assets/characters/hand.glb`, whose wrist joint is hung on the body's hand bone and whose `forearm` joint on
+the forearm bone, turned and sized from `hands.json` (`outfits.<name>`: the hand's `y` and `z` axes per side, `scale`,
+`mode`, `glove` colours; written by `tools/hand_fit.py`). The hand's own space is +Y along the fingers, +X the
+thumb's side, +Z the palm; `hands.json`'s `hand.axes` gives each joint's bending axis. `HAND_POSES` are the poses;
+an arm's goal names one (`hand:`), or gives a pose of its own (the grip sized to what is held), and `palmOn` turns
+"the middle of the palm here, fingers this way, palm facing that way" into the wrist's place. The preview page
+shows the hand alone: `preview.html?model=hand&poses=flat,fist&rod=0,0.02&mode=glove`.
 
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims

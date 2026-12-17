@@ -20,6 +20,7 @@ import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
 import { CATALOG, makePart } from './models/catalog.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, headInfo, womensWalk, clips as peopleClips } from './assets.js';
+import { loadHands, makeHand, HAND_POSES, gripAlong } from './hands.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
@@ -143,6 +144,25 @@ const models = {
     m.clipAction(c).play(); m.setTime(num('t', 0.2));
     const holder = new THREE.Group(); holder.add(g.scene); holder.rotation.y = num('turn', 0) * Math.PI / 180;
     return holder;
+  },
+  // The jointed hand (D-067), a row for each pose and a column for each side it is seen from:
+  // ?model=hand&poses=flat,relaxed,grip,fist&side=r&mode=bare|glove|fingerless&person=0
+  hand: async () => {
+    await loadHands(import.meta.env.BASE_URL + 'assets/');
+    const g = new THREE.Group(), poses = (q.get('poses') || 'flat,relaxed,grip,fist').split(',');
+    const views = [[0, 0], [0, 180], [0, -90], [0, 90], [-35, -40], [70, 0]];      // tilt and turn, degrees: palm, back, thumb side, little-finger side, three-quarter, from the fingertips
+    poses.forEach((name, r) => views.forEach(([tilt, turn], c) => {
+      const h = makeHand(q.get('side') || 'r', { mode: q.get('mode') || 'bare' }), holder = new THREE.Group();
+      h.pose(HAND_POSES[name]);
+      holder.add(h.root, h.anchor, h.mesh);
+      // &rod=0.04,0.025,...: a rod of that radius (one per pose) lying across the palm where a held thing would, to fit grips to.
+      const rr = q.get('rod') ? +q.get('rod').split(',')[r] : 0;
+      if (rr) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 0.2, 20), lambert({ color: 0x8d9aa0 })); rod.rotation.z = Math.PI / 2; rod.position.set(0, gripAlong(rr), 0.016 + rr); holder.add(rod); }
+      holder.rotation.order = 'YXZ'; holder.rotation.set(tilt * Math.PI / 180, turn * Math.PI / 180, 0);
+      holder.position.set((c - (views.length - 1) / 2) * 0.24, 1.2 + (poses.length - 1 - r) * 0.27, 0);
+      g.add(holder);
+    }));
+    return g;
   },
   char: async () => {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';

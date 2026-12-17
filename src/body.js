@@ -18,6 +18,7 @@
 // sits against an open palm. Fingers that close are for the art pass.
 import * as THREE from 'three';
 import { makePerson, clips, headInfo } from './assets.js';
+import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH } from './player.js';
 
@@ -27,6 +28,61 @@ const NAT = { walk: 1.25, jog: 3.2, sprint: 4.8 };            // the speed each 
 // With your hands full it stays nearer, so the shoulders are close enough for the hands to reach what they hold.
 const BACK = { level: 0.075, down: 0.3, busy: 0.22 };
 const SHRUG = 0.16;      // how far a shoulder comes forward for a hand to reach what is just out of the arm's length
+const CUT = 0.010;       // the outfit's drawn hand is taken off this far past the wrist joint; the jointed hand covers the end
+
+/**
+ * The outfit's own drawn hands taken off a body (its shape copied first: the shape is shared with the townsfolk).
+ * The outfits' weights fade from forearm to hand along the arm, so "moves with the hand bone" does not say what is
+ * hand: a cuff's end moves with it too. What is hand is said by where it is: past the wrist and no wider than a
+ * wrist (WRIST), or further past it than any cuff reaches (PAST). Those points are drawn in to the middle of the
+ * wrist, inside the jointed hand, so the cuff's end closes round the new wrist like the inside of a sleeve instead
+ * of ending in a torn edge. Everything left that moved with the hand bone now goes with the forearm alone, and keeps
+ * its shape when the wrist bends inside it. Returns the new shape.
+ */
+const WRIST = 0.045, PAST = 0.03;
+function withoutHands(body) {
+  const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
+  // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
+  const S = bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
+  const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
+  for (const s of ['l', 'r']) {
+    const hi = bones.findIndex((b) => b.name === 'hand_' + s), li = bones.findIndex((b) => b.name === 'lowerarm_' + s);
+    if (hi < 0 || li < 0) continue;
+    // Where the wrist and elbow are in the shape's own (drawn) pose, from the skeleton's bind matrices.
+    const H = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[hi]).invert());
+    const E = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[li]).invert());
+    const along = H.clone().sub(E).normalize();
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi) w += sw.getComponent(i, k);
+      if (w === 0) continue;
+      p.fromBufferAttribute(pos, i).sub(H);
+      const a = p.dot(along), wide = p.addScaledVector(along, -a).length();
+      if (w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
+        gone[i] = 1;
+        pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z);
+        si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
+        continue;
+      }
+      // (The outfits are drawn with the wrist as the skeleton rests, but if one were not, the point is moved to
+      // where the forearm bone puts it in the same place.)
+      was.elements.fill(0); now.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const b = si.getComponent(i, k), x = sw.getComponent(i, k);
+        add(was, S[b], x); add(now, S[b === hi ? li : b], x);
+        if (b === hi) si.setComponent(i, k, li);
+      }
+      m.copy(now).invert().multiply(was);
+      p.fromBufferAttribute(pos, i).applyMatrix4(m); pos.setXYZ(i, p.x, p.y, p.z);
+      p.fromBufferAttribute(nor, i).transformDirection(m); nor.setXYZ(i, p.x, p.y, p.z);
+    }
+  }
+  const idx = geo.index.array, keep = [];
+  for (let t = 0; t < idx.length; t += 3) if (!(gone[idx[t]] && gone[idx[t + 1]] && gone[idx[t + 2]])) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+  geo.setIndex(keep);
+  return geo;
+}
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -54,6 +110,8 @@ export class PlayerBody {
     const B = this.bones = {};
     obj.traverse((o) => { if (o.isBone) B[o.name] = o; });
     this.scale = p.scale;
+    const fit = handsInfo()?.outfits?.[look.outfit] || null;
+    if (fit) { obj.updateMatrixWorld(true); this.ownShape = withoutHands(p.body); p.body.geometry = this.ownShape; }
     // The head, and anything worn on it (a cap, glasses): drawn for a camera outside the body (tests, later a mirror);
     // for your own eyes a material that draws nothing but still casts its shadow.
     this.headParts = [];
@@ -81,10 +139,27 @@ export class PlayerBody {
       const A = this.arm[s];
       A.clav = B['clavicle_' + s]; A.upper = B['upperarm_' + s]; A.lower = B['lowerarm_' + s]; A.hand = B['hand_' + s];
       A.c1 = A.lower.position.clone().normalize(); A.c2 = A.hand.position.clone().normalize();
-      A.l1 = A.lower.position.length() * this.scale; A.l2 = A.hand.position.length() * this.scale;
-      // At rest the arm hangs down and out and the palm faces the thigh: across the forearm, towards the body.
-      const n0 = new THREE.Vector3(-sg, 0, 0); n0.addScaledVector(A.c2, -n0.dot(A.c2)).normalize();
-      A.restInv = new THREE.Matrix4().makeBasis(A.c2, n0, new THREE.Vector3().crossVectors(A.c2, n0)).invert();
+      // Lengths as they are in the world (a build makes arms a little longer or shorter).
+      const wu = A.upper.getWorldPosition(new THREE.Vector3()), wl = A.lower.getWorldPosition(new THREE.Vector3()), wh = A.hand.getWorldPosition(new THREE.Vector3());
+      A.l1 = wl.distanceTo(wu); A.l2 = wh.distanceTo(wl);
+      // The jointed hand (src/hands.js, D-067) in place of the outfit's drawn one: set on the wrist the way
+      // tools/hand_fit.py measured for this outfit (fingers along the forearm, palm to the thigh), in the face's
+      // skin colour or the outfit's glove colour.
+      let fingers = A.c2, palm = new THREE.Vector3(-sg, 0, 0);
+      if (fit) {
+        fingers = new THREE.Vector3(...fit[s].y); palm = new THREE.Vector3(...fit[s].z);
+        const h = A.jointed = makeHand(s, { mode: fit.mode, skin: p.skinColour, glove: new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace) });
+        h.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fingers, palm), fingers, palm));
+        h.root.scale.setScalar(fit.scale);
+        // Its wrist end stays with the forearm: the anchor sits on the forearm bone where the wrist is at rest.
+        h.anchor.position.copy(A.hand.position); h.anchor.quaternion.copy(h.root.quaternion); h.anchor.scale.setScalar(fit.scale * A.hand.scale.x);
+        A.hand.add(h.root); A.lower.add(h.anchor); obj.add(h.mesh);
+        A.pose = mixPose(HAND_POSES.relaxed, HAND_POSES.relaxed, 0);
+        obj.updateMatrixWorld(true); A.size = h.root.getWorldScale(new THREE.Vector3()).x;       // the hand's size in the world
+      }
+      // What turns the hand bone so the fingers point one way and the palm faces another (solveArm).
+      palm.addScaledVector(fingers, -palm.dot(fingers)).normalize();
+      A.restInv = new THREE.Matrix4().makeBasis(fingers, palm, new THREE.Vector3().crossVectors(fingers, palm)).invert();
       A.side = -sg;                  // +1: on the camera's right (the body's right arm)
       A.rest = A.upper.position.clone();
       A.w = 0; A.set = false;
@@ -97,6 +172,8 @@ export class PlayerBody {
     p.obj.removeFromParent();
     p.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });
     p.body?.skeleton.dispose(); for (const h of this.headParts || []) h.ghost.dispose();
+    for (const s of ['l', 'r']) { this.arm[s].jointed?.dispose(); this.arm[s].jointed = null; }
+    this.ownShape?.dispose(); this.ownShape = null;
     this.person = null;
   }
 
@@ -182,7 +259,15 @@ export class PlayerBody {
     // ---- the arms ----
     if (this.act) { if (!this.act.frozen) this.act.t += dt / this.act.dur; if (this.act.t >= 1) this.act = null; }
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
-    for (const side of ['l', 'r']) this.solveArm(this.arm[side], goals[side], dt, { fx, fz, rx, rz });
+    for (const side of ['l', 'r']) {
+      const A = this.arm[side], g = goals[side];
+      this.solveArm(A, g, dt, { fx, fz, rx, rz });
+      // The fingers: closed round what the hand holds, a fist, flat to push, or hanging half open.
+      if (A.jointed) {
+        const want = g && g.w !== 0 && g.hand ? (typeof g.hand === 'string' ? HAND_POSES[g.hand] : g.hand) : HAND_POSES.relaxed;
+        mixPose(A.pose, want, Math.min(1, dt * 14), A.pose); A.jointed.pose(A.pose);
+      }
+    }
   }
 
   /** What each arm should be doing this frame: null (hang with the clip) or { p, f, n, pole? } in the world. */
@@ -198,6 +283,14 @@ export class PlayerBody {
     const at = (V, x, y, z) => new THREE.Vector3().copy(cam).addScaledVector(V.R, x).addScaledVector(V.U, y).addScaledVector(V.F, z);
     const dirn = (V, x, y, z) => new THREE.Vector3().addScaledVector(V.R, x).addScaledVector(V.U, y).addScaledVector(V.F, z).normalize();
     const both = (fn) => { out.l = fn(-1); out.r = fn(1); };
+    // A goal that puts the middle of the palm on a point (c), fingers along f, palm facing n: the wrist is back along
+    // the fingers and off the palm's surface by the hand's own measurements (tools/make_hand.py), at its size.
+    // (along: how far up the hand from the wrist the point is; a thing the hand is round sits nearer the fingers.)
+    const palmOn = (sg, c, f, n, hand, w, along = 0.075) => {
+      const k = this.arm[sg < 0 ? 'l' : 'r'].size || this.scale;
+      n = n.clone().addScaledVector(f, -n.dot(f)).normalize();
+      return { p: c.clone().addScaledVector(f, -along * k).addScaledVector(n, -0.016 * k), f, n, hand, w };
+    };
 
     const v = player.vaulting;
     if (v && v.ladder) {
@@ -205,7 +298,8 @@ export class PlayerBody {
       const V = frame(0.3), up = Math.min(1, v.t / 0.5);
       both((sg) => {
         const ph = (up * 3 + (sg > 0 ? 0.5 : 0)) % 1, y = -0.34 + 0.42 * (ph < 0.3 ? ease(ph / 0.3) : 1 - (ph - 0.3) / 0.7);
-        return { p: at(V, sg * 0.2, y, 0.4), f: dirn(V, 0, 1, 0.15), n: dirn(V, -sg * 0.3, 0, 1), w: v.t < 0.62 ? 1 : 0 };
+        // (Each hand comes down over a rung and closes on it, thumb underneath.)
+        return palmOn(sg, at(V, sg * 0.17, y, 0.44), dirn(V, 0, 0.3, 1), dirn(V, 0, -1, 0.25), ph < 0.3 ? 'cup' : 'hook', v.t < 0.62 ? 1 : 0, gripAlong(0.014));
       });
       return out;
     }
@@ -213,7 +307,7 @@ export class PlayerBody {
       // Over a wall: both hands come up flat in front of you, as on its top, and press down and away as you rise over
       // them. (With the body upright the wall's own top is out of the arms' reach; this is how it reads from the eyes.)
       const V = frame(0.3), u = v.t, press = smooth(0.12, 0.6, u);
-      both((sg) => ({ p: at(V, sg * 0.23, -0.2 - 0.3 * press, 0.32 - 0.1 * press), f: dirn(V, -sg * 0.35, 0.05, 1), n: dirn(V, 0, -1, 0), w: u < 0.62 ? 1 : 0 }));
+      both((sg) => ({ p: at(V, sg * 0.23, -0.2 - 0.3 * press, 0.32 - 0.1 * press), f: dirn(V, -sg * 0.35, 0.05, 1), n: dirn(V, 0, -1, 0), w: u < 0.62 ? 1 : 0, hand: 'press' }));
       return out;
     }
     if (swim) {
@@ -221,16 +315,17 @@ export class PlayerBody {
       if (player.stroking) {
         // Breaststroke: hands together reach out ahead, sweep out and back, and come in under the chest.
         both((sg) => {
-          const A = [0.1, -0.28, 0.2], Bp = [0.08, -0.2, 0.62], C = [0.55, -0.22, 0.2];
+          // (The reach is at the surface, so the hands show ahead of you before they sweep out and under.)
+          const A = [0.1, -0.27, 0.2], Bp = [0.08, -0.105, 0.62], C = [0.55, -0.2, 0.2];
           let q, pl;
           if (st < STROKE_REACH) { const u = ease(st / STROKE_REACH); q = A.map((a, i) => a + (Bp[i] - a) * u); pl = dirn(V, 0, -1, 0); }
           else if (st < 0.7) { const u = ease((st - STROKE_REACH) / (0.7 - STROKE_REACH)); q = Bp.map((a, i) => a + (C[i] - a) * u); pl = dirn(V, sg * 0.6 * u, -1 + 0.5 * u, -0.7 * u); }
           else { const u = ease((st - 0.7) / 0.3); q = C.map((a, i) => a + (A[i] - a) * u); pl = dirn(V, 0, -1, 0); }
-          return { p: at(V, sg * q[0], q[1], q[2]), f: dirn(V, sg * (st > STROKE_REACH && st < 0.7 ? 0.9 : 0.05), 0, 1), n: pl };
+          return { p: at(V, sg * q[0], q[1], q[2]), f: dirn(V, sg * (st > STROKE_REACH && st < 0.7 ? 0.9 : 0.05), st < STROKE_REACH ? 0.08 : 0, 1), n: pl, hand: st < STROKE_REACH ? 'flat' : 'cup' };
         });
       } else {
         // Treading water: the hands scull out and in just under the surface.
-        both((sg) => { const o = Math.sin(st * Math.PI * 2); return { p: at(V, sg * (0.3 + 0.1 * o), -0.2, 0.4), f: dirn(V, sg * 0.4, 0, 1), n: dirn(V, sg * 0.35 * o, -1, 0) }; });
+        both((sg) => { const o = Math.sin(st * Math.PI * 2); return { p: at(V, sg * (0.3 + 0.1 * o), -0.2, 0.4), f: dirn(V, sg * 0.4, 0, 1), n: dirn(V, sg * 0.35 * o, -1, 0), hand: 'cup' }; });
       }
       return out;
     }
@@ -238,9 +333,16 @@ export class PlayerBody {
     if (held) {
       // Carrying: a small thing sits in the right hand; a crate is held between both, a hand on each side.
       const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = Math.max(...h) > 0.15;
-      // (The hands grip the sides at the top edge, about the middle: where they show beside the crate from above.)
-      if (big) both((sg) => ({ p: O.clone().addScaledVector(V.R, sg * (h[0] + 0.035)).addScaledVector(V.U, h[1] - 0.015).addScaledVector(V.F, -0.03), f: dirn(V, -sg * 0.1, 0.3, 1), n: dirn(V, -sg, 0, 0) }));
-      else out.r = { p: O.clone().addScaledVector(V.R, h[0] + 0.045).addScaledVector(V.U, -0.01).addScaledVector(V.F, -0.07), f: dirn(V, -0.15, 0.15, 1), n: dirn(V, -1, 0.1, 0) };
+      // (The palms are flat on the crate's sides near the top, thumbs along its top edge: where they show from above.)
+      if (big) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[0]).addScaledVector(V.U, h[1] - 0.05).addScaledVector(V.F, -0.01), dirn(V, 0, 0.22, 1), V.R.clone().multiplyScalar(-sg), 'cup'));
+      else {
+        // A small thing: the right hand is round it from the right and a little behind, thumb up, the fingers
+        // closing round its far side; open as wide as the thing is (a mug wide, a candle tight).
+        // (Its width is its narrower side: a mug's handle is not part of what the hand goes round.)
+        const r = Math.min(h[0], h[2]), a = dirn(V, 1, 0, -0.35), n = a.clone().negate(), f = new THREE.Vector3().crossVectors(n, V.U).normalize();
+        this.gripPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.max(0, Math.min(1, (r - 0.022) / 0.016)), this.gripPose);
+        out.r = palmOn(1, O.clone().addScaledVector(a, Math.min(r, 0.05)).addScaledVector(V.U, -0.012), f, n, r > 0.062 ? 'cup' : this.gripPose, 1, gripAlong(r));
+      }
       this.lastBig = big;
       if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn);
       return out;
@@ -250,21 +352,21 @@ export class PlayerBody {
       if (act.kind === 'throw') {
         // The follow-through after letting go: out along the throw and up, then away.
         const V = frame(1), reach = Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5), w = u < 0.55 ? 1 : 0;
-        if (this.lastBig) both((sg) => ({ p: at(V, sg * 0.24, -0.2 + 0.1 * reach, 0.32 + 0.3 * reach), f: dirn(V, 0, 0.25, 1), n: dirn(V, -sg * 0.4, -0.5, 1), w }));
-        else out.r = { p: at(V, 0.2, -0.2 + 0.16 * reach, 0.3 + 0.34 * reach), f: dirn(V, -0.1, 0.1, 1), n: dirn(V, -0.4, -1, 0.2), w };
+        if (this.lastBig) both((sg) => ({ p: at(V, sg * 0.24, -0.2 + 0.1 * reach, 0.32 + 0.3 * reach), f: dirn(V, 0, 0.25, 1), n: dirn(V, -sg * 0.4, -0.5, 1), w, hand: 'flat' }));
+        else out.r = { p: at(V, 0.2, -0.2 + 0.16 * reach, 0.3 + 0.34 * reach), f: dirn(V, -0.1, 0.1, 1), n: dirn(V, -0.4, -1, 0.2), w, hand: u < 0.15 ? 'grip' : 'flat' };
       } else if (act.kind === 'shove') {
         const V = frame(1), reach = u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7) * 0.6, w = u < 0.8 ? 1 : 0;
-        both((sg) => ({ p: at(V, sg * 0.15, -0.2, 0.28 + 0.3 * reach), f: dirn(V, -sg * 0.1, 1, 0.25), n: dirn(V, 0, 0, 1), w }));
+        both((sg) => ({ p: at(V, sg * 0.15, -0.2, 0.28 + 0.3 * reach), f: dirn(V, -sg * 0.1, 1, 0.25), n: dirn(V, 0, 0, 1), w, hand: 'press' }));
       } else if (act.kind === 'reach') {
         // Out towards the thing and back to the pack. The hand goes along the line from your eyes to the thing, as far
         // as the arm reaches, so it is always in view and always on the thing you are taking.
         const V = frame(1), reach = u < 0.35 ? ease(u / 0.35) : 1 - ease((u - 0.35) / 0.65), home = at(V, 0.22, -0.34, 0.3);
         let to = at(V, 0.06, -0.12, 0.44), fd = V.F;
         if (act.at) { fd = act.at.clone().sub(cam); const far = fd.length(); fd.normalize(); to = cam.clone().addScaledVector(fd, Math.min(far, 0.46)).addScaledVector(V.R, 0.05).addScaledVector(V.U, -0.06); }
-        out.r = { p: home.lerp(to, reach), f: fd.clone().addScaledVector(V.U, 0.25).addScaledVector(V.R, -0.1).normalize(), n: dirn(V, -0.35, -1, 0.1), w: u < 0.9 ? 1 : 0 };
+        out.r = { p: home.lerp(to, reach), f: fd.clone().addScaledVector(V.U, 0.25).addScaledVector(V.R, -0.1).normalize(), n: dirn(V, -0.35, -1, 0.1), w: u < 0.9 ? 1 : 0, hand: u < 0.3 ? 'cup' : 'grip' };
       } else if (act.kind === 'door') {
         const V = frame(0.5), reach = u < 0.4 ? ease(u / 0.4) : 1;
-        out.r = { p: at(V, 0.14, -0.22, 0.3 + 0.3 * reach), f: dirn(V, -0.1, 1, 0.3), n: dirn(V, 0, 0, 1) };
+        out.r = { p: at(V, 0.14, -0.22, 0.3 + 0.3 * reach), f: dirn(V, -0.1, 1, 0.3), n: dirn(V, 0, 0, 1), hand: 'press' };
       }
       if (out.r && !out.l && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn);
       return out;
@@ -277,7 +379,8 @@ export class PlayerBody {
     const bob = Math.sin(this.phase + (sg > 0 ? 0 : Math.PI)), stride = Math.min(1, this.speed / 3.2);
     if (this.fists) {
       const V = frame(0.75), lead = sg < 0 ? 0.07 : 0;            // the left a little ahead, as a right-hander stands
-      return { p: at(V, sg * 0.15, -0.2 + 0.008 * bob, 0.33 + lead), f: dirn(V, -sg * 0.12, 1, 0.2), n: dirn(V, -sg, 0, 0.25) };
+      // (Knuckles up and forward, palms turned in and down: from your eyes you see the backs of your fists.)
+      return { p: at(V, sg * 0.16, -0.2 + 0.008 * bob, 0.33 + lead), f: dirn(V, -sg * 0.2, 0.62, 0.75), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
     }
     const V = frame(0.6);
     return { p: at(V, sg * 0.22, -0.31 + 0.018 * bob * stride + 0.004 * bob, 0.38 + 0.03 * bob * stride), f: dirn(V, -sg * 0.1, 0.22, 1), n: dirn(V, -sg, -0.15, 0) };

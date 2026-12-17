@@ -837,8 +837,8 @@ shadow; your own clothes on your arms; swimming ripples timed to the arms.
 - *The arms are short* (elbow to wrist plus shoulder to elbow is 0.38 to 0.47 m on the outfits; a real arm is
   about 0.57), so a shoulder comes forward up to 16 cm for what is just out of reach, and things are carried
   nearer: a mug 0.43 m from your eyes (was 0.88), a crate 0.55 m (was about 1.0).
-- *No fingers.* The outfits were drawn without finger bones, so hands cannot close: a fist is a raised open hand
-  and a mug sits against an open palm. Closing hands are for the art pass (the hands would be redrawn with bones).
+- *No fingers* (as built in D-066; fixed the same night by D-067). The outfits were drawn without finger bones, so
+  hands could not close: a fist was a raised open hand and a mug sat against an open palm.
 - *Swimming.* One clock runs the stroke (1.5 s; faster with Shift, slow when treading). The arms reach forward
   together, sweep out and back, and come in under the chest; as they reach full stretch a ring spreads from where
   each hand enters the water, 0.6 m ahead of you. Treading water, the hands scull and leave small rings. This
@@ -868,6 +868,43 @@ shadow; your own clothes on your arms; swimming ripples timed to the arms.
   mug from four sides (a chair back could hide it from one), and the shape-count line is 15, not 5 (the count
   wanders by a dozen run to run with nothing kept).
 
+**D-067. Hands that work: one jointed hand for the player (Matt, Dec 16: "let's get the hands to work properly
+... The hands need to be working").**
+- *Why the drawn hands could not be given joints.* Every outfit's hands are part of its one shape from the
+  image-to-3D tool: about 250 points a hand, fingers fused together, half closed, and different on each of the 19
+  outfits. Joints in them would bend a mitten, and opening one flat would tear it. So the player's hands are a new
+  shape made for the job, and the outfits are left as they are.
+- *The hand.* `tools/make_hand.py` builds it from measurements: a palm, four fingers of three joints and a thumb of
+  three, 19 cm long, 1,536 triangles and 16 joints a hand (plus one joint that stays with the forearm so the wrist
+  bends smoothly). Every point is weighted to its joint as it is made, so nothing has to be guessed from a finished
+  shape. It writes `public/assets/characters/hand.glb` (right and left) and the joints' bending axes in
+  `hands.json`. No pictures: each point says which part of the hand it is on, and the game colours it.
+- *Fitted to each outfit.* `tools/hand_fit.py` measures every outfit: where the wrist is and which way the hand
+  hangs, how big the drawn hands are (the new ones are sized to match, 0.95 to 1.18 of the standard hand), whether
+  the hands are bare, gloved or in fingerless gloves, and the glove's colour in each of the outfit's colour
+  versions, read off the drawn hands' own picture. Bare: the fisherman, the farmhand, the barkeep. Fingerless:
+  the council elder, the salvager. Gloves: the other fourteen.
+- *On your body.* `src/body.js` takes the drawn hands off your own copy of the outfit (a point is hand if it is
+  past the wrist and no wider than a wrist, or more than 3 cm past it; those are drawn in to the middle of the
+  wrist, so a cuff's end closes round the new wrist) and hangs a jointed hand on each wrist. What is left of a cuff
+  goes with the forearm alone, so it keeps its shape when the wrist bends. Skin is the face's colour, as before.
+- *Poses* (`src/hands.js`): flat, relaxed, cupped, pressed flat, three grips by the width of what is held (a mug,
+  a bottle or rail, a rung), and a fist with the thumb across the fingers. A pose is an angle for every finger
+  joint, and for the thumb where it points and which way its pad faces. The hand moves between poses over about a
+  tenth of a second. Each of the body's jobs names one: fists on F, the grip round a mug or bottle sized to it,
+  cupped hands on a crate's sides, open to push a door or shove, closing as you take a thing, closed on a ladder's
+  rungs, cupped to swim. Where the hand holds something, the middle of the palm is put on it (not the wrist beside
+  it), so fingers close round the thing itself.
+- *Townsfolk keep their drawn hands.* The jointed hand is on the player only: two more shapes and 34 joints for
+  one person. Fifty people's worth (1,700 joints a frame) is not spent until something needs it; the same hand
+  can go on any townsperson who must hold or point.
+- *Meshy was not needed.* Matt offered it. It makes shapes from pictures or words and rigs whole figures; it has
+  no way to add finger joints to shapes the game already has, and a hand from it would have arrived fused or
+  unweighted like the others. No credits were used.
+- *Cost.* +3,072 triangles and 2 draws when your body is in view. `hand.glb` is 111 KB.
+- *Looks:* the hands are plain coloured shapes with a little shading at the joints and lighter nails; the sleeves
+  beside them are painted. Painting the hands is for the art pass.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -875,8 +912,10 @@ shadow; your own clothes on your arms; swimming ripples timed to the arms.
   updates use the same clean looks." Not urgent. It fits step 8, where the employee-handbook interface is built:
   one shared style is made there and the pause menu, the pack, the health bar and the creator's panel are moved
   onto it. Until then a new screen reuses the styles already in `index.html` and adds none of its own.
-- **Your body, after D-066:** hands cannot close (no finger bones; art pass). Sidestepping plays the forward walk.
-  In the air the legs stand or walk. Punches come with the creature stand-in; with fists up a click still shoves.
+- **Your body, after D-066 and D-067:** sidestepping plays the forward walk. In the air the legs stand or walk.
+  Punches come with the creature stand-in; with fists up a click still shoves. The jointed hands are plain
+  coloured (art pass: painted). Townsfolk still have the drawn, fused hands; the jointed hand can be given to any
+  of them who needs to hold or point.
 - **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a
   beach that runs into the water unevenly instead of one flat ramp with a straight edge. (The porches, saved with
   these, were done with the solid rule, D-064.)

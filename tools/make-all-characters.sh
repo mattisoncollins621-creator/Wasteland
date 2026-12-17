@@ -18,3 +18,5 @@ for item in $LIST; do
   else sh tools/make-character.sh "$name" 1.80 headless "$top" 2>&1 | grep -E "^arm .: (touches|clear)|triangles after|rror|Traceback|removed a fused|^cut |sleeve ends|^head:" | sed "s/^/$name: /"; fi
 done
 python3 -I tools/skin_mask.py      # bare skin on the arms, for every outfit (D-065)
+python3 -I tools/make_hand.py      # the jointed hand for the player's body (D-067)
+python3 -I tools/hand_fit.py > /dev/null      # where it goes on each outfit, and each outfit's glove colours

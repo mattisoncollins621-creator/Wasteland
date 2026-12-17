@@ -55,7 +55,13 @@ for (const f of headFiles) {
 const triCount = (file, mesh) => { const d = fs.readFileSync(file), jl = d.readUInt32LE(12), G = JSON.parse(d.subarray(20, 20 + jl).toString());
   const m = G.meshes.find((x) => x.name === mesh) || G.meshes[0]; return m ? G.accessors[m.primitives[0].indices].count / 3 : 0; };
 let people = 0;
-for (const f of fs.readdirSync('public/assets/characters').filter((f) => f.endsWith('.glb'))) {
+// The jointed hand (D-067) is not an outfit: it has its own limit, and every outfit needs its fit in hands.json.
+const HAND = 'public/assets/characters/hand.glb', handsInfo = fs.existsSync('public/assets/characters/hands.json') ? JSON.parse(fs.readFileSync('public/assets/characters/hands.json', 'utf8')) : null;
+if (!fs.existsSync(HAND) || !handsInfo?.hand) fail('public/assets/characters/hand.glb or hands.json is missing (python3 -I tools/make_hand.py, then tools/hand_fit.py)');
+else for (const side of ['r', 'l']) { const t = triCount(HAND, 'hand_' + side); if (t > 1700) fail(`${HAND}: ${t} triangles in the ${side === 'r' ? 'right' : 'left'} hand; the limit is 1,700`); }
+for (const f of fs.readdirSync('public/assets/characters').filter((f) => f.endsWith('.glb') && f !== 'hand.glb')) {
+  const o = handsInfo?.outfits?.[f.replace('.glb', '')];
+  if (!o || !['bare', 'glove', 'fingerless'].includes(o.mode) || !(o.scale > 0.8 && o.scale < 1.3) || !o.l?.y || !o.r?.z || !o.glove?.length) fail(`public/assets/characters/hands.json has no fit for ${f.replace('.glb', '')} (python3 -I tools/hand_fit.py)`);
   people++; const t = triCount('public/assets/characters/' + f, 'body');
   const fit = `art/characters/${f.replace('.glb', '')}/fit.json`;
   const grafted = fs.existsSync(fit) && (JSON.parse(fs.readFileSync(fit, 'utf8')).graft || []).length > 0;
@@ -80,5 +86,5 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
     if (doorX !== Number(door[1])) fail(`the pub's door is at x ${doorX} outside but ${door[1]} inside`);
   }
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the pub is the same size inside and out`);
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);
