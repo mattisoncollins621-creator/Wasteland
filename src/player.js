@@ -195,6 +195,7 @@ export class Player {
   /** Drop one of `kind` from the pack in front of you. */
   dropFromPack(kind) {
     if (!this.sheet?.count(kind) || !this.area) return false;
+    if (this.area.full) return 'full';          // the place holds all the loose things it may (D-068): keep it
     this.forward(_dir);
     const p = this.camera.position;
     this.sheet.remove(kind);

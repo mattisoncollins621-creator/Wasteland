@@ -199,8 +199,13 @@ export class Area {
     return true;
   }
 
-  /** Put a thing from a pack down in this place at `pos`: tableware as itself, anything else as a small bundle. */
+  /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
+  get full() { return this.dynamics.length >= LIMITS.loose; }
+
+  /** Put a thing from a pack down in this place at `pos`: tableware as itself, anything else as a small bundle.
+   *  Refused (null) when the place is full, unless it is a saved thing coming back (`id` given). */
   drop(kind, pos, id = null) {
+    if (!id && this.full) return null;
     id ??= `${kind}-d${(this.dropCount = (this.dropCount || 0) + 1)}${Date.now() % 100000}`;
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
@@ -212,7 +217,7 @@ export class Area {
   }
 
   throwCrate(from, dir) {
-    if (this.thrown >= LIMITS.thrownCrates) return false;
+    if (this.thrown >= LIMITS.thrownCrates || this.full) return false;
     const d = this.crate(`thrown-${this.thrown++}`, [from.x + dir.x, from.y + dir.y, from.z + dir.z], 0.45, { thrown: true });
     d.body.setLinvel({ x: dir.x * 9, y: dir.y * 9 + 1.5, z: dir.z * 9 }, true);
     d.body.setAngvel({ x: 2, y: 1, z: 3 }, true);

@@ -22,7 +22,7 @@ import { prof } from './prof.js';
 import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
-import { GRAPHICS_PRESETS } from './config.js';
+import { GRAPHICS_PRESETS, LIMITS } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub, store: buildStore };
 for (const i of HOUSES_WITH_INSIDES) builders[`house-${i}`] = () => buildHouse(i);
@@ -294,7 +294,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
   if (e.code === 'KeyB') startBench();
   if (e.code === 'KeyL') { timeOfDay = timeOfDay === 'day' ? 'dusk' : 'day'; applyEnv(); hud.toast(timeOfDay === 'dusk' ? 'Dusk (the dusk test). L for day.' : 'Day. L for dusk.'); }
-  if (e.code === 'KeyT' && !player.throwCrate()) hud.toast('Crate limit reached for this place.');
+  if (e.code === 'KeyT' && !player.throwCrate()) hud.toast(area.full ? 'Too many loose things here already.' : 'Crate limit reached for this place.');
 });
 const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') doSave('autosave on closing'); };
 document.addEventListener('visibilitychange', onHide);
@@ -390,7 +390,7 @@ function tick(now) {
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
     // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

@@ -25,4 +25,5 @@ export const GRAPHICS_PRESETS = {
 // the height chosen in the character creator moves it (player.js setLook).
 export const PLAYER = { radius: 0.3, halfHeight: 0.6, eye: 0.765, eyeShare: 0.925, walk: 3.2, run: 5.6, jump: 4.6 };
 export const NPC = { radius: 0.3, height: 1.75, walkSpeed: 1.25 };
-export const LIMITS = { thrownCrates: 30 };
+// loose: the most loose things (crates, tableware, things put down) one place may hold: Matt, Dec 17 (D-068).
+export const LIMITS = { thrownCrates: 30, loose: 100 };

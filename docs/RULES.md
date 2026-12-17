@@ -27,10 +27,10 @@ Audited on 2026-12-15 (D-036); the art rules and groundwork checks were added on
 
 | Rule | Check | State |
 | --- | --- | --- |
-| At least 30 frames per second | Benchmark v2 on the Chromebook (press B, about 3 minutes) | **Not measured yet. Waiting on Matt** |
-| About 50 active people at once | Benchmark: 25 / 50 / 75 / 100 people | Waiting on the same run |
-| How big the town can be | Benchmark: 9 / 23 / 37 / 51 buildings in view | Waiting on the same run |
-| A fixed limit on loose objects per interior | None yet | **No number chosen.** Thrown crates are capped at 30 a place; the pub holds 27 loose objects. The benchmark measures 27 / 52 / 102 / 202 (D-040) |
+| At least 30 frames per second | Benchmark on the Chromebook (press B, about 3 minutes) | **Met** (v5 run, Dec 17, D-068): at steady 30 every frame lands on the 33 ms beat with 50 people, and with 100 |
+| About 50 active people at once | Benchmark: 25 / 50 / 75 / 100 people | **Met**: 100 people hold a steady 30; uncapped, 50 people run at 59.6 |
+| How big the town can be | Benchmark: 9 / 23 / 37 / 51 buildings in view | 51 buildings in view run at 54 (drawing takes 15 ms of the game's 24). A much bigger town needs loading in pieces first |
+| At most 100 loose things in a room (Matt, Dec 17) | `LIMITS.loose`. The test counts each place as it loads, and checks that one more thing is refused at the limit | Passing. The pub holds 27. On the Chromebook 102 take 15.3 ms of the game's 24, and 202 take 21.2 |
 | One place on the graphics card at a time | Build: shapes on the card do not grow over repeated trips through a door | Passing since the audit (a leak of about 60 shapes a round trip was fixed) |
 
 Measured in a headless browser at the audit (`npm run audit`), for comparing builds, not machines:

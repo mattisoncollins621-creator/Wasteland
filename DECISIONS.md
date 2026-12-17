@@ -700,7 +700,8 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - *Not tested here:* how swimming feels at the Chromebook's frame rate, the splashes at full speed, and whether the
   waves are visible enough or too much from the street. No sound yet.
 
-**D-062. Water detail and diving (Matt, Dec 16).** Not built yet.
+**D-062. Water detail and diving (Matt, Dec 16).** The sea switch was dropped after the v5 run (D-068); the wet
+patches are D-069; diving waits for phase 5.
 - *Fine sea waves only near the water:* after Matt's Chromebook benchmark run, and only if it shows the sea is worth
   trimming. The switch goes by distance (about 50 m from the water), not by being in it, so the waves still show from
   the beach and the quay. The run's flat-colour sea and sky step shows what they cost; most of it is the pixels the sea
@@ -904,6 +905,31 @@ shadow; your own clothes on your arms; swimming ripples timed to the arms.
 - *Cost.* +3,072 triangles and 2 draws when your body is in view. `hand.glb` is 111 KB.
 - *Looks:* the hands are plain coloured shapes with a little shading at the joints and lighter nails; the sleeves
   beside them are painted. Painting the hands is for the art pass.
+
+**D-068. The v5 run on the Chromebook: the budget is met; the sea switch is dropped; 100 loose things a room (Matt,
+Dec 17).** Result block in `docs/bench/2026-12-17-chromebook-v5.txt`. The first run at the Chromebook's default
+settings (75% sharpness, shadows off, high detail, steady 30) since the lamps became real lights and the player got
+a body.
+- *30 frames a second: met.* At steady 30, 50 people land every frame on the 33 ms beat (worst 33 ms), and so do
+  100 people (worst 34 ms). The game's own work is 10.9 ms of the 24 it has, and the graphics chip's 11.3 ms of 22.
+  Uncapped, 25 people run at 60, 50 at 59.6, 75 at 50 and 100 at 42.
+- *About 50 people: met, with room.* 100 hold a steady 30. Against the v4 run (which had shadows on): 280 draws
+  instead of 398 at 50 people, 11.3 ms of chip time instead of 14.6.
+- *Town size.* 9 and 23 buildings in view run at 60; 37 at 52 and 51 at 54 (drawing takes 14.5 and 15.3 ms of the
+  game's work). All hold 30. A town much bigger than today's 51 buildings needs the loading-in-pieces work the plan
+  already holds for when the map grows.
+- *The pub.* With its own 27 loose things it runs at 51 (83% of frames on the 17 ms beat). With 52, 102 and 202 it
+  sits at a flat 30 with every frame on the beat; the game's work is 12.5, 15.3 and 21.2 ms (physics 1.1, 2.4 and
+  4.6). Those steps are not capped in the benchmark's code, so the flat 30 is the machine: a lamp-lit room with more
+  clutter no longer reaches 60, and holds 30.
+- *Loading:* the pub 239 ms, the store 115, a house 56, the town 602.
+- *The sea-detail switch is not built* (D-062's first point). The flat-colour sea and sky step shows the real sea and
+  sky cost about 0.8 ms of the chip's 22 (10.8 against 10.0). Matt, on the card: "Skip it".
+- *At most 100 loose things in a room* (Matt, on the card: "100"). At 102 the game's work is 15.3 ms of 24; at 202
+  it is 21.2, with nothing left over. `LIMITS.loose` in `src/config.js`. A place is not built with more (the test
+  counts each place as it loads), and at the limit the game refuses to put one more thing down or throw one more
+  crate there, with a line saying why. Things already in a place are never removed to make room.
+- *Next, by Matt's choice on the same card:* the wet patches on the beach (D-069), then the creature stand-in.
 
 ## Open items
 

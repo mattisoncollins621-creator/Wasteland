@@ -65,7 +65,11 @@ export function makePack({ player, hud, canvas }) {
     if (b.dataset.act === 'wear') s.equip(k);
     if (b.dataset.act === 'off') for (const slot of SLOTS) if (s.gear[slot] === k) s.unequip(slot);
     if (b.dataset.act === 'use') pack.use(k);
-    if (b.dataset.act === 'drop' && player.dropFromPack(k)) hud.toast(`Dropped the ${item(k).name.toLowerCase()}.`);
+    if (b.dataset.act === 'drop') {
+      const r = player.dropFromPack(k);
+      if (r === 'full') hud.toast('Too many loose things here already. Put it down somewhere else.');
+      else if (r) hud.toast(`Dropped the ${item(k).name.toLowerCase()}.`);
+    }
     pack.render();
   });
   return pack;
