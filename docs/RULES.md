@@ -94,6 +94,8 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | A porch is part of the ground: its deck and step are solid and the step is low enough to walk up (32 cm at most) | Build (smoke test walks up a house's step to the door, and into the deck's side) | Passing (D-064) |
 | The player's body is 1.8 m tall with its eyes where the made body's are; anything lower than that over a place you can walk is solid or raised (a signboard at 1.72 m was raised) | Build: the solid rule's check uses the player's own body | Passing (D-066) |
 | The player can use what people use: a seat a townsperson can sit on, the player can (E), unless someone has it | Build (smoke test sits on a free seat and stands up) | Passing for seats (D-066) |
+| One set of fighting rules: the player, a townsperson and a creature take and give blows by the same sum, on the same character sheet (`src/combat.js`). Nothing takes health in a fight any other way | Build (the smoke test plays a fight out between all three with fixed dice: `tools/fight-check.js`) | Passing (D-070) |
+| Nobody is hurt without a blow being thrown at them: a creature warns before it bites, and townsfolk never start a fight | Build (the same test: the dog watches, then warns, and only bites when crowded or hit) | Passing (D-070) |
 
 Roads first, buildings on lots that never overlap a road or each other, interiors that load at the door and match
 their outsides, everything owned, the player can use what people use: these are in docs/PLAN.md and are built

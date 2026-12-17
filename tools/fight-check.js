@@ -1,0 +1,106 @@
+// Run inside the game's page by the smoke test (and by tools/view-shots.mjs with "evalFile"): the fighting rules,
+// played out between the player, a townsperson and the creature (D-070). Returns what happened, for the test to judge.
+// Dice are fixed while it runs (every blow lands, on the body), so the outcome is the same every time.
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await wait(100); } return !!fn(); };
+  const { strike, ATTACKS, FIGHT, hitChance, hitPower } = __wl.combat, C = __wl.Character, V = __wl.THREE.Vector3;
+  const out = {};
+  const dice = Math.random, menuWas = __wl.hud.menuOpen();
+  __wl.hud.menu(false); __wl.view(null);      // a fight needs the game running: nobody lands a blow while the menu is open
+  try {
+    await __wl.go('town'); __wl.area.populate(8);
+    let a = __wl.area; const P = __wl.player;
+    P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
+    const flat = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
+    // Stand the player `d` metres from a fighter, looking at the middle of its body.
+    const face = (f, d = 1.25) => {
+      const p = f.fightPos(new V()), feet = f.obj.position, ang = f.yaw ?? 0;
+      const x = feet.x + Math.sin(ang) * d, z = feet.z + Math.cos(ang) * d;
+      P.pos.set(x, feet.y + 0.9 + 0.02, z); P.body.setTranslation(P.pos, true); P.vy = 0;
+      P.yaw = Math.atan2(-(p.x - x), -(p.z - z)); P.syncCamera();
+      const c = __wl.camera.position; P.pitch = Math.atan2(p.y - c.y, Math.hypot(p.x - c.x, p.z - c.z)); P.syncCamera();
+    };
+    const punch = async (f) => { face(f); P.punchCool = 0; P.lastPunch = null; __wl.body.fists = true; const ok = P.punch(); await until(() => P.lastPunch, 1500); return { ok, ...(P.lastPunch || {}) }; };
+
+    // 1. One sum for everyone: the same numbers give the same blow whoever throws it and whoever takes it.
+    const seq = (list) => { let i = 0; return () => list[i++ % list.length]; };
+    const mk = (attributes, skills) => new C({ attributes, skills });
+    const A = mk({ strength: 6 }, { melee: 40 }), A2 = mk({ strength: 6 }, { melee: 40 }), T1 = mk({}), T2 = mk({});
+    const b1 = strike({ sheet: A }, { sheet: T1 }, ATTACKS.punch, seq([0.1, 0.9, 0.5])), b2 = strike(A2, T2, ATTACKS.punch, seq([0.1, 0.9, 0.5]));
+    const dog = a.creatures[0], someone = a.npcs.find((n) => n.agent);
+    out.sum = {
+      same: b1.hit && b2.hit && b1.damage === b2.damage && T1.health === T2.health && T1.health < T1.maxHealth,
+      miss: strike(A, T1, ATTACKS.punch, seq([0.999])).hit === false,
+      stronger: hitPower(mk({ strength: 9 })) > hitPower(mk({ strength: 3 })), nimble: hitChance(A, mk({ agility: 9 })) < hitChance(A, mk({ agility: 2 })),
+      sheets: [P.sheet, dog?.sheet, someone?.sheet].every((s) => s instanceof C),
+      limb: (() => { const t = mk({}); const r = strike(A, t, ATTACKS.punch, seq([0.1, 0.1, 0.5])); return r.limb && t.limbs[r.limb] < 1; })(),
+    };
+    Math.random = () => 0.5;          // from here every blow lands, on the body, for middling damage
+
+    // 2. The dog at peace: it keeps to its patch; near it, it watches; nearer, it warns.
+    out.dog = { kind: dog.name, health: dog.sheet.maxHealth, fromFile: __wl.creatureInfo('dog').fromFile, home: +flat(dog.obj.position, dog.home).toFixed(1) };
+    const dp = dog.obj.position;
+    P.pos.set(dp.x + 30, dp.y + 0.92, dp.z); P.body.setTranslation(P.pos, true); await wait(700);
+    out.dog.far = dog.state;
+    P.pos.set(dog.obj.position.x + 7.5, dp.y + 0.92, dog.obj.position.z); P.body.setTranslation(P.pos, true); await until(() => dog.state === 'watch', 2500);
+    out.dog.near = dog.state;
+    P.pos.set(dog.obj.position.x + 3.6, dp.y + 0.92, dog.obj.position.z); P.body.setTranslation(P.pos, true); await until(() => dog.state === 'warn', 2500);
+    out.dog.close = dog.state; out.dog.unhurt = P.sheet.health === P.sheet.maxHealth;
+    // Crowd it with the menu open and nothing lands; close the menu and it bites.
+    const h0 = P.sheet.health;
+    __wl.hud.menu(true); face(dog, 1.2); await wait(3200); out.dog.menuSafe = P.sheet.health >= h0; __wl.hud.menu(false);
+    face(dog, 1.2); await until(() => P.sheet.health < h0, 6000);
+    out.dog.crowded = { state: dog.state, bit: +(h0 - P.sheet.health).toFixed(1), panel: document.getElementById('foe').textContent.slice(0, 60) };
+
+    // 3. You hit it: it takes the blow by the same sum, and turns on you.
+    const d0 = dog.sheet.health, p1 = await punch(dog);
+    out.punchDog = { threw: p1.ok, who: p1.who === dog, hit: !!p1.res?.hit, took: +(d0 - dog.sheet.health).toFixed(1), state: dog.state, foe: dog.foe === P };
+    // Badly hurt, it runs.
+    dog.sheet.health = dog.sheet.maxHealth * FIGHT.fleeBelow + 1; await punch(dog);
+    const from = flat(dog.obj.position, P.pos); await wait(1800);
+    out.dogFlees = { state: dog.state, ran: +(flat(dog.obj.position, P.pos) - from).toFixed(1) };
+
+    // 4. A townsperson who stands their ground: hit, they flinch, turn and hit back by the same sum.
+    const calm = a.npcs.filter((n) => n.agent && (n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot?.type === 'stand')));
+    const bold = calm[0], shy = calm[1];
+    bold.brave = true; shy.brave = false;
+    const bh = bold.sheet.health, p2 = await punch(bold);
+    const ph = P.sheet.health; out.person = { who: p2.who === bold, took: +(bh - bold.sheet.health).toFixed(1), first: bold.state };
+    await until(() => { face(bold, 1.1); return P.sheet.health < ph; }, 9000);
+    out.person.then = bold.state; out.person.hitBack = +(ph - P.sheet.health).toFixed(1);
+    // Knocked out at no health; up again after a while with some of it back.
+    bold.sheet.health = 1; const p3 = await punch(bold);
+    out.knockOut = { down: bold.state === 'down' && !bold.sheet.alive, said: !!p3.res?.down, solid: bold.body.isEnabled() };
+    bold.timer = 0.05; await until(() => bold.state !== 'down', 9000);
+    out.knockOut.up = bold.state; out.knockOut.health = Math.round(bold.sheet.health); out.knockOut.solidAgain = bold.body.isEnabled();
+    // One who runs instead.
+    await punch(shy); await wait(900); const s0 = flat(shy.obj.position, P.pos); await wait(1800);
+    out.runner = { state: shy.state, ran: +(flat(shy.obj.position, P.pos) - s0).toFixed(1) };
+
+    // 5. The creature and a person, with no player in it: a new dog, hit by a townsperson, bites them back.
+    a.removeCreatures();
+    const dog2 = a.addCreature('dog', [bold.obj.position.x + 1.1, bold.obj.position.y, bold.obj.position.z]);
+    P.pos.set(bold.obj.position.x, bold.obj.position.y + 0.92, bold.obj.position.z + 40); P.body.setTranslation(P.pos, true);
+    bold.brave = true; bold.sheet.health = bold.sheet.maxHealth;
+    const g0 = dog2.sheet.health, res = strike(bold, dog2, ATTACKS.punch); dog2.onStruck(res, bold);
+    const n0 = bold.sheet.health; await until(() => bold.sheet.health < n0, 7000);
+    out.dogAndPerson = { dogTook: +(g0 - dog2.sheet.health).toFixed(1), dogFoe: dog2.foe === bold, personTook: +(n0 - bold.sheet.health).toFixed(1), person: bold.state };
+    // The dog dies at no health and stays where it fell, no longer solid.
+    dog2.sheet.health = 1; const kill = strike(P, dog2, ATTACKS.punch); dog2.onStruck(kill, P); await wait(300);
+    out.dogDies = { down: kill.down, state: dog2.state, solid: dog2.collider.isEnabled(), left: a.creatures.includes(dog2) };
+
+    // 6. You, at no health: you black out and come to outside the pub with some of it back.
+    a.removeCreatures(); const dog3 = a.addCreature('dog', [P.pos.x + 1, P.pos.y - 0.9, P.pos.z]);
+    P.sheet.health = 1; const last = strike(dog3, P, ATTACKS.bite); P.onStruck(last, dog3);
+    out.blackOut = { down: last.down, gone: !!P.gone };
+    await until(() => !P.gone && __wl.area && __wl.area !== a, 15000);
+    a = __wl.area;
+    out.blackOut.place = a.id; out.blackOut.health = Math.round(P.sheet.health); out.blackOut.of = P.sheet.maxHealth; out.blackOut.back = !P.gone;
+    out.blackOut.atPub = +Math.hypot(P.pos.x - __wl.pubExit.pos[0], P.pos.z - __wl.pubExit.pos[2]).toFixed(1);
+    out.blackOut.newDog = a.creatures.length === 1 && a.creatures[0].sheet.alive;
+  } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }
+  Math.random = dice; __wl.hud.menu(menuWas);
+  const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); __wl.body.fists = false;
+  return out;
+})()

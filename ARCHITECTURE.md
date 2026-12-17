@@ -38,6 +38,10 @@ src/
   solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
                       pack by weight, gear slots; the player, townsfolk and creatures all have one
+  combat.js           fighting, one sum for everyone (D-070): the ways to hit, `strike` (does a blow land, how
+                      hard, on which limb), who is in reach, who a blow aimed along a line lands on
+  creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
+                      or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
   items.js            what things are: names, weights in pounds, gear slots, armour, healing
   pack.js             the pack and character sheet screen (Tab)
   people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
@@ -60,7 +64,8 @@ src/
   power.js            the tidal plant's power level: every electric bulb follows it (dips, the story's blackout)
   grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
   prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
-  npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
+  npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch;
+                      hit, they flinch, then fight back or run, and are knocked out at no health (D-070)
   player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
                       wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
   save.js             versioned save in localStorage
@@ -232,6 +237,19 @@ thumb's side, +Z the palm; `hands.json`'s `hand.axes` gives each joint's bending
 an arm's goal names one (`hand:`), or gives a pose of its own (the grip sized to what is held), and `palmOn` turns
 "the middle of the palm here, fingers this way, palm facing that way" into the wrist's place. The preview page
 shows the hand alone: `preview.html?model=hand&poses=flat,fist&rod=0,0.02&mode=glove`.
+
+Fighting (`src/combat.js`, D-070). A fighter is anything with a `sheet` (a `Character`), `fightPos(out)` (the
+middle of its body), `fightRadius`, and `onStruck(result, by)`: the player (`player.js`), a person (`npc.js`) and a
+creature (`creature.js`). `strike(attacker, target, attack)` is the only place health is taken in a fight; it
+returns `{ hit, damage, limb, down }` and the target's `onStruck` decides what they do about it. `inReach` is the
+one test of distance (along the ground, surface to surface). The player's punch (`Player.punch`, fists up and a
+click) lands `ATTACKS.punch.windup` seconds later on whoever `targetAlong` finds on the line of sight within
+reach; a person's and a creature's blows land the same way from their own clips. `area.fighters()` lists everyone
+but the player; `area.hero` is the player. A creature's body is behind `play(name)` and `update(dt)` with the
+logical moves `idle walk run alert growl sniff howl bite die`; `public/assets/creatures/creatures.json` maps them
+to the clips in the animal's file, and a kind with no file there gets the stand-in of blocks.
+`tools/fight-check.js` plays a whole fight out in the page with fixed dice (the smoke test runs it; so does
+`node tools/view-shots.mjs <dir> '{"evalFile":"tools/fight-check.js","shots":[]}'`).
 
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims

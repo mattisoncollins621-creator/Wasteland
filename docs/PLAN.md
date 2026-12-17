@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 141), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 146), during phase 1 step 3.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -11,9 +11,9 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 
 | Step | What gets built | Status |
 | --- | --- | --- |
-| 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Waiting on Matt’s Chromebook benchmark run. After it (Matt, Dec 16): the fine sea waves kept only within about 50 m of the water, if the run shows the sea is worth trimming, and faint wet patches on the beach stones where a wave has just reached, drying as the water pulls back |
+| 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Matt ran the benchmark on the Chromebook on Dec 17: the budget is met (The Chromebook run of Dec 17, below). From his answers after it: the sea keeps its fine waves everywhere, and the beach has its wet stones (Wet stones on the beach, below) |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Next: the creature stand-in |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). The dog is a stand-in of blocks until its own shape from Meshy is in the game; that finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
@@ -115,7 +115,7 @@ Since Dec 16 you have a whole body, made from your look in the character creator
 - The outfits’ arms are short (0.38 to 0.47 m from shoulder to wrist; a real arm is about 0.57 m). A shoulder comes forward up to 16 cm to reach.
 - Your shadow is as soft as everyone’s, so arms show faintly. With Real shadows off, the Chromebook’s default, you have no shadow.
 - Sidestepping plays the forward walk. In the air the legs stand or walk.
-- With fists up a click still shoves. Punches come with the creature stand-in.
+- With fists up a click punches (Fighting and the wild dog, below). The punch you see is a plain jab.
 - Not built: hurt arms that hang lower and shake. It was offered and not chosen.
 
 **To check on the Chromebook**
@@ -150,6 +150,37 @@ The outfits’ own hands could not be given joints. Each is part of its outfit�
 - [ ] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
 - [ ] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
 
+### Fighting and the wild dog
+
+Since Dec 17 you, a townsperson and the creature take and give blows by one sum, on the same character sheet. Matt chose simple fighting now (Dec 17); swings with weapons, aiming and blocking stay in step 5.
+
+| Part | How it works |
+| --- | --- |
+| One sum for every blow | A blow lands 75% of the time, more with the attacker’s Melee, less with the target’s Agility. How hard: the attack’s own damage (a punch 5 to 9, a bite 8 to 13), times the attacker’s Strength and Melee, less with hurt arms. Armour takes its share. Nearly half the blows that land are on an arm or a leg. Each blow thrown trains Melee |
+| You | F puts your fists up. A click punches, left then right, about two a second. The punch lands on whoever your crosshair is on within reach, so you look down at a dog to hit it. Fists down, a click still shoves |
+| What you see | A panel at the top shows who you are fighting, their health and what the last blow did. A blow that lands on you jolts your view and flashes the edges red. There is no sound yet. Nobody lands a blow while the menu or your pack is open |
+| At no health | You black out and come to outside the pub with 30% of your health. Nothing is taken and the game saves there |
+| Townsfolk | Hit, a person flinches. About half then stand and hit back, slower than you; the rest run, and anyone under 35% health runs. At no health a person is knocked out for about half a minute, then gets up with a third of their health. Townsfolk never start a fight |
+| The wild dog | It lives on the wet ground west of the lane to the beach and wanders within 7 m of home. From 10 m it watches you. From 5 m it lowers its head and growls, and a line of text says so. If you stay within 2.4 m for more than a second, or hit it, it bites about every two seconds. It chases up to 20 m from home, runs when under 35% health, and dies at no health |
+| Not saved yet | A knocked-out person, a hurt or dead dog and a fight under way are forgotten when you leave the place. A new dog is there when the town loads again. Saving them belongs with step 7 |
+
+**The dog’s shape.** Matt asked for a mutated wild dog (Dec 17), made by Meshy with its game character set: a picture in the game’s style, a low-triangle shape painted from the picture, a four-legged skeleton and about eight moves. The picture and the shape are made and Meshy’s check says the shape can take a skeleton. Until the shape is in the game the dog is a stand-in of blocks; its behaviour does not depend on which body it has.
+
+**Numbers are a first pass,** to be tuned in play: the dog has 70 health and you have 100, a punch takes about 6 and a bite about 10.
+
+**Check on the Chromebook**
+
+- [ ] Walk west from the lane to the beach: the dog is on the wet ground, wandering and sniffing
+- [ ] Walk towards it: it watches you from about 10 m and growls, with a line of text, from about 5 m
+- [ ] Stand next to it: it bites within a couple of seconds, and your view jolts and flashes red
+- [ ] Press F, look at the dog and click: the panel at the top shows its health going down
+- [ ] Hurt it badly and it runs; finish it and it falls and stays
+- [ ] Punch a townsperson: they flinch, then hit back or run
+- [ ] Let the dog take all your health: you black out and come to outside the pub
+- [ ] The frame counter stays at 30 during a fight
+
+**Open question for Matt:** the design brief says anyone can die for good. With fists, people are knocked out instead. Whether a beating can kill, and what the town does about it, waits for witnesses and the law in step 5.
+
 ### One clean look for every menu
 
 Matt asked on Dec 16 for the interface to be cleaned up and one look used across the game’s menus: the pause menu, the pack, the health bar and the character creator’s side panel, and every screen added later. It is not urgent. It is planned for step 8, where the employee-handbook interface is built: one shared style is made there and those four are moved onto it. Until then a new screen reuses the styles the game already has and adds none of its own.
@@ -182,6 +213,35 @@ Matt asked for better lamps, warmer light, a shine on glass and a filter (Dec 16
 - **Electric bulbs on the tidal plant.** The ceiling lights inside are bulbs under green enamel shades, and each gives a real warm light. A place has at most 4 lights, counting the fire, because each one costs drawing time. All bulbs follow the plant’s power. Now and then they sag and flicker for a moment, and the story’s blackout can turn them off. Oil lamps and candles are the backup for the blackout, still to make. Street lamps aren’t on the plant’s power yet.
 - **Shine:** bottles, glass panes and the window panes catch each lamp and faintly reflect the room. The stove, tub, kettle, pots and pewter have a dull sheen. Outside, tin roofs and rusted iron stay matte.
 - **Goodhaven grade:** a colour filter that is on by default and can be switched off in the menu. It adds a little less colour, an amber warmth (warmer inside), softer bright lamps, a touch more contrast and dark screen edges. It costs almost nothing. Glow that bleeds off lights (bloom) was left out because it’s too costly on the Chromebook. It could be offered on the stronger-computer setting later.
+
+### The Chromebook run of Dec 17
+
+Matt’s benchmark run of Dec 17 meets the budget at the Chromebook’s default settings: 75% sharpness, shadows off, high detail, steady 30.
+
+| Measure | Result |
+| --- | --- |
+| 50 people at steady 30 | Every frame on the 33 ms beat. The game’s own work takes 10.9 ms of its 24, the graphics chip 11.3 ms of its 22 |
+| 100 people at steady 30 | Every frame on the beat; the worst frame took 34 ms |
+| People, frame rate uncapped | 25 people 60 a second, 50 people 59.6, 75 people 50, 100 people 42 |
+| Town size, 50 people | 9 and 23 buildings in view 60 a second, 37 buildings 52, 51 buildings 54 |
+| The pub | With its own 27 loose things 51 a second. With 52, 102 and 202 a flat 30, every frame on the beat |
+| Loading | The pub 239 ms, the store 115, a house 56, the town 602 |
+
+Two decisions followed (Matt, Dec 17):
+
+- **The sea keeps its fine waves everywhere.** The real sea and sky cost about 0.8 ms of the graphics chip’s 22, so trimming them by distance is not built.
+- **At most 100 loose things in a room.** At 102 the game’s work is 15.3 ms of 24; at 202 it is 21.2. No place is built with more, and at the limit the game refuses to put one more thing down, with a line saying why.
+
+A town much bigger than today’s 51 buildings needs the loading-in-pieces work that step 1 holds for when the map grows.
+
+### Wet stones on the beach
+
+Since Dec 17 the beach’s stones are darker where a wave has just been, and dry off in patches over 3 to 7 seconds as the water pulls back (Matt, Dec 16). The game works it out from the waves themselves, so nothing is stored. It costs a little drawing work on a strip about 2.5 m wide along the water and nothing anywhere else. Only the ground darkens, not the sea wall or the rocks.
+
+**Check on the Chromebook**
+
+- [ ] Stand at the waterline and watch a few waves: is the dark strip too faint, too strong or about right?
+- [ ] The frame counter stays at 30 while you look along the waterline
 
 ### Saved for later: the shore
 
@@ -342,7 +402,7 @@ These are starting targets for the Chromebook, confirmed or adjusted by a test s
 
 - A steady 30 frames per second on the Chromebook, every frame on the 33 ms beat, at its default settings: 75% sharpness, shadows off (Matt, Dec 16). A menu choice raises the graphics on stronger computers
 - No more than 50 people in view at once (Matt, Dec 16)
-- No more than 100 loose objects in a room (Matt, Dec 16)
+- No more than 100 loose objects in a room (Matt, Dec 16, kept after the Dec 17 run). The game refuses a 101st
 - One interior or one outdoor area drawn at a time
 
 ### Not in this game

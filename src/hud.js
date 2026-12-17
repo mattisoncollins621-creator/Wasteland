@@ -50,7 +50,25 @@ export const hud = {
     $('vitals').innerHTML = `Health ${hp} / ${max}<div class="bar"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
       `<span class="${s.overloaded ? 'hurt' : ''}">${s.weight} / ${s.carryLimit} lb${s.overloaded ? ' · too much' : ''}</span>` +
       (hurt.length ? `<br><span class="hurt">Hurt: ${hurt.join(', ')}</span>` : '');
+    this.foeDraw();
   },
+
+  /** Who you are fighting, top middle (D-070): their name, their health, and what the last blow did. It stays for
+   *  five seconds after the last blow either way, and follows their health while it shows. */
+  foe(who, name, note = '') {
+    if (!who?.sheet) return;
+    this._foe = { who, name, note, until: performance.now() + 5000 };
+    this.foeDraw();
+  },
+  foeDraw() {
+    const f = this._foe, el = $('foe');
+    if (!f || performance.now() > f.until) { if (f) { this._foe = null; el.style.display = 'none'; } return; }
+    const s = f.who.sheet;
+    el.style.display = 'block';
+    el.innerHTML = `${f.name} ${Math.ceil(s.health)} / ${s.maxHealth}<div class="bar"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div><span>${f.note}</span>`;
+  },
+  /** A blow landed on you: the edges of the view flash red. */
+  hurt() { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 0.85; requestAnimationFrame(() => { h.style.transition = 'opacity .6s'; h.style.opacity = 0; }); },
 
   prompt(text) { const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
 

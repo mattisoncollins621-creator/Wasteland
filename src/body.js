@@ -177,10 +177,11 @@ export class PlayerBody {
     this.person = null;
   }
 
-  /** Start a short action of the arms: 'reach' (at: a point in the world), 'throw', 'shove', 'door'. */
-  play(kind, at = null) {
-    const dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5 }[kind]; if (!dur) return;
-    this.act = { kind, t: 0, dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
+  /** Start a short action of the arms: 'reach' (at: a point in the world), 'throw', 'shove', 'door', and
+   *  'punch' (side: 1 the right fist, -1 the left). */
+  play(kind, at = null, side = 1) {
+    const dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
+    this.act = { kind, t: 0, dur, side, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
   }
 
   /**
@@ -364,6 +365,13 @@ export class PlayerBody {
         let to = at(V, 0.06, -0.12, 0.44), fd = V.F;
         if (act.at) { fd = act.at.clone().sub(cam); const far = fd.length(); fd.normalize(); to = cam.clone().addScaledVector(fd, Math.min(far, 0.46)).addScaledVector(V.R, 0.05).addScaledVector(V.U, -0.06); }
         out.r = { p: home.lerp(to, reach), f: fd.clone().addScaledVector(V.U, 0.25).addScaledVector(V.R, -0.1).normalize(), n: dirn(V, -0.35, -1, 0.1), w: u < 0.9 ? 1 : 0, hand: u < 0.3 ? 'cup' : 'grip' };
+      } else if (act.kind === 'punch') {
+        // One fist straight out along your line of sight and back to the guard; the other stays up. Out in the
+        // first 0.15 s (when the blow lands, src/combat.js), back in the rest.
+        const V = frame(1), sg = act.side, out01 = u < 0.38 ? ease(u / 0.38) : 1 - ease((u - 0.38) / 0.62);
+        const fist = { p: at(V, sg * (0.16 - 0.1 * out01), -0.2 + 0.07 * out01, 0.33 + 0.3 * out01), f: dirn(V, -sg * 0.2 * (1 - out01), 0.62 * (1 - out01) + 0.05, 0.75 + out01), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
+        const guard = this.restHand(-sg, frame, at, dirn);
+        if (sg > 0) { out.r = fist; out.l = guard; } else { out.l = fist; out.r = guard; }
       } else if (act.kind === 'door') {
         const V = frame(0.5), reach = u < 0.4 ? ease(u / 0.4) : 1;
         out.r = { p: at(V, 0.14, -0.22, 0.3 + 0.3 * reach), f: dirn(V, -0.1, 1, 0.3), n: dirn(V, 0, 0, 1), hand: 'press' };

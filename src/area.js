@@ -11,6 +11,7 @@ import { NPC as NPC_CFG, LIMITS } from './config.js';
 import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
+import { Creature } from './creature.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -49,7 +50,7 @@ export class Area {
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.placed = [];         // every placed thing's name and outline, so a check can say whose a point is (src/solidcheck.js)
     this.softZones = [];      // outlines of placed things you pass through in real life (cloth, leaves): the solid rule skips them
-    this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
+    this.dynamics = []; this.doors = []; this.spots = []; this.npcs = []; this.creatures = []; this.hero = null;
     this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
@@ -284,6 +285,13 @@ export class Area {
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
 
+  /** Everyone here who can be hit and can hit, apart from the player: townsfolk and creatures (src/combat.js). */
+  fighters() { return this._fighters = [...this.npcs, ...this.creatures]; }
+
+  /** Put a creature in this place, at home at `home` [x, y, z] (src/creature.js). */
+  addCreature(kind, home, opts) { const c = new Creature(kind, this, home, opts); this.creatures.push(c); return c; }
+  removeCreatures() { for (const c of this.creatures) c.dispose(this); this.creatures.length = 0; }
+
   removeNpcs() {
     for (const n of this.npcs) n.dispose(this);
     this.npcs.length = 0;
@@ -315,6 +323,7 @@ export class Area {
     this.crowd.update(dt);
     prof.mark('crowd');
     for (let i = 0; i < this.npcs.length; i++) this.npcs[i].update(dt, this);
+    for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
     prof.mark('people');
     let animated = 0;
     for (let i = 0; i < this.npcs.length; i++) {
@@ -323,7 +332,13 @@ export class Area {
       _m.makeTranslation(n.obj.position.x, n.obj.position.y + 0.04, n.obj.position.z);
       this.blobs.setMatrixAt(i, _m);
     }
-    this.blobs.count = this.npcs.length;
+    // Creatures get the same soft shadow under them (a dead one keeps it).
+    for (let i = 0; i < this.creatures.length; i++) {
+      const p = this.creatures[i].obj.position;
+      _m.makeTranslation(p.x, p.y + 0.04, p.z);
+      this.blobs.setMatrixAt(this.npcs.length + i, _m);
+    }
+    this.blobs.count = this.npcs.length + this.creatures.length;
     this.blobs.instanceMatrix.needsUpdate = true;
     this.animated = animated;
     prof.mark('anim');
@@ -382,7 +397,7 @@ export class Area {
   }
 
   dispose() {
-    this.removeNpcs();
+    this.removeNpcs(); this.removeCreatures();
     this.staticMesh?.geometry.dispose();
     this.staticMesh?.material.dispose();
     this.baked?.traverse((o) => o.isMesh && o.geometry.dispose());   // materials are shared by every area, kept

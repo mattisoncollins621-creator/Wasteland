@@ -4,6 +4,7 @@ import { kindOf, item } from './items.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
+import { ATTACKS, strike, targetAlong } from './combat.js';
 
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 
@@ -36,6 +37,7 @@ export class Player {
     this.yaw = 0; this.pitch = 0; this.vy = 0; this.grounded = false;
     this.keys = new Set(); this.enabled = true; this.area = null;
     this.pos = new THREE.Vector3();
+    this.fightRadius = PLAYER.radius; this.fightTall = 0.85; this.punchCool = 0; this.blow = null; this.punchSide = 1;
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -51,6 +53,7 @@ export class Player {
 
   enter(area, pos, yaw = 0) {
     this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined;
+    area.hero = this; this.blow = null;                     // creatures and townsfolk know who the player is (src/combat.js)
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
     this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius).setCollisionGroups(PLAYER_GROUPS), this.body);
     this.held = null;
@@ -76,6 +79,9 @@ export class Player {
 
   update(dt) {
     if (!this.area) return;
+    // A punch thrown a moment ago lands now (D-070): on whoever is in front of you, or on a loose thing.
+    if (this.punchCool > 0) this.punchCool -= dt;
+    if (this.blow && (this.blow.t -= dt) <= 0) { this.blow = null; this.landPunch(); }
     const k = this.keys;
     if (this.enabled) {
       const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
@@ -424,6 +430,42 @@ export class Player {
     const f = 6 * body.mass();
     body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.35) * f, z: _dir.z * f }, true);
     return true;
+  }
+
+  // --- a fighter (src/combat.js): the same sheet and the same sum as a townsperson or a creature ---
+  fightPos(out) { return out.copy(this.pos); }
+  /** A blow was thrown at you (it has already been taken off your health if it landed). */
+  onStruck(res, by) { this.onHurt?.(res, by); }
+
+  /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
+  punch() {
+    if (!this.area || this.punchCool > 0 || this.gone || this.sitting || this.swimming || this.vaulting || this.held || !this.sheet?.alive) return false;
+    const A = ATTACKS.punch;
+    this.punchCool = A.cooldown * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
+    this.punchSide = -this.punchSide;                                         // left, right, left
+    this.blow = { t: A.windup };
+    this.onAct?.('punch', this.punchSide);
+    return true;
+  }
+
+  /** The punch arrives: whoever is within reach along your line of sight takes it by the shared rules; if nobody
+   *  is, a loose thing there is knocked instead. Returns what happened (tests). */
+  landPunch() {
+    this.forward(_dir);
+    const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, ATTACKS.punch.reach);
+    if (who) {
+      const res = strike(this, who, ATTACKS.punch);
+      who.onStruck?.(res, this);
+      this.lastPunch = { who, res };
+      this.onBlow?.(res, who);
+      return this.lastPunch;
+    }
+    const ray = new RAPIER.Ray(this.camera.position, _dir);
+    const hit = this.area.world.castRay(ray, 1.6, true, undefined, undefined, this.collider);
+    const body = hit?.collider.parent();
+    if (body?.isDynamic()) { const f = 3.5 * body.mass(); body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.2) * f, z: _dir.z * f }, true); }
+    this.lastPunch = { who: null, res: null };
+    return this.lastPunch;
   }
 
   throwCrate() {

@@ -7,7 +7,7 @@ import { hud } from './hud.js';
 import { Player, thingName } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
-import { buildTown, HOUSES_WITH_INSIDES } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
@@ -22,6 +22,8 @@ import { prof } from './prof.js';
 import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
+import { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach } from './combat.js';
+import { creatureInfo } from './creature.js';
 import { GRAPHICS_PRESETS, LIMITS } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub, store: buildStore };
@@ -54,7 +56,28 @@ const pack = makePack({ player, hud, canvas });
 // character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
 const body = new PlayerBody(scene);
 const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale); body.always = settings.arms === 'always'; };
-player.onAct = (kind, arg) => { if (kind !== 'pick') body.play(kind, arg); };
+player.onAct = (kind, arg) => { if (kind === 'punch') body.play('punch', null, arg); else if (kind !== 'pick') body.play(kind, arg); };
+// Fighting (src/combat.js, D-070): who you hit and what it did shows at the top of the screen; a blow that lands on
+// you jolts your view and flashes red; at no health you black out and come to outside the pub.
+const whoIs = (f) => f?.name || f?.sheet?.name || 'Townsperson';
+player.onBlow = (res, who) => hud.foe(who, whoIs(who), res.hit ? `you hit for ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : ': knocked out') : ''}` : 'you missed');
+player.onHurt = (res, by) => {
+  const how = by?.kindName ? 'bit' : 'hit';
+  hud.foe(by, whoIs(by), res.hit ? `${how} you for ${Math.round(res.damage)}${res.limb ? ' (' + res.limb.replace(/([A-Z])/, ' $1').toLowerCase() + ')' : ''}` : 'missed you');
+  if (res.hit) { hud.hurt(); player.pitch = Math.min(1.5, player.pitch + 0.05); player.yaw += (Math.random() - 0.5) * 0.08; }
+  if (!player.sheet.alive) blackOut(by);
+};
+async function blackOut(by) {
+  if (player.gone) return;
+  player.gone = true; body.fists = false; eHold = null;
+  hud.loading(true, 'You black out.', `The ${whoIs(by).toLowerCase()} got the better of you.`);
+  await new Promise((r) => setTimeout(r, 2000));
+  player.sheet.health = Math.round(player.sheet.maxHealth * 0.3);       // you come round sore, not mended
+  await go('town', PUB_EXIT);
+  player.gone = false;
+  hud.toast('You come to outside the pub, sore all over.', 5000);
+  doSave('autosave after blacking out');
+}
 // The player's look (the character creator, D-065). Saves from before the creator have none: the creator opens.
 const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);       // once the people have loaded
 player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK));
@@ -165,6 +188,8 @@ async function goNow(id, spawn) {
   spawn = spawn || area.spawn;
   player.enter(area, spawn.pos, spawn.yaw);
   if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }
+  // A creature that is warning you off says so in words too (there is no sound yet), at most every 8 seconds.
+  for (const c of area.creatures) c.onWarn = () => { const now = performance.now(); if (now - (c.saidAt || -1e9) > 8000) { c.saidAt = now; hud.toast(`The ${c.name.toLowerCase()} lowers its head and growls. Back away, or put your fists up (F).`, 4200); } };
   const tCompile = performance.now();
   renderer.compile(scene, camera);
   loadMs = Math.round(performance.now() - t0);
@@ -256,7 +281,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 canvas.addEventListener('mousedown', () => {
   if (hud.menuOpen() || bench.active || creator.isOpen) return;
-  if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) player.shove();
+  if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) { if (body.fists) player.punch(); else player.shove(); }
 });
 // E (D-063): put down what you carry; else a tap takes what you look at into your pack and holding it picks it up
 // in your hands (to carry or throw; crates always go in your hands); else use the door.
@@ -278,7 +303,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
   if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
   if (e.code === 'KeyE' && player.sitting) { player.stand(); return; }
-  if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up. F to lower them.' : 'Hands down.'); return; }
+  if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch. F to lower them.' : 'Hands down: click to shove.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
   if (e.code === 'KeyE') {
     const look = player.lookAtLoose();
@@ -322,7 +347,8 @@ function tick(now) {
 
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
-  else { player.enabled = !hud.menuOpen() && !pack.open; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
+  else { player.safe = hud.menuOpen() || pack.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active });
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
@@ -390,7 +416,7 @@ function tick(now) {
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
     // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach }, creatureInfo, pubExit: PUB_EXIT, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

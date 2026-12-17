@@ -25,6 +25,7 @@ import { onWall } from '../models/kit.js';
 import { GroundPainter, buildGround } from '../ground.js';
 import { Splashes } from '../splash.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
+import { loadCreatures } from '../creature.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-13, -16], PUB_ROT = Math.PI / 2;     // front on the same line as the houses (x = -8), 3 m from the next house
@@ -35,6 +36,8 @@ const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'W
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
 // The pub's door, and where you come out when you leave the pub (facing the street).
 const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
+// Where the creature at the edge of town lives: the wet ground west of the lane to the beach (D-070).
+export const DOG_HOME = [-48, 0, 15];
 export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI / 2 };
 // Doors into the store and the houses (phase 1, step 1). Out = in front of the door, facing away from the building.
 const STORE_AT = [7.5 + STORE.d / 2, -14.6], STORE_ROT = -Math.PI / 2;     // front on the street line (x = 7.5)
@@ -424,5 +427,9 @@ export async function buildTown(settings) {
     a.group.add(group);
     return () => { a.group.remove(group); group.traverse((o) => o.geometry?.dispose()); };
   };
+
+  // --- The creature at the edge of town (D-070): one mutated wild dog, the stand-in for phase 1 ---
+  await loadCreatures();
+  a.addCreature('dog', DOG_HOME, { yaw: 1.2 });
   return a;
 }

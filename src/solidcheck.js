@@ -13,7 +13,8 @@
 // Not checked, because in real life you do pass through or over them:
 //   - anything lower than LOW above the floor under it (a kerb, a rug, a doorsill, a coil of rope: you step over it)
 //   - anything placed with soft: true (cloth, leaves, hanging nets, reeds), and see-through things that write no depth
-//   - people, loose things you can pick up, and things that swing: they are solid or soft by their own rules
+//   - people, creatures, loose things you can pick up, and things that swing: they are solid or soft by their
+//     own rules (a person or a creature is a solid shape that moves; one lying knocked out or dead is stepped over)
 // Used by the smoke test (window.__wl.solid()); it is not loaded in normal play.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -30,7 +31,7 @@ export function walkThroughs(area, from) {
   const W = area.world, STILL = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC;
   const ID = { x: 0, y: 0, z: 0, w: 1 }, DOWN = { x: 0, y: -1, z: 0 };
   const ball = new RAPIER.Ball(SOLID.near), body = new RAPIER.Capsule(PLAYER.halfHeight, PLAYER.radius);
-  const skip = new Set([area.blobs, ...area.dynamics.map((d) => d.mesh), ...area.npcs.map((n) => n.obj), ...area.swingers.map((s) => s.obj)]);
+  const skip = new Set([area.blobs, ...area.dynamics.map((d) => d.mesh), ...area.npcs.map((n) => n.obj), ...(area.creatures || []).map((c) => c.obj), ...area.swingers.map((s) => s.obj)]);
   const soft = area.softZones || [], water = area.water;
 
   // 1. Points on everything drawn that stands still: every corner, and a grid across the bigger triangles.

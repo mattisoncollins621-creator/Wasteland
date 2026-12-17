@@ -34,15 +34,18 @@
   #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
   .hidden { display: none !important; }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
-  #vitals { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
-  #vitals .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
-  #vitals .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
+  #vitals, #foe { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
+  /* Who you are fighting: the same panel as your own health, at the top middle (D-070). */
+  #foe { left: 50%; bottom: auto; top: 10px; transform: translateX(-50%); display: none; text-align: center; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
+  #vitals .bar, #foe .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
+  #vitals .bar i, #foe .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
   .hurt { color: #ff9a80; }
   #pack .card { max-width: 640px; }
   #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
   #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
   /* The character creator (src/creator.js): a panel down the left, the figure drawn by the game to its right. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #prompt, body.creating #vignette { display: none !important; }
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
   #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
   #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto;
     background: rgba(28, 24, 19, .94); border-right: 1px solid #4b4336; padding: 18px 20px 0; }
@@ -75,6 +78,8 @@
 <div id="toast"></div>
 <div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
+<div id="foe"></div>
+<div id="hurt"></div>
 <div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
 <div id="creator" class="hidden"><div class="cpanel" id="cpanel"></div><div class="chint">Drag the figure to turn it</div></div>
 
@@ -92,7 +97,7 @@
   <p>Phase 0. This is not the game. It checks that the Chromebook can run what the game needs.</p>
   <div id="savebox"></div>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
-     <kbd>E</kbd> take, pick up or put down, sit, use a door · click to shove, or throw what you carry · <kbd>F</kbd> fists up · <kbd>T</kbd> throw a new crate · <kbd>L</kbd> day or dusk<br>
+     <kbd>E</kbd> take, pick up or put down, sit, use a door · click to shove, or throw what you carry · <kbd>F</kbd> fists up, then click to punch · <kbd>T</kbd> throw a new crate · <kbd>L</kbd> day or dusk<br>
      <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>

@@ -947,6 +947,53 @@ spots on the beach when it comes up"; chosen as the next build on Dec 17).**
 - *Not done:* the sea wall, rocks and things standing in the water do not darken, only the ground. Nothing
   remembers a wet patch for longer than 7 seconds (a splash or rain leaves none).
 
+**D-070. Simple fighting, one set of rules for everyone, and a mutated wild dog at the edge of town (Matt, Dec 17,
+question cards).** Matt's choices: the animal, "Can we make it a mutated wild dog?"; made by Meshy; fighting,
+"Simple fighting now" (the plan puts swings and aiming in step 5; step 3 is done when you, a person and the
+creature can hurt each other by the same rules).
+- *One sum (`src/combat.js`).* A blow is `strike(attacker, target, attack)` whoever throws it and whoever takes
+  it. Does it land: 75%, plus the attacker's Melee over 15 (1% for every 1.2 points), minus 3% for each point of
+  the target's Agility over 5 (less if their legs are hurt). How hard: the attack's own damage (a punch 5 to 9, a
+  bite 8 to 13), times the attacker's Strength (0.7 + 0.06 a point) and Melee (0.85 + Melee / 200), less with hurt
+  arms; the target's armour takes its share. 45% of blows that land are on an arm or a leg, which loses condition.
+  Each blow thrown trains Melee a little. Reach is measured along the ground, surface to surface: 0.8 m for a
+  punch, 0.75 m for a bite. First-pass numbers, to be tuned in play.
+- *You.* With fists up (F), a click throws a punch, left then right, at most one every 0.55 s (slower with hurt
+  arms). It lands 0.15 s later on whoever your crosshair is on within reach; you have to look at a dog to hit it.
+  With nobody there, a loose thing in front of you is knocked. Fists down, a click still shoves.
+- *What you see:* a panel at the top shows who you are fighting, their health, and what the last blow did
+  ("you hit for 6", "bit you for 9 (left leg)"). A blow that lands on you jolts your view and flashes the edges
+  red. There is no sound yet. Nobody lands a blow while the menu or your pack is open.
+- *At no health you black out* and come to outside the pub with 30% of your health, your limbs as they were.
+  Nothing is taken from you and no time passes. The game saves there.
+- *Townsfolk.* Hit, a person gives up what they were doing and flinches. About half (Strength + Endurance of 10
+  or more) then stand and hit back, slower than you can; the rest run. Anyone under 35% health runs. A fight is
+  forgotten after 14 seconds without a blow, or when you are 18 m away. At no health a person is knocked out for
+  about half a minute, then gets up with 35% of their health. Townsfolk never start a fight. The two men who spar
+  in the square for show cannot be hit.
+- *The dog (`src/creature.js`).* The same sheet as a person: Strength 4, Agility 7, Endurance 2 (70 health),
+  Melee 30. It lives on the wet ground west of the lane to the beach and wanders within 7 m of home, nose down,
+  now and then howling. From 10 m it stops and watches you; from 5 m it lowers its head and growls (a line of
+  text says so, since there is no sound); if you stay within 2.4 m for more than a second, or hit it, it lunges
+  and bites, about every two seconds. It chases as far as 20 m from home. Under 35% health it runs and keeps
+  away from you. At no health it dies and its body stays where it fell. It ignores townsfolk unless one hits it.
+- *Not saved, on purpose, for now:* a knocked-out person, a hurt or dead dog and a fight in progress are forgotten
+  when you leave the place; a new dog is there when the town loads again. Saving them belongs with save and load
+  (step 7 in the plan).
+- *The dog's shape.* Until its own shape is in the game it is a stand-in of blocks made in code (textured with
+  the blanket and driftwood pictures, so the no-flat-surfaces rule holds). The brain does not know which body it
+  has: `creatures.json` names the animal's file and which of its clips is which move, and a kind with no file gets
+  the blocks. See the Meshy notes in `docs/ASSETS.md`.
+- *Tests:* `tools/fight-check.js` plays a whole fight in the page with fixed dice: the sum itself; the dog
+  watching, warning, biting when crowded, waiting while the menu is open, running when hurt, dying; a person
+  flinching, hitting back, running, knocked out and up again; the dog and a person fighting each other; the
+  blackout. Eight checks in the smoke test.
+- *Not done (step 5 and later):* blocking and dodging, weapons, aiming at a limb, people seeing a fight and
+  reacting, the law. The fist seen from your own eyes is a plain jab. From outside, your body's arms are placed
+  for your own view and look stiff.
+- *Open question for Matt:* the brief says anyone can die for good. With fists, people are knocked out instead.
+  Whether a beating can kill, and what the town does about it, waits for witnesses and the law.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -955,7 +1002,7 @@ spots on the beach when it comes up"; chosen as the next build on Dec 17).**
   one shared style is made there and the pause menu, the pack, the health bar and the creator's panel are moved
   onto it. Until then a new screen reuses the styles already in `index.html` and adds none of its own.
 - **Your body, after D-066 and D-067:** sidestepping plays the forward walk. In the air the legs stand or walk.
-  Punches come with the creature stand-in; with fists up a click still shoves. The jointed hands are plain
+  (Punches: D-070.) The jointed hands are plain
   coloured (art pass: painted). Townsfolk still have the drawn, fused hands; the jointed hand can be given to any
   of them who needs to hold or point.
 - **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a

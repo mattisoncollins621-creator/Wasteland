@@ -5,16 +5,20 @@ import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD } from './assets.js';
 import { NPC as CFG } from './config.js';
+import { ATTACKS, FIGHT, strike, inReach } from './combat.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const _sphere = new THREE.Sphere();
+const _sphere = new THREE.Sphere(), _fv = new THREE.Vector3();
+// Fighting (D-070): jog: metres a second running at or from someone; down: seconds knocked out; upWith: the share
+// of full health they come round with; calm: seconds without a blow before a fight is forgotten.
+const BRAWL = { jog: 3.0, down: [28, 40], upWith: 0.35, calm: 14 };
 const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 export class NPC {
   constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
-    this.index = index;
+    this.index = index; this.area = area;
     const { obj, body, headMesh, scale, set } = makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
@@ -24,12 +28,16 @@ export class NPC {
     this.actions = {}; this.current = null; this.currentName = '';
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
     this.script = script; this.scriptIndex = 0; this.queued = null;
+    // Who stands and fights when hit, and who runs: from their own sheet (about half do each).
+    this.brave = this.sheet.attributes.strength + this.sheet.attributes.endurance >= 10;
+    this.foe = null; this.calm = 0; this.cool = 0; this.blow = null; this.fightRadius = CFG.radius; this.fightTall = 0.85;
     area.group.add(obj);
 
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     area.world.createCollider(RAPIER.ColliderDesc.capsule(CFG.height / 2 - CFG.radius, CFG.radius), this.body);
 
     if (script) {
+      this.untouchable = true;                   // the two who spar for show are not part of any real fight
       obj.position.set(pos[0], pos[1], pos[2]);
       this.state = 'script'; this.timer = 0;
     } else {
@@ -38,7 +46,7 @@ export class NPC {
       const spot = area.freeSpot(null);
       const p = spot ? spot.approach : this.randomPlace(area);
       this.agent = area.crowd.addAgent({ x: p.x, y: p.y, z: p.z }, {
-        radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: CFG.walkSpeed * rand(0.85, 1.15),
+        radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: (this.pace = CFG.walkSpeed * rand(0.85, 1.15)),
         collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 2,
       });
       obj.position.copy(p);
@@ -175,11 +183,128 @@ export class NPC {
     this.state = 'walk'; this.stuck = 0;
   }
 
+  // --- a fighter (src/combat.js): hit by the same sum as everyone, and hitting back with it ---
+  fightPos(out) { const p = this.obj.position; return out.set(p.x, p.y + 0.95 * this.scale, p.z); }
+
+  /** A blow was thrown at this person: they give up what they were doing, flinch, then fight or run. */
+  onStruck(res, by) {
+    if (!this.agent || this.state === 'down') return;       // the two who spar for show are not part of this
+    this.foe = by; this.calm = BRAWL.calm;
+    this.offSpot();
+    if (!this.sheet.alive) { this.goDown(); return; }
+    if (res.hit) this.play(Math.random() < 0.5 ? 'Hit_Chest' : 'Hit_Head', { once: true, fade: 0.08 });
+    if (res.hit || (this.state !== 'fight' && this.state !== 'flee')) { this.state = 'hit'; this.timer = res.hit ? 0.5 : 0.25; this.blow = null; this.agent.resetMoveTarget(); }
+  }
+
+  /** Leave a spot at once (struck while sitting, sleeping or working): back on the floor, the spot free for others. */
+  offSpot() {
+    const s = this.spot; if (!s) return;
+    if ((s.type === 'sit' || s.type === 'sleep') && this.state !== 'walk') { this.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); this.obj.position.copy(s.approach); }
+    s.claimedBy = null; this.spot = null; this.path = null; this.queued = null;
+  }
+
+  /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
+  goDown() {
+    this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
+    this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace;
+    this.play('Death01', { once: true, fade: 0.1 });
+    this.body.setEnabled(false);                             // stepped over, not walked round
+  }
+
+  /** Standing ready in a fight: the animation library's own stance, kept for this (assets.js, D-064). */
+  guard() { this.play('Idle_Ready_Loop'); }
+
+  /** The fight is over for this person: back to an ordinary day. */
+  settle(area) { this.foe = null; this.blow = null; this.agent.maxSpeed = this.pace; this.stroll(area); }
+
+  /** Run somewhere well away from whoever they are afraid of. */
+  runFrom(area) {
+    const f = this.foe.fightPos(_fv), p = this.obj.position;
+    let best = null, bestD = -1;
+    for (let i = 0; i < 8; i++) {
+      const q = this.randomPlace(area), d = Math.hypot(q.x - f.x, q.z - f.z);
+      if (Math.abs(q.y - p.y) < 1.5 && d > bestD) { bestD = d; best = q; }
+    }
+    this.target = best || this.randomPlace(area);
+    this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor;
+    this.agent.requestMoveTarget({ x: this.target.x, y: this.target.y, z: this.target.z });
+    this.state = 'flee'; this.stuck = 0;
+  }
+
+  /** One frame of fighting, running away or lying knocked out. */
+  brawl(dt, area) {
+    const o = this.obj;
+    if (this.state === 'down') {
+      if ((this.timer -= dt) <= 0 && !this.rising) {
+        // Coming round: up off the ground, with a third of their health back.
+        this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * BRAWL.upWith); this.sheet.mendLimbs(0.2);
+        this.play('LayToIdle', { once: true, fade: 0.5 }); this.rising = clips.LayToIdle.duration;
+      } else if (this.rising && (this.rising -= dt) <= 0) {
+        this.rising = 0; this.untouchable = false; this.body.setEnabled(true);
+        this.settle(area);
+      }
+      return;
+    }
+    const p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z);
+    o.position.set(p.x, p.y, p.z);
+    const foe = this.foe, fp = foe && foe.sheet?.alive && !foe.gone ? foe.fightPos(_fv) : null;
+    const dist = fp ? Math.hypot(fp.x - p.x, fp.z - p.z) : Infinity;
+    this.calm -= dt; this.cool -= dt;
+    const hurt = this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow;
+    let face = null;
+    if (this.state === 'hit') {
+      if (fp) face = Math.atan2(fp.x - p.x, fp.z - p.z);
+      if ((this.timer -= dt) <= 0) {
+        if (!fp) this.settle(area);
+        else if (this.brave && !hurt) { this.state = 'fight'; this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
+        else this.runFrom(area);
+      }
+    } else if (this.state === 'fight') {
+      if (!fp || this.calm <= 0 || dist > 18) this.settle(area);
+      else if (hurt) this.runFrom(area);
+      else if (foe.safe) { this.agent.resetMoveTarget(); this.blow = null; this.calm += dt; face = Math.atan2(fp.x - p.x, fp.z - p.z); this.guard(); }   // the player is in a menu: they wait
+      else {
+        face = Math.atan2(fp.x - p.x, fp.z - p.z);
+        const A = ATTACKS.punch;
+        if (this.blow) {
+          this.blow.t -= dt;
+          if (this.blow.t <= 0 && !this.blow.done) {
+            this.blow.done = true;
+            if (inReach(this, foe, A.reach)) { const res = strike(this, foe, A); foe.onStruck?.(res, this); this.lastBlow = res; if (res.hit) this.calm = BRAWL.calm; }
+          }
+          if (this.blow.t <= -this.blow.rest) this.blow = null;
+        } else if (inReach(this, foe, A.reach * 0.8)) {
+          this.agent.resetMoveTarget();
+          if (this.cool <= 0) {
+            const clip = Math.random() < 0.5 ? 'Punch_Jab' : 'Punch_Cross';
+            this.play(clip, { once: true, fade: 0.08 });
+            this.blow = { t: A.windup + 0.08, rest: Math.max(0.15, clips[clip].duration - A.windup - 0.08), done: false };
+            this.cool = A.cooldown * rand(1.6, 2.6);           // townsfolk are no boxers: slower than you
+          } else this.guard();
+        } else {
+          if ((this.repath = (this.repath || 0) - dt) <= 0) { this.agent.requestMoveTarget(area.onNav(fp.x, p.y, fp.z)); this.repath = 0.3; }
+          if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / 3.2)); } else this.guard();
+        }
+      }
+    } else if (this.state === 'flee') {
+      this.stuck += dt;
+      if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / 3.2)); } else this.play('Idle_Loop');
+      const there = Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.8 || this.stuck > 14;
+      if (!fp || (this.calm <= 0 && dist > 10)) this.settle(area);
+      else if (there && dist < 8) this.runFrom(area);
+      else if (there) { face = Math.atan2(fp.x - p.x, fp.z - p.z); }
+    }
+    if (face == null && speed > 0.3) face = Math.atan2(v.x, v.z);
+    if (face != null) { let d = face - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 9); }
+  }
+
   update(dt, area) {
     const o = this.obj;
+    this.sheet.tick(dt);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
 
-    if (this.state === 'script') {
+    if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
+    else if (this.state === 'script') {
       if ((this.timer -= dt) <= 0) {
         const [name, dur] = this.script[this.scriptIndex++ % this.script.length];
         this.play(name, { once: true, fade: 0.15 });
@@ -265,6 +390,7 @@ export class NPC {
   }
 
   dispose(area) {
+    this.gone = true;                            // anyone still fighting this person stops (src/combat.js)
     if (this.agent) area.crowd.removeAgent(this.agent);
     area.world.removeRigidBody(this.body);
     this.mixer.stopAllAction();
