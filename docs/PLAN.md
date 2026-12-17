@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 130), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 133), during phase 1 step 3.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -13,7 +13,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | --- | --- | --- |
 | 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Waiting on Matt’s Chromebook benchmark run. After it (Matt, Dec 16): the fine sea waves kept only within about 50 m of the water, if the run shows the sea is worth trimming, and faint wet patches on the beach stones where a wave has just reached, drying as the water pulls back |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Next: the character creator’s screen, the player’s own arms and legs, and the creature stand-in |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Next: the player’s own arms and legs (Your arms and legs: the brief, below), then the creature stand-in |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
@@ -34,7 +34,8 @@ Matt chose these on Dec 16. The player, the townsfolk and creatures all use the 
 | Health | One health bar plus hurt limbs: a badly hurt leg slows you and a hurt arm shakes your aim, until bandages or rest fix them |
 | Gear | One whole outfit (some outfits are armour), plus a hat or helmet, glasses or a mask, and a pack |
 | Weight | Shown in pounds. Over your limit you can’t run or jump, and you walk slower the further over you are |
-| Character creator | Name, body (man or woman, and build), face and hair (one of the 12 heads, hairstyle, hair colour, skin tone), and points shared out across the five attributes |
+| Character creator | Name, body (man or woman, build, and height about 8 cm either way, with eye height following it), face and hair (one of the town’s faces with no hat built in, 5 men’s and 4 women’s, shaped with six sliders: width, height, jaw, chin, nose and brow; hair colour where the hair can be dyed; skin tone), ordinary clothes only (no nurse, council, cook, barkeep or Cult uniforms), and attributes that start at 5 with 5 points to add, where lowering one (down to 1) gives a point back (Matt, Dec 16) |
+| Your arms and legs | Arms show while they are busy: carrying, throwing, shoving, reaching to take things, doors, ladders, vaulting and swimming strokes with ripples. A menu switch shows them all the time, swaying as you walk. Also: fists up on a key (a ready stance until step 5 brings swings and aiming), your legs and feet when you look down, walking or sitting, your full shadow when Real shadows is on, and your outfit’s sleeves and gloves on your arms with hands matched to your face’s skin (Matt, Dec 16) |
 | Keys | A tap of E takes a thing into your pack; holding E picks it up in your hands to carry or throw. Crates always go in your hands. Tab opens the pack and character sheet |
 
 ### People’s bodies and the solid rule
@@ -64,9 +65,31 @@ Not solid, because you do pass them in real life: anything lower than 25 cm (a k
 **Still open for people**
 
 - The sides of heads are smeared, because heads are painted from a front and a back picture only. Side pictures in the art pass fix it.
-- Bare hands and the barkeep’s forearms are one skin colour and don’t match a darker head. Skin colour matching goes in with the character creator.
 - Packs are plain boxes with a bedroll until the art pass.
 - Everyone shares one walk (women have their own version of it). A second walk for variety is not built.
+
+### The character creator
+
+Since Dec 16 a new game opens the character creator, and a Change character button on the menu opens it again while the game is a test scene (decision D-065, published as build f58cf64).
+
+- **Body:** name, man or woman, slim, average or heavy, and height up to 8 cm either way. Your eye height in the game follows your height.
+- **Face:** one of the town’s faces with no hat built in (5 men’s, 4 women’s), six shape sliders, a skin shade 3 steps lighter or darker, and hair colour where the hair can be dyed. The camera moves in to the face while you work on it.
+- **Clothes:** 6 men’s and 7 women’s ordinary outfits with their colour versions. No uniforms.
+- **Attributes:** each starts at 5, with 5 points to add. Lowering one, down to 1, gives its points back. You can’t go on until every point is spent and you have a name. Health, carry weight and your best three skills update as you go.
+- **Hands match faces:** bare hands and forearms now take the colour of the face above them, on you and on every townsperson. The outfits with bare skin are the fisherman’s, the farmhand’s, the barkeep’s, the council elder’s and the salvager’s.
+
+Not in it yet: the starting background (what you did while you were away) waits for the Story chat. Hats, glasses and packs are gear you put on, not part of the face.
+
+### Your arms and legs: the brief
+
+The next step, for Matt’s Fable 5.2 session. What Matt chose on Dec 16 is in the Step 3 decisions table above (“Your arms and legs”).
+
+- **Arms show while busy:** reaching to take, carrying, throwing, shoving, doors, ladders, vaulting and swimming strokes with ripples timed to them. A menu switch shows them all the time, swaying as you walk.
+- **Fists up on a key:** a ready stance. Real swings and aiming come in step 5.
+- **Legs and feet** when you look down, walking or sitting.
+- **Your full shadow** when Real shadows is on.
+- **Made from your look:** your outfit’s sleeves and gloves, hands matched to your face.
+- **Camera height:** the camera sits at 1.45 m for a 1.80 m body (a phase 0 value). It should move to the body’s real eye height, about 1.68 m, once your body is drawn round it.
 
 ### Lived-in set pieces
 
