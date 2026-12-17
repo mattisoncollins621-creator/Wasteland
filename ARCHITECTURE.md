@@ -32,6 +32,10 @@ src/
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
+  character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
+                      pack by weight, gear slots; the player, townsfolk and creatures all have one
+  items.js            what things are: names, weights in pounds, gear slots, armour, healing
+  pack.js             the pack and character sheet screen (Tab)
   people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
                       glasses, eyepatches, scarves, packs) on shared shapes
   daylight.js         light for the time of day (day, dusk; L switches): sky, fog, sun, sea, lit lamps

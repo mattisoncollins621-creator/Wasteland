@@ -40,6 +40,18 @@ export const hud = {
       `save: ${info.save}`;
   },
 
+  /** Health, hurt limbs and how much you carry, bottom left (D-063). */
+  vitals(s) {
+    const now = performance.now();
+    if (now - (this._vt || 0) < 250) return;
+    this._vt = now;
+    const hp = Math.round(s.health), max = s.maxHealth;
+    const hurt = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].filter((l) => s.isHurt(l)).map((l) => l.replace(/([A-Z])/, ' $1').toLowerCase());
+    $('vitals').innerHTML = `Health ${hp} / ${max}<div class="bar"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
+      `<span class="${s.overloaded ? 'hurt' : ''}">${s.weight} / ${s.carryLimit} lb${s.overloaded ? ' · too much' : ''}</span>` +
+      (hurt.length ? `<br><span class="hurt">Hurt: ${hurt.join(', ')}</span>` : '');
+  },
+
   prompt(text) { const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
 
   toast(text, ms = 2600) {

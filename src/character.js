@@ -1,0 +1,152 @@
+// One character sheet for everyone (phase 1 step 3, D-063): the player, the townsfolk and creatures all have the
+// same five attributes, ten skills that grow with use, one health bar plus four limbs that can be hurt, a pack
+// limited by weight (pounds), and gear in four slots. The numbers are a first pass, to be tuned in play.
+import { ITEMS, SLOTS, item } from './items.js';
+
+export const ATTRS = ['strength', 'agility', 'endurance', 'wits', 'charm'];
+export const SKILLS = ['guns', 'melee', 'sneak', 'lockpick', 'speech', 'barter', 'medicine', 'repair', 'survival', 'athletics'];
+/** The attribute each skill starts from. */
+export const SKILL_ATTR = {
+  guns: 'agility', melee: 'strength', sneak: 'agility', lockpick: 'agility', speech: 'charm',
+  barter: 'charm', medicine: 'wits', repair: 'wits', survival: 'endurance', athletics: 'endurance',
+};
+export const LIMBS = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
+
+export const RULES = {
+  attr: { min: 1, max: 10, base: 5 },
+  creatorPoints: 5,                      // points the character creator shares out on top of the base 5s
+  health: { base: 50, perEndurance: 10, regenPerMin: 1.5 },   // 5 Endurance: 100 health; slow healing on its own
+  limb: { hurtBelow: 0.35, healPerMin: 0.02 },               // a limb's condition is 0..1; hurt below 0.35
+  carry: { base: 150, perStrength: 10 },                     // 5 Strength: 200 lb
+  skill: { start: 5, perAttr: 2, max: 100 },                 // a skill starts at 5 + 2 x its attribute
+};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class Character {
+  constructor({ name = '', attributes = {}, skills = {}, gear = {}, pack = {} } = {}) {
+    this.name = name;
+    this.attributes = Object.fromEntries(ATTRS.map((a) => [a, clamp(attributes[a] ?? RULES.attr.base, RULES.attr.min, RULES.attr.max)]));
+    this.skills = Object.fromEntries(SKILLS.map((s) => [s, skills[s] ?? this.startingSkill(s)]));
+    this.limbs = Object.fromEntries(LIMBS.map((l) => [l, 1]));
+    this.health = this.maxHealth;
+    this.pack = new Map(Object.entries(pack));          // item kind -> count
+    this.gear = Object.fromEntries(SLOTS.map((s) => [s, gear[s] ?? null]));
+    for (const id of Object.values(this.gear)) if (id && !this.pack.has(id)) this.pack.set(id, 1);   // worn things are in the pack too
+  }
+
+  startingSkill(s) { return RULES.skill.start + RULES.skill.perAttr * this.attributes[SKILL_ATTR[s]]; }
+  get maxHealth() { return RULES.health.base + RULES.health.perEndurance * this.attributes.endurance; }
+  get alive() { return this.health > 0; }
+
+  // --- Health and limbs ---
+  /** Take `amount` of damage, optionally to a limb (which also loses condition). Armour takes its share first. */
+  hurt(amount, limb = null) {
+    const a = this.armour, taken = amount * (1 - a / (a + 50));
+    this.health = Math.max(0, this.health - taken);
+    if (limb && limb in this.limbs) this.limbs[limb] = Math.max(0, this.limbs[limb] - taken / 40);
+    return taken;
+  }
+  heal(amount) { this.health = Math.min(this.maxHealth, this.health + amount); }
+  /** Bandages and rest: limbs back to working order. */
+  mendLimbs(amount = 1) { for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + amount); }
+  isHurt(limb) { return this.limbs[limb] < RULES.limb.hurtBelow; }
+  get hurtLegs() { return (this.isHurt('leftLeg') ? 1 : 0) + (this.isHurt('rightLeg') ? 1 : 0); }
+  get hurtArms() { return (this.isHurt('leftArm') ? 1 : 0) + (this.isHurt('rightArm') ? 1 : 0); }
+  /** Slow healing over time (`dt` seconds of game time). */
+  tick(dt) {
+    if (!this.alive) return;
+    this.heal(RULES.health.regenPerMin * dt / 60);
+    for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + RULES.limb.healPerMin * dt / 60);
+  }
+
+  // --- Pack and gear ---
+  get carryLimit() {
+    const bag = this.gear.pack ? (ITEMS[this.gear.pack]?.carry || 0) : 0;
+    return RULES.carry.base + RULES.carry.perStrength * this.attributes.strength + bag;
+  }
+  get weight() { let w = 0; for (const [k, n] of this.pack) w += item(k).lb * n; return Math.round(w * 100) / 100; }
+  get overloaded() { return this.weight > this.carryLimit; }
+  get armour() { let a = 0; for (const id of Object.values(this.gear)) if (id) a += ITEMS[id]?.armour || 0; return a; }
+  count(kind) { return this.pack.get(kind) || 0; }
+  /** Put `n` of a kind in the pack. Things too big for a pack (crates) are refused. */
+  add(kind, n = 1) {
+    if (item(kind).handsOnly) return false;
+    this.pack.set(kind, this.count(kind) + n); return true;
+  }
+  remove(kind, n = 1) {
+    const have = this.count(kind);
+    if (have < n) return false;
+    if (have === n) { this.pack.delete(kind); for (const s of SLOTS) if (this.gear[s] === kind) this.gear[s] = null; } else this.pack.set(kind, have - n);
+    return true;
+  }
+  /** Wear something from the pack in its slot (what was there goes back in the pack). */
+  equip(kind) {
+    const it = ITEMS[kind];
+    if (!it?.slot || !this.count(kind)) return false;
+    this.gear[it.slot] = kind; return true;
+  }
+  unequip(slot) { this.gear[slot] = null; }
+
+  // --- What it all does to moving and aiming ---
+  /** Walking speed multiplier: Agility a little, hurt legs and carrying too much a lot. */
+  get moveFactor() {
+    let f = 0.95 + this.attributes.agility * 0.01;
+    f *= [1, 0.75, 0.55][this.hurtLegs];
+    const over = this.weight - this.carryLimit;
+    if (over > 0) f *= Math.max(0.3, 1 - over / this.carryLimit * 1.5);
+    return f;
+  }
+  get canRun() { return !this.overloaded && this.hurtLegs < 2; }
+  get canJump() { return !this.overloaded && this.hurtLegs === 0; }
+  /** How much a hurt arm and low Agility shake your aim (radians of sway; 0 is steady). */
+  get aimShake() { return 0.004 * (10 - this.attributes.agility) / 5 + 0.02 * this.hurtArms; }
+
+  // --- Skills grow with use ---
+  /** Use a skill: it rises a little, more with Wits, less the higher it already is. */
+  use(skill, effort = 1) {
+    if (!(skill in this.skills)) return 0;
+    const s = this.skills[skill], gain = effort * 0.05 * (1 + (this.attributes.wits - 5) * 0.1) / (1 + s / 25);
+    this.skills[skill] = Math.min(RULES.skill.max, s + gain);
+    return gain;
+  }
+  /** Chance (0..1) of passing a check of `difficulty` (0..100) with a skill. */
+  chance(skill, difficulty) { return clamp(0.5 + (this.skills[skill] - difficulty) / 60, 0.05, 0.95); }
+
+  // --- Save ---
+  toJSON() {
+    const r = (v) => Math.round(v * 1000) / 1000;
+    return {
+      name: this.name, attributes: { ...this.attributes }, skills: Object.fromEntries(Object.entries(this.skills).map(([k, v]) => [k, r(v)])),
+      health: r(this.health), limbs: Object.fromEntries(Object.entries(this.limbs).map(([k, v]) => [k, r(v)])),
+      pack: Object.fromEntries(this.pack), gear: { ...this.gear },
+    };
+  }
+  static fromJSON(o) {
+    const c = new Character(o || {});
+    if (o?.health != null) c.health = Math.min(c.maxHealth, o.health);
+    if (o?.limbs) for (const l of LIMBS) if (o.limbs[l] != null) c.limbs[l] = o.limbs[l];
+    return c;
+  }
+}
+
+/** A new player: base attributes, work clothes on, a satchel, two bandages. The creator replaces the attributes. */
+export function newPlayer(name = '', attributes = {}) {
+  const c = new Character({ name, attributes, gear: { outfit: 'work_clothes', pack: 'satchel' }, pack: { bandage: 2 } });
+  return c;
+}
+
+/** Share out the creator's points: every attribute 1..10 and the total exactly the base fives plus the points. */
+export function validAttributes(a) {
+  const total = ATTRS.reduce((t, k) => t + (a[k] ?? 0), 0);
+  return ATTRS.every((k) => Number.isInteger(a[k]) && a[k] >= RULES.attr.min && a[k] <= RULES.attr.max) &&
+    total === ATTRS.length * RULES.attr.base + RULES.creatorPoints;
+}
+
+/** A townsperson's sheet: varied a little around the base from their seed, and what they wear as their outfit. */
+export function townsperson(seed, outfit = 'work_clothes') {
+  let s = (seed * 2654435761) >>> 0;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const attributes = Object.fromEntries(ATTRS.map((a) => [a, 3 + Math.floor(rnd() * 5)]));
+  return new Character({ attributes, gear: { outfit } });
+}

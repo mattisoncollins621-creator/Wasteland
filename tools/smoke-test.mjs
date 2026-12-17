@@ -397,6 +397,7 @@ try {
       const P = __wl.player, d = __wl.area.dynamics.find((x) => x.id === id), w = (ms) => new Promise((r) => setTimeout(r, ms));
       const picked = P.pickUp(d); await w(800);
       const tgt = P.holdTarget(new __wl.THREE.Vector3()), t = d.body.translation(), near = Math.hypot(t.x - tgt.x, t.y - tgt.y, t.z - tgt.z), held = !!P.held;
+      P.pitch = 0.3; await w(300);                                                     // aim a little up, over the table
       const before = { ...d.body.translation() }, gone = () => { const t = d.body.translation(); return Math.hypot(t.x - before.x, t.y - before.y, t.z - before.z); };
       P.throwHeld(); for (let k = 0; k < 10 && gone() < 0.5; k++) await w(300);     // slow headless frames: wait on the distance, not the clock
       const after = d.body.translation();
@@ -409,6 +410,60 @@ try {
     });
     const r = { ...a, ...b };
     check(mugs.length === 2 && r.picked && r.held && r.near < 0.35 && r.flew > 0.5 && r.again && r.down && r.rests, `you can pick up a mug, carry it in front of you, throw it, and put another down (${JSON.stringify(r)})`);
+  }
+  // The character sheet (D-063): the same rules for everyone; a tap of E takes a mug into the pack and holding E picks
+  // one up in your hands; the mug stays gone after leaving and coming back; dropped, it is back in the world (and
+  // stays); Tab shows the pack; carrying too much stops running; the sheet is in the save.
+  {
+    const rules = await page2.evaluate(() => {
+      const C = __wl.Character, P = __wl.player, s = new C(), t = new C({ attributes: { strength: 8 } });
+      const hurtLeg = new C(); hurtLeg.hurt(30, 'leftLeg'); hurtLeg.hurt(30, 'leftLeg');
+      const npcSheets = __wl.area.npcs.every((n) => n.sheet && n.sheet.maxHealth > 0);
+      return { health: s.maxHealth, carry: s.carryLimit, strong: t.carryLimit, skill: s.skills.speech, player: P.sheet.carryLimit,
+        legHurt: hurtLeg.isHurt('leftLeg'), slower: +hurtLeg.moveFactor.toFixed(2), npcSheets };
+    });
+    check(rules.health === 100 && rules.carry === 200 && rules.strong === 230 && rules.skill === 15 && rules.player === 215 && rules.legHurt && rules.slower < 0.8 && rules.npcSheets,
+      `one character sheet for everyone: 100 health, 200 lb at 5 Strength, skills from their attribute, a hurt leg slows you (${JSON.stringify(rules)})`);
+    const m = await page2.evaluate(async () => {
+      await __wl.go('pub'); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1200));
+      const onTables = () => __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5);
+      const d = onTables().pop(), t = { ...d.body.translation() };
+      await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+      const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, 1.2);
+      await new Promise((r) => setTimeout(r, 300));
+      return { id: d.id, looking: __wl.player.lookAtLoose()?.id };
+    });
+    await page2.keyboard.down('KeyE'); await page2.waitForTimeout(60); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(300);
+    const a = await page2.evaluate((id) => ({ took: __wl.player.sheet.count('mug'), gone: !__wl.area.dynamics.some((d) => d.id === id) }), m.id);
+    const hold = await page2.evaluate(async () => {
+      const mugs = __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5), d = mugs[0], t = { ...d.body.translation() };
+      await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+      const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, 1.2); await new Promise((r) => setTimeout(r, 300));
+      return { looking: __wl.player.lookAtLoose()?.id };
+    });
+    await page2.keyboard.down('KeyE'); await page2.waitForTimeout(700); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(200);
+    const b = await page2.evaluate(async (id) => {
+      const P = __wl.player, inHands = !!P.held; P.putDown(); await new Promise((r) => setTimeout(r, 600));
+      __wl.doSave('test'); await __wl.go('town'); await new Promise((r) => setTimeout(r, 800)); await __wl.go('pub'); await new Promise((r) => setTimeout(r, 800));
+      const stillGone = !__wl.area.dynamics.some((d) => d.id === id);
+      const dropped = P.dropFromPack('mug'); await new Promise((r) => setTimeout(r, 800));
+      const back = __wl.area.dynamics.filter((d) => d.dropped === 'mug').length;
+      __wl.doSave('test'); await __wl.go('town'); await new Promise((r) => setTimeout(r, 800)); await __wl.go('pub'); await new Promise((r) => setTimeout(r, 800));
+      const stays = __wl.area.dynamics.filter((d) => d.dropped === 'mug').length;
+      return { inHands, stillGone, dropped, back, stays, count: P.sheet.count('mug') };
+    }, m.id);
+    await page2.keyboard.press('Tab'); await page2.waitForTimeout(300);
+    const tab = await page2.evaluate(() => ({ open: __wl.pack.open, shows: document.getElementById('packbody').textContent.includes('Bandage') }));
+    await page2.keyboard.press('Tab'); await page2.waitForTimeout(200);
+    const shut = await page2.evaluate(() => !__wl.pack.open);
+    await page2.evaluate(() => { __wl.player.sheet.add('jug', 100); });
+    await page2.keyboard.down('ShiftLeft'); await page2.keyboard.down('KeyW'); await page2.waitForTimeout(500);
+    const heavy = await page2.evaluate(() => ({ over: __wl.player.sheet.overloaded, running: __wl.player.running, f: +__wl.player.sheet.moveFactor.toFixed(2) }));
+    await page2.keyboard.up('KeyW'); await page2.keyboard.up('ShiftLeft');
+    const saved = await page2.evaluate(() => { __wl.player.sheet.remove('jug', 100); __wl.doSave('test'); return __wl.save.character?.pack?.bandage === 2 && __wl.save.character.attributes.wits === 5; });
+    const r = { ...m, ...a, hold: hold.looking, ...b, tab, shut, heavy, saved };
+    check(m.looking === m.id && hold.looking && a.took === 1 && a.gone && b.inHands && b.stillGone && b.dropped && b.back === 1 && b.stays === 1 && b.count === 0 && tab.open && tab.shows && shut && heavy.over && !heavy.running && heavy.f < 0.85 && saved,
+      `tap E takes a mug into the pack, hold E picks one up; taken stays gone and dropped stays put; Tab shows the pack; too much weight stops running; the sheet is saved (${JSON.stringify(r)})`);
   }
   // Vaulting (D-060): a 0.9 m wall in the street is climbed over with Space; a 2 m wall is not.
   {

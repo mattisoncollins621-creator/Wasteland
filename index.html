@@ -34,6 +34,13 @@
   #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
   .hidden { display: none !important; }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
+  #vitals { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
+  #vitals .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
+  #vitals .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
+  .hurt { color: #ff9a80; }
+  #pack .card { max-width: 640px; }
+  #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
+  #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
   pre#benchtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; user-select: all; }
 </style>
 </head>
@@ -45,7 +52,9 @@
 <div id="cross"></div>
 <div id="prompt"></div>
 <div id="toast"></div>
-<div id="help"><kbd>M</kbd> menu and settings</div>
+<div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
+<div id="vitals"></div>
+<div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
 
 <div id="loading" class="overlay"><div id="loadtext">Loading…</div><small id="loadsub"></small></div>
 <div id="failbox" class="overlay hidden"><div class="card">

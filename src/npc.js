@@ -1,6 +1,7 @@
 // A person. Every person cycles through claimable spots: walk there, do the spot's visible action, move on.
 // This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
 import * as THREE from 'three';
+import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD } from './assets.js';
 import { NPC as CFG } from './config.js';
@@ -18,6 +19,7 @@ export class NPC {
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false;
+    this.sheet = townsperson(index + 1, ['work_clothes', 'dock_coat'][index % 2]);   // the same sheet as the player's (D-063)
     this.mixer = new THREE.AnimationMixer(obj);
     this.actions = {}; this.current = null; this.currentName = '';
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;

@@ -322,6 +322,7 @@ const KINDS = {
 };
 
 /** A loose tableware item, centred on its middle, and its half size (for its physics box). */
+export const TABLEWARE = Object.keys(KINDS);
 export function tableware(kind) {
   const inner = KINDS[kind]();
   const b = new THREE.Box3().setFromObject(inner), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());

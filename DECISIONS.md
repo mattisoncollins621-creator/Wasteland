@@ -725,6 +725,16 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - *Weight:* in pounds. Over your limit you can't run or jump and walk slower the further over you are.
 - *Character creator:* name, body (man or woman, build), face and hair (one of the 12 heads, hairstyle, hair colour,
   skin tone), and points shared out across the five attributes.
+- *Keys:* a tap of E takes a loose thing into your pack; holding E (0.35 s) picks it up in your hands to carry or
+  throw. Crates are too big for a pack and always go in your hands. Tab opens the pack and character sheet.
+- *Built first (published):* `src/character.js` (the sheet: attributes 1 to 10, base 5; health 50 + 10 per
+  Endurance; carry 150 lb + 10 per Strength, plus the pack's bonus; a skill starts at 5 + 2 x its attribute and
+  grows with use, faster with Wits and slower the higher it is; limbs hurt below 35%; armour takes a share of
+  damage), `src/items.js` (names, pounds, gear slots), `src/pack.js` (the Tab screen: health, limbs, attributes,
+  skills, gear, the pack, with Wear, Take off, Use and Drop). A new player wears work clothes and a satchel and has two
+  bandages. Things taken stay gone from their place and dropped things stay where they fell, through saves.
+  Running and swimming train Athletics; Athletics makes swimming faster. Every townsperson has a sheet too. The
+  health line and weight sit bottom left. Numbers are a first pass, to tune in play.
 
 ## Open items
 

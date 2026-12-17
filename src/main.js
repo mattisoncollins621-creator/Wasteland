@@ -16,6 +16,9 @@ import { TIMES, lightLamps } from './daylight.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
+import { Character, newPlayer } from './character.js';
+import { item, kindOf } from './items.js';
+import { makePack } from './pack.js';
 import { GRAPHICS_PRESETS } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub, store: buildStore };
@@ -41,6 +44,9 @@ sun.shadow.bias = -0.002;
 scene.add(hemi, sun, sun.target);
 
 const player = new Player(camera, canvas);
+// The player's character sheet (src/character.js, D-063): attributes, skills, health and limbs, pack and gear.
+player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
+const pack = makePack({ player, hud, canvas });
 player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
@@ -141,6 +147,7 @@ function doSave(reason) {
   save.area = area.id;
   save.bodies[area.id] = area.dynamicState();
   save.player = { p: player.feet().map((n) => Math.round(n * 100) / 100), yaw: player.yaw, pitch: player.pitch };
+  save.character = player.sheet.toJSON();
   const ok = writeSave(save);
   lastSaveAt = save.savedAt;
   saveNote = ok ? reason : 'FAILED';
@@ -209,18 +216,36 @@ hud.$('btnCopy').onclick = async () => {
   catch { hud.toast('Could not copy - select the text in the box instead.'); }
 };
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && !bench.active && !busy && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+  if (!player.locked && !bench.active && !busy && !pack.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
 canvas.addEventListener('mousedown', () => {
   if (hud.menuOpen() || bench.active) return;
   if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) player.shove();
 });
+// E (D-063): put down what you carry; else a tap takes what you look at into your pack and holding it picks it up
+// in your hands (to carry or throw; crates always go in your hands); else use the door.
+const HOLD_E = 0.35;
+let eHold = null;
+const takeNow = (d) => {
+  const what = player.takeIntoPack(d);
+  if (what === 'took') { const it = item(player.lastTaken); hud.toast(`Took the ${it.name.toLowerCase()} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`); }
+};
+const eHeld = () => { if (!eHold) return; const d = eHold.d; eHold = null; player.pickUp(d); };
+addEventListener('keyup', (e) => {
+  if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const d = eHold.d; eHold = null; takeNow(d); }
+});
 addEventListener('keydown', (e) => {
+  if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
   if (e.repeat || busy || bench.active) return;
+  if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
+  if (pack.open) { if (e.code === 'Escape') pack.toggle(false); return; }
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
   if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
-  // E: put down what you carry, else pick up what you look at, else use the door (D-060).
-  if (e.code === 'KeyE' && (player.putDown() || player.pickUp(player.lookAtLoose()))) return;
+  if (e.code === 'KeyE' && player.putDown()) return;
+  if (e.code === 'KeyE') {
+    const look = player.lookAtLoose();
+    if (look) { eHold = { d: look, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
+  }
   if (e.code === 'KeyE' && nearDoor) { const d = nearDoor; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }
   if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
   if (e.code === 'KeyB') startBench();
@@ -252,7 +277,8 @@ function tick(now) {
 
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
-  else { player.enabled = !hud.menuOpen(); player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.enabled = !hud.menuOpen() && !pack.open; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  player.sheet.tick(dt);
   if (!area || busy) return;   // the benchmark may have just finished
   prof.mark('input');
 
@@ -279,8 +305,10 @@ function tick(now) {
     const f = player.feet();
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
     const look = player.held || hud.menuOpen() ? null : player.lookAtLoose();
-    hud.prompt(hud.menuOpen() ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
-      : look ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : '');
+    const big = look && item(kindOf(look.id)).handsOnly;
+    hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
+      : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> take the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
+      : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : '');
   }
 
   save.playSeconds += dt; sinceSave += dt;
@@ -293,6 +321,7 @@ function tick(now) {
   info.place = area.label; info.loadMs = loadMs;
   info.save = `${saveNote}, ${ago(lastSaveAt)} (visit ${save.launches})`;
   hud.update(now, info);
+  hud.vitals(player.sheet);
   prof.mark('hud'); prof.end();
 }
 
@@ -310,7 +339,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

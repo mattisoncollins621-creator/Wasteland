@@ -1,5 +1,6 @@
 // First-person player on Rapier's built-in character controller (walking, stairs, slopes, pushing loose objects).
 import * as THREE from 'three';
+import { kindOf, item } from './items.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 
@@ -87,7 +88,12 @@ export class Player {
       if (k.has('KeyD')) fx += 1;
     }
     const len = Math.hypot(fx, fz) || 1;
-    const speed = (k.has('ShiftLeft') || k.has('ShiftRight')) ? PLAYER.run : PLAYER.walk;
+    // The character sheet (src/character.js, D-063): Agility, hurt legs and carrying too much change your pace;
+    // overloaded or with both legs hurt you can't run, and you can't jump unless your legs are sound and you aren't.
+    const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight');
+    const running = wantRun && (!sheet || sheet.canRun);
+    const speed = (running ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1);
+    this.running = running && (k.has('KeyW') || k.has('KeyA') || k.has('KeyS') || k.has('KeyD'));
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let mx = (fx * cos + fz * sin) / len * speed * dt;
     let mz = (-fx * sin + fz * cos) / len * speed * dt;
@@ -110,7 +116,7 @@ export class Player {
     if (this.grounded) {
       this.vy = -1;
       if (pressed && this.tryVault()) { this.vaultStep(0); return; }
-      if (space) { this.vy = PLAYER.jump; this.grounded = false; }
+      if (space && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
     } else this.vy -= 12 * dt;
 
     const heldCol = this.held?.body.collider(0);
@@ -118,11 +124,34 @@ export class Player {
     const m = this.controller.computedMovement();
     this.grounded = this.controller.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
     this.body.setNextKinematicTranslation(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
     this.tellSwingers(dt);
+  }
+
+  /** Put the loose thing `d` in your pack (a tap of E, D-063). Things too big for a pack (crates) are picked up in
+   *  your hands instead. Returns what happened: 'took', 'hands' or ''. */
+  takeIntoPack(d) {
+    if (!d || this.held || !this.sheet) return '';
+    const kind = kindOf(d.id);
+    if (item(kind).handsOnly) return this.pickUp(d) ? 'hands' : '';
+    if (!this.sheet.add(kind)) return '';
+    this.area.take(d);
+    this.lastTaken = kind;
+    return 'took';
+  }
+
+  /** Drop one of `kind` from the pack in front of you. */
+  dropFromPack(kind) {
+    if (!this.sheet?.count(kind) || !this.area) return false;
+    this.forward(_dir);
+    const p = this.camera.position;
+    this.sheet.remove(kind);
+    this.area.drop(kind, [p.x + _dir.x * 0.7, p.y - 0.4, p.z + _dir.z * 0.7]);
+    return true;
   }
 
   /** One frame in deep water: held up at the surface, slower, bobbing; out by the beach or a ladder. */
@@ -131,7 +160,9 @@ export class Player {
       this.swimming = true;
       if (this.held) this.putDown();                      // what you carry, you let go of
     }
-    const sp = (fast ? SWIM.fast : SWIM.speed) * dt;
+    const sheet = this.sheet, ath = sheet ? sheet.skills.athletics : 15;
+    const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * dt;
+    if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', sp * 0.03);       // swimming trains Athletics too
     const target = level + SWIM.eyes - PLAYER.eye;        // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
     this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;

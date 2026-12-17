@@ -9,6 +9,8 @@ import { bake, texture } from './models/kit.js';
 import { Swinger, updateSwingers } from './swing.js';
 import { NPC as NPC_CFG, LIMITS } from './config.js';
 import { prof } from './prof.js';
+import { tableware, TABLEWARE } from './models/furniture.js';
+import { M } from './models/materials.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -171,6 +173,29 @@ export class Area {
     return this._addDynamic(id, mesh, [size / 2, size / 2, size / 2], pos, { density: 0.5, ...opts, color });
   }
 
+  /** Take a loose thing out of this place (into someone's pack, D-063): gone from the world, and saved as gone. */
+  take(d) {
+    const i = this.dynamics.indexOf(d);
+    if (i < 0) return false;
+    if (d.dropped) this.dropped = this.dropped.filter((x) => x !== d.id); else (this.taken ??= new Set()).add(d.id);
+    this.dynamics.splice(i, 1);
+    this.world.removeRigidBody(d.body);
+    d.mesh.removeFromParent();
+    return true;
+  }
+
+  /** Put a thing from a pack down in this place at `pos`: tableware as itself, anything else as a small bundle. */
+  drop(kind, pos, id = null) {
+    id ??= `${kind}-d${(this.dropCount = (this.dropCount || 0) + 1)}${Date.now() % 100000}`;
+    let mesh, half;
+    if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
+    else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
+    const d = this._addDynamic(id, mesh, half, pos, { density: 0.6 });
+    d.dropped = kind;
+    (this.dropped ??= []).push(id);
+    return d;
+  }
+
   throwCrate(from, dir) {
     if (this.thrown >= LIMITS.thrownCrates) return false;
     const d = this.crate(`thrown-${this.thrown++}`, [from.x + dir.x, from.y + dir.y, from.z + dir.z], 0.45, { thrown: true });
@@ -315,8 +340,8 @@ export class Area {
     const r = (n) => Math.round(n * 1000) / 1000;
     return this.dynamics.map((d) => {
       const t = d.body.translation(), q = d.body.rotation();
-      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color };
-    });
+      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined };
+    }).concat([...(this.taken || [])].map((id) => ({ id, gone: true })));
   }
 
   applyDynamicState(list) {
@@ -324,6 +349,8 @@ export class Area {
     const byId = new Map(this.dynamics.map((d) => [d.id, d]));
     for (const s of list) {
       let d = byId.get(s.id);
+      if (s.gone) { if (d) this.take(d); else (this.taken ??= new Set()).add(s.id); continue; }
+      if (!d && s.dropped) d = this.drop(s.dropped, s.p, s.id);
       if (!d && s.thrown) { d = this.crate(s.id, s.p, 0.45, { thrown: true, color: s.c }); this.thrown++; }
       if (!d) continue;
       d.body.setTranslation({ x: s.p[0], y: s.p[1], z: s.p[2] }, true);
