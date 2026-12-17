@@ -32,7 +32,7 @@ export const CREATURES = {
 };
 
 const files = {};      // kind -> { scene, clips: { idle, walk, ... } } once loaded
-let info = {};         // creatures.json: kind -> { file, scale, clips: { logical name: clip name in the file }, speed: { walk, run } }
+let info = {};         // creatures.json: kind -> { file, scale, turn, lift (metres), biteAt (s), clips: { move: clip name in the file } }
 const BASE = import.meta.env.BASE_URL + 'assets/';
 let loading = null;
 /** Loads the creatures' shapes listed in creatures.json, once. A kind with no file (or a file that fails) gets the stand-in. */
@@ -62,6 +62,7 @@ function fileBody(kind) {
   const F = files[kind], obj = new THREE.Group(), inner = SkeletonUtils.clone(F.scene);
   inner.scale.setScalar(F.info.scale || 1);
   inner.rotation.y = F.info.turn || 0;
+  inner.position.y = F.info.lift || 0;              // Meshy's animals stand round their middle: up onto the ground
   obj.add(inner);
   const mixer = new THREE.AnimationMixer(inner), actions = {};
   let current = null, name = '';

@@ -980,7 +980,8 @@ creature can hurt each other by the same rules).
 - *Not saved, on purpose, for now:* a knocked-out person, a hurt or dead dog and a fight in progress are forgotten
   when you leave the place; a new dog is there when the town loads again. Saving them belongs with save and load
   (step 7 in the plan).
-- *The dog's shape.* Until its own shape is in the game it is a stand-in of blocks made in code (textured with
+- *The dog's shape.* Since Dec 17 (later the same day) the game draws the dog Meshy made, with its own moves:
+  walk, run, idle, alert, growl, sniff, howl, a pounce for the bite, and death (`docs/ASSETS.md`). Before that it was a stand-in of blocks made in code (textured with
   the blanket and driftwood pictures, so the no-flat-surfaces rule holds). The brain does not know which body it
   has: `creatures.json` names the animal's file and which of its clips is which move, and a kind with no file gets
   the blocks. See the Meshy notes in `docs/ASSETS.md`.
