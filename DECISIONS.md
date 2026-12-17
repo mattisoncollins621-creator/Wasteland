@@ -1078,6 +1078,12 @@ creature can hurt each other by the same rules).
 - *Seen in his five videos:* the fist passes beside or through the target; a person at low health stands almost
   still while being hit; the pub sign does not move when punched; punches pass over the wild dog because the fist
   stays at chest height.
+- *The dog (Matt, same day):* "the dogs head is cocked sideways and does not turn", and it "doesn't look like it's
+  actually hitting me". Closer stills from his video show it biting while side-on to the player or facing away,
+  its head bent to one side. People's punches at the player "don't look like they connect" either. For 5a the
+  player's blows, people's blows and creatures' attacks are fine-tuned together: each faces its target and
+  visibly reaches it. To look at first: the dog's facing while it attacks (`turn` in creatures.json, and how the
+  attack state steers it) and whether the bite clip itself bends the head.
 - *Split:* two published builds. 5a: punches that land (with the hip turn, aimed at what you look at), things and
   people that react to blows, shoves and thrown objects, the melee controls, and the Betty icon in the pack.
   5b: sight, hearing, witnesses and memory, basic shooting, enemies following through doors.

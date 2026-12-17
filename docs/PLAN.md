@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 160), after phase 1 step 4.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 161), after phase 1 step 4.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -203,6 +203,8 @@ Step 5 is split into two published builds, melee first. Nothing is built yet, an
 - “People should react to objects thrown at them as well as being pushed.”
 
 His videos show four things to fix in 5a. The fist passes beside or through the target. A person at low health stands almost still while being hit. The pub sign does not move when punched. Punches pass over the wild dog, because the fist stays at chest height.
+
+The wild dog’s attack is on the 5a list too (Matt, Dec 17): “the dogs head is cocked sideways and does not turn”, and it “doesn’t look like it’s actually hitting me.” Stills from his video show the dog biting while side-on to the player or facing away, with its head bent to one side. Townsfolk’s punches at the player have the same fault as the player’s. All three are fine-tuned together: the player’s blows, people’s blows and creatures’ attacks each have to face their target and visibly reach it.
 
 Block and dodge need poses the townsfolk do not have yet. The animation library is checked first, and Meshy makes what is missing after Matt agrees to the credits.
 
