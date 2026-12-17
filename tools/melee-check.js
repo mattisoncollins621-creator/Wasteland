@@ -44,6 +44,8 @@
       __wl.melee.guardUp(); __wl.melee.attackUp(); P.punchCool = 0; P.blow = null; P.step = null; P.dodge = null; P.dodgeCool = 0; P.knockV.set(0, 0, 0); P.lastPunch = null;
       B.fists = true; B.freeze = 0; B.act = null; P.syncCamera(); __wl.view(null);
     };
+    // Standing about with nothing to do, as someone between two errands (a state the game can run for as long as the test needs).
+    const loiter = () => { n.state = 'stroll'; n.target = new V(X, 0, Z - 40); n.stuck = 0; n.agent.resetMoveTarget(); };
     Math.random = () => 0.5;                                       // every blow lands, on the body, for middling damage
 
     // ---- 2. Your blow: thrown from 1.1 m, the fist is on their body when it is counted, and they react then ----
@@ -64,7 +66,7 @@
     out.heavy = await myBlow('heavy', 1.36);
 
     // ---- 2b. Knocked down: a heavy blow that lands clean puts them on the ground; they get up and carry on ----
-    { scene(1.3); await wait(200); n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget(); await raf();
+    { scene(1.3); await wait(200); n.update = realUpdate; loiter(); n.agent.resetMoveTarget(); await raf();
       P.attack('heavy'); await until(() => n.floored, 2500);
       const fell = { floored: !!n.floored, clip: n.currentName, cannotBeHit: !!n.untouchable, health: r2(n.sheet.health) };
       let rose = false; await until(() => { if (n.currentName === 'LayToIdle') rose = true; return !n.floored; }, 6000);
@@ -75,7 +77,7 @@
       n.update = () => {}; const stand = y('Idle_Loop', 0.1), low = (clip) => Math.min(...[0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map((f) => y(clip, f)));
       out.runs = { stand: r2(stand), jog: r2(low('Jog_Fwd_Loop') / stand), sprint: r2(low('Sprint_Loop') / stand) }; n.mixer.stopAllAction(); n.current = null; n.currentName = ''; }
     // Running from you: flat out while you are near, a jog once they have some distance.
-    { scene(1.1); await wait(200); n.update = realUpdate; n.brave = false; n.state = 'stroll'; const res = strike(P, n, ATTACKS.light); n.onStruck(res, P);
+    { scene(1.1); await wait(200); n.update = realUpdate; n.brave = false; loiter(); const res = strike(P, n, ATTACKS.light); n.onStruck(res, P);
       await until(() => n.state === 'flee' && n.currentName === 'Sprint_Loop', 4000); await wait(900); const v = n.agent.velocity();
       const near = { state: n.state, clip: n.currentName, speed: r2(Math.hypot(v.x, v.z)) };
       await until(() => { const p = n.agent.position(); P.pos.set(p.x, 0.95, p.z + 13); P.body.setTranslation(P.pos, true); return n.state === 'flee' && n.currentName === 'Jog_Fwd_Loop'; }, 5000);
@@ -124,7 +126,7 @@
       out.buttons = { first, light, drawn, slow, heavy: P.lastPunch?.kind, guardUp: up, guardDown: !P.guarding && !B.guard }; }
 
     // ---- 5. A shove: hands down, they are pushed back unhurt and go back to their day; shoved three times they have had enough ----
-    { scene(1.0); B.fists = false; await wait(200); const h = n.sheet.health; n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget();
+    { scene(1.0); B.fists = false; await wait(200); const h = n.sheet.health; n.update = realUpdate; loiter(); n.agent.resetMoveTarget();
       P.shove(); await raf(); await raf(); const back = r2(Z - n.agent.position().z), st = n.state, only = n.onlyShoved;
       await until(() => n.state !== 'hit', 4000);
       const after = n.state;
@@ -133,7 +135,7 @@
       out.shove = { pushedBack: back, unhurt: n.sheet.health === h, state: st, only, after, fedUp: n.state }; }
 
     // ---- 6. A thrown thing: it hits them as a blow, as hard as it is heavy and fast ----
-    { scene(2.6); await wait(200); n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget(); const h = n.sheet.health;
+    { scene(2.6); await wait(200); n.update = realUpdate; loiter(); n.agent.resetMoveTarget(); const h = n.sheet.health;
       const d = a.crate('crate-thrown9', [X, 1.3, Z + 1.9], 0.3); await raf();
       const got = P.pickUp(d); await wait(350); P.yaw = 0; P.pitch = 0.05; P.syncCamera(); let told = null; const was = P.onThrownHit; P.onThrownHit = (res, who, thing) => { told = { hit: res.hit, who: who === n }; was?.(res, who, thing); };
       const threw = P.throwHeld(); await until(() => told, 2500); P.onThrownHit = was;

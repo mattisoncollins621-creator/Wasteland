@@ -16,7 +16,7 @@ const server = await preview({ preview: { port: 4187, strictPort: true } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const [w, h] = job.size || [1280, 720];
 const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
-page.on('pageerror', (e) => console.log('PAGE ERROR', String(e)));
+page.on('pageerror', (e) => console.log('PAGE ERROR', e.stack || String(e)));
 page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300)); });
 try {
   await page.goto('http://localhost:4187/?skipcreator');
