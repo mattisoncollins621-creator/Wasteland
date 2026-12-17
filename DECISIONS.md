@@ -995,6 +995,18 @@ creature can hurt each other by the same rules).
 - *Open question for Matt:* the brief says anyone can die for good. With fists, people are knocked out instead.
   Whether a beating can kill, and what the town does about it, waits for witnesses and the law.
 
+**D-071. Step 4 choices: the clock, the night, everyone else, and the crate job (Matt, Dec 17, question cards).**
+- *Day length:* one real hour a day; a game hour is 2.5 real minutes.
+- *Night:* moonlit and easy to see. Blue-grey and dim, with lit windows and glowing lamps; you can always find your
+  way without a light.
+- *Everyone else in the test town* (the people without written routines): simple days of their own. They work
+  their spots by day, go indoors in the evening (leave the street) and come back in the morning. The night street
+  is nearly empty apart from the six.
+- *The crate job:* ask Junie for work during her shift, carry crates from the quay stack to the store's stall,
+  paid a little for each. A full shift is about 10 minutes of real carrying; its pay is the "day's pay" the
+  pamphlets quest is compared with (STORY.md, notes for the build).
+- The six routines are the Story chat's (STORY.md, "The six people"), hour by hour.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
