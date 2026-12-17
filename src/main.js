@@ -13,6 +13,7 @@ import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
 import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson } from './assets.js';
 import { makeCreator } from './creator.js';
+import { PlayerBody } from './body.js';
 import { TIMES, lightLamps } from './daylight.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
@@ -48,6 +49,11 @@ const player = new Player(camera, canvas);
 // The player's character sheet (src/character.js, D-063): attributes, skills, health and limbs, pack and gear.
 player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
 const pack = makePack({ player, hud, canvas });
+// The player's own body (src/body.js, D-066): made from the look once the people have loaded, and again whenever the
+// character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
+const body = new PlayerBody(scene);
+const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale); body.always = settings.arms === 'always'; };
+player.onAct = (kind, arg) => { if (kind !== 'pick') body.play(kind, arg); };
 // The player's look (the character creator, D-065). Saves from before the creator have none: the creator opens.
 const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);       // once the people have loaded
 player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK));
@@ -65,6 +71,7 @@ const creator = makeCreator({ hud, canvas, onDone: (r) => {
       s.health = Math.min(s.health, s.maxHealth);
     }
     player.setLook(lookHeight(r.look));
+    makeBody();
     doSave(r.mode === 'new' ? 'character made' : 'character changed');
     hud.toast(r.mode === 'new' ? `Welcome home, ${r.name}.` : 'Character changed.');
   }
@@ -213,6 +220,7 @@ function fillMenu() {
   hud.$('setLod').value = settings.animLod ? 1 : 0;
   hud.$('setFps').value = settings.fps || 0;
   hud.$('setFilter').value = settings.filter ? 1 : 0;
+  hud.$('setArms').value = settings.arms || 'busy';
   hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -227,6 +235,7 @@ hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.se
 hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1'; applyShadows(); hud.reset(); };
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
+hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
 hud.$('setFilter').onchange = (e) => { settings.filter = e.target.value === '1'; applyFilter(renderer, settings.filter); hud.reset(); };
 hud.$('setPreset').onchange = (e) => {
   const p = GRAPHICS_PRESETS[e.target.value];
@@ -262,17 +271,25 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
-  if (e.repeat || busy || bench.active || creator.isOpen) return;
+  if (e.repeat || busy || busyDoor || bench.active || creator.isOpen) return;
   if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
   if (pack.open) { if (e.code === 'Escape') pack.toggle(false); return; }
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
   if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
+  if (e.code === 'KeyE' && player.sitting) { player.stand(); return; }
+  if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up. F to lower them.' : 'Hands down.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
   if (e.code === 'KeyE') {
     const look = player.lookAtLoose();
     if (look) { eHold = { d: look, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
   }
-  if (e.code === 'KeyE' && nearDoor) { const d = nearDoor; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }
+  if (e.code === 'KeyE' && nearDoor) {
+    // A hand out to the door, then through it.
+    const d = nearDoor; body.play('door'); busyDoor = true;
+    setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => { doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }, 230);
+    return;
+  }
+  if (e.code === 'KeyE') { const seat = player.seatNear(); if (seat && player.sit(seat)) return; }
   if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
   if (e.code === 'KeyB') startBench();
   if (e.code === 'KeyL') { timeOfDay = timeOfDay === 'day' ? 'dusk' : 'day'; applyEnv(); hud.toast(timeOfDay === 'dusk' ? 'Dusk (the dusk test). L for day.' : 'Day. L for dusk.'); }
@@ -283,7 +300,7 @@ document.addEventListener('visibilitychange', onHide);
 addEventListener('pagehide', onHide);
 
 // ---------- main loop ----------
-let last = performance.now(), nearDoor = null, awake = 0, sinceSave = 0;
+let last = performance.now(), nearDoor = null, awake = 0, sinceSave = 0, busyDoor = false;
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
@@ -303,8 +320,11 @@ function tick(now) {
   prof.begin(ms);
 
   if (bench.active) bench.update(dt, camera, info);
-  else if (fixedView) { camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
+  else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   else { player.enabled = !hud.menuOpen() && !pack.open; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
+  body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active });
+  if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
   player.sheet.tick(dt);
   if (!area || busy) return;   // the benchmark may have just finished
   prof.mark('input');
@@ -331,11 +351,13 @@ function tick(now) {
   if (!bench.active) {
     const f = player.feet();
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
-    const look = player.held || hud.menuOpen() ? null : player.lookAtLoose();
+    const look = player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
+    const seat = look || nearDoor ? null : player.seatNear();
     const big = look && item(kindOf(look.id)).handsOnly;
     hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
       : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> take the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
-      : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : '');
+      : player.sitting ? '<kbd>E</kbd> Stand up'
+      : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? '<kbd>E</kbd> Sit down' : '');
   }
 
   save.playSeconds += dt; sinceSave += dt;
@@ -362,11 +384,12 @@ function tick(now) {
     await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
     if (!save.look && SKIP_CREATOR) { save.look = validLook(DEFAULT_PLAYER_LOOK); player.sheet.name ||= 'Tester'; }
     await loadCharacters();
+    makeBody();
     if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else hud.menu(true);
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
     // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

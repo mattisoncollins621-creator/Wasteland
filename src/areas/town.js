@@ -70,8 +70,10 @@ export async function buildTown(settings) {
   const DEEP = 6.5;
   a.box([120, DEEP, 94], [0, -DEEP / 2, QUAY - 47], { visible: false });
   a.box([16, DEEP, 18], [22, -DEEP / 2, QUAY + 9], { visible: false });
-  const slope = Math.atan2(3, 16), bl = Math.hypot(3, 16), bn = [Math.sin(slope), Math.cos(slope)];
-  a.box([38, 1, bl], [-41, -1.5 - 0.5 * bn[1], QUAY + 8 - 0.5 * bn[0]], { visible: false, rotX: slope });
+  // The beach's solid slope runs as far out as the painted ground does (to z = QUAY + 18.2; it stopped at 16, and a
+  // swimmer's feet, 1.5 m down now that the body is 1.8 m tall, passed through the last of the drawn sand: D-066).
+  const slope = Math.atan2(3, 16), run = 18.2, bl = Math.hypot(3, 16) * run / 16, bn = [Math.sin(slope), Math.cos(slope)];
+  a.box([38, 1, bl], [-41, -1.5 * run / 16 - 0.5 * bn[1], QUAY + run / 2 - 0.5 * bn[0]], { visible: false, rotX: slope });
 
   // --- Ground: the plant's apron is its own concrete slab; everything else is the painted ground (below) ---
   flat(16, 18, M.concrete(), 4, 22, 0.02, QUAY + 9);

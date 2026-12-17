@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   resolution: 0.75,     // render scale (1 = one render pixel per CSS pixel); 75% on the Chromebook (Matt, Dec 16, D-050)
   shadows: false,       // real shadow map (off = cheap blob shadows only)
   animLod: true,        // distant and off-screen characters animate less often
+  arms: 'busy',         // your own arms: in view only when busy, or 'always' (src/body.js)
   detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
   fps: 30,              // frame-rate cap: 30 = a steady 30 (every other 60 Hz refresh, D-048), 0 = as fast as it can
   filter: true,         // the colour filter, Goodhaven grade (src/grade.js, D-058): a look, not a cost, so presets leave it
@@ -19,6 +20,9 @@ export const GRAPHICS_PRESETS = {
   stronger: { label: 'Stronger computer', resolution: 1, shadows: true, fps: 0, detail: 'high' },
 };
 
-export const PLAYER = { radius: 0.3, halfHeight: 0.5, eye: 0.65, walk: 3.2, run: 5.6, jump: 4.6 };
+// The player's solid shape is a capsule 1.8 m tall (it was 1.6 m with the eyes at 1.45 m, from phase 0, before the
+// player had a body: D-066). eye: the eyes above the capsule's middle for a 1.80 m body (1.665 m above the ground);
+// the height chosen in the character creator moves it (player.js setLook).
+export const PLAYER = { radius: 0.3, halfHeight: 0.6, eye: 0.765, eyeShare: 0.925, walk: 3.2, run: 5.6, jump: 4.6 };
 export const NPC = { radius: 0.3, height: 1.75, walkSpeed: 1.25 };
 export const LIMITS = { thrownCrates: 30 };

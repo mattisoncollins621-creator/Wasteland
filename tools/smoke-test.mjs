@@ -47,12 +47,12 @@ try {
     const preview = await page.evaluate(() => { const p = __wl.creator.state.person; return { head: p.head, set: p.set, morph: +p.headMesh.morphTargetInfluences[2].toFixed(2) }; });
     await page.click('#cDone');
     await page.waitForTimeout(1500);
-    const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3),
+    const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3), bodyEye: +__wl.body.eyeHeight.toFixed(3),
       stored: JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k).includes('"look"')) || '{}')).look?.set }));
     const a = made.a;
     check(blocked && stillBlocked && full && !made.open && made.name === 'Mara Quill' && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
       && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
-      && made.look.outfit !== 'net_mender' && Math.abs(made.eye - (0.65 + (1.75 - 1.80) * 0.94)) < 0.002 && made.stored === 'f',
+      && made.look.outfit !== 'net_mender' && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',
     `a new game opens the character creator: a name and all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
   }
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
@@ -135,7 +135,7 @@ try {
   const saved = await page.evaluate(() => __wl.player.feet());
   await page.close();
   const page2 = await context.newPage();
-  page2.on('pageerror', (e) => errors.push(String(e)));
+  page2.on('pageerror', (e) => errors.push(String(e) + (process.env.STACKS ? '\n' + e.stack : '')));
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   const box = await page2.textContent('#savebox');
@@ -389,7 +389,9 @@ try {
   await trip(); const geo0 = await memory();          // the count once both places have been drawn
   await trip(); await trip(); await trip();
   const geo1 = await memory();
-  check(geo1 <= geo0 + 5, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
+  // (The count wanders by a dozen with which people are near enough to be drawn in full: 198 to 212 over six runs
+  // with nothing kept. A place that was not freed adds its dozens of shapes on every trip, so 15 is the line.)
+  check(geo1 <= geo0 + 15, `leaving a place frees its shapes from the graphics card (${geo0} before, ${geo1} after three more trips)`);
   // A place that fails to load shows the error screen with a way out, and Try again works.
   await page2.evaluate(() => __wl.go('nowhere')); await page2.waitForTimeout(500);
   const failShown = await page2.evaluate(() => !document.getElementById('failbox').classList.contains('hidden') && document.getElementById('faildetail').textContent.includes('nowhere'));
@@ -476,14 +478,18 @@ try {
     const m = await page2.evaluate(async () => {
       await __wl.go('pub'); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1200));
       const onTables = () => __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5);
-      // Stand where the mug can be looked at: chairs are solid (D-064), and a place 1.2 m from one mug may be a chair's.
+      // Stand where the mug can be looked at: chairs are solid (D-064), and a place 1.2 m from one mug may be a chair's,
+      // or have a chair's back between your eyes and the mug (it depends on your height and on where the mug settled).
+      // So each mug is tried from a few sides.
       for (const d of onTables().reverse().map((x) => ({ id: x.id, t: { ...x.body.translation() } }))) {     // going there rebuilds the pub: keep ids and places, not bodies
         const t = d.t;
-        await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
-        const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
-        __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z);
-        await new Promise((r) => setTimeout(r, 300));
-        if (__wl.player.lookAtLoose()?.id === d.id) return { id: d.id, looking: d.id };
+        for (const [ox, oz] of [[0, 1.2], [0, -1.2], [1.2, 0], [-1.2, 0]]) {
+          await __wl.go('pub', { pos: [t.x + ox, 0, t.z + oz], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+          const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
+          __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z);
+          await new Promise((r) => setTimeout(r, 300));
+          if (__wl.player.lookAtLoose()?.id === d.id) return { id: d.id, looking: d.id };
+        }
       }
       return { id: null };
     });
@@ -493,10 +499,12 @@ try {
       const mugs = __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5);
       for (const d of mugs.map((x) => ({ id: x.id, t: { ...x.body.translation() } }))) {
         const t = d.t;
-        await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
-        const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
-        __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z); await new Promise((r) => setTimeout(r, 300));
-        if (__wl.player.lookAtLoose()?.id === d.id) return { looking: d.id };
+        for (const [ox, oz] of [[0, 1.2], [0, -1.2], [1.2, 0], [-1.2, 0]]) {
+          await __wl.go('pub', { pos: [t.x + ox, 0, t.z + oz], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+          const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
+          __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z); await new Promise((r) => setTimeout(r, 300));
+          if (__wl.player.lookAtLoose()?.id === d.id) return { looking: d.id };
+        }
       }
       return { looking: null };
     });
@@ -587,12 +595,13 @@ try {
     await page2.evaluate(() => { const P = __wl.player; P.pos.x = -3.0; P.pos.z = 24 + 14.5; P.yaw = Math.PI / 2; });
     await page2.keyboard.down('KeyW'); const climbed = await until(() => !__wl.player.swimming && !__wl.player.vaulting, 15000); await page2.keyboard.up('KeyW');
     const b = await page2.evaluate(() => { const f = __wl.player.feet(); return { onPier: Math.abs(f[1]) < 0.15 && f[0] > -8 && f[0] < -4, at: f.map((v) => +v.toFixed(2)) }; });
-    await page2.evaluate(async () => { await __wl.go('town', { pos: [-40, 0, 24 + 17], yaw: 0 }); await new Promise((r) => setTimeout(r, 1500)); });
+    // (Off the beach where it is over your head: the solid slope runs out to 24 + 18.2 since D-066.)
+    await page2.evaluate(async () => { await __wl.go('town', { pos: [-40, 0, 24 + 20], yaw: 0 }); await new Promise((r) => setTimeout(r, 1500)); });
     const swimsOff = await page2.evaluate(() => __wl.player.swimming);
     await page2.keyboard.down('KeyW'); const walked = await until(() => !__wl.player.swimming && __wl.player.feet()[2] < 24 + 8.6, 60000); await page2.keyboard.up('KeyW');
     const c = await page2.evaluate(() => { const f = __wl.player.feet(); return { beach: f.map((v) => +v.toFixed(2)) }; });
     const r = { inWater, ...a, climbed, ...b, swimsOff, walked, ...c };
-    check(inWater && r.splashes >= 1 && r.eyesAbove > 0.02 && r.eyesAbove < 0.4 && climbed && r.onPier && swimsOff && walked && r.beach[1] > -1.7 && r.beach[2] < 24 + 8.6,
+    check(inWater && r.splashes >= 1 && r.eyesAbove > 0.02 && r.eyesAbove < 0.4 && climbed && r.onPier && swimsOff && walked && r.beach[1] > -1.7 && r.beach[2] <= 24 + 8.6 /* (rounded to the centimetre; `walked` is the exact test) */,
       `off the end of the pier with a splash, swimming with your eyes above the water, out by the ladder, and walking out onto the beach (${JSON.stringify(r)})`);
   }
   // Floating and sinking (D-061): a crate dropped in the harbor bobs at the surface; anything else sinks to the bottom.
@@ -644,6 +653,107 @@ try {
     check(r.count >= 8 && r.kinds.includes('sign_hang') && r.kinds.includes('banner_hang') && r.kinds.includes('lantern_hang') && r.moving >= 4 && r.kicked && r.bulbs === 3 && r.bulbSwings && r.lightMoves,
       `signs, banners and lanterns sway in the wind and swing when walked into; the pub's bulbs swing with their light (${JSON.stringify(r)})`);
   }
+  // Your own body (D-066; Matt, Dec 16): made from your look, seen from its own eyes. The head is not drawn; the
+  // hands are out of view until they are busy (or the menu says always); F raises them; they hold what you carry;
+  // they shove and reach; looking down your feet are below you; you can sit where the townsfolk sit; swimming, the
+  // strokes leave rings; and with Real shadows on the whole body, head included, casts its shadow.
+  {
+    const wait = (ms) => page2.waitForTimeout(ms);
+    const until = (fn, ms, arg) => page2.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+    await page2.evaluate(async () => { await __wl.go('town', { pos: [0.5, 0, 9], yaw: 0 }); __wl.area.populate(0); __wl.player.pitch = 0; });
+    await wait(900);
+    const seen = (h) => h.z < 1 && Math.abs(h.x) < 1 && h.y > -1.25 && h.y < 1;        // the wrist on the screen (the fingers are above it)
+    const hands = () => page2.evaluate(() => __wl.body.hands(__wl.camera));
+    const made = await page2.evaluate(() => {
+      const b = __wl.body, P = __wl.player, c = __wl.camera.position, f = P.feet();
+      return { outfit: b.person.look?.outfit ?? b.look.outfit, saved: __wl.save.look.outfit, eyeAt: +(c.y - f[1]).toFixed(3), eyeHeight: +b.eyeHeight.toFixed(3),
+        head: b.headParts.length, headDrawn: b.headParts.some((h) => h.mesh.visible && h.mesh.material.colorWrite !== false), inScene: !!b.person.obj.parent && b.person.obj.visible };
+    });
+    const rest = await hands();
+    await page2.evaluate(() => { const s = document.getElementById('setArms'); s.value = 'always'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await wait(700);
+    const always = await hands();
+    await page2.evaluate(() => { const s = document.getElementById('setArms'); s.value = 'busy'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await wait(900);
+    const hidden = await hands();
+    await page2.keyboard.press('KeyF'); await wait(700); const fists = await hands();
+    await page2.keyboard.press('KeyF'); await wait(900); const lowered = await hands();
+    check(made.inScene && made.outfit === made.saved && Math.abs(made.eyeAt - made.eyeHeight) < 0.03 && made.head >= 1 && !made.headDrawn
+      && rest.l.busy === 0 && rest.r.busy === 0 && !seen(rest.l) && !seen(rest.r) && always.l.busy > 0.9 && always.r.busy > 0.9 && seen(always.l) && seen(always.r)
+      && hidden.l.busy < 0.05 && fists.l.busy > 0.9 && fists.r.busy > 0.9 && seen(fists.l) && seen(fists.r) && fists.l.y > always.l.y && lowered.r.busy < 0.05,
+      `your own body: made from your look, eyes at its eye height, head not drawn; hands out of view until the menu says always or F raises them (${JSON.stringify({ ...made, rest: [rest.l.y, rest.r.y], always: [always.l.y, always.r.y], fists: [fists.l.y, fists.r.y] })})`);
+
+    // Carrying: the right hand is at a mug, both hands at a crate's sides; a shove and a reach use the arms.
+    const carry = await page2.evaluate(async () => {
+      const P = __wl.player, a = __wl.area, c = __wl.camera.position, w = (ms) => new Promise((r) => setTimeout(r, ms)), b = __wl.body;
+      const gap = (h, d, side) => { const t = d.body.translation(); return +Math.hypot(h.at[0] - t.x, h.at[1] - t.y, h.at[2] - t.z).toFixed(2) - (side ? d.half[0] : 0); };
+      const mug = a.drop('mug', [c.x, c.y - 0.3, c.z - 0.9]); P.pickUp(mug); await w(1000);
+      let h = b.hands(__wl.camera); const m = { busy: h.r.busy, left: h.l.busy, gap: gap(h.r, mug), y: h.r.y };
+      P.throwHeld(); await w(120); const thrown = b.act?.kind; await w(700);
+      const crate = a.crate('body-test', [c.x, c.y - 0.3, c.z - 1.0], 0.5); P.pickUp(crate); await w(1100);
+      h = b.hands(__wl.camera); const k = { l: h.l.busy, r: h.r.busy, gapL: +gap(h.l, crate, true).toFixed(2), gapR: +gap(h.r, crate, true).toFixed(2), apart: +Math.hypot(h.l.at[0] - h.r.at[0], h.l.at[2] - h.r.at[2]).toFixed(2) };
+      P.putDown(); await w(500);
+      P.shove(); await w(130); h = b.hands(__wl.camera); const shove = { kind: b.act?.kind, l: h.l.busy, r: h.r.busy };
+      await w(700);
+      return { m, thrown, k, shove };
+    });
+    check(carry.m.busy > 0.9 && carry.m.left < 0.1 && carry.m.gap < 0.2 && carry.thrown === 'throw' && carry.k.l > 0.9 && carry.k.r > 0.9 && carry.k.gapL < 0.2 && carry.k.gapR < 0.2 && carry.k.apart > 0.45
+      && carry.shove.kind === 'shove' && carry.shove.l > 0.3 && carry.shove.r > 0.3,
+      `your hands hold what you carry (one at a mug, one on each side of a crate), follow a throw through, and shove (${JSON.stringify(carry)})`);
+
+    // Looking down: the body stands back from the camera and your feet are below you, on the screen.
+    await page2.evaluate(() => { __wl.player.pitch = -1.45; }); await wait(900);
+    const down = await page2.evaluate(() => {
+      const b = __wl.body, cam = __wl.camera, V = __wl.THREE.Vector3, P = __wl.player;
+      const scr = (n) => { const v = b.bones[n].getWorldPosition(new V()).project(cam); return [+v.x.toFixed(2), +v.y.toFixed(2), v.z < 1]; };
+      const neck = b.bones.Head.getWorldPosition(new V()), f = P.forward(new V());
+      return { back: +((cam.position.x - neck.x) * -Math.sin(P.yaw) + (cam.position.z - neck.z) * -Math.cos(P.yaw)).toFixed(2), l: scr('ball_l'), r: scr('ball_r'), onGround: +(b.bones.ball_l.getWorldPosition(new V()).y - P.feet()[1]).toFixed(2) };
+    });
+    await page2.evaluate(() => { __wl.player.pitch = 0; });
+    const inView = (s) => s[2] && Math.abs(s[0]) < 1 && Math.abs(s[1]) < 1;
+    check(down.back > 0.24 && inView(down.l) && inView(down.r) && Math.abs(down.onGround) < 0.12, `looking down, your body is below you with its feet on the ground and on the screen (${JSON.stringify(down)})`);
+
+    // Sitting: E at a free seat sits you on it (eyes lower, the seat yours), and a move key stands you up again.
+    const sat = await page2.evaluate(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), P = __wl.player;
+      const s = __wl.area.spots.find((x) => x.type === 'sit' && !x.claimedBy);
+      // Stand where people step in to it, facing it.
+      await __wl.go('town', { pos: [s.approach.x, s.approach.y, s.approach.z], yaw: 0 }); __wl.area.populate(0);
+      const t = __wl.area.spots.filter((x) => x.type === 'sit').sort((p, q) => p.seat.distanceTo(P.pos) - q.seat.distanceTo(P.pos))[0];
+      P.yaw = Math.atan2(-(t.seat.x - P.pos.x), -(t.seat.z - P.pos.z)); await w(600);
+      return { standing: +(__wl.camera.position.y - P.feet()[1]).toFixed(2), near: !!P.seatNear(), prompt: document.getElementById('prompt')?.textContent || '' };
+    });
+    await page2.keyboard.press('KeyE'); await wait(1200);
+    const seated = await page2.evaluate(() => { const P = __wl.player, st = P.sitting; return { sitting: !!st, claimed: !!st && st.spot.claimedBy === P, eye: st ? +(__wl.camera.position.y - st.spot.approach.y).toFixed(2) : 0, pose: +__wl.body.weights.sit.toFixed(2), prompt: document.getElementById('prompt')?.textContent || '' }; });
+    await page2.keyboard.down('KeyW'); await wait(500); await page2.keyboard.up('KeyW'); await wait(300);
+    const stood = await page2.evaluate(() => ({ sitting: !!__wl.player.sitting, free: __wl.area.spots.filter((x) => x.type === 'sit').every((x) => x.claimedBy !== __wl.player), eye: +(__wl.camera.position.y - __wl.player.feet()[1]).toFixed(2) }));
+    check(sat.near && /Sit/.test(sat.prompt) && seated.sitting && seated.claimed && seated.eye < sat.standing - 0.3 && seated.eye > 0.8 && seated.pose > 0.9 && /Stand/.test(seated.prompt) && !stood.sitting && stood.free && Math.abs(stood.eye - sat.standing) < 0.1,
+      `you can sit on a free seat with E and stand up again by moving (${JSON.stringify({ sat, seated, stood })})`);
+
+    // Swimming: each stroke puts a ring in the water ahead of each hand, and the arms are in the stroke.
+    await page2.evaluate(async () => {
+      await __wl.go('town', { pos: [-40, 0, 24 + 20], yaw: Math.PI }); await new Promise((r) => setTimeout(r, 1800));
+      const s = __wl.area.splashes; s.made = []; const r0 = s.ring.bind(s); s.ring = (x, z, size) => { if (__wl.player.swimming && __wl.player.stroking) s.made.push([x, z, __wl.player.stroke, __wl.player.pos.x, __wl.player.pos.z]); r0(x, z, size); };
+    });
+    await page2.keyboard.down('KeyW'); await until(() => __wl.area.splashes.made.length >= 4, 20000); const swimHands = await hands(); await page2.keyboard.up('KeyW');
+    const swim = await page2.evaluate(() => {
+      const P = __wl.player, R = __wl.area.splashes.made, f = [-Math.sin(P.yaw), -Math.cos(P.yaw)];
+      const ahead = R.map((r) => +((r[0] - r[3]) * f[0] + (r[1] - r[4]) * f[1]).toFixed(2));
+      return { swimming: P.swimming, rings: R.length, at: R.map((r) => +r[2].toFixed(2)), ahead };
+    });
+    check(swim.swimming && swim.rings >= 4 && swim.rings % 2 === 0 && swim.at.every((t) => t >= 0.28 && t < 0.5) && swim.ahead.every((d) => d > 0.4 && d < 0.9) && swimHands.l.busy > 0.9 && swimHands.r.busy > 0.9,
+      `swimming forward, each stroke leaves a ring ahead of each hand as the arms reach (${JSON.stringify(swim)})`);
+
+    // Real shadows: the head (not drawn) still casts its shadow with the rest of you; with them off it is not there.
+    const sh = await page2.evaluate(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), s = document.getElementById('setShadows'), b = __wl.body, was = s.value;
+      await __wl.go('town', { pos: [0.5, 0, 9], yaw: 0 }); __wl.area.populate(0);
+      const set = async (v) => { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); await w(400); return b.headParts.every((h) => h.mesh.visible && h.mesh.castShadow && h.mesh.material.colorWrite === false) && b.person.body.castShadow; };
+      const on = await set('1'), offAll = await set('0'); const off = b.headParts.every((h) => !h.mesh.visible);
+      await set(was);
+      return { on, off, offAll };
+    });
+    check(sh.on && sh.off && !sh.offAll, `with Real shadows on, your whole body casts its shadow, the head you can't see included (${JSON.stringify(sh)})`);
+  }
+
   // Sitting (D-060): a person arriving at a chair steps round it into the seat with no jump, sits, and on standing
   // steps back out the same way.
   {

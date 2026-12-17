@@ -108,7 +108,9 @@ export function makeSignpost() {
   const g = new THREE.Group(); g.name = 'signpost';
   add(g, box(0.13, 2.5, 0.13, M.drift(), { pos: [0, 1.25, 0] }));
   add(g, box(0.19, 0.38, 0.19, M.iron(), { pos: [0, 0.19, 0] }));
-  for (const [y, dir, yaw] of [[2.1, 1, 0.12], [1.72, -1, -0.2]]) {
+  // (The boards are over head height: the lower one's bottom edge is at 1.87 m. Solid rule, D-066: the player's body
+  // is 1.8 m tall and would have walked through a board at 1.72.)
+  for (const [y, dir, yaw] of [[2.27, 1, 0.12], [1.97, -1, -0.2]]) {
     const b = new THREE.Group();
     add(b, box(0.8, 0.2, 0.04, M.bleached(), { pos: [dir * 0.38, 0, 0] }));
     add(b, box(0.1414, 0.1414, 0.036, M.bleached(), { pos: [dir * 0.78, 0, 0], rot: [0, 0, Math.PI / 4] }));

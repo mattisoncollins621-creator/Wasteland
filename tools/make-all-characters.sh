@@ -15,6 +15,6 @@ recruiter:1.571 barkeep:1.577 scavenger:1.585 harbor_hand:1.575 watchwoman:1.575
 for item in $LIST; do
   name="${item%%:*}"; top="${item##*:}"
   if [ "$VERBOSE" = "-v" ]; then sh tools/make-character.sh "$name" 1.80 headless "$top"
-  else sh tools/make-character.sh "$name" 1.80 headless "$top" 2>&1 | grep -E "^arm .: (touches|clear)|triangles after|rror|Traceback|removed a fused|^cut |sleeve ends" | sed "s/^/$name: /"; fi
+  else sh tools/make-character.sh "$name" 1.80 headless "$top" 2>&1 | grep -E "^arm .: (touches|clear)|triangles after|rror|Traceback|removed a fused|^cut |sleeve ends|^head:" | sed "s/^/$name: /"; fi
 done
 python3 -I tools/skin_mask.py      # bare skin on the arms, for every outfit (D-065)

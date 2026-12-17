@@ -181,6 +181,26 @@ put('spine_01', cx(y1 + (y3 - y1) * 0.34), y1 + (y3 - y1) * 0.34, rx=0.12)
 put('spine_02', cx(y1 + (y3 - y1) * 0.67), y1 + (y3 - y1) * 0.67, rx=0.12)
 put('neck_01', cx(sh_y + (chin - sh_y) * 0.45), sh_y + (chin - sh_y) * 0.45, rx=0.06)
 put('Head', cx(chin), chin, rx=0.06)
+if HEADLESS:
+    # Where the head goes, front to back (Matt, Dec 16: "the head goes way back on some of the outfits"). It was the
+    # middle of the shape at the Head bone's height, but that height is the top of the collar, and on an open collar
+    # (the farmhand's jacket, the salvager's) only the back of the collar is that high: the head sat on the back of
+    # the collar with its neck hanging out behind. Now: over the shoulders as on the fisherman (his head joint is
+    # 1.2 cm in front of the line between his shoulder joints), and kept inside the collar: clear of its back near
+    # the top, and of the front of the neck opening at the first level, going down, where the shape is a full ring.
+    strip = np.abs(P[:, 0]) < 0.06
+    near_top = strip & (P[:, 1] > hi[1] - 0.035)
+    z_back = float(P[near_top, 2].min()) if near_top.sum() > 3 else None
+    z_front = None
+    for dy in np.arange(0.02, 0.16, 0.01):
+        m = strip & (np.abs(P[:, 1] - (hi[1] - dy)) < 0.012)
+        if m.sum() > 3 and P[m, 2].max() - P[m, 2].min() >= 0.15: z_front = float(P[m, 2].max()); break
+    z_head = (arm_z['l']['S'] + arm_z['r']['S']) / 2 + 0.012
+    if z_back is not None and z_front is not None:
+        lo_z, hi_z = z_back + 0.065, z_front - 0.05          # room for a neck 5 to 6 cm in radius, and the collar's cloth
+        z_head = (lo_z + hi_z) / 2 if lo_z > hi_z else min(max(z_head, lo_z), hi_z)
+    print(f'head: {J["Head"][2]:+.3f} by the old rule (the middle of the collar top), now {z_head:+.3f} (shoulders {(arm_z["l"]["S"] + arm_z["r"]["S"]) / 2:+.3f}, collar back {z_back if z_back is None else round(z_back, 3)}, neck front {z_front if z_front is None else round(z_front, 3)})')
+    J['Head'] = (J['Head'][0], J['Head'][1], float(z_head))
 head_top = (cx(chin), chin + 0.25 * k if HEADLESS else hi[1], J['Head'][2])
 for side, sg in (('l', 1), ('r', -1)):
     S, E, Wr, Tp = (arm[side][n] for n in 'SEWT')

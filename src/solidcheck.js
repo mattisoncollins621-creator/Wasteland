@@ -20,7 +20,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { SWIM } from './player.js';
 
-export const SOLID = { low: 0.25, high: 1.6, step: 0.12, near: 0.07 };
+export const SOLID = { low: 0.25, high: 1.75, step: 0.12, near: 0.07 };
 
 /** Things drawn in `area` that the player can stand inside. Returns [{ name, where, size, at, points, from, to, parts }],
  *  biggest first: `points` is how many sample points of that thing are walk-through, `at` is one of them, `from` and

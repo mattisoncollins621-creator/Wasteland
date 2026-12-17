@@ -32,6 +32,7 @@ src/
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
   creator.js          the character creator's screen: the figure drawn by the game, the panel, the result (D-065)
+  body.js             the player's own body, seen from its eyes: legs from clips, arms placed by reaching (D-066)
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
   solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
@@ -59,7 +60,7 @@ src/
   prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch
   player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
-                      wading, swimming and climbing ladders out of the water
+                      wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
   bench.js            benchmark v5: people, town size and a cluttered room in one run (press B); one line per
@@ -89,6 +90,7 @@ tools/
   catalog.mjs         renders every part and texture into docs/CATALOG.md (npm run catalog)
   deploy.mjs          publishes dist/ to gh-pages
   street-shots.mjs game-shots.mjs render-preview.mjs    screenshots of the built game and of single models
+  body-shots.mjs      the player's own body from its eyes and from outside (shot@side, @front, @high)
   seamless.py         makes a Gemini texture tile without seams and shrinks it
   cutout.py           cuts signs, posters and wear marks out of their backgrounds into two atlases
   resize-textures.mjs resizes the pictures inside character files
@@ -201,8 +203,21 @@ versions of the talking and carrying clips from the library's. Each head's skin 
 per-person material that colours that skin to match.
 
 The player's look is `save.look` (made by the character creator, `src/creator.js`, from the lists in `CREATOR` in
-`src/assets.js`): set, outfit and colour, head, six face shapes, skin shade, hair colour, build and height. The
-player's eye height follows the height (`Player.setLook`).
+`src/assets.js`): set, outfit and colour, head, six face shapes, skin shade, hair colour, build and height.
+
+The player's own body (`src/body.js`, D-066) is a whole person made from that look by `makePerson`, added to the
+scene (not to a place, so it goes with you through doors) and updated after the player each frame. The camera is
+at its eyes: `PlayerBody.eyeHeight` is measured off the made body and given to `Player.setEyeHeight`, so the solid
+body (a 1.8 m capsule, `PLAYER` in `src/config.js`) and the view agree with the look. Legs and trunk are a blend
+of five clips by speed; the body is placed by its Head joint each frame, a set distance behind the camera that
+grows as you look down (`BACK`). Each arm has a goal or none (`armGoals`): none leaves it to the clip; a goal is a
+hand position, a finger direction and a palm direction in the world, and `solveArm` reaches for it (two bones,
+the shoulder coming forward up to `SHRUG` when it is too far) and blends in by a weight. The player tells the body
+what it does through `player.onAct(kind, arg)` ('throw', 'shove', 'reach'); carrying, vaulting, ladders, swimming
+(`player.stroke`, 0 to 1) and sitting (`player.sitting`) are read from the player's state. The head and anything
+on the Head joint are swapped to a material that writes no colour, so they cast a shadow without being drawn; a
+test's fixed view (`__wl.view`) shows the head. `PlayerBody.hands(camera)` says where the hands are on the screen
+(tests), and `freeze(t)` holds a short action still for a picture.
 
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims

@@ -817,8 +817,66 @@ height a little either way; attributes can be lowered to raise others.
 - *Not in it yet:* the starting background (what you did while you were away) waits for the Story chat. Hats,
   glasses and packs are gear you put on, not part of your face.
 
+**D-066. Your own arms and legs, and heads over their collars (Matt, Dec 16).** Matt's choices: empty hands out
+of view unless busy, with a menu switch to show them always; fists up on a key; legs when you look down; your full
+shadow; your own clothes on your arms; swimming ripples timed to the arms.
+- *One whole body, not a pair of floating arms.* `src/body.js` makes your body from your look with the same code
+  as every townsperson and stands it where you stand, with the camera at its eyes. So the sleeves and hands are
+  your outfit's, matched to your face; looking down you see your chest, legs and feet; and the shadow is yours.
+  The head, and anything worn on it, is not drawn for your own eyes but still casts its shadow.
+- *Legs and trunk* play the townsfolk's clips by how fast you move (stand, walk, jog, sprint, the women's walk
+  for a woman), played backwards when you back up. The body is placed by its neck each frame, so a clip's lean
+  never brings the collar up under the camera. Looking down, the camera moves out ahead of the neck (7.5 cm level,
+  30 cm looking down, as bowing your head moves your eyes), so you look down your front and not into your collar.
+- *Arms* hang with the clip unless they are busy; then each hand is put where the job needs it and the elbow
+  follows (two-bone reach, the hand's twist shared with the forearm). Busy is: carrying (one hand at a small thing,
+  one on each side of a crate at its top edge), the follow-through of a throw, a shove (now also when nothing is
+  there to shove), reaching to take a thing (along the line from your eyes to it), a hand out to a door before you
+  go through, hand over hand up a ladder, hands pressing down as you vault, swimming, and fists up (F). The menu's
+  "Your arms: always in view" holds them low in view the rest of the time, swaying with your steps.
+- *The arms are short* (elbow to wrist plus shoulder to elbow is 0.38 to 0.47 m on the outfits; a real arm is
+  about 0.57), so a shoulder comes forward up to 16 cm for what is just out of reach, and things are carried
+  nearer: a mug 0.43 m from your eyes (was 0.88), a crate 0.55 m (was about 1.0).
+- *No fingers.* The outfits were drawn without finger bones, so hands cannot close: a fist is a raised open hand
+  and a mug sits against an open palm. Closing hands are for the art pass (the hands would be redrawn with bones).
+- *Swimming.* One clock runs the stroke (1.5 s; faster with Shift, slow when treading). The arms reach forward
+  together, sweep out and back, and come in under the chest; as they reach full stretch a ring spreads from where
+  each hand enters the water, 0.6 m ahead of you. Treading water, the hands scull and leave small rings. This
+  replaces the ring every 0.7 s that came from under you.
+- *Sitting.* E by a free chair, stool or bench sits you on it, seated the way the townsfolk are (the same spots,
+  and a seat one of them has is taken); you look round as far as a seated neck turns; any move key or E stands you
+  up where people step in to the seat.
+- *The body is 1.8 m now.* The solid body was 1.6 m with the camera at 1.45 m. It is 1.8 m with the camera at the
+  made body's own eye height (1.68 m for the 1.80 m fisherman; your height in the creator moves it). Swimming and
+  standing depths moved with it (float past 1.52 m of water, stand again at 1.3 m). The solid rule's check found
+  two things a taller body walked into: the signpost's lower board (bottom edge at 1.62 m; both boards are raised,
+  the lower to 1.87 m) and the last 2 m of the beach under water (drawn but not solid; the solid slope now runs
+  as far out as the sand).
+- *Cost.* One more person: one or two draws, five clips blended, two arms solved. The town is at 192 draws of 300.
+- *Your shadow* needs Real shadows on (off by default on the Chromebook), and is as soft as everyone's: the
+  shadow picture has one dot per 8 cm, so arms show faintly. With Real shadows off you have no shadow, as before.
+- *Heads sat too far back on open collars* (Matt, in the creator: "the head goes way back on some of the outfits.
+  The only one that looks okay is the fisherman's"). The fitter placed the Head joint front-to-back at the middle
+  of the outfit at the joint's height; on an open collar only the back of the collar is that high, so the joint,
+  and the head on it, went back with it (farmhand 6 cm, salvager 5 cm, trader 4 cm). It is now placed from the
+  collar's own front and back edges just below its top, between the shoulders (`tools/fit_character.py`); all 18
+  headless outfits were rebuilt.
+- *Seen from outside, not from the eyes:* holding a crate or a mug the arms are nearly straight out (they have to
+  be, to be in view at all with arms this short). Only your shadow shows it.
+- *Tools.* `node tools/body-shots.mjs <dir> [shot ...]` photographs the body from its eyes and from outside
+  (`shot@side`, `@front`, `@high`); `LOOK='{...}'` wears another look. The mug test in the smoke test tries each
+  mug from four sides (a chair back could hide it from one), and the shape-count line is 15, not 5 (the count
+  wanders by a dozen run to run with nothing kept).
+
 ## Open items
 
+- **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
+  menus. The pause, inventory, health, and character creator side bar ... and I'd like to make sure that future
+  updates use the same clean looks." Not urgent. It fits step 8, where the employee-handbook interface is built:
+  one shared style is made there and the pause menu, the pack, the health bar and the creator's panel are moved
+  onto it. Until then a new screen reuses the styles already in `index.html` and adds none of its own.
+- **Your body, after D-066:** hands cannot close (no finger bones; art pass). Sidestepping plays the forward walk.
+  In the air the legs stand or walk. Punches come with the creature stand-in; with fists up a click still shoves.
 - **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a
   beach that runs into the water unevenly instead of one flat ramp with a straight edge. (The porches, saved with
   these, were done with the solid rule, D-064.)
@@ -826,13 +884,11 @@ height a little either way; attributes can be lowered to raise others.
   side pictures in the art pass would fix it). Packs are plain boxes with a bedroll until the art pass. The
   trader's left sleeve has a few ragged bits under the arm when he reaches. The quilted jacket's stand collar
   shows a flat tan flap beside the neck, seen close up (the creator's face view).
-- **The camera sits at 1.45 m for a 1.80 m body** (PLAYER.eye, from phase 0). The arms-and-legs step should set it
-  to the body's real eye height (about 1.68 m) once your own body is drawn round it.
 - **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
   better), and props on the back walls of shops and other buildings that match what they sell or what the place is.
   In the plan doc with the lived-in set pieces and the signs list.
-- **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
-  creator's screen, armour (with inventory and combat).
+- **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
+  player's own body D-066.)
 - **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet
   strip left on the beach stones as the water pulls back (D-041) is planned for after the benchmark run (D-062).
 

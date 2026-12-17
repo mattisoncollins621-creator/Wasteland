@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { kindOf, item } from './items.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
+import { sitForward, sitBottom } from './assets.js';
 
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 
@@ -10,16 +11,19 @@ const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.V
 // half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
 // there by its velocity (so walls still stop it), upright and turned with you, and drops if it snags behind
 // something. The player's body ignores what it carries (collision groups), so it can't push you about.
-export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.85, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
+// Since the player has arms (D-066) things are held within their reach: a mug in the right hand, low and to the
+// right; a crate in both arms at the chest (it was 0.9 to 1.5 m out, floating).
+export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
 // water. You walk out where the ground comes back up (the beach), or climb a ladder (swim into it, or Space beside
 // it). A swimmer is kept inside the harbor. Going in fast throws up a splash (src/splash.js).
-export const SWIM = { float: 1.25, stand: 1.05, eyes: 0.16, speed: 1.6, fast: 2.5, ladder: 0.9 };
+export const SWIM = { float: 1.52, stand: 1.3, eyes: 0.16, speed: 1.6, fast: 2.5, ladder: 0.9, stroke: 1.5 };     // depths for a 1.8 m body; stroke: seconds per stroke
 
 // Vaulting (phase 1 step 2, D-060): Space in front of something waist-high (a fence, a low wall, a table, a crate
 // stack) climbs over it in half a second instead of jumping, if there is room on the other side.
 export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
+export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
 const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate' };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
@@ -63,7 +67,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; }   // the physics world is freed with its area
+  leave() { this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -86,6 +90,17 @@ export class Player {
       if (k.has('KeyS')) fz += 1;
       if (k.has('KeyA')) fx -= 1;
       if (k.has('KeyD')) fx += 1;
+    }
+    // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
+    if (this.sitting) {
+      if (this.enabled && (fx || fz || k.has('Space'))) { this.stand(); this.spaceWas = true; }
+      else {
+        // You can look round as far as a seated neck and shoulders turn, not out through your own back.
+        const st = this.sitting, turn = Math.atan2(Math.sin(this.yaw - st.yaw), Math.cos(this.yaw - st.yaw));
+        this.yaw = st.yaw + Math.max(-1.9, Math.min(1.9, turn));
+        this.syncCamera(); this.tellSwingers(dt);
+      }
+      return;
     }
     const len = Math.hypot(fx, fz) || 1;
     // The character sheet (src/character.js, D-063): Agility, hurt legs and carrying too much change your pace;
@@ -132,6 +147,38 @@ export class Player {
     this.tellSwingers(dt);
   }
 
+  /** A free seat you are standing by and facing (a chair, a stool, a bench), or null. The player can use what the
+   *  townsfolk use: these are their sitting spots, and a seat one of them has claimed is taken. */
+  seatNear() {
+    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || !this.grounded) return null;
+    const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    let best = null, bd = 1.5;
+    for (const s of this.area.spots) {
+      if (s.type !== 'sit' || s.claimedBy) continue;
+      const dx = s.seat.x - f[0], dz = s.seat.z - f[2], d = Math.hypot(dx, dz);
+      if (d < bd && Math.abs(s.seat.y - f[1]) < 0.8 && (dx * fx + dz * fz) / (d || 1) > 0.3) { best = s; bd = d; }
+    }
+    return best;
+  }
+  /** Sit on a seat (from seatNear). The solid body waits where you will stand up; the eyes go with the sitting body
+   *  (src/body.js), which is seated the way the townsfolk are: hips on the seat, feet in front. */
+  sit(spot) {
+    if (!spot || spot.claimedBy) return false;
+    const s = this.bodyScale || 1, a = spot.approach;
+    spot.claimedBy = this;
+    this.sitting = { spot, yaw: spot.yaw + Math.PI, forward: sitForward * s, up: (spot.seatH ?? sitBottom) - sitBottom * s };
+    this.pos.set(a.x, a.y + PLAYER.halfHeight + PLAYER.radius + 0.05, a.z); this.vy = 0;
+    this.body.setNextKinematicTranslation(this.pos);
+    this.yaw = spot.yaw + Math.PI; this.pitch = -0.1;            // facing the way the seat faces
+    return true;
+  }
+  stand() {
+    const st = this.sitting; if (!st) return false;
+    st.spot.claimedBy = null; this.sitting = null;
+    this.syncCamera();
+    return true;
+  }
+
   /** Put the loose thing `d` in your pack (a tap of E, D-063). Things too big for a pack (crates) are picked up in
    *  your hands instead. Returns what happened: 'took', 'hands' or ''. */
   takeIntoPack(d) {
@@ -139,6 +186,7 @@ export class Player {
     const kind = kindOf(d.id);
     if (item(kind).handsOnly) return this.pickUp(d) ? 'hands' : '';
     if (!this.sheet.add(kind)) return '';
+    const at = d.body.translation(); this.onAct?.('reach', { x: at.x, y: at.y, z: at.z });
     this.area.take(d);
     this.lastTaken = kind;
     return 'took';
@@ -178,9 +226,17 @@ export class Player {
     this.syncCamera();
     this.camera.position.y = Math.max(this.camera.position.y + Math.sin(this.swimT * 2.2) * 0.035, level + 0.04);
     const moving = Math.hypot(fx, fz) > 0.01;
-    // Strokes leave rings spreading behind you (not round your own eyes, where they'd show as a bright arc).
-    if ((this.ringT = (this.ringT || 0) - dt) <= 0 && moving) {
-      this.area.splashes?.ring(this.pos.x + Math.sin(this.yaw) * 0.9, this.pos.z + Math.cos(this.yaw) * 0.9, 0.9); this.ringT = 0.7;
+    // Strokes (D-066; Matt, Dec 16: "ripples spreading ahead of you from each stroke as you swim forward, timed to the
+    // arms"). One clock runs the stroke: the body's arms follow it (src/body.js), and as the hands reach out and
+    // enter the water ahead of you a ring spreads from each. Treading water, the hands scull and leave small rings.
+    const before = this.stroke || 0, rate = (moving ? (fast ? 1.35 : 1) : 0.55) / SWIM.stroke;
+    this.stroke = this.strokeHold ?? (before + dt * rate) % 1; this.stroking = moving;      // (strokeHold: pictures and tests)
+    if (before < STROKE_REACH && this.stroke >= STROKE_REACH || (before > this.stroke && STROKE_REACH === 0)) {
+      const fwdX = -Math.sin(this.yaw), fwdZ = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+      for (const s of [-1, 1]) {
+        const out = moving ? 0.62 : 0.34, side = moving ? 0.2 : 0.42;
+        this.area.splashes?.ring(this.pos.x + fwdX * out + rx * side * s, this.pos.z + fwdZ * out + rz * side * s, moving ? 0.55 : 0.3);
+      }
     }
     // Out: the ground has come back up under your feet (the beach), or you're at a ladder pushing toward it.
     const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
@@ -289,7 +345,8 @@ export class Player {
     const b = d.body, c = b.collider(0);
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
-    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * (Math.max(...d.half) > 0.15 ? 2.0 : 1.6); this.stuck = 0;
+    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
+    this.onAct?.('pick', d);
     return true;
   }
 
@@ -298,7 +355,7 @@ export class Player {
   holdTarget(out) {
     // Big things (crates) lower, further out and more to the side, so they don't fill the view.
     const big = this.held && Math.max(...this.held.half) > 0.15;
-    const p = Math.max(-0.95, Math.min(0.9, this.pitch - (big ? 0.55 : 0.32))), r = big ? 0.34 : 0.24;
+    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : 0.17;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
     out.y = Math.max(out.y, this.pos.y - PLAYER.halfHeight + 0.1);
@@ -337,6 +394,7 @@ export class Player {
     if (!this.held) return false;
     const big = Math.max(...this.held.half) > 0.15, s = big ? CARRY.throwBig : CARRY.throwSmall;
     this.forward(_dir);
+    this.onAct?.('throw', this.held);
     const d = this.release({ x: _dir.x * s, y: _dir.y * s + 1.2, z: _dir.z * s });
     d.body.setAngvel({ x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
     return true;
@@ -345,7 +403,9 @@ export class Player {
   /** Eye height above the body's middle: PLAYER.eye for a 1.80 m man, and lower or higher with the height chosen in
    *  the character creator (a woman of 1.68 m sees from 11 cm lower; D-065). */
   get eye() { return PLAYER.eye + (this.eyeOffset || 0); }
-  setLook(height) { this.eyeOffset = (height - 1.80) * 0.94; if (this.area) this.syncCamera(); }
+  setLook(height) { this.eyeOffset = (height - 1.80) * PLAYER.eyeShare; if (this.area) this.syncCamera(); }
+  /** The eyes at a measured height above the feet (the made body's own: src/body.js). */
+  setEyeHeight(h, scale = 1) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; if (this.area) this.syncCamera(); }
   syncCamera() {
     this.camera.position.set(this.pos.x, this.pos.y + this.eye, this.pos.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
@@ -355,6 +415,7 @@ export class Player {
   shove() {
     if (!this.area) return false;
     this.forward(_dir);
+    this.onAct?.('shove');                                   // the arms push whether or not anything is there
     const ray = new RAPIER.Ray(this.camera.position, _dir);
     const hit = this.area.world.castRay(ray, 3.5, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();
