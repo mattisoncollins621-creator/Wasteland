@@ -109,13 +109,21 @@ const FRAG_MIX = `
   if (w.g > 0.0) c = mix(c, textureGrad(tDirt, wp / 3.2, gx / 3.2, gy / 3.2).rgb, w.g);
   if (w.b > 0.0) c = mix(c, textureGrad(tCobbles, wp / 2.6, gx / 2.6, gy / 2.6).rgb, w.b);
   if (w.a > 0.0) c = mix(c, textureGrad(tPaving, wp / 6.0, gx / 6.0, gy / 6.0).rgb, w.a);
-  if (wb > 0.0) c = mix(c, textureGrad(tBeach, wp / 4.0, gx / 4.0, gy / 4.0).rgb, wb);
+  if (wb > 0.0) {
+    c = mix(c, textureGrad(tBeach, wp / 4.0, gx / 4.0, gy / 4.0).rgb, wb);
+    #ifdef GROUND_SHORE
+      // stones the water has just left are darker, and dry in patches (water.js, D-069)
+      float wet = shoreWet(wp, vGPos.y, clamp((textureLod(tNoise, wp * 0.23, 0.0).r - 0.5) * 2.2 + 0.5, 0.0, 1.0), textureLod(tNoise, wp * 0.045 + 0.61, 0.0).r);
+      if (wet > 0.0) c *= mix(vec3(1.0), WET_DARK, wet * wb);
+    #endif
+  }
   c *= mb.g;
   diffuseColor.rgb *= c;
 `;
 
 /** Builds the ground surface. height(x, z): the base height (beach slope); isSea(x, z): no ground there. */
-export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, detail = 'high' }) {
+/** shore: the sea's `wet` (water.js), for a beach: the stones the waves have just left are darker. */
+export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, detail = 'high', shore = null }) {
   p.read();
   // --- the bumpy grid ---
   const nx = Math.round((p.x1 - p.x0) / step), nz = Math.round((p.z1 - p.z0) / step);
@@ -156,10 +164,11 @@ export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, d
     tCobbles: { value: texture('cobbles.jpg') }, tPaving: { value: texture('paving_check.jpg') }, tBeach: { value: texture('beach_shingle.jpg') },
     uOrigin: { value: new THREE.Vector2(p.x0, p.z0) }, uSize: { value: new THREE.Vector2(p.x1 - p.x0, p.z1 - p.z0) },
   };
+  if (shore) { Object.assign(uniforms, shore.uniforms); mat.userData.shore = shore.uniforms; }
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = VERT_DECL + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGPos = position;');
-    sh.fragmentShader = FRAG_DECL + sh.fragmentShader.replace('#include <map_fragment>', FRAG_MIX);
+    sh.fragmentShader = FRAG_DECL + (shore ? shore.glsl : '') + sh.fragmentShader.replace('#include <map_fragment>', FRAG_MIX);
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'ground';
@@ -170,7 +179,7 @@ export function buildGround(p, { height, isSea, step = 1.5, bumpHeight = 0.24, d
   const scatter = makeScatter(p, heightAt, isSea);
   const setDetail = (level) => {
     const high = level !== 'low';
-    mat.defines = high ? { GROUND_HIGH: 1 } : {};
+    mat.defines = { ...(high ? { GROUND_HIGH: 1 } : {}), ...(shore ? { GROUND_SHORE: 1 } : {}) };
     mat.needsUpdate = true;
     scatter.group.visible = high;
   };

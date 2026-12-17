@@ -47,7 +47,8 @@ src/
   area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
   ground.js           the outdoor ground: one height grid, a painted blend map, tufts and pebbles near the player
   water.js            the sea (laps from one level, waves rolling in near the shore, heightAt for swimmers and
-                      floating things), the sky dome with drifting clouds, and the far shore
+                      floating things; `wet`: the shader code the beach uses to darken stones a wave has
+                      just left, D-069), the sky dome with drifting clouds, and the far shore
   splash.js           splashes where things go into the water: drops and spreading rings, reused per place
   areas/town.js       the sample street: square, main street, harbor
   areas/pub.js        the pub's two-storey interior

@@ -931,6 +931,22 @@ a body.
   crate there, with a line saying why. Things already in a place are never removed to make room.
 - *Next, by Matt's choice on the same card:* the wet patches on the beach (D-069), then the creature stand-in.
 
+**D-069. Wet stones where a wave has just been (Matt, Dec 16: "I would also like the water to leave faint wet
+spots on the beach when it comes up"; chosen as the next build on Dec 17).**
+- *What you see:* along the water's edge the beach's stones are darker where a wave has just reached, and they dry
+  off over 3 to 7 seconds, some stones sooner than others, so the dark strip breaks into patches before the next
+  wave. The top of a wave's reach is barely wetted, and the line it leaves is uneven along the shore.
+- *How:* nothing is remembered or drawn into a picture. The waves are a known sum (`src/water.js`: the swell and
+  the waves rolling in), so the ground's shader works out for each stone how long ago the water last covered it,
+  by stepping back through the last 7 seconds in 16 steps, and darkens it by that. The sea hands the ground its
+  shader code and numbers (`sea.wet`), so the two cannot drift apart; `wetAt` is the same sum for the tests.
+- *Cost:* only on beach stones within about 25 cm of the sea's height (a strip about 2.5 m wide): four picture
+  lookups and 16 small sums a pixel there, nothing anywhere else. Not measurable in the headless test; to be seen
+  on the Chromebook by eye (stand on the beach with the frame counter on).
+- *Any beach gets it:* `buildGround(..., { shore: sea.wet })`. The uneven beach saved for later will too.
+- *Not done:* the sea wall, rocks and things standing in the water do not darken, only the ground. Nothing
+  remembers a wet patch for longer than 7 seconds (a splash or rain leaves none).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -954,8 +970,8 @@ a body.
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet
-  strip left on the beach stones as the water pulls back (D-041) is planned for after the benchmark run (D-062).
+- **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. (The wet
+  strip left on the beach stones as the water pulls back, D-041, is built: D-069.)
 
 - **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 

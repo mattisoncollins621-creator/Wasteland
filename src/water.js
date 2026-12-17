@@ -53,6 +53,49 @@ function bilinear(data, nx, nz, u, v, wrap) {
 
 // The waves near the shore: the same sums in the shader and in seaHeight below.
 const WAVE = { amp: 0.13, length: 3.6, period: 4.6, along: 0.0028, along2: 0.004, along3: 0.012 };
+// The swell: the whole surface rises and falls this far (metres) in two slow overlapping beats.
+const LAP = 0.045;
+const lapAt = (t) => LAP * (0.7 * Math.sin(t * 2 * Math.PI / 6.5) + 0.3 * Math.sin(t * 2 * Math.PI / 2.9 + 1.3));
+
+// Wet stones (D-069; Matt, Dec 16: "I would also like the water to leave faint wet spots on the beach when it comes
+// up"). Nothing is remembered: the waves are a known sum, so the ground's shader works out for each stone how long
+// ago the water last covered it, by stepping back through the last few seconds, and darkens it less the longer
+// ago that was. Some stones dry faster than others, so the strip breaks into patches as it dries.
+// steps x step: how far back it looks (7.2 s). dryFast..drySlow: seconds for a stone to dry. top: the wet strip
+// fades out over this much height at the top of a wave's reach. scallop: the reach's unevenness along the shore.
+const WET = { steps: 16, step: 0.45, dryFast: 3.0, drySlow: 6.6, top: 0.035, scallop: 0.05, dark: [0.57, 0.63, 0.68] };
+const fl = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
+/** For the ground's shader (ground.js): `shoreWet(xz, height, patchy)` is 0 (dry) to 1 (the water has just left). */
+const SHORE_WET_GLSL = `
+uniform sampler2D tShore, tSeaNoise;
+uniform vec4 uShoreRect;
+uniform vec3 uSea;                       // the sea's level; the waves' phase now; the slow drift of their height
+uniform float uLapPast[${WET.steps}];    // the swell's rise now and at each step back in time
+const vec3 WET_DARK = vec3(${WET.dark.map(fl).join(', ')});
+float shoreWet(vec2 wp, float y, float patchy, float scallop) {
+  float hy = y - uSea.x + (patchy - 0.5) * 0.02 + (scallop - 0.5) * ${fl(WET.scallop)};
+  if (hy < -0.24 || hy > 0.28) return 0.0;                     // never out of the water, or never reached
+  vec2 su = (wp - uShoreRect.xy) / uShoreRect.zw;
+  float d = textureLod(tShore, clamp(su, 0.0, 1.0), 0.0).r;
+  if (su.x < 0.0 || su.x > 1.0 || su.y > 1.0) d = 1.0;
+  float near = 1.0 - smoothstep(0.0, 1.0, d);
+  float n1 = textureLod(tSeaNoise, wp * ${WAVE.along} + vec2(uSea.z, 0.0), 0.0).r, n2 = textureLod(tSeaNoise, wp * ${WAVE.along2} + vec2(0.37, 0.71), 0.0).r;
+  float n3 = textureLod(tSeaNoise, wp * ${WAVE.along3} + vec2(0.13, 0.29), 0.0).r;
+  float amp = ${WAVE.amp} * near * near * (0.45 + 1.1 * n1);
+  float ph = d * 8.0 * 6.2832 / ${WAVE.length} + uSea.y + n2 * 7.0 + n3 * 3.0;
+  float since = -1.0, prev = 0.0, crest = 0.0;
+  for (int k = 0; k < ${WET.steps}; k++) {
+    float c = 0.5 + 0.5 * sin(ph - ${fl(+(2 * Math.PI / WAVE.period * WET.step).toFixed(5))} * float(k));
+    float over = uLapPast[k] + amp * (c * c * 1.6 - 0.6) - hy;      // above 0: the water covered this stone then
+    if (over > 0.0) { since = k == 0 ? 0.0 : float(k) - over / (over - prev); crest = uLapPast[k] + amp - hy; break; }
+    prev = over;
+  }
+  if (since < 0.0) return 0.0;
+  float left = max(0.0, 1.0 - since * ${fl(WET.step)} / mix(${fl(WET.dryFast)}, ${fl(WET.drySlow)}, patchy));
+  // fully dark for the first part of its drying, then fading; the very top of a wave's reach is barely wetted
+  return smoothstep(0.0, 0.55, left) * smoothstep(0.0, ${fl(WET.top)}, crest);
+}
+`;
 
 /** The sea as a grid: fine (1 m by 0.5 m) over the harbor near the shore, where the waves move it, coarse beyond. */
 function seaGeometry(level, rect) {
@@ -217,10 +260,15 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
   const setDetail = (lvl) => { mat.defines = lvl !== 'low' ? { WATER_HIGH: 1 } : {}; mat.needsUpdate = true; };
   setDetail(detail);
   const U = mat.uniforms;
+  // What the ground needs to darken the stones the water has just left (SHORE_WET_GLSL above).
+  const wetU = { tShore: { value: shore }, tSeaNoise: { value: waterNoise() }, uShoreRect: { value: new THREE.Vector4(...shoreRect) },
+    uSea: { value: new THREE.Vector3(level, 0, 0) }, uLapPast: { value: new Float32Array(WET.steps) } };
   const tick = (t) => {
     U.uTime.value = t;
-    const lap = 0.7 * Math.sin(t * 2 * Math.PI / 6.5) + 0.3 * Math.sin(t * 2 * Math.PI / 2.9 + 1.3);   // -1 .. 1
-    U.uLap.value = lap; mesh.position.y = 0.045 * lap;
+    const lap = lapAt(t);
+    U.uLap.value = lap / LAP; mesh.position.y = lap;            // uLap: -1 .. 1
+    wetU.uSea.value.set(level, (t * 6.2832 / WAVE.period) % 6.2832, (t * 0.0004) % 1);     // 6.2832: as the sea's own shader
+    for (let k = 0; k < WET.steps; k++) wetU.uLapPast.value[k] = lapAt(t - k * WET.step);
   };
   /** Colours for the time of day (daylight.js). */
   const setLight = (L) => {
@@ -236,7 +284,29 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
     const amp = WAVE.amp * near * near * (0.45 + 1.1 * n1), c = 0.5 + 0.5 * Math.sin(d * 8 * 2 * Math.PI / WAVE.length + t * 2 * Math.PI / WAVE.period + n2 * 7 + n3 * 3);
     return level + mesh.position.y + amp * (c * c * 1.6 - 0.6);
   };
-  return { mesh, setDetail, tick, setLight, heightAt, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
+  /** How wet the stone at (x, y, z) is right now, 0 (dry) to 1 (the water has just left): the same sums as the
+   *  ground's shader, for tests. `patchy` 0..1 is how slowly this stone dries. */
+  const wetAt = (x, y, z, patchy = 0.5, scallop = 0.5) => {
+    const t = U.uTime.value, hy = y - level + (patchy - 0.5) * 0.02 + (scallop - 0.5) * WET.scallop;
+    if (hy < -0.24 || hy > 0.28) return 0;
+    const d = shoreAt(x, z), s = Math.min(1, Math.max(0, d)), near = 1 - s * s * (3 - 2 * s);
+    const n1 = bilinear(nd, nN, nN, x * WAVE.along + (t * 0.0004) % 1, z * WAVE.along, true), n2 = bilinear(nd, nN, nN, x * WAVE.along2 + 0.37, z * WAVE.along2 + 0.71, true);
+    const n3 = bilinear(nd, nN, nN, x * WAVE.along3 + 0.13, z * WAVE.along3 + 0.29, true);
+    const amp = WAVE.amp * near * near * (0.45 + 1.1 * n1), ph = d * 8 * 2 * Math.PI / WAVE.length + t * 2 * Math.PI / WAVE.period + n2 * 7 + n3 * 3;
+    let since = -1, prev = 0, crest = 0;
+    for (let k = 0; k < WET.steps; k++) {
+      const c = 0.5 + 0.5 * Math.sin(ph - 2 * Math.PI / WAVE.period * WET.step * k), over = lapAt(t - k * WET.step) + amp * (c * c * 1.6 - 0.6) - hy;
+      if (over > 0) { since = k === 0 ? 0 : k - over / (over - prev); crest = lapAt(t - k * WET.step) + amp - hy; break; }
+      prev = over;
+    }
+    if (since < 0) return 0;
+    const left = Math.max(0, 1 - since * WET.step / (WET.dryFast + (WET.drySlow - WET.dryFast) * patchy));
+    const top = Math.min(1, Math.max(0, crest / WET.top));
+    const l = Math.min(1, left / 0.55);
+    return l * l * (3 - 2 * l) * top * top * (3 - 2 * top);
+  };
+  const wet = { glsl: SHORE_WET_GLSL, uniforms: wetU, at: wetAt };
+  return { mesh, setDetail, tick, setLight, heightAt, wet, dispose: () => { geo.dispose(); mat.dispose(); shore.dispose(); } };
 }
 
 /**

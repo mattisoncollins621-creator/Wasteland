@@ -316,23 +316,25 @@ export async function buildTown(settings) {
   gp.blur('flat', 1.2);
   gp.blur('shade', 0.9);
   gp.rect('block', -3.0, -24, 3.0, 24);                                                       // weeds only at the cobbles' edges
-  const ground = buildGround(gp, {
-    height: (x, z) => (z > QUAY ? -(z - QUAY) * 3 / 16 : 0),
-    isSea: (x, z) => z > QUAY + 0.01 && x > BEACH_X,
-    detail,
-  });
-  a.group.add(ground.mesh, ground.scatter.group);
-  a.tickers.push((dt, t, camera) => ground.scatter.update(camera.position.x, camera.position.z));
-
-  // --- The sea, the sky and the far shore ---
+  // --- The sea (made first: the ground's beach reads its waves) ---
   const sea = makeWater({
     level: WATER, sky: a.env.bg, detail, shoreRect: [-60, QUAY - 2, 120, 40],
     isLand: (x, z) => z < QUAY || (x < BEACH_X && z < QUAY + 1.7 * 16 / 3) || (x > 14 && x < 30 && z < QUAY + 18),
   });
+  const ground = buildGround(gp, {
+    height: (x, z) => (z > QUAY ? -(z - QUAY) * 3 / 16 : 0),
+    isSea: (x, z) => z > QUAY + 0.01 && x > BEACH_X,
+    detail, shore: sea.wet,       // the beach's stones are wet where a wave has just been (D-069)
+  });
+  a.group.add(ground.mesh, ground.scatter.group);
+  a.tickers.push((dt, t, camera) => ground.scatter.update(camera.position.x, camera.position.z));
+
+  // --- The sky and the far shore ---
   const sky = makeSky(a.env.bg), far = makeFarLand({ townZ1: QUAY });
   a.group.add(sea.mesh, sky.mesh, far.group);
   a.seaLift = () => sea.mesh.position.y;      // the swell's rise and fall
   a.seaAt = sea.heightAt;                      // the water's height at a point, waves included
+  a.wetAt = sea.wet.at;                        // how wet the beach's stones are at a point (tests)
   a.tickers.push((dt, t, camera) => { sea.tick(t); sky.follow(camera, t); });
   a.setLight = (L) => { sea.setLight(L); sky.setLight(L); };
   // Benchmark only: the sea and sky drawn in flat colour, to measure what their shaders cost on the Chromebook.
