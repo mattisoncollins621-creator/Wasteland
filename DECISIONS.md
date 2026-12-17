@@ -700,6 +700,17 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - *Not tested here:* how swimming feels at the Chromebook's frame rate, the splashes at full speed, and whether the
   waves are visible enough or too much from the street. No sound yet.
 
+**D-062. Water detail and diving (Matt, Dec 16).** Not built yet.
+- *Fine sea waves only near the water:* after Matt's Chromebook benchmark run, and only if it shows the sea is worth
+  trimming. The switch goes by distance (about 50 m from the water), not by being in it, so the waves still show from
+  the beach and the quay. The run's flat-colour sea and sky step shows what they cost; most of it is the pixels the sea
+  covers, which fewer points would not change.
+- *Wet patches on the beach:* faint darker patches on the beach stones where a wave has just reached, drying as the
+  water pulls back. Also after the benchmark run, since it adds work to the ground's shader near the water.
+- *Diving:* in phase 5 (plan doc, player features): murky water you see a few metres into, a low-detail bottom that
+  loads only when your head goes under, and things that sank can be found again. Shallow water (streams, ponds) partly
+  see-through over the ground already there. Nothing is drawn under the water now (the sea isn't see-through).
+
 ## Open items
 
 - **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
@@ -709,7 +720,7 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
   creator's screen, armour (with inventory and combat).
 - **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet
-  strip left on the beach stones as the water pulls back (D-041) is not built.
+  strip left on the beach stones as the water pulls back (D-041) is planned for after the benchmark run (D-062).
 
 - **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 
