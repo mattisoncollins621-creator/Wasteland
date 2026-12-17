@@ -710,6 +710,8 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - *Diving:* in phase 5 (plan doc, player features): murky water you see a few metres into, a low-detail bottom that
   loads only when your head goes under, and things that sank can be found again. Shallow water (streams, ponds) partly
   see-through over the ground already there. Nothing is drawn under the water now (the sea isn't see-through).
+- *Swimming strokes:* in step 3, once the player has arms: the arms stroke as you swim, and each stroke sends ripples
+  out ahead of you, timed to the arms. Until then the rings a swimmer leaves are behind them, out of view.
 
 ## Open items
 
