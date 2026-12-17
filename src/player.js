@@ -172,7 +172,7 @@ export class Player {
     const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     let best = null, bd = 1.9;
     for (const s of this.area.spots) {
-      if (s.type !== 'sleep' || s.claimedBy) continue;
+      if (s.type !== 'sleep' || s.claimedBy || s.owner) continue;            // somebody's own bed is not yours to sleep in
       const dx = s.seat.x - f[0], dz = s.seat.z - f[2], d = Math.hypot(dx, dz);
       if (d < bd && Math.abs(s.seat.y - 0.42 - f[1]) < 0.8 && (dx * fx + dz * fz) / (d || 1) > 0.2) { best = s; bd = d; }
     }
@@ -458,6 +458,14 @@ export class Player {
     this.blow = { t: A.windup };
     this.onAct?.('punch', this.punchSide);
     return true;
+  }
+
+  /** The person you are looking at, close enough to speak to (null if nobody). */
+  personNear(reach = 2.6) {
+    if (!this.area || this.swimming || this.gone) return null;
+    this.forward(_dir);
+    const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, reach);
+    return who?.agent && who.sheet ? who : null;
   }
 
   /** The punch arrives: whoever is within reach along your line of sight takes it by the shared rules; if nobody

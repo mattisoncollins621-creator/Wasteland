@@ -12,6 +12,8 @@ import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
+import { NPC } from './npc.js';
+import { clock } from './clock.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -50,7 +52,7 @@ export class Area {
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
     this.placed = [];         // every placed thing's name and outline, so a check can say whose a point is (src/solidcheck.js)
     this.softZones = [];      // outlines of placed things you pass through in real life (cloth, leaves): the solid rule skips them
-    this.dynamics = []; this.doors = []; this.spots = []; this.npcs = []; this.creatures = []; this.hero = null;
+    this.dynamics = []; this.doors = []; this.spots = []; this.npcs = []; this.creatures = []; this.hero = null; this.named = {}; this.fillerList = [];
     this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
@@ -200,6 +202,12 @@ export class Area {
     return true;
   }
 
+  /** Take a loose thing away for good without any record of it (a job's crate, src/job.js). */
+  removeLoose(d) {
+    const i = this.dynamics.indexOf(d); if (i < 0) return;
+    this.dynamics.splice(i, 1); this.world.removeRigidBody(d.body); d.mesh.removeFromParent();
+  }
+
   /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
   get full() { return this.dynamics.length >= LIMITS.loose; }
 
@@ -277,11 +285,14 @@ export class Area {
     const p = this.onNav(approach[0], approach[1], approach[2]);
     const spot = { ...extra, type, seat: new THREE.Vector3(pos[0], pos[1], pos[2]), approach: new THREE.Vector3(p.x, p.y, p.z), yaw, claimedBy: null };
     this.spots.push(spot);
+    if (spot.name) this.named[spot.name] = spot;
     return spot;
   }
 
   freeSpot(not, types) {
-    const free = this.spots.filter((s) => !s.claimedBy && s !== not && (!types || types.includes(s.type)));
+    // (A place one of the six is in or about to need is not free: src/routines.js. Beds are for their owners and
+    // for you: nobody wanders into one, so the pub's spare bed is always there to sleep in.)
+    const free = this.spots.filter((s) => !s.claimedBy && !s.owner && !s.reserved && s !== not && (types ? types.includes(s.type) : s.type !== 'sleep'));
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
 
@@ -295,8 +306,39 @@ export class Area {
   removeNpcs() {
     for (const n of this.npcs) n.dispose(this);
     this.npcs.length = 0;
-    for (const s of this.spots) s.claimedBy = null;
+    for (const s of this.spots) if (s.claimedBy !== this.hero) s.claimedBy = null;
   }
+  /** Take one person out of this place (gone through a door). */
+  removeNpc(n) {
+    const i = this.npcs.indexOf(n); if (i < 0) return;
+    this.npcs.splice(i, 1);
+    if (n.spot?.claimedBy === n) n.spot.claimedBy = null;
+    n.dispose(this);
+  }
+
+  // --- Everyone without a written routine (D-071): simple days. `fillers` (set by the place) says who they are
+  // (list), between which hours each is out and about here (hours), and which door each goes home through (door).
+  /** Put the place's ordinary people in it for `count` on the menu's setting: those who are out at this hour. */
+  setFillers(count, all = false) {
+    for (const n of [...this.npcs]) if (!n.person) this.removeNpc(n);
+    this.fillerList = this.fillers ? this.fillers.list(count, all) : []; this.allOut = all;
+    // (`all`: a head count for the benchmark and for tests: everyone is out whatever the hour, the six are away.)
+    for (const i of this.fillerList) if (all || this.fillerOut(i, clock.hour)) this.npcs.push(new NPC(i, this));
+  }
+  fillerOut(i, hour) { const [from, to] = this.fillers.hours(i); return from <= to ? hour >= from && hour < to : hour >= from || hour < to; }
+  /** A few times a second: send home whoever's day is over, and bring out whoever's has begun, through their door. */
+  tickFillers() {
+    if (!this.fillers || clock.held != null || this.allOut) return;
+    const hour = clock.hour, here = new Map();
+    for (const n of this.npcs) if (!n.person) here.set(n.index, n);
+    let made = 0;
+    for (const i of this.fillerList) {
+      const out = this.fillerOut(i, hour), n = here.get(i);
+      if (out && !n && made < 1) { const d = this.fillers.door(i); this.npcs.push(new NPC(i, this, { at: d })); made++; }   // one a tick: no hitch
+      else if (!out && n && !n.leaving && n.canBeSent()) n.goHome(this.fillers.door(i));
+    }
+  }
+
 
   /** Whether a straight line from one point to another is clear of anything solid that stands still (walls,
    *  buildings, furniture). People and loose objects don't block it. The start of senses (phase 1, system 5). */
@@ -322,7 +364,8 @@ export class Area {
     prof.mark('scene');
     this.crowd.update(dt);
     prof.mark('crowd');
-    for (let i = 0; i < this.npcs.length; i++) this.npcs[i].update(dt, this);
+    if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this._fillT = 0; this.tickFillers(); }
+    for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; n.update(dt, this); if (n.left) this.removeNpc(n); }
     for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
     prof.mark('people');
     let animated = 0;
@@ -373,7 +416,7 @@ export class Area {
 
   dynamicState() {
     const r = (n) => Math.round(n * 1000) / 1000;
-    return this.dynamics.map((d) => {
+    return this.dynamics.filter((d) => !d.job).map((d) => {       // a job's crates are the job's to put back (src/job.js)
       const t = d.body.translation(), q = d.body.rotation();
       return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined };
     }).concat([...(this.taken || [])].map((id) => ({ id, gone: true })));

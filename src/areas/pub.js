@@ -17,6 +17,7 @@ import { ceilingBulb, stairRail } from './interior.js';
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 
 /** A point in an object's own frame (front = +z), in the world. */
+const hash01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
 
 export async function buildPub() {
@@ -169,19 +170,24 @@ export async function buildPub() {
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 32 });
 
   // --- Spots ---
-  for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
-  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact' });              // behind the bar, facing the room
-  a.addSpot('work', [4.55, 0, -2.6], Math.PI / 2, { anim: 'Interact' });     // tending the fire
+  // Seats the six people's routines use (src/routines.js) have names: three stools, the corner table (the west one:
+  // its north, south and west chairs) and the table by the fire (the east one: its west and east chairs).
+  const SEAT_NAMES = { 0: 'stool-end', 1: 'stool-mid', 2: 'stool-far', 3: 'corner-a', 4: 'corner-b', 5: 'table-a', 9: 'fire-a', 10: 'fire-b' };
+  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: SEAT_NAMES[i] }));
+  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact', name: 'bar' });              // behind the bar, facing the room
+  a.addSpot('work', [4.55, 0, -2.6], Math.PI / 2, { anim: 'Interact', name: 'fire' });     // tending the fire
   a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the drawers
-  for (const [x, z] of beds) a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6] });   // seat = mattress top, yaw = towards the headboard
+  // Faye rents the first bed and the third is Lottie's own; the middle one is free (you can sleep in it).
+  beds.forEach(([x, z], i) => a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6], ...(i === 0 ? { name: 'bed-faye', owner: 'faye' } : i === 2 ? { name: 'bed-lottie', owner: 'lottie' } : {}) }));   // seat = mattress top, yaw = towards the headboard
   for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], ((x * 7.3 + z * 3.1 + y) % 6.28 + 6.28) % 6.28);   // a fixed facing per spot, the same on every load
 
-  a.populate = (count) => {
-    a.removeNpcs();
-    const nPub = Math.min(14, Math.max(6, Math.round(count / 4)));
-    for (let i = 0; i < nPub; i++) a.npcs.push(new NPC(i + 3, a));
+  // Patrons (D-071): a few through the day, most in the evening, nobody after closing.
+  a.fillers = {
+    list: (count) => Array.from({ length: count ? Math.min(12, Math.max(5, Math.round(count / 4))) : 0 }, (_, i) => i + 3),
+    hours: (i) => { const u = hash01(i), v = hash01(i * 31 + 7); return [i % 4 === 0 ? 7.5 + u * 2 : 11 + u * 6.5, 20.5 + v * 2.6]; },
+    door: () => [2, 0, D / 2 - 1.1],
   };
-  a.populate(50);
+
   a.spawn = { pos: [2, 0, 3.9], yaw: 0 };
 
   // For the benchmark only: n more loose things (tableware and small crates) dropped into the ground-floor room

@@ -9,6 +9,7 @@ function blank() {
     look: null,     // the player's look (assets.js lookFor/validLook); null until the character creator sets one
     character: null, // the player's character sheet (src/character.js); null until the first save
     clock: null,     // the time of day and the day count (src/clock.js); null until the first save
+    job: null,       // the crate job: the day it counts, crates done, pay owed, whether it is on (src/job.js)
   };
 }
 
@@ -20,6 +21,7 @@ function migrate(s) {
   if (!('look' in s)) s.look = null;
   if (!('character' in s)) s.character = null;
   if (!('clock' in s)) s.clock = null;
+  if (!('job' in s)) s.job = null;
   return s;
 }
 

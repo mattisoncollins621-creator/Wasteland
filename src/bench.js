@@ -53,6 +53,8 @@ export class Benchmark {
     for (const n of [50, 100]) {
       S.push({ part: 'people', label: `${n} people, steady 30`, cap: 30, cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(n); } });
     }
+    // The night (D-072): the same street by moonlight with the lamps lit, three of them casting real light.
+    S.push({ part: 'people', label: '50 people at night with the lamps lit, steady 30', cap: 30, hour: 23, cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); } });
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
         this.detail(this.restore.detail); ctx.area.populate(50);
@@ -88,6 +90,7 @@ export class Benchmark {
     this.ctx.area.benchPlain?.(false);
     this.cap = this.steps[this.step]?.cap || 0;   // measured without the frame-rate cap, except the steady 30 steps
     hud.toast(`Benchmark ${this.step + 1} of ${this.steps.length}: ${s.label || 'filling the pub'}… (hands off)`, 4000);
+    this.ctx.setHour(s.hour ?? 12);          // every step is measured at noon unless it says otherwise
     // A step that fails is written into the results and skipped, so a run never hangs on Matt's machine.
     s.setup().then(() => { this.pending = false; this.t = 0; this.measuring = false; this.kick = 0; }, (e) => {
       console.warn('Benchmark step failed', e);
@@ -187,9 +190,9 @@ export class Benchmark {
     const line = (r) => `  ${r.label}: avg ${r.fps.toFixed(1)} fps, 1% low ${r.low.toFixed(1)}, worst ${r.worst.toFixed(0)} ms, ${r.calls} calls, ${(r.tris / 1000).toFixed(0)}k tris${r.part === 'clutter' ? `, ${r.awake} awake` : ''}${r.prof ? '\n' + profLine(r.prof) : ''}`;
     // Steady 30 (the game's setting): how many frames arrived on the 33 ms beat, and how many were late.
     const steady = R.filter((r) => /steady 30/.test(r.label) && r.prof);
-    if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.people} people ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
+    if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.label.replace(', steady 30', '')} ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
     const text = [
-      'WASTELAND BENCHMARK v5',
+      'WASTELAND BENCHMARK v6',
       'People, all on screen:', ...part('people').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),

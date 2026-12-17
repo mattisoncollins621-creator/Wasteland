@@ -24,8 +24,9 @@ export const RULES = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Character {
-  constructor({ name = '', attributes = {}, skills = {}, gear = {}, pack = {} } = {}) {
+  constructor({ name = '', attributes = {}, skills = {}, gear = {}, pack = {}, money = 0 } = {}) {
     this.name = name;
+    this.money = money;                                 // what they have to spend (src/job.js says what it is called)
     this.attributes = Object.fromEntries(ATTRS.map((a) => [a, clamp(attributes[a] ?? RULES.attr.base, RULES.attr.min, RULES.attr.max)]));
     this.skills = Object.fromEntries(SKILLS.map((s) => [s, skills[s] ?? this.startingSkill(s)]));
     this.limbs = Object.fromEntries(LIMBS.map((l) => [l, 1]));
@@ -125,7 +126,7 @@ export class Character {
     return {
       name: this.name, attributes: { ...this.attributes }, skills: Object.fromEntries(Object.entries(this.skills).map(([k, v]) => [k, r(v)])),
       health: r(this.health), limbs: Object.fromEntries(Object.entries(this.limbs).map(([k, v]) => [k, r(v)])),
-      pack: Object.fromEntries(this.pack), gear: { ...this.gear },
+      pack: Object.fromEntries(this.pack), gear: { ...this.gear }, money: this.money,
     };
   }
   static fromJSON(o) {

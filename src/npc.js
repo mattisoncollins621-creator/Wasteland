@@ -1,11 +1,17 @@
-// A person. Every person cycles through claimable spots: walk there, do the spot's visible action, move on.
-// This is the phase 0 miniature of the "clock and schedules" system - no real schedules yet.
+// A person. On their own, a person cycles through claimable spots: walk there, do the spot's visible action, move on;
+// that is everyone without a written routine, who also go home through a door in the evening (area.js tickFillers).
+// One of the six with a routine (`person`, src/routines.js) is directed instead: they go where their day sends them
+// (sendTo), stay there until sent on, and leave a place through its door.
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, strike, inReach } from './combat.js';
+import { texture } from './models/kit.js';
+
+const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
+let carryMat = null;      // the crate's picture, shared by everyone carrying one
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -17,13 +23,16 @@ const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 export class NPC {
-  constructor(index, area, { script = null, pos = null, yaw = 0 } = {}) {
-    this.index = index; this.area = area;
+  /** at: where to appear ([x, y, z], a door) instead of at a free spot. person: one of the six (src/routines.js);
+   *  startSpot: the spot they are already at. */
+  constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null } = {}) {
+    this.index = index; this.area = area; this.person = person;
     const { obj, body, headMesh, scale, set } = makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false;
     this.sheet = townsperson(index + 1, ['work_clothes', 'dock_coat'][index % 2]);   // the same sheet as the player's (D-063)
+    if (person) { this.sheet.name = person.name; this.name = person.name; }
     this.mixer = new THREE.AnimationMixer(obj);
     this.actions = {}; this.current = null; this.currentName = '';
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
@@ -43,16 +52,47 @@ export class NPC {
     } else {
       // Start already doing something at a spot, so the scene is varied from the first frame. With more people than
       // spots (the benchmark asks for 100), the rest stroll between random places and take a spot when one frees up.
-      const spot = area.freeSpot(null);
-      const p = spot ? spot.approach : this.randomPlace(area);
+      const spot = person ? startSpot : at ? null : area.freeSpot(null);
+      const p = at ? (({ x, y, z }) => new THREE.Vector3(x, y, z))(area.onNav(at[0] ?? at.x, at[1] ?? at.y, at[2] ?? at.z)) : spot ? spot.approach : this.randomPlace(area);
       this.agent = area.crowd.addAgent({ x: p.x, y: p.y, z: p.z }, {
         radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: (this.pace = CFG.walkSpeed * rand(0.85, 1.15)),
         collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 2,
       });
       obj.position.copy(p);
-      if (spot) { spot.claimedBy = this; this.spot = spot; this.arrive(true); } else this.stroll(area);
+      if (spot) { spot.claimedBy = this; this.spot = spot; this.arrive(true); }
+      else if (person) { this.spot = NPC.point(p); this.state = 'act'; this.play('Idle_Loop', { fade: 0 }); }     // about to be sent on
+      else this.stroll(area);
     }
     obj.rotation.y = this.yaw;
+  }
+
+  /** A place to be that is not one of the area's spots: somewhere to stand and wait, or ('exit') a door to leave by. */
+  static point(p, type = 'stand', yaw = 0) {
+    const v = new THREE.Vector3(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]);
+    return { type, seat: v, approach: v.clone(), yaw, claimedBy: null, temp: true };
+  }
+
+  /** Go to `spot` now, whatever you were doing (a routine's next step, or home for the night). anim: what to do
+   *  there; carry: walk with a crate in your arms. A sitter stands up and steps out from the chair first. */
+  sendTo(spot, { anim = null, carry = false } = {}) {
+    this.dest = spot; this.actAnim = anim; this.setCarry(carry);
+    if (this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') return;   // goes on from there when that is over
+    if (this.state === 'act' && this.spot?.type === 'sit' && !this.spot.noGlide && this.spot !== spot) this.leave(this.area);
+    else this.next(this.area);
+  }
+  /** Leave this place by the door at `door` (then the area takes this person out). */
+  goHome(door) { this.leaving = true; this.sendTo(NPC.point(door, 'exit')); }
+  /** True when this person can be sent somewhere (not in the middle of a fight or of sitting down). */
+  canBeSent() { return this.state === 'act' || this.state === 'walk' || this.state === 'stroll'; }
+
+  /** A crate carried in the arms (and the walk that goes with it), or nothing. */
+  setCarry(on) {
+    if (!!on === !!this.carried) return;
+    if (on) {
+      this.carried = new THREE.Mesh(CARRY_GEO, (carryMat ??= new THREE.MeshLambertMaterial({ color: 0xe6dccb, map: texture('crate_side.jpg') })));
+      this.carried.position.set(0, 1.02 * this.scale, 0.33 * this.scale); this.carried.castShadow = true;
+      this.obj.add(this.carried);
+    } else { this.obj.remove(this.carried); this.carried = null; }
   }
 
   /** A random walkable point (or, failing that, any spot's approach point). */
@@ -102,16 +142,19 @@ export class NPC {
   arrive(instant = false) {
     const s = this.spot;
     this.agent.resetMoveTarget();
-    this.yaw = s.yaw;
     this.queued = null;
+    if (s.type === 'exit') { this.left = true; this.state = 'act'; this.timer = 1e9; this.onArrive?.(s); return; }     // through the door: gone
+    this.yaw = s.yaw;
+    const held = this.carried; if (held) this.setCarry(false);          // whatever was carried is put down on arriving
     if (s.type === 'sit') {
       // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
       // Rest the seat of the trousers on the seat (s.seatH above the floor); a smaller person sits a little higher.
       const f = sitForward * this.scale, up = (s.seatH ?? sitBottom) - sitBottom * this.scale;
       this.obj.position.set(s.seat.x + Math.sin(s.yaw) * f, s.seat.y + up, s.seat.z + Math.cos(s.yaw) * f);
       this.keepSpace(this.obj.position);
-      if (instant) this.play('Sitting_Idle_Loop', { fade: 0 });
-      else { this.play('Sitting_Enter', { once: true }); this.queued = { t: clips.Sitting_Enter.duration - 0.05, name: 'Sitting_Idle_Loop' }; }
+      const sat = this.actAnim || 'Sitting_Idle_Loop';
+      if (instant) this.play(sat, { fade: 0 });
+      else { this.play('Sitting_Enter', { once: true }); this.queued = { t: clips.Sitting_Enter.duration - 0.05, name: sat }; }
       this.timer = rand(12, 35);
     } else if (s.type === 'sleep') {
       // The spot's seat is the middle of the mattress top and its yaw points at the headboard: turn the lying body to
@@ -125,14 +168,15 @@ export class NPC {
       this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
       this.timer = rand(25, 60);
     } else if (s.type === 'work') {
-      this.play(s.anim || pick(WORK_ANIMS));
+      this.play(this.actAnim || s.anim || pick(WORK_ANIMS));
       this.timer = rand(8, 18);
     } else {
-      this.play(pick(STAND_ANIMS));
+      this.play(this.actAnim || s.anim || (this.person ? 'Idle_Loop' : pick(STAND_ANIMS)));
       this.timer = rand(2.5, 7);
     }
     if (instant) this.timer *= Math.random();
     this.state = 'act';
+    this.onArrive?.(s);
   }
 
   leave(area) {
@@ -172,10 +216,13 @@ export class NPC {
 
   next(area) {
     const from = this.spot;
-    const to = area.freeSpot(from) || from;
-    from.claimedBy = null; to.claimedBy = this; this.spot = to;
+    const to = this.dest || area.freeSpot(from) || from || NPC.point(this.randomPlace(area));
+    this.dest = null;
+    if (from?.claimedBy === this) from.claimedBy = null;
+    if (!to.temp) to.claimedBy = this;
+    this.spot = to;
     // Leaving a chair or bed: step back onto the floor where this person arrived.
-    if (from.type === 'sit' || from.type === 'sleep') {
+    if (from && from !== to && (from.type === 'sit' || from.type === 'sleep') && this.state !== 'glide') {
       this.agent.teleport({ x: from.approach.x, y: from.approach.y, z: from.approach.z });
       this.obj.position.copy(from.approach);
     }
@@ -215,7 +262,7 @@ export class NPC {
   guard() { this.play('Idle_Ready_Loop'); }
 
   /** The fight is over for this person: back to an ordinary day. */
-  settle(area) { this.foe = null; this.blow = null; this.agent.maxSpeed = this.pace; this.stroll(area); }
+  settle(area) { this.foe = null; this.blow = null; this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
 
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {
@@ -318,13 +365,13 @@ export class NPC {
         const want = Math.atan2(v.x, v.z);
         let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * Math.min(1, dt * 8);
-        this.play(this.walk);
+        this.play(this.carried ? 'Walk_Carry_Loop' : this.walk);
         this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
       } else this.play('Idle_Loop');
       this.stuck += dt;
       const a = this.spot.approach;
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
-      if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit') { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
+      if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
       else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
     } else if (this.state === 'stroll') {
       const p = this.agent.position(), v = this.agent.velocity();
@@ -352,7 +399,8 @@ export class NPC {
         let d = this.spot.yaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         this.yaw += d * Math.min(1, dt * 6);
       }
-      if ((this.timer -= dt) <= 0) this.leave(area);
+      // One of the six stays until their day sends them on; anyone else moves on after a while.
+      if (!this.person && !this.left && (this.timer -= dt) <= 0) this.leave(area);
     } else if (this.state === 'rise') {
       if ((this.timer -= dt) <= 0) {
         // Stood up in front of the seat: step back round the chair to where you came from, then go on.

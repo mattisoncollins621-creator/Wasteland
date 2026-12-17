@@ -9,7 +9,7 @@
   const dice = Math.random, menuWas = __wl.hud.menuOpen();
   __wl.hud.menu(false); __wl.view(null);      // a fight needs the game running: nobody lands a blow while the menu is open
   try {
-    await __wl.go('town'); __wl.area.populate(8);
+    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(8, true);   // eight ordinary people, the six away
     let a = __wl.area; const P = __wl.player;
     P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
     const flat = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);

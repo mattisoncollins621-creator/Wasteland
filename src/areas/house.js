@@ -83,9 +83,10 @@ export async function buildHouse(index = 0) {
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 12 });
 
   // Spots: the two chairs, the bed, the dresser and drawers, and a couple of places to stand.
-  for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
-  a.addSpot('sleep', [bx - s * 0.35, H + 0.42, bz], Math.PI, { approach: [bx - s * 1.25, H, bz + 0.6] });   // Odessa's side; a second sleeper would take bx + s * 0.35
-  a.addSpot('sleep', [ex, 0.42, ez], Math.PI, { approach: [ex - s * 0.95, 0, ez + 0.6] });
+  // Odessa's house (src/routines.js): the kitchen chairs, her bed upstairs and her brother Eli's downstairs.
+  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: ['kitchen-a', 'kitchen-b'][i] }));
+  a.addSpot('sleep', [bx - s * 0.35, H + 0.42, bz], Math.PI, { approach: [bx - s * 1.25, H, bz + 0.6], name: 'bed-odessa', owner: 'odessa' });   // Odessa's side; a second sleeper would take bx + s * 0.35
+  a.addSpot('sleep', [ex, 0.42, ez], Math.PI, { approach: [ex - s * 0.95, 0, ez + 0.6], name: 'bed-eli', owner: 'eli' });
   a.addSpot('work', [-s * 0.7, 0, -D / 2 + 0.85], Math.PI, { anim: 'PickUp_Table' });
   a.addSpot('work', [chx, 0, chz - HM.STOVE_PIPE[1] + 0.85], Math.PI, { anim: 'Interact' });   // cooking at the stove
   a.addSpot('work', [s * (W / 2 - 1.15), 0, 0.0], s * Math.PI / 2, { anim: 'Interact' });      // washing up at the sink
@@ -93,12 +94,9 @@ export async function buildHouse(index = 0) {
   a.addSpot('work', [s * 1.2, H, D / 2 - 0.95], 0, { anim: 'Interact' });                    // washing at the washstand
   for (const [x, y, z, yaw] of [[s * 0.3, 0, 1.6, 2.2], [s * 0.6, H, 0.8, -1.2]]) a.addSpot('stand', [x, y, z], yaw);
 
-  a.populate = (count) => {
-    a.removeNpcs();
-    const n = Math.min(2, Math.max(1, Math.round(count / 25)));
-    for (let i = 0; i < n; i++) a.npcs.push(new NPC(i + 30 + index * 2, a));
-  };
-  a.populate(50);
+  // Nobody lives here but the Pruitts (src/routines.js), so there is nobody else to fill it with.
+  a.fillers = { list: () => [], hours: () => [0, 24], door: () => [doorX, 0, D / 2 - 1.1] };
+
   a.spawn = { pos: [doorX, 0, D / 2 - 1.0], yaw: 0 };
   return a;
 }

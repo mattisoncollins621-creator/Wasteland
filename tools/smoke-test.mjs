@@ -10,7 +10,9 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 
 const shots = process.argv.includes('--shots');
 const server = await preview({ preview: { port: 4173, strictPort: true } });
-const url = 'http://localhost:4173/';
+// The clock is held at 9:00 (?hour=9) so every check sees the same light and the same people; the checks of the
+// clock itself (step 4, below) let it run and put it back.
+const url = 'http://localhost:4173/?hour=9';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // One browser profile for the whole test, so closing and reopening the page keeps its storage like a real browser does.
 const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
@@ -68,7 +70,8 @@ try {
   check(pre.first === 'chromebook' && pre.now === '0.75,false,30' && pre.strong === '1,true,0' && pre.custom === 'custom' && pre.back === '0.75,false,30 chromebook',
     `graphics presets: a new save starts on Chromebook (75%, shadows off, steady 30) and the menu switches both ways (${JSON.stringify(pre)})`);
   let s = await page.evaluate(() => ({ area: __wl.area.id, npcs: __wl.area.npcs.length, dyn: __wl.area.dynamics.length, spots: __wl.area.spots.length, nav: Math.round(__wl.area.navMs) }));
-  check(s.area === 'town' && s.npcs === 50, `town loads with 50 characters (${JSON.stringify(s)})`);
+  // (At 9:00 Lottie is behind her bar and Amos behind his counter, so 48 of the 50 are out in the town.)
+  check(s.area === 'town' && s.npcs === 48, `town loads with 50 characters, 48 of them on the street at 9:00 (${JSON.stringify(s)})`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(4000);
   await shot('town-start');
@@ -83,7 +86,7 @@ try {
   check(cluster <= 3, `no cluster of more than three idle people (largest group: ${cluster})`);
 
   // Physics: throw a crate, it must fall and come to rest on the ground.
-  await page.keyboard.press('KeyT');
+  await page.keyboard.press('KeyK');
   await page.waitForTimeout(3500);
   const crate = await page.evaluate(() => { const d = __wl.area.dynamics.at(-1); const t = d.body.translation(); return { id: d.id, y: t.y }; });
   check(crate.id.startsWith('thrown') && crate.y < 1 && crate.y > 0, `thrown crate landed (${JSON.stringify(crate)})`);
@@ -109,7 +112,7 @@ try {
     const end = path.path?.at(-1);
     return { area: a.id, npcs: a.npcs.length, dyn: a.dynamics.length, upstairs: !!end && Math.abs(end.y - 3.2) < 0.4, nav: Math.round(a.navMs) };
   });
-  check(s.area === 'pub' && s.npcs >= 6, `pub interior loads at the door (${JSON.stringify(s)})`);
+  check(s.area === 'pub' && s.npcs >= 1, `pub interior loads at the door, Lottie in it at 9:00 (${JSON.stringify(s)})`);
   const pubOff = await page.evaluate(() => __wl.area.spots.filter((s) => s.type !== 'sleep' && Math.abs(s.approach.y - s.seat.y) > 0.3).map((s) => s.type + '@' + [s.seat.x, s.seat.z].join(',')));
   check(pubOff.length === 0, `every pub spot is reachable on its own floor (${pubOff.join(' ') || 'all are'})`);
   check(s.upstairs, 'navigation connects the ground floor to the upper floor by the stairs');
@@ -364,7 +367,8 @@ try {
       if (a.id.startsWith('house')) { const from = a.onNav(a.spawn.pos[0], 0, a.spawn.pos[2]), to = a.onNav(0, 2.8, 0), end = a.query.computePath(from, to).path?.at(-1); upstairs = !!end && Math.abs(end.y - 2.8) < 0.4; }
       return { id: a.id, npcs: a.npcs.length, off, upstairs, feet: f.map((v) => +v.toFixed(2)), out: a.doors.find((x) => x.to === 'town')?.spawn };
     });
-    check(r.id === place && r.npcs >= 1 && Math.abs(r.feet[1]) < 0.3, `the ${place} loads at its door with people inside (${JSON.stringify({ npcs: r.npcs, feet: r.feet })})`);
+    // (At 9:00 Amos is at his counter. Odessa and Eli are both out, so their house is empty: the day check sees them at home.)
+    check(r.id === place && (r.npcs >= 1 || place.startsWith('house')) && Math.abs(r.feet[1]) < 0.3, `the ${place} loads at its door${place.startsWith('house') ? '' : ' with people inside'} (${JSON.stringify({ npcs: r.npcs, feet: r.feet })})`);
     check(r.off.length === 0, `every ${place} spot is reachable on its own floor (${r.off.join(' ') || 'all are'})`);
     // Electric light (D-058): every inside has bulbs that follow the plant's power, within the light limit.
     const L = await page2.evaluate(() => { const a = __wl.area; let n = 0; a.group.traverse((o) => { if (o.isPointLight) n++; });
@@ -821,9 +825,9 @@ try {
   {
     const r = await page2.evaluate(async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-      await __wl.go('pub'); await wait(1500);
-      const A = __wl.area, s = A.spots.find((x) => x.type === 'sit' && !x.claimedBy), n = A.npcs.find((x) => x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep'));
-      if (!s || !n) return { none: true };
+      await __wl.go('pub'); __wl.setTime(19); __wl.area.populate(50); await wait(1500);      // the evening: ordinary patrons are in
+      const A = __wl.area, s = A.spots.find((x) => x.type === 'sit' && !x.claimedBy && !x.reserved), n = A.npcs.find((x) => !x.person && (x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep')));
+      if (!s || !n) { __wl.setTime(9); return { none: true }; }
       if (n.spot) n.spot.claimedBy = null;
       s.claimedBy = n; n.spot = s; n.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); n.obj.position.copy(s.approach); n.state = 'walk';
       const states = new Set();
@@ -835,6 +839,7 @@ try {
       const maxStep = await track(3000);
       const seated = n.state === 'act' && /Sitting/.test(n.currentName);
       n.timer = 0; const outStep = await track(4000);
+      __wl.setTime(9);
       return { seated, maxIn: +maxStep.toFixed(2), maxOut: +outStep.toFixed(2), states: [...states] };
     });
     // (A step round a chair is about 1 m/s. Measured between drawn frames in a headless browser it reads 2.7 to 4.0
@@ -862,6 +867,114 @@ try {
       `the dog and a townsperson fight each other by the same sum, and the dog dies at no health (${show(r.dogAndPerson)} ${show(r.dogDies)})`);
     check(r.blackOut?.down && r.blackOut.gone && r.blackOut.place === 'town' && r.blackOut.back && r.blackOut.health === Math.round(r.blackOut.of * 0.3) && r.blackOut.atPub < 1.5 && r.blackOut.newDog,
       `at no health you black out and come to outside the pub with 30% of your health (${show(r.blackOut)})`);
+  }
+  // The clock, the light and the lamps (phase 1 step 4, D-071 and D-072): one real hour is one day, the light follows
+  // the hour, the night is dim but never black, and the street lamps burn from dusk to dawn.
+  {
+    const r = await page2.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const c = __wl.clock, out = {}, lum = (hex) => { const k = new __wl.THREE.Color(hex); return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b; };
+      await __wl.go('town'); __wl.hud.menu(false);
+      const heldWas = c.held; c.held = null;
+      c.set(8, 1); c.advance(150); out.hour = c.minutes - 480;                     // 150 real seconds
+      c.set(23.9, 1); c.advance(60); out.nextDay = c.day; out.label = c.label();
+      const L = (h) => { const o = __wl.lightAt(h, {}); const r3 = (n) => Math.round(n * 1000) / 1000; return { sun: r3(o.sunI), sky: r3(lum(o.top)), lamps: o.lamps, night: o.night }; };
+      out.noon = L(12); out.midnight = L(0); out.dusk = L(19);
+      __wl.timeTo(12, 1); await wait(500); const sl = __wl.area.streetLights;
+      out.lampsNoon = { lit: sl.lit, real: sl.lights.filter((l) => l.visible).length };
+      __wl.timeTo(23, 1); await wait(700);
+      out.lampsNight = { lit: sl.lit, real: sl.lights.filter((l) => l.visible).length, lamps: sl.lights.length, near: Math.min(...sl.lights.map((l) => l.position.distanceTo(__wl.camera.position))) };
+      out.hud = document.querySelector('#vitals .clock')?.textContent;
+      // The night is not black: the picture's average brightness, measured from the canvas.
+      await wait(400);
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 36; const g = cv.getContext('2d');
+      __wl.renderer.render(__wl.area.group.parent, __wl.camera); g.drawImage(__wl.renderer.domElement, 0, 0, 64, 36);
+      const d = g.getImageData(0, 0, 64, 36).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722;
+      out.nightBrightness = Math.round(sum / (d.length / 4));
+      __wl.timeTo(9, 1); if (heldWas != null) __wl.setTime(heldWas / 60);
+      __wl.hud.menu(true);
+      return out;
+    });
+    const show = (o) => JSON.stringify(o);
+    check(Math.abs(r.hour - 60) < 0.01 && r.nextDay === 2 && /^Day 2 · 0:\d\d$/.test(r.label),
+      `the clock: 150 real seconds are one game hour (one real hour a day), and midnight starts the next day (${r.hour} minutes, "${r.label}")`);
+    check(r.noon.sun > r.dusk.sun && r.midnight.sun > 0 && r.midnight.sun < r.noon.sun * 0.6 && r.midnight.sky < r.noon.sky * 0.5 && r.midnight.night === 1 && r.noon.night === 0,
+      `the light follows the hour: noon is brightest, the night is moonlit and dimmer (noon ${show(r.noon)}, midnight ${show(r.midnight)})`);
+    check(r.nightBrightness >= 18 && r.nightBrightness < 120, `at 23:00 the street can still be seen: the picture's average brightness is ${r.nightBrightness} of 255 (18 or more)`);
+    check(!r.lampsNoon.lit && r.lampsNoon.real === 0 && r.lampsNight.lit && r.lampsNight.real === 3 && r.noon.lamps === 0 && r.midnight.lamps === 1,
+      `the street lamps are out by day and lit at night, with real light from the three nearest (${show(r.lampsNoon)} ${show(r.lampsNight)})`);
+    check(/23:0\d/.test(r.hud || ''), `the time of day shows beside your health ("${r.hud}")`);
+  }
+  // Waiting and sleeping (step 4): hours pass at once, you mend, people are where their day puts them, and it is
+  // saved. A bed with an owner is not yours; the pub's spare bed is.
+  {
+    const r = await page2.evaluate(async () => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      const P = __wl.player, c = __wl.clock, out = {}, heldWas = c.held;
+      const prompt = () => { const el = document.getElementById('prompt'); return !el || el.style.display === 'none' ? '' : el.textContent.trim(); };
+      await __wl.go('town'); __wl.hud.menu(false); __wl.timeTo(14, 1);
+      P.sheet.health = 40; P.sheet.limbs.leftLeg = 0.2; const limb0 = P.sheet.limbs.leftLeg;
+      out.opened = __wl.wait.show('wait'); out.choices = [...document.querySelectorAll('#waitBtns button')].map((b) => b.textContent);
+      document.querySelector('#waitBtns button[data-mins="180"]')?.click();
+      await wait(1600);
+      out.afterWait = { time: c.time(), health: Math.round(P.sheet.health), open: __wl.wait.open };
+      // A bed: the pub's spare one is offered, an owned one is not.
+      await __wl.go('pub'); await wait(600);
+      __wl.hud.menu(false);                                       // (with no mouse to capture, the menu comes back when a panel closes)
+      const beds = __wl.area.spots.filter((s) => s.type === 'sleep'); out.beds = beds.map((b) => b.owner || 'free');
+      const at = async (b) => {
+        P.pos.set(b.approach.x, b.approach.y + 0.92, b.approach.z); P.body.setTranslation(P.pos, true); P.vy = 0;
+        P.yaw = Math.atan2(-(b.seat.x - P.pos.x), -(b.seat.z - P.pos.z)); P.pitch = -0.5; P.syncCamera(); await wait(500);
+        return { bed: !!P.bedNear(), prompt: prompt() };
+      };
+      out.owned = await at(beds.find((b) => b.owner)); out.free = await at(beds.find((b) => !b.owner));
+      const h0 = P.sheet.health;
+      await __wl.passTime(c.until(6), true); await wait(300);
+      out.afterSleep = { time: c.time(), day: c.day, health: Math.round(P.sheet.health), healed: P.sheet.health > h0, limb: P.sheet.limbs.leftLeg > limb0 };
+      out.saved = JSON.parse(localStorage.getItem('wasteland.testscene.save')).clock;
+      out.lottie = __wl.director.where('lottie').target;
+      out.sleepers = __wl.area.npcs.filter((n) => n.person && n.currentName === 'Lie_Idle').map((n) => n.person.id).sort();
+      P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
+      __wl.timeTo(9, 1); if (heldWas != null) __wl.setTime(heldWas / 60); __wl.hud.menu(true);
+      return out;
+    });
+    const show = (o) => JSON.stringify(o);
+    check(r.opened && r.choices.length >= 5 && r.afterWait.time === '17:00' && r.afterWait.health > 40 && !r.afterWait.open,
+      `waiting (T): three hours pass at once and you mend a little (${show(r.afterWait)}; choices ${r.choices.join(', ')})`);
+    check(r.beds.filter((b) => b === 'free').length === 1 && !r.owned.bed && !/Sleep/.test(r.owned.prompt) && r.free.bed && /Sleep/.test(r.free.prompt),
+      `somebody's own bed is not offered to you; the pub's spare bed is, with its prompt (beds ${r.beds.join(', ')}; owned ${show(r.owned)}; free ${show(r.free)})`);
+    check(/^6:0\d$/.test(r.afterSleep.time) && r.afterSleep.day === 2 && r.afterSleep.healed && r.afterSleep.limb && r.saved && r.saved.day === 2 && r.sleepers.join() === 'faye' && r.lottie === 'town:chopping-block',
+      `sleeping until 6:00 brings the next morning, heals you and mends a hurt leg, is saved, and at 6:00 Faye is still asleep in her bed while Lottie is up and on her way to chop wood (${show(r.afterSleep)}, saved ${show(r.saved)}, asleep ${r.sleepers}, Lottie bound for ${r.lottie})`);
+  }
+  // The six people's days (step 4; the design brief's check: "a test follows each of the six through a full day").
+  // Played out in the page by tools/day-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./day-check.js', import.meta.url), 'utf8'));
+    const show = (o) => JSON.stringify(o);
+    check(!r.error, `the day check ran to its end${r.error ? ': ' + r.error : ''}`);
+    check(r.steps >= 50 && r.reached === r.steps && r.clashes === 0 && !r.problems.some((p) => /no spot|nowhere|both at/.test(p)),
+      `each of the six is followed through a full day: all ${r.steps} steps are reached in time at a real, named spot, and no two of them are ever at one spot (late: ${show(r.late)}; ${show(r.problems.slice(0, 4))})`);
+    check(r.wrongBodies === 0 && r.bodies.length >= 20,
+      `at 3:00, 9:30, 12:30 and 19:40, in every place, each of the six who should be there is at their spot in the right pose (asleep, sitting, at work) and nobody is in two places (${r.bodies.length} sightings; ${show(r.problems.slice(0, 4))})`);
+    check(r.eli?.before === 'drying-rack' && r.eli.walking === 'walk' && r.eli.moved > 1 && r.eli.after?.arrived && r.eli.after.at === 'faye-visitor',
+      `at 11:00 Eli gets up from the nets and walks up to Faye's table (${show(r.eli)})`);
+    check(r.odessa?.before === 'quay-bench' && r.odessa.leaving === 'exit' && r.odessa.gone && r.odessa.then === 'pub' && r.odessa.inPub && r.odessa.sat?.at === 'table-a',
+      `at noon Odessa walks to the pub's door, is gone from the street, and inside the pub comes in and sits at her table (${show(r.odessa)})`);
+    check(r.noon >= 30 && r.night === 0 && r.evening.goingHome > 3 && r.evening.left > 3,
+      `everyone else keeps simple days: ${r.noon} are out at noon, none at 2:00, and in the evening they walk home through their doors (${show(r.evening)})`);
+  }
+  // The crate job (step 4, D-071): asking Junie during her shift, a crate by the stack, pay owed for each one set down
+  // in the chalk square, and paid when you find her. Played out in the page by tools/job-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./job-check.js', import.meta.url), 'utf8'));
+    const show = (o) => JSON.stringify(o);
+    check(!r.error, `the crate job check ran to its end${r.error ? ': ' + r.error : ''}`);
+    check(!r.shiftEarly && r.shift && r.who === 'junie' && /Ask Junie for work/.test(r.promptAsk) && r.asked && r.on && r.mark && r.crate && r.crateRests,
+      `during her shift, looking at Junie offers work; taking it chalks the square by the stall and puts a crate by her stack (${show({ early: r.shiftEarly, prompt: r.promptAsk, on: r.on, mark: r.mark, crateAt: r.crateAt })})`);
+    check(r.done === 3 && r.owed === 6 && r.moneyBefore === 0 && r.saved?.done === 3 && r.notSaved && /Talk to Junie/.test(r.promptOn) && r.kept === 1 && r.restocked,
+      `three crates set down in the chalk square are three crates' pay owed, kept in the save (${show({ done: r.done, owed: r.owed, saved: r.saved })})`);
+    check(!r.afterShift.on && r.afterShift.owed === 6 && !r.afterShift.mark && r.pierEnd === 'pier-end' && /Collect your pay.*6 coins/.test(r.promptPay) && r.paid && r.money === 6 && r.owedAfter === 0 && r.nextDay.done === 0 && r.daysPay === 40,
+      `when her shift ends the job stops with the pay still owed, she pays it at the end of the pier that evening, and the next day starts from none (a full shift pays ${r.daysPay}; ${show(r.afterShift)}, money ${r.money})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.
@@ -916,13 +1029,18 @@ try {
   await page2.evaluate(() => __wl.startBench({ quick: true }));
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
   const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
+    heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
   check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text),
     'the benchmark reports one line per system against its budget, and every place\'s loading time');
-  check(bench.steps === 16 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  // (17 steps since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // night everyone is still out for it.)
+  check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
+    `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
+  check(bench.steps === 17 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }

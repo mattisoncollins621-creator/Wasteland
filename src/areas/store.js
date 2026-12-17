@@ -85,22 +85,25 @@ export async function buildStore() {
 
   // Spots: behind the counter, at the shelves, at the stove and the sink, the back-room table and beds, and places to
   // stand and browse.
-  for (const [seat, rot, approach, seatH] of seats) a.addSpot('sit', seat, rot, { approach, seatH });
-  a.addSpot('sleep', [beds[0][0], 0.42, BED_Z], Math.PI, { approach: [-2.2, 0, BED_Z + 0.9] });
-  a.addSpot('sleep', [beds[1][0], 0.42, BED_Z], Math.PI, { approach: [-0.4, 0, BED_Z + 0.6] });
-  a.addSpot('work', [-0.3, 0, -0.6], 0, { anim: 'Interact' });                           // the storekeeper, facing the shop
+  // The back room is Amos's and Junie's (src/routines.js): their chairs, their beds, and Amos's place at the counter.
+  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: ['back-a', 'back-b'][i] }));
+  a.addSpot('sleep', [beds[0][0], 0.42, BED_Z], Math.PI, { approach: [-2.2, 0, BED_Z + 0.9], name: 'bed-amos', owner: 'amos' });
+  a.addSpot('sleep', [beds[1][0], 0.42, BED_Z], Math.PI, { approach: [-0.4, 0, BED_Z + 0.6], name: 'bed-junie', owner: 'junie' });
+  a.addSpot('work', [-0.3, 0, -0.6], 0, { anim: 'Interact', name: 'counter' });                           // the storekeeper, facing the shop
   a.addSpot('work', [W / 2 - 0.75, 0, 1.9], Math.PI / 2, { anim: 'PickUp_Table' });       // the right shelves
   a.addSpot('work', [-W / 2 + 0.75, 0, 1.9], -Math.PI / 2, { anim: 'Interact' });        // the left shelves
   a.addSpot('work', [sx, 0, sz + 0.95], Math.PI, { anim: 'Interact' });                   // cooking at the stove
   a.addSpot('work', [2.75, 0, PZ - 1.25], 0, { anim: 'Interact' });                       // washing up at the sink
-  for (const [x, z, yaw] of [[0.2, 1.4, Math.PI], [-1.6, 2.8, 2.4]]) a.addSpot('stand', [x, 0, z], yaw);
+  a.addSpot('stand', [0.2, 0, 1.4], Math.PI, { name: 'shop-front', anim: 'Interact' });     // a customer at the counter (Lottie fetching stock)
+  a.addSpot('stand', [-1.6, 0, 2.8], 2.4);
 
-  a.populate = (count) => {
-    a.removeNpcs();
-    const n = Math.min(4, Math.max(2, Math.round(count / 20)));
-    for (let i = 0; i < n; i++) a.npcs.push(new NPC(i + 20, a));
+  // Customers in shop hours (D-071); the back room is nobody's but the Teagues'.
+  a.fillers = {
+    list: (count) => Array.from({ length: count ? Math.min(3, Math.max(1, Math.round(count / 20))) : 0 }, (_, i) => i + 20),
+    hours: (i) => [7.5 + (i % 3) * 1.5, 17.6 - (i % 2) * 2],
+    door: () => [STORE.doorX, 0, D / 2 - 1.1],
   };
-  a.populate(50);
+
   a.spawn = { pos: [STORE.doorX, 0, D / 2 - 1.0], yaw: 0 };
   return a;
 }

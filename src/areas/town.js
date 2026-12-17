@@ -34,6 +34,7 @@ const TREES = ['CommonTree_Dead_2', 'BirchTree_Dead_1', 'Willow_Dead_1', 'Common
 const PROPS = [...TREES, 'Rock_Moss_1', 'Rock_3', 'Bush_1', 'TreeStump_Moss', 'WoodLog_Moss', 'betty'];
 
 /** A point given in a building's own frame (front = +z), in the world. */
+const hash01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
 // The pub's door, and where you come out when you leave the pub (facing the street).
 const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
@@ -49,6 +50,38 @@ export const STORE_EXIT = exitFrom(STORE.doorX, STORE.d, 1.3, STORE_AT, STORE_RO
 export const houseExit = (i) => { const e = exitFrom(houseOpenings(i).doorX, HOUSE.d, 0.9, [HOUSES[i][0], HOUSES[i][1]], HOUSES[i][2]); e.pos[1] = 0.42; return e; };
 /** The houses that can be entered (phase 1 test settlement: the one by the pub). */
 export const HOUSES_WITH_INSIDES = [0];
+
+// --- The places in town the six people's routines use (phase 1 step 4, D-071; the Story tab's "The six people") ---
+// Each is a spot one person can claim, at a real thing standing here. type: how a body is there (sit, stand, work).
+// pos: where the seat or the feet are; approach: where they walk to first (a seat's is beside it). anim: what they
+// do there unless the routine says otherwise. src/routines.js reads this list to know how far apart things are.
+const PIER_X = -6, PIER_L = 16, beachAt = (z) => -(z - QUAY) * 3 / 16;
+const bettyBench = (() => { const t = 315 * Math.PI / 180; return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI]; })();
+const QUAY_BENCH = [10.6, 20.4, -0.55], FAYE_TABLE = [-2.2, -28.2];
+const onBench = ([x, z, rot], side) => { const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot); return { type: 'sit', pos: [sx, 0, sz], yaw: rot, approach: [ax, 0, az], seatH: 0.45 }; };
+export const TOWN_SPOTS = {
+  'pier-boats': { type: 'stand', pos: [PIER_X + 0.9, 0, QUAY + 5], yaw: -Math.PI / 2, anim: 'Idle_Talking_Loop' },          // Odessa and her crews
+  'quay-bench': onBench(QUAY_BENCH, -0.45),
+  'stall-talk': { type: 'stand', pos: [6.1, 0, -22.3], yaw: 0.9, anim: 'Idle_Talking_Loop' },                               // by the stalls at the square
+  'betty-bench-a': onBench(bettyBench, -0.45), 'betty-bench-b': onBench(bettyBench, 0.45),
+  'faye-chair': { type: 'sit', pos: [FAYE_TABLE[0], 0, FAYE_TABLE[1] - 0.85], yaw: 0, approach: [FAYE_TABLE[0] - 0.85, 0, FAYE_TABLE[1] - 0.95], seatH: 0.45 },
+  'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 1.05], yaw: Math.PI, anim: 'Idle_Talking_Loop' },   // across the table from her
+  'quay-talk': { type: 'stand', pos: [-11, 0, QUAY - 1.9], yaw: 0.4, anim: 'Idle_Talking_Loop' },                           // Faye among the harbor workers
+  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, anim: 'TreeChopping_Loop' },
+  'pub-handcart': { type: 'work', pos: [-9.1, 0, -22.75], yaw: Math.PI, anim: 'Interact' },
+  'amos-stall': { type: 'work', pos: [7.6, 0, -21.3], yaw: 0, anim: 'Interact' },
+  'bollard-seat': { type: 'sit', pos: [4, 0, QUAY - 0.45], yaw: Math.PI, approach: [4.2, 0, QUAY - 1.55], seatH: 0.62 },    // Junie eats on a mooring bollard
+  'quay-stack': { type: 'work', pos: [2.55, 0, 21.0], yaw: Math.PI / 2, anim: 'PickUp_Table' },                             // the crate stack on the quay
+  'pier-crates': { type: 'work', pos: [PIER_X + 0.35, 0, QUAY + 6.5], yaw: -Math.PI / 2, anim: 'PickUp_Table' },            // the cargo off the boats
+  'quay-handcart': { type: 'work', pos: [6.0, 0, 14.75], yaw: 2.0, anim: 'PickUp_Table' },
+  'pier-end': { type: 'sit', pos: [PIER_X - 0.6, -0.02, QUAY + PIER_L - 0.42], yaw: 0, approach: [PIER_X - 0.6, 0, QUAY + PIER_L - 1.3], seatH: 0.02, noGlide: true },   // on the edge, legs over the water
+  'drying-rack': { type: 'work', pos: [-31.1, beachAt(QUAY + 2.75), QUAY + 2.75], yaw: Math.PI, anim: 'Fixing_Kneeling' },  // Eli mends nets
+};
+/** Where each place's door lets out onto the street: people on their way in walk here and are gone; on their way out
+ *  they appear here. */
+export const TOWN_DOORS = { pub: PUB_EXIT.pos, store: STORE_EXIT.pos, 'house-0': houseExit(0).pos };
+/** Doors townsfolk without written routines go home through in the evening: the houses, and a few lodge at the pub. */
+export const HOME_DOORS = [...HOUSES.map((_, i) => houseExit(i).pos), PUB_EXIT.pos];
 
 export async function buildTown(settings) {
   await Promise.all([
@@ -368,16 +401,19 @@ export async function buildTown(settings) {
   a.finalize({ cs: 0.3, ch: 0.15 });
 
   // --- Spots ---
-  benches.forEach(([x, z, rot]) => {
+  benches.forEach(([x, z, rot], i) => {
+    if (i === 5) return;                       // the bench by Betty is the routines' (TOWN_SPOTS)
     for (const side of [-0.45, 0.45]) {
       const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot);
       a.addSpot('sit', [sx, 0, sz], rot, { approach: [ax, 0, az], seatH: 0.45 });
     }
   });
-  stalls.forEach(([x, z]) => {
+  stalls.forEach(([x, z], i) => {
+    if (i === 4) return;                       // Amos's stall (TOWN_SPOTS)
     const ax = Math.abs(x) < 6 ? x - Math.sign(x) * 0.9 : x, az = Math.abs(x) < 6 ? z : z - 0.9;
     a.addSpot('work', [ax, 0, az], Math.atan2(x - ax, z - az));
   });
+  for (const [name, t] of Object.entries(TOWN_SPOTS)) a.addSpot(t.type, t.pos, t.yaw, { approach: t.approach, seatH: t.seatH, anim: t.anim, noGlide: t.noGlide, name });
   const plantDoor = toWorld([TIDAL.doorX, TIDAL.d / 2 + 1.2], [22, QUAY + 9], Math.PI);
   a.addSpot('work', [plantDoor[0], 0, plantDoor[1]], Math.PI);                          // at the plant's doors
   for (const [x, z, yaw] of [[PX - 1.6, QUAY + 6, -Math.PI / 2], [PX + 1.6, QUAY + 11, Math.PI / 2], [PX, QUAY + PL - 0.6, 0]]) {
@@ -401,15 +437,16 @@ export async function buildTown(settings) {
     if (stand(x, z, Math.atan2(BETTY[0] - x, BETTY[1] - z))) i++;                          // people in the square face the statue
   }
 
-  a.populate = (count) => {
-    a.removeNpcs();
-    // Two people spar in a corner of the square to exercise the fighting clips.
-    const spar = [['Punch_Jab'], ['Idle_Loop', 0.5], ['Hit_Head'], ['Punch_Cross'], ['Hit_Chest'], ['Idle_Loop', 0.7]];
-    a.npcs.push(new NPC(0, a, { script: spar, pos: [-8.6, 0, -28], yaw: Math.PI / 2 }));
-    a.npcs.push(new NPC(1, a, { script: [...spar.slice(3), ...spar.slice(0, 3)], pos: [-7.3, 0, -28], yaw: -Math.PI / 2 }));
-    for (let i = 2; i < count; i++) a.npcs.push(new NPC(i, a));
+  // Everyone without a written routine (D-071): out by day, home through a door in the evening, back in the morning.
+  // (The two who used to spar in the square for show are gone: there is real fighting now, D-070.)
+  a.fillers = {
+    // The six named people count towards the number on the menu; with them away (the benchmark) all are ordinary.
+    list: (count, all) => Array.from({ length: Math.max(0, count - (all ? 0 : 6)) }, (_, i) => i + (all ? 0 : 6)),
+    hours: (i) => { const u = hash01(i), v = hash01(i * 31 + 7); return [5.75 + u * 1.75, i % 9 === 0 ? 22.5 + v : 18.5 + v * 2.5]; },
+    door: (i) => HOME_DOORS[i % HOME_DOORS.length],
   };
-  a.populate(settings.characters);
+
+
   a.spawn = { pos: [0.5, 0, -21], yaw: Math.PI };
 
   // For the benchmark only: up to 42 more buildings in three side streets on each side of the town, nearest first,

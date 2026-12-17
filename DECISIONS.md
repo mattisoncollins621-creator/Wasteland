@@ -1007,6 +1007,59 @@ creature can hurt each other by the same rules).
   pamphlets quest is compared with (STORY.md, notes for the build).
 - The six routines are the Story chat's (STORY.md, "The six people"), hour by hour.
 
+**D-072. Phase 1 step 4 built: the clock, the night, the six people's days, everyone else, and the crate job (Dec 17).**
+- *The clock* (`src/clock.js`): one real hour is one game day, so a game hour is 2.5 real minutes. A new game starts
+  at 8:00 on day 1. The time and day show beside your health and are in the save. `?hour=9` on the address holds the
+  clock (the tests run that way so every check sees the same light and the same people).
+- *The light* (`src/daylight.js`): four looks (night, dawn, day, dusk) blended by the hour. The night is moonlit
+  blue-grey and readable. Windows and lamps light at 18:12 and go out at 6:18. Inside a building the light through
+  the windows follows the hour.
+- *Street lamps* (`src/lamps.js`; Matt, Dec 17: "the lanterns outside need to be brighter and cast a more natural
+  light"): each lamp has a soft glow and a warm pool on the ground, and the three nearest to you cast real light
+  on walls and people. Three is the limit because every real light costs the graphics chip on every surface. The
+  real lights switch on at dusk and off at dawn, and the picture can catch for a moment when they do.
+- *Waiting and sleeping* (`src/wait.js`): T opens waiting (1 hour, 3 hours, until morning, noon or evening); E at
+  a free bed opens sleeping. Hours pass at once, you mend (three times as fast asleep, and sleep mends limbs),
+  people are put where their day has them, and the game saves. Refused in a fight, in the water, or with
+  something in your hands. **T used to throw a test crate: that is now K. L (day or dusk) is gone.**
+- *The six* (`src/routines.js`): Odessa, Faye, Lottie, Amos, Junie and Eli each have their day from STORY.md as
+  data: a time, a named spot in a named place, and what they do there. Every step is an action at a real object
+  one person can claim. The spots the six need are kept free for them, and an ordinary person sitting in one gets
+  up shortly before it is due. If you are in one of their seats they wait beside it.
+- *People off screen:* only the place you are in has bodies. A person elsewhere is a few numbers: which step, which
+  leg of the walk, since when. Legs through a room take a fixed few game minutes, and along the street the real
+  distance at walking pace. Walk into a place and whoever is there is at their spot or part-way along their walk.
+  Where everyone is can be worked out from the time alone, so nothing about it is saved.
+- *Everyone else* (`fillers` on each place): out from between 5:45 and 7:30 until between 18:30 and 21:00 (one in
+  nine stays out until about 23:00), then they walk to a house door or the pub and are gone until morning. The pub
+  has patrons mostly from late morning to late evening, the store a few customers in shop hours. The six count
+  towards the number of people on the menu. Nobody but its owner uses a bed; the pub's middle bed has no owner and
+  is the one you can sleep in.
+- *Changed from the story, because the test town has no such place:* Faye's evening tea is at the table by the
+  fire (the story says the window table; the pub has no third table). Odessa's "table" for the catch tally is the
+  bench on the quay. Everything else is where the story puts it.
+- *Removed:* the two people sparring in the square (a test of the fighting animation), and ordinary people lying
+  down in beds by day.
+- *The crate job* (`src/job.js`): during Junie's unloading (6:45 to 11:30 and 12:15 to 16:00) looking at her
+  offers "Ask Junie for work". One crate at a time waits by her stack on the quay; you carry it in your hands to
+  the chalk square beside Amos's stall in the square and set it down. Each one is 2 coins owed; a full shift is 20
+  crates, 40 coins, and that is "a day's pay". She pays what she owes when you next find her, that day or later.
+  The count starts again each day. One crate always waits by the stack while the job is on: the next is put
+  there once you have walked off with one (or lost one in the sea), and crates left lying about are taken back
+  so there are never more than three.
+- *Money:* a number on the character sheet, shown in the pack. **Its name ("coins") and the amounts are
+  stand-ins:** what Goodhaven pays in is for Matt and the Story chat, and the amounts want prices to compare with.
+- *Junie's lines* are stand-ins too, until conversations are built in step 8.
+- *People watching* (the plan's small things to do): sit on a bench (E) and the town goes about its day in front
+  of you. Nothing more was needed.
+- *The benchmark* is v6: one more step, 50 people at night with the lamps lit at steady 30.
+- *Checked by the build:* the clock's rate and day change; the light by hour; the night's brightness; lamps by
+  hour; waiting and sleeping; beds; all 53 steps of the six reached in time with no two of them at one spot;
+  bodies in the right place and pose at four times of day in every place; a walk along the street; a walk through
+  a door into the pub; everyone else out by day and home at night; the crate job from asking to being paid.
+- *Not checked, for Matt's eyes and the Chromebook:* how the night and the lamps look, the moment the lamps come
+  on, how long 20 crates take, and the frame rate at night. No sound yet.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1030,8 +1083,10 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. (The wet
-  strip left on the beach stones as the water pulls back, D-041, is built: D-069.)
+- **Step 4 leftovers (D-072):** the name of the money and the job's amounts; Junie's lines; Faye's window table;
+  no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
+  beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
+  it down are one short reach.
 
 - **Colour versions for the lineup outfits.** None yet: each needs its `colors.json` (which garment to recolour).
 
@@ -1050,5 +1105,5 @@ creature can hurt each other by the same rules).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.
-- **Not built in the test scene:** controller support, sound, enemies following through doors, people
-  carrying on off screen, file export of saves.
+- **Not built in the test scene:** controller support, sound, enemies following through doors, file export of
+  saves.

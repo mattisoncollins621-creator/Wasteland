@@ -46,7 +46,13 @@ src/
   pack.js             the pack and character sheet screen (Tab)
   people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
                       glasses, eyepatches, scarves, packs) on shared shapes
-  daylight.js         light for the time of day (day, dusk; L switches): sky, fog, sun, sea, lit lamps
+  clock.js            the game's clock (D-071): one real hour a day, the day count, skipping hours, held for tests
+  daylight.js         the light for any hour: four looks (night, dawn, day, dusk) blended; when lamps are lit
+  lamps.js            street lamps at night: a glow and a warm pool each, real light from the three nearest
+  wait.js             the waiting and sleeping panel (T, and E at a free bed)
+  routines.js         the six people's days as data, and the Director that runs them: bodies in the place you
+                      are in, a few numbers for everyone elsewhere (D-072)
+  job.js              the crate job at the harbor, and what money is called
   props.js            loads the nature props (trees, rocks, Betty) and repaints them with our textures
   area.js             Area: one loaded place (picture + physics world + navigation + people + loose objects)
   ground.js           the outdoor ground: one height grid, a painted blend map, tufts and pebbles near the player
@@ -64,13 +70,14 @@ src/
   power.js            the tidal plant's power level: every electric bulb follows it (dips, the story's blackout)
   grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
   prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
-  npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch;
+  npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch; one of
+                      the six is sent from step to step (sendTo), ordinary people keep simple days (goHome);
                       hit, they flinch, then fight back or run, and are knocked out at no health (D-070)
   player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
                       wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
-  bench.js            benchmark v5: people, town size and a cluttered room in one run (press B); one line per
+  bench.js            benchmark v6: people, town size and a cluttered room in one run (press B); one line per
                       system against the design brief's time budget, and every place's loading time
   preview.js          the model preview page (preview.html, dev only)
   models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
@@ -91,6 +98,9 @@ tools/
   lint.mjs            source checks the build does not make (duplicate material names, unseeded layout, parts
                       missing from the catalog)
   solid-check.mjs     lists everything drawn that can be walked through, place by place (the solid rule)
+  fight-check.js day-check.js job-check.js    run inside the page by the smoke test: a fight between all three
+                      kinds of fighter; each of the six followed through a day; the crate job start to pay
+  view-shots.mjs      pictures of the built game from any camera, at any hour, after any script
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
                       rules included; tools/flicker-known.json lists known flicker still to fix)
   audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
@@ -153,6 +163,16 @@ and claims another. This is the plan's "no clustering" rule in its simplest form
 checks it. The "stand" spots are test-scene filler: the plan bans "stand here" steps, so phase 1's
 schedules replace them with actions at objects.
 
+**The day (D-071, D-072).** `clock.js` is the one clock. `routines.js` holds each of the six people's day as a list
+of steps (a time, `place:spot`, what they do there) and a Director that keeps, for each person, which step they are
+on and how far along the walk to it. Only the loaded place has bodies: the Director gives a body to whoever is in
+it and sends that body from spot to spot (`NPC.sendTo`); a body that reaches a door is taken out and the walk
+carries on as numbers. `resync()` works everyone's position out from the time alone (after loading, waiting or
+sleeping). Spots have names (`area.named`), beds have owners, and the Director reserves the spots the six need.
+Everyone else is a `fillers` rule on each place: who they are, the hours they are out, the door they go home by
+(`area.setFillers`, `area.tickFillers`). People for a place are set through one function, `populate(count)` in
+`main.js`: a count of 0 empties the place, and the benchmark's counts leave the six out.
+
 **Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
 of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at
 all, beyond 22 m they animate every second frame, and beyond 45 m every fourth. Blob shadows are one
@@ -162,8 +182,9 @@ instanced mesh.
 still. Thrown crates are capped at 30 per place.
 
 **Saves.** `save.js` keeps one JSON object in `localStorage` with a version number, the visit count, the
-player's place, position and view, settings, and the position of every loose object per place. It is
-written at doors, every 30 seconds, when the tab is hidden or closed, and on P. `migrate()` is where
+player's place, position and view, settings, the character sheet (money included), the clock, the crate job's
+count, and the position of every loose object per place. It is
+written at doors, every 30 seconds, after waiting or sleeping, when the tab is hidden or closed, and on P. `migrate()` is where
 old versions get converted.
 
 ## Making characters
@@ -291,5 +312,5 @@ save versioning, the HUD frame counter, the benchmark, the kit and materials lis
 and the checks (lint, smoke test, audit).
 
 Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
-with file export), the random spot-hopping routine (replace with the clock and schedules), kinematic
+with file export), the random spot-hopping of everyone but the six (the six have schedules, D-072), kinematic
 capsules per person if they prove costly on the Chromebook, and the "stand" spots.

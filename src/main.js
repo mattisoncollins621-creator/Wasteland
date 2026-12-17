@@ -18,6 +18,8 @@ import { handsInfo } from './hands.js';
 import { lightAt, lightLamps, dayness } from './daylight.js';
 import { clock } from './clock.js';
 import { makeWait, REST } from './wait.js';
+import { Director } from './routines.js';
+import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
@@ -108,7 +110,8 @@ player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize() };
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
+  setHour: (h) => { clock.held = h * 60; clock.advance(0); applyLight(); } };
 
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * settings.resolution);
@@ -132,6 +135,11 @@ function applyShadows() {
 // Time of day (clock.js, daylight.js): places open to the sky take their light from the hour; inside places keep
 // their own warm light, with less coming through the windows at night.
 clock.load(save.clock);
+// ?hour=9 holds the clock at that hour (tests and pictures that need the same light and the same people every time).
+{ const h = new URLSearchParams(location.search).get('hour'); if (h != null && isFinite(+h)) clock.held = +h * 60; }
+const director = new Director();     // the six people's days (src/routines.js)
+save.job ??= { day: 0, done: 0, owed: 0, on: false };
+const job = makeJob({ state: save.job, director, player, say: (text) => hud.toast(text, 6500), area: () => area });
 const sunDir = new THREE.Vector3(30, 60, 20), light = {}, bgColor = new THREE.Color();
 const PLACE_NAMES = { town: 'the town', pub: 'the pub', store: 'the store' };
 /** The light for this moment. Cheap (a few colours set); called a few times a second as the clock runs. */
@@ -173,6 +181,12 @@ const wait = makeWait({
     : area.fighters().some((f) => f.foe === player && (f.state === 'attack' || f.state === 'fight')) ? 'You can\'t rest while someone is fighting you.' : null),
   onPass: (mins, asleep) => passTime(mins, asleep),
 });
+/** Everyone for the place you are in: `count` people, the six named ones among them. A count of 0 empties the place
+ *  (tests), and while the benchmark counts heads the six are away so that 50 people is exactly 50. */
+function populate(count = settings.characters) {
+  director.setEnabled(count > 0 && !benchClock);
+  area.setFillers(count, !director.enabled);
+}
 let passing = false;
 async function passTime(mins, asleep = false) {
   if (passing) return false;
@@ -180,7 +194,7 @@ async function passTime(mins, asleep = false) {
   hud.loading(true, asleep ? 'You sleep.' : 'You wait.', '');
   await new Promise((r) => setTimeout(r, 700));
   clock.skip(mins);
-  area.afterSkip?.(mins);                                 // people go to where their day puts them now
+  director.resync(); populate();                          // people go to where their day puts them now
   player.sheet.rest(mins, asleep ? REST.sleepHeals : 1);
   if (asleep) player.sheet.mendLimbs(mins / 480);         // a full night mends a limb from nothing
   applyLight();
@@ -209,6 +223,7 @@ async function goNow(id, spawn) {
   const t0 = performance.now();
   if (area) {
     save.bodies[area.id] = area.dynamicState();
+    director.detach();
     scene.remove(area.group);
     player.leave();
     area.dispose();
@@ -216,7 +231,8 @@ async function goNow(id, spawn) {
   if (!builders[id]) throw new Error(`There is no place called "${id}".`);
   const tBuild = performance.now();
   area = await builders[id](settings);
-  if (id === 'pub') area.populate(settings.characters);
+  director.reserve(area);                                   // the six's spots are kept for them before anyone else sits down
+  area.populate = populate; populate();
   const tBuilt = performance.now();
   area.applyDynamicState(save.bodies[id]);
   scene.add(area.group);
@@ -225,6 +241,8 @@ async function goNow(id, spawn) {
   spawn = spawn || area.spawn;
   player.enter(area, spawn.pos, spawn.yaw);
   if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }
+  director.attach(area);                                    // the six who are in this place right now (src/routines.js)
+  job.sync(area);
   // A creature that is warning you off says so in words too (there is no sound yet), at most every 8 seconds.
   for (const c of area.creatures) c.onWarn = () => { const now = performance.now(); if (now - (c.saidAt || -1e9) > 8000) { c.saidAt = now; hud.toast(`The ${c.name.toLowerCase()} lowers its head and growls. Back away, or put your fists up (F).`, 4200); } };
   const tCompile = performance.now();
@@ -253,7 +271,7 @@ function doSave(reason) {
 function onBenchDone(results, text) {
   save.lastBench = { at: Date.now(), results, text };
   player.enabled = true; player.syncCamera();
-  if (benchClock) { clock.held = null; clock.load(benchClock); benchClock = null; }
+  if (benchClock) { clock.held = benchClock.held; clock.load(benchClock); benchClock = null; director.setEnabled(true); director.resync(); populate(); }
   doSave('after benchmark');
 }
 
@@ -263,7 +281,7 @@ async function startBench(opts) {
   hud.menu(false);
   if (area.id !== 'town') await go('town');
   player.enabled = false;
-  benchClock = clock.toJSON(); clock.held = 12 * 60;      // every run is measured at noon; the time is put back after
+  benchClock = { ...clock.toJSON(), held: clock.held }; clock.held = 12 * 60; director.setEnabled(false);   // only the counted crowd is measured      // every run is measured at noon; the time is put back after
   bench.start(ctx, opts && !(opts instanceof Event) ? opts : {});
 }
 
@@ -348,6 +366,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && player.sitting) { player.stand(); return; }
   if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch. F to lower them.' : 'Hands down: click to shove.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
+  if (e.code === 'KeyE' && talkTo && job.talk(talkTo)) return;
   if (e.code === 'KeyE') {
     const look = player.lookAtLoose();
     if (look) { eHold = { d: look, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
@@ -370,7 +389,7 @@ document.addEventListener('visibilitychange', onHide);
 addEventListener('pagehide', onHide);
 
 // ---------- main loop ----------
-let last = performance.now(), nearDoor = null, awake = 0, sinceSave = 0, busyDoor = false;
+let last = performance.now(), nearDoor = null, talkTo = null, awake = 0, sinceSave = 0, busyDoor = false;
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
@@ -400,7 +419,8 @@ function tick(now) {
   if (!area || busy) return;   // the benchmark may have just finished
   // The clock runs with the world (D-071); the light follows it four times a second.
   clock.advance(dt);
-  if (frame % 8 === 0) applyLight();
+  if (frame % 8 === 0) { applyLight(); director.update(); }
+  job.update(dt);
   prof.mark('input');
 
   camera.updateMatrixWorld();
@@ -425,11 +445,15 @@ function tick(now) {
   if (!bench.active) {
     const f = player.feet();
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
-    const look = player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
-    const seat = look || nearDoor ? null : player.seatNear();
+    // Someone you can speak to comes before a loose thing behind them.
+    const who = player.held || hud.menuOpen() || player.sitting ? null : player.personNear(), talk = who ? job.promptFor(who) : '';
+    talkTo = talk ? who : null;
+    const look = talk || player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
+    const seat = look || nearDoor || talk ? null : player.seatNear();
     const big = look && item(kindOf(look.id)).handsOnly;
     hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
       : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> take the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
+      : talk ? `<kbd>E</kbd> ${talk}`
       : player.sitting ? '<kbd>E</kbd> Stand up'
       : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? '<kbd>E</kbd> Sit down' : player.bedNear() ? '<kbd>E</kbd> Sleep' : '');
   }
@@ -465,7 +489,9 @@ function tick(now) {
     // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     // Tests hold the clock at a time: 'day' (noon), 'dusk', 'night', an hour as a number, or null to let it run.
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
+    const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);
