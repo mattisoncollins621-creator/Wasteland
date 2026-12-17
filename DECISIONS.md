@@ -713,6 +713,19 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 - *Swimming strokes:* in step 3, once the player has arms: the arms stroke as you swim, and each stroke sends ripples
   out ahead of you, timed to the arms. Until then the rings a swimmer leaves are behind them, out of view.
 
+**D-063. Step 3's rules (Matt, Dec 16).** The player, the townsfolk and creatures use the same character sheet.
+- *Attributes:* five. Strength (carrying, melee), Agility (speed, sneaking, steady aim), Endurance (health, stamina),
+  Wits (noticing things, learning faster), Charm (talking, prices).
+- *Skills:* ten that grow with use. Guns, Melee, Sneak, Lockpick, Speech, Barter, Medicine, Repair, Survival
+  (hunting, cooking), Athletics (swimming, climbing, running).
+- *Health:* one health bar plus hurt limbs. A badly hurt leg slows you, a hurt arm shakes your aim, until bandages or
+  rest fix them.
+- *Gear:* one whole outfit (some are armour), a hat or helmet, glasses or a mask, and a pack. Fits the whole-body
+  outfits and the add-ons people already have.
+- *Weight:* in pounds. Over your limit you can't run or jump and walk slower the further over you are.
+- *Character creator:* name, body (man or woman, build), face and hair (one of the 12 heads, hairstyle, hair colour,
+  skin tone), and points shared out across the five attributes.
+
 ## Open items
 
 - **Saved for later (Matt, Dec 16), no step chosen:** solid porches that sit on the ground with a real step (a
