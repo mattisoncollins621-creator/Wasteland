@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 163), after phase 1 step 5a.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 165), after phase 1 step 5a.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -243,6 +243,23 @@ Townsfolk use light and heavy blows and sometimes a guard. They do not dodge or 
 
 Left out on purpose: a knockdown from a clean heavy blow, weapons in the hand, and stamina. Every number here is a first guess, to tune from Matt’s videos.
 
+### Tuned from Matt’s play (Dec 17)
+
+Matt played the first 5a build on the Chromebook with mouse and Xbox controller: “for the most part it’s pretty good … it’s really just small tweaks that I think we should do now since it’s a major part of the gameplay.” The tuned build is published and passes 132 checks. The record is D-076 in `DECISIONS.md`.
+
+| What Matt reported or chose | What changed |
+| --- | --- |
+| The dog’s head spun after it was knocked out, then “a piece of land began spinning around on the screen” | One bug in the dog’s neck correction: on a dog holding still it was added again every frame, until the shape tore apart. It is now always applied to the clip’s own pose, and the build checks a dead dog’s head |
+| Snappier punches | A light blow lands 0.13 seconds in and the next follows after 0.36. A heavy blow lands 0.25 seconds after you let go |
+| More weight on impact | A longer held beat on your arm and on whoever is hit, your view jarred as your blow lands, and knockback of 0.4 m and 1.2 m |
+| Heavy blows knock people down | A heavy blow that lands clean puts a townsperson on the ground for about a second. They get up and carry on or run |
+| Townsfolk fight harder | Less time between their blows, a guard against one light blow in five and nearly half of heavy ones, and one blow in three is heavy |
+| Controller felt less reactive: looking, walking, buttons | Smaller dead zone, full speed before the stick’s edge, faster and straighter looking, triggers that count early in the pull, and the controller read on every screen refresh |
+| Fleeing people “get into a crouch to run away” and should jog or sprint | The library’s jog and sprint are stood up, with the hips 15 cm higher. Someone fleeing sprints while you are within 9 m and jogs beyond it |
+| Menus with a controller | With the menu restyle in step 8 |
+
+Matt has not tried the counter yet.
+
 ### Fighting and the wild dog
 
 Since Dec 17 you, a townsperson and the creature take and give blows by one sum, on the same character sheet. Matt chose simple fighting now (Dec 17); swings with weapons, aiming and blocking stay in step 5.
@@ -277,6 +294,8 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 ### One clean look for every menu
 
 Matt asked on Dec 16 for the interface to be cleaned up and one look used across the game’s menus: the pause menu, the pack, the health bar and the character creator’s side panel, and every screen added later. It is not urgent. It is planned for step 8, where the employee-handbook interface is built: one shared style is made there and those four are moved onto it. Until then a new screen reuses the styles the game already has and adds none of its own.
+
+Menus that work with a controller are part of this (Matt, Dec 17: “I have no ability to navigate menus while using a controller … we should include it at some point”). The shared menu style is built once with controller support in it: the pause menu, the pack, waiting and sleeping, and the character creator. Until step 8 those screens need the mouse.
 
 ### Lived-in set pieces
 
