@@ -11,6 +11,8 @@ const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u
 // Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
 // turned into it (your head leaning into the blow adds to it). chest: how far in front of someone's middle their chest is. dodge: metres a dodge carries you.
 export const MELEE = { arm: 0.72, chest: 0.13, dodge: 2.1 };
+/** How fast a controller's right stick turns and tilts your view at full push (radians a second; they were 2.6 and 2.0). */
+export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
 // half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
@@ -98,7 +100,7 @@ export class Player {
     this.viewTick(dt);
     const k = this.keys, pad = this.stick;
     if (this.enabled && (pad.lookX || pad.lookY)) {
-      this.yaw -= pad.lookX * 2.6 * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * 2.0 * dt));
+      this.yaw -= pad.lookX * PAD_LOOK.turn * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt));
     }
     if (this.enabled) {
       const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
@@ -558,8 +560,8 @@ export class Player {
       if (stepBy > 0.02) this.step = { vx: -Math.sin(this.yaw) * stepBy / A.windup, vz: -Math.cos(this.yaw) * stepBy / A.windup, t: A.windup };
       who.onAttackComing?.(this, A, A.windup);
     } else at = this.area.pokePoint?.(cam, _dir, MELEE.arm + 0.35) || null;
-    this.blow = { t: A.windup, attack: A, who, kind };
-    this.punchView = { t: 0, at: A.windup, back: heavy ? 0.4 : 0.26, lean, dip };
+    this.blow = { t: A.windup, attack: A, who, kind, side: this.punchSide };
+    this.punchView = { t: 0, at: A.windup, back: heavy ? 0.36 : 0.2, lean, dip };
     this.onAct?.('punch', { side: this.punchSide, at, heavy, windup: A.windup });
     return true;
   }
@@ -614,6 +616,8 @@ export class Player {
     if (who) {
       const res = strike(this, who, A);
       who.onStruck?.(res, this);
+      // The jar of it up your own arm: the view is knocked a little as it lands (more by a heavy blow, less by a guard).
+      if (res.hit) { const k = (A.heavy ? 1 : 0.45) * (res.blocked ? 0.5 : 1), sg = b.side || 1; this.kick.vp += 1.3 * k; this.kick.vr += -1.6 * sg * k; this.kick.vy += 0.5 * sg * k; }
       this.lastPunch = { who, res, kind: b.kind };
       this.onBlow?.(res, who);
       this.onImpact?.(res, who, b.kind);

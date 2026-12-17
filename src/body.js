@@ -17,12 +17,12 @@
 // The hands have no finger bones (the outfits were not drawn with any): a fist is a raised hand, and a carried mug
 // sits against an open palm. Fingers that close are for the art pass.
 import * as THREE from 'three';
-import { makePerson, clips, headInfo } from './assets.js';
+import { makePerson, clips, headInfo, RUN } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH } from './player.js';
 
-const NAT = { walk: 1.25, jog: 3.2, sprint: 4.8 };            // the speed each clip's feet are made for, m/s (measured)
+const NAT = { walk: 1.25, jog: RUN.jog, sprint: RUN.sprint };  // the speed each clip's feet are made for, m/s (the runs: assets.js RUN)
 // How far the camera is ahead of the neck. Level, it is at the eyes. Looking down it moves out as far as bowing your
 // head would take your eyes, so you look down the front of your coat at your feet instead of out through your chest.
 // With your hands full it stays nearer, so the shoulders are close enough for the hands to reach what they hold.
@@ -183,12 +183,12 @@ export class PlayerBody {
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
   play(kind, at = null, side = 1, { heavy = false, windup = 0.18 } = {}) {
     let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
-    if (kind === 'punch') dur = windup + (heavy ? 0.46 : 0.26);
+    if (kind === 'punch') dur = windup + (heavy ? 0.4 : 0.2);
     this.act = { kind, t: 0, dur, side, heavy, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
     if (kind === 'punch') this.charge = 0;
   }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
-  impact(heavy = false) { if (this.act?.kind === 'punch') this.freeze = heavy ? 0.09 : 0.055; }
+  impact(heavy = false) { if (this.act?.kind === 'punch') this.freeze = heavy ? 0.14 : 0.085; }
 
   /**
    * One frame, after the player has moved. view: 'own' (the camera is the body's eyes) or 'outside' (tests).

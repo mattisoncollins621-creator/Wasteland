@@ -992,6 +992,10 @@ try {
       `your shoulders turn into the blow, further for a heavy one (the hip turn: ${r.light.twist} and ${r.heavy.twist} radians)`);
     check(r.light.state === 'hit' && /^Hit_/.test(r.light.clip) && r.light.knockedBack > 0.2 && r.heavy.knockedBack > r.light.knockedBack + 0.3,
       `they react the moment it lands: the flinch starts and they are knocked back, further by a heavy blow (${r.light.clip}, ${r.light.knockedBack} m and ${r.heavy.knockedBack} m)`);
+    check(r.knockdown.floored && r.knockdown.clip === 'Hit_Knockback' && r.knockdown.cannotBeHit && r.knockdown.rose && r.knockdown.up && r.knockdown.canBeHit && r.knockdown.alive && /fight|flee/.test(r.knockdown.then),
+      `a heavy blow that lands clean knocks them down: they cannot be hit on the ground, get to their feet, and carry on (${show(r.knockdown)})`);
+    check(r.runs.jog > 0.8 && r.runs.sprint > 0.8 && /Sprint_Loop|Jog_Fwd_Loop/.test(r.flee.near.clip) && r.flee.near.speed > 3.4 && r.flee.far.clip === 'Jog_Fwd_Loop',
+      `people run upright, hips at ${r.runs.jog} and ${r.runs.sprint} of standing height at the lowest (it was 0.72: a crouch), flat out while you are near and at a jog further off (${show(r.flee)})`);
     const theirs = (b) => b.res?.hit && b.facing < 0.25 && b.fistFromYou < 0.45 && b.fistHeight > 1.1 && b.jolted && b.shovedBack > 0.1;
     check(theirs(r.theirLight) && theirs(r.theirHeavy) && r.theirHeavy.windup > r.theirLight.windup + 0.25 && r.theirHeavy.res.damage > r.theirLight.res.damage * 1.5,
       `a townsperson's blow is seen to land: they face you, step in, the fist is at your body when it is counted, your view is knocked and you are shoved back; a heavy one is slower to come and hits harder (light ${show(r.theirLight)}; heavy ${show(r.theirHeavy)})`);
@@ -1012,8 +1016,10 @@ try {
       `the dog faces whoever it fights, body and head, keeps a spring's length off, and springs so its teeth are at your legs when the bite is counted; your view goes down to it (${show(r.dog)})`);
     check(r.dogHit.hit && r.dogHit.target && r.dogHit.took > 3 && r.dogHit.fistFromDog < 0.9 && r.dogHit.fistHeight < 1.1 && r.dogHit.dipped > 0.2 && r.dogHit.knockedBack > 0.2 && r.dogHit.reels,
       `you can hit the dog though it is low: you stoop, the fist goes down to it, and it is knocked back and reels (${show(r.dogHit)})`);
-    check(r.pad.walked > 0.8 && Math.abs(r.pad.turned) > 0.3 && r.pad.rb && r.pad.lt && r.pad.ltReleased && r.pad.b && r.pad.dodgedBack > 0.8 && r.pad.y && r.pad.stopped,
-      `a controller: the left stick walks you, the right turns you, RB punches, LT guards, B dodges, Y lowers your fists, and letting go stops you (${show(r.pad)})`);
+    check(r.deadDog.dead && r.deadDog.headTurned < 0.02 && r.deadDog.headMoved < 0.02 && r.deadDog.whole,
+      `a dead dog lies still: its head does not turn and its shape stays whole (${show(r.deadDog)})`);
+    check(r.pad.walked > 0.8 && Math.abs(r.pad.turned) > 0.3 && r.pad.rb && r.pad.rt && r.pad.lt && r.pad.ltReleased && r.pad.b && r.pad.dodgedBack > 0.8 && r.pad.y && r.pad.stopped,
+      `a controller: the left stick walks you, the right turns you, RB punches, RT (a fifth of the way pulled) throws a heavy blow, LT guards, B dodges, Y lowers your fists, and letting go stops you (${show(r.pad)})`);
     check(r.coin.shown && r.coin.loaded && /Bett/.test(r.coin.text), `the pack shows the Betty's face beside the count (${show(r.coin)})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the

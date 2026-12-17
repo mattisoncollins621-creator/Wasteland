@@ -27,10 +27,11 @@ import { LIMBS } from './character.js';
  *   cooldown seconds from one blow's start to the next
  *   stagger  seconds the one who is hit can do nothing; push: metres they are knocked back
  *   heavy    slower, harder, knocks a guard aside (a blocked heavy blow still hurts and still pushes)
+ *   floors   landing clean (not on a guard), it knocks a person off their feet
  */
 export const ATTACKS = {
-  light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.18, cooldown: 0.46, stagger: 0.34, push: 0.3 },
-  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.3, cooldown: 1.0, stagger: 0.75, push: 0.95 },
+  light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.13, cooldown: 0.36, stagger: 0.34, push: 0.4 },
+  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true },
   bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2 },
   shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true },
   thrown: { name: 'thrown thing', reach: 0, lunge: 0, damage: [1, 3], windup: 0, cooldown: 0, stagger: 0.3, push: 0.25, certain: true },
@@ -68,7 +69,7 @@ export function hitPower(attacker) {
  */
 export function strike(attacker, target, attack, rnd = Math.random) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, stagger: 0, push: 0 };
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, stagger: 0, push: 0, floored: false };
   if (!A.alive || !T.alive) return out;
   const how = target.defence?.(attacker, attack) || null, open = !!target.open;
   if (!attack.certain) A.use('melee', 1);
@@ -86,6 +87,7 @@ export function strike(attacker, target, attack, rnd = Math.random) {
   out.down = !T.alive;
   out.stagger = out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger;
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
+  out.floored = !!attack.floors && !out.blocked && !out.down;
   return out;
 }
 

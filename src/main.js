@@ -464,6 +464,8 @@ function tick(now) {
   // Steady 30 (Matt, Dec 16, D-048): the Chromebook's graphics chip needs about 24 ms for a town frame, more than one
   // 60 Hz refresh, so frames came 17, 33 or 50 ms apart. Drawing on every other refresh shows each for the same 33 ms.
   // The 4 ms margin lets a refresh that arrives a touch early count. The benchmark sets its own cap per step.
+  // (The controller is read on every screen refresh, before the steady 30 below, so a press never waits for a frame.)
+  if (!bench.active && !creator.isOpen && area && !busy) { padOn = pollPad(player.stick, padButtons); meleeTick(); }
   const cap = bench.active ? bench.cap : settings.fps;
   if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
@@ -474,7 +476,6 @@ function tick(now) {
   hud.frame(ms);
   prof.begin(ms);
 
-  if (!bench.active) { padOn = pollPad(player.stick, padButtons); meleeTick(); }
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)

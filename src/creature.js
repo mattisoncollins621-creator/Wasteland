@@ -78,15 +78,22 @@ function fileBody(kind) {
   // right of where its body points, eased), a share at each bone, about the world's upright after the clip has posed it.
   const neck = []; if (F.info.neck) inner.traverse((o) => { if (o.isBone && F.info.neck.includes(o.name)) neck.push(o); });
   neck.sort((a, b) => F.info.neck.indexOf(a.name) - F.info.neck.indexOf(b.name));
+  // (The turn is put on top of what the clip gave the bone, kept in `from`. A clip that holds still, as a dead
+  // animal's does, writes nothing new to its bones, and a turn added to last frame's turn would wind the head round
+  // and round and then tear the shape apart: Matt's videos of Dec 17, D-076. `put` is what was written last, so a
+  // new pose from the clip can be told from our own.)
+  const from = neck.map((b) => b.quaternion.clone()), put = neck.map(() => new THREE.Quaternion(9, 9, 9, 9));
   let look = 0, lookNow = 0;
   const bend = (dt) => {
     lookNow += (look - lookNow) * Math.min(1, dt * 8);
     const each = ((F.info.neckFix || 0) + lookNow) / (neck.length || 1);
-    if (Math.abs(each) < 1e-4) return;
     _turn.setFromAxisAngle(_up, each);
-    for (const b of neck) {
+    for (let i = 0; i < neck.length; i++) {
+      const b = neck[i];
+      if (!b.quaternion.equals(put[i])) from[i].copy(b.quaternion);       // the clip has posed it afresh
       b.parent.getWorldQuaternion(_pq);
-      b.quaternion.premultiply(_q1.copy(_pq).invert().multiply(_turn).multiply(_pq));
+      b.quaternion.copy(from[i]).premultiply(_q1.copy(_pq).invert().multiply(_turn).multiply(_pq)).normalize();
+      put[i].copy(b.quaternion);
     }
   };
   return {

@@ -35,7 +35,7 @@
     const bone = (obj, name) => { let b = null; obj.traverse((o) => { if (o.isBone && o.name === name && !b) b = o; }); return b; };
     const at = (b) => b.getWorldPosition(new V());
     const scene = (dist) => {
-      n.update = realUpdate; n.fightMode(false); n.foe = null; n.blow = null; n.lunge = null; n.state = 'act'; n.spot = null; n.timer = 99; n.guardUp = 0; n.openT = 0; n.slide.set(0, 0, 0); n.shoves = []; n.onlyShoved = false;
+      n.update = realUpdate; n.fightMode(false); n.foe = null; n.blow = null; n.lunge = null; n.state = 'act'; n.spot = null; n.timer = 99; n.guardUp = 0; n.openT = 0; n.slide.set(0, 0, 0); n.shoves = []; n.onlyShoved = false; n.floored = null; n.untouchable = false; n.hitStop = 0;
       n.sheet.health = n.sheet.maxHealth; n.sheet.mendLimbs(1); n.brave = true;
       n.agent.teleport({ x: X, y: 0, z: Z }); n.agent.resetMoveTarget(); n.obj.position.set(X, 0, Z); n.yaw = 0; n.obj.rotation.y = 0; n.play('Idle_Loop', { fade: 0 });
       n.update = () => { n.mixer.update(1 / 60); };                // stands still until the test says otherwise
@@ -61,6 +61,24 @@
     };
     out.light = await myBlow('light', 1.1);
     out.heavy = await myBlow('heavy', 1.36);
+
+    // ---- 2b. Knocked down: a heavy blow that lands clean puts them on the ground; they get up and carry on ----
+    { scene(1.3); await wait(200); n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget(); await raf();
+      P.attack('heavy'); await until(() => n.floored, 2500);
+      const fell = { floored: !!n.floored, clip: n.currentName, cannotBeHit: !!n.untouchable, health: r2(n.sheet.health) };
+      let rose = false; await until(() => { if (n.currentName === 'LayToIdle') rose = true; return !n.floored; }, 6000);
+      out.knockdown = { ...fell, rose, up: !n.floored, canBeHit: !n.untouchable, then: n.state, alive: n.sheet.alive }; }
+
+    // ---- 2c. The runs are upright: hips near standing height, not a crouch ----
+    { scene(4); const pel = bone(n.obj, 'pelvis'), y = (clip, f) => { n.play(clip, { once: true, fade: 0 }); const A = n.actions[clip]; n.mixer.stopAllAction(); A.reset(); A.setLoop(T.LoopOnce, 1); A.clampWhenFinished = true; A.setEffectiveWeight(1); A.play(); n.mixer.update(A._clip.duration * f); n.obj.updateMatrixWorld(true); return at(pel).y; };
+      n.update = () => {}; const stand = y('Idle_Loop', 0.1), low = (clip) => Math.min(...[0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map((f) => y(clip, f)));
+      out.runs = { stand: r2(stand), jog: r2(low('Jog_Fwd_Loop') / stand), sprint: r2(low('Sprint_Loop') / stand) }; n.mixer.stopAllAction(); n.current = null; n.currentName = ''; }
+    // Running from you: flat out while you are near, a jog once they have some distance.
+    { scene(1.1); await wait(200); n.update = realUpdate; n.brave = false; n.state = 'stroll'; const res = strike(P, n, ATTACKS.light); n.onStruck(res, P);
+      await until(() => n.state === 'flee' && n.currentName === 'Sprint_Loop', 4000); await wait(900); const v = n.agent.velocity();
+      const near = { state: n.state, clip: n.currentName, speed: r2(Math.hypot(v.x, v.z)) };
+      await until(() => { const p = n.agent.position(); P.pos.set(p.x, 0.95, p.z + 13); P.body.setTranslation(P.pos, true); return n.state === 'flee' && n.currentName === 'Jog_Fwd_Loop'; }, 5000);
+      out.flee = { near, far: { state: n.state, clip: n.currentName } }; n.brave = true; }
 
     // ---- 3. Their blow at you: they face you, step in, and the fist is at your body when it is counted ----
     const theirBlow = async (kind, defend) => {
@@ -151,6 +169,7 @@
       await until(() => dog.blow?.done, 3000); dog.update = () => {};
       const hd2 = at(head); out.dog.teethFromYou = r2(Math.hypot(hd2.x - P.pos.x, hd2.z - P.pos.z)); out.dog.sprang = dog.lunge ? r2(dog.lunge.far) : null; out.dog.bit = r2(ph - P.sheet.health);
       await raf(); await raf(); out.dog.headDown = P.kick.vp < 0 || P.kick.pitch < pitch0;
+      const headBone = head;
       // Your punch reaches it though it is low, and it is knocked back and reels.
       // (It is made to stand and growl while you set yourself: a dog that is springing about is no test of your arm.)
       dog.update = dogUpdate; dog.blow = null; dog.lunge = null; dog.cool = 5; dog.foe = null; dog.crowded = -5; dog.setState('warn'); dog.agent.resetMoveTarget(); await wait(500);
@@ -162,7 +181,12 @@
       await until(() => seen, 2500); P.onImpact = was; await raf(); await raf();
       const fist = at(bone(B.person.obj, side > 0 ? 'hand_r' : 'hand_l')), a1 = dog.agent.position();
       out.dogHit = { hit: !!seen?.res?.hit, target: seen?.who === dog, took: r2(d0 - dog.sheet.health), fistFromDog: r2(fist.distanceTo(dc)), fistHeight: r2(fist.y - (P.pos.y - 0.9)), dipped: r2(seen?.stoop ?? 0), knockedBack: r2(Math.hypot(a1.x - a0[0], a1.z - a0[1])), reels: !!dog.reel };
-      B.freeze = 0; dog.foe = null; dog.setState('return');
+      B.freeze = 0;
+      // Dead, it lies still: its head where the fall left it, not winding round (Matt's videos, Dec 17), its shape whole.
+      dog.sheet.health = 1; const kill = strike(P, dog, ATTACKS.light); dog.onStruck(kill, P); await wait(2600);
+      const q1 = headBone.getWorldQuaternion(new T.Quaternion()), p1 = at(headBone); await wait(1300);
+      const q2 = headBone.getWorldQuaternion(new T.Quaternion()), p2 = at(headBone);
+      out.deadDog = { dead: dog.state === 'dead', headTurned: r2(q1.angleTo(q2)), headMoved: r2(p1.distanceTo(p2)), whole: Number.isFinite(p2.x) && p2.distanceTo(dog.obj.position) < 2.5 };
     }
 
     // ---- 9. A controller: the sticks move and turn you, and its buttons are the game's own moves ----
@@ -175,10 +199,11 @@
       pad.axes = [0, 0, 0, 0]; await wait(150); B.fists = true; P.punchCool = 0;
       pad.buttons[5] = btn(1); await until(() => P.blow || P.lastPunch, 800); const rb = !!(P.blow || P.lastPunch); pad.buttons[5] = btn(0); await wait(700);
       pad.buttons[6] = btn(1); await until(() => P.guarding, 800); const lt = P.guarding; pad.buttons[6] = btn(0); await until(() => !P.guarding, 800);
-      const x0 = P.pos.z; pad.buttons[1] = btn(1); await until(() => P.dodge, 800); const b = !!P.dodge; pad.buttons[1] = btn(0); await wait(500);
+      P.yaw = 0; await raf(); const x0 = P.pos.z; pad.buttons[1] = btn(1);       // (facing up the open street, so back is clear) await until(() => P.dodge, 800); const b = !!P.dodge; pad.buttons[1] = btn(0); await wait(500);
       pad.buttons[3] = btn(1); await wait(150); pad.buttons[3] = btn(0); await wait(100); const y = B.fists === false;
+      B.fists = true; P.punchCool = 0; P.lastPunch = null; pad.buttons[7] = { pressed: false, value: 0.2 }; await until(() => P.blow?.kind === 'heavy' || P.lastPunch?.kind === 'heavy', 900); const rt = P.blow?.kind === 'heavy' || P.lastPunch?.kind === 'heavy'; pad.buttons[7] = btn(0); await wait(600); B.fists = false;
       navigator.getGamepads = real; await wait(100);
-      out.pad = { frames, walked, turned, rb, lt, ltReleased: !P.guarding, b, dodgedBack: r2(P.pos.z - x0), y, stopped: P.stick.x === 0 && P.stick.z === 0 }; }
+      out.pad = { frames, walked, turned, rb, rt, lt, ltReleased: !P.guarding, b, dodgedBack: r2(P.pos.z - x0), y, stopped: P.stick.x === 0 && P.stick.z === 0 }; }
 
     // ---- 10. The Betty in the pack ----
     { __wl.pack.toggle(true); await wait(500); const img = document.querySelector('#packbody img');

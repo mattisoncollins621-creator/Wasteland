@@ -1150,6 +1150,39 @@ creature can hurt each other by the same rules).
   sounds, and held no controller. The checks measure positions at the moment of a blow. How it feels is Matt's
   to judge, and the numbers above are first guesses to tune from his videos.
 
+**D-076. Step 5a tuned from Matt's play on the Chromebook (Dec 17).** His verdict: "for the most part it's pretty good
+... it's really just small tweaks that I think we should do now since it's a major part of the gameplay."
+- *The spinning head and the "piece of land" (his two videos) were one bug, in D-075's neck correction.* The turn that
+  straightens the dog's neck was put on top of whatever the bone held. A clip that holds still writes nothing new to
+  its bones (three.js only writes a value that changed), so on a dead dog the turn was added to last frame's turn,
+  every frame: the head wound round, and after a while the numbers grew until the dog's shape tore into sheets
+  across the sky. Now the turn is always applied to the clip's own pose, kept aside (`from`, `put` in
+  `creature.js`), and the result is normalized. The build checks a dead dog's head for 1.3 seconds.
+- *Snappier punches (his card):* a light blow lands 0.13 s in (was 0.18) and the next can follow after 0.36 s (was
+  0.46). A heavy blow lands 0.25 s after you let go (was 0.3), the next after 0.85 s (was 1.0).
+- *More weight (his card):* the arm holds longer on impact (0.085 s, 0.14 s heavy); whoever is hit holds their flinch
+  for a beat too (0.07 s, 0.11 s); your view is jarred when your own blow lands; knockback is 0.4 m (was 0.3) and
+  1.2 m for a heavy blow (was 0.95).
+- *Heavy blows knock people down (his card):* a heavy blow that lands clean (not on a guard) puts a townsperson on
+  the ground (Hit_Knockback), where they lie 0.9 s, get up (LayToIdle) and carry on or run. They cannot be hit
+  while down from this. The dog is knocked back but keeps its feet; you are shoved but stay standing.
+- *Townsfolk fight harder (his card):* they wait 1.0 to 1.6 times a blow's own time between blows (was 1.5 to 2.4),
+  guard about one light blow in five and nearly half of heavy ones (was one in ten and three in ten), and one blow
+  in three is heavy (was 28 in 100).
+- *The controller, "less reactive" (all three on his card):* the sticks' dead zone is 0.1 (was 0.18) and they reach
+  full speed at 82% of their travel; looking is straighter and faster (3.8 and 2.7 radians a second at full push,
+  were 2.6 and 2.0); triggers count from an eighth of their pull (was four tenths); and the controller is read on
+  every screen refresh, before the steady-30 frame cap, not once per drawn frame.
+- *Menus with a controller:* with the menu restyle in step 8 (his card). Until then menus, the pack and the
+  creator need the mouse.
+- *Running away (his words: "They currently get into a crouch to run away. I think they should be able to jog or
+  sprint and choose between the two"):* the library's jog and sprint are a hero's long, low stride, hips a quarter
+  of a metre down. On load they are stood up (`upright` in `assets.js`): 74% of the leg swing, the back brought
+  up, the hips back where the lower foot is on the ground (0.84 and 0.88 of standing height at the lowest, from
+  0.72). Someone fleeing sprints (4.6 m/s) while whoever they fear is within 9 m and eases to a jog (3 m/s)
+  beyond it. The player's own legs use the same clips, so they are stood up too.
+- *Not tried by Matt yet:* the counter.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1173,8 +1206,8 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 5a to tune (D-075):** every number in the melee (reach, step, timing, damage, how often townsfolk guard, the
-  dog's stand-off), the sounds, the controller's stick speed. A light blow does not reach the dog at its stand-off
+- **Step 5a to tune (D-075, tuned once in D-076):** the melee's numbers, the sounds and the controller's feel stay
+  Matt's to judge after each round; the counter is untried; menus with a controller wait for step 8. A light blow does not reach the dog at its stand-off
   (1.5 m): you step in or use a heavy one. From outside (shadows, tests) your guard arm sticks out sideways.
 - **Step 4 leftovers (D-072):** the job's amounts; the Betty is drawn only as the pack's icon (D-075); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat

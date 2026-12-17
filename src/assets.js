@@ -264,7 +264,46 @@ function townsfolkClips(fisher) {
     }
   };
   for (const n of ['Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop']) if (clips[n]) { clips[n] = clips[n].clone(); lift(clips[n], WALK_LIFT); }
+
+  // Runs (D-076; Matt, Dec 17: fleeing people "get into a crouch to run away"). The library's jog and sprint are a
+  // hero's: a long, low stride with the hips a quarter of a metre down and the chest thrown forward. On townsfolk
+  // that reads as running in a crouch. So the stride is shortened (thighs and knees keep `RUN.stride` of their
+  // swing), the back is brought up, and the hips are put back at the height that keeps the lower foot on the ground.
+  const FEET = ['foot_l', 'ball_l', 'ball_leaf_l', 'foot_r', 'ball_r', 'ball_leaf_r'].map(bone).filter(Boolean);
+  const lowest = () => { fisher.updateMatrixWorld(true); let y = Infinity; for (const b of FEET) y = Math.min(y, b.getWorldPosition(_v3).y); return y; };
+  const bones = {}; fisher.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const rest = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { q: b.quaternion.clone(), p: b.position.clone() }]));
+  const ground = lowest(), up = bone('pelvis').parent.getWorldScale(new THREE.Vector3()).y || 1;
+  const upright = (src, lean) => {
+    const clip = src.clone();
+    for (const t of clip.tracks) {
+      const [name, prop] = t.name.split('.');
+      if (prop !== 'quaternion' || !/^(thigh|calf)_/.test(name)) continue;
+      for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); d.copy(ID).slerp(q, RUN.stride).toArray(t.values, i * 4); }
+    }
+    lift(clip, lean);
+    const hip = clip.tracks.find((k) => k.name === 'pelvis.position');
+    if (hip) {
+      for (let i = 0; i < hip.times.length; i++) {
+        for (const t of clip.tracks) {
+          const [name, prop] = t.name.split('.'), b = bones[name]; if (!b) continue;
+          const k = Math.min(i, t.times.length - 1);
+          if (prop === 'quaternion') b.quaternion.fromArray(t.values, k * 4); else if (prop === 'position') b.position.fromArray(t.values, k * 3);
+        }
+        hip.values[i * 3 + 1] += (ground - lowest()) / up;
+      }
+      for (const [n, r] of Object.entries(rest)) { bones[n].quaternion.copy(r.q); bones[n].position.copy(r.p); }
+      fisher.updateMatrixWorld(true);
+    }
+    return clip;
+  };
+  if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 });
+  if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 });
 }
+const _v3 = new THREE.Vector3();
+/** The runs after they are stood up (townsfolkClips): stride: the share of the library's leg swing they keep; jog,
+ *  sprint: the speed each clip's feet are then made for, metres a second (the library's 3.2 and 4.8, times stride). */
+export const RUN = { stride: 0.74, jog: 2.4, sprint: 3.6 };
 // How far the walks are straightened (radians; negative leans back): back, then neck and head.
 const WALK_LIFT = { spine_01: -0.04, spine_02: -0.03, neck_01: -0.05, Head: -0.07 };
 
