@@ -1,0 +1,22 @@
+{
+ "arms": {
+  "l": "cuff",
+  "r": "cuff"
+ },
+ "graft": [
+  {
+   "to": "l",
+   "from": "clinic_nurse",
+   "side": "l",
+   "part": "hand",
+   "scale": 0.86
+  },
+  {
+   "to": "r",
+   "from": "clinic_nurse",
+   "side": "l",
+   "part": "hand",
+   "scale": 0.86
+  }
+ ]
+}

@@ -65,52 +65,54 @@ const SET_SCALE = { m: 1, f: 1.68 / 1.80 };
 // narrowing being undone less), and the women's walk swings the arms more.
 const BASE_BUILD = {
   m: {},
-  f: { shoulders: 0.88, arms: 0.97, hands: 0.84, chest: [0.9, 1, 0.94], waist: [0.8, 1, 0.88], hips: 1.14, legs: [0.95, 1, 0.95], feet: 0.88, head: 1.05 },
+  f: { shoulders: 0.88, arms: 0.97, hands: 0.84, chest: [0.9, 1, 0.94], waist: [0.8, 1, 0.88], hips: 1.14, legs: [0.95, 1, 0.95], feet: 0.88 },
 };
 export const BUILD_VARIANTS = {
   average: {},
   slim: { shoulders: 0.97, arms: 0.98, hands: 0.97, chest: [0.92, 1, 0.9], waist: [0.86, 1, 0.84], legs: [0.9, 1, 0.9] },
-  heavy: { shoulders: 1.05, arms: 1.08, hands: 1.05, chest: [1.1, 1, 1.16], waist: [1.26, 1, 1.4], legs: [1.12, 1, 1.12] },
+  heavy: { shoulders: 1.04, arms: 1.07, hands: 1.05, chest: [1.08, 1, 1.12], waist: [1.2, 1, 1.28], legs: [1.1, 1, 1.1] },
 };
 const BUILD_ODDS = [['average', 0.5], ['slim', 0.25], ['heavy', 0.25]];
-const ONE = { shoulders: 1, arms: 1, hands: 1, chest: [1, 1, 1], waist: [1, 1, 1], hips: 1, legs: [1, 1, 1], feet: 1, head: 1 };
+const ONE = { shoulders: 1, arms: 1, hands: 1, chest: [1, 1, 1], waist: [1, 1, 1], hips: 1, legs: [1, 1, 1], feet: 1 };
 function combineBuilds(...list) {
   const out = structuredClone(ONE);
   for (const b of list) for (const [k, v] of Object.entries(b)) out[k] = Array.isArray(v) ? out[k].map((x, i) => x * v[i]) : out[k] * v;
   return out;
 }
-function applyBuild(obj, b) {
-  if (!b) return;
-  const bone = (n) => obj.getObjectByName(n);
+/** A build as a size for each bone's own part of the body ([x, y, z]: side to side, up, front to back). */
+function buildScales(b) {
+  const L = b.legs, F = [L[0] * b.feet, 1, L[2] * b.feet];
+  const s = { pelvis: [b.hips, 1, 1], spine_01: b.waist, spine_03: b.chest };
+  for (const side of ['l', 'r']) Object.assign(s, { ['thigh_' + side]: L, ['calf_' + side]: L, ['foot_' + side]: F, ['ball_' + side]: F, ['ball_leaf_' + side]: F });
+  return s;
+}
+/**
+ * Gives a person their build. Dec 16 (Matt: "no weird or oblong faces or compressed heads", D-064): builds used to
+ * be made by scaling bones unevenly and undoing it on the bones below. That only cancels while the lower bone is
+ * unturned; as soon as a neck, knee or shoulder turned, everything below it was squashed along the wrong line
+ * (heads skewed when looking down, shins stretched when sitting). Now no bone is scaled unevenly. Each bone's own
+ * part of the body takes its size through the skeleton's bind matrices (shared by everyone with that outfit and
+ * build), and the joints below it are moved to where the resized part ends.
+ */
+const buildInverses = new Map();
+function applyBuild(obj, body, key, b) {
+  const S = buildScales(b);
+  obj.traverse((o) => {
+    const s = o.isBone && o.parent?.isBone ? S[o.parent.name] : null;
+    if (s) o.position.set(o.position.x * s[0], o.position.y * s[1], o.position.z * s[2]);
+  });
+  if (!buildInverses.has(key)) {
+    buildInverses.set(key, body.skeleton.bones.map((bone, i) => {
+      const s = S[bone.name], m = body.skeleton.boneInverses[i];
+      return s ? new THREE.Matrix4().makeScale(s[0], s[1], s[2]).multiply(m) : m;
+    }));
+  }
+  body.skeleton.boneInverses = buildInverses.get(key);
+  // Shoulder width, and arms and hands a little bigger or smaller all round (an even size, which never skews).
   for (const side of ['l', 'r']) {
-    const arm = bone('upperarm_' + side);
+    const arm = obj.getObjectByName('upperarm_' + side), hand = obj.getObjectByName('hand_' + side);
     if (arm) { arm.position.multiplyScalar(b.shoulders); arm.scale.multiplyScalar(b.arms); }
-    const hand = bone('hand_' + side);
-    if (hand) hand.scale.multiplyScalar(b.hands / 1);
-  }
-  // Waist: the lowest spine bone narrower, the one above it widened back, so only the middle draws in.
-  const low = bone('spine_01'), mid = bone('spine_02');
-  if (low && mid && b.waist) { low.scale.set(...b.waist); mid.scale.set(1 / b.waist[0], 1 / b.waist[1], 1 / b.waist[2]); }
-  // Legs a little slimmer (the boots with them); length unchanged, so feet stay on the ground.
-  if (b.legs) for (const side of ['l', 'r']) { const t = bone('thigh_' + side); if (t) t.scale.set(...b.legs); }
-  // Hips: the pelvis wider side to side (which also sets the hip joints a little further apart), with the widening
-  // undone on the spine and the thighs above and below it, so only the hips themselves fill out.
-  const pelvis = bone('pelvis');
-  if (pelvis && b.hips && b.hips !== 1) {
-    pelvis.scale.x *= b.hips;
-    if (low) low.scale.x /= b.hips;
-    for (const side of ['l', 'r']) { const t = bone('thigh_' + side); if (t) t.scale.x /= b.hips; }
-  }
-  // Feet: shorter and narrower, not lower, so the soles stay on the ground (bone axes are the world's at rest).
-  if (b.feet && b.feet !== 1) for (const side of ['l', 'r']) { const f = bone('foot_' + side); if (f) f.scale.set(f.scale.x * b.feet, f.scale.y, f.scale.z * b.feet); }
-  const chest = bone('spine_03'), neck = bone('neck_01');
-  if (chest && b.chest) {
-    chest.scale.set(...b.chest);
-    // The neck and head (children of the chest) get the chest's narrowing undone, and the head its own size back.
-    if (neck) neck.scale.set(b.head / b.chest[0], b.head / b.chest[1], b.head / b.chest[2]);
-    // Arms are children of the chest too: undo the chest's narrowing on the collarbones, so only the collarbone
-    // shortening narrows the shoulders and the arms keep their shape.
-    for (const side of ['l', 'r']) { const c = bone('clavicle_' + side); if (c) c.scale.set(1 / b.chest[0], 1 / b.chest[1], 1 / b.chest[2]); }
+    if (hand) hand.scale.multiplyScalar(b.hands);
   }
 }
 export const CHARACTER_NAMES = OUTFITS.map((o) => o.name);
@@ -157,6 +159,7 @@ async function loadPeople() {
   const people = await Promise.all(files);
   clips = await anims;
   await MeshoptSimplifier.ready;
+  townsfolkClips(people[0].scene);
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
   addonShapes = makeAddonShapes();
   const extraHeads = await Promise.all(headFiles);
@@ -171,7 +174,7 @@ async function loadPeople() {
     root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
     if (head) addHead(name, OUTFITS[i].set, head.geometry, head.material.map);
     // Openings below the collar (hip and waist gaps from the model maker) closed, before the far version is made.
-    const holes = fillHoles(mesh.geometry), holeInfo = fillHoles.last;
+    const holes = fillHoles(mesh.geometry, 0.15, limbGroups(mesh)), holeInfo = fillHoles.last;
     const hem = skirtWeights(mesh);
     const maps = [mesh.material.map, ...colorMaps[i]];
     const materials = maps.map((map) => new THREE.MeshLambertMaterial({ map }));
@@ -186,6 +189,76 @@ async function loadPeople() {
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
+
+/**
+ * How townsfolk hold themselves (D-064; Matt, Dec 16: "look at their movement, their hands arms legs everything").
+ * The animation library is made for an action game's hero: its standing pose is a fighter's ready stance (feet wide
+ * and staggered, knees bent, leaning in, arms held out), and its walk leans forward with the head down. On a street
+ * of fishermen and shopkeepers that reads as everyone bracing for a fight. So, once, when the clips load:
+ *  - Idle_Loop becomes a relaxed stand: upright as the outfits were drawn, feet under the hips, arms hanging by the
+ *    sides with a slight bend, keeping the library's breathing and small movements of the back, head and arms.
+ *    (The library's own is kept as Idle_Ready_Loop, for the fighting to come.)
+ *  - The standing clips that are all upper body (talking, folded arms, shaking the head, nodding, holding a lantern)
+ *    get the same legs and upright back, and keep their own arms and head.
+ *  - The walks are straightened: the back most of the way up, the head lifted to look ahead.
+ */
+function townsfolkClips(fisher) {
+  fisher.updateMatrixWorld(true);
+  const bone = (n) => fisher.getObjectByName(n), at = (n) => bone(n).getWorldPosition(new THREE.Vector3());
+  const CHILD = {}; for (const s of 'lr') Object.assign(CHILD, { ['upperarm_' + s]: 'lowerarm_' + s, ['lowerarm_' + s]: 'hand_' + s });
+  // The relaxed arms: which way each part points (x out to the person's left, y up, z forward).
+  const aim = {};
+  for (const [s, sg] of [['l', 1], ['r', -1]]) { aim['upperarm_' + s] = new THREE.Vector3(sg * 0.27, -0.96, -0.02); aim['lowerarm_' + s] = new THREE.Vector3(sg * 0.14, -0.95, 0.27); }
+  // Local turns that put those bones along those lines from the rest pose (every other bone unturned).
+  const base = {}, world = {};
+  fisher.traverse((o) => {
+    if (!o.isBone) return;
+    const pw = world[o.parent?.name] || new THREE.Quaternion();
+    const w = aim[o.name] ? new THREE.Quaternion().setFromUnitVectors(at(CHILD[o.name]).sub(at(o.name)).normalize(), aim[o.name].clone().normalize()) : pw.clone();
+    world[o.name] = w; base[o.name] = pw.clone().invert().multiply(w);
+  });
+  const hipRest = bone('pelvis').position.clone();
+  const ID = new THREE.Quaternion(), q = new THREE.Quaternion(), d = new THREE.Quaternion();
+  const mean = (t) => {
+    const m = new THREE.Quaternion(0, 0, 0, 0), first = new THREE.Quaternion().fromArray(t.values, 0);
+    for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.dot(first) < 0) q.set(-q.x, -q.y, -q.z, -q.w); m.set(m.x + q.x, m.y + q.y, m.z + q.z, m.w + q.w); }
+    return m.normalize();
+  };
+  const LOWER = /^(root|pelvis|thigh|calf|foot|ball)/, ARM = /^(clavicle|upperarm|lowerarm|hand)/;
+  /** A standing clip on relaxed legs and an upright back. arms: 'hang' (the relaxed arms, with a share of the clip's
+   *  movement) or 'own' (the clip's own arms). */
+  const stand = (src, arms) => {
+    const clip = src.clone();
+    for (const t of clip.tracks) {
+      const [name, prop] = t.name.split('.');
+      if (prop === 'position') { for (let i = 0; i < t.times.length; i++) hipRest.toArray(t.values, i * 3); continue; }
+      if (ARM.test(name) && arms === 'own') continue;
+      const still = LOWER.test(name), amount = still ? 0 : ARM.test(name) ? 0.5 : 0.8;
+      const m = mean(t).invert(), b = base[name] || ID;
+      for (let i = 0; i < t.times.length; i++) {
+        q.fromArray(t.values, i * 4);
+        d.copy(m).multiply(q); if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);           // this moment's small turn away from the clip's usual pose
+        q.copy(b).multiply(ID.clone().slerp(d, amount)).toArray(t.values, i * 4);
+      }
+    }
+    return clip;
+  };
+  clips.Idle_Ready_Loop = clips.Idle_Loop;
+  clips.Idle_Loop = stand(clips.Idle_Ready_Loop, 'hang'); clips.Idle_Loop.name = 'Idle_Loop';
+  for (const n of ['Idle_Talking_Loop', 'Idle_FoldArms_Loop', 'Idle_No_Loop', 'Yes', 'Idle_Lantern_Loop', 'Idle_Torch_Loop']) if (clips[n]) clips[n] = stand(clips[n], 'own');
+  // Walks: lean back and lift the head (turns about the side-to-side axis, in each bone's parent's frame).
+  const X = new THREE.Vector3(1, 0, 0), r = new THREE.Quaternion();
+  const lift = (clip, turns) => {
+    for (const [name, angle] of Object.entries(turns)) {
+      const t = clip.tracks.find((k) => k.name === name + '.quaternion'); if (!t) continue;
+      r.setFromAxisAngle(X, angle);
+      for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4).premultiply(r).toArray(t.values, i * 4); }
+    }
+  };
+  for (const n of ['Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop']) if (clips[n]) { clips[n] = clips[n].clone(); lift(clips[n], WALK_LIFT); }
+}
+// How far the walks are straightened (radians; negative leans back): back, then neck and head.
+const WALK_LIFT = { spine_01: -0.04, spine_02: -0.03, neck_01: -0.05, Head: -0.07 };
 
 /**
  * The women's walk, made from the ordinary walk (the animation library has no other): the hips sway over the
@@ -226,82 +299,208 @@ export function womensWalk(src) {
 const HATTED = new Set(['fisher', 'souwester', 'grey_beanie']);
 // Heads whose hair can be dyed (not bald, not under a hat): the mask is read from the crown.
 const DYEABLE = new Set(['deckhand', 'ponytail', 'curly', 'silver_bun', 'braids', 'short_dark']);     // auburn: red hair reads as skin; she keeps her own
-function addHead(name, set, geometry, map) {
-  addHeadMorphs(geometry);
-  geometry.computeBoundingBox();
-  const bb = geometry.boundingBox, P = geometry.attributes.position;
-  let noseZ = -Infinity, half = 0;
-  const eyeY = FRAME_BOTTOM + 0.5 * FRAME_HEIGHT, top = new THREE.Box3();
-  for (let i = 0; i < P.count; i++) {
-    const y = P.getY(i);
-    if (Math.abs(y - (FRAME_BOTTOM + 0.42 * FRAME_HEIGHT)) < 0.04 && Math.abs(P.getX(i)) < 0.03) noseZ = Math.max(noseZ, P.getZ(i));
-    if (Math.abs(y - eyeY) < 0.02) half = Math.max(half, Math.abs(P.getX(i)));
-    if (y > FRAME_BOTTOM + 0.68 * FRAME_HEIGHT && y < FRAME_BOTTOM + 0.85 * FRAME_HEIGHT) top.expandByPoint(new THREE.Vector3(P.getX(i), y, P.getZ(i)));
-  }
-  // the skull above the brow (where a cap sits): its middle and half-sizes, buns and ponytails included
-  const fit = { headWidth: Math.min(2 * half, 0.22), crown: bb.max.y, noseZ: Number.isFinite(noseZ) ? noseZ : 0.1, eyeY, hat: HATTED.has(name),
-    cx: (top.min.x + top.max.x) / 2, cz: (top.min.z + top.max.z) / 2, rx: Math.min((top.max.x - top.min.x) / 2, 0.11), rz: Math.min((top.max.z - top.min.z) / 2, 0.13) };
-  heads.push({ name, set, geometry, fit, hair: DYEABLE.has(name) ? hairMask(geometry, map) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
-}
-
-/** Where add-ons sit on an outfit: the neck opening's size and the back of the chest, in the chest bone's space. */
-function bodyFit(root, mesh) {
-  root.updateMatrixWorld(true);
-  const chest = root.getObjectByName('spine_03'), head = root.getObjectByName('Head');
-  const hp = head.getWorldPosition(new THREE.Vector3()), cp = chest.getWorldPosition(new THREE.Vector3());
-  const P = mesh.geometry.attributes.position, rs = [];
-  let back = Infinity;
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    if (y > hp.y - 0.07 && y < hp.y - 0.01) rs.push(Math.hypot(x - hp.x, z - hp.z));
-    if (y > cp.y - 0.04 && y < cp.y + 0.12 && Math.abs(x) < 0.08) back = Math.min(back, z);
-  }
-  rs.sort((a, b) => a - b);
-  const toChest = (v) => chest.worldToLocal(v.clone());
-  const neck = toChest(new THREE.Vector3(hp.x, hp.y - 0.05, hp.z)), backP = toChest(new THREE.Vector3(0, cp.y + 0.04, back));
-  return { neckR: Math.min(rs[Math.floor(rs.length * 0.6)] ?? 0.07, 0.11), neck, backZ: backP.z, packY: backP.y - 0.08 };
-}
-
-// Which outfits already have something round the neck or a hood (no scarf on top).
-const NECKED = new Set(['fisher', 'dockhand', 'trader', 'net_mender', 'crop_grower', 'barkeep', 'scavenger', 'market_seller']);
+// Hair colours a head can take, where not all suit it.
+const HAIR_FOR = { curly: ['black', 'darkbrown', 'grey'], braids: ['black', 'darkbrown', 'grey'] };
+/**
+ * Where the face is on each head, as its file has it (metres above the Head bone; x towards the person's left): the
+ * eye line, half the distance between the eyes, the tip of the nose, the mouth and the chin (the skin's, not a
+ * beard's). Read off gridded pictures of each head (tools/render-preview.mjs, ?model=lineup&heads=1&marks=1 shows
+ * them as dots). Everything that has to sit on a face uses these: the size every head is brought to, the face
+ * tweaks, and glasses, eyepatches, caps and scarves. A NEW HEAD NEEDS ITS LINE HERE (the lint checks).
+ * own: the body's own head, which keeps the size its picture gave it.
+ */
+export const HEAD_MARKS = {
+  fisher: { eye: 0.120, eyeX: 0.0345, nose: 0.080, mouth: 0.055, chin: 0.015, own: true },
+  elder: { eye: 0.150, eyeX: 0.0385, nose: 0.110, mouth: 0.083, chin: 0.045 },
+  deckhand: { eye: 0.138, eyeX: 0.0350, nose: 0.095, mouth: 0.068, chin: 0.032 },
+  scarred: { eye: 0.145, eyeX: 0.0420, nose: 0.102, mouth: 0.070, chin: 0.025 },
+  ponytail: { eye: 0.130, eyeX: 0.0440, nose: 0.085, mouth: 0.055, chin: 0.010 },
+  souwester: { eye: 0.135, eyeX: 0.0330, nose: 0.095, mouth: 0.065, chin: 0.022 },
+  curly: { eye: 0.138, eyeX: 0.0345, nose: 0.097, mouth: 0.070, chin: 0.035 },
+  silver_bun: { eye: 0.134, eyeX: 0.0335, nose: 0.095, mouth: 0.070, chin: 0.038 },
+  auburn: { eye: 0.140, eyeX: 0.0355, nose: 0.100, mouth: 0.072, chin: 0.040 },
+  braids: { eye: 0.150, eyeX: 0.0395, nose: 0.108, mouth: 0.082, chin: 0.048 },
+  grey_beanie: { eye: 0.146, eyeX: 0.0315, nose: 0.105, mouth: 0.080, chin: 0.050 },
+  short_dark: { eye: 0.146, eyeX: 0.0365, nose: 0.102, mouth: 0.072, chin: 0.037 },
+};
+// The face every head is brought to: eye line to chin, and half the distance between the eyes (metres, before the
+// women's bodies are shown at 1.68 / 1.80, which makes their faces that much smaller than the men's).
+const FACE = { eyeToChin: 0.109, eyeX: 0.0375 };
 
 /**
- * Shape tweaks for a head, as morph targets: each person gets a random mix, so one head gives many faces.
- * The bottom of the neck stays put so it always sits inside the collar. Head space: +y up, +z forward.
+ * Brings a head to the common face size (D-064). Heads were sized by neck-to-top-of-everything, so a bun, a
+ * sou'wester or a mop of hair made the face under it smaller (the smallest face was 19% smaller than the biggest).
+ * The face is measured instead (eye line to chin, and the eyes' spacing) and the head scaled about the base of its
+ * neck, which stays where it is inside the collar. Returns the marks as they are after scaling.
+ */
+function sizeHead(g, m) {
+  const size = 0.5 * ((m.eye - m.chin) / FACE.eyeToChin + m.eyeX / FACE.eyeX);
+  const k = m.own ? 1 : Math.min(1.2, Math.max(0.85, 1 / size));
+  const y0 = m.chin - 0.06, y1 = m.chin - 0.012, P = g.attributes.position;
+  const ss = (v) => { const t = Math.min(1, Math.max(0, (v - y0) / (y1 - y0))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i), f = 1 + (k - 1) * ss(y);
+    P.setXYZ(i, P.getX(i) * f, y0 + (y - y0) * f, P.getZ(i) * f);
+  }
+  P.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere();
+  const up = (y) => y0 + (y - y0) * k;
+  return { eye: up(m.eye), eyeX: m.eyeX * k, nose: up(m.nose), mouth: up(m.mouth), chin: up(m.chin), k };
+}
+
+/** Measurements of a head that add-ons are fitted to (people.js makeAddon), in the Head bone's own space. */
+function headFit(g, m, name) {
+  const P = g.attributes.position, N = g.attributes.normal, n = P.count, E = m.eye - m.chin;
+  const frontZ = (x, y, r) => {            // the face's surface near a point: furthest forward within r
+    let z = -Infinity;
+    for (let i = 0; i < n; i++) if (N.getZ(i) > 0.15 && Math.hypot(P.getX(i) - x, P.getY(i) - y) < r) z = Math.max(z, P.getZ(i));
+    return z;
+  };
+  const eyeZ = Math.max(frontZ(m.eyeX, m.eye, 0.015), frontZ(-m.eyeX, m.eye, 0.015));        // the rim of the eye socket
+  const bridgeZ = frontZ(0, m.eye, 0.008), noseZ = frontZ(0, m.nose, 0.012);
+  // ears: the widest point at eye height, behind the face
+  let earX = 0;
+  for (let i = 0; i < n; i++) { const y = P.getY(i), z = P.getZ(i); if (y > m.eye - 0.006 && y < m.eye + 0.016 && z > -0.045 && z < 0.005) earX = Math.max(earX, Math.abs(P.getX(i))); }
+  // temples: the side of the head at eye height, in front of the ears (where the arms of glasses lie)
+  let templeX = 0;
+  for (let i = 0; i < n; i++) { const y = P.getY(i), z = P.getZ(i); if (y > m.eye - 0.006 && y < m.eye + 0.016 && z > 0.005 && z < 0.04) templeX = Math.max(templeX, Math.abs(P.getX(i))); }
+  // neck under the chin: its middle and half-width
+  const nk = new THREE.Box3();
+  for (let i = 0; i < n; i++) { const y = P.getY(i); if (y > m.chin - 0.05 && y < m.chin - 0.03) nk.expandByPoint(new THREE.Vector3(P.getX(i), y, P.getZ(i))); }
+  const neckR = Math.min(0.075, Math.max((nk.max.x - nk.min.x) / 2, (nk.max.z - nk.min.z) / 2) || 0.055);
+  /** The head above a tilted plane (a hat's rim): the plane meets the forehead `up` above the eye line and drops
+   *  towards the back by `tilt` radians. Its middle, half-sizes across and front-to-back, and height above the plane. */
+  const above = (up, tilt) => {
+    const yF = m.eye + up, zF = frontZ(0, yF, 0.02);
+    const en = new THREE.Vector3(0, Math.cos(tilt), -Math.sin(tilt)), ew = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
+    const d = yF * en.y + zF * en.z;
+    let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity, h = 0;
+    for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), hh = y * en.y + z * en.z - d;
+      if (hh < -0.004) continue;
+      const w = y * ew.y + z * ew.z;
+      u0 = Math.min(u0, x); u1 = Math.max(u1, x); w0 = Math.min(w0, w); w1 = Math.max(w1, w); h = Math.max(h, hh);
+    }
+    const uc = (u0 + u1) / 2, wc = (w0 + w1) / 2;
+    return { tilt, centre: en.clone().multiplyScalar(d).addScaledVector(ew, wc).setX(uc), ru: (u1 - u0) / 2, rw: (w1 - w0) / 2, h };
+  };
+  // An eyepatch's strap: round the head in a plane that passes just over the patch and rises towards the other side.
+  const roll = 0.21, sy = m.eye + 0.042, sn = new THREE.Vector3(Math.sin(roll), Math.cos(roll), 0), sx = new THREE.Vector3(Math.cos(roll), -Math.sin(roll), 0);
+  let a0 = Infinity, a1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    if (Math.abs(x * sn.x + y * sn.y - sy * sn.y) > 0.007) continue;
+    const u = x * sx.x + y * sx.y; a0 = Math.min(a0, u); a1 = Math.max(a1, u); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+  }
+  const strap = { roll, centre: sn.clone().multiplyScalar(sy * sn.y).addScaledVector(sx, (a0 + a1) / 2).setZ((z0 + z1) / 2), ru: (a1 - a0) / 2, rz: (z1 - z0) / 2 };
+  return { name, hat: HATTED.has(name), eyeY: m.eye, eyeX: m.eyeX, noseY: m.nose, mouthY: m.mouth, chinY: m.chin, E, eyeZ, bridgeZ, noseZ, crown: g.boundingBox.max.y,
+    earX: earX + 0.002, templeX: Math.min(templeX, earX) + 0.003, earY: m.eye + 0.008, earZ: -0.018, neckR, neckC: new THREE.Vector3((nk.min.x + nk.max.x) / 2, 0, (nk.min.z + nk.max.z) / 2),
+    cap: above(0.5 * E, 0.21), scarf: above(0.6 * E, 0.52), strap };
+}
+
+function addHead(name, set, geometry, map) {
+  const marks = HEAD_MARKS[name];
+  if (!marks) throw new Error(`head "${name}" has no line in HEAD_MARKS (src/assets.js)`);
+  const m = sizeHead(geometry, marks);
+  addHeadMorphs(geometry, m);
+  const fit = headFit(geometry, m, name);
+  heads.push({ name, set, geometry, fit, marks: m, hairs: HAIR_FOR[name] || null, hair: DYEABLE.has(name) ? hairMask(geometry, map, m) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+}
+
+/** Every point of a body where it is with all bones unturned (the pose the clips start from), as x, y, z triples. */
+function restPositions(root, mesh) {
+  root.updateMatrixWorld(true);
+  const n = mesh.geometry.attributes.position.count, out = new Float32Array(n * 3), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, v); mesh.localToWorld(v); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+  return out;
+}
+
+/**
+ * Where add-ons sit on an outfit (people.js makeAddon), measured on the body in its rest pose:
+ *   headAt     the Head bone in the neck bone's space (a neck scarf hangs on the neck bone)
+ *   collarTop  the top of the collar round the neck, relative to the Head bone
+ *   pack       where a pack and its straps go, in the chest bone's space: the back's surface behind the chest, and
+ *              on the line each strap takes over the shoulder, the shoulder's top and its back and front surfaces,
+ *              and the front of the chest at armpit height
+ */
+function bodyFit(root, mesh) {
+  const R = restPositions(root, mesh), n = R.length / 3;
+  const at = (name) => root.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+  const hp = at('Head'), cp = at('spine_03'), np = at('neck_01');
+  let collarTop = -Infinity;
+  for (let i = 0; i < n; i++) { const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2]; if (y > hp.y - 0.16 && Math.hypot(x - hp.x, z - hp.z) < 0.085) collarTop = Math.max(collarTop, y); }
+  // The strap's line over the shoulder: outside the collar, inside the arm. Its top is measured a little further out
+  // than the strap lies, where no stand-up collar or hood is in the way.
+  const X = 0.105, top = cp.y + 0.1, bottom = cp.y - 0.18, zs = [];
+  const S = { top: -Infinity, back: Infinity, front: -Infinity, chest: -Infinity };
+  for (let i = 0; i < n; i++) {
+    const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2], ax = Math.abs(x);
+    if (ax < 0.11 && y > bottom + 0.03 && y < top - 0.05 && z < cp.z - 0.03) zs.push(z);
+    if (ax > X + 0.01 && ax < X + 0.04 && Math.abs(z - cp.z) < 0.12 && y > cp.y) S.top = Math.max(S.top, y);
+  }
+  // A hood or a stand-up collar can still reach that far out: the shoulder's top is never more than a hand's width
+  // above the shoulder joint.
+  const joint = at('upperarm_l').y;
+  S.top = Math.min(Math.max(S.top, joint + 0.045), joint + 0.085);
+  // The surfaces the strap lies on: the typical one, not the furthest out (a lapel, a pouch or a buckle would hold
+  // the strap off the coat).
+  const sb = [], sf = [], cf = [];
+  for (let i = 0; i < n; i++) {
+    const x = R[i * 3], y = R[i * 3 + 1], z = R[i * 3 + 2], ax = Math.abs(x);
+    if (ax > X - 0.01 && ax < X + 0.04 && y > S.top - 0.06 && y < S.top - 0.02) (z < cp.z ? sb : sf).push(z);
+    if (Math.abs(ax - X) < 0.025 && y > cp.y - 0.03 && y < cp.y + 0.04 && z > cp.z + 0.04) cf.push(z);
+  }
+  const part = (list, f, fallback) => (list.length ? list.sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * f))] : fallback);
+  S.back = part(sb, 0.25, cp.z - 0.09); S.front = part(sf, 0.75, cp.z + 0.09); S.chest = part(cf, 0.7, cp.z + 0.12);
+  zs.sort((a, b) => a - b);
+  const backZ = zs.length ? zs[Math.floor(zs.length * 0.08)] : cp.z - 0.12;
+  return { headAt: hp.clone().sub(np), collarTop: collarTop - hp.y,
+    pack: { x: X, top: top - cp.y, bottom: bottom - cp.y, backZ: backZ - cp.z, shoulderTop: S.top - cp.y, shoulderBack: S.back - cp.z, shoulderFront: S.front - cp.z, chestFront: S.chest - cp.z } };
+}
+
+/**
+ * Shape tweaks for a head, as morph targets: each person gets a mix, so one head gives many faces. Small (D-064:
+ * the old ones could narrow a jaw by a third and made long, pinched and squashed faces), and placed by the head's
+ * own marks (its eye line, nose and chin), not by where they fall on an average head. The base of the neck stays
+ * put so it always sits inside the collar. Head space: +y up, +z forward.
  */
 const MORPHS = ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'];
-// Every head is fitted to the same frame on the Head bone (tools/fit_head.py): neck middle 3.8 cm above the bone,
-// crown 26.8 cm above it. The tweaks use that frame rather than each head's own size, so hat brims, beards and
-// longer necks don't move them.
-const FRAME_BOTTOM = -0.021, FRAME_HEIGHT = 0.289;
-function addHeadMorphs(g) {
+function addHeadMorphs(g, m) {
   if (g.morphAttributes.position) return;
-  const P = g.attributes.position, n = P.count;
+  const P = g.attributes.position, n = P.count, E = m.eye - m.chin;
   const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const hOf = (y) => (y - FRAME_BOTTOM) / FRAME_HEIGHT;
-  let noseZ = -Infinity;                                             // the front of the face: tip of the nose
-  for (let i = 0; i < n; i++) {
-    const h = hOf(P.getY(i));
-    if (h > 0.3 && h < 0.55 && Math.abs(P.getX(i)) < 0.03) noseZ = Math.max(noseZ, P.getZ(i));
-  }
+  const vOf = (y) => (y - m.chin) / E;                              // 0 at the chin, 1 at the eye line
+  let noseZ = -Infinity;                                            // the front of the face: tip of the nose
+  for (let i = 0; i < n; i++) if (Math.abs(P.getY(i) - m.nose) < 0.012 && Math.abs(P.getX(i)) < 0.02) noseZ = Math.max(noseZ, P.getZ(i));
+  const vNose = vOf(m.nose);
   const targets = MORPHS.map(() => new Float32Array(n * 3));
   const [wide, tall, jaw, chin, nose, brow] = targets;
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const h = hOf(y), front = ss(noseZ - 0.09, noseZ - 0.02, z);
-    const keep = ss(0.0, 0.14, h);                                  // 0 at the bottom of the neck
-    const lower = keep * (1 - ss(0.3, 0.5, h));                      // jaw and chin
-    wide[i * 3] = x * 0.12 * keep;
-    tall[i * 3 + 1] = (y - FRAME_BOTTOM) * 0.07 * ss(0.35, 0.6, h);
-    jaw[i * 3] = x * 0.22 * lower;
-    chin[i * 3 + 2] = 0.018 * lower * front;
-    chin[i * 3 + 1] = -0.008 * lower * front;
-    const nosey = Math.exp(-((x / 0.03) ** 2) - (((h - 0.42) / 0.09) ** 2)) * front;
-    nose[i * 3 + 2] = 0.02 * nosey;
-    brow[i * 3 + 2] = 0.012 * Math.exp(-(((h - 0.58) / 0.06) ** 2)) * front * (1 - Math.exp(-((x / 0.02) ** 2)) * 0.5);
+    const v = vOf(y), front = ss(noseZ - 0.09, noseZ - 0.02, z);
+    const keep = ss(m.chin - 0.045, m.chin + 0.005, y);            // 0 at the base of the neck
+    wide[i * 3] = x * 0.05 * keep;
+    tall[i * 3 + 1] = (y - m.mouth) * 0.035 * ss(0.3, 1.0, v);
+    jaw[i * 3] = x * 0.09 * keep * (1 - ss(0.45, 0.9, v));
+    const low = keep * (1 - ss(0.2, 0.5, v)) * front;
+    chin[i * 3 + 2] = 0.009 * low;
+    chin[i * 3 + 1] = -0.004 * low;
+    nose[i * 3 + 2] = 0.011 * Math.exp(-((x / 0.025) ** 2) - (((v - vNose) / 0.22) ** 2)) * front;
+    brow[i * 3 + 2] = 0.006 * Math.exp(-(((v - 1.28) / 0.16) ** 2)) * front * (1 - Math.exp(-((x / 0.02) ** 2)) * 0.5);
   }
   g.morphAttributes.position = targets.map((t) => new THREE.Float32BufferAttribute(t, 3));
   g.morphTargetsRelative = true;
+}
+
+/** Which limb each point of a body moves with: 0 the body and legs, 1 the left arm, 2 the right (by its strongest bone). */
+function limbGroups(mesh) {
+  const si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, out = new Uint8Array(si.count);
+  const kind = mesh.skeleton.bones.map((b) => (/^(upperarm|lowerarm|hand)_l$/.test(b.name) ? 1 : /^(upperarm|lowerarm|hand)_r$/.test(b.name) ? 2 : 0));
+  for (let i = 0; i < si.count; i++) {
+    const w = [0, 0, 0];
+    for (let k = 0; k < 4; k++) w[kind[si.getComponent(i, k)]] += sw.getComponent(i, k);
+    out[i] = w[1] > w[0] && w[1] >= w[2] ? 1 : w[2] > w[0] ? 2 : 0;
+  }
+  return out;
 }
 
 /** A small repeatable random generator, so person 7 always gets the same face. */
@@ -354,6 +553,10 @@ function measureSit(template) {
 
 /** Names of the heads in the library (for the preview page). */
 export const headNames = () => heads.map((h) => h.name);
+/** A head's marks and measurements (for the preview page and the checks). */
+export const headInfo = (name) => { const h = heads.find((x) => x.name === name); return h && { name: h.name, set: h.set, marks: h.marks, fit: h.fit }; };
+/** An outfit's measurements for add-ons (for the checks). */
+export const outfitInfo = (name) => characters[name] && { set: characters[name].set, fit: characters[name].fit };
 
 /**
  * A person's look: everything that decides how they appear, as one plain record, so it can be saved (the player's,
@@ -376,22 +579,32 @@ export function lookFor(index, opts = {}) {
   let head = fits[Math.floor(rand() * fits.length)];
   if (opts.head) head = heads.find((h) => h.name === opts.head) || head;
   const tint = Math.floor(rand() * head.materials.length);
-  const face = MORPHS.map(() => rand() * 2 - 1);
+  // Each tweak is the sum of two rolls: mostly near the middle, seldom at an end (D-064).
+  const face = MORPHS.map(() => rand() + rand() - 1);
   const look = { set, outfit, colour, head: head.name, tint, face, build, hair: null, extras: [] };
-  if (opts.plain) { look.tint = 0; look.face.fill(0); look.hair = opts.hair ?? null; return look; }
+  if (opts.plain) { look.tint = 0; look.face.fill(0); look.hair = opts.hair ?? null; if (opts.face) look.face = MORPHS.map((_, i) => opts.face[i] ?? 0); if (opts.extras) look.extras = opts.extras.map((kind) => ({ kind, colour: 'rust' })); return look; }
   // Variety (hair colours and add-ons): their own sequence too, so nobody's outfit, head or face changed.
   const vr = seeded(index * 104729 + 7);
   const pickOf = (list) => list[Math.floor(vr() * list.length)];
   const cloths = Object.keys(CLOTH_COLOURS);
-  if (vr() < 0.5) look.hair = pickOf(set === 'f' ? ['black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']
-                                             : ['black', 'black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']);
+  if (vr() < 0.5) look.hair = pickOf(head.hairs || (set === 'f' ? ['black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']
+                                             : ['black', 'black', 'darkbrown', 'brown', 'brown', 'auburn', 'blond', 'grey', 'white']));
   if (!head.fit.hat && vr() < 0.3) look.extras.push({ kind: set === 'f' ? 'headscarf' : 'cap', colour: pickOf(cloths) });
   const eyes = vr();
-  if (eyes < 0.12) look.extras.push({ kind: 'glasses' }); else if (eyes < 0.16) look.extras.push({ kind: 'eyepatch' });
-  if (!NECKED.has(outfit) && vr() < 0.22) look.extras.push({ kind: 'scarf', colour: pickOf(cloths) });
+  // An eyepatch's strap goes round the head itself: not over a head's own hat.
+  if (eyes < 0.12) look.extras.push({ kind: 'glasses' }); else if (eyes < 0.16 && !head.fit.hat) look.extras.push({ kind: 'eyepatch' });
+  // A scarf only where there is neck to wind it round, between this outfit's collar and this head's chin.
+  if (vr() < 0.22 && scarfRoom(head, characters[outfit].fit) >= 1) look.extras.push({ kind: 'scarf', colour: pickOf(cloths) });
   if (vr() < 0.15) look.extras.push({ kind: 'pack', colour: pickOf(['olive', 'grey', 'navy', 'rust', 'sage']) });
   if (opts.extras) look.extras = opts.extras.map((kind) => ({ kind, colour: 'rust' }));     // previews and tests
+  if (opts.face) look.face = MORPHS.map((_, i) => opts.face[i] ?? 0);
   return look;
+}
+
+/** How many turns of a scarf fit between an outfit's collar and a head's chin (0, 1 or 2). */
+export function scarfRoom(head, bodyFit) {
+  const gap = (head.marks.chin - 0.004) - (bodyFit.collarTop - 0.01);
+  return gap >= 0.06 ? 2 : gap >= 0.034 ? 1 : 0;
 }
 
 /** The look a new game starts the player with, until the character creator lets them choose. */
@@ -419,24 +632,25 @@ export function makePerson(look, opts = {}) {
   const obj = SkeletonUtils.clone(template);
   const scale = SET_SCALE[set] ?? 1;
   obj.scale.setScalar(scale);
-  if (!opts.drawnBuild) applyBuild(obj, combineBuilds((!womanBuilt && BASE_BUILD[set]) || {}, BUILD_VARIANTS[look.build] || {}));
+  const build = opts.drawnBuild ? structuredClone(ONE) : combineBuilds((!womanBuilt && BASE_BUILD[set]) || {}, BUILD_VARIANTS[look.build] || {});
   const mat = materials[look.colour] || materials[0];
   let body = null, oldHead = null;
   obj.traverse((o) => {
     if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.userData.lods = [o.geometry, lod]; }   // fixed sphere, so culling never re-measures the skinned mesh
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
+  applyBuild(obj, body, `${look.outfit}|${opts.drawnBuild ? 'drawn' : look.build}`, build);
   const pickHead = heads.find((h) => h.name === look.head) || heads.find((h) => h.set === set);
   const base = pickHead.materials[look.tint] || pickHead.materials[0];
   const head = new THREE.Mesh(pickHead.geometry, hairMaterial(`${pickHead.name}|${look.tint}`, base, pickHead.hair, look.hair));
-  head.name = 'head';
+  head.name = 'head'; head.userData.headName = pickHead.name;
   head.userData.lods = [pickHead.geometry, pickHead.lod];
   head.morphTargetInfluences = look.face.slice();
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
   for (const e of look.extras) {
-    const a = makeAddon(e.kind, e.colour, { ...pickHead.fit, ...fit });
+    const a = makeAddon(e.kind, e.colour, { head: pickHead.fit, body: fit, chest: build.chest, turns: scarfRoom(pickHead, fit), hatted: look.extras.some((x) => x.kind === 'cap' || x.kind === 'headscarf') });
     if (a) obj.getObjectByName(a.bone)?.add(a.object);
   }
   return { obj, body, head: pickHead.name, headMesh: head, scale, build: look.build, set, look };

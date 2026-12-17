@@ -22,7 +22,7 @@ export async function buildHouse(index = 0) {
   const a = new Area(`house-${index}`, 'a house');
   a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
   const parts = shell(a, { W, D, floors: [H, H], wall: M.plaster(), upper: M.wallpaper() });
-  const { look } = parts;
+  const { look, seat } = parts;
   // Window heights outside are from the ground; inside, the floor is the footing's top.
   for (const o of windows) window(a, { side: o.side, u: o.u, y: o.y - HOUSE.floorY }, W, D);
   frontDoor(a, { x: doorX, w: 0.92, label: 'Leave the house', spawn: houseExit(index), D });
@@ -43,7 +43,7 @@ export async function buildHouse(index = 0) {
   a.place(F.makeTable(), [tx, 0, tz], { pad: -0.1 });
   for (const [dx, dz, rot] of [[0, -0.85, 0], [0, 0.85, Math.PI]]) {
     const p = [tx + dx, 0, tz + dz];
-    look(F.makeChair(), p, rot);
+    seat(F.makeChair(), p, rot);
     const back = toWorld([0, -0.75], [p[0], p[2]], rot);
     seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
   }

@@ -177,7 +177,7 @@ export function makeWorkBoat() {
 
 /** A steel mooring buoy, origin at the waterline: rusted can, a band of old green paint, a cone top, a lifting eye. */
 export function makeBuoy() {
-  const g = new THREE.Group(); g.name = 'buoy';
+  const g = new THREE.Group(); g.name = 'buoy'; g.userData.soft = true;     // it floats: a swimmer pushes it aside (src/solidcheck.js)
   const put = (m, y) => { m.position.y = y; g.add(m); return m; };
   put(rod(0.42, 0.34, 0.5, M.rust(), 12, 0.8), -0.05);
   put(rod(0.43, 0.43, 0.18, M.steel(), 12, 0.8), 0.29);

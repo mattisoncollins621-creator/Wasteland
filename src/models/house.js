@@ -56,8 +56,12 @@ export function makeHouse(variant = 0) {
   // Front door under a small porch roof on two posts, with a plank deck and steps.
   add(onWall(makeDoor(0.92, 2.15, { frame: M.bleached() }), 'front', doorX, 0.4, w, d));
   const pw = 2.4, pd = 1.6, deckY = 0.42;
-  add(box(pw, 0.12, pd, M.boards(), { tile: 1.6, pos: [doorX, deckY - 0.06, d / 2 + pd / 2] }));
-  add(box(1.0, 0.12, 0.4, M.boards(), { tile: 1.6, pos: [doorX + 0.4, 0.14, d / 2 + pd + 0.22] }));   // step
+  // The deck and its step stand on the ground and are solid, with the posts (Matt, Dec 16: "the porches are solid and
+  // actually connected to the ground and ... the step going up is an actual step"): a 21 cm step, then 21 cm more.
+  add(box(pw, deckY, pd, M.boards(), { tile: 1.6, pos: [doorX, deckY / 2, d / 2 + pd / 2] }));
+  add(box(1.0, deckY / 2, 0.4, M.boards(), { tile: 1.6, pos: [doorX + 0.4, deckY / 4, d / 2 + pd + 0.2] }));   // step
+  g.userData.solids = [[pw, deckY, pd, doorX, deckY / 2, d / 2 + pd / 2], [1.0, deckY / 2, 0.4, doorX + 0.4, deckY / 4, d / 2 + pd + 0.2],
+    ...[-1, 1].map((s) => [0.14, 2.6, 0.14, doorX + s * (pw / 2 - 0.1), deckY + 1.3, d / 2 + pd - 0.1])];
   for (const s of [-1, 1]) add(trim(0.14, 2.6, 0.14, M.drift(), { pos: [doorX + s * (pw / 2 - 0.1), deckY + 1.3, d / 2 + pd - 0.1] }));
   const ang = 0.32, plen = (pd + 0.35) / Math.cos(ang);
   add(shingledSlab(pw + 0.3, 0.1, plen, M.shingles(), M.drift(), { pos: [doorX, deckY + 2.6 + 0.3, d / 2 + (pd + 0.35) / 2 - 0.05], slope: ang, seed: variant + 11 }));

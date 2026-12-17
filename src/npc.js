@@ -271,5 +271,6 @@ export class NPC {
     this.mixer.uncacheRoot(this.obj);
     area.group.remove(this.obj);
     this.mesh?.skeleton.dispose();
+    this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); });     // this person's own add-on shapes (people.js fuse)
   }
 }

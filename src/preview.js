@@ -19,7 +19,7 @@ import { makeRowboat, makeWorkBoat } from './models/boats.js';
 import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
 import { CATALOG, makePart } from './models/catalog.js';
-import { loadCharacters, loadAnimations, makeCharacter, headNames, womensWalk, clips as peopleClips } from './assets.js';
+import { loadCharacters, loadAnimations, makeCharacter, headNames, headInfo, womensWalk, clips as peopleClips } from './assets.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) ? +q.get(k) : d);
@@ -31,12 +31,19 @@ const models = {
   lineup: async () => {
     await loadCharacters();
     const g = new THREE.Group(), first = num('first', 0);
-    const list = q.get('heads') ? headNames().filter((h) => !q.get('only') || h === q.get('only')) : null;
+    const list = q.get('heads') ? headNames().filter((h) => !q.get('only') || q.get('only').split(',').includes(h)) : null;
     const n = list ? list.length : num('n', 6);
     for (let i = 0; i < n; i++) {
-      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true, hair: q.get('hair') || undefined }) : makeCharacter(first + i, { drawnBuild: !!q.get('drawn'), build: q.get('build') || undefined, extras: q.get('extras') ? q.get('extras').split(',') : undefined });
-      obj.position.x = (i - (n - 1) / 2) * 0.75;
-      const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle_Loop']).play(); m.setTime(num('t', 0.2));
+      const { obj } = list ? makeCharacter(first, { head: list[i], plain: true, hair: q.get('hair') || undefined, extras: q.get('extras') ? q.get('extras').split(',') : undefined, face: q.get('face') ? q.get('face').split(',').map(Number) : undefined, build: q.get('build') || undefined }) : makeCharacter(first + i * num('step', 1), { drawnBuild: !!q.get('drawn'), build: q.get('build') || undefined, extras: q.get('extras') ? q.get('extras').split(',') : undefined, face: q.get('face') ? q.get('face').split(',').map(Number) : undefined, head: q.get('head') || undefined, step: num('step', 1) });
+      obj.position.x = (i - (n - 1) / 2) * num('gap', 0.75);
+      if (q.get('marks')) {            // dots on the head's marks: eyes red, nose green, mouth blue, chin yellow
+        const made = obj.getObjectByName('head'), info = headInfo(list ? list[i] : made.userData.headName), m = info.marks, f = info.fit;
+        const dot = (x, y, z, c) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 6), new THREE.MeshBasicMaterial({ color: c })); d.position.set(x, y, z); made.parent.add(d); };
+        dot(m.eyeX, m.eye, f.eyeZ + 0.004, 0xff2020); dot(-m.eyeX, m.eye, f.eyeZ + 0.004, 0xff2020); dot(0, m.nose, f.noseZ + 0.003, 0x20ff20);
+        dot(0, m.mouth, f.noseZ - 0.012, 0x3060ff); dot(0, m.chin, f.noseZ - 0.02, 0xffff20); dot(f.earX, f.earY, f.earZ, 0xff20ff); dot(-f.earX, f.earY, f.earZ, 0xff20ff);
+      }
+      obj.rotation.y = num('turn', 0) * Math.PI / 180;            // each person turned on the spot (side and back views of a row)
+      if (q.get('clip') !== 'none') { const m = new THREE.AnimationMixer(obj); m.clipAction(peopleClips[q.get('clip') || 'Idle_Loop']).play(); m.setTime(num('t', 0.2)); }   // clip=none: the rest pose
       g.add(obj);
     }
     return g;
@@ -126,6 +133,16 @@ const models = {
     }
     g.position.x = -x / 2;
     return g;
+  },
+  // The animation library's own figure playing one of its clips, to compare with ours (dev only; art/ is not shipped):
+  // ?model=ual&src=1&clip=Idle_Loop&t=0.2&turn=-90
+  ual: async () => {
+    const g = await new GLTFLoader().loadAsync(`/art/animations/UAL${q.get('src') || 1}_Standard.glb`);
+    g.scene.traverse((o) => { if (o.isMesh) { o.material = lambert({ color: 0xb8b2a6 }); o.frustumCulled = false; } });
+    const m = new THREE.AnimationMixer(g.scene), c = g.animations.find((a) => a.name === (q.get('clip') || 'Idle_Loop'));
+    m.clipAction(c).play(); m.setTime(num('t', 0.2));
+    const holder = new THREE.Group(); holder.add(g.scene); holder.rotation.y = num('turn', 0) * Math.PI / 180;
+    return holder;
   },
   char: async () => {
     const L = new GLTFLoader(), B = import.meta.env.BASE_URL + 'assets/characters/';

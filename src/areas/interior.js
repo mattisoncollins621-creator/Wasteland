@@ -30,6 +30,9 @@ export function shell(a, { W, D, floors, wall = M.siding(), upper = null, ceilin
     a.place(box(...size, mat, { tile, swap }), pos, { collider: 'none' });
   };
   const look = (obj, pos, rotY = 0) => a.place(obj, pos, { rotY, collider: 'none' });
+  // Chairs, stools and benches: solid to the player, like anything you can't walk through (docs/RULES.md), but left
+  // out of the navigation mesh, so the paths people take to their seats are what they were.
+  const seat = (obj, pos, rotY = 0) => a.place(obj, pos, { rotY, collider: 'bounds', nav: false, touch: true });
   const total = floors.reduce((s, h) => s + h, 0);
   solid([W, 0.4, D], [0, -0.2, 0], floor);
   solid([W + 0.4, total, 0.2], [0, total / 2, -D / 2 - 0.1], wall, { swap: true });
@@ -52,7 +55,7 @@ export function shell(a, { W, D, floors, wall = M.siding(), upper = null, ceilin
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) look(box(0.16, h, 0.16, M.drift()), [sx * (W / 2 - 0.08), y0 + h / 2, sz * (D / 2 - 0.08)]);
     y0 += h;
   }
-  return { solid, look, total };
+  return { solid, look, seat, total };
 }
 
 /** A window seen from inside: frame, the same four-pane picture as outside (or the shop glass), and a sill. */

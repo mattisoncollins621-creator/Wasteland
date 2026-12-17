@@ -1,0 +1,22 @@
+{
+ "arms": {
+  "l": "elbow",
+  "r": "elbow"
+ },
+ "graft": [
+  {
+   "to": "l",
+   "from": "farmer",
+   "side": "l",
+   "part": "forearm",
+   "scale": 0.88
+  },
+  {
+   "to": "r",
+   "from": "farmer",
+   "side": "l",
+   "part": "forearm",
+   "scale": 0.88
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "arms": {
+  "r": "mirror"
+ },
+ "graft": [
+  {
+   "to": "r",
+   "from": "self",
+   "side": "l",
+   "part": "forearm"
+  }
+ ]
+}

@@ -427,19 +427,29 @@ try {
     const m = await page2.evaluate(async () => {
       await __wl.go('pub'); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1200));
       const onTables = () => __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5);
-      const d = onTables().pop(), t = { ...d.body.translation() };
-      await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
-      const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, 1.2);
-      await new Promise((r) => setTimeout(r, 300));
-      return { id: d.id, looking: __wl.player.lookAtLoose()?.id };
+      // Stand where the mug can be looked at: chairs are solid (D-064), and a place 1.2 m from one mug may be a chair's.
+      for (const d of onTables().reverse().map((x) => ({ id: x.id, t: { ...x.body.translation() } }))) {     // going there rebuilds the pub: keep ids and places, not bodies
+        const t = d.t;
+        await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+        const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
+        __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z);
+        await new Promise((r) => setTimeout(r, 300));
+        if (__wl.player.lookAtLoose()?.id === d.id) return { id: d.id, looking: d.id };
+      }
+      return { id: null };
     });
     await page2.keyboard.down('KeyE'); await page2.waitForTimeout(60); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(300);
     const a = await page2.evaluate((id) => ({ took: __wl.player.sheet.count('mug'), gone: !__wl.area.dynamics.some((d) => d.id === id) }), m.id);
     const hold = await page2.evaluate(async () => {
-      const mugs = __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5), d = mugs[0], t = { ...d.body.translation() };
-      await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
-      const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, 1.2); await new Promise((r) => setTimeout(r, 300));
-      return { looking: __wl.player.lookAtLoose()?.id };
+      const mugs = __wl.area.dynamics.filter((x) => x.id.startsWith('mug-') && x.body.translation().y > 0.6 && x.body.translation().y < 1.5);
+      for (const d of mugs.map((x) => ({ id: x.id, t: { ...x.body.translation() } }))) {
+        const t = d.t;
+        await __wl.go('pub', { pos: [t.x, 0, t.z + 1.2], yaw: 0 }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1500));
+        const c = __wl.camera.position; __wl.player.pitch = -Math.atan2(c.y - t.y, Math.hypot(c.x - t.x, c.z - t.z));
+        __wl.player.yaw = Math.atan2(c.x - t.x, c.z - t.z); await new Promise((r) => setTimeout(r, 300));
+        if (__wl.player.lookAtLoose()?.id === d.id) return { looking: d.id };
+      }
+      return { looking: null };
     });
     await page2.keyboard.down('KeyE'); await page2.waitForTimeout(700); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(200);
     const b = await page2.evaluate(async (id) => {
@@ -482,6 +492,34 @@ try {
       return { ok, why, refused, whyHigh: P.vaultWhy, from: +before[2].toFixed(2), to: +after[2].toFixed(2), feetY: +after[1].toFixed(2), done: !P.vaulting };
     });
     check(r.ok && r.done && r.to < 5.0 && Math.abs(r.feetY) < 0.4 && r.refused, `Space climbs over a 0.9 m wall and lands on the far side, and a 2 m wall is not climbed (${JSON.stringify(r)})`);
+  }
+  // The solid rule (D-064; Matt, Dec 16: "anything that you couldn't just walk through in real life is unable to be
+  // walked through in the game"): in every place, nothing that is drawn and stands still has room for the player's
+  // body inside it (src/solidcheck.js). And a house's porch: the step is a real step up to the door, and from the
+  // side the deck stops you.
+  {
+    const found = await page2.evaluate(async () => {
+      const out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (const id of ['town', 'pub', 'store', 'house-0']) {
+        await __wl.go(id); __wl.area.populate(0); await wait(500);
+        out[id] = (await __wl.solid()).map((f) => `${f.name} at (${f.where}), ${f.points} points, for one (${f.at})`);
+      }
+      return out;
+    });
+    const bad = Object.entries(found).flatMap(([id, list]) => list.map((t) => `${id}: ${t}`));
+    check(bad.length === 0, `nothing that is drawn can be walked through, in the town, the pub, the store and the house${bad.length ? ' (' + bad.length + ' things: ' + bad.slice(0, 6).join(' | ') + ')' : ''}`);
+    const at = (pos, yaw) => page2.evaluate(async ([pos, yaw]) => { await __wl.go('town', { pos: [pos[0], 0, pos[1]], yaw }); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1200)); return __wl.area.porches[0]; }, [pos, yaw]);
+    const feet = () => page2.evaluate(() => ({ feet: __wl.player.feet().map((v) => +v.toFixed(2)), prompt: document.getElementById('prompt').style.display !== 'none' ? document.getElementById('prompt').textContent : '' }));
+    const po = await page2.evaluate(async () => { await __wl.go('town'); return __wl.area.porches[0]; });
+    await at(po.foot, po.yaw);
+    await page2.keyboard.down('KeyW'); await page2.waitForTimeout(1500); await page2.keyboard.up('KeyW'); await page2.waitForTimeout(300);
+    const up = await feet();
+    await at(po.beside, po.besideYaw);
+    const b0 = await feet();
+    await page2.keyboard.down('KeyW'); await page2.waitForTimeout(1200); await page2.keyboard.up('KeyW'); await page2.waitForTimeout(300);
+    const b1 = await feet(), moved = Math.hypot(b1.feet[0] - b0.feet[0], b1.feet[2] - b0.feet[2]);
+    check(Math.abs(up.feet[1] - po.deck) < 0.06 && /Enter the house/.test(up.prompt) && b1.feet[1] < 0.1 && moved > 0.2 && moved < 0.75,
+      `a porch is solid: walking at its step takes you up onto the deck by the door, and walking at its side stops at the deck (${JSON.stringify({ onDeck: up.feet[1], prompt: up.prompt.slice(0, 30), besideY: b1.feet[1], moved: +moved.toFixed(2) })})`);
   }
   // Swimming (D-061): walking off the end of the pier drops you in with a splash and you swim with your eyes above
   // the water; swimming into the pier's ladder climbs you out onto the planks; swimming in to the beach, you walk out.

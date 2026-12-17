@@ -31,6 +31,8 @@ for arm in L['arms'].values():
         a = (int(arm['W'][0] + dx), int(arm['W'][1])); b = (int(arm['T'][0] + dx), int(arm['T'][1]))
         cv2.line(keep, a, b, 1, int(arm['w_hand'] * 1.6))
 garment &= keep == 0
+if os.path.exists(f'{work}/keep.json'):               # pictures of grafted hands and forearms (tools/graft_arms.py)
+    for x, y, w_, h_ in json.load(open(f'{work}/keep.json')): garment[y:y + h_, x:x + w_] = False
 if spec.get('region') == 'coat':
     garment[L['hem'] + 6:, :] = False                 # below the hem: trousers and boots keep their colour
 # Soft edge so the recoloured area blends into its surroundings.

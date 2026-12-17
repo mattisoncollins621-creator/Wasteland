@@ -21,7 +21,7 @@ export async function buildStore() {
   const a = new Area('store', 'the store');
   a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
   const parts = shell(a, { W, D, floors: [H], wall: M.siding() });
-  const { look } = parts;
+  const { look, seat } = parts;
   const s = STORE_OPENINGS.shop;
   window(a, { ...s, w: s.w, h: s.h, glass: 'shop' }, W, D);
   for (const o of STORE_OPENINGS.windows) window(a, { ...o, w: 1.0, h: 1.3 }, W, D);
@@ -56,7 +56,7 @@ export async function buildStore() {
   a.place(F.makeTable(), [TX, 0, TZ], { pad: -0.1 });
   for (const [dx, rot] of [[-0.85, Math.PI / 2], [0.85, -Math.PI / 2]]) {
     const p = [TX + dx, 0, TZ];
-    look(F.makeChair(), p, rot);
+    seat(F.makeChair(), p, rot);
     seats.push([p, rot, [p[0], 0, p[2] + 0.75], 0.45]);       // sat down into from the front, where there's room
   }
 
@@ -64,7 +64,7 @@ export async function buildStore() {
   // stock on both side walls, barrels by the door, crates by the counter.
   const cz = 0.1;
   a.place(F.makeBar(3.4), [-0.3, 0, cz]);
-  look(F.makeStool(), [-1.6, 0, -0.65]);
+  seat(F.makeStool(), [-1.6, 0, -0.65]);
   a.place(F.makeShelves(2.0, 2.1, 5), [-W / 2 + 0.2, 0, 1.9], { rotY: Math.PI / 2, pad: -0.05 });
   a.place(F.makeShelves(2.0, 2.1, 3), [W / 2 - 0.2, 0, 1.9], { rotY: -Math.PI / 2, pad: -0.05 });
   for (const [x, z] of [[3.3, 3.95], [3.3, 3.35]]) a.place(F.makeBarrel(), [x, 0, z]);

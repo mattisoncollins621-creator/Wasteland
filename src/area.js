@@ -47,6 +47,8 @@ export class Area {
     lazyBookkeeping(this.world);
     this.fixed = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this._visual = []; this._nav = []; this._statics = new THREE.Group(); this.solids = [];
+    this.placed = [];         // every placed thing's name and outline, so a check can say whose a point is (src/solidcheck.js)
+    this.softZones = [];      // outlines of placed things you pass through in real life (cloth, leaves): the solid rule skips them
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = [];
     this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
@@ -90,7 +92,7 @@ export class Area {
    *  Solid things (any collider but 'none') are recorded so the smoke test can check that no two of them overlap,
    *  like a tree growing through a lamp post. touch: true allows one to touch its neighbours (a barrel against a
    *  wall, a fence meeting a house). */
-  place(obj, pos, { rotY = 0, scale = 1, collider = 'bounds', nav = true, pad = 0, touch = false, tree = false } = {}) {
+  place(obj, pos, { rotY = 0, scale = 1, collider = 'bounds', nav = true, pad = 0, touch = false, tree = false, soft = false } = {}) {
     const holder = new THREE.Group();
     holder.name = obj.name || '';
     holder.add(obj);
@@ -101,6 +103,9 @@ export class Area {
     this._statics.add(holder);
     obj.traverse((o) => { if (o.name.startsWith('picture:sign_')) this.signs.add(o.name.slice(8)); });
     const box = new THREE.Box3().setFromObject(holder);
+    const size = box.getSize(new THREE.Vector3());
+    this.placed.push({ name: holder.name || 'unnamed', box, size: size.x * size.y * size.z, x: pos[0], z: pos[2] });
+    if (soft || tree) this.softZones.push(box);      // a tree is solid at its trunk (its collider); twigs and leaves give way
     if (collider === 'bounds') {
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, nav });
@@ -108,6 +113,16 @@ export class Area {
       const [w, h, d] = collider;
       this.box([w, h, d], [pos[0], pos[1] + h / 2, pos[2]], { visible: false, rotY, nav });
     }
+    // Parts of the model that are solid as drawn, wherever the model is placed (the solid rule, docs/RULES.md): a
+    // porch's deck, step and posts stand outside the box of the building's walls. The model lists them in its own
+    // frame as userData.solids = [[w, h, d, x, y, z], ...] (size, then the middle), and each becomes a box here,
+    // turned as the whole model is turned (so list them on the model itself or on a part that isn't turned in it).
+    obj.traverse((o) => {
+      for (const [w, h, d, x, y, z] of o.userData.solids || []) {
+        _v.set(x, y, z).applyMatrix4(o.matrixWorld);
+        this.box([w * scale, h * scale, d * scale], [_v.x, _v.y, _v.z], { visible: false, rotY, nav });
+      }
+    });
     if (collider !== 'none') {
       // Its own outline before the turn, for the overlap check: a box in the holder's space, turned by rotY.
       const local = new THREE.Box3();

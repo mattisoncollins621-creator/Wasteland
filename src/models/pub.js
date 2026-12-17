@@ -102,8 +102,10 @@ export function makePub() {
   add(shingledSlab(w + 0.5, 0.12, plen, roofMat, drift, { pos: [0, (py0 + py1) / 2 + 0.06, d / 2 + pd / 2 + 0.1], slope: ps, seed: 7 }));
   add(B(w + 0.5, 0.05, plen - 0.1, under, { pos: [0, (py0 + py1) / 2 - 0.02, d / 2 + pd / 2 + 0.1], rot: [ps, 0, 0] }));
   add(B(w + 0.3, 0.16, 0.16, sage, { pos: [0, py1 - 0.12, d / 2 + pd] }));
+  g.userData.solids = [[0.7, Math.min(chTop, 6), 1.3, w / 2 + 0.35, Math.min(chTop, 6) / 2, chZ]];     // the chimney; the posts are added below
   for (const x of [-w / 2 + 0.05, -2.3, 0.85, 3.4, w / 2 - 0.05]) {     // the door (x = 2) between two posts
     add(B(0.2, py1 - 0.12, 0.2, sage, { pos: [x, (py1 - 0.12) / 2, d / 2 + pd] }));
+    g.userData.solids.push([0.2, py1 - 0.12, 0.2, x, (py1 - 0.12) / 2, d / 2 + pd]);      // solid (Matt, Dec 16: "the posts in front of the pub")
     for (const s of [-1, 1]) {
       if (Math.abs(x + s * 0.5) > w / 2) continue;
       add(B(0.09, 0.75, 0.09, sage, { pos: [x + s * 0.26, py1 - 0.48, d / 2 + pd], rot: [0, 0, -s * Math.PI / 4] }));

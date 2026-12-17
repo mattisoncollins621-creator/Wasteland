@@ -59,7 +59,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Things that would move in real life move: hanging signs and lanterns swing when bumped, banners and cloth sway, gates open, small things can be knocked over | Phase 1, system 2 | Until then, moving parts are built as separate parts of their model (D-038) |
 | Floors, ceilings and furniture never meet flush (they flicker) | Build: no two solid surfaces facing the same way within 8 mm of each other where they overlap by more than 20 x 20 cm, in the town and the pub; `tools/flicker-known.json` holds any spot accepted to fix later, anything new fails | Passing (D-044, D-052). **No known spots** (the list is empty since Dec 16) |
 | Size chart: things are the size people need (tables, chairs, beds, doors, posts, stalls...) | Catalog build (`npm run catalog`) fails outside the chart in docs/CATALOG.md | Passing (D-044) |
-| Cost limits: at most 300 draws and 500,000 triangles in town at the start, 200 and 300,000 in the pub; pictures at most 1024 wide (1536 tall for people); an outfit 6,100 triangles, a head 2,600 | Build (smoke test and lint) | Passing: 214 draws and 178,000 triangles in town, 34 and 41,000 in the pub, 44 and 42,000 in the store, 41 and 26,000 in the house (headless, Dec 16) |
+| Cost limits: at most 300 draws and 500,000 triangles in town at the start, 200 and 300,000 in the pub; pictures at most 1024 wide (1536 tall for people); an outfit 6,100 triangles (7,100 if it is given hands or forearms from another outfit, D-064), a head 2,600 | Build (smoke test and lint) | Passing: 181 draws and 203,000 triangles in town, 24 and 30,000 in the pub, 52 and 43,000 in the store, 35 and 22,000 in the house (headless, Dec 16, after D-064) |
 | Colours and wear: no loud or washed-out colour; everything worn (Matt's pictures carry the wear) | Build: no flat colour more saturated than 0.55 or near pure white or black over 0.05 m2; no texture tinted brighter than 1.35 | Passing (D-044) |
 | Same sharpness: no surface noticeably blurrier than its neighbours | Build: every textured surface gets at least 120 texels a metre (most get 200 to 900) | Passing (D-044); the far hills are exempt |
 | Every head reaches into its collar (no see-through gap at the back of the neck) | Build (lint) | Passing (D-042) |
@@ -72,6 +72,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Every building with a trade shows its sign; houses carry none (Matt, Dec 16) | Build (smoke test): each built building in `src/models/trade-signs.json` shows its sign in town, and every trade sign in the atlas belongs to a building | Passing (D-056): pub, store, tidal plant. Clinic and mechanic's workshop wait for their buildings |
 | Women are built with a woman's build (narrower shoulders, slimmer arms, a waist) | `BASE_BUILD` in `src/assets.js` applies it to every woman | Since Dec 15 (D-038) |
 | People vary in build: half average, a quarter slim, a quarter heavy, picked per person | `BUILD_VARIANTS` in `src/assets.js` | Since Dec 15 (D-039) |
+| People look right (Matt, Dec 16): faces the same size on every head and never stretched; hats, glasses, scarves, eyepatches and packs are fitted to the head and body they go on and never run into each other; every outfit has hands; nobody leans or hunches standing or walking | Every head has its marks in `HEAD_MARKS` (the game stops loading a head without them); add-ons are built from `headFit` and `bodyFit`; arms from `fit.json`. By eye: `node tools/render-preview.mjs` lineups, front, side and back | Since Dec 16 (D-064). Checked by eye on all 19 outfits and 12 heads; no automatic check of the look itself |
 | New women's outfits: trousers, no skirts or long coats; arms clear of the body; nothing hanging from belts | The prompt in docs/ART.md | Since Dec 15 (D-039) |
 | One house style: every prompt starts with the style paragraph in docs/ART.md | By hand | |
 | Sources for everything made for the game are kept in `art/` | By hand | |
@@ -81,6 +82,11 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Same sharpness: textures show the same detail per metre | Build | **To build** (chosen Dec 15) |
 
 ## Town, building and world rules
+
+| Rule | Check | State |
+| --- | --- | --- |
+| **The solid rule (Matt, Dec 16): anything you couldn't just walk through in real life can't be walked through in the game** (posts, porches, furniture, bushes, piles in the water). Not solid, because you do pass them: anything lower than 25 cm, water, grass, a tree's twigs and leaves, the outer 30 cm of a bush, ladders, a floating buoy, cloth. A new model lists its solid parts in `userData.solids`; something you pass through is placed with `soft: true` | Build (smoke test: `src/solidcheck.js` takes points over everything drawn in each place and asks whether the player's body can stand or swim with its middle on one; `node tools/solid-check.mjs` lists them) | Passing in the town, the pub, the store and the house (Dec 16, D-064) |
+| A porch is part of the ground: its deck and step are solid and the step is low enough to walk up (32 cm at most) | Build (smoke test walks up a house's step to the door, and into the deck's side) | Passing (D-064) |
 
 Roads first, buildings on lots that never overlap a road or each other, interiors that load at the door and match
 their outsides, everything owned, the player can use what people use: these are in docs/PLAN.md and are built

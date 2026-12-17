@@ -250,6 +250,7 @@ export function bake(obj) {
   });
   const out = new THREE.Group();
   out.name = obj.name;
+  if (obj.userData.soft) out.userData.soft = true;      // the solid rule's mark survives baking (src/solidcheck.js)
   for (const [mat, geos] of groups) out.add(new THREE.Mesh(mergeGeometries(geos, false), mat));
   return out;
 }

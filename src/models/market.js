@@ -58,6 +58,7 @@ export function makeStall() {
 /** A two-wheeled handcart: a plank box with a band of old sage paint, iron corners, spoked wheels, two handles. */
 export function makeHandcart() {
   const g = new THREE.Group(); g.name = 'handcart';
+  g.userData.solids = [[0.6, 0.5, 0.95, 0, 0.25, -1.07]];     // the handles, out past the box the cart is placed with
   const L = 1.2, Wd = 0.75, y0 = 0.42;
   add(g, box(Wd, 0.04, L, M.planks(), { tile: 1.2, pos: [0, y0, 0] }));
   for (const s of [-1, 1]) {

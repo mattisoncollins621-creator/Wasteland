@@ -32,6 +32,7 @@ src/
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
+  solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
                       pack by weight, gear slots; the player, townsfolk and creatures all have one
   items.js            what things are: names, weights in pounds, gear slots, armour, healing
@@ -80,6 +81,7 @@ art/                  source pictures and shapes for everything made for the gam
 tools/
   lint.mjs            source checks the build does not make (duplicate material names, unseeded layout, parts
                       missing from the catalog)
+  solid-check.mjs     lists everything drawn that can be walked through, place by place (the solid rule)
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
                       rules included; tools/flicker-known.json lists known flicker still to fix)
   audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
@@ -92,6 +94,7 @@ tools/
   convert-animations.mjs  converts the Quaternius animation libraries onto our skeleton (animations.json)
   shrink.mjs picture_landmarks.py fit_character.py fit_head.py fit_statue.py split_lineup.py cut_lineup_picture.py
   outfit_colors.py make-character.sh reskin.mjs         the character and statue pipeline (docs/ART.md)
+  graft_arms.py make-all-characters.sh              hands and forearms for outfits drawn without them; rebuild every outfit
 docs/                 plan, story, rules, asset register, art guide
 ```
 
@@ -173,11 +176,45 @@ arms from the 3D shape (sleeves hide the gap between arm and coat in the picture
 library. Below where each arm leaves the body, only the arm's own piece follows the arm bones, so a coat beside a
 hanging hand does not swing out with it.
 
+Every body's trunk (pelvis, spine, neck, collarbones) is bound exactly as it was drawn; only the arms and legs are
+turned to the fisherman's directions (D-064: turning the trunk too pitched chests and necks by tens of degrees).
+`tools/convert-animations.mjs` leaves the same seven bones uncorrected, so a clip turns each trunk by what the
+library's own figure turns.
+
+An outfit's `art/characters/<name>/fit.json` (optional) tells the fitter what each arm of the shape ends in when
+it isn't a hand ("cuff", "elbow", "mirror"), whether the forearms are drawn against the coat ("part_sleeves"), and
+what to add: `tools/graft_arms.py` takes a hand, a forearm or a whole sleeve from another outfit, or from the
+outfit's own other arm mirrored, sets it on the arm's joint and makes it part of the outfit's one shape and one
+texture (its picture goes into a free place in the atlas, listed in `keep.json` so colour versions leave it alone).
+`sh tools/make-all-characters.sh` rebuilds every headless outfit, donors first, with each one's collar height.
+Builds are repeatable: an unchanged outfit comes out byte for byte the same.
+
+At load (`src/assets.js`): openings in each outfit are closed (`src/meshfix.js`, per limb where a sleeve was parted
+from a coat); a person's build is one size per bone (`applyBuild`: child joints move, the bone's own skin is
+scaled, nothing shears); each head is sized by its own marks (`HEAD_MARKS`, eye to chin the same on all) and
+measured (`headFit`), each body measured (`bodyFit`), and add-ons are built from those measurements
+(`makeAddon` in `src/people.js`, one mesh per material). `townsfolkClips` makes the relaxed stand and the upright
+versions of the talking and carrying clips from the library's.
+
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims
 the shoulders with a cut sloped like the body's, and paints the head from its picture. Every head therefore
 shares one frame on the Head bone, and the shape tweaks in `assets.js` use that frame. The Python tools need
 `pip install numpy opencv-python-headless scipy`.
+
+## What is solid
+
+What is drawn and what is solid are made separately. `Area.box` makes a solid box (drawn or not); `Area.place`
+puts a model in the world with `collider: [w, h, d]` (a box that size under it), `'bounds'` (its outline) or
+`'none'`. A model's own solid parts go in `userData.solids = [[w, h, d, x, y, z], ...]` in the model's frame (a
+porch's deck, step and posts; the pub's posts and chimney; the tidal plant's turbines), and `place` makes them solid
+wherever the model is put. `soft: true` marks something you pass through in real life. `nav: false` keeps a solid
+thing out of people's paths (chairs: solid to the player, but people still reach their seats).
+
+The solid rule (docs/RULES.md) is checked by `src/solidcheck.js`, loaded only by tests (`__wl.solid()`): points
+all over everything drawn that stands still; for each one at body height over a floor that a path reaches, or in a
+swimmer's way in deep water, can the player's capsule be there with its middle on the point? `node
+tools/solid-check.mjs [place]` prints what it finds (`PARTS=5` adds where on each thing).
 
 ## Rules that carry forward
 

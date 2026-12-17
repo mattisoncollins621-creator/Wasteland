@@ -13,7 +13,7 @@ import { makePub, PUB } from '../models/pub.js';
 import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
-import { makeTidalPlant, TIDAL, tidalSolids } from '../models/tidal.js';
+import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import * as F from '../models/furniture.js';
@@ -41,7 +41,8 @@ const STORE_AT = [7.5 + STORE.d / 2, -14.6], STORE_ROT = -Math.PI / 2;     // fr
 const HOUSES = [[-11.3, -3, Math.PI / 2], [-11.3, 9, Math.PI / 2], [11.3, -3, -Math.PI / 2], [-20.3, -35, Math.PI / 2], [20.3, -35, -Math.PI / 2]];
 const exitFrom = (doorX, d, out, at, rot) => { const p = toWorld([doorX, d / 2 + out], at, rot); return { pos: [p[0], 0, p[1]], yaw: rot + Math.PI }; };
 export const STORE_EXIT = exitFrom(STORE.doorX, STORE.d, 1.3, STORE_AT, STORE_ROT);
-export const houseExit = (i) => exitFrom(houseOpenings(i).doorX, HOUSE.d, 2.3, [HOUSES[i][0], HOUSES[i][1]], HOUSES[i][2]);
+// Out of a house you step onto its porch, which is solid now (0.42 m up: src/models/house.js).
+export const houseExit = (i) => { const e = exitFrom(houseOpenings(i).doorX, HOUSE.d, 0.9, [HOUSES[i][0], HOUSES[i][1]], HOUSES[i][2]); e.pos[1] = 0.42; return e; };
 /** The houses that can be entered (phase 1 test settlement: the one by the pub). */
 export const HOUSES_WITH_INSIDES = [0];
 
@@ -64,8 +65,11 @@ export async function buildTown(settings) {
   const spotShade = (x, z, r, shade = 0.72, block = true) => { gp.circle('shade', x, z, r, shade); if (block) gp.circle('block', x, z, r * 0.6); };
 
   // --- Ground: solid land down to the quay, the plant's apron, the beach slope (physics and navigation) ---
-  a.box([120, 1, 94], [0, -0.5, QUAY - 47], { visible: false });
-  a.box([16, 1, 18], [22, -0.5, QUAY + 9], { visible: false });
+  // The land and the apron are solid all the way down to the sea bed (they were slabs a metre thick, and a swimmer
+  // could pass under the quay's edge: the solid rule, docs/RULES.md).
+  const DEEP = 6.5;
+  a.box([120, DEEP, 94], [0, -DEEP / 2, QUAY - 47], { visible: false });
+  a.box([16, DEEP, 18], [22, -DEEP / 2, QUAY + 9], { visible: false });
   const slope = Math.atan2(3, 16), bl = Math.hypot(3, 16), bn = [Math.sin(slope), Math.cos(slope)];
   a.box([38, 1, bl], [-41, -1.5 - 0.5 * bn[1], QUAY + 8 - 0.5 * bn[0]], { visible: false, rotX: slope });
 
@@ -81,7 +85,7 @@ export async function buildTown(settings) {
   // few rocks round its end, instead of standing out into the harbor at full height.
   for (let k = 0; k < 6; k++) {
     const z0 = QUAY + k * 1.5, top = Math.min(-0.04, -(z0 - QUAY) * 3 / 16 + 0.35), bottom = WATER - 0.6;
-    a.place(box(0.6, top - bottom, 1.5, M.quay(), { tile: 2.16 }), [BEACH_X - 0.1, (top + bottom) / 2, z0 + 0.75], { collider: 'none' });
+    a.place(box(0.6, top - bottom, 1.5, M.quay(), { tile: 2.16 }), [BEACH_X - 0.1, (top + bottom) / 2, z0 + 0.75], { collider: 'bounds', nav: false, touch: true });
   }
   // Salt crust and green slime along the quay face above the water, rust weeping from the bollard bolts.
   for (let x = -21, k = 0; x < 13.5; x += 2.1 + (k % 3) * 0.4, k++) {
@@ -96,7 +100,7 @@ export async function buildTown(settings) {
   a.place(box(4, 0.3, PL, M.planks(), { tile: 3 }), [PX, -0.15, QUAY + PL / 2], { collider: 'none' });
   a.box([4, 0.3, PL], [PX, -0.15, QUAY + PL / 2], { visible: false });
   for (let z = QUAY + 1; z <= QUAY + PL; z += 3.75) for (const s of [-1, 1]) {
-    a.place(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.2, 8), M.drift()), [PX + s * 1.85, -1.4, z], { collider: 'none' });
+    a.place(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.2, 8), M.drift()), [PX + s * 1.85, -1.4, z], { collider: 'bounds', nav: false, touch: true });   // solid: you swim round them
   }
   for (let x = -20; x <= 12; x += 6) if (Math.abs(x - PX) > 3) {
     a.place(K.makeBollard(), [x, 0, QUAY - 0.45], { rotY: x * 0.3, collider: [0.62, 0.62, 0.62] });      // mooring bollards
@@ -128,6 +132,12 @@ export async function buildTown(settings) {
     const door = toWorld([i % 2 ? -HOUSE.doorX : HOUSE.doorX, HOUSE.d / 2 + 2.4], [x, z], rot);
     gp.circle('dirt', door[0], door[1], 1.5, 0.9);                                            // worn ground at the step
   });
+  // Where each porch is, for the smoke test's walk up the step: the ground in front of the step and the ground beside
+  // the deck, each with the way to face, and the deck's height.
+  a.porches = houses.map(([x, z, rot], i) => {
+    const dx = i % 2 ? -HOUSE.doorX : HOUSE.doorX;
+    return { foot: toWorld([dx + 0.4, HOUSE.d / 2 + 2.7], [x, z], rot), yaw: rot, beside: toWorld([dx + 2.0, HOUSE.d / 2 + 0.8], [x, z], rot), besideYaw: rot + Math.PI / 2, deck: 0.42 };
+  });
   // Betty on the side of a house by the street.
   const onHouse = (obj, i, side, u, y) => { const [x, z, rot] = houses[i]; const o = new THREE.Group(); o.add(onWall(obj, side, u, y, HOUSE.w, HOUSE.d, 0)); a.place(o, [x, 0, z], { rotY: rot, collider: 'none' }); };
   onHouse(makePoster('betty_poster', 0.8), 2, 'left', 0, 1.7);
@@ -137,10 +147,6 @@ export async function buildTown(settings) {
   footprint(VISITOR.doorX, vz + VISITOR.d / 2 + 1.9, 4.6, 3.8, 0, 0.7);
   a.box([4.6, 4.5, VISITOR.porch + 1.3], [VISITOR.doorX, 2.25, vz + VISITOR.d / 2 + (VISITOR.porch + 1.3) / 2], { visible: false });
   a.place(makeTidalPlant(), [22, 0, QUAY + 9], { rotY: Math.PI, collider: [TIDAL.w, 6, TIDAL.d] });
-  for (const [w, h, d, x, y, z] of tidalSolids()) {       // turbines, pipes and buttresses are solid too
-    const [wx, wz] = toWorld([x, z], [22, QUAY + 9], Math.PI);
-    a.box([w, h, d], [wx, y, wz], { visible: false, rotY: Math.PI, nav: true });
-  }
   gp.circle('dirt', 19.8, QUAY + 3.5, 1.6, 0.7);
 
   // Bountiful Betty in the middle of the square, smiling down the street at the sea.
@@ -154,7 +160,8 @@ export async function buildTown(settings) {
   tree('CommonTree_1', 12.5, 9.5, 2, 0.5); tree('CommonTree_Dead_2', 16, 14, 1.8, 2.2); tree('Willow_Dead_1', -27, 15, 2);
   tree('CommonTree_Dead_2', -21, 5, 2, 1.2); tree('BirchTree_Dead_1', 20, -8, 2); tree('CommonTree_1', 21, 3, 1.9, 4);
   for (const [x, z, r] of [[-7.4, -6.5, 0], [-7.6, 0.6, 1], [7.5, 0.4, 2], [-7.4, 5.8, 3], [-15.6, -30, 0], [15.6, -40, 1]]) {
-    a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'none' });
+    // Solid but for the outer 30 cm of leaves, which give way (a bush this size is not something you walk through).
+    a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'bounds', pad: -0.6, soft: true, touch: true });
     spotShade(x, z, 1.3, 0.7);
   }
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
@@ -191,7 +198,7 @@ export async function buildTown(settings) {
   // sea bed for things that sink. Splashes where things go in (src/splash.js).
   const ladders = [];
   const ladder = (x, z, rotY, out) => {
-    a.place(S.makeLadder(2.6), [x, 0, z], { rotY, collider: 'none' });
+    a.place(S.makeLadder(2.6), [x, 0, z], { rotY, collider: 'none', soft: true });     // you climb it; the wall behind is what is solid
     ladders.push({ x, z, top: 0, out });
   };
   ladder(-17, QUAY, 0, [-17, QUAY - 0.9]);

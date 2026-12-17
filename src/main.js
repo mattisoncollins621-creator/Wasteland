@@ -339,7 +339,7 @@ function tick(now) {
     // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
     const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

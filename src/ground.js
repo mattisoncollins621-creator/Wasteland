@@ -199,7 +199,7 @@ function tuftGeometry() {
 
 function makeScatter(p, heightAt, isSea) {
   const group = new THREE.Group();
-  group.name = 'ground details';
+  group.name = 'ground details'; group.userData.soft = true;     // grass tufts and pebbles: you walk through or over them (src/solidcheck.js)
   const rnd = p.rand(4242);
   // Candidates on a jittered 0.7 m grid, by what the ground is at each point; binned in 8 m cells for quick lookup.
   const tufts = [], pebbles = [];

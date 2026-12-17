@@ -736,16 +736,75 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
   Running and swimming train Athletics; Athletics makes swimming faster. Every townsperson has a sheet too. The
   health line and weight sit bottom left. Numbers are a first pass, to tune in play.
 
+**D-064. People's bodies, what they wear, how they move, and the solid rule (Matt, Dec 16).** Matt, before the
+character creator: "make sure that all models look the way they should, no weird or oblong faces or compressed heads.
+No accessories bleeding into one another ... look at their movement, their hands arms legs everything ... make a rule
+that anything that you couldn't just walk through in real life is unable to be walked through in the game (such as
+the posts in front of the pub and other places or the porches)."
+- *What was wrong, found by rendering every outfit, head and add-on from the front, side and back, standing, walking,
+  sitting and reaching:*
+  1. Each body's chest, hips and neck were re-bound to the fisherman's joint directions, which pitched them by up to
+     20 to 50 degrees from how they were drawn; the animation converter did the same. People leaned and hunched.
+  2. Builds (slim, heavy, women's proportions) scaled bones unevenly and undid it on the next bone, which sheared
+     heads and limbs whenever that bone turned. This is the "oblong faces and compressed heads".
+  3. Heads were sized by neck to top-of-everything, so a bun, a hat or tall hair made the face smaller (19% apart).
+  4. Face tweaks were too strong (jaw up to 22%) and placed by an average head, not the head's own features.
+  5. Caps, scarves, glasses, eyepatches and packs were placed by that average head and an average back, so they
+     missed the real eyes, brow, crown and shoulders and ran into each other.
+  6. The second women's lineup was drawn as empty clothes: no hands (the barkeep no forearms), and the fitter put
+     elbows and wrists a hand's length too high (the "dinosaur arms").
+  7. The animation library's Idle is an action hero's ready stance and its walk is hunched.
+- *Fixes.* The trunk (pelvis, spine, neck, collarbones) is bound as drawn; only arms and legs take the fisherman's
+  directions, in the fitter and the converter both. Builds are one size per bone, applied by moving the child
+  joints and scaling the bone's own skin (`applyBuild` in `src/assets.js`), so nothing shears. Every head has its
+  own marks (`HEAD_MARKS`: eye height and spacing, nose, mouth, chin; a head without them stops the load) and is
+  sized so the eye-to-chin distance is the same on all. Face tweaks are smaller and placed by the marks. Add-ons are
+  built from measurements of the head and body they go on (`headFit`, `bodyFit`): a cap sits on the head's own
+  outline, glasses on the eyes with arms to the temples, a pack on the measured back with straps over the measured
+  shoulder; a scarf is left off where collar and chin leave it no room; an eyepatch's strap hides under a hat. Each
+  add-on is one mesh per material (a pack was twenty meshes, and the town went to 301 draws; it is 181 now).
+- *Arms.* `art/characters/<name>/fit.json` tells the fitter what an arm ends in ("cuff", "elbow", "mirror") and
+  whether the forearms are drawn against the coat ("part_sleeves"), and lists hands, forearms or whole sleeves to
+  take from another outfit or from the outfit's own other arm (`tools/graft_arms.py`). The grafted part becomes
+  part of the outfit's one shape and one texture. Five outfits have hands or forearms from the clinic nurse or the
+  farmer; the farmer, the harbor hand and the trader have one arm mirrored from the other. Where a sleeve touches
+  the coat it is parted from it by the sleeve's measured width and by which way the cloth faces, and the openings
+  that leaves are closed per limb at load (`src/meshfix.js`), big patches painted from the picture.
+- *Movement.* Standing is a relaxed stand made from the library's idle (legs still, back upright, arms hanging);
+  talking, folded arms, nodding and the lantern and torch poses get the same legs and back; walks are lifted a
+  little. The library's own idle is kept as `Idle_Ready_Loop` for fights.
+- *Cost.* An outfit that is given hands or forearms may be 7,100 triangles instead of 6,100 (the drawn shape is
+  still 6,000; the barkeep, with two forearms, is 7,044). The town is at 181 draws and 203,000 triangles of its
+  300 and 500,000.
+- *The solid rule.* Anything you couldn't walk through in real life can't be walked through in the game. What is
+  drawn and what is solid are made separately (a building was a picture plus one box for its walls), so the rule has
+  a check: `src/solidcheck.js` takes points all over everything drawn in a place and asks the physics whether the
+  player's body could stand, or swim, with its middle on each one. The smoke test runs it in the town, the pub, the
+  store and the house; `node tools/solid-check.mjs` lists what it finds. A model lists its own solid parts
+  (`userData.solids`) and they are made solid wherever it is placed. Not solid, because you do pass them: anything
+  under 25 cm (a kerb, a rug), water, grass, a tree's twigs and leaves (its trunk is solid), the outer 30 cm of a
+  bush, ladders (you climb them), a floating buoy, cloth.
+- *What the check found and what was done:* house porches (decks floated 0.42 m up with nothing solid): the deck and
+  step now stand on the ground and are solid with the posts, the step is 21 cm and the deck 21 cm more, and leaving
+  a house puts you on its porch. The pub's five porch posts and its chimney. The six big bushes. Every chair, stool
+  and bench indoors (solid to the player; left out of people's paths, so they sit as before). The pier's piles. The
+  stepped wall between the quay and the beach. Handcart handles. And the land itself: the quay and the plant's
+  apron were slabs a metre thick, so a swimmer could pass under their edges; they are solid down to the sea bed.
+- *Not done, on purpose:* more than one walk. About half the town could use the library's second walk, but its
+  stride has to be measured first or feet slide; it can go in with the creator if Matt wants it.
+
 ## Open items
 
-- **Saved for later (Matt, Dec 16), no step chosen:** solid porches that sit on the ground with a real step (a
-  house's deck floats 0.42 m up and only the house's walls are solid, so everyone walks through the deck, posts and
-  step); the gap where the beach's sea wall doesn't meet the beach; a beach that runs into the water unevenly instead
-  of one flat ramp with a straight edge.
+- **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a
+  beach that runs into the water unevenly instead of one flat ramp with a straight edge. (The porches, saved with
+  these, were done with the solid rule, D-064.)
+- **People, after D-064:** the sides of heads are smeared (they are painted from a front and a back picture only;
+  side pictures in the art pass would fix it). Bare hands and the barkeep's forearms are one skin colour and won't
+  match a darker head: skin colour matching belongs with the character creator. Packs are plain boxes with a bedroll
+  until the art pass. The trader's left sleeve has a few ragged bits under the arm when he reaches.
 - **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
   better), and props on the back walls of shops and other buildings that match what they sell or what the place is.
   In the plan doc with the lived-in set pieces and the signs list.
-- **The harbor hand's right hand** is a little ragged where it was cut free of the vest pocket (D-042).
 - **Phase 1 (Matt, Dec 15):** the player's own body in view (arms and legs, made from their look), the character
   creator's screen, armour (with inventory and combat).
 - **The dusk test has two times only** (day and dusk; L switches). A clock, night and weather come later. The wet

@@ -70,10 +70,14 @@ for (const [src, names] of Object.entries(PICK)) {
     if (AIM[n]) return uRestPos[AIM[n]].clone().sub(uRestPos[n]).normalize();
     return null;
   };
-  // fixed correction per bone: our rest direction onto theirs
+  // fixed correction per bone: our rest direction onto theirs. Arms and legs only (D-064): the trunk and
+  // collarbones turn by exactly what the library figure's turn from its own rest, so a body stands as it was drawn
+  // when the library figure stands straight. Matching the line between their joints instead pitched the chest and
+  // neck by however far our joints' line differs from theirs (it follows the coat's bulk, not the spine).
+  const AS_DRAWN = new Set(['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'clavicle_l', 'clavicle_r']);
   const C = Object.fromEntries(BONES.map((n) => {
     const a = ourDir(n), b = uDir(n);
-    return [n, a && b ? new THREE.Quaternion().setFromUnitVectors(a, b) : new THREE.Quaternion()];
+    return [n, a && b && !AS_DRAWN.has(n) ? new THREE.Quaternion().setFromUnitVectors(a, b) : new THREE.Quaternion()];
   }));
   const hipScale = legOurs / (uRestPos.thigh_l.y - uRestPos.foot_l.y);
   const mixer = new THREE.AnimationMixer(scene);

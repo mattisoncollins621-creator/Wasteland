@@ -92,6 +92,28 @@ Colour versions: add `art/characters/<name>/colors.json` naming the garment's hu
 (see `tools/outfit_colors.py`); `make-character.sh` builds them, and `OUTFIT_COLORS` in `src/assets.js` says how
 many each outfit has.
 
+**Arms and hands (D-064).** If a lineup's clothes come out with empty sleeves, no forearms, or a hand fused to
+something on the belt, give the outfit an `art/characters/<name>/fit.json`:
+
+```json
+{"arms": {"l": "cuff", "r": "mirror"}, "part_sleeves": false,
+ "graft": [{"to": "r", "from": "self", "side": "l", "part": "forearm"},
+           {"to": "l", "from": "clinic_nurse", "side": "l", "part": "hand", "scale": 0.86}]}
+```
+
+`arms`: what each arm of the shape ends in ("cuff": an empty sleeve end at the wrist; "elbow": a sleeve rolled to
+the elbow with nothing below; "mirror": fused to something, take its joints from the other arm). `part_sleeves`:
+the forearms are drawn against the coat. `graft`: parts to add, in order ("hand", "forearm" or "sleeve"; from
+another outfit, which must be built first, or from "self", the other arm). Build with `make-character.sh` as usual,
+or rebuild everyone with `sh tools/make-all-characters.sh` (add a new outfit and its collar height to its list).
+Then look at it: `node tools/render-preview.mjs <dir> '[["x","model=lineup&n=1&first=<index>&clip=none",null,1,[700,700]]]'`,
+and again with `clip=Interact&t=0.9&turn=60`, which lifts an arm away from the coat.
+
+**A new head needs its marks.** Add a line to `HEAD_MARKS` in `src/assets.js` (eye height, half the distance
+between the eyes, nose, mouth and chin, in metres from the Head bone); the game stops loading a head without one.
+`model=lineup&heads=1&only=<head>&marks=1` draws dots on the marks to check them against the face.
+
+
 ## Heads
 
 Any head goes on any outfit body. Gemini prompt: the character opening with "game character head" in place of

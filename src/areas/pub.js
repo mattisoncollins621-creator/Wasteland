@@ -29,6 +29,9 @@ export async function buildPub() {
     a.place(box(...size, mat, { tile, swap }), pos, { collider: 'none' });
   };
   const look = (obj, pos, rotY = 0) => a.place(obj, pos, { rotY, collider: 'none' });
+  // Chairs, stools and benches: solid to the player, like anything you can't walk through (docs/RULES.md), but left
+  // out of the navigation mesh, so the paths people take to their seats are what they were.
+  const seat = (obj, pos, rotY = 0) => a.place(obj, pos, { rotY, collider: 'bounds', nav: false, touch: true });
 
   // --- The room: floor, walls, ceiling ---
   solid([W, 0.4, D], [0, -0.2, 0], M.floorBoards());
@@ -103,7 +106,7 @@ export async function buildPub() {
   a.place(F.makeBar(4.6), [1.65, 0, -2.9]);
   a.place(F.makeShelves(2.6, 2.1, 1), [0.65, 0, -4.8], { pad: -0.05 });     // its back clear of the wainscot (no flicker)
   for (const x of [0.2, 1.65, 3.1]) {
-    look(F.makeStool(), [x, 0, -1.95]);
+    seat(F.makeStool(), [x, 0, -1.95]);
     seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2], 0.72]);
   }
   a.place(F.makeFireplace(2.0, H - 0.25), [W / 2 - 0.35, 0, -2.6], { rotY: -Math.PI / 2 });
@@ -120,14 +123,14 @@ export async function buildPub() {
     a.place(F.makeTable(), [tx, 0, tz], { pad: -0.1 });
     for (const [dx, dz, rot] of [[0, -0.85, 0], [0, 0.85, Math.PI], [-0.85, 0, Math.PI / 2], [0.85, 0, -Math.PI / 2]]) {
       const p = [tx + dx, 0, tz + dz];
-      look(F.makeChair(), p, rot);
+      seat(F.makeChair(), p, rot);
       const back = toWorld([0, -0.75], [p[0], p[2]], rot);
       seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
     }
     ceilingBulb(a, look, [tx, H - 0.2, tz], 0.95);          // electric bulbs on the plant (D-058)
   }
   const benchAt = [-2.6, D / 2 - 0.3], benchRot = Math.PI;
-  look(F.makeBench(), [benchAt[0], 0, benchAt[1]], benchRot);
+  seat(F.makeBench(), [benchAt[0], 0, benchAt[1]], benchRot);
   for (const side of [-0.35, 0.35]) {
     const s = toWorld([side, 0], benchAt, benchRot), ap = toWorld([side, 0.9], benchAt, benchRot);
     seats.push([[s[0], 0, s[1]], benchRot, [ap[0], 0, ap[1]], 0.45]);
@@ -141,7 +144,7 @@ export async function buildPub() {
   a.place(F.makeDrawers(), [W / 2 - 0.25, H, 0.2], { rotY: -Math.PI / 2 });
   a.place(F.makeWashstand(), [W / 2 - 0.3, H, 1.5], { rotY: -Math.PI / 2 });
   a.place(F.makeTable(), [1.2, H, 2.6], { pad: -0.1 });
-  look(F.makeChair(), [1.2, H, 3.45], Math.PI);
+  seat(F.makeChair(), [1.2, H, 3.45], Math.PI);
   seats.push([[1.2, H, 3.45], Math.PI, [2.1, H, 3.45], 0.45]);
   ceilingBulb(a, look, [1.5, 2 * H - 0.2, -1], 0.8);
 

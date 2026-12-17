@@ -212,7 +212,7 @@ export function makeWater({ level, isLand, shoreRect, sky, detail = 'high' }) {
   mat.uniforms.tShore.value = shore; mat.uniforms.tNoise.value = waterNoise();
   const geo = seaGeometry(level, shoreRect);
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'sea';
+  mesh.name = 'sea'; mesh.userData.soft = true;      // water: nothing to bump into (src/solidcheck.js)
   mesh.renderOrder = 10;   // after the solid things in front of it, so hidden water isn't shaded (D-048)
   const setDetail = (lvl) => { mat.defines = lvl !== 'low' ? { WATER_HIGH: 1 } : {}; mat.needsUpdate = true; };
   setDetail(detail);

@@ -31,6 +31,7 @@ export function makeTidalPlant() {
   const { w, d, wall } = TIDAL;
   const g = new THREE.Group();
   g.name = 'tidal_plant';
+  g.userData.solids = tidalSolids();      // made solid wherever the plant is placed (src/area.js place())
   const add = (m) => (g.add(m), m);
   const CT = 4;                                                       // concrete panels about 1.3 m
 

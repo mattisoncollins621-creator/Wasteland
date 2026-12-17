@@ -9,7 +9,7 @@ An outfit made without a head (picture_landmarks.py ... headless) is scaled to t
 are found on the 3D shape (sleeves hide them in the picture), and it gets no head of its own: every person
 wearing it takes one from the head library.
 Usage: python3 -I fit_character.py shape.glb picture_dir out.glb [height_m] [collar_top_m, headless outfits only]"""
-import sys, os, json, struct
+import os, sys, json, struct
 import numpy as np, cv2
 
 shape_path, pic_dir, out_path = sys.argv[1:4]
@@ -36,6 +36,16 @@ T = acc(prim['indices']).reshape(-1, 3).astype(np.int64)
 lo, hi = P.min(0), P.max(0)
 L = json.load(open(f'{pic_dir}/landmarks.json')); W, H = L['W'], L['H']
 HEADLESS = L.get('headless', False)
+# Optional notes for this outfit (art/characters/<name>/fit.json, copied in by make-character.sh):
+#   {"arms": {"l": "cuff", "r": "cuff"}}   what the shape's arm ends in, per side:
+#      "hand"   (default) a hand: the wrist is a hand's length above the lowest point
+#      "cuff"   an empty sleeve end at the wrist (clothes drawn with no hands): the wrist is at the sleeve end
+#      "elbow"  a sleeve rolled to the elbow with no forearm: the elbow is just inside the sleeve end
+#      "mirror" this arm's hand is fused to something: take the elbow and wrist heights from the other arm
+#   tools/graft_arms.py then adds the missing hands or forearms from another outfit.
+#   {"part_sleeves": true}   the forearms are drawn against the coat: part the sleeves from it up to the elbow
+#   {"graft": [...]}         hands, forearms or sleeves to add from another outfit: see tools/graft_arms.py
+FIT = json.load(open(f'{pic_dir}/fit.json')) if os.path.exists(f'{pic_dir}/fit.json') else {}
 if HEADLESS:
     # No head to measure by: the shape is scaled so the top of its collar is at the height given (all the outfits
     # from one Meshy lineup share one scale, so give each its height in that scale).
@@ -83,6 +93,8 @@ def section_loops(y):
         a, b = PW[e[0]], PW[e[1]]; groups.setdefault(find(e), []).append(a + (b - a) * ((y - a[1]) / (b[1] - a[1])))
     return [np.array(g) for g in groups.values() if len(g) >= 6]
 ARM_TOP = {}                            # per side: the highest level where the arm is still apart from the body
+ARM_END = {}                            # per side: the middle of the shape's arm at its lowest level (a hand, a cuff or a rolled sleeve)
+ARM_R = {}                              # per side: the sleeve's half-width where the arm hangs clear of the body
 def arms_from_shape():
     """Forearms and hands hang clear of the body in 3D even where the picture shows them against the coat:
     follow each one's outline up from the hand, fit a line, and put the shoulder on the body's outline."""
@@ -96,13 +108,15 @@ def arms_from_shape():
                      and 0.02 < np.ptp(g[:, 0]) < 0.2]
             if cands:
                 g = max(cands, key=lambda g: sg * g[:, 0].mean())
-                pts.append((y, (g[:, 0].min() + g[:, 0].max()) / 2, (g[:, 2].min() + g[:, 2].max()) / 2))
+                pts.append((y, (g[:, 0].min() + g[:, 0].max()) / 2, (g[:, 2].min() + g[:, 2].max()) / 2, max(np.ptp(g[:, 0]), np.ptp(g[:, 2])) / 2))
         pts = np.array(pts)
         # the longest unbroken run of levels is the arm (skip stray bits such as a hanging tool)
         breaks = np.where(np.diff(pts[:, 0]) > 0.025)[0]
         run = max(np.split(pts, breaks + 1), key=len)
         y_lo, y_hi = run[0, 0], run[-1, 0]
         ARM_TOP[side] = y_hi
+        ARM_END[side] = np.array([run[0, 1], y_lo, run[0, 2]])
+        ARM_R[side] = float(min(np.percentile(run[:, 3], 90), 0.09))
         # fingertip: the lowest point of the hand
         near = (np.abs(P[:, 0] - run[0, 1]) < 0.07) & (np.abs(P[:, 2] - run[0, 2]) < 0.08) & (P[:, 1] < y_lo + 0.05) & (P[:, 1] > y_lo - 0.03)
         tip = P[near][np.argmin(P[near, 1])] if near.any() else np.array([run[0, 1], y_lo, run[0, 2]])
@@ -116,9 +130,28 @@ def arms_from_shape():
         Sz = (band[:, 2].min() + band[:, 2].max()) / 2 if len(band) else 0.0
         Wy = tip[1] + 0.19 * k * 0.95                     # wrist: a hand's length above the fingertip
         Ey = SHOULDER_Y - 0.54 * (SHOULDER_Y - Wy)       # elbow: upper arm a little longer than the forearm
-        Wx, Wz = line(Wy); Ex, Ez = line(min(Ey, y_hi))
-        arms[side] = {'S': (Sx, SHOULDER_Y), 'E': (Ex, Ey), 'W': (Wx, Wy), 'T': (tip[0], tip[1])}
+        mode = FIT.get('arms', {}).get(side, 'hand')
+        per_y = float(np.hypot(np.hypot(ax_[0], az_[0]), 1.0))   # metres along the arm for each metre of height
+        if mode == 'cuff':                                # an empty sleeve end: the wrist is just inside it
+            Wy = tip[1] + 0.015
+            Ey = SHOULDER_Y - 0.54 * (SHOULDER_Y - Wy)
+            ty = Wy - 0.19 * k * 0.95 / per_y; tip = np.array([line(ty)[0], ty, line(ty)[1]])
+        elif mode == 'elbow':                             # a sleeve rolled to the elbow: forearm and hand lie beyond the shape
+            Ey = tip[1] + 0.045
+            Wy = Ey - 0.225 * k / per_y
+            ty = Wy - 0.19 * k * 0.95 / per_y; tip = np.array([line(ty)[0], ty, line(ty)[1]])
+        Wx, Wz = line(Wy); Ex, Ez = line(Ey if mode == 'elbow' else min(Ey, y_hi))
+        arms[side] = {'S': (Sx, SHOULDER_Y), 'E': (Ex, Ey), 'W': (Wx, Wy), 'T': (tip[0], tip[1]), 'line': (ax_, az_)}
         zs[side] = {'S': Sz, 'E': Ez, 'W': Wz, 'T': tip[2]}
+        print(f'arm {side} ends in a {mode}: shoulder {SHOULDER_Y:.2f}, elbow {Ey:.2f}, wrist {Wy:.2f}, tip {tip[1]:.2f}')
+    for side, other in (('l', 'r'), ('r', 'l')):         # a hand fused to something: joint heights from the other arm
+        if FIT.get('arms', {}).get(side) == 'mirror':
+            ax_, az_ = arms[side]['line']
+            for key in 'EW':
+                y = arms[other][key][1]
+                arms[side][key] = (float(np.polyval(ax_, y)), y); zs[side][key] = float(np.polyval(az_, y))
+            print(f'arm {side}: elbow and wrist heights taken from arm {other}')
+    for side in 'lr': arms[side].pop('line')
     return arms, zs
 
 # ---- skeleton: Quaternius bone names, positions from the picture and the shape ----
@@ -198,15 +231,21 @@ if HEADLESS:
     TWv = wv[T]; nw = wv.max() + 1
     yw = np.zeros(nw); yw[wv] = P[:, 1]
     bridge = np.zeros(len(T), bool)
+    gone = np.zeros(len(P), bool)                           # points removed outright (a fused forearm and hand)
     for side in 'lr':
         arm_segs = [i for i, sg_ in enumerate(SEG) if sg_[0] in (f'clavicle_{side}', f'upperarm_{side}', f'lowerarm_{side}', f'hand_{side}')]
         other = [i for i in range(len(SEG)) if i not in arm_segs]
-        cut = ARM_TOP[side] - 0.01
+        # Where the arm leaves the body in the shape. An outfit drawn with its forearms against the coat (the trader's
+        # left rests on his satchel down to the wrist) says so in fit.json ("part_sleeves": true): its sleeves are
+        # parted from the coat up to just above the elbow, or the coat beside a forearm would lift with it.
+        cut = max(ARM_TOP[side] - 0.01, J['lowerarm_' + side][1] + 0.06) if FIT.get('part_sleeves') else ARM_TOP[side] - 0.01
         tri = TWv[(yw[TWv] < cut).all(1)]
         e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
         _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
         low = P[:, 1] < cut
-        wrist = np.array(J['hand_' + side])
+        mode = FIT.get('arms', {}).get(side, 'hand')
+        # the arm's own piece is the one at the end of the shape's arm (with no hand, the wrist bone lies beyond it)
+        wrist = np.array(J['hand_' + side]) if mode == 'hand' else ARM_END[side]
         cand = np.where(low)[0]
         arm_lab = lab[wv[cand[np.argmin(np.linalg.norm(P[cand] - wrist, axis=1))]]]
         # The arm's own piece. When it hangs clear of the body it is the whole piece; when a hand rests on a hanging
@@ -216,19 +255,46 @@ if HEADLESS:
         if piece.sum() < 0.3 * low.sum() and (sg * P[piece, 0]).min() > 0.1:
             is_arm = piece
         else:
-            near_arm = D[:, [i for i in arm_segs if not SEG[i][0].startswith('clavicle')]].min(1) < 0.08
+            # The sleeve's own measured half-width plus a little (it was a flat 8 cm, which took the side of the coat
+            # beside the arm for part of the arm: reaching forward then drew a web of coat out from the hip, D-064).
+            reach = ARM_R[side] + 0.006
+            limb = [i for i in arm_segs if not SEG[i][0].startswith('clavicle')]
+            near_arm = D[:, limb].min(1) < reach
             is_arm = piece & near_arm
-        print(f'arm {side}: {"clear of the body" if is_arm is piece else "touches the body, kept to 8 cm of the arm"}, {int(is_arm.sum())} points')
+            if True:
+                # A sleeve's surface faces away from the arm's own line; the side of a coat beside it faces towards
+                # the arm. Coat that faces the arm stays with the coat, so parting them leaves no strip on the sleeve.
+                facing = np.full(len(P), 1.0)
+                for i in limb:
+                    A_, B_ = np.array(SEG[i][1]), np.array(SEG[i][2]); ab_ = B_ - A_
+                    t_ = np.clip(((P - A_) @ ab_) / max(ab_ @ ab_, 1e-9), 0, 1)
+                    rad = P - (A_ + t_[:, None] * ab_); dist_ = np.linalg.norm(rad, axis=1)
+                    nearest = np.abs(dist_ - D[:, limb].min(1)) < 1e-9
+                    facing[nearest] = ((NRM * rad).sum(1) / (dist_ + 1e-9))[nearest]
+                # ... and a little further out, cloth that plainly faces away from the arm is still sleeve (a fold at the elbow)
+                is_arm = piece & (((D[:, limb].min(1) < reach) & (facing > -0.2)) | ((D[:, limb].min(1) < reach + 0.022) & (facing > 0.35)))
+        print(f'arm {side}: {"clear of the body" if is_arm is piece else f"touches the body, kept to {reach * 100:.1f} cm of the arm"}, {int(is_arm.sum())} points, apart from the body below {ARM_TOP[side]:.2f} (parted below {cut:.2f})')
         D0 = D.copy()
         D[np.ix_(low & ~is_arm, arm_segs)] = np.inf
         D[np.ix_(is_arm, other)] = np.inf
         lost = ~np.isfinite(D.min(1)); D[lost] = D0[lost]       # never leave a point without a bone
+        if mode == 'mirror':
+            # This arm's forearm and hand are fused to something on the body, and graft_arms.py puts a copy of the
+            # other arm's in their place: everything along the arm's line below the elbow goes, with the bit of the
+            # body it is fused to (the game closes the opening that leaves).
+            A = np.array(J['lowerarm_' + side]); B = np.array(J['tip_' + side]); ab = B - A
+            tt = np.clip(((P - A) @ ab) / (ab @ ab), 0, 1.08)
+            gone |= low & (np.linalg.norm(P - (A + tt[:, None] * ab), axis=1) < ARM_R[side] + 0.03) & (P[:, 1] < A[1] - 0.025)
         if is_arm is not piece:     # only at the hand and below it: higher up, the sleeve itself would be cut open
             below_hand = P[:, 1] < J['hand_' + side][1] + 0.05
+            below_hand = low                             # measured sleeve width: safe to part the sleeve from the coat all the way up
             bridge |= (low & below_hand)[T].all(1) & is_arm[T].any(1) & ~is_arm[T].all(1)
     # Where a hand rests on a hanging rope, tool or coat edge, the strip of surface joining the arm's own piece to
     # the body would stretch as the arm swings (a rope or wrench pulled long). It is cut away: the part in the hand
     # goes with the hand, the part on the belt stays on the belt.
+    if gone.any():
+        bridge |= gone[T].any(1)
+        print(f'removed a fused forearm and hand ({int(gone.sum())} points)')
     if bridge.any():
         T = T[~bridge]
         print(f'cut {int(bridge.sum())} triangles joining a hand to the body (hanging items would stretch)')
@@ -396,9 +462,15 @@ def arc(a, b):
     if np.linalg.norm(v) < 1e-3 and c > 0: return np.eye(3)
     vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + vx + vx @ vx / (1 + c)
+# Dec 16 (D-064): only the arms and legs are bound this way. The back, neck and collarbones used to be too, which
+# pitched each body's chest, hips and neck off how they were drawn by the difference between its joints' line and
+# the fisherman's (20 degrees and more on some: bent backs, craned necks, heads off their collars). The trunk now
+# rests exactly as drawn, and the clips turn it by the same amounts as the library figure's (convert-animations.mjs).
+AS_DRAWN = {'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'clavicle_l', 'clavicle_r'}
 Wb = {'root': np.eye(3)}
 for n in ORDER[1:]:
-    if n in CHILD and n in REF: Wb[n] = arc(REF[n], pos[CHILD[n]] - pos[n])
+    if n in AS_DRAWN: Wb[n] = np.eye(3)
+    elif n in CHILD and n in REF: Wb[n] = arc(REF[n], pos[CHILD[n]] - pos[n])
     elif n.startswith('hand_'): Wb[n] = Wb['lowerarm_' + n[-1]]
     elif n == 'Head': Wb[n] = np.eye(3)
     else: Wb[n] = Wb[PARENT[n]]
