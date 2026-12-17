@@ -976,6 +976,46 @@ try {
     check(!r.afterShift.on && r.afterShift.owed === 6 && !r.afterShift.mark && r.pierEnd === 'pier-end' && /Collect your pay.*6 Betties/.test(r.promptPay) && r.paid && r.money === 6 && r.owedAfter === 0 && r.nextDay.done === 0 && r.daysPay === 40,
       `when her shift ends the job stops with the pay still owed, she pays it at the end of the pier that evening, and the next day starts from none (a full shift pays ${r.daysPay}; ${show(r.afterShift)}, money ${r.money})`);
   }
+  // Melee (step 5a, D-075; Matt, Dec 17: "the punches don't look like they actually land"). Blows are measured where
+  // they are seen: the fist or the teeth on the target's body at the moment the blow is counted. Played out in the
+  // page by tools/melee-check.js with the dice fixed.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./melee-check.js', import.meta.url), 'utf8'));
+    const show = (o) => JSON.stringify(o);
+    check(!r.error, `the melee check ran to its end${r.error ? ': ' + r.error : ''}`);
+    check(r.rules && Object.values(r.rules).every(Boolean),
+      `the rules of a blow: a heavy one hits harder and knocks further; a guard takes most of a light blow and half of a heavy one; a counter turns it aside and tells the attacker; a dodge makes it miss; someone open cannot be missed; a shove does no harm (${show(r.rules)})`);
+    const landed = (b, min) => b.hit && b.target && b.stepped >= min && b.apart > 0.75 && b.apart < 1.12 && b.fistFromBody < 0.48 && b.fistHeight > 1.0 && b.fistHeight < 1.75;
+    check(landed(r.light, 0.1) && landed(r.heavy, 0.25) && r.heavy.stepped > r.light.stepped,
+      `your blow is seen to land: you step in, and when it is counted your fist is on their body at chest to head height, an arm's length apart (light ${show(r.light)}; heavy ${show(r.heavy)})`);
+    check(r.light.twist > 0.2 && r.heavy.twist > r.light.twist + 0.1,
+      `your shoulders turn into the blow, further for a heavy one (the hip turn: ${r.light.twist} and ${r.heavy.twist} radians)`);
+    check(r.light.state === 'hit' && /^Hit_/.test(r.light.clip) && r.light.knockedBack > 0.2 && r.heavy.knockedBack > r.light.knockedBack + 0.3,
+      `they react the moment it lands: the flinch starts and they are knocked back, further by a heavy blow (${r.light.clip}, ${r.light.knockedBack} m and ${r.heavy.knockedBack} m)`);
+    const theirs = (b) => b.res?.hit && b.facing < 0.25 && b.fistFromYou < 0.45 && b.fistHeight > 1.1 && b.jolted && b.shovedBack > 0.1;
+    check(theirs(r.theirLight) && theirs(r.theirHeavy) && r.theirHeavy.windup > r.theirLight.windup + 0.25 && r.theirHeavy.res.damage > r.theirLight.res.damage * 1.5,
+      `a townsperson's blow is seen to land: they face you, step in, the fist is at your body when it is counted, your view is knocked and you are shoved back; a heavy one is slower to come and hits harder (light ${show(r.theirLight)}; heavy ${show(r.theirHeavy)})`);
+    check(r.blocked.res?.blocked && r.blocked.res.damage < r.theirLight.res.damage * 0.3 && r.blocked.guardPose && r.blocked.health > r.theirLight.health,
+      `with your guard up (right button) a blow is mostly stopped (${show(r.blocked.res)}, health ${r.blocked.health})`);
+    check(r.countered.res?.parried && r.countered.unhurt && r.countered.open && r.afterCounter.wasOpen && r.afterCounter.hit && r.afterCounter.took > r.light.damage * 1.3,
+      `a guard raised just as the blow arrives turns it aside (the counter): no harm, they reel open, and your next blow cannot miss and is harder (${show(r.countered.res)}, then ${show(r.afterCounter)})`);
+    check(r.dodged.unhurt && r.dodged.moved > 1 && !r.dodged.res?.hit, `a dodge (Q) takes you out from under a blow (moved ${r.dodged.moved} m, health ${r.dodged.health})`);
+    check(r.buttons.first === 'light' && r.buttons.light === 'light' && r.buttons.drawn > 0.3 && r.buttons.slow && r.buttons.heavy === 'heavy' && r.buttons.guardUp && r.buttons.guardDown,
+      `the buttons: a press is a light blow at once; held, the fist is drawn back and letting go is a heavy blow; the right button is the guard (${show(r.buttons)})`);
+    check(r.shove.pushedBack > 0.5 && r.shove.unhurt && r.shove.state === 'hit' && r.shove.only && !/fight|flee/.test(r.shove.after) && /fight|flee/.test(r.shove.fedUp),
+      `a shove pushes someone back a step, unhurt, and they go back to their day; shoved three times they have had enough (${show(r.shove)})`);
+    check(r.thrown.got && r.thrown.threw && r.thrown.told?.hit && r.thrown.told.who && r.thrown.took > 0.5 && r.thrown.foe,
+      `something thrown at a person hits them as a blow: they are hurt and know who threw it (${show(r.thrown)})`);
+    check(r.sign.found && r.sign.swung && r.sign.speed > 0.8 && r.sign.angle > 0.08 && r.sign.shoveSpeed > 0.8,
+      `a hanging sign swings when punched and when shoved (${show(r.sign)})`);
+    check(r.dog.bodyOff < 0.2 && r.dog.headOff < 0.45 && r.dog.noseFirst && r.dog.standsOff > 1.1 && r.dog.teethFromYou < 0.6 && r.dog.sprang > 0.15 && r.dog.bit > 3 && r.dog.headDown,
+      `the dog faces whoever it fights, body and head, keeps a spring's length off, and springs so its teeth are at your legs when the bite is counted; your view goes down to it (${show(r.dog)})`);
+    check(r.dogHit.hit && r.dogHit.target && r.dogHit.took > 3 && r.dogHit.fistFromDog < 0.9 && r.dogHit.fistHeight < 1.1 && r.dogHit.dipped > 0.2 && r.dogHit.knockedBack > 0.2 && r.dogHit.reels,
+      `you can hit the dog though it is low: you stoop, the fist goes down to it, and it is knocked back and reels (${show(r.dogHit)})`);
+    check(r.pad.walked > 0.8 && Math.abs(r.pad.turned) > 0.3 && r.pad.rb && r.pad.lt && r.pad.ltReleased && r.pad.b && r.pad.dodgedBack > 0.8 && r.pad.y && r.pad.stopped,
+      `a controller: the left stick walks you, the right turns you, RB punches, LT guards, B dodges, Y lowers your fists, and letting go stops you (${show(r.pad)})`);
+    check(r.coin.shown && r.coin.loaded && /Bett/.test(r.coin.text), `the pack shows the Betty's face beside the count (${show(r.coin)})`);
+  }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.
   {

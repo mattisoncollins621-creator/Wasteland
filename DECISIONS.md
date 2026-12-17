@@ -1098,6 +1098,58 @@ creature can hurt each other by the same rules).
 - *To check before building:* whether the animation library has block and dodge poses for townsfolk. If not, Meshy
   makes them, after Matt agrees to the credits.
 
+**D-075. Step 5a built: blows that land, melee moves, things and people that react, a controller, first sounds (Dec 17).**
+- *Why blows missed on screen (Matt's videos):* a blow counted from 1.5 m, middle to middle, but a fist reaches 0.6 to
+  0.8 m. Your arm went to a fixed point in front of your eyes, never to the other person. Townsfolk punched from where
+  they stood. Nothing stepped in. The dog's shape was made by Meshy from a three-quarter picture, so its body stood
+  22 degrees round from the way the game faced it and its neck bent back the other way.
+- *The rule now (src/combat.js):* a blow is thrown facing the target; the fist or the teeth are on the target's body
+  at the moment the blow is counted; the target's reaction starts that same moment. Reach is the gap a fist covers
+  plus the step in: light 0.55 m, heavy 0.82 m, bite 0.9 m (between the two bodies' surfaces).
+- *Your blows (src/player.js, src/body.js):* the fist goes to where your line of sight meets their body. You step in
+  by what the arm lacks (up to 0.33 m, 0.6 m for a heavy blow). Your shoulders turn into it (0.4 radians, 0.62 for
+  a heavy one: the hip turn) and your head leans in. To something low you stoop, up to 0.6 m. The arm holds for a
+  beat on impact.
+- *Townsfolk (src/npc.js):* they close to an arm's length (0.98 m) and step into the blow so the fist is on your
+  chest when it lands. A jab lands 0.2 s in. A heavy cross is played slower at first, lands 0.55 s in, and can be
+  seen coming. At an animal they swing low (the library's hook). The clips already turn the shoulders 40 to 60
+  degrees. While they fight they no longer walk round you as a crowd does (that kept them 1.5 m off).
+- *The dog (src/creature.js, creatures.json):* turned to face along its spine, its neck straightened, its head
+  following whoever it watches or fights. It keeps a spring's length away and springs so its teeth are at your
+  legs when the bite counts. Bitten, your view is knocked and dips to it.
+- *Reactions:* whoever is hit is knocked back (0.3 m by a light blow, 0.95 m by a heavy one), plays the flinch from
+  that moment, and can do nothing for the blow's stagger (0.34 s, 0.75 s). You are shoved back and your view is
+  knocked on springs; your aim is never moved (it used to be).
+- *The moves:* light (a press: left, right, left). Heavy (hold, then let go: the right, 12 to 19 against 5 to 9).
+  Block (hold the guard: a light blow does a fifth, a heavy one half and still pushes; only from in front).
+  Counter (the guard raised within 0.24 s before a blow lands: no harm, they reel open for 1.1 s, and your next
+  blow cannot miss and does half as much again). Dodge (2.1 m the way you are moving, or back; nothing hits you
+  for 0.3 s; 0.8 s before the next).
+- *Townsfolk use them too, simply:* light and heavy blows, and sometimes a guard (one time in ten against a light
+  blow, three in ten against a heavy one, more with Melee). They do not dodge or counter. The dog only bites.
+- *Controls:* mouse: left click light, hold and let go heavy, right click block, Q dodge, F fists (the right
+  button raises them too). Xbox controller (src/gamepad.js): sticks move and look, click the left stick to run,
+  RB light, RT heavy, LT block, B dodge, A jump, X use, Y fists, D-pad up wait and down pack, Start the menu.
+  Menus, the pack and the character creator still need the mouse.
+- *Shoves:* hands down, a click pushes a person back 0.9 m, unhurt; they look at you and go back to their day.
+  Three shoves in 20 seconds and they take it as an attack.
+- *Thrown things:* something you throw that reaches a person or the dog while still fast is a blow, as hard as it
+  is heavy and fast (a mug about 2, a crate up to 16). They know who threw it.
+- *Hanging things:* a punch or a shove at a sign, lantern, banner or bulb swings it (`Area.pokeSwinger`). Loose
+  things were already knocked by a punch; a heavy blow knocks them twice as hard. Shots come with the gun in 5b.
+- *Sound (src/sound.js):* the first in the game, made in the browser with no files: a blow landing, a heavy one,
+  a guard taking one, a miss, a blow taken, a counter, a dodge, wood. A menu switch turns it off.
+- *The Betty in the pack:* the coin's face beside the count (`public/assets/ui/betty.png`, cut from Matt's
+  Gemini picture).
+- *New clips from the animation library* (no Meshy credits): Melee_Hook and its recovery, Idle_Shield_Loop (the
+  guard), Idle_Shield_Break (reeling from a counter), Sword_Block (unused so far). animations.json is 652 KB,
+  from 590.
+- *Not built, on purpose:* a knockdown from a clean heavy blow; townsfolk dodging or countering; weapons in the
+  hand; stamina (nothing limits how often you swing but the blows' own timing).
+- *Written without eyes, ears or hands:* Claude saw stills from a test browser, never motion, heard none of the
+  sounds, and held no controller. The checks measure positions at the moment of a blow. How it feels is Matt's
+  to judge, and the numbers above are first guesses to tune from his videos.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1121,8 +1173,10 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 4 leftovers (D-072):** the job's amounts; no Betty is drawn on screen yet (its pictures are in `art/money/`, D-073; the pack's coin icon comes with
-  step 5a, D-074); Junie's lines; Faye's window table;
+- **Step 5a to tune (D-075):** every number in the melee (reach, step, timing, damage, how often townsfolk guard, the
+  dog's stand-off), the sounds, the controller's stick speed. A light blow does not reach the dog at its stand-off
+  (1.5 m): you step in or use a heavy one. From outside (shadows, tests) your guard arm sticks out sideways.
+- **Step 4 leftovers (D-072):** the job's amounts; the Betty is drawn only as the pack's icon (D-075); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
   it down are one short reach.
@@ -1144,5 +1198,5 @@ creature can hurt each other by the same rules).
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.
-- **Not built in the test scene:** controller support, sound, enemies following through doors, file export of
-  saves.
+- **Not built in the test scene:** enemies following through doors, file export of saves, sound beyond the
+  fight's (D-075), a controller in menus.

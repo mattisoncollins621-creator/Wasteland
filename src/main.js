@@ -20,6 +20,8 @@ import { clock } from './clock.js';
 import { makeWait, REST } from './wait.js';
 import { Director } from './routines.js';
 import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
+import { sound, play as playSound } from './sound.js';
+import { pollPad } from './gamepad.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
@@ -60,15 +62,27 @@ const pack = makePack({ player, hud, canvas });
 // character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
 const body = new PlayerBody(scene);
 const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale); body.always = settings.arms === 'always'; };
-player.onAct = (kind, arg) => { if (kind === 'punch') body.play('punch', null, arg); else if (kind !== 'pick') body.play(kind, arg); };
+player.onAct = (kind, arg) => {
+  if (kind === 'punch') { body.play('punch', arg.at, arg.side, { heavy: arg.heavy, windup: arg.windup }); if (!arg.at) setTimeout(() => playSound('miss'), arg.windup * 700); }
+  else if (kind === 'dodge') playSound('dodge');
+  else if (kind !== 'pick') body.play(kind, arg);
+};
+// A blow of yours has arrived on someone or something: the arm holds for a beat and it is heard.
+player.onImpact = (res, who, kind) => {
+  if (kind !== 'shove') body.impact(kind === 'heavy');
+  playSound(!res ? 'knock' : res.parried || res.dodged || !res.hit ? 'miss' : res.blocked ? 'block' : kind === 'heavy' ? 'heavy' : 'hit');
+};
+player.onThrownHit = (res, who, d) => { hud.foe(who, whoIs(who), res.hit ? `your ${thingName(d.id)} hit for ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : ': knocked out') : ''}` : `your ${thingName(d.id)} missed`); playSound('hit'); };
 // Fighting (src/combat.js, D-070): who you hit and what it did shows at the top of the screen; a blow that lands on
 // you jolts your view and flashes red; at no health you black out and come to outside the pub.
 const whoIs = (f) => f?.name || f?.sheet?.name || 'Townsperson';
-player.onBlow = (res, who) => hud.foe(who, whoIs(who), res.hit ? `you hit for ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : ': knocked out') : ''}` : 'you missed');
+player.onBlow = (res, who) => hud.foe(who, whoIs(who), res.hit ? `${res.blocked ? 'blocked: only' : res.heavy ? 'a heavy blow:' : 'you hit for'} ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : ': knocked out') : ''}` : 'you missed');
 player.onHurt = (res, by) => {
   const how = by?.kindName ? 'bit' : 'hit';
-  hud.foe(by, whoIs(by), res.hit ? `${how} you for ${Math.round(res.damage)}${res.limb ? ' (' + res.limb.replace(/([A-Z])/, ' $1').toLowerCase() + ')' : ''}` : 'missed you');
-  if (res.hit) { hud.hurt(); player.pitch = Math.min(1.5, player.pitch + 0.05); player.yaw += (Math.random() - 0.5) * 0.08; }
+  const limb = res.limb ? ' (' + res.limb.replace(/([A-Z])/, ' $1').toLowerCase() + ')' : '';
+  hud.foe(by, whoIs(by), res.parried ? 'you turned it aside: they are open' : res.dodged ? 'you dodged it' : res.blocked ? `you blocked it: ${Math.round(res.damage)}${limb}` : res.hit ? `${how} you for ${Math.round(res.damage)}${limb}` : 'missed you');
+  if (res.hit && !res.blocked) hud.hurt();                 // (the view is knocked by player.onStruck; your aim is never moved)
+  playSound(res.parried ? 'counter' : res.dodged ? 'miss' : res.blocked ? 'block' : res.hit ? 'hurt' : 'miss');
   if (!player.sheet.alive) blackOut(by);
 };
 async function blackOut(by) {
@@ -306,6 +320,7 @@ function fillMenu() {
   hud.$('setFps').value = settings.fps || 0;
   hud.$('setFilter').value = settings.filter ? 1 : 0;
   hud.$('setArms').value = settings.arms || 'busy';
+  hud.$('setSound').value = settings.sound === false ? 'off' : 'on'; sound.on = settings.sound !== false;
   hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -321,6 +336,7 @@ hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
 hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
+hud.$('setSound').onchange = (e) => { settings.sound = e.target.value === 'on'; sound.on = settings.sound; if (sound.on) playSound('knock'); };
 hud.$('setFilter').onchange = (e) => { settings.filter = e.target.value === '1'; applyFilter(renderer, settings.filter); hud.reset(); };
 hud.$('setPreset').onchange = (e) => {
   const p = GRAPHICS_PRESETS[e.target.value];
@@ -338,10 +354,58 @@ hud.$('btnCopy').onclick = async () => {
 document.addEventListener('pointerlockchange', () => {
   if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
-canvas.addEventListener('mousedown', () => {
+// Melee controls (step 5a, D-075). The attack button (left mouse; RB on a controller): with something in your hands
+// it throws it; with hands down it shoves; with fists up a press is a light blow at once, and holding it on draws
+// back a heavy blow that goes when you let go. The guard button (right mouse; LT): fists up and guard raised while
+// it is held; a blow that arrives just after it goes up is turned aside (the counter). Q (B): dodge.
+const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held before it counts as a heavy blow; drawn right back; let go by itself
+let attackHeld = 0, wantHeavy = 0;
+const playing = () => !(hud.menuOpen() || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
+function attackDown() {
+  if (!playing()) return;
+  if (player.throwHeld()) return;
+  if (!body.fists) { player.shove(); return; }
+  player.attack('light'); attackHeld = performance.now();
+}
+function attackUp() {
+  if (!attackHeld) return;
+  const held = (performance.now() - attackHeld) / 1000; attackHeld = 0; player.charging = false; body.charge = 0;
+  if (held >= CHARGE.after && playing()) wantHeavy = performance.now();          // goes as soon as the arm is free (meleeTick)
+}
+function guardDown() { if (!playing() || player.held) return; body.fists = true; attackHeld = 0; wantHeavy = 0; player.charging = false; body.charge = 0; guardWanted = true; }
+function guardUp() { guardWanted = false; }
+let guardWanted = false;
+/** Each frame: the heavy blow being drawn back, one waiting for the arm, and the guard following its button. */
+function meleeTick() {
+  const now = performance.now();
+  if (attackHeld) {
+    const held = (now - attackHeld) / 1000;
+    if (held >= CHARGE.after && player.canFight) { player.charging = true; body.charge = Math.min(1, (held - CHARGE.after) / CHARGE.full); }
+    if (held > CHARGE.auto) attackUp();
+  }
+  if (wantHeavy) { if (now - wantHeavy > 500 || !playing()) wantHeavy = 0; else if (player.attack('heavy')) wantHeavy = 0; }
+  body.guard = player.guard(guardWanted && playing());
+}
+canvas.addEventListener('mousedown', (e) => {
   if (hud.menuOpen() || bench.active || creator.isOpen || wait.open || passing) return;
-  if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) { if (body.fists) player.punch(); else player.shove(); }
+  if (!player.locked) { canvas.requestPointerLock?.(); return; }
+  if (e.button === 2) guardDown(); else if (e.button === 0) attackDown();
 });
+addEventListener('mouseup', (e) => { if (e.button === 2) guardUp(); else if (e.button === 0) attackUp(); });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('blur', () => { guardUp(); attackHeld = 0; wantHeavy = 0; player.charging = false; body.charge = 0; });
+// A controller's buttons are the game's own actions: most by sending the key they stand for, so every rule about
+// when a key works holds for the button too.
+const padKey = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+const PAD_KEYS = { X: 'KeyE', Y: 'KeyF', B: 'KeyQ', UP: 'KeyT', DOWN: 'Tab', START: 'KeyM' };
+const padButtons = {
+  down(b) {
+    if (b === 'A' && hud.menuOpen()) { padKey('Enter', 'keydown'); return; }
+    if (b === 'RB') attackDown(); else if (b === 'RT') { if (playing() && body.fists && !player.held) { attackHeld = 0; wantHeavy = performance.now(); } else attackDown(); }
+    else if (b === 'LT') guardDown(); else if (PAD_KEYS[b]) padKey(PAD_KEYS[b], 'keydown');
+  },
+  up(b) { if (b === 'RB') attackUp(); else if (b === 'LT') guardUp(); else if (PAD_KEYS[b]) padKey(PAD_KEYS[b], 'keyup'); },
+};
 // E (D-063): put down what you carry; else a tap takes what you look at into your pack and holding it picks it up
 // in your hands (to carry or throw; crates always go in your hands); else use the door.
 const HOLD_E = 0.35;
@@ -364,7 +428,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
   if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
   if (e.code === 'KeyE' && player.sitting) { player.stand(); return; }
-  if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch. F to lower them.' : 'Hands down: click to shove.'); return; }
+  if (e.code === 'KeyQ') { player.dodgeNow(); return; }
+  if (e.code === 'KeyF') { body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch, hold for a heavy blow, right click to block, Q to dodge. F lowers them.' : 'Hands down: click to shove.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
   if (e.code === 'KeyE' && talkTo && job.talk(talkTo)) return;
   if (e.code === 'KeyE') {
@@ -389,6 +454,7 @@ document.addEventListener('visibilitychange', onHide);
 addEventListener('pagehide', onHide);
 
 // ---------- main loop ----------
+let padOn = false;
 let last = performance.now(), nearDoor = null, talkTo = null, awake = 0, sinceSave = 0, busyDoor = false;
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
@@ -408,6 +474,7 @@ function tick(now) {
   hud.frame(ms);
   prof.begin(ms);
 
+  if (!bench.active) { padOn = pollPad(player.stick, padButtons); meleeTick(); }
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
@@ -491,7 +558,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, hitChance, hitPower, targetAlong, inReach }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

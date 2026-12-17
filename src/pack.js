@@ -2,6 +2,8 @@
 // wear and what you carry, with buttons to wear, take off, use and drop. Plain for now: the employee-handbook look
 // comes with the interface later in phase 1.
 import { cash } from './job.js';
+// The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
+const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS } from './character.js';
 import { ITEMS, SLOTS, item } from './items.js';
 
@@ -47,7 +49,7 @@ export function makePack({ player, hud, canvas }) {
         <h2>${esc(s.name || 'You')}</h2>
         <div class="bar"><i style="width:${Math.round(100 * hp / max)}%"></i></div>
         <p>Health ${hp} of ${max} · Armour ${s.armour}<br><small>${limbs}</small></p>
-        <p class="${over ? 'hurt' : ''}">Carrying ${s.weight} of ${s.carryLimit} lb${over ? ' (too much: you can\'t run or jump)' : ''} · ${cash(s.money)}</p>
+        <p class="${over ? 'hurt' : ''}">Carrying ${s.weight} of ${s.carryLimit} lb${over ? ' (too much: you can\'t run or jump)' : ''} · <img src="${COIN}" alt="" style="width:1.7em;height:1.7em;vertical-align:-0.5em;margin-right:0.15em">${cash(s.money)}</p>
         <div class="cols">
           <table><tr><th>Attribute</th><th></th></tr>${ATTRS.map((a) => row(NAMES[a], s.attributes[a])).join('')}</table>
           <table><tr><th>Skill</th><th></th></tr>${SKILLS.map((k) => row(NAMES[k], Math.floor(s.skills[k]))).join('')}</table>

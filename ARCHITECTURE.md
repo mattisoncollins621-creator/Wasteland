@@ -38,8 +38,11 @@ src/
   solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
                       pack by weight, gear slots; the player, townsfolk and creatures all have one
-  combat.js           fighting, one sum for everyone (D-070): the ways to hit, `strike` (does a blow land, how
-                      hard, on which limb), who is in reach, who a blow aimed along a line lands on
+  combat.js           fighting, one sum for everyone (D-070, D-075): the ways to hit (light, heavy, bite, shove,
+                      thrown), `strike` (dodged, turned aside, blocked, landed; how hard; on which limb), who
+                      is in reach, who a blow aimed along a line lands on, whether a guard faces a blow
+  sound.js            the sounds of a fight, made in the browser with no files (the game's first sound)
+  gamepad.js          a controller: sticks into the player, buttons into the game's own actions
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
   items.js            what things are: names, weights in pounds, gear slots, armour, healing
@@ -172,6 +175,16 @@ sleeping). Spots have names (`area.named`), beds have owners, and the Director r
 Everyone else is a `fillers` rule on each place: who they are, the hours they are out, the door they go home by
 (`area.setFillers`, `area.tickFillers`). People for a place are set through one function, `populate(count)` in
 `main.js`: a count of 0 empties the place, and the benchmark's counts leave the six out.
+
+**A blow that is seen to land (D-075).** `strike` in `combat.js` only does the sum. Making it look right is each
+fighter's own work, by one rule: thrown facing the target, the fist or teeth on the target's body when `strike` is
+called, the reaction starting then. The player's arm is sent to the point where the line of sight meets the other's
+body (`Player.attack` finds it, `PlayerBody` takes the fist there), the player steps in by what the arm lacks
+(`player.step`) and the view leans and stoops (`player.kick`, springs on the camera that never touch the aim). A
+townsperson plays a clip whose reach and moment are written down (`BLOWS` in `npc.js`) and is drawn stepped in by
+what that fist lacks (`npc.lunge`); a creature springs the same way (`creature.lunge`, `snout` in creatures.json).
+Whoever is hit is moved back at once and drawn sliding there (`slide`). A model whose shape does not face the way
+the game faces it is corrected in its data (`turn`, `neck`, `neckFix` in creatures.json), not in its file.
 
 **Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
 of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at

@@ -7,7 +7,7 @@ import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD } from './assets.js';
 import { NPC as CFG } from './config.js';
-import { ATTACKS, FIGHT, strike, inReach } from './combat.js';
+import { ATTACKS, FIGHT, strike, inReach, inFront, gap } from './combat.js';
 import { texture } from './models/kit.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
@@ -19,6 +19,19 @@ const _sphere = new THREE.Sphere(), _fv = new THREE.Vector3();
 // Fighting (D-070): jog: metres a second running at or from someone; down: seconds knocked out; upWith: the share
 // of full health they come round with; calm: seconds without a blow before a fight is forgotten.
 const BRAWL = { jog: 3.0, down: [28, 40], upWith: 0.35, calm: 14 };
+// How a townsperson's blows are made to land (step 5a, D-075). Each blow is a clip: `at` is the moment in it the
+// fist is furthest out, `far` how far in front of their feet the fist then is, `slow` plays the start slower so a
+// heavy blow can be seen coming. They step in (drawn, not walked) by whatever brings that fist onto the other's
+// body. chest: how far in front of someone's middle their chest is. heavy: how often a blow is a heavy one.
+// guard: the chance they get their arms up in time against a light and a heavy blow (plus Melee / 250).
+// shoves: this many shoves within `shoveMemory` seconds and they take it as an attack.
+const BLOWS = {
+  light: { clip: 'Punch_Jab', at: 0.2, far: 0.79, attack: ATTACKS.light },
+  heavy: { clip: 'Punch_Cross', at: 0.3, far: 0.73, slow: 0.55, attack: ATTACKS.heavy },
+  low: { clip: 'Melee_Hook', at: 0.27, far: 1.3, attack: ATTACKS.light },      // a swing down at something on four legs
+};
+const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.28, guard: [0.1, 0.3], shoves: 3, shoveMemory: 20 };
+const ease = (u) => u * u * (3 - 2 * u);
 const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
@@ -40,6 +53,7 @@ export class NPC {
     // Who stands and fights when hit, and who runs: from their own sheet (about half do each).
     this.brave = this.sheet.attributes.strength + this.sheet.attributes.endurance >= 10;
     this.foe = null; this.calm = 0; this.cool = 0; this.blow = null; this.fightRadius = CFG.radius; this.fightTall = 0.85;
+    this.lunge = null; this.slide = new THREE.Vector3(); this.guardUp = 0; this.openT = 0; this.shoves = []; this.onlyShoved = false;
     area.group.add(obj);
 
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
@@ -233,14 +247,63 @@ export class NPC {
   // --- a fighter (src/combat.js): hit by the same sum as everyone, and hitting back with it ---
   fightPos(out) { const p = this.obj.position; return out.set(p.x, p.y + 0.95 * this.scale, p.z); }
 
-  /** A blow was thrown at this person: they give up what they were doing, flinch, then fight or run. */
+  /** A blow was thrown at this person: they give up what they were doing, reel if it landed, then fight or run.
+   *  A shove is not a blow: they stagger, look at whoever did it, and go back to their day, unless it keeps happening. */
   onStruck(res, by) {
-    if (!this.agent || this.state === 'down') return;       // the two who spar for show are not part of this
-    this.foe = by; this.calm = BRAWL.calm;
+    if (!this.agent || this.state === 'down') return;
+    const now = performance.now() / 1000;
+    if (res.attack === 'shove') {
+      this.shoves = this.shoves.filter((t) => now - t < MELEE.shoveMemory); this.shoves.push(now);
+      const fed = this.shoves.length >= MELEE.shoves, fighting = this.state === 'fight' || this.state === 'flee' || (this.state === 'hit' && !this.onlyShoved);
+      this.offSpot();
+      if (!fighting) { this.foe = by; this.onlyShoved = !fed; this.calm = fed ? BRAWL.calm : 3; }
+      this.knock(res, by, 'Hit_Chest', fed ? 0 : 0.9);
+      return;
+    }
+    this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
     this.offSpot();
-    if (!this.sheet.alive) { this.goDown(); return; }
-    if (res.hit) this.play(Math.random() < 0.5 ? 'Hit_Chest' : 'Hit_Head', { once: true, fade: 0.08 });
-    if (res.hit || (this.state !== 'fight' && this.state !== 'flee')) { this.state = 'hit'; this.timer = res.hit ? 0.5 : 0.25; this.blow = null; this.agent.resetMoveTarget(); }
+    if (!this.sheet.alive) { this.lunge = null; this.goDown(); return; }
+    if (res.blocked && !res.stagger) {
+      // Taken on the arms: they give a little ground and stay in the fight.
+      this.slideBack(by, res.push);
+      if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.2; this.agent.resetMoveTarget(); }
+      return;
+    }
+    if (res.hit) this.knock(res, by, res.heavy || Math.random() < 0.5 ? 'Hit_Head' : 'Hit_Chest');
+    else if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.25; this.blow = null; this.agent.resetMoveTarget(); }
+  }
+
+  /** Reeling from something that landed: knocked back its push, the flinch played from the moment of the blow, and
+   *  nothing else done for its stagger (plus `after` seconds of looking at whoever did it). */
+  knock(res, by, clip, after = 0) {
+    this.slideBack(by, res.push);
+    this.play(clip, { once: true, fade: 0.05 });
+    this.state = 'hit'; this.timer = Math.max(0.25, res.stagger || 0) + after; this.blow = null; this.lunge = null; this.guardUp = 0;
+  }
+  /** Moved back from `by` at once, and drawn sliding there over a moment. */
+  slideBack(by, push) {
+    if (!(push > 0.02)) return;
+    const b = by.fightPos(_fv), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
+    const to = this.area.onNav(p.x + (p.x - b.x) / d * push, p.y, p.z + (p.z - b.z) / d * push);
+    if (Math.abs(to.y - p.y) > 0.6) return;                        // never off a pier or up a floor
+    this.slide.set(p.x - to.x, 0, p.z - to.z);
+    this.agent.teleport(to); this.agent.resetMoveTarget();
+  }
+
+  // What they are doing about a blow arriving now (src/combat.js): their arms are up, and it comes from in front.
+  defence(by) { return this.guardUp > 0 && inFront(this, this.yaw, by) ? 'block' : null; }
+  /** True while they reel from a blow of their own that was turned aside. */
+  get open() { return this.openT > 0; }
+  /** Someone in front of them has started a blow that lands in `time` seconds: sometimes they get their guard up. */
+  onAttackComing(by, attack, time) {
+    if (this.state !== 'fight' || this.blow || this.openT > 0 || !inFront(this, this.yaw, by)) return;
+    if (Math.random() < MELEE.guard[attack.heavy ? 1 : 0] + this.sheet.skills.melee / 250) { this.guardUp = time + 0.45; this.guard(); }
+  }
+  /** Their blow was turned aside (the counter): they reel, open to whatever comes next. */
+  onParried() {
+    this.blow = null; this.guardUp = 0; this.openT = FIGHT.open;
+    this.play('Idle_Shield_Break', { once: true, fade: 0.06 });
+    this.state = 'hit'; this.timer = FIGHT.open; this.agent.resetMoveTarget();
   }
 
   /** Leave a spot at once (struck while sitting, sleeping or working): back on the floor, the spot free for others. */
@@ -253,16 +316,26 @@ export class NPC {
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
   goDown() {
     this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
+    this.fightMode(false);
     this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace;
     this.play('Death01', { once: true, fade: 0.1 });
     this.body.setEnabled(false);                             // stepped over, not walked round
   }
 
+  /** Closing with someone to fight them: walking round people as a crowd does would keep them a step and a half
+   *  apart, too far for a fist, so while they fight they only keep from standing inside each other. */
+  fightMode(on) {
+    const a = this.agent; if (!a || !!this.fighting === on) return;
+    this.fighting = on;
+    if (on) { this.crowdWas = { range: a.collisionQueryRange, sep: a.separationWeight, flags: a.updateFlags }; a.collisionQueryRange = 0.8; a.separationWeight = 0; a.updateFlags = a.updateFlags & ~(2 | 16); }
+    else if (this.crowdWas) { a.collisionQueryRange = this.crowdWas.range; a.separationWeight = this.crowdWas.sep; a.updateFlags = this.crowdWas.flags; }
+  }
+
   /** Standing ready in a fight: the animation library's own stance, kept for this (assets.js, D-064). */
-  guard() { this.play('Idle_Ready_Loop'); }
+  guard() { this.play(this.guardUp > 0 ? 'Idle_Shield_Loop' : 'Idle_Ready_Loop'); }
 
   /** The fight is over for this person: back to an ordinary day. */
-  settle(area) { this.foe = null; this.blow = null; this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
+  settle(area) { this.foe = null; this.blow = null; this.lunge = null; this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
 
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {
@@ -273,6 +346,7 @@ export class NPC {
       if (Math.abs(q.y - p.y) < 1.5 && d > bestD) { bestD = d; best = q; }
     }
     this.target = best || this.randomPlace(area);
+    this.fightMode(false);
     this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor;
     this.agent.requestMoveTarget({ x: this.target.x, y: this.target.y, z: this.target.z });
     this.state = 'flee'; this.stuck = 0;
@@ -296,14 +370,14 @@ export class NPC {
     o.position.set(p.x, p.y, p.z);
     const foe = this.foe, fp = foe && foe.sheet?.alive && !foe.gone ? foe.fightPos(_fv) : null;
     const dist = fp ? Math.hypot(fp.x - p.x, fp.z - p.z) : Infinity;
-    this.calm -= dt; this.cool -= dt;
+    this.calm -= dt; this.cool -= dt; this.guardUp -= dt; this.openT -= dt;
     const hurt = this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow;
     let face = null;
     if (this.state === 'hit') {
       if (fp) face = Math.atan2(fp.x - p.x, fp.z - p.z);
       if ((this.timer -= dt) <= 0) {
-        if (!fp) this.settle(area);
-        else if (this.brave && !hurt) { this.state = 'fight'; this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
+        if (!fp || this.onlyShoved) this.settle(area);
+        else if (this.brave && !hurt) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
         else this.runFrom(area);
       }
     } else if (this.state === 'fight') {
@@ -312,24 +386,41 @@ export class NPC {
       else if (foe.safe) { this.agent.resetMoveTarget(); this.blow = null; this.calm += dt; face = Math.atan2(fp.x - p.x, fp.z - p.z); this.guard(); }   // the player is in a menu: they wait
       else {
         face = Math.atan2(fp.x - p.x, fp.z - p.z);
-        const A = ATTACKS.punch;
+        const off = Math.abs(Math.atan2(Math.sin(face - this.yaw), Math.cos(face - this.yaw)));
+        // To a step short of them, on their own side: close enough to hit, never chest to chest.
+        const closeIn = () => {
+          if ((this.repath = (this.repath || 0) - dt) > 0) return;
+          const k = Math.max(0, dist - MELEE.stand * 0.92) / (dist || 1);
+          this.agent.requestMoveTarget(area.onNav(p.x + (fp.x - p.x) * k, p.y, p.z + (fp.z - p.z) * k)); this.repath = 0.2;
+        };
         if (this.blow) {
-          this.blow.t -= dt;
-          if (this.blow.t <= 0 && !this.blow.done) {
-            this.blow.done = true;
-            if (inReach(this, foe, A.reach)) { const res = strike(this, foe, A); foe.onStruck?.(res, this); this.lastBlow = res; if (res.hit) this.calm = BRAWL.calm; }
+          // The blow is on its way: it lands at its moment if the other is still there to be hit.
+          const B = this.blow; B.t -= dt;
+          if (!B.done && dist > MELEE.stand) closeIn();           // they stay with someone who is walking off
+          if (B.slow && B.t <= 0.02) { this.current.setEffectiveTimeScale(1); B.slow = 0; }
+          if (B.t <= 0 && !B.done) {
+            B.done = true;
+            if (inReach(this, foe, B.attack.reach) && off < 0.7) { const res = strike(this, foe, B.attack); foe.onStruck?.(res, this); this.lastBlow = res; if (res.hit) this.calm = BRAWL.calm; }
           }
-          if (this.blow.t <= -this.blow.rest) this.blow = null;
-        } else if (inReach(this, foe, A.reach * 0.8)) {
+          if (B.t <= -B.rest) this.blow = null;
+        } else if (this.guardUp > 0) { this.agent.resetMoveTarget(); this.guard(); }
+        else if (dist <= MELEE.stand + 0.12) {
           this.agent.resetMoveTarget();
-          if (this.cool <= 0) {
-            const clip = Math.random() < 0.5 ? 'Punch_Jab' : 'Punch_Cross';
-            this.play(clip, { once: true, fade: 0.08 });
-            this.blow = { t: A.windup + 0.08, rest: Math.max(0.15, clips[clip].duration - A.windup - 0.08), done: false };
-            this.cool = A.cooldown * rand(1.6, 2.6);           // townsfolk are no boxers: slower than you
+          if (this.cool <= 0 && off < 0.3) {
+            // A blow: a jab, now and then a heavy cross that can be seen coming, or a swing down at an animal.
+            const low = (foe.fightTall ?? 1) < 0.6, kind = low ? 'low' : Math.random() < MELEE.heavy ? 'heavy' : 'light', W = BLOWS[kind], A = W.attack;
+            this.play(W.clip, { once: true, fade: 0.06 });
+            const at = W.slow ? W.at / W.slow : W.at;
+            if (W.slow) this.current.setEffectiveTimeScale(W.slow);
+            this.blow = { t: at, rest: Math.max(0.15, clips[W.clip].duration - W.at), done: false, attack: A, slow: W.slow || 0 };
+            // The step in: far enough that the fist is on the other's chest when the blow lands.
+            const far = dist - W.far * this.scale - Math.min(MELEE.chest, (foe.fightRadius ?? 0.35) * 0.45);
+            this.lunge = { t: 0, at, back: 0.28, far: Math.max(-0.3, Math.min(A.lunge, far)), foe, reach: W.far * this.scale, max: A.lunge };
+            foe.onAttackComing?.(this, A, at);
+            this.cool = A.cooldown * rand(1.5, 2.4);            // townsfolk are no boxers: slower than you
           } else this.guard();
         } else {
-          if ((this.repath = (this.repath || 0) - dt) <= 0) { this.agent.requestMoveTarget(area.onNav(fp.x, p.y, fp.z)); this.repath = 0.3; }
+          closeIn();
           if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / 3.2)); } else this.guard();
         }
       }
@@ -342,7 +433,19 @@ export class NPC {
       else if (there) { face = Math.atan2(fp.x - p.x, fp.z - p.z); }
     }
     if (face == null && speed > 0.3) face = Math.atan2(v.x, v.z);
-    if (face != null) { let d = face - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 9); }
+    if (face != null) { let d = face - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 11); }
+    // What is drawn away from where they stand: the step into a blow, out and back, and the slide of a blow taken.
+    if (this.lunge) {
+      const L = this.lunge; L.t += dt;
+      if (L.t < L.at && L.foe?.sheet?.alive) {                     // until it lands, the step is to where they are now
+        const f = L.foe.fightPos(_fv), far = Math.hypot(f.x - p.x, f.z - p.z) - L.reach - Math.min(MELEE.chest, (L.foe.fightRadius ?? 0.35) * 0.45);
+        L.far = Math.max(-0.3, Math.min(L.max, far));
+      }
+      const u = L.t < L.at ? ease(Math.min(1, L.t / L.at)) : 1 - ease(Math.min(1, (L.t - L.at) / L.back));
+      o.position.x += Math.sin(this.yaw) * L.far * u; o.position.z += Math.cos(this.yaw) * L.far * u;
+      if (L.t >= L.at + L.back) this.lunge = null;
+    }
+    if (this.slide.lengthSq() > 1e-6) { this.slide.multiplyScalar(Math.max(0, 1 - dt * 11)); o.position.x += this.slide.x; o.position.z += this.slide.z; }
   }
 
   update(dt, area) {

@@ -4,9 +4,13 @@ import { kindOf, item } from './items.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
-import { ATTACKS, strike, targetAlong } from './combat.js';
+import { ATTACKS, FIGHT, strike, targetAlong, inReach, inFront } from './combat.js';
 
-const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
+const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+// Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
+// turned into it (your head leaning into the blow adds to it). chest: how far in front of someone's middle their chest is. dodge: metres a dodge carries you.
+export const MELEE = { arm: 0.72, chest: 0.13, dodge: 2.1 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
 // half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
@@ -38,6 +42,12 @@ export class Player {
     this.keys = new Set(); this.enabled = true; this.area = null;
     this.pos = new THREE.Vector3();
     this.fightRadius = PLAYER.radius; this.fightTall = 0.85; this.punchCool = 0; this.blow = null; this.punchSide = 1;
+    // Melee (step 5a, D-075): the guard and when it went up, a dodge under way, the step into a blow, the shove of
+    // a blow taken, and what the view does with all of it (kick: springs on the camera, see syncCamera).
+    this.guarding = false; this.guardT = 0; this.dodge = null; this.dodgeCool = 0; this.step = null; this.charging = false;
+    this.knockV = new THREE.Vector3(); this.punchView = null;
+    this.kick = { pitch: 0, yaw: 0, roll: 0, vp: 0, vy: 0, vr: 0, fwd: 0, down: 0 };
+    this.stick = { x: 0, z: 0, lookX: 0, lookY: 0, run: false, jump: false };     // a controller's sticks (src/gamepad.js)
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -54,6 +64,7 @@ export class Player {
   enter(area, pos, yaw = 0) {
     this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined;
     area.hero = this; this.blow = null;                     // creatures and townsfolk know who the player is (src/combat.js)
+    this.guarding = false; this.guardT = 0; this.dodge = null; this.dodgeCool = 0; this.step = null; this.knockV.set(0, 0, 0); this.punchView = null; this.charging = false;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
     this.collider = area.world.createCollider(RAPIER.ColliderDesc.capsule(PLAYER.halfHeight, PLAYER.radius).setCollisionGroups(PLAYER_GROUPS), this.body);
     this.held = null;
@@ -81,8 +92,14 @@ export class Player {
     if (!this.area) return;
     // A punch thrown a moment ago lands now (D-070): on whoever is in front of you, or on a loose thing.
     if (this.punchCool > 0) this.punchCool -= dt;
-    if (this.blow && (this.blow.t -= dt) <= 0) { this.blow = null; this.landPunch(); }
-    const k = this.keys;
+    if (this.blow && (this.blow.t -= dt) <= 0) { const b = this.blow; this.blow = null; this.landPunch(b); }
+    if (this.guarding) this.guardT += dt;
+    if (this.dodgeCool > 0) this.dodgeCool -= dt;
+    this.viewTick(dt);
+    const k = this.keys, pad = this.stick;
+    if (this.enabled && (pad.lookX || pad.lookY)) {
+      this.yaw -= pad.lookX * 2.6 * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * 2.0 * dt));
+    }
     if (this.enabled) {
       const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
       if (k.has('ArrowLeft')) this.yaw += turn;
@@ -96,10 +113,11 @@ export class Player {
       if (k.has('KeyS')) fz += 1;
       if (k.has('KeyA')) fx -= 1;
       if (k.has('KeyD')) fx += 1;
+      if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
     if (this.sitting) {
-      if (this.enabled && (fx || fz || k.has('Space'))) { this.stand(); this.spaceWas = true; }
+      if (this.enabled && (fx || fz || k.has('Space') || pad.jump)) { this.stand(); this.spaceWas = true; }
       else {
         // You can look round as far as a seated neck and shoulders turn, not out through your own back.
         const st = this.sitting, turn = Math.atan2(Math.sin(this.yaw - st.yaw), Math.cos(this.yaw - st.yaw));
@@ -108,18 +126,29 @@ export class Player {
       }
       return;
     }
-    const len = Math.hypot(fx, fz) || 1;
+    const len = Math.max(1, Math.hypot(fx, fz));               // (a stick pushed part of the way walks slower)
     // The character sheet (src/character.js, D-063): Agility, hurt legs and carrying too much change your pace;
     // overloaded or with both legs hurt you can't run, and you can't jump unless your legs are sound and you aren't.
-    const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight');
+    const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight') || pad.run;
     const running = wantRun && (!sheet || sheet.canRun);
-    const speed = (running ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1);
-    this.running = running && (k.has('KeyW') || k.has('KeyA') || k.has('KeyS') || k.has('KeyD'));
+    // (Behind your guard, or winding up a heavy blow, you only shuffle.)
+    const slowed = this.guarding || this.charging;
+    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1);
+    this.running = running && !slowed && !!(fx || fz);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let mx = (fx * cos + fz * sin) / len * speed * dt;
     let mz = (-fx * sin + fz * cos) / len * speed * dt;
+    // A dodge carries you its own way; the step into a blow and the shove of a blow taken are added to your own.
+    if (this.dodge) {
+      const D = this.dodge; D.t += dt;
+      const v = D.speed * (1 - 0.6 * Math.min(1, D.t / D.dur));
+      mx = D.dx * v * dt; mz = D.dz * v * dt;
+      if (D.t >= D.dur) this.dodge = null;
+    }
+    if (this.step) { const S = this.step; mx += S.vx * dt; mz += S.vz * dt; if ((S.t -= dt) <= 0) this.step = null; }
+    if (this.knockV.lengthSq() > 1e-4) { mx += this.knockV.x * dt; mz += this.knockV.z * dt; this.knockV.multiplyScalar(Math.max(0, 1 - dt * 9)); }
 
-    const space = this.enabled && k.has('Space'), pressed = space && !this.spaceWas;
+    const space = this.enabled && (k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
     this.spaceWas = space;
     if (this.vaulting) { this.vaultStep(dt); return; }
     const W = this.area.water;
@@ -128,7 +157,7 @@ export class Player {
       // Going in: a splash as the feet cross the surface on the way down (bigger the faster you fall).
       if (this.lastFeet > level && feet <= level && this.vy < -1.5) this.area.splash?.(this.pos.x, this.pos.z, Math.min(1, -this.vy / 8));
       this.lastFeet = feet;
-      if (this.swimming || depth > SWIM.float) { this.swim(dt, mx / (speed * dt || 1), mz / (speed * dt || 1), k.has('ShiftLeft') || k.has('ShiftRight'), pressed, level); return; }
+      if (this.swimming || depth > SWIM.float) { this.swim(dt, mx / (speed * dt || 1), mz / (speed * dt || 1), wantRun, pressed, level); return; }
       if (depth > 0.25) {                                  // wading: slower the deeper it gets, rings round the legs
         const slow = Math.max(0.4, 1 - (depth - 0.25) * 0.6); mx *= slow; mz *= slow;
         if ((this.ringT = (this.ringT || 0) - dt) <= 0 && Math.hypot(mx, mz) > 0.01) { this.area.splashes?.ring(this.pos.x, this.pos.z, 0.5); this.ringT = 0.5; }
@@ -415,6 +444,7 @@ export class Player {
     this.forward(_dir);
     this.onAct?.('throw', this.held);
     const d = this.release({ x: _dir.x * s, y: _dir.y * s + 1.2, z: _dir.z * s });
+    d.flying = { by: this, t: 0 };                           // whoever it hits on the way takes it as a blow (Area.update)
     d.body.setAngvel({ x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
     return true;
   }
@@ -426,8 +456,31 @@ export class Player {
   /** The eyes at a measured height above the feet (the made body's own: src/body.js). */
   setEyeHeight(h, scale = 1) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; if (this.area) this.syncCamera(); }
   syncCamera() {
-    this.camera.position.set(this.pos.x, this.pos.y + this.eye, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    const K = this.kick;
+    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd, this.pos.y + this.eye - K.down, this.pos.z - Math.cos(this.yaw) * K.fwd);
+    this.camera.rotation.set(this.pitch + K.pitch, this.yaw + K.yaw, K.roll);
+  }
+
+  /** What the view does in a fight (it never moves your aim): it leans into your own blows and dips to a low
+   *  target, and is knocked about by blows you take, on springs that bring it back. */
+  viewTick(dt) {
+    const K = this.kick;
+    for (const [x, v] of [['pitch', 'vp'], ['yaw', 'vy'], ['roll', 'vr']]) { K[v] += (-170 * K[x] - 16 * K[v]) * dt; K[x] += K[v] * dt; }
+    let fwd = 0, down = this.dodge ? 0.1 * Math.sin(Math.PI * Math.min(1, this.dodge.t / this.dodge.dur)) : 0;
+    const P = this.punchView;
+    if (P) {
+      P.t += dt;
+      const u = P.t < P.at ? ease(P.t / P.at) : 1 - ease((P.t - P.at) / P.back);
+      fwd = P.lean * u; down += P.dip * u;
+      if (P.t >= P.at + P.back) this.punchView = null;
+    }
+    K.fwd += (fwd - K.fwd) * Math.min(1, dt * 30); K.down += (down - K.down) * Math.min(1, dt * 22);
+  }
+  /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */
+  jolt(fromX, fromZ, power) {
+    const K = this.kick, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    const d = Math.hypot(fromX, fromZ) || 1, ahead = (fromX * fx + fromZ * fz) / d, side = (fromX * rx + fromZ * rz) / d;
+    K.vp += (2.2 * ahead + 0.6) * power; K.vr += -3.2 * side * power; K.vy += 1.4 * side * power;
   }
 
   /** Shove whatever loose object is in front of the crosshair. */
@@ -435,6 +488,10 @@ export class Player {
     if (!this.area) return false;
     this.forward(_dir);
     this.onAct?.('shove');                                   // the arms push whether or not anything is there
+    // Someone in front of you is pushed back a step (no harm done, by the shared rules); a hanging thing swings.
+    const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, ATTACKS.shove.reach);
+    if (who) { const res = strike(this, who, ATTACKS.shove); who.onStruck?.(res, this); this.lastShove = { who, res }; this.onImpact?.(res, who, 'shove'); return true; }
+    if (this.area.pokeSwinger?.(this.camera.position, _dir, 1.5, 2.6)) return true;
     const ray = new RAPIER.Ray(this.camera.position, _dir);
     const hit = this.area.world.castRay(ray, 3.5, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();
@@ -447,16 +504,89 @@ export class Player {
   // --- a fighter (src/combat.js): the same sheet and the same sum as a townsperson or a creature ---
   fightPos(out) { return out.copy(this.pos); }
   /** A blow was thrown at you (it has already been taken off your health if it landed). */
-  onStruck(res, by) { this.onHurt?.(res, by); }
+  onStruck(res, by) {
+    // What landed shoves you back and knocks your view; what your guard took only jars it.
+    const b = by?.fightPos?.(_c);
+    if (b && res.hit) {
+      const dx = this.pos.x - b.x, dz = this.pos.z - b.z, d = Math.hypot(dx, dz) || 1, push = res.push || 0;
+      this.knockV.x += dx / d * push * 9; this.knockV.z += dz / d * push * 9;
+      this.jolt(b.x - this.pos.x, b.z - this.pos.z, res.blocked ? 0.25 : res.heavy ? 1 : 0.55);
+      // Something low has hold of you: your head goes down to it for a moment, so you see what bit you.
+      if (!res.blocked && (by.fightTall ?? 1) < 0.6) this.kick.vp -= 2.4;
+      if (res.stagger > 0.4) { this.blow = null; this.step = null; this.charging = false; }
+    }
+    this.onHurt?.(res, by);
+  }
+
+  /** True when your hands and feet are free to fight. */
+  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.held && !!this.sheet?.alive; }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
-  punch() {
-    if (!this.area || this.punchCool > 0 || this.gone || this.sitting || this.swimming || this.vaulting || this.held || !this.sheet?.alive) return false;
-    const A = ATTACKS.punch;
+  punch() { return this.attack('light'); }
+
+  /**
+   * Start a blow: 'light' (a jab, left then right) or 'heavy' (the right, with your weight behind it). The fist is
+   * sent to the body of whoever is in front of you within the blow's reach, you step in by what the arm lacks, and
+   * the blow lands `windup` seconds later (landPunch). With nobody there it goes straight out, or at a hanging
+   * sign or a loose thing in front of you.
+   */
+  attack(kind = 'light') {
+    if (!this.canFight || this.punchCool > 0 || this.dodge) return false;
+    const A = ATTACKS[kind] || ATTACKS.light, heavy = !!A.heavy;
+    this.guarding = false; this.charging = false;
     this.punchCool = A.cooldown * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
-    this.punchSide = -this.punchSide;                                         // left, right, left
-    this.blow = { t: A.windup };
-    this.onAct?.('punch', this.punchSide);
+    this.punchSide = heavy ? 1 : -this.punchSide;                             // left, right, left; a heavy blow is the right
+    const cam = this.camera.position; this.forward(_dir);
+    const who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
+    let at = null, dip = 0, lean = heavy ? 0.16 : 0.08;          // how far your head goes down and forward with the blow
+    if (who) {
+      // Where on them: where your line of sight meets their body, kept inside it, then out to its near surface.
+      const c = who.fightPos(_c), r = who.fightRadius ?? 0.35, tall = who.fightTall ?? 0.85;
+      const along = Math.max(0.1, (c.x - cam.x) * _dir.x + (c.y - cam.y) * _dir.y + (c.z - cam.z) * _dir.z);
+      at = new THREE.Vector3(cam.x + _dir.x * along, cam.y + _dir.y * along, cam.z + _dir.z * along);
+      at.y = Math.max(c.y - tall * 0.7, Math.min(c.y + tall * 0.75, at.y));
+      const ox = at.x - c.x, oz = at.z - c.z, off = Math.hypot(ox, oz), keep = r * 0.5;
+      if (off > keep) { at.x = c.x + ox / off * keep; at.z = c.z + oz / off * keep; }
+      const tx = cam.x - at.x, tz = cam.z - at.z, td = Math.hypot(tx, tz) || 1, skin = Math.min(MELEE.chest, r * 0.45);
+      at.x += tx / td * skin; at.z += tz / td * skin;
+      // The step in, for what the arm lacks; and the dip of the shoulders to something low (a dog).
+      // (To something low you stoop: your head and shoulders go down and forward with the fist.)
+      const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
+      dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
+      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - MELEE.arm;
+      const stepBy = Math.max(0, Math.min(A.lunge, lack));
+      if (stepBy > 0.02) this.step = { vx: -Math.sin(this.yaw) * stepBy / A.windup, vz: -Math.cos(this.yaw) * stepBy / A.windup, t: A.windup };
+      who.onAttackComing?.(this, A, A.windup);
+    } else at = this.area.pokePoint?.(cam, _dir, MELEE.arm + 0.35) || null;
+    this.blow = { t: A.windup, attack: A, who, kind };
+    this.punchView = { t: 0, at: A.windup, back: heavy ? 0.4 : 0.26, lean, dip };
+    this.onAct?.('punch', { side: this.punchSide, at, heavy, windup: A.windup });
+    return true;
+  }
+
+  /** Raise or lower your guard (the right mouse button). A blow that arrives just after it goes up is turned aside. */
+  guard(on) {
+    on = !!on && this.canFight && !this.blow;
+    if (on && !this.guarding) this.guardT = 0;
+    this.guarding = on;
+    return on;
+  }
+  /** What you are doing about a blow arriving now (src/combat.js). */
+  defence(by) {
+    if (this.dodge && this.dodge.t < FIGHT.dodge) return 'dodge';
+    if (this.guarding && inFront(this, this.yaw + Math.PI, by)) return this.guardT <= FIGHT.parry ? 'parry' : 'block';
+    return null;
+  }
+  /** A quick step out of the way (Q): the way you are moving, or back if you are standing. For a moment nothing can
+   *  hit you. dx, dz: your own left-right and forward-back (as the move keys), or nothing to use the keys. */
+  dodgeNow(dx = null, dz = null) {
+    if (!this.canFight || !this.grounded || this.dodge || this.dodgeCool > 0) return false;
+    if (dx == null) { const k = this.keys; dx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) || this.stick.x; dz = (k.has('KeyS') ? 1 : 0) - (k.has('KeyW') ? 1 : 0) || this.stick.z; }
+    if (Math.hypot(dx, dz) < 0.3) { dx = 0; dz = 1; }
+    const l = Math.hypot(dx, dz), sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), slow = [1, 0.8, 0.6][this.sheet.hurtLegs];
+    this.dodge = { t: 0, dur: 0.3, speed: MELEE.dodge / 0.21 * slow, dx: (dx * cos + dz * sin) / l, dz: (-dx * sin + dz * cos) / l };
+    this.dodgeCool = 0.8; this.guarding = false; this.charging = false; this.blow = null; this.step = null;
+    this.onAct?.('dodge');
     return true;
   }
 
@@ -468,23 +598,36 @@ export class Player {
     return who?.agent && who.sheet ? who : null;
   }
 
-  /** The punch arrives: whoever is within reach along your line of sight takes it by the shared rules; if nobody
-   *  is, a loose thing there is knocked instead. Returns what happened (tests). */
-  landPunch() {
+  /** The blow arrives: on whoever it was thrown at if they are still in front of you and in reach (or on whoever
+   *  now is), by the shared rules; with nobody there, a hanging thing swings or a loose thing is knocked. Returns
+   *  what happened (tests). */
+  landPunch(b = { attack: ATTACKS.light, who: null, kind: 'light' }) {
+    const A = b.attack, cam = this.camera.position;
     this.forward(_dir);
-    const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, ATTACKS.punch.reach);
+    // (Whoever walks into it is hit too, but only within the blow's own reach: what is counted is what was seen.)
+    let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
+    if (!who && b.who?.sheet?.alive && !b.who.untouchable && inReach(this, b.who, A.reach + 0.2)) {
+      // (They were in front of you when it was thrown: a small move of theirs or yours does not make it miss.)
+      const c = b.who.fightPos(_c), dx = c.x - cam.x, dz = c.z - cam.z, d = Math.hypot(dx, dz) || 1;
+      if ((dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / d > 0.6) who = b.who;
+    }
     if (who) {
-      const res = strike(this, who, ATTACKS.punch);
+      const res = strike(this, who, A);
       who.onStruck?.(res, this);
-      this.lastPunch = { who, res };
+      this.lastPunch = { who, res, kind: b.kind };
       this.onBlow?.(res, who);
+      this.onImpact?.(res, who, b.kind);
       return this.lastPunch;
     }
-    const ray = new RAPIER.Ray(this.camera.position, _dir);
-    const hit = this.area.world.castRay(ray, 1.6, true, undefined, undefined, this.collider);
-    const body = hit?.collider.parent();
-    if (body?.isDynamic()) { const f = 3.5 * body.mass(); body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.2) * f, z: _dir.z * f }, true); }
-    this.lastPunch = { who: null, res: null };
+    const force = A.heavy ? 2 : 1;
+    this.lastPunch = { who: null, res: null, kind: b.kind, swung: !!this.area.pokeSwinger?.(cam, _dir, MELEE.arm + 0.45, 2.2 * force) };
+    if (!this.lastPunch.swung) {
+      const ray = new RAPIER.Ray(cam, _dir);
+      const hit = this.area.world.castRay(ray, 1.6, true, undefined, undefined, this.collider);
+      const body = hit?.collider.parent();
+      if (body?.isDynamic()) { const f = 3.5 * force * body.mass(); body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.2) * f, z: _dir.z * f }, true); this.lastPunch.knocked = true; }
+    }
+    if (this.lastPunch.swung || this.lastPunch.knocked) this.onImpact?.(null, null, b.kind);
     return this.lastPunch;
   }
 

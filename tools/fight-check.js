@@ -14,7 +14,7 @@
     P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
     const flat = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
     // Stand the player `d` metres from a fighter, looking at the middle of its body.
-    const face = (f, d = 1.25) => {
+    const face = (f, d = 1.05) => {
       const p = f.fightPos(new V()), feet = f.obj.position, ang = f.yaw ?? 0;
       const x = feet.x + Math.sin(ang) * d, z = feet.z + Math.cos(ang) * d;
       P.pos.set(x, feet.y + 0.9 + 0.02, z); P.body.setTranslation(P.pos, true); P.vy = 0;
@@ -67,9 +67,10 @@
     bold.brave = true; shy.brave = false;
     const bh = bold.sheet.health, p2 = await punch(bold);
     const ph = P.sheet.health; out.person = { who: p2.who === bold, took: +(bh - bold.sheet.health).toFixed(1), first: bold.state };
-    await until(() => { face(bold, 1.1); return P.sheet.health < ph; }, 9000);
+    await until(() => { face(bold, 1.0); return P.sheet.health < ph - 1; }, 9000);
     out.person.then = bold.state; out.person.hitBack = +(ph - P.sheet.health).toFixed(1);
     // Knocked out at no health; up again after a while with some of it back.
+    bold.cool = 9; bold.blow = null; bold.lunge = null; await wait(400);      // (between their blows, so yours is not knocked off its mark)
     bold.sheet.health = 1; const p3 = await punch(bold);
     out.knockOut = { down: bold.state === 'down' && !bold.sheet.alive, said: !!p3.res?.down, solid: bold.body.isEnabled() };
     bold.timer = 0.05; await until(() => bold.state !== 'down', 9000);

@@ -32,7 +32,12 @@ export const CREATURES = {
 };
 
 const files = {};      // kind -> { scene, clips: { idle, walk, ... } } once loaded
-let info = {};         // creatures.json: kind -> { file, scale, turn, lift (metres), biteAt (s), clips: { move: clip name in the file } }
+// creatures.json: kind -> { file, scale, lift (metres), biteAt (s), clips: { move: clip name in the file },
+//   turn: radians that bring the animal's spine onto the line the game calls forward (Meshy made the dog from a
+//     three-quarter picture, so its body stands 22 degrees round and its neck bends back the other way, D-075),
+//   neck: the neck's bones from the shoulders to the head; neckFix: radians along them that straighten the neck,
+//   snout: metres from the animal's middle to the tip of its nose (where a bite lands) }
+let info = {};
 const BASE = import.meta.env.BASE_URL + 'assets/';
 let loading = null;
 /** Loads the creatures' shapes listed in creatures.json, once. A kind with no file (or a file that fails) gets the stand-in. */
@@ -54,7 +59,10 @@ async function load(base) {
 }
 export const creatureInfo = (kind) => ({ ...CREATURES[kind], fromFile: !!files[kind], file: info[kind] || null });
 
+const _up = new THREE.Vector3(0, 1, 0), _turn = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
 const rand = (a, b) => a + Math.random() * (b - a);
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const ease = (u) => u * u * (3 - 2 * u);
 const turnTo = (yaw, want, by) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); return yaw + Math.max(-by, Math.min(by, d)); };
 
 /** The body from the animal's own file: its skinned shape and its clips. */
@@ -66,8 +74,25 @@ function fileBody(kind) {
   obj.add(inner);
   const mixer = new THREE.AnimationMixer(inner), actions = {};
   let current = null, name = '';
+  // The neck: straightened (neckFix), then turned towards whatever the animal is looking at (look: radians left or
+  // right of where its body points, eased), a share at each bone, about the world's upright after the clip has posed it.
+  const neck = []; if (F.info.neck) inner.traverse((o) => { if (o.isBone && F.info.neck.includes(o.name)) neck.push(o); });
+  neck.sort((a, b) => F.info.neck.indexOf(a.name) - F.info.neck.indexOf(b.name));
+  let look = 0, lookNow = 0;
+  const bend = (dt) => {
+    lookNow += (look - lookNow) * Math.min(1, dt * 8);
+    const each = ((F.info.neckFix || 0) + lookNow) / (neck.length || 1);
+    if (Math.abs(each) < 1e-4) return;
+    _turn.setFromAxisAngle(_up, each);
+    for (const b of neck) {
+      b.parent.getWorldQuaternion(_pq);
+      b.quaternion.premultiply(_q1.copy(_pq).invert().multiply(_turn).multiply(_pq));
+    }
+  };
   return {
     obj, fromFile: true,
+    /** Turn the head towards something `a` radians to its left (+) or right (-) of where its body points. */
+    lookAt(a) { look = Math.max(-0.95, Math.min(0.95, a)); },
     get playing() { return name; },
     has: (n) => !!F.clips[n],
     duration: (n) => F.clips[n]?.duration || 0.6,
@@ -80,7 +105,7 @@ function fileBody(kind) {
       if (current && current !== a) a.crossFadeFrom(current, fade, false);
       a.play(); current = a; name = n;
     },
-    update(dt) { mixer.update(dt); },
+    update(dt) { mixer.update(dt); bend(dt); },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(inner); inner.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); },
   };
 }
@@ -116,6 +141,7 @@ function blockBody(kind) {
     get playing() { return name; },
     has: (n) => !!MOVES[n],
     duration: (n) => MOVES[n]?.dur || 2.2,
+    lookAt() {},
     play(n, o = {}) { if (!MOVES[n]) n = 'idle'; if (name === n && !o.once) { speed = o.speed ?? 1; return; } name = n; t = 0; speed = o.speed ?? 1; once = !!o.once; },
     update(dt) {
       const M = MOVES[name]; t += dt;
@@ -151,7 +177,7 @@ export class Creature {
     this.home = new THREE.Vector3(p.x, p.y, p.z);
     this.obj.position.copy(this.home);
     this.yaw = yaw; this.state = 'idle'; this.timer = rand(1, 3); this.foe = null; this.crowded = 0; this.cool = 0; this.blow = null;
-    this.warned = false; this.mood = 0; this.flinch = 0;
+    this.warned = false; this.mood = 0; this.reel = null; this.lunge = null; this.slide = new THREE.Vector3();
     this.agent = area.crowd.addAgent(p, { radius: 0.4, height: 1, maxAcceleration: 14, maxSpeed: K.walk, collisionQueryRange: 2.5, pathOptimizationRange: 8, separationWeight: 1.5 });
     this.rigid = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + K.size.mid, p.z));
     this.collider = area.world.createCollider(RAPIER.ColliderDesc.ball(K.size.radius), this.rigid);
@@ -166,15 +192,30 @@ export class Creature {
     if (this.state === 'dead') return;
     if (!this.sheet.alive) { this.die(); return; }
     this.foe = by; this.mood = 14;
-    if (res.hit) this.flinch = 0.18;
+    if (res.hit) this.knock(res, by);
     if (this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow) this.setState('flee');
     else if (this.state !== 'attack') { this.setState('attack'); this.cool = Math.min(this.cool, 0.35); }
+  }
+
+  /** Knocked back by a blow that landed: it slides back the blow's push, and can do nothing for its stagger. */
+  knock(res, by) {
+    const b = by.fightPos(_r), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1, dx = (p.x - b.x) / d, dz = (p.z - b.z) / d;
+    const push = res.push || 0;
+    if (push > 0.02 && this.agent) {
+      const to = this.area.onNav(p.x + dx * push, p.y, p.z + dz * push);
+      this.slide.set(p.x - to.x, 0, p.z - to.z);                 // drawn where it was, then let go to where it now is
+      this.agent.teleport(to);
+    }
+    this.reel = { t: 0, dur: Math.max(0.2, res.stagger || 0.2), side: Math.random() < 0.5 ? -1 : 1 };
+    this.blow = null; this.lunge = null;
   }
 
   setState(s) {
     if (this.state === s) return;
     this.state = s; this.blow = null; this.returning = false;
     const fast = s === 'attack' || s === 'flee';
+    // (Closing with someone to bite them, it does not walk round them as it would round a stranger.)
+    if (this.agent) { this.agent.collisionQueryRange = s === 'attack' ? 0.8 : 2.5; this.agent.separationWeight = s === 'attack' ? 0 : 1.5; }
     this.agent.maxSpeed = (fast ? this.kind.run : this.kind.walk) * this.sheet.moveFactor;
     if (s === 'idle') { this.timer = rand(2, 6); this.agent.resetMoveTarget(); }
     if (s === 'flee') { this.fleeT = 0; this.runFrom(); }
@@ -219,17 +260,31 @@ export class Creature {
     const fromHome = Math.hypot(p.x - this.home.x, p.z - this.home.z);
     if (near < K.crowd && !hero.safe) this.crowded += dt; else this.crowded = Math.max(0, this.crowded - dt * 0.5);
 
-    let face = null, moving = speed > 0.2;
-    if (this.state === 'attack') {
+    let face = null, moving = speed > 0.2, reeling = false;
+    if (this.reel) {
+      // Hit: for the length of the stagger it only keeps its feet, facing whoever hit it.
+      this.reel.t += dt;
+      if (this.reel.t >= this.reel.dur) this.reel = null;
+      else { reeling = true; const fp = this.foe?.fightPos(_w); if (fp) face = Math.atan2(fp.x - p.x, fp.z - p.z); B.play(B.has('growl') ? 'growl' : 'idle'); }
+    }
+    if (reeling) { /* nothing else this frame */ } else if (this.state === 'attack') {
       const foe = this.foe, fp = foe?.fightPos(_w);
       if (!foe || fromHome > K.leash || (this.mood <= 0 && Math.hypot(fp.x - p.x, fp.z - p.z) > K.warn * 1.6)) { this.foe = null; this.setState('return'); }
       else if (this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow) this.setState('flee');
       else if (foe.safe) { this.agent.resetMoveTarget(); this.blow = null; face = Math.atan2(fp.x - p.x, fp.z - p.z); B.play('growl'); }      // the player is in a menu: it waits
       else {
-        const reach = ATTACKS[K.attack].reach, close = inReach(this, foe, reach * 0.8);
+        // It keeps a spring's length away between bites (so the spring can be seen), and backs off if crowded.
+        const reach = ATTACKS[K.attack].reach, close = inReach(this, foe, reach * 0.8), d = Math.hypot(fp.x - p.x, fp.z - p.z), tooNear = !this.blow && inReach(this, foe, reach * 0.3);
         face = Math.atan2(fp.x - p.x, fp.z - p.z);
+        // (It closes to a spring's length of where they will be in a moment, so someone walking is caught up with.)
+        const closeIn = () => {
+          if ((this.repath = (this.repath || 0) - dt) > 0) return;
+          const stand = reach * 0.5 + this.fightRadius + (foe.fightRadius ?? 0.35), k = Math.max(0, d - stand) / (d || 1);
+          this.agent.requestMoveTarget(area.onNav(p.x + (fp.x - p.x) * k, p.y, p.z + (fp.z - p.z) * k)); this.repath = 0.15;
+        };
         if (this.blow) {
-          // The lunge is under way: the bite lands at its moment if the target is still in reach.
+          // The lunge is under way: it stays with its target, and the bite lands at its moment if they are in reach.
+          if (!close && !this.blow.done) closeIn();
           this.blow.t -= dt;
           if (this.blow.t <= 0 && !this.blow.done) {
             this.blow.done = true;
@@ -241,11 +296,15 @@ export class Creature {
           // (the blow lands `windup` seconds in by the rules; an animal's own clip may put its bite elsewhere: biteAt)
           const at = (B.fromFile && info[this.kindName]?.biteAt) || ATTACKS[K.attack].windup;
           this.blow = { t: at, rest: Math.max(0.2, B.duration('bite') - at), done: false };
+          // The lunge: it springs far enough that its teeth are on the target's body when the bite lands.
+          const snout = (B.fromFile && info[this.kindName]?.snout) || K.size.length * 0.5;
+          const far = Math.hypot(fp.x - p.x, fp.z - p.z) - snout - Math.min(0.18, (foe.fightRadius ?? 0.35) * 0.5);
+          this.lunge = { t: 0, at, back: 0.32, far: Math.max(-0.2, Math.min(ATTACKS[K.attack].lunge, far)), foe, snout, max: ATTACKS[K.attack].lunge };
           this.cool = ATTACKS[K.attack].cooldown * rand(0.9, 1.25);
           B.play('bite', { once: true, fade: 0.08 });
-        } else if (!close) {
-          if ((this.repath = (this.repath || 0) - dt) <= 0) { this.agent.requestMoveTarget(area.onNav(fp.x, p.y, fp.z)); this.repath = 0.25; }
-        } else this.agent.resetMoveTarget();
+        } else if (!close) closeIn();
+        else if (tooNear) this.agent.requestMoveVelocity({ x: (p.x - fp.x) / (d || 1) * 1.6, y: 0, z: (p.z - fp.z) / (d || 1) * 1.6 });
+        else this.agent.resetMoveTarget();
         if (!this.blow) B.play(moving ? 'run' : 'growl', { speed: moving ? Math.max(0.6, speed / K.run) : 1 });
       }
     } else if (this.state === 'flee') {
@@ -292,9 +351,24 @@ export class Creature {
 
     // Turning: towards where it is going, or towards who it is watching.
     if (face == null && speed > 0.2) face = Math.atan2(v.x, v.z);
-    if (face != null) this.yaw = turnTo(this.yaw, face, dt * (this.state === 'attack' ? 9 : 5));
-    o.rotation.y = this.yaw;
-    if (this.flinch > 0) { this.flinch -= dt; o.position.y += 0.03 * Math.sin(this.flinch * 35); }
+    if (face != null) this.yaw = turnTo(this.yaw, face, dt * (this.state === 'attack' ? 11 : 5));
+    o.rotation.set(0, this.yaw, 0);
+    // Its head follows whoever it is watching, warning or fighting (as far as a neck turns).
+    const eyeOn = this.state === 'attack' || this.state === 'warn' || this.state === 'watch' ? (this.foe || hero) : null, ep = eyeOn?.sheet?.alive ? eyeOn.fightPos(_w) : null;
+    B.lookAt(ep ? wrap(Math.atan2(ep.x - p.x, ep.z - p.z) - this.yaw) : 0);
+    // What is drawn away from where it stands: the spring of a bite, out and back, and the slide of a blow taken.
+    if (this.lunge) {
+      const L = this.lunge; L.t += dt;
+      if (L.t < L.at && L.foe?.sheet?.alive) {                     // until the bite, the spring is to where they are now
+        const f = L.foe.fightPos(_w), far = Math.hypot(f.x - p.x, f.z - p.z) - L.snout - Math.min(0.18, (L.foe.fightRadius ?? 0.35) * 0.5);
+        L.far = Math.max(-0.2, Math.min(L.max, far));
+      }
+      const u = L.t < L.at ? ease(Math.min(1, L.t / L.at)) : 1 - ease(Math.min(1, (L.t - L.at) / L.back));
+      o.position.x += Math.sin(this.yaw) * L.far * u; o.position.z += Math.cos(this.yaw) * L.far * u; o.position.y += 0.1 * Math.max(0, L.far) * Math.sin(Math.PI * Math.min(1, L.t / (L.at + L.back)));
+      if (L.t >= L.at + L.back) this.lunge = null;
+    }
+    if (this.slide.lengthSq() > 1e-6) { this.slide.multiplyScalar(Math.max(0, 1 - dt * 11)); o.position.x += this.slide.x; o.position.z += this.slide.z; }
+    if (this.reel && this.reel.t < 0.28) { const k = Math.sin(Math.PI * this.reel.t / 0.28); o.rotation.z = 0.22 * k * this.reel.side; o.position.y -= 0.05 * k; }
     this.rigid.setNextKinematicTranslation({ x: p.x, y: p.y + K.size.mid, z: p.z });
     B.update(dt);
   }

@@ -1,0 +1,192 @@
+// Run inside the game's page by the smoke test (and by tools/view-shots.mjs with "evalFile"): step 5a's melee
+// (D-075). Blows that are seen to land (the fist or the teeth measured on the target's body at the moment the blow
+// is counted), the moves (light, heavy, block, counter, dodge), and things and people reacting to punches, shoves
+// and thrown objects. Returns what it found, for the test to judge.
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await raf(); } return !!fn(); };
+  const T = __wl.THREE, V = T.Vector3, { strike, ATTACKS, FIGHT } = __wl.combat, C = __wl.Character;
+  const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on;
+  __wl.hud.menu(false); __wl.view(null); __wl.sound.on = false;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  try {
+    // ---- 1. The rules, with no bodies: guard, counter, dodge, an opening, a heavy blow, a shove ----
+    const mk = (extra = {}) => { const s = new C({ attributes: { strength: 5 }, skills: { melee: 40 } }); return { sheet: s, fightPos: (o) => o.set(0, 1, 0), ...extra }; };
+    const hit = () => 0.1, dmg = (target, attack = ATTACKS.light, by = mk()) => { const r = strike(by, target, attack, hit); return r; };
+    const plain = dmg(mk()), heavy = dmg(mk(), ATTACKS.heavy), blocked = dmg(mk({ defence: () => 'block' })), blockedHeavy = dmg(mk({ defence: () => 'block' }), ATTACKS.heavy);
+    let told = 0; const parried = dmg(mk({ defence: () => 'parry' }), ATTACKS.light, mk({ onParried: () => told++ }));
+    const dodged = dmg(mk({ defence: () => 'dodge' })), open = strike(mk(), mk({ open: true }), ATTACKS.light, () => 0.999), shut = strike(mk(), mk(), ATTACKS.light, () => 0.999);
+    const shoved = dmg(mk(), ATTACKS.shove);
+    out.rules = {
+      heavyHarder: heavy.damage > plain.damage * 1.6 && heavy.push > plain.push && heavy.stagger > plain.stagger,
+      block: blocked.hit && blocked.blocked && Math.abs(blocked.damage / plain.damage - FIGHT.block[0]) < 0.05 && blocked.stagger === 0,
+      blockHeavy: blockedHeavy.blocked && Math.abs(blockedHeavy.damage / heavy.damage - FIGHT.block[1]) < 0.05 && blockedHeavy.stagger > 0,
+      parry: parried.parried && !parried.hit && parried.damage === 0 && told === 1,
+      dodge: dodged.dodged && !dodged.hit,
+      open: open.hit && !shut.hit && Math.abs(open.damage / (plain.damage * FIGHT.openPower)) > 0.5,
+      shove: shoved.hit && shoved.damage === 0 && shoved.push > 0.5,
+    };
+
+    // ---- the stage: one townsperson and you on the open street ----
+    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(3, true);
+    const a = __wl.area, P = __wl.player, B = __wl.body, n = a.npcs[0];
+    for (const m of a.npcs) if (m !== n) { m.update = () => {}; m.obj.visible = false; m.body.setEnabled(false); m.agent.teleport({ x: 40, y: 0, z: 40 }); }     // the others are out of it, body and all
+    const realUpdate = n.update.bind(n), X = 0.5, Z = -6;
+    const bone = (obj, name) => { let b = null; obj.traverse((o) => { if (o.isBone && o.name === name && !b) b = o; }); return b; };
+    const at = (b) => b.getWorldPosition(new V());
+    const scene = (dist) => {
+      n.update = realUpdate; n.fightMode(false); n.foe = null; n.blow = null; n.lunge = null; n.state = 'act'; n.spot = null; n.timer = 99; n.guardUp = 0; n.openT = 0; n.slide.set(0, 0, 0); n.shoves = []; n.onlyShoved = false;
+      n.sheet.health = n.sheet.maxHealth; n.sheet.mendLimbs(1); n.brave = true;
+      n.agent.teleport({ x: X, y: 0, z: Z }); n.agent.resetMoveTarget(); n.obj.position.set(X, 0, Z); n.yaw = 0; n.obj.rotation.y = 0; n.play('Idle_Loop', { fade: 0 });
+      n.update = () => { n.mixer.update(1 / 60); };                // stands still until the test says otherwise
+      P.pos.set(X, 0.95, Z + dist); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = 0; P.pitch = 0; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
+      __wl.melee.guardUp(); __wl.melee.attackUp(); P.punchCool = 0; P.blow = null; P.step = null; P.dodge = null; P.dodgeCool = 0; P.knockV.set(0, 0, 0); P.lastPunch = null;
+      B.fists = true; B.freeze = 0; B.act = null; P.syncCamera(); __wl.view(null);
+    };
+    Math.random = () => 0.5;                                       // every blow lands, on the body, for middling damage
+
+    // ---- 2. Your blow: thrown from 1.1 m, the fist is on their body when it is counted, and they react then ----
+    const myBlow = async (kind, dist) => {
+      scene(dist); await wait(250);
+      let seen = null; const was = P.onImpact;
+      P.onImpact = (res, who, k) => { was?.(res, who, k); B.freeze = 99; seen = { res, who, state: n.state, clip: n.currentName, npcZ: n.agent.position().z }; };
+      const z0 = P.pos.z; kind === 'heavy' ? P.attack('heavy') : P.attack('light');
+      const side = P.punchSide;
+      await until(() => seen, 2500); P.onImpact = was;
+      await raf(); await raf();
+      const fist = at(bone(B.person.obj, side > 0 ? 'hand_r' : 'hand_l')), c = n.fightPos(new V());
+      const o = { hit: !!seen?.res?.hit, damage: seen ? r2(seen.res.damage) : 0, target: seen?.who === n, stepped: r2(z0 - P.pos.z), apart: r2(Math.abs(P.pos.z - Z)),
+        fistFromBody: r2(Math.hypot(fist.x - c.x, fist.z - Z)), fistHeight: r2(fist.y), twist: r2(B.twist * side), state: seen?.state, clip: seen?.clip, knockedBack: r2(Z - (seen?.npcZ ?? Z)) };
+      B.freeze = 0; return o;
+    };
+    out.light = await myBlow('light', 1.1);
+    out.heavy = await myBlow('heavy', 1.36);
+
+    // ---- 3. Their blow at you: they face you, step in, and the fist is at your body when it is counted ----
+    const theirBlow = async (kind, defend) => {
+      scene(1.6); await wait(200);
+      n.update = realUpdate; n.foe = a.hero; n.calm = 30; n.state = 'fight'; n.fightMode(true); n.cool = 0; n.lastBlow = null;
+      Math.random = () => (kind === 'heavy' ? 0.01 : 0.99);
+      await until(() => n.blow, 5000); Math.random = () => 0.5;
+      const windup = n.blow ? n.blow.t : 0, clip = n.currentName, kick0 = { ...P.kick };
+      if (defend === 'block') { __wl.melee.guardDown(); await until(() => P.guarding, 1500); P.guardT = 1; }      // a guard that has been up a while
+      const pz = P.pos.z;
+      while (n.blow && !n.blow.done) {
+        if (defend === 'parry' && n.blow.t < 0.12 && !P.guarding) __wl.melee.guardDown();
+        if (defend === 'dodge' && n.blow.t < 0.17 && !P.dodge) P.dodgeNow();
+        await raf();
+      }
+      n.update = () => {};
+      const fist = at(bone(n.obj, clip === 'Punch_Jab' ? 'hand_l' : 'hand_r')), face = Math.atan2(P.pos.x - n.obj.position.x, pz - n.obj.position.z);
+      const o = { clip, windup: r2(windup), res: n.lastBlow && { hit: n.lastBlow.hit, damage: r2(n.lastBlow.damage), blocked: n.lastBlow.blocked, parried: n.lastBlow.parried, dodged: n.lastBlow.dodged },
+        fistFromYou: r2(Math.hypot(fist.x - P.pos.x, fist.z - pz)), fistHeight: r2(fist.y), facing: r2(Math.abs(Math.atan2(Math.sin(face - n.yaw), Math.cos(face - n.yaw)))),
+        open: n.open, health: Math.round(P.sheet.health), unhurt: P.sheet.health >= P.sheet.maxHealth - 0.01 };
+      await raf(); await raf();
+      o.jolted = Math.abs(P.kick.vp) + Math.abs(P.kick.vr) + Math.abs(P.kick.pitch) > 0.05; o.shovedBack = r2(P.pos.z - pz); o.guardPose = B.guard;
+      return o;
+    };
+    out.theirLight = await theirBlow('light');
+    out.theirHeavy = await theirBlow('heavy');
+    out.blocked = await theirBlow('light', 'block');
+    out.countered = await theirBlow('heavy', 'parry');
+    // After a counter they are open: your next blow cannot miss, and is harder.
+    { __wl.melee.guardUp(); await raf(); Math.random = () => 0.999; P.punchCool = 0; P.lastPunch = null; const h = n.sheet.health; n.update = realUpdate;
+      const pd = Math.abs(P.pos.z - n.agent.position().z); if (pd > 1.1) { P.pos.z = n.agent.position().z + 1.05; P.body.setTranslation(P.pos, true); P.syncCamera(); await raf(); }
+      P.attack('light'); await until(() => P.lastPunch, 1500); out.afterCounter = { wasOpen: out.countered.open, hit: !!P.lastPunch?.res?.hit, took: r2(h - n.sheet.health) }; Math.random = () => 0.5; }
+    out.dodged = await theirBlow('light', 'dodge');
+    out.dodged.moved = r2(Math.hypot(P.pos.x - X, P.pos.z - (Z + 1.6)));
+
+    // ---- 4. The buttons: a press is a light blow at once; held, then let go, a heavy one; right button the guard ----
+    { scene(1.05); await wait(200); __wl.melee.attackDown(); const first = P.blow?.kind; await wait(120); __wl.melee.attackUp();
+      await until(() => P.lastPunch, 1500); const light = P.lastPunch?.kind; P.lastPunch = null; scene(1.05); await wait(200);
+      __wl.melee.attackDown(); await wait(520); const drawn = r2(B.charge), slow = P.charging; __wl.melee.attackUp();
+      await until(() => P.lastPunch?.kind === 'heavy', 2500);
+      __wl.melee.guardDown(); await raf(); await raf(); const up = P.guarding && B.guard; __wl.melee.guardUp(); await raf(); await raf();
+      out.buttons = { first, light, drawn, slow, heavy: P.lastPunch?.kind, guardUp: up, guardDown: !P.guarding && !B.guard }; }
+
+    // ---- 5. A shove: hands down, they are pushed back unhurt and go back to their day; shoved three times they have had enough ----
+    { scene(1.0); B.fists = false; await wait(200); const h = n.sheet.health; n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget();
+      P.shove(); await raf(); await raf(); const back = r2(Z - n.agent.position().z), st = n.state, only = n.onlyShoved;
+      await until(() => n.state !== 'hit', 4000);
+      const after = n.state;
+      for (let i = 0; i < 2; i++) { P.pos.set(n.agent.position().x, 0.95, n.agent.position().z + 1.0); P.body.setTranslation(P.pos, true); P.yaw = 0; P.syncCamera(); n.yaw = 0; await raf(); P.shove(); await wait(120); }
+      await until(() => n.state === 'fight' || n.state === 'flee', 3000);
+      out.shove = { pushedBack: back, unhurt: n.sheet.health === h, state: st, only, after, fedUp: n.state }; }
+
+    // ---- 6. A thrown thing: it hits them as a blow, as hard as it is heavy and fast ----
+    { scene(2.6); await wait(200); n.update = realUpdate; n.state = 'stroll'; n.agent.resetMoveTarget(); const h = n.sheet.health;
+      const d = a.crate('crate-thrown9', [X, 1.3, Z + 1.9], 0.3); await raf();
+      const got = P.pickUp(d); await wait(350); P.yaw = 0; P.pitch = 0.05; P.syncCamera(); let told = null; const was = P.onThrownHit; P.onThrownHit = (res, who, thing) => { told = { hit: res.hit, who: who === n }; was?.(res, who, thing); };
+      const threw = P.throwHeld(); await until(() => told, 2500); P.onThrownHit = was;
+      out.thrown = { got, threw, told, took: r2(h - n.sheet.health), state: n.state, foe: n.foe === P }; a.removeLoose(d); }
+
+    // ---- 7. A hanging sign: a punch swings it, and so does a shove ----
+    { const s = a.swingers.filter((x) => x.center.y < 3.2).sort((p, q) => Math.hypot(p.center.x, p.center.z + 6) - Math.hypot(q.center.x, q.center.z + 6))[0];
+      if (s) {
+        const stand = (pitchFix = 0) => { const c = s.center; let px = c.x, pz = c.z + 0.75; const g = a.onNav(px, 0, pz);
+          P.pos.set(g.x, g.y + 0.95, g.z); P.body.setTranslation(P.pos, true); P.vy = 0; P.syncCamera(); const cam = __wl.camera.position;
+          P.yaw = Math.atan2(-(c.x - cam.x), -(c.z - cam.z)); P.pitch = Math.atan2(c.y - cam.y, Math.hypot(c.x - cam.x, c.z - cam.z)) + pitchFix; P.syncCamera(); };
+        n.agent.teleport({ x: 40, y: 0, z: 38 }); stand(); await wait(300); s.w = s.w.map(() => 0); s.a = s.a.map(() => 0); s.cool = 0;
+        B.fists = true; P.punchCool = 0; P.lastPunch = null; P.attack('light'); await until(() => P.lastPunch, 1500);
+        const w1 = Math.max(...s.w.map(Math.abs)); await wait(400); const a1 = Math.max(...s.a.map(Math.abs));
+        s.w = s.w.map(() => 0); s.a = s.a.map(() => 0); s.cool = 0; B.fists = false; stand(); await raf(); P.shove(); await raf();
+        const w2 = Math.max(...s.w.map(Math.abs));
+        out.sign = { found: true, y: r2(s.center.y), swung: !!P.lastPunch?.swung, speed: r2(w1), angle: r2(a1), shoveSpeed: r2(w2) };
+      } else out.sign = { found: false };
+    }
+
+    // ---- 8. The dog: it faces whoever it fights, nose first, and its teeth are at your legs when the bite is counted ----
+    { const dog = a.creatures[0], h = dog.home; n.agent.teleport({ x: 40, y: 0, z: 38 });
+      dog.agent.teleport({ x: h.x, y: h.y, z: h.z }); dog.yaw = 2.2; dog.sheet.health = dog.sheet.maxHealth;
+      P.pos.set(h.x + 2.4, h.y + 0.95, h.z + 0.7); P.body.setTranslation(P.pos, true); P.vy = 0; P.sheet.health = P.sheet.maxHealth; __wl.melee.guardUp(); B.fists = true;
+      const cam0 = () => { P.yaw = Math.atan2(-(dog.obj.position.x - P.pos.x), -(dog.obj.position.z - P.pos.z)); P.pitch = -0.5; P.syncCamera(); }; cam0();
+      const dogUpdate = dog.update.bind(dog);
+      dog.foe = a.hero; dog.mood = 14; dog.setState('attack'); dog.cool = 0.9;
+      await until(() => dog.state === 'attack' && !dog.blow && Math.hypot(dog.agent.velocity().x, dog.agent.velocity().z) < 0.1 && dog.cool < 0.5, 5000);
+      const hips = bone(dog.obj, 'hips'), chest = bone(dog.obj, 'chest'), head = bone(dog.obj, 'head');
+      const hp = at(hips), cp = at(chest), hd = at(head), spine = Math.atan2(cp.x - hp.x, cp.z - hp.z), toYou = Math.atan2(P.pos.x - hp.x, P.pos.z - hp.z), neck = Math.atan2(hd.x - cp.x, hd.z - cp.z);
+      const off = (u, v) => r2(Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v))));
+      out.dog = { bodyOff: off(spine, toYou), headOff: off(neck, toYou), noseFirst: Math.hypot(hd.x - P.pos.x, hd.z - P.pos.z) < Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z), standsOff: r2(Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z)) };
+      const ph = P.sheet.health; await until(() => dog.blow, 4000); const pitch0 = P.kick.pitch;
+      await until(() => dog.blow?.done, 3000); dog.update = () => {};
+      const hd2 = at(head); out.dog.teethFromYou = r2(Math.hypot(hd2.x - P.pos.x, hd2.z - P.pos.z)); out.dog.sprang = dog.lunge ? r2(dog.lunge.far) : null; out.dog.bit = r2(ph - P.sheet.health);
+      await raf(); await raf(); out.dog.headDown = P.kick.vp < 0 || P.kick.pitch < pitch0;
+      // Your punch reaches it though it is low, and it is knocked back and reels.
+      // (It is made to stand and growl while you set yourself: a dog that is springing about is no test of your arm.)
+      dog.update = dogUpdate; dog.blow = null; dog.lunge = null; dog.cool = 5; dog.foe = null; dog.crowded = -5; dog.setState('warn'); dog.agent.resetMoveTarget(); await wait(500);
+      const dd = Math.hypot(dog.obj.position.x - P.pos.x, dog.obj.position.z - P.pos.z);
+      { const k = 1.05 / (dd || 1); P.pos.x = dog.obj.position.x + (P.pos.x - dog.obj.position.x) * k; P.pos.z = dog.obj.position.z + (P.pos.z - dog.obj.position.z) * k; P.body.setTranslation(P.pos, true); P.vy = 0; }
+      P.syncCamera(); const c = dog.fightPos(new V()), cam = __wl.camera.position; P.yaw = Math.atan2(-(c.x - cam.x), -(c.z - cam.z)); P.pitch = Math.atan2(c.y - cam.y, Math.hypot(c.x - cam.x, c.z - cam.z)); P.syncCamera();
+      let seen = null; const was = P.onImpact; P.onImpact = (res, who, k) => { was?.(res, who, k); B.freeze = 99; seen = { res, who, stoop: P.punchView?.dip ?? 0 }; };
+      const d0 = dog.sheet.health, at0 = dog.agent.position(), a0 = [at0.x, at0.z], dc = dog.fightPos(new V()).clone(); P.punchCool = 0; P.attack('light'); const side = P.punchSide;
+      await until(() => seen, 2500); P.onImpact = was; await raf(); await raf();
+      const fist = at(bone(B.person.obj, side > 0 ? 'hand_r' : 'hand_l')), a1 = dog.agent.position();
+      out.dogHit = { hit: !!seen?.res?.hit, target: seen?.who === dog, took: r2(d0 - dog.sheet.health), fistFromDog: r2(fist.distanceTo(dc)), fistHeight: r2(fist.y - (P.pos.y - 0.9)), dipped: r2(seen?.stoop ?? 0), knockedBack: r2(Math.hypot(a1.x - a0[0], a1.z - a0[1])), reels: !!dog.reel };
+      B.freeze = 0; dog.foe = null; dog.setState('return');
+    }
+
+    // ---- 9. A controller: the sticks move and turn you, and its buttons are the game's own moves ----
+    { scene(6); await wait(200); n.agent.teleport({ x: 40, y: 0, z: 38 });
+      const btn = (v = 0) => ({ pressed: v > 0.5, value: v }), pad = { connected: true, mapping: 'standard', axes: [0, -1, 0.8, 0], buttons: Array.from({ length: 17 }, () => btn(0)) };
+      const real = navigator.getGamepads; navigator.getGamepads = () => [pad];
+      pad.axes = [0, -1, 0, 0]; const p0 = P.pos.clone(), yaw0 = P.yaw; let frames = 0; const t0 = performance.now(); while (performance.now() - t0 < 500) { await raf(); frames++; }
+      const walked = r2(Math.hypot(P.pos.x - p0.x, P.pos.z - p0.z)); pad.axes = [0, 0, 0.8, 0]; await wait(400);
+      const turned = r2(yaw0 - P.yaw);
+      pad.axes = [0, 0, 0, 0]; await wait(150); B.fists = true; P.punchCool = 0;
+      pad.buttons[5] = btn(1); await until(() => P.blow || P.lastPunch, 800); const rb = !!(P.blow || P.lastPunch); pad.buttons[5] = btn(0); await wait(700);
+      pad.buttons[6] = btn(1); await until(() => P.guarding, 800); const lt = P.guarding; pad.buttons[6] = btn(0); await until(() => !P.guarding, 800);
+      const x0 = P.pos.z; pad.buttons[1] = btn(1); await until(() => P.dodge, 800); const b = !!P.dodge; pad.buttons[1] = btn(0); await wait(500);
+      pad.buttons[3] = btn(1); await wait(150); pad.buttons[3] = btn(0); await wait(100); const y = B.fists === false;
+      navigator.getGamepads = real; await wait(100);
+      out.pad = { frames, walked, turned, rb, lt, ltReleased: !P.guarding, b, dodgedBack: r2(P.pos.z - x0), y, stopped: P.stick.x === 0 && P.stick.z === 0 }; }
+
+    // ---- 10. The Betty in the pack ----
+    { __wl.pack.toggle(true); await wait(500); const img = document.querySelector('#packbody img');
+      out.coin = { shown: !!img, loaded: !!img && img.complete && img.naturalWidth > 0, text: (document.querySelector('#packbody')?.textContent.match(/\d+ Bett(y|ies)/) || [''])[0] };
+      __wl.pack.toggle(false); }
+  } catch (e) { out.error = String(e?.stack || e).slice(0, 800); }
+  Math.random = dice; __wl.sound.on = soundWas; __wl.melee.guardUp(); __wl.melee.attackUp(); __wl.body.fists = false; navigator.getGamepads = Object.getPrototypeOf(navigator).getGamepads?.bind(navigator) || navigator.getGamepads;
+  const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
+  __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
+  return out;
+})()

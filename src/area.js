@@ -14,6 +14,7 @@ import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC } from './npc.js';
 import { clock } from './clock.js';
+import { ATTACKS, strike } from './combat.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -21,7 +22,7 @@ let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three
 const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) => new THREE.MeshLambertMaterial({ color: c, map: texture('crate_side.jpg') })))[i];
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _fp = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
@@ -208,6 +209,59 @@ export class Area {
     this.dynamics.splice(i, 1); this.world.removeRigidBody(d.body); d.mesh.removeFromParent();
   }
 
+  /** A push at a hanging thing (a sign, a lantern, a banner, a bulb) from a fist, a shove or a shot: the nearest one
+   *  the line from `from` along `dir` passes through within `reach` swings as if pushed that way. Returns it, or null. */
+  pokeSwinger(from, dir, reach, force = 2) {
+    let best = null, bestAt = Infinity;
+    for (const s of this.swingers) {
+      const c = s.center, dx = c.x - from.x, dy = c.y - from.y, dz = c.z - from.z;
+      const along = dx * dir.x + dy * dir.y + dz * dir.z;
+      if (along < 0 || along > reach + s.radius) continue;
+      const off = Math.hypot(dx - dir.x * along, dy - dir.y * along, dz - dir.z * along);
+      if (off < s.radius * 0.85 && along < bestAt) { best = s; bestAt = along; }
+    }
+    if (best) { best.kick(dir.x * force, dir.z * force); best.cool = 0.3; }
+    return best;
+  }
+  /** Where a fist thrown from `from` along `dir` would meet something within `reach`: a hanging thing's middle or a
+   *  loose thing's near side (null: only air). */
+  pokePoint(from, dir, reach) {
+    for (const s of this.swingers) {
+      const c = s.center, dx = c.x - from.x, dy = c.y - from.y, dz = c.z - from.z, along = dx * dir.x + dy * dir.y + dz * dir.z;
+      if (along > 0 && along < reach + s.radius && Math.hypot(dx - dir.x * along, dy - dir.y * along, dz - dir.z * along) < s.radius * 0.85)
+        return new THREE.Vector3(from.x + dir.x * Math.min(along, reach), from.y + dir.y * Math.min(along, reach), from.z + dir.z * Math.min(along, reach));
+    }
+    const hit = this.world.castRay(new RAPIER.Ray(from, dir), reach, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
+    if (!hit) return null;
+    const t = hit.timeOfImpact ?? hit.toi;
+    return new THREE.Vector3(from.x + dir.x * t, from.y + dir.y * t, from.z + dir.z * t);
+  }
+
+  /** Things thrown a moment ago (player.throwHeld marks them `flying`): one that reaches a person or a creature
+   *  while still moving fast is a blow by the shared rules, as hard as it is heavy and fast, and bounces off. */
+  flyingTick(dt) {
+    for (const d of this.dynamics) {
+      const F = d.flying; if (!F) continue;
+      F.t += dt;
+      const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
+      if (F.t > 2.5 || sp < 2.2) { d.flying = null; continue; }
+      const p = d.body.translation(), size = Math.max(...d.half);
+      for (const f of this.fighters()) {
+        if (f === F.by || !f.sheet?.alive || f.untouchable) continue;
+        // (Their solid body turns it away a moment before this looks: the margin is for that moment's bounce.)
+        const c = f.fightPos(_fp), r = (f.fightRadius ?? 0.35) + size + 0.3, tall = (f.fightTall ?? 0.85) + size + 0.15;
+        if (Math.hypot(p.x - c.x, p.z - c.z) > r || Math.abs(p.y - c.y) > tall) continue;
+        const kg = d.body.mass(), hard = Math.min(16, 1 + kg * sp * 0.22);
+        const res = strike(F.by, f, { ...ATTACKS.thrown, damage: [hard * 0.7, hard], stagger: 0.25 + Math.min(0.5, hard * 0.04), push: Math.min(0.9, 0.1 + hard * 0.05) });
+        f.onStruck?.(res, F.by);
+        F.by.onThrownHit?.(res, f, d);
+        d.body.setLinvel({ x: -v.x * 0.25, y: Math.abs(v.y) * 0.2 + 1, z: -v.z * 0.25 }, true);
+        d.flying = null;
+        break;
+      }
+    }
+  }
+
   /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
   get full() { return this.dynamics.length >= LIMITS.loose; }
 
@@ -365,6 +419,7 @@ export class Area {
     this.crowd.update(dt);
     prof.mark('crowd');
     if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this._fillT = 0; this.tickFillers(); }
+    this.flyingTick(dt);
     for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; n.update(dt, this); if (n.left) this.removeNpc(n); }
     for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
     prof.mark('people');
