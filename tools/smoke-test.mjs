@@ -404,7 +404,9 @@ try {
     await page2.evaluate(() => __wl.go('house-0').then(() => __wl.area.populate(0))); await wait(1500);
     // From the room, along the front of the house into the landing at the stairs' foot, then turn and climb.
     const side = await page2.evaluate(() => { const P = __wl.player; P.pos.set(1.6, 0.9, 2.6); P.yaw = -Math.PI / 2; P.pitch = 0; return true; });
-    await page2.keyboard.down('KeyW'); await wait(550);
+    // (Walk until level with the landing, not for a fixed time: on slow headless frames a fixed 550 ms fell short.)
+    await page2.keyboard.down('KeyW');
+    await page2.waitForFunction(() => __wl.player.pos.x > 3.0, null, { timeout: 6000 }).catch(() => {});
     await page2.evaluate(() => { __wl.player.yaw = 0; });
     const up = await page2.waitForFunction(() => __wl.player.feet()[1] > 2.6, null, { timeout: 12000 }).then(() => true, () => false);
     await page2.keyboard.up('KeyW');
