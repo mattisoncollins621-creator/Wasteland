@@ -42,7 +42,8 @@ src/
                       thrown), `strike` (dodged, turned aside, blocked, landed; how hard; on which limb), who
                       is in reach, who a blow aimed along a line lands on, whether a guard faces a blow;
                       and (D-077) stamina's costs, where an aimed blow goes (`SIDES`), combinations (`COMBOS`)
-  sound.js            the sounds of a fight: recordings listed in public/assets/sounds/sounds.json, or made in the browser for a kind with none
+  sound.js            sound: the fight's recordings (listed in public/assets/sounds/sounds.json; made in the browser for a kind
+                      with none) and the ambience by the hour (streamed loops, quieter indoors)
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die

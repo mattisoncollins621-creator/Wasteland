@@ -1,1 +1,79 @@
-{}
+{
+ "hit": {
+  "files": [
+   "impactPunch_medium_000.ogg",
+   "impactPunch_medium_001.ogg",
+   "impactPunch_medium_002.ogg",
+   "impactPunch_medium_003.ogg",
+   "impactPunch_medium_004.ogg"
+  ],
+  "gain": 0.9
+ },
+ "heavy": {
+  "files": [
+   "impactPunch_heavy_000.ogg",
+   "impactPunch_heavy_001.ogg",
+   "impactPunch_heavy_002.ogg",
+   "impactPunch_heavy_003.ogg",
+   "impactPunch_heavy_004.ogg"
+  ],
+  "gain": 1.0,
+  "rate": 0.92
+ },
+ "block": {
+  "files": [
+   "impactSoft_medium_000.ogg",
+   "impactSoft_medium_001.ogg",
+   "impactSoft_medium_002.ogg",
+   "impactSoft_medium_003.ogg",
+   "impactSoft_medium_004.ogg"
+  ],
+  "gain": 0.75
+ },
+ "hurt": {
+  "files": [
+   "impactSoft_heavy_000.ogg",
+   "impactSoft_heavy_001.ogg",
+   "impactSoft_heavy_002.ogg",
+   "impactSoft_heavy_003.ogg",
+   "impactSoft_heavy_004.ogg"
+  ],
+  "gain": 1.0
+ },
+ "fall": {
+  "files": [
+   "impactSoft_heavy_000.ogg",
+   "impactSoft_heavy_001.ogg",
+   "impactSoft_heavy_002.ogg",
+   "impactSoft_heavy_003.ogg",
+   "impactSoft_heavy_004.ogg"
+  ],
+  "gain": 0.9,
+  "rate": 0.7
+ },
+ "counter": {
+  "files": [
+   "impactGeneric_light_000.ogg",
+   "impactGeneric_light_001.ogg",
+   "impactGeneric_light_002.ogg",
+   "impactGeneric_light_003.ogg",
+   "impactGeneric_light_004.ogg"
+  ],
+  "gain": 0.9
+ },
+ "knock": {
+  "files": [
+   "impactWood_medium_000.ogg",
+   "impactWood_medium_001.ogg",
+   "impactWood_medium_002.ogg",
+   "impactWood_medium_003.ogg",
+   "impactWood_medium_004.ogg"
+  ],
+  "gain": 0.95
+ },
+ "ambience": {
+  "day": "amb_day.ogg",
+  "dusk": "amb_dusk.ogg",
+  "night": "amb_night.ogg"
+ }
+}

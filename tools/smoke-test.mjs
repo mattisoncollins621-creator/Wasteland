@@ -1057,6 +1057,38 @@ try {
     check(F.floored && F.lay && F.lowest > -0.06 && F.rises === 1 && F.endHips > 0.6 && F.roomHere && !F.roomNever && !F.noRoom?.floored && /^Hit_(Head|Chest)$/.test(F.noRoom?.clip || '') && F.recorded,
       `a knockdown from start to finish: the hips never go under the ground (lowest ${F.lowest} m), they lie flat, get up once (their hips come up through knee height ${F.rises} time, not twice as when the clip snapped), and end on their feet (hips ${F.endHips} m); with no room to fall they only reel (${show(F)})`);
   }
+  // Recorded sounds and ambience (D-078): the fight's sounds are Kenney's recordings, and the air of the place
+  // follows the hour, is quieter indoors, loops without stopping, and goes quiet with the menu's switch.
+  {
+    const r = await page2.evaluate(async () => {
+      const w = (ms) => new Promise((res) => setTimeout(res, ms)), until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await w(100); } return !!fn(); };
+      const s = __wl.sound, P = __wl.player, was = s.on, menu = __wl.hud.menuOpen(); __wl.hud.menu(false); s.on = true;
+      const o = { recorded: [...s.recorded].sort().join(' '), kinds: {} };
+      P.onImpact({ hit: true }, null, 'light'); await w(1200);                       // the first sound opens the recordings
+      const said = (fn) => { fn(); return s.lastWas + ':' + s.last; };
+      o.kinds.hit = said(() => P.onImpact({ hit: true }, null, 'light')); o.kinds.heavy = said(() => P.onImpact({ hit: true }, null, 'heavy'));
+      o.kinds.block = said(() => P.onImpact({ hit: true, blocked: true }, null, 'light')); o.kinds.knock = said(() => P.onImpact(null, null, 'light'));
+      o.kinds.miss = said(() => P.onImpact({ hit: false }, null, 'light')); o.kinds.hurt = said(() => P.onHurt({ hit: true, damage: 1 }, __wl.area.npcs[0]));
+      P.sheet.health = P.sheet.maxHealth;
+      const A = () => s.ambience(), on = (k) => until(() => { const a = A(); return a.kind === k && a.loops[k].playing && a.loops[k].gain > 0.2 && Object.entries(a.loops).every(([n, L]) => n === k || L.gain < 0.01); }, 25000);
+      o.kindsListed = A().kinds.sort().join(' ');
+      __wl.setTime(9); o.day = await on('day'); o.dayGain = A().loops.day.gain; o.length = A().loops.day.length;
+      // The end of one pass runs into the start of the next: jump to 3 s before the end and it is still playing after.
+      s.ambienceSeek('day', o.length - 3); await w(5500); const a2 = A().loops.day; o.looped = a2.playing && a2.t < 20 && a2.gain > 0.2;
+      __wl.setTime(23); o.night = await on('night');
+      __wl.setTime(19); o.dusk = await on('dusk');
+      await __wl.go('pub'); o.indoors = await until(() => { const a = A(); return a.indoors && a.loops.dusk.gain < o.dayGain * 0.5 && a.loops.dusk.gain > 0.02 && a.loops.dusk.playing; }, 25000); o.pubGain = A().loops.dusk.gain;
+      s.on = false; o.off = await until(() => Object.values(A().loops).every((L) => L.gain === 0 && !L.playing), 25000);
+      s.on = was; __wl.setTime(9); await __wl.go('town'); __wl.hud.menu(menu);
+      o.hours = [0, 4.9, 5, 6.9, 7, 12, 17.9, 18, 20.9, 21].map((h) => __wl.ambienceFor(h)).join(' ');
+      return o;
+    });
+    check(r.recorded === 'block counter fall heavy hit hurt knock' && ['hit', 'heavy', 'block', 'knock', 'hurt'].every((k) => r.kinds[k] === 'recorded:' + k) && r.kinds.miss === 'made:miss',
+      `the fight's sounds are recordings (a blow, a heavy blow, a guard, wood, a blow taken, a fall, a counter); a miss is still the made-up whoosh (${JSON.stringify(r.kinds)})`);
+    check(r.kindsListed === 'day dusk night' && r.day && r.night && r.dusk && r.hours === 'night night dusk dusk day day day dusk dusk night' && r.length > 30,
+      `the air of the place follows the hour: one ambience plays at a time, by day, at dusk and dawn, and at night (${JSON.stringify({ day: r.day, night: r.night, dusk: r.dusk, length: r.length })})`);
+    check(r.looped && r.indoors && r.off, `the ambience runs from the end of a pass into the start of the next, is quieter indoors (${r.pubGain} against ${r.dayGain}), and stops with the sound switch off (${JSON.stringify({ looped: r.looped, indoors: r.indoors, off: r.off })})`);
+  }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.
   {

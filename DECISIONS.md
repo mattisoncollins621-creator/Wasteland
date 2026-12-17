@@ -1227,6 +1227,28 @@ combos. First versions of each, under the one fighting rule (`src/combat.js`); e
 - *What Claude could look at:* stills from his two videos (no motion, no sound); a film of the knockdown taken in
   the page at the game's own times; first-person stills of each aimed blow landing.
 
+**D-078. Recorded sounds for the fight, and the first ambience (Dec 17).** Matt uploaded Kenney's Impact Sounds (the
+site refused Claude's own download), ten pieces of music and six ambience recordings, and chose on his card: build
+"punches and ambience" now, music later; the long recordings are from the Sonniss free GDC bundle; the music is
+incompetech's free licence (credit required); when music goes in, "your guess from the titles".
+- *The fight's sounds are Kenney's recordings (CC0), picked by name and measured loudness, not by ear:* a blow is
+  `impactPunch_medium`, a heavy blow or a combination's last `impactPunch_heavy` (played a little slower), a guard
+  `impactSoft_medium`, a blow you take `impactSoft_heavy`, a body hitting the ground the same played at 0.7 speed,
+  a counter `impactGeneric_light`, wood (a sign, a crate) `impactWood_medium`. Five takes of each, a different one
+  each time, pitch varied by 7% either way. A miss and a dodge are still the made-up whoosh (the pack has none).
+  All in `public/assets/sounds/sounds.json`: swapping a sound is a line there.
+- *Ambience (`AMBIENCE` in `sound.js`):* one long recording at a time, by the hour: soft wind from 7:00 to 18:00,
+  quiet fields with cicadas at dusk and dawn (18:00 to 21:00, 5:00 to 7:00), windy woods at night. Each is the
+  steadiest 56 seconds of its recording (found by measuring every second), levelled to the same loudness, looped
+  with the end of one pass faded into the start of the next, crossfaded over 5 s as the day turns, at 0.3 of its
+  loudness indoors, and stopped by the menu's Sound switch. Streamed, not held in memory (about 0.85 MB each).
+- *Not used, and why:* the rainy side street and the lively suburban street (Claude cannot hear whether they have
+  cars or voices in them: Matt's ear first), and rain in a gutter (no weather yet).
+- *Music:* kept in `art/music/` with its credit rule; not played yet. `deep-drums.mp3` has no title or artist
+  inside it and is not committed until Matt says where it is from.
+- *Licences* are in `docs/ASSETS.md`. The Sonniss recordings may not be passed on as sound files by themselves, so
+  only the cuts the game plays are in the repository.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1253,9 +1275,13 @@ combos. First versions of each, under the one fighting rule (`src/combat.js`); e
 - **Step 5a to tune (D-075, tuned in D-076 and D-077):** the melee's numbers, the sounds and the controller's feel stay
   Matt's to judge after each round; the counter is untried; menus with a controller wait for step 8. A light blow does not reach the dog at its stand-off
   (1.5 m): you step in or use a heavy one. From outside (shadows, tests) your guard arm sticks out sideways.
-  From D-077: recorded punch sounds wait for Kenney's pack to reach the workspace; townsfolk do not aim their
+  From D-077: townsfolk do not aim their
   blows, use combinations, circle you or back away (the library has no sidestep or backward walk); running and
   jumping cost no stamina; the three combinations and every stamina number are first guesses.
+- **Sound, after D-078:** every sound was chosen and levelled without ears: Matt judges each. Still silent:
+  footsteps (Kenney's pack has five kinds), doors, voices, the sea, the pub's room. Music is received and not played;
+  when it is, each piece needs its credit on screen. Rain and the two street recordings wait. The ambience does not
+  know where in town you are (the quay sounds like the square).
 - **Step 4 leftovers (D-072):** the job's amounts; the Betty is drawn only as the pack's icon (D-075); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting

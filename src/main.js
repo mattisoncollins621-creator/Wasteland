@@ -20,7 +20,7 @@ import { clock } from './clock.js';
 import { makeWait, REST } from './wait.js';
 import { Director } from './routines.js';
 import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
-import { sound, play as playSound, loadSounds, warm as warmSound } from './sound.js';
+import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambienceTick, ambienceFor, AMBIENCE } from './sound.js';
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
 loadSounds(import.meta.env.BASE_URL + 'assets/');        // recordings, where there are any (src/sound.js)
 import { pollPad, rumble, rumbling } from './gamepad.js';
@@ -515,7 +515,8 @@ function tick(now) {
   if (!area || busy) return;   // the benchmark may have just finished
   // The clock runs with the world (D-071); the light follows it four times a second.
   clock.advance(dt);
-  if (frame % 8 === 0) { applyLight(); director.update(); }
+  if (frame % 8 === 0) { applyLight(); director.update(); ambience(ambienceFor(clock.minutes / 60), area.id !== 'town'); }
+  ambienceTick(dt);                       // the air of the place, by the hour (src/sound.js, D-078)
   job.update(dt);
   prof.mark('input');
 
@@ -588,7 +589,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach }, rumbling, lockKey, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach }, rumbling, lockKey, AMBIENCE, ambienceFor, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

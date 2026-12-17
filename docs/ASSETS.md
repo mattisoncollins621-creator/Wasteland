@@ -136,4 +136,12 @@ Where the gaps could be filled:
 
 ## Sound, music, fonts
 
-None yet.
+| What | Source | Where it is | Licence |
+| --- | --- | --- | --- |
+| The fight's sounds: 30 recordings (`impactPunch_medium`, `impactPunch_heavy`, `impactSoft_medium`, `impactSoft_heavy`, `impactWood_medium`, `impactGeneric_light`, five of each), unchanged | Kenney, Impact Sounds 1.0 (kenney.nl), uploaded by Matt Dec 17 | `public/assets/sounds/impact*.ogg`; which sound plays which is in `sounds.json` | CC0 (the pack's License.txt). No credit needed |
+| Ambience by day: 56 s of "WIND Wind, Soft Wind Howling, Soft Leaves Rustle on Concrete" (file code KSL KS011), from 36 s in, levelled, as Ogg | Sonniss GameAudioGDC free bundle, uploaded by Matt Dec 17 (his answer to where the files came from) | `public/assets/sounds/amb_day.ogg` | Sonniss GDC bundle licence: royalty-free, commercial use, no credit needed; the sounds may not be passed on as sound files by themselves, and may not be used to train AI. Only this cut is in the repository, not the original |
+| Ambience at dusk and dawn: 56 s of "AMBRurl Ambience, Countryside, Quiet Fields, Slow Cicadas" (KSL KS011), four-channel, folded to stereo, levelled | the same | `public/assets/sounds/amb_dusk.ogg` | the same |
+| Ambience at night: 56 s of "AMBForst Nighttime Woodlands, Windy Trees Rustling, Quiet" (SYSO SYSO009), levelled | the same | `public/assets/sounds/amb_night.ogg` | the same |
+| Received Dec 17, not in the game: three more Sonniss recordings (a rainy empty side street, a lively suburban main street, rain in a gutter with thunder) | the same | Not committed (the originals are 30 to 150 MB each and may not be passed on) | the same. Rain waits for weather; the two street recordings need Matt's ear for cars and voices before they are used |
+| Received Dec 17, not in the game yet: nine pieces of music by Kevin MacLeod: Darkling, Baba Yaga, Leaving Home, SCP-x7x, Southern Gothic, Ancient Mystery Waltz (the file's own title says Vivace; its name says Presto), Evening, Morning, Strength of the Titans | incompetech.com, uploaded by Matt | `art/music/` | Creative Commons Attribution 4.0 (Matt: the free licence). **Each piece used must be credited in the game**, in the composer's form: "Title" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ |
+| Received Dec 17, source not known: `deep-drums.mp3` (17 s, no title or artist inside the file) | Matt, with the music | Not committed until its source is known | To ask |

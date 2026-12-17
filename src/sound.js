@@ -5,7 +5,12 @@
 // (Written without ears: Claude cannot hear these. The levels and the character of each are Matt's to judge.)
 // Recorded sounds (D-077; Matt, Dec 17: "the punch sound isn't very good"): a kind of sound that has recordings
 // listed in public/assets/sounds/sounds.json plays one of them (a different one each time, at a slightly different
-// pitch); a kind with none still plays the made-up sound below. The file is { "kind": { "files": [...], "gain": 1 } }.
+// pitch); a kind with none still plays the made-up sound below. The file is
+// { "kind": { "files": [...], "gain": 1, "rate": 1 }, ..., "ambience": { "day": "file", "dusk": "file", "night": "file" } }
+// (rate: how fast it is played, so one recording can be a deeper or a lighter sound).
+// Ambience (D-078): the air of the place, by the hour: one long recording at a time, looping, crossfading into the
+// next as the day turns, and quieter indoors. These are streamed (two <audio> players a loop, the end of one faded
+// into the start of the other), not loaded into memory like the short sounds.
 let ctx = null, master = null, noise = null;
 export const sound = { on: true, volume: 0.5, recorded: [] };
 const raw = {}, samples = {}, lastPick = {};
@@ -13,16 +18,60 @@ const raw = {}, samples = {}, lastPick = {};
 export async function loadSounds(base) {
   try {
     const list = await (await fetch(`${base}sounds/sounds.json`)).json();
+    for (const [kind, f] of Object.entries(list.ambience || {})) amb.loops[kind] = new Loop(`${base}sounds/${f}`);
+    delete list.ambience;
+    const got = {}, file = (f) => (got[f] ??= fetch(`${base}sounds/${f}`).then((r) => r.arrayBuffer()));   // one download a file, however many kinds use it
     await Promise.all(Object.entries(list).map(async ([kind, o]) => {
-      const bufs = await Promise.all((o.files || []).map(async (f) => (await fetch(`${base}sounds/${f}`)).arrayBuffer()));
-      if (bufs.length) { raw[kind] = { bufs, gain: o.gain ?? 1 }; sound.recorded.push(kind); }
+      const bufs = await Promise.all((o.files || []).map(async (f) => (await file(f)).slice(0)));
+      if (bufs.length) { raw[kind] = { bufs, gain: o.gain ?? 1, rate: o.rate ?? 1 }; sound.recorded.push(kind); }
     }));
   } catch { /* no recordings: the made-up sounds stay */ }
 }
+// ---- Ambience ----
+/** level: how loud the ambience is beside the fight's sounds (which play at 1). indoors: how much of it comes
+ *  through the walls. fade: seconds one pass of a loop is faded into the next. change: seconds to go from one
+ *  ambience to another, or from outdoors to indoors. (Written without ears: all four are Matt's to judge.) */
+export const AMBIENCE = { level: 0.6, indoors: 0.3, fade: 4, change: 5 };
+const amb = { loops: {}, kind: null, indoors: false };
+class Loop {
+  constructor(url) {
+    this.url = url; this.els = null; this.i = 0; this.gain = 0; this.retry = 0;
+  }
+  /** One step: `target` is how loud this loop should be now (0: silent and stopped). */
+  tick(dt, target) {
+    this.gain += Math.max(-dt / AMBIENCE.change, Math.min(dt / AMBIENCE.change, target - this.gain));
+    if (this.gain <= 0.001 && target <= 0) { if (this.els) for (const e of this.els) if (!e.paused) e.pause(); return; }
+    // (The players are made when the loop is first wanted, so a place nobody visits costs no download.)
+    this.els ??= [0, 1].map(() => { const e = new Audio(this.url); e.preload = 'auto'; e.volume = 0; return e; });
+    const cur = this.els[this.i], next = this.els[1 - this.i], start = (e) => { e.currentTime = 0; e.play()?.catch?.(() => {}); };
+    // (Browsers refuse sound until a click or a key: it is asked for again now and then until it starts.)
+    if (cur.paused && (this.retry -= dt) <= 0) { start(cur); this.retry = 0.5; }
+    const d = cur.duration || 0, left = d ? d - cur.currentTime : 99;
+    let k = 1;
+    if (left < AMBIENCE.fade) { if (next.paused) start(next); k = Math.max(0, left / AMBIENCE.fade); }
+    cur.volume = Math.min(1, this.gain * Math.sqrt(k)); next.volume = k < 1 ? Math.min(1, this.gain * Math.sqrt(1 - k)) : 0;
+    if (cur.ended || left <= 0.03) { cur.pause(); this.i = 1 - this.i; }
+  }
+  get playing() { return !!this.els?.some((e) => !e.paused && e.currentTime > 0); }
+}
+/** Which ambience belongs to an hour of the day (0..24): 'day', 'dusk' (dawn too) or 'night'. */
+export function ambienceFor(hour) { return hour >= 7 && hour < 18 ? 'day' : hour >= 21 || hour < 5 ? 'night' : 'dusk'; }
+/** Say what the air is like now (a kind listed in sounds.json, or null for none) and whether you are indoors. */
+export function ambience(kind, indoors = false) { amb.kind = kind; amb.indoors = !!indoors; }
+/** Each frame: every loop eases toward how loud it should be. */
+export function ambienceTick(dt) {
+  const loud = sound.on ? sound.volume * AMBIENCE.level * (amb.indoors ? AMBIENCE.indoors : 1) : 0;
+  for (const [kind, L] of Object.entries(amb.loops)) L.tick(dt, kind === amb.kind ? loud : 0);
+}
+/** Tests: jump a loop's player to `t` seconds (to watch the end of a pass run into the start of the next). */
+sound.ambienceSeek = (kind, t) => { const L = amb.loops[kind]; if (L?.els) L.els[L.i].currentTime = t; };
+/** For tests and the curious: what is playing. */
+sound.ambience = () => ({ kind: amb.kind, indoors: amb.indoors, kinds: Object.keys(amb.loops), loops: Object.fromEntries(Object.entries(amb.loops).map(([k, L]) => [k, { gain: Math.round(L.gain * 1000) / 1000, playing: L.playing, t: L.els ? Math.round(L.els[L.i].currentTime * 10) / 10 : 0, length: L.els ? Math.round((L.els[L.i].duration || 0) * 10) / 10 : 0 }])) });
+
 /** Recordings can only be opened once the browser has let sound start: on the first sound after a click or a key. */
 function decode() {
   for (const [kind, r] of Object.entries(raw)) {
-    delete raw[kind]; const S = samples[kind] = { bufs: [], gain: r.gain };
+    delete raw[kind]; const S = samples[kind] = { bufs: [], gain: r.gain, rate: r.rate };
     for (const b of r.bufs) ctx.decodeAudioData(b).then((d) => S.bufs.push(d)).catch(() => {});
   }
 }
@@ -31,7 +80,7 @@ function sample(kind) {
   let i = Math.floor(Math.random() * S.bufs.length); if (S.bufs.length > 1 && i === lastPick[kind]) i = (i + 1) % S.bufs.length;
   lastPick[kind] = i;
   const src = ctx.createBufferSource(), g = ctx.createGain();
-  src.buffer = S.bufs[i]; src.playbackRate.value = 0.93 + Math.random() * 0.14; g.gain.value = S.gain;
+  src.buffer = S.bufs[i]; src.playbackRate.value = (0.93 + Math.random() * 0.14) * S.rate; g.gain.value = S.gain;
   src.connect(g); g.connect(master); src.start();
   return true;
 }
