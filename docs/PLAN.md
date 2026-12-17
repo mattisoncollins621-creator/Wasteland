@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 135), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 141), during phase 1 step 3.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -13,7 +13,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | --- | --- | --- |
 | 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Waiting on Matt’s Chromebook benchmark run. After it (Matt, Dec 16): the fine sea waves kept only within about 50 m of the water, if the run shows the sea is worth trimming, and faint wet patches on the beach stones where a wave has just reached, drying as the water pulls back |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Next: the creature stand-in |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Next: the creature stand-in |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
@@ -88,14 +88,14 @@ Since Dec 16 you have a whole body, made from your look in the character creator
 | --- | --- |
 | Nothing, hands empty | Nothing at eye level. Looking down: your chest, and your legs and feet standing, walking, running or backing up |
 | Menu, Your arms: Always in view | Both hands held low in view, swaying with your steps |
-| F | Both hands up in front of you. F again lowers them |
-| Carry a small thing (hold E) | Your right hand at it |
-| Carry a crate | A hand on each side, at its top edge |
+| F | Both fists up in front of you. F again lowers them |
+| Carry a small thing (hold E) | Your right hand closed round it, as wide as the thing is |
+| Carry a crate | A palm flat on each side, near its top |
 | Throw (click while carrying) | The arm follows the throw through |
 | Shove (click) | Both palms push forward, whether or not anything is there |
 | Take a thing (tap E) | Your right hand reaches out to it and back |
 | Use a door (E) | A hand goes out to the door, then you go through |
-| Climb a ladder out of the water | Hand over hand |
+| Climb a ladder out of the water | Hand over hand, each closing on a rung |
 | Vault (Space at a low wall) | Both hands press down in front of you as you rise |
 | Swim | The arms reach forward, sweep out and come back in, one stroke every 1.5 seconds. A ring spreads from where each hand enters the water, 0.6 m ahead of you. Treading water, the hands scull and leave small rings |
 | Sit (E by a free chair, stool or bench) | You sit the way the townsfolk do and can look down at your knees. A move key or E stands you up |
@@ -111,7 +111,7 @@ Since Dec 16 you have a whole body, made from your look in the character creator
 
 **Known limits**
 
-- Hands cannot close. The outfits were drawn without finger bones, so a fist is a raised open hand and a mug sits against an open palm. Closing hands need hands redrawn with bones (art pass).
+- Your hands are plain coloured shapes beside painted sleeves. Painting them is for the art pass (Your hands, below).
 - The outfits’ arms are short (0.38 to 0.47 m from shoulder to wrist; a real arm is about 0.57 m). A shoulder comes forward up to 16 cm to reach.
 - Your shadow is as soft as everyone’s, so arms show faintly. With Real shadows off, the Chromebook’s default, you have no shadow.
 - Sidestepping plays the forward walk. In the air the legs stand or walk.
@@ -126,6 +126,29 @@ Since Dec 16 you have a whole body, made from your look in the character creator
 - [ ] Sitting on the square’s bench and a pub stool, and standing up again
 - [ ] Low places feel right at the new height: doorways, the pub’s stairs, the house’s upstairs
 - [ ] The frame rate is no lower than before with your body in view
+
+### Your hands
+
+Since Dec 17 your hands have fingers and thumbs that bend: a fist closes, and fingers go round what you hold. Matt asked for it on Dec 16 (“the hands need to be working”); the record is D-067 in `DECISIONS.md`.
+
+The outfits’ own hands could not be given joints. Each is part of its outfit’s one shape from the image-to-3D tool: about 250 points, fingers fused together and half closed, different on all 19 outfits. So your body wears one new hand, built by the game’s own character tools from measurements: a palm, four fingers of three joints and a thumb of three. Meshy was offered and not needed, and no credits were used.
+
+| On your body | How |
+| --- | --- |
+| Where it sits | On each wrist in place of the outfit’s drawn hand, which is drawn in to the wrist on your own copy of the outfit. A cuff’s end closes round the new wrist |
+| Size | Matched to the drawn hands it replaces, outfit by outfit |
+| Colour | Your face’s skin on bare-handed outfits (fisherman, farmhand, barkeep). The outfit’s glove colour on the fourteen gloved ones, in each colour version. Glove with bare finger ends on the council elder and the salvager |
+| Poses | Flat, relaxed, cupped, pressed flat, three grips by the width of what is held (a mug, a bottle or rail, a rung), and a fist with the thumb across the fingers |
+| Who has it | The player only. Townsfolk keep their drawn hands; the same hand can go on any of them who needs to hold or point |
+| Cost | 1,536 triangles and 17 joints a hand, 2 more draws when your body is in view |
+
+**To check on the Chromebook**
+
+- [ ] F: both hands close into fists and open again without a jump
+- [ ] Hold E on a mug: the fingers and thumb are round it, not through it
+- [ ] A crate, a shove, a door: the palms are flat where they touch
+- [ ] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
+- [ ] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
 
 ### One clean look for every menu
 
