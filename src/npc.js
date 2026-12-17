@@ -296,7 +296,8 @@ export class NPC {
     this.slideBack(by, res.push);
     this.play('Hit_Knockback', { once: true, fade: 0.05 });
     this.floored = { rise: false };
-    this.state = 'hit'; this.timer = clips.Hit_Knockback.duration + MELEE.onGround + clips.LayToIdle.duration; this.hitStop = 0.11;
+    this.hitStop = 0.11;                                          // (the held beat is added on, so getting up is not cut short by it)
+    this.state = 'hit'; this.timer = this.hitStop + clips.Hit_Knockback.duration + MELEE.onGround + clips.LayToIdle.duration;
     this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true;
   }
   /** True when the ground carries on level for `far` metres behind them, away from `by`: room to be laid out flat

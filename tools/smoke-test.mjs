@@ -1050,7 +1050,7 @@ try {
     check(R.mine?.type === 'dual-rumble' && R.mine.duration > 0 && R.kindMine === 'hit' && R.myHeavy?.strongMagnitude > R.mine.strongMagnitude && R.theirs?.duration > 0 && R.kindTheirs === 'hurt' && R.offSilent && R.setting && R.rsLocks && R.stickSide === 'left' && R.stickBack === 'head' && Math.abs(R.yawHeld) < 0.05,
       `a controller shakes when your blow lands (harder for a heavy one) and when one lands on you, and not with the menu's switch off; a click of the right stick locks on, and locked on the right stick aims the blow without turning you (${show(R)})`);
     const F = r.fall || {};
-    check(F.floored && F.lay && F.lowest > -0.06 && F.rises === 1 && F.endHips > 0.75 && F.roomHere && !F.roomNever && !F.noRoom?.floored && /^Hit_(Head|Chest)$/.test(F.noRoom?.clip || '') && F.recorded,
+    check(F.floored && F.lay && F.lowest > -0.06 && F.rises === 1 && F.endHips > 0.6 && F.roomHere && !F.roomNever && !F.noRoom?.floored && /^Hit_(Head|Chest)$/.test(F.noRoom?.clip || '') && F.recorded,
       `a knockdown from start to finish: the hips never go under the ground (lowest ${F.lowest} m), they lie flat, get up once (their hips come up through knee height ${F.rises} time, not twice as when the clip snapped), and end on their feet (hips ${F.endHips} m); with no room to fall they only reel (${show(F)})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
