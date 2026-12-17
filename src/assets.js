@@ -164,6 +164,11 @@ async function loadPeople() {
   addonShapes = makeAddonShapes();
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
+  // Bare skin on hands and forearms (tools/skin_mask.py, D-065): coloured per person to match the head on top.
+  const skinInfo = await fetch(`${BASE}characters/skin.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const skinMasks = Object.fromEntries(await Promise.all(Object.entries(skinInfo).map(([n, s]) => texLoader.loadAsync(`${BASE}characters/${s.mask}`).then((t) => {
+    t.flipY = false; t.colorSpace = THREE.NoColorSpace; return [n, { mask: t, ref: new THREE.Color().setRGB(...s.ref) }];
+  }))));
   const colorMaps = await Promise.all(OUTFITS.map((o) => Promise.all(
     Array.from({ length: o.colors || 0 }, (_, k) => texLoader.loadAsync(`${BASE}characters/${o.name}_colors/${k + 1}.jpg`).then((t) => {
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;     // match how glTF textures are set up
@@ -185,7 +190,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh) };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh), skin: skinMasks[name] || null };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -397,13 +402,34 @@ function headFit(g, m, name) {
     cap: above(0.5 * E, 0.21), scarf: above(0.6 * E, 0.52), strap };
 }
 
+/** The colour of a head's skin (linear), off its cheeks: between the nose and the eyes, beside the nose, facing
+ *  forward (above any beard). The hands of the body it goes on are coloured to match it (D-065). */
+function headSkin(geometry, map, m) {
+  const img = map?.image, fallback = new THREE.Color(0.62, 0.42, 0.33);
+  if (!img || typeof OffscreenCanvas === 'undefined') return fallback;
+  const W = Math.min(img.width, 512), H = Math.round(W * img.height / img.width);
+  const cx = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0, W, H);
+  const px = cx.getImageData(0, 0, W, H).data, pos = geometry.attributes.position, uv = geometry.attributes.uv, nrm = geometry.attributes.normal;
+  const r = [], g = [], b = [];
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), x = Math.abs(pos.getX(i));
+    if (y < m.nose || y > m.eye - 0.008 || x < 0.014 || x > m.eyeX * 1.3 || nrm.getZ(i) < 0.55) continue;
+    const k = (Math.min(H - 1, Math.floor(uv.getY(i) * H)) * W + Math.min(W - 1, Math.floor(uv.getX(i) * W))) * 4;
+    r.push(px[k]); g.push(px[k + 1]); b.push(px[k + 2]);
+  }
+  if (r.length < 6) return fallback;
+  const med = (a) => a.sort((p, q) => p - q)[a.length >> 1] / 255;
+  return new THREE.Color().setRGB(med(r), med(g), med(b), THREE.SRGBColorSpace);      // stored linear, as the shaders mix
+}
+
 function addHead(name, set, geometry, map) {
   const marks = HEAD_MARKS[name];
   if (!marks) throw new Error(`head "${name}" has no line in HEAD_MARKS (src/assets.js)`);
   const m = sizeHead(geometry, marks);
   addHeadMorphs(geometry, m);
   const fit = headFit(geometry, m, name);
-  heads.push({ name, set, geometry, fit, marks: m, hairs: HAIR_FOR[name] || null, hair: DYEABLE.has(name) ? hairMask(geometry, map, m) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+  heads.push({ name, set, geometry, fit, marks: m, skin: headSkin(geometry, map, m), hairs: HAIR_FOR[name] || null, hair: DYEABLE.has(name) ? hairMask(geometry, map, m) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
 }
 
 /** Every point of a body where it is with all bones unturned (the pose the clips start from), as x, y, z triples. */
@@ -598,6 +624,8 @@ export function lookFor(index, opts = {}) {
   if (vr() < 0.15) look.extras.push({ kind: 'pack', colour: pickOf(['olive', 'grey', 'navy', 'rust', 'sage']) });
   if (opts.extras) look.extras = opts.extras.map((kind) => ({ kind, colour: 'rust' }));     // previews and tests
   if (opts.face) look.face = MORPHS.map((_, i) => opts.face[i] ?? 0);
+  if (opts.skin) look.skin = opts.skin;
+  if (opts.height) look.height = opts.height;
   return look;
 }
 
@@ -607,8 +635,59 @@ export function scarfRoom(head, bodyFit) {
   return gap >= 0.06 ? 2 : gap >= 0.034 ? 1 : 0;
 }
 
-/** The look a new game starts the player with, until the character creator lets them choose. */
-export const DEFAULT_PLAYER_LOOK = { set: 'm', outfit: 'fisher', colour: 0, head: 'fisher', tint: 0, face: [0, 0, 0, 0, 0, 0], build: 'average', hair: null, extras: [] };
+/** The look a new game starts with before the character creator has been used (and for tests that skip it). */
+export const DEFAULT_PLAYER_LOOK = { set: 'm', outfit: 'fisher', colour: 0, head: 'deckhand', tint: 0, face: [0, 0, 0, 0, 0, 0], build: 'average', hair: null, extras: [], height: 0, skin: 0 };
+
+/**
+ * What the character creator offers (Matt, Dec 16, D-065). Faces: the town's heads with no hat built in (a hat you
+ * couldn't take off). Clothes: ordinary clothes only, no uniforms (the council's, the nurse's, the cook's, the
+ * barkeep's or the Cult recruiter's). Height: up to 8 cm either way of the set's height. Skin: a few shades lighter
+ * or darker than the face's own picture.
+ */
+export const CREATOR = {
+  outfits: { m: ['fisher', 'dockhand', 'salvager', 'mechanic', 'farmer', 'trader'], f: ['net_mender', 'crop_grower', 'salvage_diver', 'scavenger', 'harbor_hand', 'watchwoman', 'market_seller'] },
+  faces: { m: ['deckhand', 'curly', 'ponytail', 'scarred', 'elder'], f: ['short_dark', 'braids', 'silver_bun', 'auburn'] },
+  morphs: ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'],
+  builds: ['slim', 'average', 'heavy'],
+  height: 8, skin: 3,                       // cm either way; shades either way
+  hairColours: Object.keys(HAIR_COLOURS),
+};
+/** Standing height in metres of a look (men 1.80, women 1.68, plus the creator's height). */
+export const lookHeight = (look) => (look.set === 'f' ? 1.68 : 1.80) + (look.height || 0) / 100;
+/** Colour versions an outfit has, and the hair colours a head can be given (null: its hair can't be dyed). */
+export const outfitColours = (name) => characters[name]?.materials.length || 1;
+export const headHairs = (name) => { const h = heads.find((x) => x.name === name); return h?.hair ? (h.hairs || Object.keys(HAIR_COLOURS)) : null; };
+/** A skin shade from -3 (darker) to +3 (lighter): the face's picture multiplied by it, and the hands matched. */
+const skinShade = (k) => (k < 0 ? 1 + 0.085 * k : 1 + 0.06 * k);
+const headMats = new Map();
+function headMaterial(h, tint, skin, hair) {
+  const base = h.materials[tint] || h.materials[0];
+  let mat = base;
+  if (skin) {
+    const key = `${h.name}|${tint}|${skin}`;
+    if (!headMats.has(key)) { const m = base.clone(); m.color.multiplyScalar(skinShade(skin)); headMats.set(key, m); }
+    mat = headMats.get(key);
+  }
+  return hairMaterial(`${h.name}|${tint}|${skin}`, mat, h.hair, hair);
+}
+/** A body material whose bare skin (the outfit's skin mask) is coloured towards `target` (one per person). */
+function skinMaterial(base, skin, target) {
+  const m = base.clone(), u = { skinMask: { value: skin.mask }, skinRef: { value: skin.ref }, skinTarget: { value: target } };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D skinMask; uniform vec3 skinRef; uniform vec3 skinTarget;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float sm = texture2D(skinMask, vMapUv).r;
+          vec3 k = clamp(skinTarget / max(skinRef, vec3(0.01)), vec3(0.15), vec3(2.5));   // the painted skin's light and shade, in the head's colour
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * k, sm);
+        }`);
+  };
+  m.customProgramCacheKey = () => 'skin';
+  m.userData.own = true;                    // this person's own: thrown away with them (npc.js dispose)
+  return m;
+}
 
 /** A look from a save or the creator, mended so it always makes a person (unknown names fall back to defaults). */
 export function validLook(look) {
@@ -623,6 +702,8 @@ export function validLook(look) {
   if (!BUILD_VARIANTS[l.build]) l.build = 'average';
   if (l.hair != null && !(l.hair in HAIR_COLOURS)) l.hair = null;
   l.extras = (l.extras || []).filter((e) => e && ['cap', 'headscarf', 'glasses', 'eyepatch', 'scarf', 'pack'].includes(e.kind));
+  l.height = Math.max(-CREATOR.height, Math.min(CREATOR.height, Math.round(+l.height || 0)));
+  l.skin = Math.max(-CREATOR.skin, Math.min(CREATOR.skin, Math.round(+l.skin || 0)));
   return l;
 }
 
@@ -630,19 +711,22 @@ export function validLook(look) {
 export function makePerson(look, opts = {}) {
   const { template, materials, set, lod, fit, womanBuilt } = characters[look.outfit];
   const obj = SkeletonUtils.clone(template);
-  const scale = SET_SCALE[set] ?? 1;
+  const scale = (SET_SCALE[set] ?? 1) * (1 + (look.height || 0) / 100 / (set === 'f' ? 1.68 : 1.80));
   obj.scale.setScalar(scale);
   const build = opts.drawnBuild ? structuredClone(ONE) : combineBuilds((!womanBuilt && BASE_BUILD[set]) || {}, BUILD_VARIANTS[look.build] || {});
-  const mat = materials[look.colour] || materials[0];
+  let mat = materials[look.colour] || materials[0];
+  const pickHead = heads.find((h) => h.name === look.head) || heads.find((h) => h.set === set);
+  const headMat = headMaterial(pickHead, look.tint, look.skin || 0, look.hair);
+  // Bare hands and forearms take the colour of the face on top (D-065): the head's skin, shaded as its picture is.
+  const skin = characters[look.outfit].skin, skinColour = pickHead.skin.clone().multiply(headMat.color);
+  if (skin) mat = skinMaterial(mat, skin, skinColour);
   let body = null, oldHead = null;
   obj.traverse((o) => {
     if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.userData.lods = [o.geometry, lod]; }   // fixed sphere, so culling never re-measures the skinned mesh
     else if (o.isMesh && o.name === 'head') oldHead = o;
   });
   applyBuild(obj, body, `${look.outfit}|${opts.drawnBuild ? 'drawn' : look.build}`, build);
-  const pickHead = heads.find((h) => h.name === look.head) || heads.find((h) => h.set === set);
-  const base = pickHead.materials[look.tint] || pickHead.materials[0];
-  const head = new THREE.Mesh(pickHead.geometry, hairMaterial(`${pickHead.name}|${look.tint}`, base, pickHead.hair, look.hair));
+  const head = new THREE.Mesh(pickHead.geometry, headMat);
   head.name = 'head'; head.userData.headName = pickHead.name;
   head.userData.lods = [pickHead.geometry, pickHead.lod];
   head.morphTargetInfluences = look.face.slice();
@@ -653,7 +737,7 @@ export function makePerson(look, opts = {}) {
     const a = makeAddon(e.kind, e.colour, { head: pickHead.fit, body: fit, chest: build.chest, turns: scarfRoom(pickHead, fit), hatted: look.extras.some((x) => x.kind === 'cap' || x.kind === 'headscarf') });
     if (a) obj.getObjectByName(a.bone)?.add(a.object);
   }
-  return { obj, body, head: pickHead.name, headMesh: head, scale, build: look.build, set, look };
+  return { obj, body, head: pickHead.name, headMesh: head, scale, build: look.build, set, look, skinColour };
 }
 
 /** Person number `index` in town (always the same look). opts.head forces a head; opts.plain: no tweaks or extras. */

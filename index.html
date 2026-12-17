@@ -41,6 +41,27 @@
   #pack .card { max-width: 640px; }
   #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
   #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
+  /* The character creator (src/creator.js): a panel down the left, the figure drawn by the game to its right. */
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #prompt, body.creating #vignette { display: none !important; }
+  #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto;
+    background: rgba(28, 24, 19, .94); border-right: 1px solid #4b4336; padding: 18px 20px 0; }
+  #creator h1 { margin: 0 0 4px; font-size: 24px; } #creator h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #c9b99a; }
+  #creator h3 small { text-transform: none; letter-spacing: 0; color: #a59d8c; font-weight: 400; margin-left: 6px; }
+  #creator .clead { color: #cfc8b8; margin: 4px 0 6px; } #creator .cnote { color: #a59d8c; font-size: 12px; margin: 6px 0; } #creator .cwarn { color: #e8b46a !important; }
+  #creator input#cName { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px; border: 1px solid #5a5042; background: #14110e; color: #e9e4d8; }
+  #creator .crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; min-height: 30px; }
+  #creator .crow > span { flex: 0 0 auto; } #creator .crow > span small { display: block; color: #8f887a; font-size: 11px; }
+  #creator .crow > div { display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex: 1; }
+  #creator .crow input[type=range] { width: 190px; accent-color: #c9a46a; }
+  #creator .cval { display: inline-block; min-width: 26px; text-align: center; } #creator .crow .cval { min-width: 30px; }
+  #creator .crow:not(.cattr) .cval { min-width: 150px; font-weight: 600; }
+  #creator .crow button.small { margin: 0; padding: 4px 9px; } #creator button:disabled { opacity: .35; cursor: default; }
+  #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #3c352b; }
+  #creator .swatch.on { border-color: #e9e4d8; box-shadow: 0 0 0 2px #c9a46a; }
+  #creator .cfoot { position: sticky; bottom: 0; background: rgba(28, 24, 19, .98); padding: 8px 0 14px; margin-top: 12px; border-top: 1px solid #3c352b; }
+  #creator .chint { position: absolute; right: 16px; bottom: 14px; color: #a59d8c; font-size: 12px; background: rgba(12, 12, 10, .5); padding: 4px 10px; border-radius: 6px; }
+  @media (max-width: 760px) { #creator .cpanel { width: 100%; background: rgba(28, 24, 19, .86); } }
   pre#benchtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; user-select: all; }
 </style>
 </head>
@@ -55,6 +76,7 @@
 <div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
 <div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
+<div id="creator" class="hidden"><div class="cpanel" id="cpanel"></div><div class="chint">Drag the figure to turn it</div></div>
 
 <div id="loading" class="overlay"><div id="loadtext">Loading…</div><small id="loadsub"></small></div>
 <div id="failbox" class="overlay hidden"><div class="card">
@@ -85,6 +107,7 @@
     <button id="btnBench">Run the benchmark</button>
     <button id="btnSave" class="quiet">Save now</button>
     <button id="btnReset" class="quiet">Delete save</button>
+    <button id="btnCreator" class="quiet">Change character</button>
   </p>
 </div></div>
 

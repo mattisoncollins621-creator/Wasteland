@@ -1,0 +1,42 @@
+{
+ "barkeep": {
+  "ref": [
+   0.5711,
+   0.3278,
+   0.227
+  ],
+  "mask": "skin/barkeep.png"
+ },
+ "council_elder": {
+  "ref": [
+   0.5906,
+   0.3278,
+   0.2462
+  ],
+  "mask": "skin/council_elder.png"
+ },
+ "farmer": {
+  "ref": [
+   0.5711,
+   0.3278,
+   0.227
+  ],
+  "mask": "skin/farmer.png"
+ },
+ "fisher": {
+  "ref": [
+   0.5395,
+   0.2664,
+   0.1779
+  ],
+  "mask": "skin/fisher.png"
+ },
+ "salvager": {
+  "ref": [
+   0.2016,
+   0.107,
+   0.0648
+  ],
+  "mask": "skin/salvager.png"
+ }
+}

@@ -18,5 +18,7 @@ python3 -I tools/fit_character.py "$DIR/shape.glb" "$WORK" "public/assets/charac
 # Hands or forearms the shape lacks, from another outfit (fit.json's "graft" list; see tools/graft_arms.py).
 [ -f "$WORK/fit.json" ] && python3 -I tools/graft_arms.py "public/assets/characters/$NAME.glb" "$WORK"
 python3 -I tools/outfit_colors.py "$WORK" "$NAME" "$DIR/colors.json"
+# Where its hands and forearms are bare skin, so the game can colour them to match the head (D-065).
+python3 -I tools/skin_mask.py > /dev/null
 cp "$WORK/atlas.jpg" "$WORK/landmarks.json" "$WORK/landmarks.jpg" "$DIR/" 2>/dev/null || true
 echo "Check $DIR/landmarks.jpg: the red dots should sit on the shoulders, elbows, wrists and fingertips."

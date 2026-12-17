@@ -8,7 +8,7 @@ const server = await preview({ preview: { port: 4179, strictPort: true } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 page.on('pageerror', (e) => console.log('PAGE ERROR', String(e)));
-await page.goto('http://localhost:4179/'); await page.evaluate(() => localStorage.clear()); await page.reload();
+await page.goto('http://localhost:4179/?skipcreator'); await page.evaluate(() => localStorage.clear()); await page.reload();
 await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
 await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
 const places = process.argv.slice(2).length ? process.argv.slice(2) : ['town', 'pub', 'store', 'house-0'];

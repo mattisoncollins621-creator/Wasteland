@@ -14,7 +14,7 @@ const page = await (await browser.newContext({ viewport: { width: 1366, height: 
 const loaded = new Map();
 page.on('response', async (r) => { const u = new URL(r.url()); if (u.host.startsWith('localhost')) { try { loaded.set(decodeURIComponent(u.pathname), (await r.body()).length); } catch { loaded.set(decodeURIComponent(u.pathname), 0); } } });
 const errors = []; page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-await page.goto('http://localhost:4178/');
+await page.goto('http://localhost:4178/?skipcreator');
 await page.evaluate(() => localStorage.clear()); await page.reload();
 await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
 await page.keyboard.press('Enter'); await page.waitForTimeout(2500);

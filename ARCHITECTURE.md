@@ -31,6 +31,7 @@ src/
   config.js           tunables and default settings
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
+  creator.js          the character creator's screen: the figure drawn by the game, the panel, the result (D-065)
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
   solidcheck.js       the solid rule's check: can the player stand inside anything that is drawn? (tests only)
   character.js        the one character sheet (D-063): attributes, skills that grow with use, health and limbs, the
@@ -95,6 +96,7 @@ tools/
   shrink.mjs picture_landmarks.py fit_character.py fit_head.py fit_statue.py split_lineup.py cut_lineup_picture.py
   outfit_colors.py make-character.sh reskin.mjs         the character and statue pipeline (docs/ART.md)
   graft_arms.py make-all-characters.sh              hands and forearms for outfits drawn without them; rebuild every outfit
+  skin_mask.py                                       where each outfit's hands and forearms are bare skin, for matching the face
 docs/                 plan, story, rules, asset register, art guide
 ```
 
@@ -194,7 +196,13 @@ from a coat); a person's build is one size per bone (`applyBuild`: child joints 
 scaled, nothing shears); each head is sized by its own marks (`HEAD_MARKS`, eye to chin the same on all) and
 measured (`headFit`), each body measured (`bodyFit`), and add-ons are built from those measurements
 (`makeAddon` in `src/people.js`, one mesh per material). `townsfolkClips` makes the relaxed stand and the upright
-versions of the talking and carrying clips from the library's.
+versions of the talking and carrying clips from the library's. Each head's skin colour is measured off its cheeks
+(`headSkin`), and outfits with bare hands or forearms (`skin.json` and masks from `tools/skin_mask.py`) get a
+per-person material that colours that skin to match.
+
+The player's look is `save.look` (made by the character creator, `src/creator.js`, from the lists in `CREATOR` in
+`src/assets.js`): set, outfit and colour, head, six face shapes, skin shade, hair colour, build and height. The
+player's eye height follows the height (`Player.setLook`).
 
 Heads for the head library are fitted by `tools/fit_head.py`: it finds the neck on true cross-sections of the
 shape, scales the head so neck-to-crown is 23 cm, puts the middle of the neck 3.8 cm above the Head bone, trims

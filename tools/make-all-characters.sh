@@ -17,3 +17,4 @@ for item in $LIST; do
   if [ "$VERBOSE" = "-v" ]; then sh tools/make-character.sh "$name" 1.80 headless "$top"
   else sh tools/make-character.sh "$name" 1.80 headless "$top" 2>&1 | grep -E "^arm .: (touches|clear)|triangles after|rror|Traceback|removed a fused|^cut |sleeve ends" | sed "s/^/$name: /"; fi
 done
+python3 -I tools/skin_mask.py      # bare skin on the arms, for every outfit (D-065)

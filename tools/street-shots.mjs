@@ -20,7 +20,7 @@ const page = await (await browser.newContext({ viewport: { width: 960, height: 6
 page.on('pageerror', (e) => console.error('page error:', String(e)));
 page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
 try {
-  await page.goto('http://localhost:4175/');
+  await page.goto('http://localhost:4175/?skipcreator');
   await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
   await page.keyboard.press('Enter'); await page.waitForTimeout(3000);

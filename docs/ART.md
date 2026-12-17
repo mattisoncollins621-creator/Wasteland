@@ -109,6 +109,12 @@ or rebuild everyone with `sh tools/make-all-characters.sh` (add a new outfit and
 Then look at it: `node tools/render-preview.mjs <dir> '[["x","model=lineup&n=1&first=<index>&clip=none",null,1,[700,700]]]'`,
 and again with `clip=Interact&t=0.9&turn=60`, which lifts an arm away from the coat.
 
+**Bare skin on the arms (D-065).** If a new outfit shows bare hands, forearms or fingers, add it to `SKIN` in
+`tools/skin_mask.py` with the skin's colour (Lab) and how far from it still counts, then run it with `--debug <dir>`
+and look at the pictures: only the skin should be marked. Its hands then take the colour of whatever face is on top.
+A new outfit for the character creator also needs adding to `CREATOR.outfits` in `src/assets.js`, and a new face
+to `CREATOR.faces` (faces with a hat built in are left out).
+
 **A new head needs its marks.** Add a line to `HEAD_MARKS` in `src/assets.js` (eye height, half the distance
 between the eyes, nose, mouth and chin, in metres from the Head bone); the game stops loading a head without one.
 `model=lineup&heads=1&only=<head>&marks=1` draws dots on the marks to check them against the face.

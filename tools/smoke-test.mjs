@@ -20,14 +20,41 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(String(e)));
 const fail = (msg) => { console.error('FAIL:', msg); process.exitCode = 1; };
 const check = (ok, msg) => { console.log(ok ? 'ok  ' : 'FAIL', msg); if (!ok) process.exitCode = 1; };
-const ready = () => page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
+const ready = () => page.waitForFunction(() => window.__wl && (!document.getElementById('menu').classList.contains('hidden') || __wl.creator.isOpen), null, { timeout: 90000 });
 const shot = async (name) => { if (shots) { fs.mkdirSync('/tmp/shots', { recursive: true }); await page.screenshot({ path: `/tmp/shots/${name}.jpg`, type: 'jpeg', quality: 80 }); } };
 
 try {
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await ready();
+  // A new game opens the character creator (D-065). It is used here as a player would: a name, a woman of 1.75 m,
+  // another face shaped a little, other clothes, and the attribute points spent, one attribute lowered for another.
+  await page.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 90000 });
+  {
+    const blocked = await page.evaluate(() => document.getElementById('cDone').disabled);
+    await page.click('button[data-choose="set"][data-v="m"]');
+    await page.click('button[data-choose="set"][data-v="f"]');
+    await page.click('button[data-step="face"][data-d="1"]');
+    await page.click('button[data-step="outfit"][data-d="1"]');
+    await page.click('button[data-choose="build"][data-v="heavy"]');
+    await page.evaluate(() => { const r = document.querySelector('input[data-range="height"]'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.evaluate(() => { const r = document.querySelector('input[data-morph="2"]'); r.value = 0.6; r.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.fill('#cName', 'Mara Quill');
+    const stillBlocked = await page.evaluate(() => document.getElementById('cDone').disabled);
+    await page.click('button[data-attr="strength"][data-d="-1"]');
+    for (const a of ['agility', 'agility', 'wits', 'charm', 'charm', 'endurance']) await page.click(`button[data-attr="${a}"][data-d="1"]`);
+    const full = await page.evaluate(() => [...document.querySelectorAll('button[data-attr][data-d="1"]')].every((b) => b.disabled));
+    const preview = await page.evaluate(() => { const p = __wl.creator.state.person; return { head: p.head, set: p.set, morph: +p.headMesh.morphTargetInfluences[2].toFixed(2) }; });
+    await page.click('#cDone');
+    await page.waitForTimeout(1500);
+    const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3),
+      stored: JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k).includes('"look"')) || '{}')).look?.set }));
+    const a = made.a;
+    check(blocked && stillBlocked && full && !made.open && made.name === 'Mara Quill' && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
+      && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
+      && made.look.outfit !== 'net_mender' && Math.abs(made.eye - (0.65 + (1.75 - 1.80) * 0.94)) < 0.002 && made.stored === 'f',
+    `a new game opens the character creator: a name and all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
+  }
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
   // Graphics presets (D-050): a new save starts on the Chromebook settings, and the menu switches both ways.
   const pre = await page.evaluate(() => {
@@ -112,6 +139,28 @@ try {
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   const box = await page2.textContent('#savebox');
+  // The creator from the menu (test scene): it opens with the saved look and name, and Cancel changes nothing.
+  {
+    const r = await page2.evaluate(async () => {
+      const before = JSON.stringify(__wl.save.look);
+      document.getElementById('btnCreator').click(); await new Promise((res) => setTimeout(res, 600));
+      const o = { open: __wl.creator.isOpen, name: document.getElementById('cName').value, head: __wl.creator.state.look.head };
+      document.querySelector('button[data-step="face"][data-d="1"]').click();
+      document.querySelector('button[data-act="cancel"]').click(); await new Promise((res) => setTimeout(res, 300));
+      return { ...o, closed: !__wl.creator.isOpen, menu: !document.getElementById('menu').classList.contains('hidden'), same: JSON.stringify(__wl.save.look) === before, savedHead: __wl.save.look.head };
+    });
+    check(r.open && r.name === 'Mara Quill' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
+  }
+  // Bare hands take the colour of the face above them (D-065): the farmhand's forearms under a dark face and a fair one.
+  {
+    const r = await page2.evaluate(() => {
+      const make = (head, skin = 0) => __wl.people.makePerson(__wl.people.validLook({ set: 'm', outfit: 'farmer', head, skin }));
+      const lum = (p) => { const c = p.skinColour; return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+      const dark = make('curly'), fair = make('elder'), darker = make('elder', -3), hasMask = !!dark.body.material.userData.own;
+      return { hasMask, dark: +lum(dark).toFixed(3), fair: +lum(fair).toFixed(3), darker: +lum(darker).toFixed(3), gloved: !__wl.people.makePerson(__wl.people.validLook({ set: 'm', outfit: 'mechanic', head: 'curly' })).body.material.userData.own };
+    });
+    check(r.hasMask && r.dark < r.fair * 0.8 && r.darker < r.fair && r.gloved, `bare hands are coloured to match the face (forearm colour under a dark face ${r.dark}, a fair one ${r.fair}, a darker shade ${r.darker}; gloved outfits untouched: ${r.gloved})`);
+  }
   const back = await page2.evaluate(() => ({ area: __wl.area.id, feet: __wl.player.feet(), visit: __wl.save.launches, townBodies: __wl.save.bodies.town?.some((b) => b.thrown) }));
   check(box.includes('visit 2') && back.area === 'pub', `save survives closing the page (visit ${back.visit}, in ${back.area})`);
   check(Math.hypot(back.feet[0] - saved[0], back.feet[1] - saved[1], back.feet[2] - saved[2]) < 0.3, 'player is back where they stopped');
@@ -422,7 +471,7 @@ try {
       return { health: s.maxHealth, carry: s.carryLimit, strong: t.carryLimit, skill: s.skills.speech, player: P.sheet.carryLimit,
         legHurt: hurtLeg.isHurt('leftLeg'), slower: +hurtLeg.moveFactor.toFixed(2), npcSheets };
     });
-    check(rules.health === 100 && rules.carry === 200 && rules.strong === 230 && rules.skill === 15 && rules.player === 215 && rules.legHurt && rules.slower < 0.8 && rules.npcSheets,
+    check(rules.health === 100 && rules.carry === 200 && rules.strong === 230 && rules.skill === 15 && rules.player === 205 /* Strength 4 from the creator, plus the satchel */ && rules.legHurt && rules.slower < 0.8 && rules.npcSheets,
       `one character sheet for everyone: 100 health, 200 lb at 5 Strength, skills from their attribute, a hurt leg slows you (${JSON.stringify(rules)})`);
     const m = await page2.evaluate(async () => {
       await __wl.go('pub'); __wl.area.populate(0); await new Promise((r) => setTimeout(r, 1200));
@@ -470,7 +519,7 @@ try {
     await page2.keyboard.down('ShiftLeft'); await page2.keyboard.down('KeyW'); await page2.waitForTimeout(500);
     const heavy = await page2.evaluate(() => ({ over: __wl.player.sheet.overloaded, running: __wl.player.running, f: +__wl.player.sheet.moveFactor.toFixed(2) }));
     await page2.keyboard.up('KeyW'); await page2.keyboard.up('ShiftLeft');
-    const saved = await page2.evaluate(() => { __wl.player.sheet.remove('jug', 100); __wl.doSave('test'); return __wl.save.character?.pack?.bandage === 2 && __wl.save.character.attributes.wits === 5; });
+    const saved = await page2.evaluate(() => { __wl.player.sheet.remove('jug', 100); __wl.doSave('test'); return __wl.save.character?.pack?.bandage === 2 && __wl.save.character.attributes.wits === 6; });
     const r = { ...m, ...a, hold: hold.looking, ...b, tab, shut, heavy, saved };
     check(m.looking === m.id && hold.looking && a.took === 1 && a.gone && b.inHands && b.stillGone && b.dropped && b.back === 1 && b.stays === 1 && b.count === 0 && tab.open && tab.shows && shut && heavy.over && !heavy.running && heavy.f < 0.85 && saved,
       `tap E takes a mug into the pack, hold E picks one up; taken stays gone and dropped stays put; Tab shows the pack; too much weight stops running; the sheet is saved (${JSON.stringify(r)})`);

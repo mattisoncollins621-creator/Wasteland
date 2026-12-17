@@ -13,7 +13,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=s
 const page = await (await browser.newContext({ viewport: { width: 900, height: 600 } })).newPage();
 page.on('pageerror', (e) => console.error('page error:', String(e)));
 try {
-  await page.goto('http://localhost:4174/');
+  await page.goto('http://localhost:4174/?skipcreator');
   await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   await page.keyboard.press('Enter'); await page.waitForTimeout(2500);

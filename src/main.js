@@ -11,7 +11,8 @@ import { buildTown, HOUSES_WITH_INSIDES } from './areas/town.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson } from './assets.js';
+import { makeCreator } from './creator.js';
 import { TIMES, lightLamps } from './daylight.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
@@ -47,6 +48,29 @@ const player = new Player(camera, canvas);
 // The player's character sheet (src/character.js, D-063): attributes, skills, health and limbs, pack and gear.
 player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
 const pack = makePack({ player, hud, canvas });
+// The player's look (the character creator, D-065). Saves from before the creator have none: the creator opens.
+const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);       // once the people have loaded
+player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK));
+// Tests and tools that load the game with an empty save add ?skipcreator to start with the default look instead.
+const SKIP_CREATOR = new URLSearchParams(location.search).has('skipcreator');
+const creator = makeCreator({ hud, canvas, onDone: (r) => {
+  if (r) {
+    save.look = r.look;
+    if (r.mode === 'new') player.sheet = newPlayer(r.name, r.attributes);
+    else {
+      // From the menu: the new name and attributes; skills keep what they have grown by since they started.
+      const s = player.sheet, grown = Object.fromEntries(Object.keys(s.skills).map((k) => [k, s.skills[k] - s.startingSkill(k)]));
+      s.name = r.name; Object.assign(s.attributes, r.attributes);
+      for (const k of Object.keys(s.skills)) s.skills[k] = s.startingSkill(k) + Math.max(0, grown[k]);
+      s.health = Math.min(s.health, s.maxHealth);
+    }
+    player.setLook(lookHeight(r.look));
+    doSave(r.mode === 'new' ? 'character made' : 'character changed');
+    hud.toast(r.mode === 'new' ? `Welcome home, ${r.name}.` : 'Character changed.');
+  }
+  resize();
+  if (r?.mode === 'new') play(); else hud.menu(true);
+} });
 player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
@@ -58,6 +82,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  creator?.resize();
 }
 addEventListener('resize', resize);
 // The graphics can stop (the browser takes WebGL away when the machine is short of memory): say so, don't freeze.
@@ -194,6 +219,7 @@ function play() { hud.menu(false); canvas.requestPointerLock?.(); }
 hud.$('btnPlay').onclick = play;
 hud.$('btnBench').onclick = startBench;
 hud.$('btnSave').onclick = () => hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
+hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: save.look, name: player.sheet.name, attributes: player.sheet.attributes }); };
 hud.$('btnReset').onclick = () => { clearSave(); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); location.reload(); };
 hud.$('setChars').onchange = (e) => { settings.characters = +e.target.value; area.populate(settings.characters); hud.reset(); };
 hud.$('setRes').onchange = (e) => { settings.resolution = +e.target.value; resize(); hud.reset(); };
@@ -216,10 +242,10 @@ hud.$('btnCopy').onclick = async () => {
   catch { hud.toast('Could not copy - select the text in the box instead.'); }
 };
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && !bench.active && !busy && !pack.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
 canvas.addEventListener('mousedown', () => {
-  if (hud.menuOpen() || bench.active) return;
+  if (hud.menuOpen() || bench.active || creator.isOpen) return;
   if (!player.locked) canvas.requestPointerLock?.(); else if (!player.throwHeld()) player.shove();
 });
 // E (D-063): put down what you carry; else a tap takes what you look at into your pack and holding it picks it up
@@ -236,7 +262,7 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
-  if (e.repeat || busy || bench.active) return;
+  if (e.repeat || busy || bench.active || creator.isOpen) return;
   if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
   if (pack.open) { if (e.code === 'Escape') pack.toggle(false); return; }
   if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
@@ -270,6 +296,7 @@ function tick(now) {
   if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
   const dt = Math.min(ms / 1000, 0.1);
+  if (creator.isOpen) { creator.frame(dt); renderer.render(creator.scene, creator.camera); hud.frame(ms); return; }
   if (busy || !area) return;
   frame++;
   hud.frame(ms);
@@ -333,13 +360,13 @@ function tick(now) {
     resize(); fillMenu();
     const p = save.player;
     await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
-    hud.menu(true);
+    if (!save.look && SKIP_CREATOR) { save.look = validLook(DEFAULT_PLAYER_LOOK); player.sheet.name ||= 'Tester'; }
+    await loadCharacters();
+    if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else hud.menu(true);
     writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
-    // The player's look: chosen in the character creator once it exists (phase 1); until then the default. Their
-    // own body (arms and legs in view) comes with movement in phase 1 and is made from this with makePerson().
-    const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);
+    // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     const setTime = (t) => { timeOfDay = t; applyEnv(); };
-    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
+    window.__wl = { THREE, get area() { return area; }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look) => { fixedView = pos ? { pos, look } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

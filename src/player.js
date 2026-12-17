@@ -163,7 +163,7 @@ export class Player {
     const sheet = this.sheet, ath = sheet ? sheet.skills.athletics : 15;
     const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * dt;
     if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', sp * 0.03);       // swimming trains Athletics too
-    const target = level + SWIM.eyes - PLAYER.eye;        // body height that puts the eyes just above the water
+    const target = level + SWIM.eyes - this.eye;          // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
     this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;
     this.controller.computeColliderMovement(this.collider, { x: fx * sp, y: this.vy * dt, z: fz * sp });
@@ -342,8 +342,12 @@ export class Player {
     return true;
   }
 
+  /** Eye height above the body's middle: PLAYER.eye for a 1.80 m man, and lower or higher with the height chosen in
+   *  the character creator (a woman of 1.68 m sees from 11 cm lower; D-065). */
+  get eye() { return PLAYER.eye + (this.eyeOffset || 0); }
+  setLook(height) { this.eyeOffset = (height - 1.80) * 0.94; if (this.area) this.syncCamera(); }
   syncCamera() {
-    this.camera.position.set(this.pos.x, this.pos.y + PLAYER.eye, this.pos.z);
+    this.camera.position.set(this.pos.x, this.pos.y + this.eye, this.pos.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 

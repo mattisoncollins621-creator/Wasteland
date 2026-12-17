@@ -793,15 +793,41 @@ the posts in front of the pub and other places or the porches)."
 - *Not done, on purpose:* more than one walk. About half the town could use the library's second walk, but its
   stride has to be measured first or feet slide; it can go in with the creator if Matt wants it.
 
+**D-065. The character creator (Matt, Dec 16).** Matt's choices: pick a face and shape it; ordinary clothes only;
+height a little either way; attributes can be lowered to raise others.
+- *What it offers.* Name. Body: man or woman, slim, average or heavy, and height up to 8 cm either way (a man 1.72 to
+  1.88 m, a woman 1.60 to 1.76 m). Face: the town's faces with no hat built in (5 men's, 4 women's), six shape
+  sliders (width, length, jaw, chin, nose, brow) and a skin shade, 3 steps lighter or darker than the face's
+  picture. Hair colour on the faces whose hair can be dyed. Clothes: 6 men's and 7 women's outfits with their colour
+  versions, no uniforms (council, nurse, cook, barkeep, Cult recruiter). Attributes: each starts at 5, 5 points to
+  add, any lowered to 1 gives its points back; all points must be spent and a name given before you can go on.
+  Health, carry weight and the best three skills update as points move. A Random look button.
+- *How it works.* `src/creator.js`. The figure is made by the same code as every townsperson and drawn by the
+  game's own renderer in a small scene of its own, so it costs no second drawing surface on the Chromebook. Drag to
+  turn it; the camera moves in to the face while you work on the face. It opens on a new game, and on a save from
+  before the creator (no look saved), and from a Change character button on the menu while the game is a test
+  scene (there it keeps what you carry and the skills you have grown; Cancel changes nothing). Tools that start
+  from an empty save add `?skipcreator` to the address.
+- *Eye height follows height:* a 1.68 m woman sees from 11 cm lower than a 1.80 m man.
+- *Skin on hands matches the face.* `tools/skin_mask.py` marks the bare skin on each outfit's hands and forearms
+  (the fisherman's hands, the farmhand's and barkeep's forearms, the council elder's and salvager's fingers); at
+  load each person's skin there is coloured to the head's own skin (measured off its cheeks) and shade. Which
+  outfits have bare skin was picked by looking: colour alone mixes up tan gloves and tanned arms. Applies to every
+  townsperson too. Each such person has their own copy of the body's material.
+- *Not in it yet:* the starting background (what you did while you were away) waits for the Story chat. Hats,
+  glasses and packs are gear you put on, not part of your face.
+
 ## Open items
 
 - **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a
   beach that runs into the water unevenly instead of one flat ramp with a straight edge. (The porches, saved with
   these, were done with the solid rule, D-064.)
 - **People, after D-064:** the sides of heads are smeared (they are painted from a front and a back picture only;
-  side pictures in the art pass would fix it). Bare hands and the barkeep's forearms are one skin colour and won't
-  match a darker head: skin colour matching belongs with the character creator. Packs are plain boxes with a bedroll
-  until the art pass. The trader's left sleeve has a few ragged bits under the arm when he reaches.
+  side pictures in the art pass would fix it). Packs are plain boxes with a bedroll until the art pass. The
+  trader's left sleeve has a few ragged bits under the arm when he reaches. The quilted jacket's stand collar
+  shows a flat tan flap beside the neck, seen close up (the creator's face view).
+- **The camera sits at 1.45 m for a 1.80 m body** (PLAYER.eye, from phase 0). The arms-and-legs step should set it
+  to the body's real eye height (about 1.68 m) once your own body is drawn round it.
 - **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
   better), and props on the back walls of shops and other buildings that match what they sell or what the place is.
   In the plan doc with the lived-in set pieces and the signs list.
