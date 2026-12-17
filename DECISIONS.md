@@ -1069,6 +1069,29 @@ creature can hurt each other by the same rules).
 - Matt's pictures of the coin, front and back, are in `art/money/` and described in `docs/ART.md` (Money: the
   Betty). Nothing on screen shows a Betty yet; the pack shows the number in words.
 
+**D-074. Step 5 choices, and Matt's notes on fighting from the Chromebook (Matt, Dec 17, question cards). Not started.**
+- *His notes:* "The punches don't look like they actually land in the enemy and looks unrealistic." People and the
+  player should turn at the hip while punching. "Signs and other moveable objects should react to punches,
+  shooting, and shoves like they real life. People should react to objects thrown at them as well as being pushed."
+  Melee and shooting should have different controls; melee has dodge, counter and block, a light and a heavy
+  attack; shooting can be basic, "similar to COD or fallout".
+- *Seen in his five videos:* the fist passes beside or through the target; a person at low health stands almost
+  still while being hit; the pub sign does not move when punched; punches pass over the wild dog because the fist
+  stays at chest height.
+- *Split:* two published builds. 5a: punches that land (with the hip turn, aimed at what you look at), things and
+  people that react to blows, shoves and thrown objects, the melee controls, and the Betty icon in the pack.
+  5b: sight, hearing, witnesses and memory, basic shooting, enemies following through doors.
+- *Melee moves:* light, heavy, block, dodge and counter, all in simple first versions. Phase 4 keeps weapons,
+  combos and polish.
+- *Controls:* what is in your hands decides whether the melee set or the shooting set is live. Mouse and keys for
+  melee: left click light, hold left click heavy, right click block, Q dodge; a counter is a block timed as the
+  blow lands. Matt plays with a mouse "right now" and also likes an Xbox controller, so the controller gets the
+  same moves (controller support is not built at all yet).
+- *Killing:* weapons and guns can kill for good; fists knock out. This answers D-070's open question.
+- *The Betty pictures* were made with Google Gemini (ASSETS.md).
+- *To check before building:* whether the animation library has block and dodge poses for townsfolk. If not, Meshy
+  makes them, after Matt agrees to the credits.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1092,8 +1115,8 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 4 leftovers (D-072):** the job's amounts; no Betty is drawn on screen yet (its pictures are in `art/money/`, D-073), and the tool that made
-  those pictures is not recorded; Junie's lines; Faye's window table;
+- **Step 4 leftovers (D-072):** the job's amounts; no Betty is drawn on screen yet (its pictures are in `art/money/`, D-073; the pack's coin icon comes with
+  step 5a, D-074); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
   it down are one short reach.

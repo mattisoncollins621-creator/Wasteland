@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 158), after phase 1 step 4.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 160), after phase 1 step 4.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | Decisions made Dec 17. Waiting for Matt to say start |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -183,6 +183,28 @@ Keys changed: T waits, K throws a test crate, and L is gone.
 Two places differ from the Story tab because the test town lacks them. Faye’s evening tea is at the table by the fire, and Odessa’s catch tally is on the quay bench.
 
 The money is called Betties (Matt and the Story chat, Dec 17; Story tab, Money). The pack shows how many you have. Matt’s pictures of the coin, front and back, are in the repository (art/money) and described in its art guide. No Betty is drawn on screen yet. Stand-ins until decided: the job’s amounts and Junie’s lines. There is no sound yet.
+
+## Step 5 decisions (Dec 17)
+
+Step 5 is split into two published builds, melee first. Nothing is built yet, and Matt says when to start.
+
+| Question | Decision |
+| --- | --- |
+| Split | 5a: punches that land, things and people that react, melee controls, the Betty icon in the pack. 5b: sight, hearing, witnesses, memory, shooting, enemies following through doors |
+| Melee moves | Light attack, heavy attack, block, dodge and counter, all in simple first versions. Phase 4 adds weapons, combos and polish |
+| Controls | Melee and shooting have separate control sets, and what is in your hands decides which is live. Mouse and keys for melee: left click light, hold left click heavy, right click block, Q dodge. A counter is a block timed as the blow lands. Matt plays with a mouse and also likes an Xbox controller, so the controller gets the same moves |
+| Shooting | Basic, like Call of Duty or Fallout: aim, fire, reload, one test gun |
+| Killing | Weapons and guns can kill for good. Fists knock out |
+
+### Matt’s notes from the Chromebook (Dec 17)
+
+- “The punches don’t look like they actually land in the enemy and looks unrealistic.” People and the player should turn at the hip while punching, as someone does in real life.
+- “Signs and other moveable objects should react to punches, shooting, and shoves like they real life.”
+- “People should react to objects thrown at them as well as being pushed.”
+
+His videos show four things to fix in 5a. The fist passes beside or through the target. A person at low health stands almost still while being hit. The pub sign does not move when punched. Punches pass over the wild dog, because the fist stays at chest height.
+
+Block and dodge need poses the townsfolk do not have yet. The animation library is checked first, and Meshy makes what is missing after Matt agrees to the credits.
 
 ### Fighting and the wild dog
 

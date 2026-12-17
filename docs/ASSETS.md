@@ -29,7 +29,7 @@ AI-generated content section. Source files are in `art/`.
 | Asset | Made with | Files | Rights |
 | --- | --- | --- | --- |
 | Fisherman pictures (front, back) | Google Gemini | `art/characters/fisher/front.jpg`, `back.jpg` | Matt's output under Google's terms |
-| The Betty, Goodhaven's money (front, back) | From Matt, Dec 17; the tool that made them is not recorded yet | `art/money/betty-front.jpg`, `betty-back.jpg` | Matt's pictures; reference only, not shipped in the game yet. Record the tool before one ships |
+| The Betty, Goodhaven's money (front, back) | Google Gemini | `art/money/betty-front.jpg`, `betty-back.jpg` | Matt's output under Google's terms. Reference only until the pack's coin icon is made from it (step 5a) |
 | Fisherman shape | Meshy (image-to-3D), shrunk to 6k triangles | `art/characters/fisher/shape.glb` | Owned outright: made on Meshy's paid plan (Matt, 2026-12-15) |
 | Fisherman game model | Built from the three files above by `tools/make-character.sh` | `public/assets/characters/fisher.glb` | As above |
 | The jointed hand (the player's hands, D-067) | Built from measurements by `tools/make_hand.py`: no outside source, no picture | `public/assets/characters/hand.glb`, `hands.json` | The project's own |
