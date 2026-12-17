@@ -62,7 +62,9 @@
     out.dogFlees = { state: dog.state, ran: +(flat(dog.obj.position, P.pos) - from).toFixed(1) };
 
     // 4. A townsperson who stands their ground: hit, they flinch, turn and hit back by the same sum.
-    const calm = a.npcs.filter((n) => n.agent && (n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot?.type === 'stand')));
+    // (People out on the open street and square, where there is room to stand in front of them and room for them to run.)
+    const open = (n) => Math.abs(n.obj.position.x) < 14 && n.obj.position.z > -30 && n.obj.position.z < 14 && Math.abs(n.obj.position.y) < 0.5;
+    const calm = a.npcs.filter((n) => n.agent && open(n) && (n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot?.type === 'stand')));
     const bold = calm[0], shy = calm[1];
     bold.brave = true; shy.brave = false;
     const bh = bold.sheet.health, p2 = await punch(bold);

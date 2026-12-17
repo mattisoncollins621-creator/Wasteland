@@ -448,6 +448,9 @@ export class NPC {
       const flatOut = dist < MELEE.near, pace = (flatOut ? MELEE.sprint : BRAWL.jog) * this.sheet.moveFactor;
       if (this.agent.maxSpeed !== pace) this.agent.maxSpeed = pace;
       if (speed > 0.3) { const run = flatOut && speed > BRAWL.jog * 0.95 ? 'Sprint_Loop' : 'Jog_Fwd_Loop'; this.play(run); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (run === 'Sprint_Loop' ? RUN.sprint : RUN.jog))); } else this.play('Idle_Loop');
+      // (Hemmed in, with whoever they fear close by and no way past: they look for another way out.)
+      this.still = speed < 0.3 ? (this.still || 0) + dt : 0;
+      if (this.still > 1 && fp && dist < 4) { this.still = 0; this.runFrom(area); }
       const there = Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.8 || this.stuck > 14;
       if (!fp || (this.calm <= 0 && dist > 10)) this.settle(area);
       else if (there && dist < 8) this.runFrom(area);
