@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 128), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 130), during phase 1 step 3.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -13,7 +13,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | --- | --- | --- |
 | 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Waiting on Matt’s Chromebook benchmark run. After it (Matt, Dec 16): the fine sea waves kept only within about 50 m of the water, if the run shows the sea is worth trimming, and faint wet patches on the beach stones where a wave has just reached, drying as the water pulls back |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Next: the character creator’s screen, the player’s own arms and legs, and the creature stand-in |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Next: the character creator’s screen, the player’s own arms and legs, and the creature stand-in |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
@@ -36,6 +36,37 @@ Matt chose these on Dec 16. The player, the townsfolk and creatures all use the 
 | Weight | Shown in pounds. Over your limit you can’t run or jump, and you walk slower the further over you are |
 | Character creator | Name, body (man or woman, and build), face and hair (one of the 12 heads, hairstyle, hair colour, skin tone), and points shared out across the five attributes |
 | Keys | A tap of E takes a thing into your pack; holding E picks it up in your hands to carry or throw. Crates always go in your hands. Tab opens the pack and character sheet |
+
+### People’s bodies and the solid rule
+
+Since Dec 16 every townsperson’s body, head and add-on is fitted to that person, and anything you couldn’t walk through in real life is solid (decision D-064, published as build b21ec09).
+
+**People**
+
+- **Faces:** the same size on every head, measured eye to chin. Builds (slim, heavy) no longer stretch or squash heads and limbs.
+- **Posture:** nobody leans or hunches. Standing is a relaxed stand with the arms hanging; the animation library’s fighting stance is kept for fights. Walks are upright.
+- **Hands and arms:** every outfit has hands. The five outfits drawn as empty clothes got hands or forearms from the clinic nurse and the farmer. The trader, the farmer and the harbor hand each had an arm fused to their clothes, rebuilt from their other arm.
+- **Add-ons:** caps, headscarves, glasses, eyepatches, scarves and packs are built from measurements of the head and body they go on. A scarf is left off where collar and chin leave no room. An eyepatch’s strap hides under a hat.
+
+**The solid rule:** anything you couldn’t just walk through in real life can’t be walked through in the game. The build checks it in the town, the pub, the store and the house, and fails if anything drawn has room for the player’s body inside it.
+
+| Made solid on Dec 16 | How it works now |
+| --- | --- |
+| House porches | The deck and step stand on the ground. The step is 21 cm and the deck 21 cm more, so you walk up. Leaving a house puts you on its porch. |
+| The pub’s porch posts and chimney | You walk round them. |
+| The six big bushes | Solid but for the outer 30 cm of leaves. |
+| Chairs, stools and benches indoors | Solid to the player. Townsfolk still reach their seats. |
+| The pier’s piles, the stepped wall between quay and beach, handcart handles | Solid. |
+| The quay and the plant’s apron | Solid down to the sea bed. They were slabs a metre thick, and a swimmer could pass under their edges. |
+
+Not solid, because you do pass them in real life: anything lower than 25 cm (a kerb, a rug), water, grass, a tree’s twigs and leaves (its trunk is solid), ladders, the floating buoy and cloth.
+
+**Still open for people**
+
+- The sides of heads are smeared, because heads are painted from a front and a back picture only. Side pictures in the art pass fix it.
+- Bare hands and the barkeep’s forearms are one skin colour and don’t match a darker head. Skin colour matching goes in with the character creator.
+- Packs are plain boxes with a bedroll until the art pass.
+- Everyone shares one walk (women have their own version of it). A second walk for variety is not built.
 
 ### Lived-in set pieces
 
@@ -66,11 +97,10 @@ Matt asked for better lamps, warmer light, a shine on glass and a filter (Dec 16
 - **Shine:** bottles, glass panes and the window panes catch each lamp and faintly reflect the room. The stove, tub, kettle, pots and pewter have a dull sheen. Outside, tin roofs and rusted iron stay matte.
 - **Goodhaven grade:** a colour filter that is on by default and can be switched off in the menu. It adds a little less colour, an amber warmth (warmer inside), softer bright lamps, a touch more contrast and dark screen edges. It costs almost nothing. Glow that bleeds off lights (bloom) was left out because it’s too costly on the Chromebook. It could be offered on the stronger-computer setting later.
 
-### Saved for later: porches and the shore
+### Saved for later: the shore
 
 Matt asked for these on Dec 16, to be done later. No step is chosen for them yet.
 
-- **Solid porches:** each porch sits on the ground and is solid, and its step is a real step you walk up. Today a house’s plank deck floats 0.42 m up with nothing under it, and only the house’s walls are solid, so the player and townsfolk walk through the deck, its posts and the step.
 - **Sea wall meets the beach:** the gap where the sea wall along the beach’s east side doesn’t meet the beach is closed.
 - **A beach that slopes into the water:** the beach runs down into the sea unevenly, the way a real one does, instead of one flat ramp with a straight edge at the water.
 
