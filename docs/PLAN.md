@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 166), after phase 1 step 5a.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 168), after phase 1 step 5a.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Waiting on Matt’s check of the second round, and on the sound pack. 5b waiting |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -272,11 +272,27 @@ Matt, after the first round: “it definitely feels a lot better on the computer
 | Combos | Three, as stand-ins: straight, straight, hook (the hook hits much harder); body, body, straight (leaves them open); hook, the other hook, straight (knocks them down). The blows landed so far show as arrows under the mark. A miss, a block, or a blow landing on you ends the run |
 | Knockdowns that clipped | Two faults in how the library’s clips were converted. The knockdown was pushed up to 31 cm under the street while the feet were in the air, and the last frame of twelve clips was their first frame again, so a knockdown ended in a crouch and getting up ended lying down. Both fixed. People are also only knocked flat where there is a metre of level ground behind them; against a wall they only reel |
 | Controller vibration | It shakes when your blow lands (harder for a heavy one), lightly on a guard, and when a blow lands on you. A menu switch turns it off |
-| Punch sounds | The game can now play recordings, and falls back to the made-up sounds where it has none. No recordings are in yet: Claude could not download Kenney’s Impact Sounds (kenney.nl is not on the workspace’s allowed list). Waiting for Matt to allow kenney.nl or upload the zip |
+| Punch sounds | The game can now play recordings, and falls back to the made-up sounds where it has none. Kenney’s recordings went in later the same day, once Matt uploaded the pack (Sound: recordings and ambience, below) |
 
 Not done, and where it stands: townsfolk do not aim their blows, use combos, circle you or back away (the animation library has no sidestep or backward walk). Running and jumping cost no stamina. Controller menus still wait for step 8.
 
 The build ran 142 checks. Claude worked from stills of Matt’s two videos, a film of the knockdown taken inside the game, and first-person stills of each blow; motion, sound and the controller’s feel are his to judge.
+
+### Sound: recordings and ambience (Dec 17, D-078)
+
+Matt uploaded Kenney’s Impact Sounds, ten pieces of music and six long ambience recordings, and chose: punches and ambience now, music later. Claude cannot hear, so every sound was picked by its name and measured loudness. Each one is Matt’s to judge by ear.
+
+| What | What is in the game | Where it came from |
+| --- | --- | --- |
+| Fight sounds | A blow, a heavy blow, a blow on a guard, a blow you take, a body hitting the ground, a counter, and wood (a sign or a crate). Five takes of each, a different one each time. A miss and a dodge are still the made-up whoosh | Kenney, Impact Sounds. Free, no credit needed |
+| Ambience | The air of the place by the hour: soft wind by day (7:00 to 18:00), quiet fields with cicadas at dusk and dawn, windy woods at night. It fades from one to the next, is much quieter indoors, and stops with the menu’s Sound switch | Sonniss free GDC bundle. Free for games, no credit needed |
+| Music | Not played yet. Nine pieces by Kevin MacLeod are kept ready. Matt’s choice for when it goes in: Claude’s guess from the titles, corrected by him after | incompetech.com, free licence. Each piece played must be credited in the game |
+
+Waiting, and why: the two street recordings (Claude cannot hear whether they have cars or voices in them), rain in a gutter (the game has no weather yet), and deep-drums (no title or artist inside the file, so Matt needs to say where it is from).
+
+Still silent: footsteps, doors, voices, the sea and the pub’s room. The ambience does not yet know where in town you are, so the quay sounds like the square.
+
+The build ran 145 checks.
 
 ### Fighting and the wild dog
 
