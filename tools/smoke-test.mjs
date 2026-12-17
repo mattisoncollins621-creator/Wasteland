@@ -829,6 +829,8 @@ try {
       const A = __wl.area, s = A.spots.find((x) => x.type === 'sit' && !x.claimedBy && !x.reserved), n = A.npcs.find((x) => !x.person && (x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep')));
       if (!s || !n) { __wl.setTime(9); return { none: true }; }
       if (n.spot) n.spot.claimedBy = null;
+      // (Whatever they were doing where the test found them, at the bar or by the fire, is not what they do in the chair.)
+      n.actAnim = null;
       s.claimedBy = n; n.spot = s; n.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); n.obj.position.copy(s.approach); n.state = 'walk';
       const states = new Set();
       // The biggest move from one drawn frame to the next (a jump would be most of a metre).
