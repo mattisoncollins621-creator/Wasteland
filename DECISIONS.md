@@ -1066,8 +1066,8 @@ creature can hurt each other by the same rules).
   waving on the front and balance scales on the back (STORY.md, Money).
 - In the game: "1 Betty", "6 Betties", in the pack, in Junie's lines and in the job's messages. The name is in one
   place (`MONEY` in `src/job.js`).
-- Matt has a picture of the coin, front and back, for `docs/ART.md`. It is not in the repository yet. Nothing on
-  screen shows a Betty yet; the pack shows the number.
+- Matt's pictures of the coin, front and back, are in `art/money/` and described in `docs/ART.md` (Money: the
+  Betty). Nothing on screen shows a Betty yet; the pack shows the number in words.
 
 ## Open items
 
@@ -1092,8 +1092,8 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 4 leftovers (D-072):** the job's amounts; the Betty's picture is not in the repository or on screen yet
-  (D-073); Junie's lines; Faye's window table;
+- **Step 4 leftovers (D-072):** the job's amounts; no Betty is drawn on screen yet (its pictures are in `art/money/`, D-073), and the tool that made
+  those pictures is not recorded; Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
   it down are one short reach.

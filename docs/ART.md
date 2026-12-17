@@ -226,3 +226,21 @@ then: "Trousers on every outfit, no skirts or long coats. Arms held slightly awa
 belts or hands. Straight front view, standing upright, plain white background, soft even lighting, no shadows."
 The back picture is the same prompt with "Straight back view, the same six outfits in the same order, seen from
 directly behind". Run the front through Meshy as one shape; `tools/split_lineup.py` cuts both.
+
+## Money: the Betty (D-073)
+
+Goodhaven's money is the Betty, an old Greater Good Growers loyalty token (docs/STORY.md, Money). Matt's two
+pictures are the reference for anything that shows one: `art/money/betty-front.jpg` and `art/money/betty-back.jpg`
+(2048 x 2048, white background).
+
+- **Shape:** a worn brass coin with twelve sides, a raised rim, dents and nicks, and green tarnish that gathers at
+  the rim and in the low parts.
+- **Front:** Bountiful Betty in a straw hat and apron, waving, with a basket of vegetables on her arm. "GREATER GOOD
+  GROWERS" runs round the top, a ribbon at the bottom reads "BOUNTIFUL BETTY", and a sprig of wheat stands on
+  each side. Betty and her vegetables are in colour; the rest is brass.
+- **Back:** a set of balance scales, the same words round the top, the wheat sprigs, and a ribbon reading "LOYALTY
+  TOKEN" over "FOR THE GREATER GOOD". All brass.
+- **Not used in the game yet.** The pack shows the number of Betties in words. The pictures are ready for a pack
+  icon, a coin on a counter, or a pay screen (cut out of the white background first, as `tools/cutout.py` does
+  for signs).
+

@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 155), after phase 1 step 4.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 158), after phase 1 step 4.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -174,7 +174,7 @@ Step 4 is built and published, and the Chromebook check is Matt’s. The build�
 | The six | Odessa, Faye, Lottie, Amos, Junie and Eli follow their days from the Story tab: 53 steps, each an action at a named spot |
 | People off screen | Only the place you are in has bodies. Everyone else is tracked by the clock and is where their day puts them when you walk in |
 | Everyone else | Out from early morning until evening, then home through a door. The pub fills from late morning, and the store has customers in shop hours |
-| The crate job | Ask Junie on the quay during her unloading (6:45 to 11:30 and 12:15 to 16:00). Carry crates to the chalk square by Amos’s stall. 2 coins a crate, 20 crates a shift, 40 coins for a day’s pay. She pays when you next find her |
+| The crate job | Ask Junie on the quay during her unloading (6:45 to 11:30 and 12:15 to 16:00). Carry crates to the chalk square by Amos’s stall. 2 Betties a crate, 20 crates a shift, 40 Betties for a day’s pay. She pays when you next find her |
 | People watching | Sit on a bench with E and the town goes about its day in front of you |
 | Benchmark | Version 6 adds one step: 50 people at night with the lamps lit |
 
@@ -182,7 +182,7 @@ Keys changed: T waits, K throws a test crate, and L is gone.
 
 Two places differ from the Story tab because the test town lacks them. Faye’s evening tea is at the table by the fire, and Odessa’s catch tally is on the quay bench.
 
-Stand-ins until decided: the money’s name (“coins”), the job’s amounts, and Junie’s lines. There is no sound yet.
+The money is called Betties (Matt and the Story chat, Dec 17; Story tab, Money). The pack shows how many you have. Matt’s pictures of the coin, front and back, are in the repository (art/money) and described in its art guide. No Betty is drawn on screen yet. Stand-ins until decided: the job’s amounts and Junie’s lines. There is no sound yet.
 
 ### Fighting and the wild dog
 
