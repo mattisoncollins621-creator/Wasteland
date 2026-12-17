@@ -1,4 +1,4 @@
-> Copy of the "Story" tab of the plan doc, taken 2026-12-16 (tab revision 14), with the phase 1 pamphlets quest.
+> Copy of the "Story" tab of the plan doc, taken 2026-12-17 (tab revision 15), with the phase 1 pamphlets quest.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt#ad39f6f3-b3fb - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # Story
@@ -25,6 +25,11 @@ Wasteland is set on a changed coast, 200 years after an engineered food supply e
 ## The humor
 
 The dark humor comes from Greater Good Growers. Its relentless cheer is still printed, painted and recorded across a world it helped end.
+
+## Money
+
+- **Betties.** The money is Greater Good Growers loyalty tokens. The company never meant them as currency, but after the fall they were the one thing everyone recognized and nobody could fake.
+- **What one looks like.** A worn brass coin with a twelve-sided edge and green tarnish. The front shows Bountiful Betty waving with a basket of vegetables, under “Greater Good Growers” and over a ribbon reading “Bountiful Betty.” The back shows a set of balance scales, with “Loyalty Token” and “For the Greater Good” on its ribbon.
 
 ## The town
 

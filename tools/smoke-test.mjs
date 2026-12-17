@@ -973,7 +973,7 @@ try {
       `during her shift, looking at Junie offers work; taking it chalks the square by the stall and puts a crate by her stack (${show({ early: r.shiftEarly, prompt: r.promptAsk, on: r.on, mark: r.mark, crateAt: r.crateAt })})`);
     check(r.done === 3 && r.owed === 6 && r.moneyBefore === 0 && r.saved?.done === 3 && r.notSaved && /Talk to Junie/.test(r.promptOn) && r.kept === 1 && r.restocked,
       `three crates set down in the chalk square are three crates' pay owed, kept in the save (${show({ done: r.done, owed: r.owed, saved: r.saved })})`);
-    check(!r.afterShift.on && r.afterShift.owed === 6 && !r.afterShift.mark && r.pierEnd === 'pier-end' && /Collect your pay.*6 coins/.test(r.promptPay) && r.paid && r.money === 6 && r.owedAfter === 0 && r.nextDay.done === 0 && r.daysPay === 40,
+    check(!r.afterShift.on && r.afterShift.owed === 6 && !r.afterShift.mark && r.pierEnd === 'pier-end' && /Collect your pay.*6 Betties/.test(r.promptPay) && r.paid && r.money === 6 && r.owedAfter === 0 && r.nextDay.done === 0 && r.daysPay === 40,
       `when her shift ends the job stops with the pay still owed, she pays it at the end of the pier that evening, and the next day starts from none (a full shift pays ${r.daysPay}; ${show(r.afterShift)}, money ${r.money})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the

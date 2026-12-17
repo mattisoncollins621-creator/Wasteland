@@ -2,14 +2,16 @@
 // ask Junie for work, carry crates one at a time from her stack on the quay up to her father's stall in the square,
 // and she owes you a little for each. She pays what she owes whenever you next find her.
 //
-// It is also the first use of money. What a full shift pays is the "day's pay" the pamphlets quest is compared with
+// It is also the first use of money (Betties). What a full shift pays is the "day's pay" the pamphlets quest is compared with
 // (docs/STORY.md, notes for the build). Words are stand-ins until conversations are built (step 8).
 import * as THREE from 'three';
 import { clock } from './clock.js';
 
-/** What money is called. One name in one place: it is not decided yet (Matt and the Story chat). */
-export const MONEY = { one: 'coin', many: 'coins' };
-export const coins = (n) => `${n} ${n === 1 ? MONEY.one : MONEY.many}`;
+/** What money is called (Matt and the Story chat, Dec 17, D-073): Betties, the old Greater Good Growers loyalty
+ *  tokens with Bountiful Betty on the front (docs/STORY.md, Money). One name in one place. */
+export const MONEY = { one: 'Betty', many: 'Betties' };
+/** An amount in words: "1 Betty", "6 Betties". */
+export const cash = (n) => `${n} ${n === 1 ? MONEY.one : MONEY.many}`;
 
 /** pay: for each crate; shift: crates in a full shift (about 10 real minutes of carrying, to be timed on the
  *  Chromebook); stack: where your next crate waits, by Junie's stack on the quay; drop: the middle of the chalk
@@ -61,7 +63,7 @@ export function makeJob({ state, director, player, say, area }) {
     promptFor(n) {
       if (!n?.person || n.person.id !== CRATE_JOB.giver || n.state === 'fight' || n.state === 'flee' || n.state === 'down') return '';
       newDay();
-      if (state.owed > 0 && !state.on) return `Collect your pay from Junie (${coins(state.owed)})`;
+      if (state.owed > 0 && !state.on) return `Collect your pay from Junie (${cash(state.owed)})`;
       if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) return 'Ask Junie for work';
       return 'Talk to Junie';
     },
@@ -71,10 +73,10 @@ export function makeJob({ state, director, player, say, area }) {
       const a = area();
       if (state.owed > 0 && !state.on) {
         const pay = state.owed; state.owed = 0; player.sheet.money += pay;
-        say(`Junie counts out ${coins(pay)}. “${state.done >= CRATE_JOB.shift ? 'A full day. I’ll tell Dad you can carry.' : 'Same again tomorrow, if you want it.'}”`);
+        say(`Junie counts out ${cash(pay)}. “${state.done >= CRATE_JOB.shift ? 'A full day. I’ll tell Dad you can carry.' : 'Same again tomorrow, if you want it.'}”`);
       } else if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) {
         state.on = true;
-        say(`Junie: “Crates off this stack, up to Dad’s stall in the square. Set them in the chalk square. ${coins(CRATE_JOB.pay)[0].toUpperCase() + coins(CRATE_JOB.pay).slice(1)} a crate, ${CRATE_JOB.shift} to do. Don’t drop them in the sea.”`);
+        say(`Junie: “Crates off this stack, up to Dad’s stall in the square. Set them in the chalk square. ${cash(CRATE_JOB.pay)} a crate, ${CRATE_JOB.shift} to do. Don’t drop them in the sea.”`);
         if (a?.id === CRATE_JOB.place) this.sync(a);
       } else if (state.on) say(`Junie: “${this.left} to go. The stall in the square, the chalk square beside it.”`);
       else if (state.done >= CRATE_JOB.shift) say('Junie: “You’ve done the lot. Come back tomorrow.”');
@@ -96,7 +98,7 @@ export function makeJob({ state, director, player, say, area }) {
       if (!state.on) { if (mark) clearMark(); return; }
       if (!shiftOn()) {                                           // her shift ended (or she broke off to eat)
         state.on = false; clearMark();
-        say(`The unloading has stopped. ${state.owed ? `Junie owes you ${coins(state.owed)}.` : ''}`);
+        say(`The unloading has stopped. ${state.owed ? `Junie owes you ${cash(state.owed)}.` : ''}`);
         return;
       }
       if (a.id !== CRATE_JOB.place) return;
@@ -109,8 +111,8 @@ export function makeJob({ state, director, player, say, area }) {
         if (inSquare && player.held !== d) {
           d.delivered = true; state.done++; state.owed += CRATE_JOB.pay;
           const old = mine().filter((x) => x.delivered); if (old.length > 5) a.removeLoose(old[0]);     // Amos takes them in as they pile up
-          if (state.done >= CRATE_JOB.shift) { state.on = false; clearMark(); say(`That is the last of them: ${CRATE_JOB.shift} crates. Junie owes you ${coins(state.owed)}.`); return; }
-          say(`Crate ${state.done} of ${CRATE_JOB.shift}. Junie owes you ${coins(state.owed)}.`);
+          if (state.done >= CRATE_JOB.shift) { state.on = false; clearMark(); say(`That is the last of them: ${CRATE_JOB.shift} crates. Junie owes you ${cash(state.owed)}.`); return; }
+          say(`Crate ${state.done} of ${CRATE_JOB.shift}. Junie owes you ${cash(state.owed)}.`);
         }
       }
       restock(a);

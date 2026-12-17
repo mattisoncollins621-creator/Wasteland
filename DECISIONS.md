@@ -1042,13 +1042,13 @@ creature can hurt each other by the same rules).
   down in beds by day.
 - *The crate job* (`src/job.js`): during Junie's unloading (6:45 to 11:30 and 12:15 to 16:00) looking at her
   offers "Ask Junie for work". One crate at a time waits by her stack on the quay; you carry it in your hands to
-  the chalk square beside Amos's stall in the square and set it down. Each one is 2 coins owed; a full shift is 20
-  crates, 40 coins, and that is "a day's pay". She pays what she owes when you next find her, that day or later.
+  the chalk square beside Amos's stall in the square and set it down. Each one is 2 Betties owed; a full shift is 20
+  crates, 40 Betties, and that is "a day's pay". She pays what she owes when you next find her, that day or later.
   The count starts again each day. One crate always waits by the stack while the job is on: the next is put
   there once you have walked off with one (or lost one in the sea), and crates left lying about are taken back
   so there are never more than three.
-- *Money:* a number on the character sheet, shown in the pack. **Its name ("coins") and the amounts are
-  stand-ins:** what Goodhaven pays in is for Matt and the Story chat, and the amounts want prices to compare with.
+- *Money:* a number on the character sheet, shown in the pack. It was built as "coins" and named the same day
+  (D-073). **The amounts are stand-ins:** they want prices to compare with.
 - *Junie's lines* are stand-ins too, until conversations are built in step 8.
 - *People watching* (the plan's small things to do): sit on a bench (E) and the town goes about its day in front
   of you. Nothing more was needed.
@@ -1059,6 +1059,15 @@ creature can hurt each other by the same rules).
   a door into the pub; everyone else out by day and home at night; the crate job from asking to being paid.
 - *Not checked, for Matt's eyes and the Chromebook:* how the night and the lamps look, the moment the lamps come
   on, how long 20 crates take, and the frame rate at night. No sound yet.
+
+**D-073. The money is called Betties (Matt, with the Story chat, Dec 17).**
+- Betties are Greater Good Growers loyalty tokens: never meant as currency, but after the fall the one thing everyone
+  recognized and nobody could fake. One is a worn brass coin with twelve sides and green tarnish, Bountiful Betty
+  waving on the front and balance scales on the back (STORY.md, Money).
+- In the game: "1 Betty", "6 Betties", in the pack, in Junie's lines and in the job's messages. The name is in one
+  place (`MONEY` in `src/job.js`).
+- Matt has a picture of the coin, front and back, for `docs/ART.md`. It is not in the repository yet. Nothing on
+  screen shows a Betty yet; the pack shows the number.
 
 ## Open items
 
@@ -1083,7 +1092,8 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 4 leftovers (D-072):** the name of the money and the job's amounts; Junie's lines; Faye's window table;
+- **Step 4 leftovers (D-072):** the job's amounts; the Betty's picture is not in the repository or on screen yet
+  (D-073); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
   it down are one short reach.
