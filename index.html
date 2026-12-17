@@ -39,6 +39,15 @@
   /* Who you are fighting: the same panel as your own health, at the top middle (D-070). */
   #foe { left: 50%; bottom: auto; top: 10px; transform: translateX(-50%); display: none; text-align: center; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
+  #vitals .bar.stam, #foe .bar.stam { height: 4px; margin-top: -1px; }
+  #vitals .bar.stam i, #foe .bar.stam i { background: #c9a544; }
+  /* Locked on (D-077): where your next blow goes (up: straight; left, right: a hook; down: the body). */
+  #rose { position: fixed; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; pointer-events: none; display: none; }
+  #rose i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: rgba(255, 255, 255, .28); box-shadow: 0 0 2px rgba(0, 0, 0, .6); }
+  #rose i.on { background: #f0c35a; width: 13px; height: 13px; margin: -6.5px; }
+  #rose i[data-side=head] { left: 50%; top: 0; } #rose i[data-side=body] { left: 50%; top: 100%; }
+  #rose i[data-side=left] { left: 0; top: 50%; } #rose i[data-side=right] { left: 100%; top: 50%; }
+  #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #f0c35a; text-shadow: 0 0 3px #000; }
   #vitals .bar, #foe .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
   #vitals .bar i, #foe .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
   .hurt { color: #ff9a80; }
@@ -46,7 +55,7 @@
   #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
   #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
   /* The character creator (src/creator.js): a panel down the left, the figure drawn by the game to its right. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
   #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
   #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto;
     background: rgba(28, 24, 19, .94); border-right: 1px solid #4b4336; padding: 18px 20px 0; }
@@ -80,6 +89,7 @@
 <div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
 <div id="foe"></div>
+<div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
 <div id="hurt"></div>
 <div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
 <div id="creator" class="hidden"><div class="cpanel" id="cpanel"></div><div class="chint">Drag the figure to turn it</div></div>
@@ -100,7 +110,10 @@
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
      <kbd>E</kbd> take, pick up or put down, sit, use a door, ask Junie on the quay for work · click to shove, or throw what you carry · <kbd>T</kbd> wait · <kbd>E</kbd> at a free bed to sleep<br>
      Fighting: <kbd>F</kbd> fists up · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>
-     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · D-pad up wait, down pack · Start menu<br>
+     Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): your view stays on them and the mouse aims the blow: left or right a hook, down the body, the middle a straight one<br>
+     Combinations (blows landed in a row): straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+     Blows, blocks and dodges use stamina (the yellow bar): tired, you hit softer, cannot dodge, and your guard gives way<br>
+     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack · Start menu<br>
      <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
@@ -109,6 +122,7 @@
   <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>
   <label class="row">Colour filter <select id="setFilter"><option value="1">Goodhaven</option><option value="0">Off</option></select></label>
   <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
+  <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Sound (fighting only, so far) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
   <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>

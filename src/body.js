@@ -181,10 +181,11 @@ export class PlayerBody {
   /** Start a short action of the arms: 'reach' (at: a point in the world), 'throw', 'shove', 'door', and
    *  'punch' (side: 1 the right fist, -1 the left; at: the point on the other's body the fist goes to, or null for
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
-  play(kind, at = null, side = 1, { heavy = false, windup = 0.18 } = {}) {
+  play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null } = {}) {
     let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
     if (kind === 'punch') dur = windup + (heavy ? 0.4 : 0.2);
-    this.act = { kind, t: 0, dur, side, heavy, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
+    // (swing: where an aimed blow goes: 'left' or 'right' comes round in a hook, 'body' comes up from below.)
+    this.act = { kind, t: 0, dur, side, heavy, swing, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
     if (kind === 'punch') this.charge = 0;
   }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
@@ -250,7 +251,7 @@ export class PlayerBody {
       // feet are on the ground; swimming, the body lies out behind the shoulders.
       // The shoulders turn into a blow (the hip turn: the side that punches comes forward), and wind back for a heavy one.
       const A = this.act?.kind === 'punch' ? this.act : null, out = A ? (A.t < A.peak ? ease(A.t / A.peak) : 1 - ease((A.t - A.peak) / (1 - A.peak))) : 0;
-      const wantTwist = A ? A.side * (A.heavy ? 0.62 : 0.4) * out : this.charge ? -0.3 * this.charge : 0;
+      const wantTwist = A ? A.side * ((A.heavy ? 0.62 : 0.4) + (A.swing === 'left' || A.swing === 'right' ? 0.16 : 0)) * out : this.charge ? -0.3 * this.charge : 0;
       this.twist += (wantTwist - this.twist) * Math.min(1, dt * 26);
       obj.rotation.set(this.lean, yaw + Math.PI + this.twist, 0);
       obj.position.set(player.pos.x, feetY, player.pos.z);
@@ -384,8 +385,14 @@ export class PlayerBody {
         const way = far.clone().sub(home), len = way.length() || 1; way.multiplyScalar(1 / len);
         // (Knuckles first: the fist is turned along its way, flat as it lands; a heavy blow comes round a little.)
         const p = home.clone().addScaledVector(way, len * out01);
-        if (act.heavy) p.addScaledVector(V.R, sg * 0.1 * Math.sin(Math.PI * Math.min(1, u / pk)) * (u < pk ? 1 : 0));
-        const fist = { p, f: dirn(V, -sg * 0.2, 0.62, 0.75).multiplyScalar(1 - out01).addScaledVector(way, 0.4 + out01).normalize(), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
+        const arc = u < pk ? Math.sin(Math.PI * Math.min(1, u / pk)) : 0, hook = act.swing === 'left' || act.swing === 'right';
+        if (hook) p.addScaledVector(V.R, sg * 0.26 * arc).addScaledVector(V.U, 0.03 * arc);       // out wide, and in from the side
+        else if (act.swing === 'body') p.addScaledVector(V.U, -0.13 * arc).addScaledVector(V.R, sg * 0.05 * arc);   // down, and up into the ribs
+        else if (act.heavy) p.addScaledVector(V.R, sg * 0.1 * arc);
+        // (A hook's knuckles come round across your view; a body blow's turn up.)
+        const f = dirn(V, -sg * 0.2, 0.62, 0.75).multiplyScalar(1 - out01).addScaledVector(way, 0.4 + out01);
+        if (hook) f.addScaledVector(V.R, -sg * 0.9 * out01); else if (act.swing === 'body') f.addScaledVector(V.U, 0.35 * out01);
+        const fist = { p, f: f.normalize(), n: dirn(V, -sg * 0.55, hook ? -0.35 : -0.75, 0.1), hand: 'fist' };
         const guard = this.restHand(-sg, frame, at, dirn);
         if (sg > 0) { out.r = fist; out.l = guard; } else { out.l = fist; out.r = guard; }
       } else if (act.kind === 'door') {

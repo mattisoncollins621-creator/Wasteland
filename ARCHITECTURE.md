@@ -40,9 +40,10 @@ src/
                       pack by weight, gear slots; the player, townsfolk and creatures all have one
   combat.js           fighting, one sum for everyone (D-070, D-075): the ways to hit (light, heavy, bite, shove,
                       thrown), `strike` (dodged, turned aside, blocked, landed; how hard; on which limb), who
-                      is in reach, who a blow aimed along a line lands on, whether a guard faces a blow
-  sound.js            the sounds of a fight, made in the browser with no files (the game's first sound)
-  gamepad.js          a controller: sticks into the player, buttons into the game's own actions
+                      is in reach, who a blow aimed along a line lands on, whether a guard faces a blow;
+                      and (D-077) stamina's costs, where an aimed blow goes (`SIDES`), combinations (`COMBOS`)
+  sound.js            the sounds of a fight: recordings listed in public/assets/sounds/sounds.json, or made in the browser for a kind with none
+  gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
   items.js            what things are: names, weights in pounds, gear slots, armour, healing
@@ -185,6 +186,16 @@ townsperson plays a clip whose reach and moment are written down (`BLOWS` in `np
 what that fist lacks (`npc.lunge`); a creature springs the same way (`creature.lunge`, `snout` in creatures.json).
 Whoever is hit is moved back at once and drawn sliding there (`slide`). A model whose shape does not face the way
 the game faces it is corrected in its data (`turn`, `neck`, `neckFix` in creatures.json), not in its file.
+
+**Lock-on, aimed blows, combinations, stamina (D-077).** All four sit on the same `strike`. `Player.lock` is the
+fighter the view is held on (`lockTick` turns yaw and pitch to them; `lockOn`, `unlock`, `toggleLock`). While it is
+set the mouse and the right stick move `player.aim` (a point in a circle) instead of the view, and `player.side`
+reads it as `head`, `left`, `right` or `body`. `Player.attack` sends the fist to that part of them and passes the
+side to `strike` as `how.side`; `PlayerBody` bends the fist's path (`act.swing`). `player.chain` holds the sides of
+the blows landed clean in a row; `comboFor` says when the next completes one, and its bonus rides in `how`.
+Stamina is on the sheet (`Character.stamina`, `spend`, `breathe`, `fresh`): whoever starts a blow calls `tire`,
+and `strike` charges a guard and weakens a tired attacker. `hud.fight` draws the mark and the bar each frame.
+The clips are converted by `tools/convert-animations.mjs`; a clip that falls or lies must be in its `NOT_GROUNDED`.
 
 **Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
 of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at

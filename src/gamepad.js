@@ -4,7 +4,8 @@
 //   left stick: move (click it: run)     right stick: look
 //   RB: light attack    RT: heavy attack    LT: block (just as a blow lands: a counter)    B: dodge
 //   A: jump, and Play on the menu      X: use, take, talk (E)     Y: fists up or down
-//   D-pad up: wait     D-pad down: pack     Start: the menu
+//   D-pad up: wait     D-pad down: pack     Start: the menu     right stick click: lock on or let go
+// Locked on to someone (src/player.js), the right stick aims your blow instead of turning you.
 // (Written without a controller: Claude cannot hold one. Stick speed and dead zone are Matt's to judge.)
 // dead: how far a stick moves before it counts. trigger: how far a trigger is pulled before it counts (they were 0.18
 // and 0.4: Matt, Dec 17, "less reactive on the controller"). full: the stick is at full speed this far out, not only
@@ -12,6 +13,24 @@
 export const PAD = { dead: 0.1, trigger: 0.12, full: 0.82, curve: 1.35 };
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const was = {};
+let pad = null;
+/**
+ * Vibration (D-077; Matt, Dec 17: "a vibration when your fist connects with the other person and vice versa").
+ * Each is [the heavy motor 0..1, the light motor 0..1, milliseconds]. (Written without a controller: the strengths
+ * and lengths are Matt's to judge. Chrome and Edge do this; a browser or a pad that cannot simply does nothing.)
+ */
+export const RUMBLE = {
+  hit: [0.3, 0.65, 70], heavy: [0.85, 0.7, 150], blocked: [0.12, 0.4, 50], combo: [1, 0.9, 220],
+  hurt: [0.75, 0.5, 150], hurtHeavy: [1, 0.8, 240], guard: [0.3, 0.5, 80], counter: [0.15, 0.9, 110], knock: [0.15, 0.35, 50],
+};
+export const rumbling = { on: true, last: null };
+export function rumble(kind) {
+  const r = RUMBLE[kind]; if (!r || !rumbling.on) return false;
+  rumbling.last = kind;
+  const a = pad?.vibrationActuator; if (!a?.playEffect) return false;
+  try { a.playEffect('dual-rumble', { startDelay: 0, duration: r[2], strongMagnitude: r[0], weakMagnitude: r[1] })?.catch?.(() => {}); } catch { return false; }
+  return true;
+}
 const axis = (v) => { const a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * Math.min(1, (a - PAD.dead) / (PAD.full - PAD.dead)); };
 
 /**
@@ -22,6 +41,7 @@ const axis = (v) => { const a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign
 export function pollPad(stick, on) {
   const pads = navigator.getGamepads?.() || []; let p = null;
   for (const g of pads) if (g && g.connected && g.mapping === 'standard') { p = g; break; }
+  pad = p;
   if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = false; was.any = false; } return false; }
   was.any = true;
   stick.x = axis(p.axes[0] || 0); stick.z = axis(p.axes[1] || 0);

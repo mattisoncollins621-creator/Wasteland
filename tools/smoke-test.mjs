@@ -1021,6 +1021,37 @@ try {
     check(r.pad.walked > 0.8 && Math.abs(r.pad.turned) > 0.3 && r.pad.rb && r.pad.rt && r.pad.lt && r.pad.ltReleased && r.pad.b && r.pad.dodgedBack > 0.8 && r.pad.y && r.pad.stopped,
       `a controller: the left stick walks you, the right turns you, RB punches, RT (a fifth of the way pulled) throws a heavy blow, LT guards, B dodges, Y lowers your fists, and letting go stops you (${show(r.pad)})`);
     check(r.coin.shown && r.coin.loaded && /Bett/.test(r.coin.text), `the pack shows the Betty's face beside the count (${show(r.coin)})`);
+    // The second round of tuning (D-077): stamina, lock-on, aimed blows, combinations, vibration, the knockdown.
+    const near = (v, want, by = 0.04) => Math.abs(v - want) <= by;
+    check(r.stamina && r.stamina.full === 100 && near(r.stamina.weak, 0.6) && r.stamina.blockCost > 3 && r.stamina.blockHeld && r.stamina.broke && r.stamina.waits && r.stamina.back > 5 && r.stamina.slowBehindGuard < 0.6,
+      `stamina, by the rules: 100 at 5 Endurance; with none a blow is ${r.stamina?.weak} as hard; a blow on a guard costs the one guarding ${r.stamina?.blockCost}, and with none left the guard gives way and it lands whole; it comes back after a pause, slower behind a guard (${show(r.stamina)})`);
+    check(r.sides && near(r.sides.hook, 1.2) && r.sides.hookTurns && r.sides.hookReels && near(r.sides.body, 0.75) && r.sides.wind >= 10 && r.sides.headWind === 0,
+      `aimed blows, by the rules: a hook is ${r.sides?.hook} times as hard and knocks them sideways (each hand its own way); a body blow is ${r.sides?.body} as hard and takes ${r.sides?.wind} of their stamina (${show(r.sides)})`);
+    check(r.combos && r.combos.names.length === 3 && r.combos.oneTwo === 'One-two-hook' && r.combos.oneTwoR === 'One-two-hook' && r.combos.bodies === 'Body-body-head' && r.combos.hooks === 'Left-right-straight'
+      && !r.combos.sameHandTwice && !r.combos.tooShort && !r.combos.wrong && near(r.combos.bonus, 1.6, 0.05) && r.combos.longer && r.combos.floors && r.combos.opens,
+      `combinations, by the rules: three are known by their blows in order (two hooks must be one from each hand), and the last blow gets the bonus: harder, a longer reel, a knockdown or an opening (${show(r.combos)})`);
+    const L = r.lock || {};
+    check(L.free && L.byKey && L.sideL === 'left' && L.sideR === 'right' && L.sideD === 'body' && L.sideMid === 'head' && L.aimTurned < 0.01 && L.mark?.shown && L.mark.on === 'right' && L.mark.chain === '' && L.followed < 0.15 && L.letGo && L.hidden,
+      `lock-on (X): your view holds on them and follows when they move (${L.followed} radians off), moving the mouse aims the blow left, right or down without turning you, the mark in the middle shows which, and X lets go (${show(L)})`);
+    check(L.byBlow && L.ranOff && L.outCold && L.fistsDown, `hitting someone with your fists up locks on to them; running, their being knocked out, and lowering your fists let go (${show({ byBlow: L.byBlow, ranOff: L.ranOff, outCold: L.outCold, fistsDown: L.fistsDown })})`);
+    const A = r.aimed || {}, ok = (b, side) => b && b.hit && b.side === side;
+    check(ok(A.head, 'head') && ok(A.left, 'left') && ok(A.right, 'right') && ok(A.body, 'body') && A.left.hand === -1 && A.right.hand === 1 && A.left.fistAcross < -0.1 && A.right.fistAcross > 0.1
+      && A.head.fistHeight > 1.35 && A.left.fistHeight > 1.35 && A.body.fistHeight < 1.25 && A.body.fistHeight > 0.85 && A.left.knockedRight > 0.15 && A.right.knockedRight < -0.15 && Math.abs(A.head.knockedRight) < 0.05
+      && A.left.damage > A.head.damage * 1.1 && A.body.damage < A.head.damage * 0.85 && A.body.wind >= 10 && A.body.clip === 'Hit_Chest' && A.head.clip === 'Hit_Head',
+      `aimed blows in play: a straight one and the hooks land at the head (the left hook with the left hand on its side of their face, knocking them to your right; the right the other way), a body blow lands at the ribs and takes their wind (${show(A)})`);
+    const K = r.combo || {};
+    check(K.oneTwoHook?.[2] === 'One-two-hook' && !K.oneTwoHook[0] && !K.oneTwoHook[1] && K.hookDamage > A.right.damage * 1.4 && K.chainMid === 'head head' && K.markMid?.chain.length >= 3 && K.chainAfter === ''
+      && K.bodyBodyHead?.[2] === 'Body-body-head' && K.open && K.hooksThenStraight?.[2] === 'Left-right-straight' && K.floored && K.floorClip === 'Hit_Knockback' && K.run === 2 && K.broken === 0 && !K.afterBroken,
+      `combinations in play: straight, straight, hook lands ${K.hookDamage} (a plain hook: ${A.right?.damage}); body, body, straight leaves them open; hook, hook, straight knocks them down; the run of blows shows under the mark, and a blow landing on you ends it (${show(K)})`);
+    const T = r.tired || {};
+    check(T.heavyCost > T.lightCost && T.lightCost > 0 && T.dodgeCost > 0 && T.noHeavy && T.noDodge && T.stillLight && T.barEmpty === '0%' && T.cameBack && T.guardCost > 0 && T.guardHeld && T.guardGave && T.windedHolds && T.swingsAgain,
+      `stamina in play: a heavy blow costs ${T.heavyCost}, a light one ${T.lightCost}, a dodge ${T.dodgeCost}; with none you cannot dodge or throw a heavy blow, your guard gives way, and the bar shows it empty; it comes back; a townsperson out of breath stops swinging until some is back (${show(T)})`);
+    const R = r.rumble || {};
+    check(R.mine?.type === 'dual-rumble' && R.mine.duration > 0 && R.kindMine === 'hit' && R.myHeavy?.strongMagnitude > R.mine.strongMagnitude && R.theirs?.duration > 0 && R.kindTheirs === 'hurt' && R.offSilent && R.setting && R.rsLocks && R.stickSide === 'left' && R.stickBack === 'head' && Math.abs(R.yawHeld) < 0.05,
+      `a controller shakes when your blow lands (harder for a heavy one) and when one lands on you, and not with the menu's switch off; a click of the right stick locks on, and locked on the right stick aims the blow without turning you (${show(R)})`);
+    const F = r.fall || {};
+    check(F.floored && F.lay && F.lowest > -0.06 && F.biggestJump < 0.2 && F.endHips > 0.75 && F.roomHere && !F.roomNever && !F.noRoom?.floored && /^Hit_(Head|Chest)$/.test(F.noRoom?.clip || '') && F.recorded,
+      `a knockdown from start to finish: the hips never go under the ground (lowest ${F.lowest} m), they lie flat, nothing snaps between frames (biggest jump ${F.biggestJump} m), and they end on their feet (hips ${F.endHips} m); with no room to fall they only reel (${show(F)})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.

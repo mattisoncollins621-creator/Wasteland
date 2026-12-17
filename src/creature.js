@@ -11,7 +11,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Character } from './character.js';
-import { ATTACKS, FIGHT, strike, inReach } from './combat.js';
+import { ATTACKS, FIGHT, strike, tire, inReach } from './combat.js';
 import { M } from './models/materials.js';
 
 /**
@@ -253,7 +253,7 @@ export class Creature {
   /** One frame. hero: the player (a fighter); others: everyone else who can fight (townsfolk). */
   update(dt, area, hero) {
     const K = this.kind, B = this.body, o = this.obj;
-    this.sheet.tick(dt);
+    this.sheet.tick(dt); this.sheet.breathe(dt);
     if (this.state === 'dead') { B.update(dt); return; }
     const p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z);
     o.position.set(p.x, p.y, p.z);
@@ -308,6 +308,7 @@ export class Creature {
           const far = Math.hypot(fp.x - p.x, fp.z - p.z) - snout - Math.min(0.18, (foe.fightRadius ?? 0.35) * 0.5);
           this.lunge = { t: 0, at, back: 0.32, far: Math.max(-0.2, Math.min(ATTACKS[K.attack].lunge, far)), foe, snout, max: ATTACKS[K.attack].lunge };
           this.cool = ATTACKS[K.attack].cooldown * rand(0.9, 1.25);
+          tire(this, ATTACKS[K.attack]);
           B.play('bite', { once: true, fade: 0.08 });
         } else if (!close) closeIn();
         else if (tooNear) this.agent.requestMoveVelocity({ x: (p.x - fp.x) / (d || 1) * 1.6, y: 0, z: (p.z - fp.z) / (d || 1) * 1.6 });

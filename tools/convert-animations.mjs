@@ -24,7 +24,9 @@ const PICK = {
     // fighting moves (step 5a, D-075): the heavy blow and its recovery, a guard, a guard knocked aside
     'Melee_Hook', 'Melee_Hook_Rec', 'Sword_Block', 'Idle_Shield_Loop', 'Idle_Shield_Break'],
 };
-const NOT_GROUNDED = /^(Death|LayToIdle|Lie_)/;     // lying clips keep their own height
+// Lying and falling clips keep their own height. (Hit_Knockback was missing from this until Dec 17: with its feet
+// in the air as it fell, "the lowest foot on the ground" pushed the whole body 30 cm under the street. Matt's video.)
+const NOT_GROUNDED = /^(Death|LayToIdle|Lie_|Hit_Knockback)/;
 const BONES = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'];
 for (const s of 'lr') BONES.push(`clavicle_${s}`, `upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`, `thigh_${s}`, `calf_${s}`, `foot_${s}`, `ball_${s}`, `ball_leaf_${s}`);
 const PARENT = { pelvis: 'root', spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', neck_01: 'spine_03', Head: 'neck_01' };
@@ -90,7 +92,9 @@ for (const [src, names] of Object.entries(PICK)) {
     const frames = Math.max(2, Math.round(clip.duration * FPS) + 1);
     const Q = new Int16Array(frames * BONES.length * 4), Pp = new Int16Array(frames * 3);
     for (let f = 0; f < frames; f++) {
-      mixer.setTime(Math.min(f / FPS, clip.duration)); scene.updateMatrixWorld(true);
+      // (Just short of the end: at exactly its length a clip wraps round to its first frame, which put the standing
+      // start of a knockdown on the end of it, and the lying start of getting up on the end of that. Dec 17.)
+      mixer.setTime(Math.min(f / FPS, clip.duration - 1e-4)); scene.updateMatrixWorld(true);
       const W = {};
       for (const n of BONES) W[n] = urot(n).multiply(qi.copy(uRestRot[n]).invert()).multiply(C[n]);   // R(t) R(rest)^-1 C
       for (const n of BONES) {

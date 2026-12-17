@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 const frames = new Float32Array(2400);   // last 2400 frame times in ms (a benchmark step at up to 240 FPS)
 let fi = 0, fcount = 0, lastText = 0;
 
+const ARROWS = { head: '\u2191', left: '\u2190', right: '\u2192', body: '\u2193' };
+
 export const hud = {
   fps: 0, low: 0,
 
@@ -48,6 +50,7 @@ export const hud = {
     const hp = Math.round(s.health), max = s.maxHealth;
     const hurt = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].filter((l) => s.isHurt(l)).map((l) => l.replace(/([A-Z])/, ' $1').toLowerCase());
     $('vitals').innerHTML = `<span class="clock">${this.clockText?.() ?? ''}</span>Health ${hp} / ${max}<div class="bar"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
+      `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * s.fresh)}%"></i></div>` +
       `<span class="${s.overloaded ? 'hurt' : ''}">${s.weight} / ${s.carryLimit} lb${s.overloaded ? ' · too much' : ''}</span>` +
       (hurt.length ? `<br><span class="hurt">Hurt: ${hurt.join(', ')}</span>` : '');
     this.foeDraw();
@@ -65,7 +68,21 @@ export const hud = {
     if (!f || performance.now() > f.until) { if (f) { this._foe = null; el.style.display = 'none'; } return; }
     const s = f.who.sheet;
     el.style.display = 'block';
-    el.innerHTML = `${f.name} ${Math.ceil(s.health)} / ${s.maxHealth}<div class="bar"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div><span>${f.note}</span>`;
+    el.innerHTML = `${f.name} ${Math.ceil(s.health)} / ${s.maxHealth}<div class="bar"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div>` +
+      `<div class="bar stam"><i style="width:${Math.round(100 * (s.fresh ?? 1))}%"></i></div><span>${f.note}</span>`;
+  },
+  /** Each frame of a fight (D-077): your stamina bar follows your stamina, and while you are locked on to someone
+   *  the mark in the middle of the view shows where your next blow goes and the blows you have landed in a row. */
+  fight(player, fists) {
+    const st = Math.round(100 * player.sheet.fresh);
+    if (st !== this._st) { this._st = st; const el = $('stamI'); if (el) el.style.width = st + '%'; }
+    const on = !!player.lock && fists, side = on ? player.side : '', chain = on ? player.chain.join(' ') : '';
+    if (on === this._rose && side === this._side && chain === this._chain) return;
+    const rose = $('rose');
+    if (on !== this._rose) { rose.style.display = on ? 'block' : 'none'; $('cross').style.visibility = on ? 'hidden' : ''; }
+    if (side !== this._side) for (const el of rose.querySelectorAll('i')) el.classList.toggle('on', el.dataset.side === side);
+    if (chain !== this._chain) $('chain').textContent = on ? player.chain.map((c) => ARROWS[c]).join(' ') : '';
+    this._rose = on; this._side = side; this._chain = chain;
   },
   /** A blow landed on you: the edges of the view flash red. */
   hurt() { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 0.85; requestAnimationFrame(() => { h.style.transition = 'opacity .6s'; h.style.opacity = 0; }); },

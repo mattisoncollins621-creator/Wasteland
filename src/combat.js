@@ -11,6 +11,12 @@
 // aside; otherwise the chance it lands is the attacker's Melee against the target's Agility; how hard is the
 // attack's own damage, the attacker's Strength and Melee, and their hurt arms; a raised guard takes most of it; the
 // target's armour takes its share (Character.hurt); and it may land on a limb.
+// Stamina (D-077, the same for everyone): starting a blow costs the attack's `tire` (pay it with `tire()` when the
+// move starts, whether or not it finds anyone); a tired fighter hits softer; taking a blow on a raised guard costs
+// the one guarding, and with nothing left the guard gives way and the blow lands whole.
+// Where a blow goes (D-077): a blow may be aimed (`how.side`): straight at the head, a hook from the left or the
+// right, or into the body (SIDES). Aimed blows landed in a set order are a combination (COMBOS); the last blow of
+// one is thrown with the combination's bonus (`how.power`, `how.floors`, `how.opens`).
 // What makes a blow LOOK as if it lands is each fighter's own business (the player's arms in src/body.js, a
 // townsperson's clips and step-in in src/npc.js, a creature's lunge in src/creature.js), by one rule: the blow is
 // thrown facing the target, the fist or teeth are on the target's body at the moment `strike` is called, and the
@@ -28,12 +34,13 @@ import { LIMBS } from './character.js';
  *   stagger  seconds the one who is hit can do nothing; push: metres they are knocked back
  *   heavy    slower, harder, knocks a guard aside (a blocked heavy blow still hurts and still pushes)
  *   floors   landing clean (not on a guard), it knocks a person off their feet
+ *   tire     stamina it costs to throw
  */
 export const ATTACKS = {
-  light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.13, cooldown: 0.36, stagger: 0.34, push: 0.4 },
-  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true },
-  bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2 },
-  shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true },
+  light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.13, cooldown: 0.36, stagger: 0.34, push: 0.4, tire: 7 },
+  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true, tire: 17 },
+  bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2, tire: 6 },
+  shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true, tire: 5 },
   thrown: { name: 'thrown thing', reach: 0, lunge: 0, damage: [1, 3], windup: 0, cooldown: 0, stagger: 0.3, push: 0.25, certain: true },
 };
 ATTACKS.punch = ATTACKS.light;                      // the plain punch of D-070 is the light attack
@@ -47,6 +54,50 @@ export const TOUCH = 0.22;
  *  guardArc: a guard only stops what comes from in front (radians each side). dodge: seconds a dodge cannot be hit. */
 export const FIGHT = { fleeBelow: 0.35, limbChance: 0.45, hitBase: 0.75, block: [0.2, 0.5], parry: 0.24, open: 1.1, openPower: 1.5, guardArc: 1.25, dodge: 0.3 };
 
+/**
+ * Where an aimed blow goes (D-077). `head` is the plain straight blow. A hook comes round from the side: a little
+ * slower, harder, and it knocks them sideways. A body blow hurts less but takes their wind (stamina), even through a
+ * guard. windup: seconds added; damage, stagger: times the attack's own; wind: stamina taken off the one hit;
+ * turn: which way they are knocked (radians from straight back; the left hand's hook sends them to your right).
+ */
+export const SIDES = {
+  head: { name: 'straight', label: 'a straight', windup: 0, damage: 1, stagger: 1, wind: 0, turn: 0 },
+  left: { name: 'left hook', label: 'a left hook', windup: 0.05, damage: 1.2, stagger: 1.15, wind: 0, turn: -0.9, hand: -1 },
+  right: { name: 'right hook', label: 'a right hook', windup: 0.05, damage: 1.2, stagger: 1.15, wind: 0, turn: 0.9, hand: 1 },
+  body: { name: 'body blow', label: 'to the body', windup: 0, damage: 0.75, stagger: 1, wind: 14, turn: 0 },
+};
+/**
+ * Combinations (D-077): aimed blows landed clean, one after another with no more than `gap` seconds between and
+ * nothing landing on you meanwhile. The last blow of one gets its bonus: `power` times the damage, `stagger` times
+ * the reel, `opens` leaves them reeling and open (as after a counter), `floors` knocks them down. `hook` is either
+ * hand. First versions: the three are Claude's, for Matt to change.
+ */
+export const COMBOS = [
+  { name: 'One-two-hook', blows: ['head', 'head', 'hook'], power: 1.6, stagger: 1.5 },
+  { name: 'Body-body-head', blows: ['body', 'body', 'head'], power: 1.25, opens: true },
+  { name: 'Left-right-straight', blows: ['hook', 'hook', 'head'], power: 1.25, floors: true },
+];
+export const COMBO = { gap: 1.7 };
+/** blockCost: stamina a blow taken on a raised guard costs the one guarding (light, heavy). weak: how hard a
+ *  fighter with no stamina left hits (1 is full strength), rising evenly to full with their stamina. dodge: what a
+ *  dodge costs. */
+export const STAMINA = { blockCost: [8, 18], weak: 0.6, dodge: 12 };
+/** Pay for starting a move (`attack.tire`). Everyone who starts a blow calls this once, when it starts. */
+export function tire(fighter, attack) { (fighter.sheet ?? fighter).spend?.(attack.tire || 0); }
+/** The combination that `side` would complete after the blows in `chain` (their sides, oldest first), or null. */
+export function comboFor(chain, side) {
+  const is = (want, got) => want === got || (want === 'hook' && (got === 'left' || got === 'right'));
+  for (const c of COMBOS) {
+    const n = c.blows.length; if (chain.length < n - 1) continue;
+    const past = chain.slice(chain.length - (n - 1));
+    if (!is(c.blows[n - 1], side) || !past.every((s, i) => is(c.blows[i], s))) continue;
+    // (Two hooks in a row mean one from each hand.)
+    if (c.blows[0] === 'hook' && c.blows[1] === 'hook' && past[0] === past[1]) continue;
+    return c;
+  }
+  return null;
+}
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** The chance (0..1) that `attacker`'s blow lands on `target`. */
@@ -59,35 +110,48 @@ export function hitChance(attacker, target) {
 /** How much harder or softer than the attack's own damage this attacker hits (1 is as written). */
 export function hitPower(attacker) {
   const A = attacker.sheet ?? attacker;
-  return (0.7 + A.attributes.strength * 0.06) * (0.85 + A.skills.melee / 200) * [1, 0.8, 0.6][A.hurtArms];
+  return (0.7 + A.attributes.strength * 0.06) * (0.85 + A.skills.melee / 200) * [1, 0.8, 0.6][A.hurtArms] * (STAMINA.weak + (1 - STAMINA.weak) * (A.fresh ?? 1));
 }
 
 /**
- * One blow. Returns { hit, damage, limb, down, attack, dodged, parried, blocked }: damage is what was taken after
- * the guard and armour; limb is the arm or leg it landed on (or null: the body); down is true when it took the
- * target's last health. Using Melee trains it. rnd: a random number source (tests pass their own).
+ * One blow. Returns { hit, damage, limb, down, attack, dodged, parried, blocked, ... }: damage is what was taken
+ * after the guard and armour; limb is the arm or leg it landed on (or null: the body); down is true when it took the
+ * target's last health; broke is true when a guard with no stamina behind it gave way; side is where it was aimed.
+ * Using Melee trains it. rnd: a random number source (tests pass their own). how: an aimed blow (side: a key of
+ * SIDES) and a combination's bonus (power, stagger, floors, opens).
  */
-export function strike(attacker, target, attack, rnd = Math.random) {
+export function strike(attacker, target, attack, rnd = Math.random, how = null) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, stagger: 0, push: 0, floored: false };
+  const S = how?.side ? SIDES[how.side] : null;
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false };
   if (!A.alive || !T.alive) return out;
-  const how = target.defence?.(attacker, attack) || null, open = !!target.open;
+  let def = target.defence?.(attacker, attack) || null; const open = !!target.open;
   if (!attack.certain) A.use('melee', 1);
-  if (how === 'dodge') { out.dodged = true; return out; }
-  if (how === 'parry') { out.parried = true; attacker.onParried?.(target); return out; }
+  if (def === 'dodge') { out.dodged = true; return out; }
+  if (def === 'parry') { out.parried = true; attacker.onParried?.(target); return out; }
   if (!attack.certain && !open && rnd() > hitChance(attacker, target)) return out;
+  // A guard is held up with stamina: each blow it takes costs some, and with none left it gives way.
+  if (def === 'block' && !attack.harmless && T.spend) {
+    if (T.stamina <= 0) { def = null; out.broke = true; } else T.spend(STAMINA.blockCost[attack.heavy ? 1 : 0]);
+  }
   const [lo, hi] = attack.damage;
   out.hit = true;
-  out.blocked = how === 'block';
-  // (A guard is two forearms: what gets through it lands on an arm more often than not.)
-  out.limb = out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null) : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
-  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker)) * (open ? FIGHT.openPower : 1);
+  out.blocked = def === 'block';
+  // (A guard is two forearms: what gets through it lands on an arm more often than not. An aimed blow goes where
+  // it was aimed: one to the body never lands on a limb, one to the head now and then on an arm thrown up.)
+  out.limb = out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
+    : S ? (how.side !== 'body' && rnd() < 0.25 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
+    : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
+  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker)) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
   if (out.blocked) power *= FIGHT.block[attack.heavy ? 1 : 0];
   out.damage = attack.harmless ? 0 : T.hurt(power, out.limb);
+  if (S?.wind && T.spend) T.spend(S.wind * (out.blocked ? 0.5 : 1));           // a blow to the body takes their wind
   out.down = !T.alive;
-  out.stagger = out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger;
+  const reel = (S?.stagger ?? 1) * (how?.stagger ?? 1);
+  out.stagger = (out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger) * reel;
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
-  out.floored = !!attack.floors && !out.blocked && !out.down;
+  out.floored = (!!attack.floors || !!how?.floors) && !out.blocked && !out.down;
+  out.opened = !!how?.opens && !out.blocked && !out.down;
   return out;
 }
 

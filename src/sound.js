@@ -3,8 +3,38 @@
 // take a duller thud, a counter a sharp knock and a thud. The plan's basic sound for every other system is still to
 // come; this exists because a blow that makes no sound never feels as if it landed.
 // (Written without ears: Claude cannot hear these. The levels and the character of each are Matt's to judge.)
+// Recorded sounds (D-077; Matt, Dec 17: "the punch sound isn't very good"): a kind of sound that has recordings
+// listed in public/assets/sounds/sounds.json plays one of them (a different one each time, at a slightly different
+// pitch); a kind with none still plays the made-up sound below. The file is { "kind": { "files": [...], "gain": 1 } }.
 let ctx = null, master = null, noise = null;
-export const sound = { on: true, volume: 0.5 };
+export const sound = { on: true, volume: 0.5, recorded: [] };
+const raw = {}, samples = {}, lastPick = {};
+/** Fetch the recordings (called once, at load; a missing list or file just leaves the made-up sounds). */
+export async function loadSounds(base) {
+  try {
+    const list = await (await fetch(`${base}sounds/sounds.json`)).json();
+    await Promise.all(Object.entries(list).map(async ([kind, o]) => {
+      const bufs = await Promise.all((o.files || []).map(async (f) => (await fetch(`${base}sounds/${f}`)).arrayBuffer()));
+      if (bufs.length) { raw[kind] = { bufs, gain: o.gain ?? 1 }; sound.recorded.push(kind); }
+    }));
+  } catch { /* no recordings: the made-up sounds stay */ }
+}
+/** Recordings can only be opened once the browser has let sound start: on the first sound after a click or a key. */
+function decode() {
+  for (const [kind, r] of Object.entries(raw)) {
+    delete raw[kind]; const S = samples[kind] = { bufs: [], gain: r.gain };
+    for (const b of r.bufs) ctx.decodeAudioData(b).then((d) => S.bufs.push(d)).catch(() => {});
+  }
+}
+function sample(kind) {
+  const S = samples[kind]; if (!S?.bufs.length) return false;
+  let i = Math.floor(Math.random() * S.bufs.length); if (S.bufs.length > 1 && i === lastPick[kind]) i = (i + 1) % S.bufs.length;
+  lastPick[kind] = i;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = S.bufs[i]; src.playbackRate.value = 0.93 + Math.random() * 0.14; g.gain.value = S.gain;
+  src.connect(g); g.connect(master); src.start();
+  return true;
+}
 
 function ready() {
   if (!sound.on) return false;
@@ -15,6 +45,7 @@ function ready() {
       noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
       const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    decode();
     if (ctx.state === 'suspended') ctx.resume();            // browsers start it only after a click or a key
     master.gain.value = sound.volume;
     return true;
@@ -43,7 +74,10 @@ const KINDS = {
   hurt() { tone(95, 45, 0.18, 0.85); burst(500, 0.7, 0.1, 0.5); },
   counter() { tone(520, 260, 0.05, 0.4, 'triangle'); burst(2200, 1.5, 0.04, 0.3, 'bandpass'); tone(140, 60, 0.12, 0.5, 'sine', 0.05); },
   dodge() { burst(1100, 0.6, 0.18, 0.14, 'bandpass'); },
+  fall() { tone(80, 40, 0.2, 0.6); burst(400, 0.6, 0.16, 0.5); },                                // a body hitting the ground
   knock() { tone(220, 120, 0.07, 0.35, 'triangle'); burst(1300, 1, 0.06, 0.3, 'bandpass'); },      // wood: a sign, a crate
 };
+/** Get sound ready on the first click or key, so the first blow already has its recording. */
+export function warm() { ready(); }
 /** Play one of the fight's sounds by name (nothing happens if sound is off or the browser has none). */
-export function play(kind) { if (KINDS[kind] && ready()) { try { KINDS[kind](); } catch { /* a sound is never worth an error */ } } }
+export function play(kind) { if (KINDS[kind] && ready()) { try { sound.last = kind; sound.lastWas = sample(kind) ? 'recorded' : 'made'; if (sound.lastWas === 'made') KINDS[kind](); } catch { /* a sound is never worth an error */ } } }

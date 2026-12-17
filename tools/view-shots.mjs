@@ -1,7 +1,7 @@
 // Screenshots of the built game (dist/) from any camera position, for checking how a place looks.
 // Usage: npm run build && node tools/view-shots.mjs <out dir> '<json>'
 //   json: { "place": "town", "people": 0, "dusk": false, "size": [1280, 720], "eval": "js run in the page first",
-//           "evalFile": "a file of js run in the page (its result is printed)",
+//           "evalFile": "a file of js run in the page (its result is printed; its `frames`, if any, are saved)",
 //           "shots": [["name", [camera x, y, z], [look at x, y, z], wait ms before the picture], ...] }
 // A shot with the same camera as the one before it only waits and takes the next picture (a sequence in time).
 import { createRequire } from 'node:module';
@@ -31,7 +31,13 @@ try {
     document.getElementById('stats').style.display = 'none';
   }, job);
   if (job.eval) console.log('eval:', JSON.stringify(await page.evaluate(job.eval)));
-  if (job.evalFile) console.log('evalFile:', JSON.stringify(await page.evaluate(fs.readFileSync(job.evalFile, 'utf8')), null, 1));
+  if (job.evalFile) {
+    // A film: a result with `frames` ({ name: a JPEG data URL taken in the page, at the game's own times }) is
+    // saved as pictures, since a screenshot from outside stops the game's clock while it is taken.
+    const r = await page.evaluate(fs.readFileSync(job.evalFile, 'utf8'));
+    if (r && r.frames) { for (const [k, v] of Object.entries(r.frames)) fs.writeFileSync(`${out}/${k}.jpg`, Buffer.from(v.split(',')[1], 'base64')); r.frames = Object.keys(r.frames).length; }
+    console.log('evalFile:', JSON.stringify(r, null, 1));
+  }
   await page.waitForTimeout(600);
   for (const [name, pos, look, wait = 600, js] of job.shots || []) {
     await page.evaluate(([pos, look]) => __wl.view(pos, look, true), [pos, look]);

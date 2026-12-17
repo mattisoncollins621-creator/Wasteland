@@ -19,6 +19,9 @@ export const RULES = {
   limb: { hurtBelow: 0.35, healPerMin: 0.02 },               // a limb's condition is 0..1; hurt below 0.35
   carry: { base: 150, perStrength: 10 },                     // 5 Strength: 200 lb
   skill: { start: 5, perAttr: 2, max: 100 },                 // a skill starts at 5 + 2 x its attribute
+  // Stamina (D-077): what blows, blocks and dodges are paid from. 5 Endurance: 100. It comes back `regen` a second
+  // once `wait` seconds have passed since it was last spent, and `guarding` as fast behind a raised guard.
+  stamina: { base: 60, perEndurance: 8, regen: 16, wait: 0.75, guarding: 0.35 },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,6 +34,7 @@ export class Character {
     this.skills = Object.fromEntries(SKILLS.map((s) => [s, skills[s] ?? this.startingSkill(s)]));
     this.limbs = Object.fromEntries(LIMBS.map((l) => [l, 1]));
     this.health = this.maxHealth;
+    this.stamina = this.maxStamina; this.spentAgo = 99;  // (stamina is not saved: a moment's breath brings it back)
     this.pack = new Map(Object.entries(pack));          // item kind -> count
     this.gear = Object.fromEntries(SLOTS.map((s) => [s, gear[s] ?? null]));
     for (const id of Object.values(this.gear)) if (id && !this.pack.has(id)) this.pack.set(id, 1);   // worn things are in the pack too
@@ -39,6 +43,17 @@ export class Character {
   startingSkill(s) { return RULES.skill.start + RULES.skill.perAttr * this.attributes[SKILL_ATTR[s]]; }
   get maxHealth() { return RULES.health.base + RULES.health.perEndurance * this.attributes.endurance; }
   get alive() { return this.health > 0; }
+  get maxStamina() { return RULES.stamina.base + RULES.stamina.perEndurance * this.attributes.endurance; }
+  /** How much they have left to fight with, 0 (spent) to 1 (fresh). */
+  get fresh() { return Math.max(0, Math.min(1, this.stamina / this.maxStamina)); }
+  /** Spend stamina on a blow, a block or a dodge (it never goes below nothing). Returns what was left before. */
+  spend(amount) { const had = this.stamina; if (amount > 0) { this.stamina = Math.max(0, had - amount); this.spentAgo = 0; } return had; }
+  /** Getting your breath back over `dt` real seconds (`guarding`: slower, behind a raised guard). */
+  breathe(dt, guarding = false) {
+    if (this.stamina >= this.maxStamina) return;
+    if ((this.spentAgo += dt) < RULES.stamina.wait) return;
+    this.stamina = Math.min(this.maxStamina, this.stamina + RULES.stamina.regen * (guarding ? RULES.stamina.guarding : 1) * dt);
+  }
 
   // --- Health and limbs ---
   /** Take `amount` of damage, optionally to a limb (which also loses condition). Armour takes its share first. */

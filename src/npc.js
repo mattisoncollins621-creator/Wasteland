@@ -7,7 +7,7 @@ import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN } from './assets.js';
 import { NPC as CFG } from './config.js';
-import { ATTACKS, FIGHT, strike, inReach, inFront, gap } from './combat.js';
+import { ATTACKS, FIGHT, strike, tire, inReach, inFront, gap } from './combat.js';
 import { texture } from './models/kit.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
@@ -31,10 +31,13 @@ const BLOWS = {
   heavy: { clip: 'Punch_Cross', at: 0.3, far: 0.73, slow: 0.55, attack: ATTACKS.heavy },
   low: { clip: 'Melee_Hook', at: 0.27, far: 1.3, attack: ATTACKS.light },      // a swing down at something on four legs
 };
+// winded: with less than this share of their stamina they stop swinging and stand off to get their breath, until
+// they have `breath` of it back (D-077).
+// fall: metres of level ground a person needs behind them to be knocked flat (less, and they only reel).
 // onGround: seconds a person knocked down lies there before getting up. rest: how much longer than the blow's own
 // time they wait before the next (lowest, highest). sprint: metres a second running flat out; near: within this
 // many metres of whoever they fear they sprint, further off they jog.
-const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, rest: [1.0, 1.6], sprint: 4.6, near: 9 };
+const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
 const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
@@ -273,15 +276,16 @@ export class NPC {
       if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.2; this.agent.resetMoveTarget(); }
       return;
     }
-    if (res.floored) this.floor(res, by);
-    else if (res.hit) this.knock(res, by, res.heavy || Math.random() < 0.5 ? 'Hit_Head' : 'Hit_Chest');
+    // (Knocked down only where there is room to fall: against a wall or a drop they are thrown back onto it and stay up.)
+    if (res.floored && this.roomBehind(by, (res.push || 0) + MELEE.fall)) this.floor(res, by);
+    else if (res.hit) { res.floored = false; this.knock(res, by, res.side ? (res.side === 'body' ? 'Hit_Chest' : 'Hit_Head') : res.heavy || Math.random() < 0.5 ? 'Hit_Head' : 'Hit_Chest'); }
     else if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.25; this.blow = null; this.agent.resetMoveTarget(); }
   }
 
   /** Reeling from something that landed: knocked back its push, the flinch played from the moment of the blow, and
    *  nothing else done for its stagger (plus `after` seconds of looking at whoever did it). */
   knock(res, by, clip, after = 0) {
-    this.slideBack(by, res.push);
+    this.slideBack(by, res.push, res.turn || 0);
     this.play(clip, { once: true, fade: 0.05 });
     this.hitStop = res.heavy ? 0.11 : 0.07;                       // the flinch holds for a beat as the blow lands: weight
     this.state = 'hit'; this.timer = Math.max(0.25, res.stagger || 0) + after; this.blow = null; this.lunge = null; this.guardUp = 0;
@@ -295,11 +299,25 @@ export class NPC {
     this.state = 'hit'; this.timer = clips.Hit_Knockback.duration + MELEE.onGround + clips.LayToIdle.duration; this.hitStop = 0.11;
     this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true;
   }
+  /** True when the ground carries on level for `far` metres behind them, away from `by`: room to be laid out flat
+   *  without their head and shoulders going into a wall, off a pier or through a porch. */
+  roomBehind(by, far) {
+    const b = by.fightPos(_fv), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
+    for (const k of [0.5, 1]) {                                   // half way and all the way: nothing thin in between
+      const x = p.x + (p.x - b.x) / d * far * k, z = p.z + (p.z - b.z) / d * far * k;
+      const r = this.area.query.findClosestPoint({ x, y: p.y, z }, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
+      if (!r.success || Math.hypot(r.point.x - x, r.point.z - z) > 0.25 || Math.abs(r.point.y - p.y) > 0.2) return false;
+    }
+    return true;
+  }
   /** Moved back from `by` at once, and drawn sliding there over a moment. */
-  slideBack(by, push) {
+  slideBack(by, push, turn = 0) {
     if (!(push > 0.02)) return;
     const b = by.fightPos(_fv), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
-    const to = this.area.onNav(p.x + (p.x - b.x) / d * push, p.y, p.z + (p.z - b.z) / d * push);
+    // (turn: a hook knocks them to the side it was going, not straight back.)
+    let ux = (p.x - b.x) / d, uz = (p.z - b.z) / d;
+    if (turn) { const c = Math.cos(turn), sn = Math.sin(turn), x = ux * c + uz * sn; uz = -ux * sn + uz * c; ux = x; }
+    const to = this.area.onNav(p.x + ux * push, p.y, p.z + uz * push);
     if (Math.abs(to.y - p.y) > 0.6) return;                        // never off a pier or up a floor
     this.slide.set(p.x - to.x, 0, p.z - to.z);
     this.agent.teleport(to); this.agent.resetMoveTarget();
@@ -320,6 +338,9 @@ export class NPC {
     this.play('Idle_Shield_Break', { once: true, fade: 0.06 });
     this.state = 'hit'; this.timer = FIGHT.open; this.agent.resetMoveTarget();
   }
+
+  /** Left reeling and open by the last blow of a combination (src/combat.js): the same as a blow of theirs turned. */
+  onOpened(by) { if (this.sheet.alive && this.state !== 'down' && !this.floored) this.onParried(by); }
 
   /** Leave a spot at once (struck while sitting, sleeping or working): back on the floor, the spot free for others. */
   offSpot() {
@@ -350,7 +371,7 @@ export class NPC {
   guard() { this.play(this.guardUp > 0 ? 'Idle_Shield_Loop' : 'Idle_Ready_Loop'); }
 
   /** The fight is over for this person: back to an ordinary day. */
-  settle(area) { this.foe = null; this.blow = null; this.lunge = null; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
+  settle(area) { this.foe = null; this.blow = null; this.lunge = null; this.winded = false; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
 
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {
@@ -424,7 +445,9 @@ export class NPC {
         } else if (this.guardUp > 0) { this.agent.resetMoveTarget(); this.guard(); }
         else if (dist <= MELEE.stand + 0.12) {
           this.agent.resetMoveTarget();
-          if (this.cool <= 0 && off < 0.3) {
+          // Out of breath: they stop swinging and stand off with their hands up until some of it is back.
+          if (this.winded ? this.sheet.fresh >= MELEE.breath : this.sheet.fresh < MELEE.winded) this.winded = !this.winded;
+          if (this.cool <= 0 && off < 0.3 && !this.winded) {
             // A blow: a jab, now and then a heavy cross that can be seen coming, or a swing down at an animal.
             const low = (foe.fightTall ?? 1) < 0.6, kind = low ? 'low' : Math.random() < MELEE.heavy ? 'heavy' : 'light', W = BLOWS[kind], A = W.attack;
             this.play(W.clip, { once: true, fade: 0.06 });
@@ -435,6 +458,7 @@ export class NPC {
             const far = dist - W.far * this.scale - Math.min(MELEE.chest, (foe.fightRadius ?? 0.35) * 0.45);
             this.lunge = { t: 0, at, back: 0.28, far: Math.max(-0.3, Math.min(A.lunge, far)), foe, reach: W.far * this.scale, max: A.lunge };
             foe.onAttackComing?.(this, A, at);
+            tire(this, A);
             this.cool = A.cooldown * rand(...MELEE.rest);       // townsfolk are no boxers: a little slower than you
           } else this.guard();
         } else {
@@ -474,7 +498,7 @@ export class NPC {
 
   update(dt, area) {
     const o = this.obj;
-    this.sheet.tick(dt);
+    this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
 
     if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);

@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   animLod: true,        // distant and off-screen characters animate less often
   arms: 'busy',         // your own arms: in view only when busy, or 'always' (src/body.js)
   sound: true,          // the sounds of a fight (src/sound.js); the rest of the game is silent so far
+  rumble: true,         // a controller's vibration when blows land (src/gamepad.js)
   detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
   fps: 30,              // frame-rate cap: 30 = a steady 30 (every other 60 Hz refresh, D-048), 0 = as fast as it can
   filter: true,         // the colour filter, Goodhaven grade (src/grade.js, D-058): a look, not a cost, so presets leave it

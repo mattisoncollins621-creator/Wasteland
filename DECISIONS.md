@@ -1183,6 +1183,50 @@ creature can hurt each other by the same rules).
   beyond it. The player's own legs use the same clips, so they are stood up too.
 - *Not tried by Matt yet:* the counter.
 
+**D-077. Step 5a, second round of tuning: Kingdom Come's fist fighting, a real knockdown, vibration (Dec 17).**
+Matt, after D-076: "it definitely feels a lot better on the computer and a controller. I still think that maybe we
+could fine tune it just a little more ... It doesn't have to be exactly like KCD 2 but I do like how their melee
+combat feels, especially the fist fighting." His card: all four of lock-on, stamina, punches from different sides,
+combos. First versions of each, under the one fighting rule (`src/combat.js`); every number is his to change.
+- *Lock-on (`LOCK` in `player.js`).* With fists up, hitting someone, being hit, or the lock key (X, a middle click,
+  a click of the right stick) holds your view on them: it follows as they move, and the move keys circle them. It
+  lets go when they are knocked out or 8 m off, when your fists come down, when you run, or on the lock key (then
+  being hit does not take hold again for 2 s). A mark in the middle of the view replaces the crosshair.
+- *Punches from different sides (`SIDES`).* Locked on, the mouse (or the right stick, held over) aims the next blow
+  instead of turning you: the middle or up is a straight one at the head; left or right a hook with that hand
+  (0.05 s slower, 1.2 times as hard, knocks them sideways); down a body blow (0.75 as hard, takes 14 of their
+  stamina, even through a guard). The aim goes back to the middle after each blow (every hook is its own flick:
+  easier than Kingdom Come's, where it stays) and after 1.4 s of a still mouse. The fist goes where it is aimed:
+  the cheek, the face, the ribs. Light and heavy blows can both be aimed.
+- *Stamina (`RULES.stamina`, `STAMINA`).* Everyone has it: 60 + 8 per Endurance (100 at 5). A light blow costs 7, a
+  heavy one 17, a dodge 12, a shove 5, a bite 6, a blow taken on a guard 8 (18 heavy). It comes back 16 a second
+  after 0.75 s without spending, a third as fast behind a raised guard. Tired, you hit softer (down to 0.6 with
+  none); with none you cannot dodge or throw a heavy blow, and a guard gives way (the blow lands whole). A
+  townsperson under 18% stops swinging until half is back. Yellow bars under your health and theirs. Running and
+  jumping cost nothing yet (not asked; easy to add).
+- *Combos (`COMBOS`): three, Claude's own picks.* Aimed blows landed clean one after another, no more than 1.7 s
+  apart, nothing landing on you between: straight, straight, hook (the hook 1.6 times as hard, a longer reel);
+  body, body, straight (leaves them open, as a counter does); hook, the other hook, straight (knocks them down).
+  The run so far shows as arrows under the mark; a miss, a block, or a blow landing on you ends it.
+- *"When you knock someone to the ground they clip a little bit" (his video): two faults in
+  `tools/convert-animations.mjs`, both fixed.* (1) Hit_Knockback was treated as a standing clip, so "keep the lowest
+  foot on the ground" pushed the whole body up to 31 cm under the street while its feet were in the air. It now
+  keeps its own height, as the other lying clips do. (2) The last frame of twelve clips was their first frame
+  again (a clip sampled at exactly its length wraps round): the end of a knockdown snapped to its standing start
+  (the "crouch" in his video) and the end of getting up snapped back to lying. Also the end of sitting down and
+  of standing up. Sampled just short of the end now. And a person is only knocked flat where there is a metre of
+  level ground behind them (`roomBehind`); against a wall or a drop they only reel.
+- *Vibration (`RUMBLE` in `gamepad.js`):* the controller shakes when your blow lands (harder for a heavy one or a
+  combination's last), lightly on a guard, and when a blow lands on you. A menu switch turns it off. Written without
+  a controller.
+- *Sound: recordings are wired, none shipped yet.* `src/sound.js` plays recordings listed in
+  `public/assets/sounds/sounds.json` (a different one each time, pitch varied a little) and falls back to the made-up
+  sounds for any kind with none. Matt chose Kenney's free Impact Sounds (CC0). Claude could not fetch it: kenney.nl is
+  not on the workspace's allowed list, and a copy on someone else's GitHub was refused by the session's permission
+  check. Waiting for Matt to allow kenney.nl or upload the zip. A body hitting the ground has a sound of its own now.
+- *What Claude could look at:* stills from his two videos (no motion, no sound); a film of the knockdown taken in
+  the page at the game's own times; first-person stills of each aimed blow landing.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1206,9 +1250,12 @@ creature can hurt each other by the same rules).
   In the plan doc with the lived-in set pieces and the signs list.
 - **Phase 1 (Matt, Dec 15):** armour (with inventory and combat). (The character creator is D-065 and the
   player's own body D-066.)
-- **Step 5a to tune (D-075, tuned once in D-076):** the melee's numbers, the sounds and the controller's feel stay
+- **Step 5a to tune (D-075, tuned in D-076 and D-077):** the melee's numbers, the sounds and the controller's feel stay
   Matt's to judge after each round; the counter is untried; menus with a controller wait for step 8. A light blow does not reach the dog at its stand-off
   (1.5 m): you step in or use a heavy one. From outside (shadows, tests) your guard arm sticks out sideways.
+  From D-077: recorded punch sounds wait for Kenney's pack to reach the workspace; townsfolk do not aim their
+  blows, use combinations, circle you or back away (the library has no sidestep or backward walk); running and
+  jumping cost no stamina; the three combinations and every stamina number are first guesses.
 - **Step 4 leftovers (D-072):** the job's amounts; the Betty is drawn only as the pack's icon (D-075); Junie's lines; Faye's window table;
   no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting

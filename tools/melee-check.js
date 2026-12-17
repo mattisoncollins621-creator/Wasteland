@@ -17,6 +17,29 @@
     let told = 0; const parried = dmg(mk({ defence: () => 'parry' }), ATTACKS.light, mk({ onParried: () => told++ }));
     const dodged = dmg(mk({ defence: () => 'dodge' })), open = strike(mk(), mk({ open: true }), ATTACKS.light, () => 0.999), shut = strike(mk(), mk(), ATTACKS.light, () => 0.999);
     const shoved = dmg(mk(), ATTACKS.shove);
+    // Stamina and aimed blows (D-077), still with no bodies.
+    const { SIDES, COMBOS, STAMINA, comboFor } = __wl.combat, aimed = (side, extra = {}, target = mk()) => ({ r: strike(mk(), target, ATTACKS.light, hit, { side, ...extra }), target });
+    const hookL = aimed('left'), hookR = aimed('right'), toBody = aimed('body'), toHead = aimed('head');
+    const tired = mk(); tired.sheet.stamina = 0; const weak = strike(tired, mk(), ATTACKS.light, hit);
+    const guardFresh = mk({ defence: () => 'block' }), gF = dmg(guardFresh), guardSpent = mk({ defence: () => 'block' }); guardSpent.sheet.stamina = 0; const gS = dmg(guardSpent);
+    const breath = new C({}); breath.spend(50); const b0 = breath.stamina; breath.breathe(0.5); const b1 = breath.stamina; breath.breathe(1); const b2 = breath.stamina; breath.breathe(1, true); const b3 = breath.stamina;
+    const bonus = aimed('right', { power: 1.6, stagger: 1.5 }), floors = aimed('head', { floors: true }), opens = aimed('head', { opens: true });
+    out.stamina = {
+      full: new C({}).maxStamina, costs: [ATTACKS.light.tire, ATTACKS.heavy.tire, STAMINA.dodge],
+      weak: r2(weak.damage / plain.damage), blockCost: r2(guardFresh.sheet.maxStamina - guardFresh.sheet.stamina), blockHeld: gF.blocked && !gF.broke,
+      broke: gS.broke && !gS.blocked && Math.abs(gS.damage - plain.damage) < 0.01,
+      waits: b1 === b0, back: r2(b2 - b1), slowBehindGuard: r2((b3 - b2) / (b2 - b1 || 1)),
+    };
+    out.sides = {
+      hook: r2(hookL.r.damage / toHead.r.damage), hookTurns: hookL.r.turn < 0 && hookR.r.turn > 0, hookReels: hookL.r.stagger > toHead.r.stagger,
+      body: r2(toBody.r.damage / toHead.r.damage), wind: r2(toBody.target.sheet.maxStamina - toBody.target.sheet.stamina), headWind: r2(toHead.target.sheet.maxStamina - toHead.target.sheet.stamina),
+      names: [hookL.r.side, hookR.r.side, toBody.r.side, toHead.r.side].join(' '),
+    };
+    out.combos = {
+      names: COMBOS.map((c) => c.name), oneTwo: comboFor(['head', 'head'], 'left')?.name, oneTwoR: comboFor(['body', 'head', 'head'], 'right')?.name, bodies: comboFor(['body', 'body'], 'head')?.name,
+      hooks: comboFor(['left', 'right'], 'head')?.name, sameHandTwice: comboFor(['left', 'left'], 'head')?.name || null, tooShort: comboFor(['head'], 'left')?.name || null, wrong: comboFor(['head', 'body'], 'left')?.name || null,
+      bonus: r2(bonus.r.damage / hookR.r.damage), longer: bonus.r.stagger > hookR.r.stagger * 1.3, floors: floors.r.floored && !toHead.r.floored, opens: opens.r.opened && !toHead.r.opened,
+    };
     out.rules = {
       heavyHarder: heavy.damage > plain.damage * 1.6 && heavy.push > plain.push && heavy.stagger > plain.stagger,
       block: blocked.hit && blocked.blocked && Math.abs(blocked.damage / plain.damage - FIGHT.block[0]) < 0.05 && blocked.stagger === 0,
@@ -42,7 +65,8 @@
       n.update = () => { n.mixer.update(1 / 60); };                // stands still until the test says otherwise
       P.pos.set(X, 0.95, Z + dist); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = 0; P.pitch = 0; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
       __wl.melee.guardUp(); __wl.melee.attackUp(); P.punchCool = 0; P.blow = null; P.step = null; P.dodge = null; P.dodgeCool = 0; P.knockV.set(0, 0, 0); P.lastPunch = null;
-      B.fists = true; B.freeze = 0; B.act = null; P.syncCamera(); __wl.view(null);
+      P.unlock(); P.lockHold = 0; P.chain.length = 0; P.aim.x = P.aim.y = 0; P.sheet.stamina = P.sheet.maxStamina; n.sheet.stamina = n.sheet.maxStamina; n.winded = false;
+      B.fists = true; P.fistsUp = true; B.freeze = 0; B.act = null; P.syncCamera(); __wl.view(null);
     };
     // Standing about with nothing to do, as someone between two errands (a state the game can run for as long as the test needs).
     const loiter = () => { n.state = 'stroll'; n.target = new V(X, 0, Z - 40); n.stuck = 0; n.agent.resetMoveTarget(); };
@@ -209,12 +233,105 @@
       navigator.getGamepads = real; await wait(100);
       out.pad = { frames, walked, turned, rb, rt, lt, ltReleased: !P.guarding, b, dodgedBack: r2(P.pos.z - x0), y, stopped: P.stick.x === 0 && P.stick.z === 0 }; }
 
+    // ---- 11. Lock-on, aimed blows, combinations, stamina, vibration (D-077) ----
+    {
+      const rose = () => { const el = document.getElementById('rose'); return { shown: el.style.display === 'block', on: el.querySelector('i.on')?.dataset.side || '', chain: document.getElementById('chain').textContent }; };
+      // Lock-on by its key: your view holds on them, the mouse aims the blow instead of turning you, the key lets go.
+      scene(1.3); await wait(250);
+      const free = !P.lock; __wl.lockKey(); const byKey = P.lock === n; await raf(); await raf();
+      const yawBefore = P.yaw; P.aimBy(-2, 0); const sideL = P.side; P.aim.x = 0; P.aim.y = 0; P.aimBy(0, 2); const sideD = P.side; P.aim.y = 0; P.aimBy(2, 0); const sideR = P.side; await raf(); await raf(); const shown = rose();
+      P.aim.x = 0; P.aim.y = 0; const sideMid = P.side, aimTurned = r2(Math.abs(P.yaw - yawBefore));
+      n.agent.teleport({ x: X + 1.2, y: 0, z: Z }); n.obj.position.set(X + 1.2, 0, Z); await wait(900);
+      const want = Math.atan2(-1.2, 1.3), followed = r2(Math.abs(Math.atan2(Math.sin(P.yaw - want), Math.cos(P.yaw - want))));
+      __wl.lockKey(); await raf(); await raf(); const letGo = !P.lock, hidden = !rose().shown;
+      // By hitting someone; and it lets go when you run, when they are knocked out, and when your fists come down.
+      scene(1.05); await wait(200); P.attack('light'); const byBlow = P.lock === n; await wait(500);
+      P.keys.add('ShiftLeft'); P.keys.add('KeyS'); await until(() => !P.lock, 2500); const ranOff = !P.lock; P.keys.delete('ShiftLeft'); P.keys.delete('KeyS');
+      scene(1.3); await wait(150); P.lockOn(n); n.sheet.health = 0; await until(() => !P.lock, 1500); const outCold = !P.lock; n.sheet.health = n.sheet.maxHealth;
+      scene(1.3); await wait(150); P.lockOn(n); B.fists = false; await until(() => !P.lock, 1500); const fistsDown = !P.lock; B.fists = true;
+      out.lock = { free, byKey, sideL, sideR, sideD, sideMid, aimTurned, mark: shown, followed, letGo, hidden, byBlow, ranOff, outCold, fistsDown };
+
+      // Aimed blows, each thrown from a step away at someone standing still: which hand, where the fist is when it
+      // lands, which way they are knocked, what it takes off them.
+      const aims = { head: [0, 0], left: [-1, 0], right: [1, 0], body: [0, 1] };
+      const blowAt = async (side, kind = 'light') => {
+        const p = n.agent.position(); n.obj.position.set(p.x, p.y, p.z); n.floored = null; n.untouchable = false; n.guardUp = 0; n.slide.set(0, 0, 0);
+        P.pos.set(p.x, 0.95, p.z + 1.05); P.body.setTranslation(P.pos, true); P.knockV.set(0, 0, 0); P.step = null; P.punchCool = 0; P.blow = null; P.yaw = 0; P.lockOn(n);
+        [P.aim.x, P.aim.y] = aims[side]; const st0 = n.sheet.stamina, hp0 = n.sheet.health;
+        let seen = null; const was = P.onImpact; P.onImpact = (res, who, k) => { was?.(res, who, k); B.freeze = 99; seen = { res }; };
+        P.attack(kind); const hand = P.punchSide; await until(() => seen, 2500); P.onImpact = was; await raf(); await raf();
+        const fist = at(bone(B.person.obj, hand > 0 ? 'hand_r' : 'hand_l')), q = n.agent.position(), res = seen?.res || {};
+        B.freeze = 0;
+        return { side: res.side, hand, hit: !!res.hit, damage: r2(n.sheet.health - hp0 < 0 ? hp0 - n.sheet.health : 0), fistHeight: r2(fist.y), fistAcross: r2(fist.x - p.x), knockedRight: r2(q.x - p.x), knockedBack: r2(p.z - q.z),
+          wind: r2(st0 - n.sheet.stamina), clip: n.currentName, combo: res.combo || null, floored: !!res.floored, opened: !!res.opened, open: !!n.open, chain: P.chain.join(' ') };
+      };
+      const one = async (side) => { scene(1.05); await wait(200); return blowAt(side); };
+      out.aimed = { head: await one('head'), left: await one('left'), right: await one('right'), body: await one('body') };
+
+      // Combinations: three blows landed in order; the mark shows the run so far; a blow landing on you ends it.
+      scene(1.05); await wait(200);
+      const c1 = [await blowAt('head'), await blowAt('head')]; await raf(); await raf(); const markMid = rose(); c1.push(await blowAt('right'));
+      n.sheet.health = n.sheet.maxHealth; n.openT = 0; P.sheet.stamina = P.sheet.maxStamina;
+      const c2 = [await blowAt('body'), await blowAt('body'), await blowAt('head')];
+      n.sheet.health = n.sheet.maxHealth; n.openT = 0; P.sheet.stamina = P.sheet.maxStamina; n.sheet.stamina = n.sheet.maxStamina;
+      const c3 = [await blowAt('left'), await blowAt('right'), await blowAt('head')];
+      n.sheet.health = n.sheet.maxHealth; n.openT = 0; n.floored = null; n.untouchable = false; P.sheet.stamina = P.sheet.maxStamina;
+      await blowAt('head'); await blowAt('head'); const run = P.chain.length; P.onStruck({ hit: true, blocked: false, push: 0, stagger: 0, damage: 0 }, n); const broken = P.chain.length; const after = await blowAt('right');
+      P.sheet.health = P.sheet.maxHealth;
+      out.combo = { oneTwoHook: c1.map((b) => b.combo), hookDamage: c1[2].damage, chainMid: c1[1].chain, markMid, chainAfter: c1[2].chain,
+        bodyBodyHead: c2.map((b) => b.combo), open: c2[2].open, openClip: c2[2].clip, hooksThenStraight: c3.map((b) => b.combo), floored: c3[2].floored, floorClip: c3[2].clip, run, broken, afterBroken: after.combo };
+
+      // Stamina in your own hands: what blows cost, what you cannot do with none, that it comes back, and its bar.
+      scene(4); await wait(150); const S = P.sheet, full = S.stamina;
+      P.attack('heavy'); const heavyCost = r2(full - S.stamina); P.punchCool = 0; P.blow = null; P.attack('light'); const lightCost = r2(full - heavyCost - S.stamina); P.blow = null; P.punchCool = 0;
+      const d0 = S.stamina; P.dodgeNow(0, 1); const dodgeCost = r2(d0 - S.stamina); await wait(500); P.dodge = null; P.dodgeCool = 0;
+      S.stamina = 0; S.spentAgo = -60; P.punchCool = 0; const noHeavy = P.attack('heavy') === false, noDodge = P.dodgeNow(0, 1) === false, stillLight = P.attack('light') === true; P.blow = null; P.punchCool = 0;
+      await raf(); await raf(); await wait(300); const barEmpty = document.getElementById('stamI')?.style.width;
+      S.spentAgo = 0; S.stamina = 10; await until(() => S.stamina > 25, 6000); const cameBack = S.stamina > 25;
+      // Your guard: a blow on it costs stamina; with none left it gives way.
+      scene(1.1); await wait(150); __wl.melee.guardDown(); await until(() => P.guarding, 1500); P.guardT = 1;
+      const g0 = S.stamina, held = strike(n, P, ATTACKS.light); const guardCost = r2(g0 - S.stamina); S.stamina = 0; const gave = strike(n, P, ATTACKS.light); __wl.melee.guardUp();
+      // A townsperson out of breath stops swinging until some of it is back.
+      scene(1.0); await wait(150); n.update = realUpdate; n.foe = a.hero; n.calm = 30; n.state = 'fight'; n.fightMode(true); n.cool = 0; n.sheet.stamina = 3; n.sheet.spentAgo = -60;
+      let swung = false; const t0 = performance.now(); while (performance.now() - t0 < 1800) { if (n.blow) swung = true; n.calm = 30; await raf(); }
+      const windedNow = !!n.winded; n.sheet.stamina = n.sheet.maxStamina; const again = await until(() => { n.calm = 30; return !!n.blow; }, 6000);
+      out.tired = { full, heavyCost, lightCost, dodgeCost, noHeavy, noDodge, stillLight, barEmpty, cameBack, guardCost, guardHeld: held.blocked && !held.broke, guardGave: gave.broke && !gave.blocked && gave.damage > held.damage * 2,
+        windedHolds: !swung && windedNow, swingsAgain: again };
+
+      // Vibration: a controller that can shake is told to when your blow lands and when one lands on you.
+      scene(1.05); await wait(150);
+      const calls = [], btn = () => ({ pressed: false, value: 0 }), pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn), vibrationActuator: { playEffect: (type, o) => { calls.push({ type, ...o }); return Promise.resolve(); } } };
+      const real = navigator.getGamepads; navigator.getGamepads = () => [pad]; await raf(); await raf();
+      await blowAt('head'); const mine = calls.length ? { ...calls[calls.length - 1] } : null, kindMine = __wl.rumbling.last;
+      n.floored = null; n.untouchable = false; await blowAt('head', 'heavy'); const myHeavy = calls.length ? { ...calls[calls.length - 1] } : null;
+      const c0 = calls.length; P.onStruck({ hit: true, blocked: false, push: 0.2, stagger: 0, damage: 3 }, n); const theirs = calls.length > c0 ? { ...calls[calls.length - 1] } : null, kindTheirs = __wl.rumbling.last;
+      __wl.rumbling.on = false; const c1n = calls.length; P.onStruck({ hit: true, blocked: false, push: 0.2, stagger: 0, damage: 3 }, n); const offSilent = calls.length === c1n; __wl.rumbling.on = true;
+      // The right stick click is the lock key, and locked on the right stick aims the blow.
+      P.unlock(); P.lockHold = 0; pad.buttons[11] = { pressed: true, value: 1 }; await until(() => P.lock, 800); const rsLocks = P.lock === n; pad.buttons[11] = btn();
+      pad.axes = [0, 0, -0.9, 0]; await raf(); await raf(); await raf(); const stickSide = P.side, yawHeld = r2(P.yaw); pad.axes = [0, 0, 0, 0]; await raf(); await raf(); await raf(); const stickBack = P.side;
+      navigator.getGamepads = real; P.sheet.health = P.sheet.maxHealth;
+      out.rumble = { mine, kindMine, myHeavy, theirs, kindTheirs, offSilent, rsLocks, stickSide, stickBack, yawHeld, setting: !!document.getElementById('setRumble') };
+
+      // A knockdown, watched from start to finish: the hips never go under the ground, they lie flat, they end up
+      // standing, and nothing snaps (the height of the hips never jumps between one frame and the next).
+      scene(1.3); await wait(200); n.update = realUpdate; loiter(); await raf();
+      const pel = bone(n.obj, 'pelvis'), hy = () => pel.getWorldPosition(new V()).y - n.obj.position.y;
+      const roomHere = n.roomBehind(P, 1.5), roomNever = n.roomBehind(P, 400);
+      const res = strike(P, n, ATTACKS.heavy); n.onStruck(res, P);
+      let low = 9, lay = false, jump = 0, prev = hy(), frames = 0;
+      await until(() => { const y = hy(); frames++; low = Math.min(low, y); if (y < 0.2) lay = true; if (lay) jump = Math.max(jump, Math.abs(y - prev) - 0.12); prev = y; return !n.floored; }, 7000);
+      const endY = hy();
+      // Against a wall (no room to fall) a heavy blow only sends them reeling.
+      scene(1.3); await wait(150); n.roomBehind = () => false; const r2nd = strike(P, n, ATTACKS.heavy); n.onStruck(r2nd, P); const noRoom = { floored: !!n.floored, clip: n.currentName }; delete n.roomBehind;
+      out.fall = { floored: res.floored, frames, lowest: r2(low), lay, biggestJump: r2(Math.max(0, jump)), endHips: r2(endY), roomHere, roomNever, noRoom, recorded: Array.isArray(__wl.sound.recorded) };
+    }
+
     // ---- 10. The Betty in the pack ----
     { __wl.pack.toggle(true); await wait(500); const img = document.querySelector('#packbody img');
       out.coin = { shown: !!img, loaded: !!img && img.complete && img.naturalWidth > 0, text: (document.querySelector('#packbody')?.textContent.match(/\d+ Bett(y|ies)/) || [''])[0] };
       __wl.pack.toggle(false); }
   } catch (e) { out.error = String(e?.stack || e).slice(0, 800); }
-  Math.random = dice; __wl.sound.on = soundWas; __wl.melee.guardUp(); __wl.melee.attackUp(); __wl.body.fists = false; navigator.getGamepads = Object.getPrototypeOf(navigator).getGamepads?.bind(navigator) || navigator.getGamepads;
+  Math.random = dice; __wl.sound.on = soundWas; __wl.melee.guardUp(); __wl.melee.attackUp(); __wl.body.fists = false; __wl.player.unlock(); __wl.rumbling.on = true; navigator.getGamepads = Object.getPrototypeOf(navigator).getGamepads?.bind(navigator) || navigator.getGamepads;
   const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
   return out;
