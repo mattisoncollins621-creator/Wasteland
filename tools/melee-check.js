@@ -55,6 +55,10 @@
     const a = __wl.area, P = __wl.player, B = __wl.body, n = a.npcs[0];
     for (const m of a.npcs) if (m !== n) { m.update = () => {}; m.obj.visible = false; m.body.setEnabled(false); m.agent.teleport({ x: 40, y: 0, z: 40 }); }     // the others are out of it, body and all
     const realUpdate = n.update.bind(n), X = 0.5, Z = -6;
+    // Loose things lying on the stage (a crate thrown earlier in the smoke test comes to rest where it likes) are
+    // moved off it: one in the way stops a step in, and the blow is then judged short.
+    out.cleared = 0;
+    for (const d of a.dynamics) { const t = d.body.translation(); if (Math.abs(t.x - X) < 2.5 && t.z > Z - 3 && t.z < Z + 9) { d.body.setTranslation({ x: 30 + out.cleared * 1.2, y: 1, z: 31 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); out.cleared++; } }
     const bone = (obj, name) => { let b = null; obj.traverse((o) => { if (o.isBone && o.name === name && !b) b = o; }); return b; };
     const at = (b) => b.getWorldPosition(new V());
     const scene = (dist) => {
@@ -78,12 +82,13 @@
       let seen = null; const was = P.onImpact;
       P.onImpact = (res, who, k) => { was?.(res, who, k); B.freeze = 99; seen = { res, who, state: n.state, clip: n.currentName, npcZ: n.agent.position().z }; };
       const z0 = P.pos.z; kind === 'heavy' ? P.attack('heavy') : P.attack('light');
-      const side = P.punchSide;
+      const side = P.punchSide, plan = P.step ? { by: r2(Math.hypot(P.step.vx, P.step.vz) * P.step.t), x: r2(P.step.vx * P.step.t) } : null;
       await until(() => seen, 2500); P.onImpact = was;
       await raf(); await raf();
       const fist = at(bone(B.person.obj, side > 0 ? 'hand_r' : 'hand_l')), c = n.fightPos(new V());
       const o = { hit: !!seen?.res?.hit, damage: seen ? r2(seen.res.damage) : 0, target: seen?.who === n, stepped: r2(z0 - P.pos.z), apart: r2(Math.abs(P.pos.z - Z)),
-        fistFromBody: r2(Math.hypot(fist.x - c.x, fist.z - Z)), fistHeight: r2(fist.y), twist: r2(B.twist * side), state: seen?.state, clip: seen?.clip, knockedBack: r2(Z - (seen?.npcZ ?? Z)) };
+        fistFromBody: r2(Math.hypot(fist.x - c.x, fist.z - Z)), fistHeight: r2(fist.y), twist: r2(B.twist * side), state: seen?.state, clip: seen?.clip, knockedBack: r2(Z - (seen?.npcZ ?? Z)),
+        plan, yaw: r2(P.yaw), pitch: r2(P.pitch), eye: r2(P.camera.position.y), offX: r2(P.pos.x - X), theirs: r2(n.fightPos(new V()).y) };
       B.freeze = 0; return o;
     };
     out.light = await myBlow('light', 1.1);

@@ -987,7 +987,7 @@ try {
       `the rules of a blow: a heavy one hits harder and knocks further; a guard takes most of a light blow and half of a heavy one; a counter turns it aside and tells the attacker; a dodge makes it miss; someone open cannot be missed; a shove does no harm (${show(r.rules)})`);
     const landed = (b, min) => b.hit && b.target && b.stepped >= min && b.apart > 0.75 && b.apart < 1.12 && b.fistFromBody < 0.48 && b.fistHeight > 1.0 && b.fistHeight < 1.75;
     check(landed(r.light, 0.1) && landed(r.heavy, 0.25) && r.heavy.stepped > r.light.stepped,
-      `your blow is seen to land: you step in, and when it is counted your fist is on their body at chest to head height, an arm's length apart (light ${show(r.light)}; heavy ${show(r.heavy)})`);
+      `your blow is seen to land: you step in, and when it is counted your fist is on their body at chest to head height, an arm's length apart (light ${show(r.light)}; heavy ${show(r.heavy)}; loose things moved off the stage: ${r.cleared})`);
     check(r.light.twist > 0.2 && r.heavy.twist > r.light.twist + 0.1,
       `your shoulders turn into the blow, further for a heavy one (the hip turn: ${r.light.twist} and ${r.heavy.twist} radians)`);
     check(r.light.state === 'hit' && /^Hit_/.test(r.light.clip) && r.light.knockedBack > 0.2 && r.heavy.knockedBack > r.light.knockedBack + 0.3,

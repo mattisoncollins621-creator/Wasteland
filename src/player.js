@@ -21,7 +21,7 @@ export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 //   you let go by hand in which being hit does not take hold again. run: seconds of running that break it.
 //   cheek: metres to the side of the middle of their face a hook lands. rest: seconds without moving the mouse after
 //   which the aim goes back to the middle (it also does when a blow is thrown: every hook is its own flick).
-export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.5, cheek: 0.1, rest: 1.4 };
+export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.1, rest: 1.4 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
 // half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
@@ -602,7 +602,8 @@ export class Player {
     if (flat < 0.05) return;
     const k = Math.min(1, dt * LOCK.turn), wantYaw = Math.atan2(-dx, -dz);
     this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
-    // (Eyes on their chest: a little under their face, so a tall one and a dog both sit in the middle of the view.)
+    // (Eyes on their collar: just under their face, so a person's head and shoulders fill the middle of the view
+    // and a dog's back does. `height` is a share of half their height, above their middle.)
     const wantPitch = Math.atan2(c.y + (who.fightTall ?? 0.5) * LOCK.height - (this.pos.y + this.eye), flat);
     this.pitch += (Math.max(-1.2, Math.min(1.2, wantPitch)) - this.pitch) * k;
   }
