@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 133), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 135), during phase 1 step 3.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -13,12 +13,12 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | --- | --- | --- |
 | 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Waiting on Matt’s Chromebook benchmark run. After it (Matt, Dec 16): the fine sea waves kept only within about 50 m of the water, if the run shows the sea is worth trimming, and faint wet patches on the beach stones where a wave has just reached, drying as the water pulls back |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Next: the player’s own arms and legs (Your arms and legs: the brief, below), then the creature stand-in |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Next: the creature stand-in |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
-| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface, skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
+| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
 | 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
 
 Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
@@ -80,16 +80,56 @@ Since Dec 16 a new game opens the character creator, and a Change character butt
 
 Not in it yet: the starting background (what you did while you were away) waits for the Story chat. Hats, glasses and packs are gear you put on, not part of the face.
 
-### Your arms and legs: the brief
+### Your arms and legs
 
-The next step, for Matt’s Fable 5.2 session. What Matt chose on Dec 16 is in the Step 3 decisions table above (“Your arms and legs”).
+Since Dec 16 you have a whole body, made from your look in the character creator and seen from its own eyes. It is one person built the way every townsperson is, so the sleeves and hands are your outfit’s, the hands match your face, and the shadow is yours. Matt’s choices are in the Step 3 decisions table above (“Your arms and legs”); the record is D-066 in `DECISIONS.md`.
 
-- **Arms show while busy:** reaching to take, carrying, throwing, shoving, doors, ladders, vaulting and swimming strokes with ripples timed to them. A menu switch shows them all the time, swaying as you walk.
-- **Fists up on a key:** a ready stance. Real swings and aiming come in step 5.
-- **Legs and feet** when you look down, walking or sitting.
-- **Your full shadow** when Real shadows is on.
-- **Made from your look:** your outfit’s sleeves and gloves, hands matched to your face.
-- **Camera height:** the camera sits at 1.45 m for a 1.80 m body (a phase 0 value). It should move to the body’s real eye height, about 1.68 m, once your body is drawn round it.
+| What you do | What you see |
+| --- | --- |
+| Nothing, hands empty | Nothing at eye level. Looking down: your chest, and your legs and feet standing, walking, running or backing up |
+| Menu, Your arms: Always in view | Both hands held low in view, swaying with your steps |
+| F | Both hands up in front of you. F again lowers them |
+| Carry a small thing (hold E) | Your right hand at it |
+| Carry a crate | A hand on each side, at its top edge |
+| Throw (click while carrying) | The arm follows the throw through |
+| Shove (click) | Both palms push forward, whether or not anything is there |
+| Take a thing (tap E) | Your right hand reaches out to it and back |
+| Use a door (E) | A hand goes out to the door, then you go through |
+| Climb a ladder out of the water | Hand over hand |
+| Vault (Space at a low wall) | Both hands press down in front of you as you rise |
+| Swim | The arms reach forward, sweep out and come back in, one stroke every 1.5 seconds. A ring spreads from where each hand enters the water, 0.6 m ahead of you. Treading water, the hands scull and leave small rings |
+| Sit (E by a free chair, stool or bench) | You sit the way the townsfolk do and can look down at your knees. A move key or E stands you up |
+| Turn Real shadows on | Your whole shadow, head included |
+
+**What changed with it**
+
+- The solid body is 1.8 m tall (it was 1.6 m) and the camera is at your body’s own eye height: 1.68 m for a 1.80 m man (it was 1.45 m). Your height in the creator moves it.
+- Things are carried within arm’s reach: a mug 0.43 m from your eyes, a crate 0.55 m.
+- You swim where the water is deeper than 1.52 m and stand again at 1.3 m.
+- The solid rule’s check found two things a taller body walked into. The signpost’s lower board is raised to 1.87 m. The last 2 m of beach under water is now solid.
+- Heads sit over their collars. Matt saw in the creator that heads sat too far back on every outfit but the fisherman’s. The fitter now places each head from the collar’s own front and back edges, and all 18 outfits were rebuilt.
+
+**Known limits**
+
+- Hands cannot close. The outfits were drawn without finger bones, so a fist is a raised open hand and a mug sits against an open palm. Closing hands need hands redrawn with bones (art pass).
+- The outfits’ arms are short (0.38 to 0.47 m from shoulder to wrist; a real arm is about 0.57 m). A shoulder comes forward up to 16 cm to reach.
+- Your shadow is as soft as everyone’s, so arms show faintly. With Real shadows off, the Chromebook’s default, you have no shadow.
+- Sidestepping plays the forward walk. In the air the legs stand or walk.
+- With fists up a click still shoves. Punches come with the creature stand-in.
+- Not built: hurt arms that hang lower and shake. It was offered and not chosen.
+
+**To check on the Chromebook**
+
+- [ ] Looking down while standing, walking and running: the legs look right and nothing flickers at the bottom of the screen
+- [ ] F, a mug, a crate, a shove, a door: each hand lands where it should and none jumps
+- [ ] Swimming: the rings appear as the hands reach forward, not before or after
+- [ ] Sitting on the square’s bench and a pub stool, and standing up again
+- [ ] Low places feel right at the new height: doorways, the pub’s stairs, the house’s upstairs
+- [ ] The frame rate is no lower than before with your body in view
+
+### One clean look for every menu
+
+Matt asked on Dec 16 for the interface to be cleaned up and one look used across the game’s menus: the pause menu, the pack, the health bar and the character creator’s side panel, and every screen added later. It is not urgent. It is planned for step 8, where the employee-handbook interface is built: one shared style is made there and those four are moved onto it. Until then a new screen reuses the styles the game already has and adds none of its own.
 
 ### Lived-in set pieces
 
