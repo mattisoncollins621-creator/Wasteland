@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 161), after phase 1 step 4.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 163), after phase 1 step 5a.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | Decisions made Dec 17. Waiting for Matt to say start |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), waiting on Matt’s Chromebook check and videos. 5b waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -206,7 +206,42 @@ His videos show four things to fix in 5a. The fist passes beside or through the 
 
 The wild dog’s attack is on the 5a list too (Matt, Dec 17): “the dogs head is cocked sideways and does not turn”, and it “doesn’t look like it’s actually hitting me.” Stills from his video show the dog biting while side-on to the player or facing away, with its head bent to one side. Townsfolk’s punches at the player have the same fault as the player’s. All three are fine-tuned together: the player’s blows, people’s blows and creatures’ attacks each have to face their target and visibly reach it.
 
-Block and dodge need poses the townsfolk do not have yet. The animation library is checked first, and Meshy makes what is missing after Matt agrees to the credits.
+The animation library already held a guard, a guard knocked aside and a low hook, so no Meshy credits were spent.
+
+## Step 5a as built (Dec 17)
+
+Step 5a is built and published. The build’s own test passes 129 checks, 17 of them new, and they measure where the fist or the teeth are at the moment a blow is counted. How it looks in motion, how it sounds and how the controller feels are Matt’s to judge. The full record is D-075 in the repository’s `DECISIONS.md`.
+
+### Why blows missed
+
+- A blow counted from 1.5 m apart, but a fist reaches 0.6 to 0.8 m.
+- The player’s arm went to a fixed point in front of the eyes, never to the other person.
+- Townsfolk punched from where they stood, and nothing stepped in.
+- Meshy made the dog from a three-quarter picture. Its body stood 22 degrees round from the way the game faced it, and its neck bent back the other way.
+
+### What is in the build
+
+| Part | What is in the build |
+| --- | --- |
+| The rule | A blow is thrown facing the target, the fist or teeth are on the target’s body when it is counted, and the reaction starts that moment |
+| Your blows | The fist goes to where your line of sight meets their body. You step in by what the arm lacks, your shoulders turn into it, and you stoop to something low |
+| Townsfolk | They close to an arm’s length and step into the blow. A jab lands 0.2 seconds in, and a heavy cross 0.55 seconds in so it can be seen coming |
+| The dog | Turned to face along its spine, neck straightened, head following its target. It keeps a spring’s length off and springs to bite |
+| Reactions | Whoever is hit flinches at once and is knocked back: 0.3 m by a light blow, 0.95 m by a heavy one. Your view is knocked, and your aim is never moved |
+| Light and heavy | A press is a light blow. Hold, then let go, for a heavy one that does about twice the harm |
+| Block | Hold the guard. A light blow does a fifth, a heavy one half. It only stops what comes from in front |
+| Counter | Raise the guard within a quarter second before a blow lands. No harm, they reel for a second, and your next blow cannot miss and does half as much again |
+| Dodge | About 2 m the way you are moving, or back. Nothing hits you for 0.3 seconds |
+| Shoves | Hands down, a click pushes a person back a step, unhurt. Three shoves in 20 seconds and they take it as an attack |
+| Thrown things | Something thrown that reaches a person or the dog while still fast is a blow, and they know who threw it |
+| Hanging things | A punch or a shove swings a sign, lantern, banner or bulb. Shots come with the gun in 5b |
+| Controls | Mouse: left click light, hold and let go heavy, right click block, Q dodge, F fists. Xbox controller: sticks move and look, RB light, RT heavy, LT block, B dodge, A jump, X use, Y fists, D-pad up wait and down pack, Start the menu |
+| Sound | The game’s first, made in the browser with no files: blows landing, a guard, a miss, a counter, a dodge, wood. A menu switch turns it off |
+| The Betty | The coin’s face beside the count in the pack |
+
+Townsfolk use light and heavy blows and sometimes a guard. They do not dodge or counter, and the dog only bites. Menus, the pack and the character creator still need the mouse when playing with a controller.
+
+Left out on purpose: a knockdown from a clean heavy blow, weapons in the hand, and stamina. Every number here is a first guess, to tune from Matt’s videos.
 
 ### Fighting and the wild dog
 
