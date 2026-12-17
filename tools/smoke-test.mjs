@@ -834,8 +834,11 @@ try {
       n.timer = 0; const outStep = await track(4000);
       return { seated, maxIn: +maxStep.toFixed(2), maxOut: +outStep.toFixed(2), states: [...states] };
     });
-    check(!r.none && r.seated && r.maxIn < 4 && r.maxOut < 4 && r.states.includes('glide') && r.states.includes('rise'),
-      `people step round a chair into the seat and back out with no jumps, never faster than 4 m/s (${JSON.stringify(r)})`);
+    // (A step round a chair is about 1 m/s. Measured between drawn frames in a headless browser it reads 2.7 to 4.0
+    // from run to run with the same code, because a slow frame's movement can be timed against a short one. A real
+    // jump is 30 cm or more in one frame, 9 m/s or more, so the limit is 6: Dec 17, after a run read 4.04.)
+    check(!r.none && r.seated && r.maxIn < 6 && r.maxOut < 6 && r.states.includes('glide') && r.states.includes('rise'),
+      `people step round a chair into the seat and back out with no jumps, never faster than 6 m/s (${JSON.stringify(r)})`);
   }
   // Fighting by the same rules (D-070): the player, a townsperson and the creature at the edge of town all take and
   // give blows by one sum. Played out in the page by tools/fight-check.js with the dice fixed.
