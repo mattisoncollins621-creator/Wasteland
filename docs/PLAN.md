@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 123), at the end of phase 1 step 2.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-16 (doc revision 124), at the end of phase 1 step 2.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -51,6 +51,14 @@ Matt asked for better lamps, warmer light, a shine on glass and a filter (Dec 16
 - **Electric bulbs on the tidal plant.** The ceiling lights inside are bulbs under green enamel shades, and each gives a real warm light. A place has at most 4 lights, counting the fire, because each one costs drawing time. All bulbs follow the plant’s power. Now and then they sag and flicker for a moment, and the story’s blackout can turn them off. Oil lamps and candles are the backup for the blackout, still to make. Street lamps aren’t on the plant’s power yet.
 - **Shine:** bottles, glass panes and the window panes catch each lamp and faintly reflect the room. The stove, tub, kettle, pots and pewter have a dull sheen. Outside, tin roofs and rusted iron stay matte.
 - **Goodhaven grade:** a colour filter that is on by default and can be switched off in the menu. It adds a little less colour, an amber warmth (warmer inside), softer bright lamps, a touch more contrast and dark screen edges. It costs almost nothing. Glow that bleeds off lights (bloom) was left out because it’s too costly on the Chromebook. It could be offered on the stronger-computer setting later.
+
+### Saved for later: porches and the shore
+
+Matt asked for these on Dec 16, to be done later. No step is chosen for them yet.
+
+- **Solid porches:** each porch sits on the ground and is solid, and its step is a real step you walk up. Today a house’s plank deck floats 0.42 m up with nothing under it, and only the house’s walls are solid, so the player and townsfolk walk through the deck, its posts and the step.
+- **Sea wall meets the beach:** the gap where the sea wall along the beach’s east side doesn’t meet the beach is closed.
+- **A beach that slopes into the water:** the beach runs down into the sea unevenly, the way a real one does, instead of one flat ramp with a straight edge at the water.
 
 ## Phase 0 status
 

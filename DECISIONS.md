@@ -713,6 +713,10 @@ videos of Dec 16 (taken on another computer), the ones placed in step 2:
 
 ## Open items
 
+- **Saved for later (Matt, Dec 16), no step chosen:** solid porches that sit on the ground with a real step (a
+  house's deck floats 0.42 m up and only the house's walls are solid, so everyone walks through the deck, posts and
+  step); the gap where the beach's sea wall doesn't meet the beach; a beach that runs into the water unevenly instead
+  of one flat ramp with a straight edge.
 - **Art pass after phase 1 (Matt, Dec 16):** the fish a little more detailed (a shape of their own if that works
   better), and props on the back walls of shops and other buildings that match what they sell or what the place is.
   In the plan doc with the lived-in set pieces and the signs list.
