@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 148), during phase 1 step 3.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 155), after phase 1 step 4.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -13,8 +13,8 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | --- | --- | --- |
 | 1. World and buildings | The store’s and the two-story house’s insides from catalog parts, matching their outsides. Doors and navigation through them and up stairs. The benchmark gets one line per system. Loading what is near in small slices waits until the map grows (Matt, Dec 16): the whole test town is in view and loads in under a second, so it gets built once the map reaches past what you can see, or the town takes over 1.5 s to load | Done Dec 16. The store (with Amos and Junie’s back room) and the house by the pub can be entered. Faye’s table, the pub’s handcart and stump and the quay bench are placed, and Lottie’s view of the table is checked. After Matt’s walk-through: the store is bigger with its back room relaid, the first lived-in set pieces are in, the pub has six more windows, the bench is on the grass, every built shop is checked for its sign, and the house has its stove on the wall and Odessa’s double bed. Then: electric bulbs with warm light, shiny glass and metal, the colour filter, stair handrails, and the women’s arms fixed. The benchmark (v5) prints a line per system against its budget, plus every place’s loading time. Matt ran the benchmark on the Chromebook on Dec 17: the budget is met (The Chromebook run of Dec 17, below). From his answers after it: the sea keeps its fine waves everywhere, and the beach has its wet stones (Wet stones on the beach, below) |
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
-| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Under way. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
-| 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Waiting |
+| 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
+| 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
 | 5. Senses, memory and combat basics | Sight, hearing, witnesses and memory, basic aiming and melee swings, and enemies following through doors | Waiting |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
@@ -150,6 +150,40 @@ The outfits’ own hands could not be given joints. Each is part of its outfit�
 - [ ] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
 - [ ] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
 
+### Step 4 decisions
+
+Matt chose these on Dec 17, before step 4 starts. The six people’s routines are the Story tab’s, hour by hour.
+
+| Question | Decision |
+| --- | --- |
+| Day length | One real hour a day: a game hour is 2.5 real minutes |
+| Night | Moonlit and easy to see: blue-grey and dim, with lit windows and glowing lamps. You can always find your way without a light |
+| Everyone else in the test town | Simple days of their own: they work their spots by day, go indoors in the evening and come back in the morning. The night street is nearly empty apart from the six |
+| The crate job | Ask Junie for work during her shift, carry crates from the quay stack to the store’s stall, and get paid a little for each one. A full shift is about 10 minutes of real carrying, and its pay is the “day’s pay” the pamphlets quest is compared with |
+
+## Step 4 as built (Dec 17)
+
+Step 4 is built and published, and the Chromebook check is Matt’s. The build’s own test passes 112 checks, 19 of them new for this step. The full record is D-072 in the repository’s `DECISIONS.md`.
+
+| Part | What is in the build |
+| --- | --- |
+| The clock | One real hour a day. A new game starts at 8:00 on day 1. The time and day show beside your health and are saved |
+| The light | Night, dawn, day and dusk blend by the hour. Windows and lamps light at 18:12 and go out at 6:18 |
+| Street lamps | Each has a glow and a warm pool on the ground. The three nearest to you cast real light on walls and people |
+| Waiting and sleeping | T waits: 1 hour, 3 hours, or until morning, noon or evening. E at a free bed sleeps. You mend as time passes, three times as fast asleep. The pub’s middle bed is the free one |
+| The six | Odessa, Faye, Lottie, Amos, Junie and Eli follow their days from the Story tab: 53 steps, each an action at a named spot |
+| People off screen | Only the place you are in has bodies. Everyone else is tracked by the clock and is where their day puts them when you walk in |
+| Everyone else | Out from early morning until evening, then home through a door. The pub fills from late morning, and the store has customers in shop hours |
+| The crate job | Ask Junie on the quay during her unloading (6:45 to 11:30 and 12:15 to 16:00). Carry crates to the chalk square by Amos’s stall. 2 coins a crate, 20 crates a shift, 40 coins for a day’s pay. She pays when you next find her |
+| People watching | Sit on a bench with E and the town goes about its day in front of you |
+| Benchmark | Version 6 adds one step: 50 people at night with the lamps lit |
+
+Keys changed: T waits, K throws a test crate, and L is gone.
+
+Two places differ from the Story tab because the test town lacks them. Faye’s evening tea is at the table by the fire, and Odessa’s catch tally is on the quay bench.
+
+Stand-ins until decided: the money’s name (“coins”), the job’s amounts, and Junie’s lines. There is no sound yet.
+
 ### Fighting and the wild dog
 
 Since Dec 17 you, a townsperson and the creature take and give blows by one sum, on the same character sheet. Matt chose simple fighting now (Dec 17); swings with weapons, aiming and blocking stay in step 5.
@@ -170,14 +204,14 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 
 **Check on the Chromebook**
 
-- [ ] Walk west from the lane to the beach: the dog is on the wet ground, wandering and sniffing
+- [x] Walk west from the lane to the beach: the dog is on the wet ground, wandering and sniffing
 - [ ] Walk towards it: it watches you from about 10 m and growls, with a line of text, from about 5 m
 - [ ] Stand next to it: it bites within a couple of seconds, and your view jolts and flashes red
 - [ ] Press F, look at the dog and click: the panel at the top shows its health going down
 - [ ] Hurt it badly and it runs; finish it and it falls and stays
-- [ ] Punch a townsperson: they flinch, then hit back or run
-- [ ] Let the dog take all your health: you black out and come to outside the pub
-- [ ] The frame counter stays at 30 during a fight
+- [x] Punch a townsperson: they flinch, then hit back or run
+- [x] Let the dog take all your health: you black out and come to outside the pub
+- [x] The frame counter stays at 30 during a fight
 
 **Open question for Matt:** the design brief says anyone can die for good. With fists, people are knocked out instead. Whether a beating can kill, and what the town does about it, waits for witnesses and the law in step 5.
 
