@@ -35,6 +35,7 @@
   .hidden { display: none !important; }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
   #vitals, #foe { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
+  #vitals .clock { float: right; opacity: .85; }
   /* Who you are fighting: the same panel as your own health, at the top middle (D-070). */
   #foe { left: 50%; bottom: auto; top: 10px; transform: translateX(-50%); display: none; text-align: center; }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
@@ -97,8 +98,8 @@
   <p>Phase 0. This is not the game. It checks that the Chromebook can run what the game needs.</p>
   <div id="savebox"></div>
   <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
-     <kbd>E</kbd> take, pick up or put down, sit, use a door · click to shove, or throw what you carry · <kbd>F</kbd> fists up, then click to punch · <kbd>T</kbd> throw a new crate · <kbd>L</kbd> day or dusk<br>
-     <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
+     <kbd>E</kbd> take, pick up or put down, sit, use a door · click to shove, or throw what you carry · <kbd>F</kbd> fists up, then click to punch · <kbd>T</kbd> wait · <kbd>E</kbd> at a free bed to sleep<br>
+     <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
   <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
@@ -115,6 +116,12 @@
     <button id="btnReset" class="quiet">Delete save</button>
     <button id="btnCreator" class="quiet">Change character</button>
   </p>
+</div></div>
+
+<div id="wait" class="overlay hidden"><div class="card">
+  <h2 id="waitTitle">Wait</h2>
+  <p id="waitNow"></p>
+  <p id="waitBtns"></p>
 </div></div>
 
 <div id="bench" class="overlay hidden"><div class="card">

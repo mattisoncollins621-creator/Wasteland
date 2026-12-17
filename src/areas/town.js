@@ -26,6 +26,7 @@ import { GroundPainter, buildGround } from '../ground.js';
 import { Splashes } from '../splash.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 import { loadCreatures } from '../creature.js';
+import { makeStreetLights } from '../lamps.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-13, -16], PUB_ROT = Math.PI / 2;     // front on the same line as the houses (x = -8), 3 m from the next house
@@ -260,15 +261,18 @@ export async function buildTown(settings) {
   const street = (obj, x, z, rotY, collider, r = 1.3, touch = false) => {
     a.place(obj, [x, 0, z], { rotY, collider, touch }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
   };
-  for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]);
+  const lampAt = [];      // where each lantern's flame is, for the night's light (src/lamps.js)
+  for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) { street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]); lampAt.push({ x, y: 3.16, z, ground: 0 }); }
   // The Cult has hung its banners on the lamp posts at the square's corners, out over the paving.
   for (const [x, z, rot] of [[-13, -25.2, -2.5], [13, -25.2, 2.5]]) {   // arm along the square's edge, so the cloth faces the square
     const b = makePostBanner('cult_banner', 1.25); b.position.y = 2.72; const o = new THREE.Group(); b.position.z = 0.03; o.add(b);
     a.place(o, [x, 0, z], { rotY: rot, collider: 'none' });
   }
-  street(S.makeLanternPost(), pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2, [0.25, 3, 0.25]);
-  street(S.makeLanternPost(), 5.7, -19.4, -Math.PI / 2, [0.25, 3, 0.25]);   // clear of the store's awning
-  street(S.makeLanternPost(), PX - 1.6, QUAY - 0.8, 0, [0.25, 3, 0.25]);
+  // (a lantern post's lantern hangs 0.85 m out along its arm, 2.2 m up)
+  for (const [x, z, rot] of [[pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2], [5.7, -19.4, -Math.PI / 2] /* clear of the store's awning */, [PX - 1.6, QUAY - 0.8, 0]]) {
+    street(S.makeLanternPost(), x, z, rot, [0.25, 3, 0.25]);
+    lampAt.push({ x: x + Math.cos(rot) * 0.85, y: 2.2, z: z - Math.sin(rot) * 0.85, ground: 0 });
+  }
   for (const sx of [-1, 1]) {
     const fx = sx * 11.2, fz = 3.0;
     a.place(S.makePicketFence(8), [fx, 0, fz], { collider: [8, 1.0, 0.15] });
@@ -427,6 +431,11 @@ export async function buildTown(settings) {
     a.group.add(group);
     return () => { a.group.remove(group); group.traverse((o) => o.geometry?.dispose()); };
   };
+
+  // --- The night's light from the lamps and lanterns (src/lamps.js) ---
+  const lights = makeStreetLights(lampAt);
+  a.group.add(lights.group); a.streetLights = lights;
+  a.tickers.push((dt, t, camera) => lights.update(camera));
 
   // --- The creature at the edge of town (D-070): one mutated wild dog, the stand-in for phase 1 ---
   await loadCreatures();

@@ -60,6 +60,12 @@ export class Character {
     for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + RULES.limb.healPerMin * dt / 60);
   }
 
+  /** Rest through `minutes` of game time skipped at once (waiting or sleeping, src/wait.js): the healing that time
+   *  would have brought, `times` as much (sleep heals faster), and for sleep the limbs mend with it. */
+  rest(minutes, times = 1, perRealSecond = 0.4) {
+    this.tick(minutes / perRealSecond * times);
+  }
+
   // --- Pack and gear ---
   get carryLimit() {
     const bag = this.gear.pack ? (ITEMS[this.gear.pack]?.carry || 0) : 0;

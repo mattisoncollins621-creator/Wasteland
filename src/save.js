@@ -8,6 +8,7 @@ function blank() {
     area: 'town', player: null, bodies: {}, settings: { ...DEFAULT_SETTINGS }, lastBench: null,
     look: null,     // the player's look (assets.js lookFor/validLook); null until the character creator sets one
     character: null, // the player's character sheet (src/character.js); null until the first save
+    clock: null,     // the time of day and the day count (src/clock.js); null until the first save
   };
 }
 
@@ -18,6 +19,7 @@ function migrate(s) {
   s.bodies = s.bodies || {};
   if (!('look' in s)) s.look = null;
   if (!('character' in s)) s.character = null;
+  if (!('clock' in s)) s.clock = null;
   return s;
 }
 

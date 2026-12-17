@@ -166,6 +166,18 @@ export class Player {
     }
     return best;
   }
+  /** A free bed within reach that you are facing, or null (src/wait.js: E sleeps in it). */
+  bedNear() {
+    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || !this.grounded) return null;
+    const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    let best = null, bd = 1.9;
+    for (const s of this.area.spots) {
+      if (s.type !== 'sleep' || s.claimedBy) continue;
+      const dx = s.seat.x - f[0], dz = s.seat.z - f[2], d = Math.hypot(dx, dz);
+      if (d < bd && Math.abs(s.seat.y - 0.42 - f[1]) < 0.8 && (dx * fx + dz * fz) / (d || 1) > 0.2) { best = s; bd = d; }
+    }
+    return best;
+  }
   /** Sit on a seat (from seatNear). The solid body waits where you will stand up; the eyes go with the sitting body
    *  (src/body.js), which is seated the way the townsfolk are: hips on the seat, feet in front. */
   sit(spot) {
