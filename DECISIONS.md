@@ -1754,6 +1754,10 @@ titles", to be corrected by him after he hears it. His card of Dec 18: "More sou
   whose title is not known, so it cannot be credited.
 - *Not checked:* how any of it sounds, whether a piece suits its hour, the level against the air and the effects,
   and whether the fight's piece (62 s, repeated) joins cleanly where it repeats.
+- *Matt's cards after the build (Dec 18):* next, "Wait for my notes": nothing more is built until he has played
+  it. The drum piece's title: "Deep drums". Claude searched for a piece of that name by Kevin MacLeod on
+  incompetech.com and found none (other people have pieces called that), so it is still not played: a credit to
+  the wrong composer would be worse than no music. Wanted from Matt: the page he downloaded it from.
 - *Build (D-088 and D-089 together):* 211 checks passed; published Dec 18 (the build's commit is `6396fb9`). It
   took three tries, none of them for the game's sake. A stray command of Claude's was left spinning on the test
   machine through two of them, and each time one timing check unrelated to this work failed by a hair (a walker

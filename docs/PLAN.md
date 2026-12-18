@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 190), after the runs were remade and other people's steps and music went in (D-088, D-089).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 191), after the runs were remade and other people's steps and music went in (D-088, D-089).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -510,6 +510,8 @@ Matt’s card, asked what to work on while his play notes wait: “Why drawing g
 **What Claude could not test, for Matt to check.** Whether the runs read as running in motion (Claude saw stills only): the hop may be too bouncy or the heel too high, and each is one number. Every sound by ear: how loud other people’s steps are and from how far, how loud the music is beside the air and the effects, whether each piece suits its hour, and whether the fight’s piece joins cleanly where it repeats. The Chromebook’s frame rate with all of this, which a run of benchmark v8 will show.
 
 **The build** ran 211 checks, all passing, and was published Dec 18 (commit 6396fb9). It took three tries, none for the game’s sake: a stray command of Claude’s slowed the test machine through two of them, and the upload was cut off twice now that the site is 60 MB with the music. The publish now sends only the files that changed.
+
+**Matt’s choices after this build (Dec 18).** What next: “Wait for my notes”. Nothing more is built until he has played this build; then it is tuned from what he says. The drum piece’s title: “Deep drums”. Claude looked for a piece of that name by Kevin MacLeod on incompetech.com and did not find one (other people have pieces called that), so it stays unplayed: a credit to the wrong composer would be worse than none. Wanted from Matt: the page he downloaded it from.
 
 ### Fighting and the wild dog
 

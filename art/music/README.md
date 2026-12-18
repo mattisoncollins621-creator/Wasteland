@@ -17,5 +17,6 @@ Not played yet: Leaving Home, Ancient Mystery Waltz, and deep-drums (below).
 "Ancient Mystery Waltz": the file's name says Presto, the title inside it says Vivace.
 
 `deep-drums.mp3` (17 s) carries no title or artist inside the file. Matt, Dec 17: "Deep drums comes from the same place
-as the other music I sent. All music is from one source." It is not played: without its title it cannot be
-credited. Matt to say what the piece is called on the site.
+as the other music I sent. All music is from one source." It is not played. Matt, Dec 18: it is called "Deep drums"; a
+search of incompetech.com found no piece of that name by Kevin MacLeod, so its source is not confirmed and it cannot
+be credited yet. Matt to send the page he downloaded it from.
