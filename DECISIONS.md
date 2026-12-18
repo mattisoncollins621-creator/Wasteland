@@ -1513,6 +1513,8 @@ measured before and after; none of it was seen in motion or felt.
   every measurement above as a check (10 in the smoke test, and one more in the day's check: the drifter at his camp).
   The head check (D-081) now waits for the head to lie still, and the town check judges a jump by the game's time:
   both had failed once on the slow test machine with nothing wrong in the game.
+- *Build:* 195 checks passed; published Dec 18 (the build's commit is `741c362`). Plan doc revision 175 has the
+  D-082 and D-083 sections; nothing on its sound checklist is ticked, since nothing has been approved by ear.
 
 ## Open items
 

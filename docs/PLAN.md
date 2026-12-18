@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 173), after phase 1 step 5b and its first changes (D-081).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 175), after phase 1 step 5b, the sound test room (D-082) and the overnight review (D-083).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Waiting on Matt’s Chromebook check |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -340,6 +340,65 @@ Matt’s notes after playing: the revolver and the box of rounds were hard to fi
 Not built, and where it stands: no blood on bodies, clothes or walls. Marks lie flat on the ground, so on stairs or a steep slope they may sit slightly wrong. Bodies, blood and parts are gone when the place is next loaded. Fists cannot take anything off. Matt does not bleed when hit. None of it has a sound yet (the sound checklist below has the splat and the limb).
 
 The build ran 175 checks. Claude looked at stills of the glow by day and night, the box, the gun at the hip, drops in the air, marks and a pool from above, and a head, an arm and a leg off. It could not judge motion, how the glow’s breathing reads, sound, or the frame rate with blood on the Chromebook.
+
+### Matt’s sounds and the sound test room (Dec 17, D-082)
+
+Matt asked for the sound test room to be built next and uploaded twelve sounds he made with Ludo.ai. Claude cut them, set their levels and wired them in. Nobody has heard them in the game yet: Matt’s ear decides each one.
+
+| Matt’s sound | Plays when |
+| --- | --- |
+| Light punch | Your jab lands |
+| Heavy punch | A heavy blow, or the last blow of a combination, lands |
+| Punch on a guard | A blow lands on a raised guard |
+| Missed punch | A punch meets nothing |
+| Someone falling | Someone is knocked off their feet |
+| Revolver gunshot | You fire, or someone within 30 m does |
+| Gunshot far off | Someone fires more than 30 m away |
+| Bullet impact | New: your round hits the ground, a wall, a sign or a loose thing. Later and quieter the further away it lands |
+| Bullet whizzing by, and gunshot passing close | New: a shot at you misses |
+| Dry click | You pull the trigger on an empty gun. The file held two clicks, now two takes |
+| Reload | You load the revolver |
+
+Kenney’s punch, guard and fall sounds stay in the game as spares, switched off.
+
+**The sound test room** is in the pause menu. It lists every sound the game plays, by group, with when it plays. For each one Matt can play every take as recorded, tick which takes the game uses, set how loud, mark it Right or Not right, and add a note. The three background loops are there too. Choices take effect in his own game at once. “Copy my choices” puts all of it on the clipboard to paste to Claude, who then makes them the game’s own and ticks the checklist below.
+
+What Claude could measure but not hear:
+
+- The reload recording is almost silent, with one click. Its two ticks were raised a good deal. It may still be too thin for a 2.2 second reload: a recording in parts (open, rounds in, shut) would fit better.
+- Each punch has one take, so every jab sounds the same. Two or three more versions of each punch would fix that.
+- All levels are set from measured loudness, not by ear.
+
+Ludo’s page says sounds you generate are yours to use, including in commercial games. Its full terms could not be opened and are unread. Only the cut pieces the game plays are in the public repo.
+
+The build ran 184 checks.
+
+### The overnight review (Dec 18, D-083)
+
+Matt, going to bed: look over how his character and the people around him move, make punches, shooting and other combat more natural if possible, look at the pathfinding and the thinking, and review the day’s major additions. Claude measured each thing first and changed what a measurement showed to be wrong. None of it was seen in motion or felt.
+
+| What was found | What it does now |
+| --- | --- |
+| Feet slid. The walk was drawn for 1.0 m/s and played as if for 1.25; the jog was drawn for 4.6 and the sprint for 6.6, far faster than anyone runs here | Every walk and run is played at the pace that keeps the foot where it lands. Measured slide under a walker: none. The jog and sprint have a shorter stride |
+| Walkers stood stuck behind someone, some for over 20 seconds | A walker who gets nowhere for 1.6 seconds takes a short way to one side and goes on. Measured with about 50 people in town: the longest anyone stood was 2 to 4 seconds |
+| A long walk ended short: after 45 seconds of walking a person was counted as arrived wherever they stood | Counted as arrived only after 30 seconds of covering no ground. Eli’s 61 m walk to Faye’s table now ends at the table |
+| People turned as fast as the frame allowed, and snapped to face a new way on arriving | Nobody turns faster than a person can. They turn to face their place over the next moment |
+| Nobody looked at you | People within 4.5 m glance at you for a second or three, then away. They keep looking while you are within 1.7 m or have a gun out |
+| Running away could mean running past you | The way out is judged by the path it takes. Measured over 24 escapes: 4 came nearer first before, none after |
+| You started and stopped in one frame, ran backward as fast as forward, and a jump hung in the air | Pace is gathered and lost over about a sixth of a second. Backing up is slower, and you run only forward. The same jump height in less time. The view moves slightly with your steps and dips on landing (“View moves with your steps” in the menu turns it off) |
+| Your fist stopped about 25 cm short of the face | Your head and shoulders lean further into the blow. The wrist now ends 0.34 m from the middle of their head (it was 0.46), and you still end an arm’s length apart. A body with shorter arms leans a little more |
+| Loading the revolver happened below the bottom of the view | The gun is held up in front of you, side on. The left hand comes up under it six times, going for a round between |
+| The gun was fixed rigidly to the view | It trails the view by up to 2 cm as you turn and rides your steps a little. The round still goes where you look |
+| The drifter slid away from his camp. A bug since step 5b: as soon as he was placed he glided across town in his standing pose to a random place | He stays at his camp. Measured: not a centimetre in 30 seconds |
+| Below about twelve frames a second, a blow made the view shake harder and harder instead of settling | The view’s springs settle the same at any frame rate |
+
+Looked at and left alone: townsfolk’s own punches (their fist arrives on your chest), people passing through each other (none found), the drifter’s noticing, warning and cover, lock-on, stamina, combinations, witnesses and memory.
+
+Seen and not changed: one standing spot at the north end of the street blocks a walking route, so people step round it. It should move when the town is next laid out. Townsfolk still do not circle or back away in a fight. A slow jog looks a little slow in the legs.
+
+For Matt to judge, since Claude saw only stills: whether starting and stopping feel right or heavy, the view’s bob, the shorter jump, the step into a jab, the new reload, the gun’s lag, heads turning to look (too often, too far, creepy?), and the jog and sprint with a shorter stride.
+
+The build ran 195 checks. Claude looked at stills of the walk, jog and sprint from the side, a head turned to the camera, the jab at full reach, and six moments of the reload. It could not judge any of it in motion, how it feels in the hand, sound, or the frame rate on the Chromebook.
 
 ### Fighting and the wild dog
 
