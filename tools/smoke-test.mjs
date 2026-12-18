@@ -1142,6 +1142,16 @@ try {
       `a killing round can take the head off: it lies ${Bl.head?.flew} m away, a loose thing that is not kept in the save and does not glow, and the neck ends in a stump (${show(Bl.head)})`);
     check(Bl.armOff?.off && /Arm/.test(Bl.armOff.part) && Bl.armOff.bone < 0.01 && Bl.armOff.boneAfter < 0.01 && Bl.armOff.verts > 60 && Bl.armOff.stump && Bl.legOff?.off && /Leg/.test(Bl.legOff.part) && Bl.legOff.bone < 0.01 && Bl.legOff.verts > 60,
       `or an arm at the elbow, or a leg at the knee: cut from their own shape (${Bl.armOff?.verts / 3} and ${Bl.legOff?.verts / 3} triangles), and it stays off while they lie there (${show({ arm: Bl.armOff, leg: Bl.legOff })})`);
+    // D-086 (Matt, Dec 18: more gore): the wall behind a wound, marks on the body, limbs off the living, bodies that come apart.
+    check(Bl.wall?.ground > 0.9 && Bl.wall.front !== null && Bl.wall.front < 0.4 && Bl.wall.made >= 2 && Bl.wall.counted === Bl.wall.made && Bl.wall.upright && Bl.wall.real && Bl.leg?.wounds >= 2 && Bl.leg.onBone,
+      `a wound sprays the wall behind it (${Bl.wall?.made} marks standing up on it; the game's own ray finds the ground and a housefront ${Bl.wall?.frontAt} m along), and the round leaves its marks on the body, in and out (${show({ wall: Bl.wall, wounds: Bl.leg?.wounds, streaks: Bl.leg?.streaks })})`);
+    const ML = Bl.maimLeg || {}, MA = Bl.maimArm || {};
+    check(/Leg/.test(ML.part || '') && ML.maimed === ML.part && ML.off && ML.alive && ML.state === 'down' && ML.bleeding && ML.pumping > 0 && ML.health1 < ML.health0 && ML.later === 'down' && !ML.solid,
+      `a round can take a leg off someone it does not kill: they go down, the stump pumps, they bleed (${ML.health0} to ${ML.health1} in a few seconds) and they do not get up (${show(ML)})`);
+    check(Bl.finish?.corpse && Bl.finish.who && Bl.finish.state === 'dead' && Bl.finish.dead && Bl.apart?.corpse && Bl.apart.headOff && Bl.apart.foreOff && Bl.apart.upperOff && Bl.apart.head === 'head' && /Arm/.test(Bl.apart.fore) && /Arm/.test(Bl.apart.upper),
+      `a round into them where they lie finishes them, and a dead body comes apart under more: the head, a forearm, then the rest of the arm at the shoulder (${show({ finish: Bl.finish, apart: Bl.apart })})`);
+    check(/Arm/.test(MA.part || '') && MA.maimed === MA.part && MA.off && MA.alive && MA.bleeding && !MA.brave && MA.state !== 'down' && MA.end === 'dead',
+      `or an arm: they stay on their feet, with no fight left in them, bleeding as they go, and die of it (${show(MA)})`);
     check(Bl.limit?.lying <= Bl.limit?.most && Bl.limit.counted === Bl.limit.lying && Bl.limit.twice && Bl.dog?.flying > 0 && Bl.dog.pool === 1 && Bl.dog.off === 0,
       `never more than ${Bl.limit?.most} severed parts lie about (the oldest go), nothing comes off twice, and the dog bleeds but loses nothing (${show({ limit: Bl.limit, dog: Bl.dog })})`);
     check(Bl.menu?.there && Bl.menu.was === 'on' && Bl.menu.off && !Bl.menu.off.on && Bl.menu.off.marks === 0 && Bl.menu.off.after === 0 && Bl.menu.off.sever && Bl.menu.on && Bl.newPlace?.before > 0 && Bl.newPlace.after === 0 && Bl.newPlace.lying === 0,
@@ -1160,24 +1170,43 @@ try {
       o.kinds.block = said(() => P.onImpact({ hit: true, blocked: true }, null, 'light')); o.kinds.knock = said(() => P.onImpact(null, null, 'light'));
       o.kinds.miss = said(() => P.onImpact({ hit: false }, null, 'light')); o.kinds.hurt = said(() => P.onHurt({ hit: true, damage: 1 }, __wl.area.npcs[0]));
       P.sheet.health = P.sheet.maxHealth;
-      const A = () => s.ambience(), on = (k) => until(() => { const a = A(); return a.kind === k && a.loops[k].playing && a.loops[k].gain > 0.2 && Object.entries(a.loops).every(([n, L]) => n === k || L.gain < 0.01); }, 25000);
+      // The air in layers (D-085): each loop is as loud as the place's mix says and the rest are silent.
+      const A = () => s.ambience(), G = (k) => A().loops[k]?.gain || 0, loud = () => s.volume * __wl.AMBIENCE.level;
+      const follows = () => until(() => { const a = A(); return Object.entries(a.loops).every(([k, L]) => { const want = Math.min(1, loud() * (a.mix[k] || 0)); return want > 0.01 ? L.playing && Math.abs(L.gain - want) < want * 0.15 + 0.005 : L.gain < 0.01; }); }, 30000);
+      const heard = () => Object.entries(A().loops).filter(([, L]) => L.gain > 0.01 && L.playing).map(([k]) => k).sort().join(' ');
+      const me = (x, z) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); };
       o.kindsListed = A().kinds.sort().join(' ');
-      __wl.setTime(9); o.day = await on('day'); o.dayGain = A().loops.day.gain; o.length = A().loops.day.length;
+      __wl.setTime(9); me(0, 0); o.day = await follows(); o.dayHeard = heard(); o.windGain = G('wind'); o.length = A().loops.wind.length; o.wavesStreet = G('waves');
       // The end of one pass runs into the start of the next: jump to 3 s before the end and it is still playing after.
-      s.ambienceSeek('day', o.length - 3); await w(5500); const a2 = A().loops.day; o.looped = a2.playing && a2.t < 20 && a2.gain > 0.2;
-      __wl.setTime(23); o.night = await on('night');
-      __wl.setTime(19); o.dusk = await on('dusk');
-      await __wl.go('pub'); o.indoors = await until(() => { const a = A(); return a.indoors && a.loops.dusk.gain < o.dayGain * 0.5 && a.loops.dusk.gain > 0.02 && a.loops.dusk.playing; }, 25000); o.pubGain = A().loops.dusk.gain;
+      s.ambienceSeek('wind', o.length - 3); await w(5500); const a2 = A().loops.wind; o.looped = a2.playing && a2.gain > o.windGain * 0.8;
+      me(0, 23); o.quay = await follows(); o.wavesQuay = G('waves');                       // at the water the waves are louder
+      __wl.setTime(23); me(0, 0); o.night = await follows(); o.nightHeard = heard();
+      __wl.setTime(19); o.evening = await follows(); o.eveningHeard = heard();
+      await __wl.go('pub'); o.pub = await follows(); o.pubHeard = heard(); o.pubWind = G('wind'); o.pubPeople = __wl.area.npcs.length;
       s.on = false; o.off = await until(() => Object.values(A().loops).every((L) => L.gain === 0 && !L.playing), 25000);
       s.on = was; __wl.setTime(9); await __wl.go('town'); __wl.hud.menu(menu);
-      o.hours = [0, 4.9, 5, 6.9, 7, 12, 17.9, 18, 20.9, 21].map((h) => __wl.ambienceFor(h)).join(' ');
+      // What the mix is made of, place by place and hour by hour (the rule itself, with nothing playing).
+      const mix = (S) => Object.entries(__wl.airMix(S)).filter(([, v]) => v > 0.001).map(([k]) => k).sort().join(' '), far = { town: true, shore: 0.5, pubDoor: 60 };
+      o.rule = { morning: mix({ ...far, hour: 9 }), afternoon: mix({ ...far, hour: 14 }), evening: mix({ ...far, hour: 19 }), night: mix({ ...far, hour: 23 }), dawn: mix({ ...far, hour: 6 }),
+        byPub: mix({ ...far, hour: 20, pubDoor: 3 }), byPubShut: mix({ ...far, hour: 3, pubDoor: 3 }),
+        pub: mix({ pub: true, indoors: true, hour: 20, crowd: 3, fire: 2 }), pubBusy: mix({ pub: true, indoors: true, hour: 21, crowd: 7, fire: 20 }), pubEmpty: mix({ pub: true, indoors: true, hour: 4, crowd: 0, fire: 20 }),
+        house: mix({ indoors: true, hour: 14, crowd: 2 }) };
+      const W = (S) => __wl.airMix(S); o.levels = { wavesFar: W({ ...far, hour: 9, shore: 0 }).waves, wavesNear: W({ ...far, hour: 9, shore: 1 }).waves, windIn: W({ indoors: true, hour: 9 }).wind, windOut: W({ ...far, hour: 9 }).wind, pubAt3m: W({ ...far, hour: 20, pubDoor: 3 }).pubOutside, pubAt13m: W({ ...far, hour: 20, pubDoor: 13 }).pubOutside };
       return o;
     });
-    check(r.recorded === 'block click counter fall heavy hit hurt impact knock miss reload shot shotFar whiz' && ['hit', 'heavy', 'block', 'knock', 'hurt', 'miss'].every((k) => r.kinds[k] === 'recorded:' + k),
+    check(['block', 'click', 'counter', 'fall', 'heavy', 'hit', 'hurt', 'impact', 'knock', 'miss', 'reload', 'shot', 'shotFar', 'whiz'].every((k) => r.recorded.split(' ').includes(k)) && ['hit', 'heavy', 'block', 'knock', 'hurt', 'miss'].every((k) => r.kinds[k] === 'recorded:' + k),
       `the fight's and the gun's sounds are recordings (a blow, a heavy blow, a guard, a miss, wood, a blow taken, a fall, a counter; a shot near and far, a click, a reload, a round striking and one passing) (${JSON.stringify(r.kinds)})`);
-    check(r.kindsListed === 'day dusk night' && r.day && r.night && r.dusk && r.hours === 'night night dusk dusk day day day dusk dusk night' && r.length > 30,
-      `the air of the place follows the hour: one ambience plays at a time, by day, at dusk and dawn, and at night (${JSON.stringify({ day: r.day, night: r.night, dusk: r.dusk, length: r.length })})`);
-    check(r.looped && r.indoors && r.off, `the ambience runs from the end of a pass into the start of the next, is quieter indoors (${r.pubGain} against ${r.dayGain}), and stops with the sound switch off (${JSON.stringify({ looped: r.looped, indoors: r.indoors, off: r.off })})`);
+    const Ru = r.rule || {}, Lv = r.levels || {};
+    check(r.kindsListed === 'eveningHarbor eveningVillage fire pubCrowd1 pubCrowd2 pubMusic1 pubMusic2 pubOutside villageVoices villageWalk waves wind windNight'
+      && Ru.morning === 'villageWalk waves wind' && Ru.afternoon === 'villageVoices waves wind' && Ru.evening === 'eveningHarbor eveningVillage waves wind' && Ru.night === 'waves windNight' && Ru.dawn === 'waves wind'
+      && Ru.byPub === 'eveningHarbor eveningVillage pubOutside waves wind' && Ru.byPubShut === 'waves windNight'
+      && Ru.pub === 'fire pubCrowd1 pubMusic1 waves wind' && Ru.pubBusy === 'pubCrowd1 pubCrowd2 pubMusic2 waves windNight' && Ru.pubEmpty === 'waves windNight' && Ru.house === 'waves wind',
+      `the air is made of Matt's loops in layers: wind and waves always, the village by day and in the evening, the tavern through its wall near the door in its hours, and in the pub the crowd, the music and the fire (${JSON.stringify(Ru)})`);
+    check(Lv.wavesNear > Lv.wavesFar * 2 && Lv.windIn < Lv.windOut * 0.5 && Lv.pubAt3m > Lv.pubAt13m && Lv.pubAt13m > 0,
+      `the waves are louder at the water, the wind fainter indoors, the tavern louder at its door (${JSON.stringify(Lv)})`);
+    check(r.day && r.night && r.evening && r.pub && r.quay && r.dayHeard === 'villageWalk waves wind' && r.nightHeard === 'waves windNight' && /eveningVillage/.test(r.eveningHeard) && r.wavesQuay > r.wavesStreet * 1.15 && r.pubWind < r.windGain * 0.5 && /pubMusic/.test(r.pubHeard) && r.length > 9,
+      `in the game each loop follows that mix and the rest are silent: in the street at 9:00 (${r.dayHeard}), at 23:00 (${r.nightHeard}), at 19:00 (${r.eveningHeard}), on the quay (waves ${r.wavesQuay} against ${r.wavesStreet}), in the pub (${r.pubHeard}; ${r.pubPeople} people)`);
+    check(r.looped && r.off, `a loop runs from the end of a pass into the start of the next and all of them stop with the sound switch off (${JSON.stringify({ looped: r.looped, off: r.off })})`);
   }
   // The sound test room (D-082; the plan: "One screen plays every sound in the game on demand, so each can be
   // approved, swapped or turned down by ear"), with Matt's twelve Ludo sounds in it, and the two new sounds of
@@ -1186,10 +1215,10 @@ try {
     const r = await page2.evaluate(fs.readFileSync(new URL('./sound-check.js', import.meta.url), 'utf8'));
     const show = (o) => JSON.stringify(o);
     check(!r.error, `the sound check ran to its end${r.error ? ': ' + r.error : ''}`);
-    check(r.list?.same && r.list.ambience === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + 3,
+    check(r.list?.same && r.list.ambience.split(' ').sort().join(' ') === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + r.list.ambience.split(' ').length,
       `every sound the game can play has a row in the sound test room, and it opens from the menu (${r.opened?.rows} rows: ${r.list?.listed}; the air: ${r.list?.ambience})`);
     const T = r.takes || {};
-    check(r.ready && T.notReady === '' && T.yours === 'block click fall heavy hit impact miss reload shot shotFar whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
+    check(r.ready && T.notReady === '' && T.yours === 'block boxFall boxThud click coins dogBark dogBite dogGrowl dogYelp doorClose doorOpen fall heavy hit impact land miss pickup reload shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
       `every recording opens: Matt's Ludo sounds are what the game plays for ${T.yours}; Kenney's for ${T.kenney}; ${T.spare} spare takes wait in the room; the reload (${T.reload} s) fits inside the ${T.reloadTime} s it takes (${show({ none: T.none, notReady: T.notReady })})`);
     check(r.asInGame?.nothing === '' && r.asInGame.made === 'dodge' && r.take?.file === 'ludo_punch_light.ogg' && r.take.was === 'recorded' && r.madeUp?.was === 'made' && r.spare?.file?.startsWith('impactPunch_medium') && r.spare.used === false,
       `each row's buttons play what they say: a take as recorded, the made-up sound, a spare take, and what the game would play (made-up only for: ${r.asInGame?.made}) (${show({ take: r.take, spare: r.spare })})`);
@@ -1203,6 +1232,12 @@ try {
       `the room is quiet until something is played; an ambience can be heard at any hour (night at noon), turned down and stopped; Escape closes the room back to the menu and the hour's own air returns (${show(r.closed)})`);
     check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && r.missed === 'shot whiz' && r.struck === 'shot' && r.farMiss === 'shotFar whiz' && r.atAnother === 'shot',
       `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past (near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck})`);
+    // Matt's 33 sounds of Dec 18 (D-085).
+    const U = r.under || {}, St = r.steps || {};
+    check(U.street === 'stone' && U.quay === 'stone' && U.beach === 'gravel' && U.earth === 'dirt' && U.boards === 'wood' && St.street === 'stepStone' && St.earth === 'stepDirt' && /stepGravel/.test(St.beach || '') && r.landed && r.door?.floor === 'stepWood',
+      `a step sounds of what is under it: stone on the street, earth on the lane, shingle on the beach, boards indoors; and coming down onto the beach is heard landing (${JSON.stringify({ under: U, steps: St, landed: r.landed })})`);
+    check(r.water === 'splash swim pickup' && r.dog === 'dogGrowl dogBark dogBite dogYelp' && r.dogFar === '' && /^box(Fall|Thud)$/.test(r.crate || '') && r.signs > 0 && r.creak && r.door?.through && r.door.heard === 'doorOpen doorClose',
+      `the water, a pick-up, the dog's four voices (not from 70 m), a crate let fall (${r.crate}), a wooden sign pushed (${r.signs} of them creak), and the pub's door opening and shutting are all heard (${JSON.stringify({ water: r.water, dog: r.dog, door: r.door })})`);
   }
   // How you and the townsfolk move (D-083; Matt, Dec 17: "look over the movement of my character and the NPCs
   // around me... throwing punches... shooting... the pathfinding and the thinking"). Played out in the page by

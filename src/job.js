@@ -35,7 +35,7 @@ function chalkMark() {
  * state: the saved part ({ day, done, owed, on }); director: for where Junie is in her day; player; say(text): a
  * line on screen; area(): the loaded place.
  */
-export function makeJob({ state, director, player, say, area, minds = null }) {
+export function makeJob({ state, director, player, say, area, minds = null, heard = null }) {
   let mark = null, count = 0, t = 0;
   const giver = () => director.byId[CRATE_JOB.giver];
   /** True while Junie is at her unloading (the steps of her day where she hauls crates). */
@@ -74,7 +74,7 @@ export function makeJob({ state, director, player, say, area, minds = null }) {
       if (minds?.(n)) { say(minds(n) === 'killing' ? 'Junie backs away. “Stay away from me.”' : 'Junie: “Not after what you did. Find work somewhere else.”'); return true; }
       const a = area();
       if (state.owed > 0 && !state.on) {
-        const pay = state.owed; state.owed = 0; player.sheet.money += pay;
+        const pay = state.owed; state.owed = 0; player.sheet.money += pay; heard?.('coins');
         say(`Junie counts out ${cash(pay)}. “${state.done >= CRATE_JOB.shift ? 'A full day. I’ll tell Dad you can carry.' : 'Same again tomorrow, if you want it.'}”`);
       } else if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) {
         state.on = true;

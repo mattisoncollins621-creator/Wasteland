@@ -11,6 +11,7 @@ import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront
 import { SENSES } from './senses.js';
 import { gunMesh } from './gun.js';
 import { texture } from './models/kit.js';
+import { GORE } from './gore.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
@@ -181,6 +182,7 @@ export class NPC {
   /** He has seen the player (or been hit): the gun comes up. */
   alarm(foe, phase = 'close') {
     const G = this.gunman; if (!G || !this.sheet.alive || this.state === 'down' || this.state === 'dead') return;
+    if (G.disarmed) { this.foe = foe; this.runFrom(this.area); return; }        // his gun arm is gone (D-086): he can only run
     if (this.state !== 'gun') this.area.onAlarm?.(this);
     this.foe = foe; this.state = 'gun'; this.spot = null; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor;
     G.phase = phase; G.t = phase === 'close' ? 0 : rand(...GUNMAN.cover); G.at = null; G.lost = 0; G.shots = 0; G.burst = Math.round(rand(...GUNMAN.burst));
@@ -516,6 +518,8 @@ export class NPC {
     this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
     this.offSpot();
     if (!this.sheet.alive) { this.lunge = null; if (res.lethal) this.die(); else this.goDown(); return; }
+    // (The round took an arm or a leg off and left them alive: src/gore.js said so on the way in.)
+    if (res.maimed) { this.maim(res.maimed, by); if (this.state === 'down' || this.state === 'dead') return; }
     if (res.blocked && !res.stagger) {
       // Taken on the arms: they give a little ground and stay in the fight.
       this.slideBack(by, res.push);
@@ -594,6 +598,35 @@ export class NPC {
     const s = this.spot; if (!s) return;
     if ((s.type === 'sit' || s.type === 'sleep') && this.state !== 'walk') { this.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); this.obj.position.copy(s.approach); }
     s.claimedBy = null; this.spot = null; this.path = null; this.queued = null;
+  }
+
+  /**
+   * A round has taken an arm or a leg off and they are alive (D-086). They bleed, and die of it in seconds (GORE.bleed).
+   * Without a leg they go down where they are and do not get up; without an arm they have no fight left in them and
+   * run (the drifter, his gun arm gone, cannot shoot).
+   */
+  maim(part, by) {
+    if (this.state === 'dead') return;
+    const leg = part.endsWith('Leg'), [soon, late] = leg ? GORE.bleed.leg : GORE.bleed.arm;
+    if (part in this.sheet.limbs) this.sheet.limbs[part] = 0;
+    this.bleed = { rate: Math.max(this.sheet.health, 1) / rand(soon, late), drip: 0, by };
+    this.brave = false;
+    if (this.gunman && part === 'rightArm') this.gunman.disarmed = true;
+    if (leg) { this.lunge = null; this.goDown(); this.timer = 1e9; }
+  }
+  /** Each frame while they bleed: weaker, a trail of blood where they go, and at the end they die of it. */
+  bleedTick(dt) {
+    const B = this.bleed; if (!B || this.state === 'dead') return;
+    this.sheet.health = Math.max(0, this.sheet.health - B.rate * dt);
+    if ((B.drip -= dt) <= 0) { B.drip = rand(0.22, 0.5); this.area.onBleed?.(this, false); }
+    if (this.sheet.health > 0) return;
+    this.bleed = null; this.area.onBleed?.(this, true);
+    if (this.state === 'down') {
+      // Already on the ground: they die where they lie, without getting up to fall again.
+      this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null;
+      const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
+      this.area.onDeath?.(this);
+    } else this.die();
   }
 
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
@@ -764,6 +797,7 @@ export class NPC {
   }
 
   update(dt, area) {
+    if (this.bleed) this.bleedTick(dt);
     const o = this.obj;
     this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }

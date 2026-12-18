@@ -97,7 +97,7 @@ export function makeBracketSign(name, h = 0.7, reach = 1.0) {
   g.add(box(0.12, 0.2, 0.03, M.iron(), { pos: [0, -0.08, 0.015] }));
   // The board hangs on rings from the bar and swings across the street (src/swing.js).
   const hang = new THREE.Group(); hang.name = 'sign_hang'; hang.position.set(0, 0, reach * 0.55);
-  hang.userData.swing = { axes: ['z'], length: h / 2 + 0.03, damping: 1.4, wind: 0.5, max: 0.7 };
+  hang.userData.swing = { axes: ['z'], length: h / 2 + 0.03, damping: 1.4, wind: 0.5, max: 0.7, creak: true };
   const s = twoSided(name, h); s.rotation.y = Math.PI / 2; s.position.set(0, -h / 2 - 0.03, 0); hang.add(s); g.add(hang);
   return g;
 }
@@ -106,7 +106,7 @@ export function makeBracketSign(name, h = 0.7, reach = 1.0) {
 export function makeBeamSign(name, h = 0.75) {
   const g = new THREE.Group(); g.name = 'beam_sign';
   const hang = new THREE.Group(); hang.name = 'sign_hang';
-  hang.userData.swing = { axes: ['x'], length: h / 2, damping: 1.4, wind: 0.4, max: 0.6 };      // swings in and out from the beam
+  hang.userData.swing = { axes: ['x'], length: h / 2, damping: 1.4, wind: 0.4, max: 0.6, creak: true };      // swings in and out from the beam
   const s = twoSided(name, h); s.position.y = -h / 2; hang.add(s); g.add(hang);
   return g;
 }

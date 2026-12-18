@@ -28,6 +28,8 @@ export const CREATURES = {
     size: { radius: 0.42, mid: 0.5, length: 1.15, height: 0.8 },
     attack: 'bite',
     walk: 1.0, run: 5.2, patch: 7, leash: 20, notice: 10, warn: 5, crowd: 2.4, patience: 1.3,
+    // Its voice (D-085, Matt's recordings): which sound for what, and how many seconds between two growls and two barks.
+    voice: { growl: 'dogGrowl', bark: 'dogBark', bite: 'dogBite', yelp: 'dogYelp', growlEvery: [3.2, 5.5], barkEvery: [1.1, 2.2] },
   },
 };
 
@@ -201,6 +203,7 @@ export class Creature {
   onStruck(res, by) {
     if (this.state === 'dead') return;
     this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
+    if (res.hit) { this.voice('yelp'); this.voiceT = 1.2; }
     if (!this.sheet.alive) { this.die(); return; }
     this.foe = by; this.mood = 14;
     if (res.hit) this.knock(res, by);
@@ -221,9 +224,19 @@ export class Creature {
     this.blow = null; this.lunge = null;
   }
 
+  /** Its voice, heard from where it stands: 'growl', 'bark', 'bite' or 'yelp' (the kind says which sound each is). */
+  voice(what, vol = 1) { const v = this.kind.voice?.[what]; if (v && this.state !== 'dead') this.area?.onSound?.(v, this.obj.position, vol); }
+  /** Growls or barks again once its last has had time to end. */
+  voiceNow(what, dt) {
+    const V = this.kind.voice; if (!V) return;
+    if ((this.voiceT = (this.voiceT || 0) - dt) > 0) return;
+    const [lo, hi] = V[what + 'Every'] || [3, 5]; this.voiceT = rand(lo, hi); this.voice(what);
+  }
+
   setState(s) {
     if (this.state === s) return;
     this.state = s; this.blow = null; this.returning = false;
+    if (s === 'attack') { this.voice('bark'); this.voiceT = 0.9; }          // it comes for you with a bark
     const fast = s === 'attack' || s === 'flee';
     // (Closing with someone to bite them, it does not walk round them as it would round a stranger.)
     if (this.agent) { this.agent.collisionQueryRange = s === 'attack' ? 0.8 : 2.5; this.agent.separationWeight = s === 'attack' ? 0 : 1.5; }
@@ -314,11 +327,11 @@ export class Creature {
           this.lunge = { t: 0, at, back: 0.32, far: Math.max(-0.2, Math.min(ATTACKS[K.attack].lunge, far)), foe, snout, max: ATTACKS[K.attack].lunge };
           this.cool = ATTACKS[K.attack].cooldown * rand(0.9, 1.25);
           tire(this, ATTACKS[K.attack]);
-          B.play('bite', { once: true, fade: 0.08 });
+          B.play('bite', { once: true, fade: 0.08 }); this.voice('bite'); this.voiceT = 1.4;
         } else if (!close) closeIn();
         else if (tooNear) this.agent.requestMoveVelocity({ x: (p.x - fp.x) / (d || 1) * 1.6, y: 0, z: (p.z - fp.z) / (d || 1) * 1.6 });
         else this.agent.resetMoveTarget();
-        if (!this.blow) B.play(moving ? 'run' : 'growl', { speed: moving ? Math.max(0.6, speed / K.run) : 1 });
+        if (!this.blow) { B.play(moving ? 'run' : 'growl', { speed: moving ? Math.max(0.6, speed / K.run) : 1 }); this.voiceNow(moving ? 'bark' : 'growl', dt); }
       }
     } else if (this.state === 'flee') {
       this.fleeT += dt;
@@ -336,8 +349,8 @@ export class Creature {
       if (hurt && near < K.notice * 0.8 && hero) { this.foe = hero; this.setState('flee'); }
       else if (near < K.crowd && this.crowded > K.patience && hero) { this.foe = hero; this.mood = 10; this.setState('attack'); }
       else if (near < K.warn) {
-        if (this.state !== 'warn') { this.setState('warn'); this.agent.resetMoveTarget(); this.onWarn?.(this); }
-        face = Math.atan2(hp.x - p.x, hp.z - p.z); B.play('growl');
+        if (this.state !== 'warn') { this.setState('warn'); this.agent.resetMoveTarget(); this.onWarn?.(this); this.voiceT = 0; }
+        face = Math.atan2(hp.x - p.x, hp.z - p.z); B.play('growl'); this.voiceNow('growl', dt);
       } else if (near < K.notice) {
         if (this.state !== 'watch') { this.setState('watch'); this.agent.resetMoveTarget(); }
         face = Math.atan2(hp.x - p.x, hp.z - p.z); B.play(B.has('alert') ? 'alert' : 'idle');

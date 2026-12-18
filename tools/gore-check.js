@@ -20,8 +20,8 @@
       out.blows = { heavy: strike(A, new C({}), ATTACKS.heavy, hit).gore, light: strike(A, new C({}), ATTACKS.punch, hit).gore, bite: strike(A, new C({}), ATTACKS.bite, hit).gore, gun: R.gore }; }
 
     // ---- the stage: five townsfolk and you on the open street, at noon ----
-    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(5, true); __wl.setTime(12); await until(() => __wl.senseLight.now === 1, 6000);
-    const a = __wl.area, P = __wl.player, B = __wl.body, folk = a.npcs.filter((m) => !m.gunman).slice(0, 5), [n, n1, n2, n3, n4] = folk, X = 0.5, Z = -6;
+    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(7, true); __wl.setTime(12); await until(() => __wl.senseLight.now === 1, 6000);
+    const a = __wl.area, P = __wl.player, B = __wl.body, folk = a.npcs.filter((m) => !m.gunman).slice(0, 7), [n, n1, n2, n3, n4, n5, n6] = folk, X = 0.5, Z = -6;
     const stand = (m, x, z, yaw) => { m.update = () => { m.mixer.update(1 / 60); }; m.state = 'act'; m.spot = null; m.timer = 99; m.foe = null; m.saw = null; m.knows = null; m.aware = 0; m.wrongedAt = 0; m.sheet.health = m.sheet.maxHealth; m.untouchable = false;
       m.agent.teleport({ x, y: 0, z }); m.agent.resetMoveTarget(); m.obj.position.set(x, 0, z); m.yaw = yaw; m.obj.rotation.y = yaw; m.body.setEnabled(true); m.body.setTranslation({ x, y: 0.975, z }, true); m.play('Idle_Loop', { fade: 0 }); };
     const real = new Map(folk.map((m) => [m, m.update.bind(m)]));
@@ -68,7 +68,7 @@
 
     // ---- 4. Blood ----
     for (const d of a.dynamics) { const t = d.body.translation(); if (Math.abs(t.x - X) < 4 && t.z > Z - 6 && t.z < Z + 10 && !/revolver|ammo/.test(d.id)) d.body.setTranslation({ x: 32, y: 1, z: 33 }, true); }
-    gore.clear(); gore.on = true; GORE.sever.head = 0; GORE.sever.limb = 0;
+    gore.clear(); gore.on = true; GORE.sever.head = 0; GORE.sever.limb = 0; GORE.sever.living = 0;
     const aimAt = (m, h, side = 0) => { const c = m.obj.position, cam = P.camera.position, dx = c.x + side - cam.x, dz = c.z - cam.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(c.y + h - cam.y, Math.hypot(dx, dz)); P.syncCamera(); };
     const fireAt = async (m, h, side = 0) => { P.gun.cool = 0; P.gun.reloading = 0; P.gun.loaded = 6; P.kick.pitch = 0; P.kick.vp = 0; aimAt(m, h, side); Math.random = () => 0; const r = P.fire(); Math.random = dice; await raf(); return r; };
     const bone = (m, name) => { let b = null; m.obj.traverse((o) => { if (o.isBone && o.name === name) b = o; }); return b; };
@@ -78,7 +78,8 @@
     stand(n, X, Z, 0); me(X, Z + 4, 0); await frames(3);
     { const m = await fireAt(n, 0.45, 0.08); blood.leg = { part: m?.part, flying: gore.flying, hurt: n.sheet.hurtLegs, pace: n.sheet.moveFactor, alive: n.sheet.alive };
       await until(() => gore.flying === 0, 4000); blood.leg.marks = gore.marks; blood.leg.landed = gore.flying === 0;
-      const S = gore.stains.filter(Boolean); blood.leg.near = S.every((s) => Math.hypot(s.x - X, s.z - Z) < 4.5); blood.leg.onGround = S.every((s) => Math.abs(s.y - a.floorAt(s.x, 0.3, s.z)) < 0.05);
+      const S = gore.stains.filter((s) => s && !s.wall); blood.leg.near = S.every((s) => Math.hypot(s.x - X, s.z - Z) < 4.5); blood.leg.onGround = S.every((s) => Math.abs(s.y - a.floorAt(s.x, 0.3, s.z)) < 0.05);
+      blood.leg.wounds = n._wounds?.length || 0; blood.leg.onBone = !!n._wounds?.every((w) => w.parent?.isBone); blood.leg.streaks = S.filter((s) => s.cell === 1).length;
       // (let go, they run from you: leaning onto the hurt leg at each step, at three quarters of the pace)
       n.update = real.get(n); let lean = 0, moved = 0; const p0 = n.obj.position.clone(); await until(() => { lean = Math.max(lean, Math.abs(n.obj.rotation.z)); moved = n.obj.position.distanceTo(p0); return moved > 2.5; }, 6000);
       blood.limp = { lean: r2(lean), moved: r2(moved), state: n.state }; stand(n, 38, 34, 0); }
@@ -105,6 +106,39 @@
     stand(n4, X - 2, Z - 3, 0); me(X - 2, Z + 1, 0); await frames(3); n4.sheet.health = 3;
     { const m = await fireAt(n4, 0.45, 0.08), side = /left/.test(m?.part || '') ? 'l' : 'r'; await frames(2); const piece = lying().find((d) => /^leg/.test(d.id));
       blood.legOff = { part: m?.part, off: !!n4.severed?.[m?.part], bone: bone(n4, 'calf_' + side)?.scale.x, verts: piece?.mesh.children[0]?.geometry.attributes.position.count || 0 }; }
+    // ---- D-086: the wall behind a wound, limbs off the living, and a body that comes apart ----
+    { // (the real ray first: it finds the ground under you, and a housefront along the street)
+      const down = a.wallAt({ x: X, y: 1, z: Z }, { x: 0, y: -1, z: 0 }, 3), side = a.wallAt({ x: 0, y: 1.3, z: 0 }, { x: 1, y: 0, z: 0 }, 40);
+      const w0 = gore.wall, m0 = gore.wallMarks; gore.wall = (from, d) => ({ point: { x: from.x + d.x, y: from.y + d.y, z: from.z + d.z }, normal: { x: -d.x, y: 0, z: -d.z }, dist: 1 });
+      Math.random = () => 0.5; const made = gore.spray({ x: X, y: 1.2, z: Z }, { x: 0, z: -1 }, 1); Math.random = dice; gore.wall = w0;
+      const W = gore.stains.filter((s) => s?.wall);
+      blood.wall = { ground: r2(down?.normal.y ?? 0), front: side ? r2(Math.abs(side.normal.y)) : null, frontAt: side ? r2(side.dist) : null, made, counted: gore.wallMarks - m0, upright: W.length > 0 && W.every((s) => Math.abs(new V(0, 0, 1).applyQuaternion(s.q).y) < 0.3), real: typeof w0 === 'function' }; }
+    const aimP = (v) => { const cam = P.camera.position, dx = v.x - cam.x, dz = v.z - cam.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(v.y - cam.y, Math.hypot(dx, dz)); P.syncCamera(); };
+    const fireP = async (v) => { P.gun.cool = 0; P.gun.reloading = 0; P.gun.loaded = 6; P.kick.pitch = 0; P.kick.vp = 0; aimP(v); Math.random = () => 0; const r = P.fire(); Math.random = dice; await raf(); return r; };
+    const wpos = (m, name) => bone(m, name).getWorldPosition(new V()), midOf = (m, a1, b1) => wpos(m, a1).add(wpos(m, b1)).multiplyScalar(0.5);
+    GORE.sever.living = 9;
+    // a leg off someone alive: they go down where they are, bleed, and do not get up
+    stand(n5, X + 4, Z, 0); me(X + 4, Z + 4, 0); await frames(3);
+    { const m = await fireAt(n5, 0.45, 0.08); n5.update = real.get(n5); await frames(3);
+      blood.maimLeg = { part: m?.part, maimed: m?.res?.maimed || null, off: !!n5.severed?.[m?.part], alive: n5.sheet.alive, state: n5.state, bleeding: !!n5.bleed, pumping: gore.pumping, health0: r2(n5.sheet.health), solid: n5.body.isEnabled() };
+      await wait(2500); blood.maimLeg.health1 = r2(n5.sheet.health); blood.maimLeg.later = n5.state;
+      // a round into them as they lie finishes them: they die where they lie
+      const s1 = wpos(n5, 'spine_01'), kid = bone(n5, 'spine_01').children.find((c) => c.isBone), hip = kid ? s1.clone().add(kid.getWorldPosition(new V())).multiplyScalar(0.5) : s1;
+      me(X + 4, Z + 3, 0); await frames(2); const f = await fireP(hip); await frames(4);
+      blood.finish = { corpse: !!f?.corpse, who: f?.who === n5, part: f?.part, state: n5.state, dead: !n5.sheet.alive, clip: n5.currentName };
+      // and dead, it comes apart: the head, a forearm, then the rest of that arm at the shoulder
+      const neck = wpos(n5, 'neck_01'), hd = wpos(n5, 'Head'), headMid = hd.clone().add(hd.clone().sub(neck).normalize().multiplyScalar(0.09));
+      const h = await fireP(headMid); await frames(2);
+      const fore = await fireP(midOf(n5, 'lowerarm_l', 'hand_l')); await frames(2);
+      const upper = await fireP(wpos(n5, 'upperarm_l')); await frames(2);
+      blood.apart = { head: h?.part, headOff: !!n5.severed?.head, fore: fore?.part, foreOff: !!n5.severed?.leftArm, upper: upper?.part, upperOff: !!n5.severed?.leftArmHigh, corpse: !!(h?.corpse && fore?.corpse && upper?.corpse), pieces: lying().length, wounds: n5._wounds?.length || 0 }; }
+    // an arm off someone alive: they stay on their feet, bleed, run, and die of it
+    stand(n6, X - 4, Z, 0); me(X - 4, Z + 4, 0); await frames(3);
+    { const m = await fireAt(n6, 1.15, -0.24); n6.update = real.get(n6); await frames(3);
+      blood.maimArm = { part: m?.part, maimed: m?.res?.maimed || null, off: !!n6.severed?.[m?.part], alive: n6.sheet.alive, state: n6.state, bleeding: !!n6.bleed, brave: !!n6.brave };
+      const marks0 = gore.marks; await wait(2500); blood.maimArm.later = n6.state; blood.maimArm.trail = gore.marks > marks0 || gore.marks >= GORE.stains;
+      n6.bleed.rate = 1e4; await until(() => n6.state === 'dead', 6000); blood.maimArm.end = n6.state; }
+    GORE.sever.living = 0;
     // never more parts lying about than the limit; and none of it without the switch
     { const dir = { x: 0, z: -1 }; for (const m of [n2, n3, n4]) for (const part of ['head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg']) gore.sever(m, part, dir, a); await frames(2);
       blood.limit = { lying: lying().length, counted: gore.lying, most: GORE.pieces, twice: gore.sever(n2, 'head', dir, a) === null }; }

@@ -48,17 +48,18 @@
     __wl.setTime(12);
     const A = () => s.ambience();
     out.quiet = await until(() => Object.values(A().loops).every((L) => L.gain < 0.01), 8000);          // the room is silent until something is played
-    click(`${row('amb:night')} [data-amb="night"]`); out.night = await until(() => A().loops.night.gain > 0.1 && A().loops.night.playing && A().loops.day.gain < 0.01, 12000);
-    const g0 = A().loops.night.gain; set(`${row('amb:night')} [data-vol]`, 50); await wait(1500); out.nightQuieter = A().loops.night.gain < g0 * 0.7; set(`${row('amb:night')} [data-vol]`, 100);
-    click(`${row('amb:night')} [data-amb="night"]`); out.stopped = await until(() => A().loops.night.gain < 0.01, 8000);
+    click(`${row('amb:windNight')} [data-amb="windNight"]`); out.night = await until(() => A().loops.windNight.gain > 0.1 && A().loops.windNight.playing && A().loops.wind.gain < 0.01, 12000);
+    const g0 = A().loops.windNight.gain; set(`${row('amb:windNight')} [data-vol]`, 50); await wait(1500); out.nightQuieter = A().loops.windNight.gain < g0 * 0.7; set(`${row('amb:windNight')} [data-vol]`, 100);
+    click(`${row('amb:windNight')} [data-amb="windNight"]`); out.stopped = await until(() => A().loops.windNight.gain < 0.01, 8000);
     // ---- 7. Closing: Escape, back to the menu, the hour's own air again; and back to the game's own choices ----
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
-    out.closed = { open: R.open, menu: __wl.hud.menuOpen(), audition: A().audition, dayBack: await until(() => A().loops.day.gain > 0.1, 12000) };
+    out.closed = { open: R.open, menu: __wl.hud.menuOpen(), audition: A().audition, dayBack: await until(() => A().loops.wind.gain > 0.03, 12000) };
     R.show(); R.reset(); out.reset = { choices: Object.keys(s.choices).length, stored: localStorage.getItem(KEY), vol: $(`${row('heavy')} [data-vol]`)?.value }; R.hide(); __wl.hud.menu(false);
     // ---- 8. The sounds of rounds: what yours hits, and theirs going past you ----
     await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(0, true);
     P.pos.set(0.5, 0.95, 10); P.body.setTranslation(P.pos, true); P.yaw = 0; P.sheet.health = P.sheet.maxHealth; if (!P.sheet.count('revolver')) P.sheet.add('revolver'); await wait(300); P.draw(true); P.gun.loaded = 6; P.gun.reloading = 0;
-    const logFrom = () => s.count || 0, since = (n) => { const k = (s.count || 0) - n; return k > 0 ? s.log.slice(-k).join(' ') : ''; };
+    // (What the world says by itself in the meantime, a sign creaking in the wind, is left out of what was heard.)
+    const logFrom = () => s.count || 0, sinceAll = (n) => { const k = (s.count || 0) - n; return k > 0 ? s.log.slice(-k) : []; }, since = (n) => sinceAll(n).filter((x) => x !== 'signCreak').join(' ');
     let n = logFrom(); P.gun.cool = 0; P.pitch = -0.5; P.syncCamera(); const m1 = P.fire(); await wait(450); out.ground = { dist: Math.round(m1.dist * 10) / 10, heard: since(n), gain: s.lastGain, near: __wl.heardAt(m1.dist) };
     n = logFrom(); P.gun.cool = 0; P.pitch = 1.2; P.syncCamera(); const m2 = P.fire(); await wait(450); out.sky = { dist: Math.round(m2.dist), heard: since(n) }; P.pitch = 0; P.holster();
     const from = (d) => ({ obj: { position: new V(P.pos.x, 0, P.pos.z - d) } });
@@ -66,6 +67,30 @@
     n = logFrom(); __wl.area.onShot(from(10), P, { hit: true }); await wait(200); out.struck = since(n);
     n = logFrom(); __wl.area.onShot(from(60), P, { hit: false }); await wait(200); out.farMiss = since(n);
     n = logFrom(); __wl.area.onShot(from(10), {}, { hit: false }); await wait(200); out.atAnother = since(n);
+    // ---- 9. Matt's sounds of Dec 18 (D-085): steps by what is underfoot, a landing, the water, the dog, crates, signs, doors ----
+    {
+      P.holster(); const A2 = __wl.area, put = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.yaw = yaw; P.pitch = 0; P.vy = 0; };
+      const kinds = (n0) => [...new Set(sinceAll(n0))].sort().join(' ');
+      const walk = async (x, z, yaw, ms = 2600) => { put(x, z, yaw); await wait(1200); const n0 = logFrom(); P.keys.add('KeyW'); await wait(ms); P.keys.delete('KeyW'); await wait(250); return kinds(n0).replace(/ ?signCreak/, '').trim(); };
+      out.under = { street: A2.surfaceAt(0, 0, 0), quay: A2.surfaceAt(5, 23.5, 0), beach: A2.surfaceAt(-28, 28, -0.75), earth: A2.surfaceAt(-30, 23, 0), boards: A2.surfaceAt(0, 0, 0.5) };
+      out.steps = { street: await walk(0, 12, 0), earth: await walk(-26, 23.2, Math.PI / 2) };
+      // Onto the beach from above: the landing is heard, then the shingle.
+      { put(-27, 28, Math.PI / 2); const n0 = logFrom(); await until(() => P.grounded && sinceAll(n0).includes('land'), 6000); out.landed = sinceAll(n0).includes('land'); P.keys.add('KeyW'); await wait(2600); P.keys.delete('KeyW'); await wait(250); out.steps.beach = kinds(n0).replace(/ ?signCreak/, '').trim(); }
+      n = logFrom(); P.onAct('splash', 1); P.onAct('stroke', 1); P.onAct('pick', {}); out.water = since(n);
+      // The dog's voice, from near it and from too far to hear.
+      const dog = A2.creatures[0];
+      if (dog) { const dp = dog.obj.position; put(dp.x + 4, dp.z); n = logFrom(); for (const v of ['growl', 'bark', 'bite', 'yelp']) dog.voice(v); out.dog = since(n); out.dogGain = s.lastGain;
+        put(dp.x + 70, dp.z); n = logFrom(); dog.voice('bark'); out.dogFar = since(n); }
+      // A crate let fall from head height, and a wooden sign given a push.
+      { put(0.5, 10); const c = A2.crate('crate-soundtest', [2.5, 2.6, 10], 0.45); n = logFrom(); out.crate = await until(() => /box(Fall|Thud)/.test(since(n)), 9000) ? since(n).split(' ').find((x) => /^box/.test(x)) : since(n); A2.removeLoose(c); }
+      { const sg = A2.swingers.find((x) => x.creaks); out.signs = A2.swingers.filter((x) => x.creaks).length;
+        if (sg) { put(sg.center.x + 1.5, sg.center.z + 1.5); await wait(300); n = logFrom(); sg.creakT = 0; sg.kick(4, 4); out.creak = await until(() => sinceAll(n).includes('signCreak'), 9000); } }
+      // Through the pub's door with E: it is heard opening, and shutting behind you; indoors the floor is boards.
+      { const d = A2.doors.find((x) => x.to === 'pub'); put(d.pos.x + 0.6, d.pos.z + 0.6); await wait(600); n = logFrom();
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));
+        out.door = { through: await until(() => __wl.area.id === 'pub' && sinceAll(n).includes('doorClose'), 15000), heard: since(n).split(' ').filter((x) => /^door/.test(x)).join(' ') };
+        n = logFrom(); P.onAct('step', 0.7); out.door.floor = since(n); await __wl.go('town'); }
+    }
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- put everything back as it was ----
   if (R.open) R.hide();

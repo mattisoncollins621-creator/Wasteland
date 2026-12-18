@@ -38,11 +38,42 @@ export const SOUND_LIST = [
   { kind: 'impact', group: 'Guns', name: 'A round hitting something', when: 'Your shot hits the ground, a wall, a sign or a loose thing' },
   { kind: 'click', group: 'Guns', name: 'Empty click', when: 'You pull the trigger on an empty gun' },
   { kind: 'reload', group: 'Guns', name: 'Reload', when: 'You load the revolver (R): it takes 2.2 seconds' },
+  // Matt's Ludo sounds of Dec 18 (D-085): recordings only, nothing made up behind them.
+  { kind: 'stepDirt', group: 'Movement', name: 'Footsteps on dirt', when: 'You walk on earth or grass' },
+  { kind: 'stepGravel', group: 'Movement', name: 'Footsteps on gravel', when: 'You walk on the beach' },
+  { kind: 'stepStone', group: 'Movement', name: 'Footsteps on stone', when: 'You walk on the cobbled street or the quay' },
+  { kind: 'stepWood', group: 'Movement', name: 'Footsteps on wooden boards', when: 'You walk on a pier, a porch or a floor indoors' },
+  { kind: 'land', group: 'Movement', name: 'Landing from a jump', when: 'You come down from a jump or a drop' },
+  { kind: 'splash', group: 'Movement', name: 'Water splash', when: 'You go into the water' },
+  { kind: 'swim', group: 'Movement', name: 'Swimming', when: 'Each stroke while you swim' },
+  { kind: 'dogGrowl', group: 'The dog', name: 'Dog growl', when: 'The dog squares up to you, now and then' },
+  { kind: 'dogBark', group: 'The dog', name: 'Dog bark', when: 'The dog first comes for you, and while it runs you down' },
+  { kind: 'dogBite', group: 'The dog', name: 'Dog biting at you', when: 'The dog springs' },
+  { kind: 'dogYelp', group: 'The dog', name: 'Dog yelp', when: 'The dog is hit' },
+  { kind: 'pickup', group: 'The world', name: 'Picking up a small object', when: 'You take a thing into your pack or your hands' },
+  { kind: 'coins', group: 'The world', name: 'Picking up coins', when: 'You take coins' },
+  { kind: 'doorOpen', group: 'The world', name: 'Wooden door opening', when: 'You go through a door' },
+  { kind: 'doorClose', group: 'The world', name: 'Wooden door closing', when: 'The door shuts behind you' },
+  { kind: 'boxThud', group: 'The world', name: 'Small thud from a wooden box', when: 'A crate or box comes down lightly' },
+  { kind: 'boxFall', group: 'The world', name: 'Wooden box knocked over', when: 'A crate or box comes down hard' },
+  { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
+  { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
+  { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
 ];
 export const AMBIENCE_LIST = [
-  { kind: 'day', name: 'The air by day', when: '7:00 to 18:00' },
-  { kind: 'dusk', name: 'Dusk and dawn', when: '5:00 to 7:00 and 18:00 to 21:00' },
-  { kind: 'night', name: 'Night', when: '21:00 to 5:00' },
+  { kind: 'wind', name: 'East coast wind', when: 'Outdoors from 5:00 to 21:00, and faintly through the walls' },
+  { kind: 'windNight', name: 'Wind blowing', when: 'Outdoors from 21:00 to 5:00, and faintly through the walls' },
+  { kind: 'waves', name: 'Distant waves', when: 'In town at any hour: louder the nearer the water you are' },
+  { kind: 'villageWalk', name: 'Walking through a fishing village', when: 'In town from 7:00 to 12:00' },
+  { kind: 'villageVoices', name: 'Low voices in a village', when: 'In town from 12:00 to 18:00' },
+  { kind: 'eveningVillage', name: 'Evening fishing village', when: 'In town from 18:00 to 21:00, away from the water' },
+  { kind: 'eveningHarbor', name: 'Evening harbor town', when: 'In town from 18:00 to 21:00, near the water' },
+  { kind: 'pubOutside', name: 'Muffled tavern noises', when: 'In town within 22 m of the pub door, 11:00 to 1:00' },
+  { kind: 'pubCrowd1', name: 'Small crowd in a pub (old fishing village)', when: 'In the pub while anyone is there' },
+  { kind: 'pubCrowd2', name: 'Small crowd in a pub', when: 'In the pub with six or more people in it' },
+  { kind: 'pubMusic1', name: 'Low instrumental pub music', when: 'In the pub on even hours, 11:00 to 1:00' },
+  { kind: 'pubMusic2', name: 'Low instrumental pub music (post-apocalyptic)', when: 'In the pub on odd hours, 11:00 to 1:00' },
+  { kind: 'fire', name: 'Fire crackling', when: 'Within 9 m of the pub\'s fire' },
 ];
 
 // ---- Matt's own choices, kept in this browser (not in the save: deleting a save leaves them) ----
@@ -75,7 +106,49 @@ export async function loadSounds(base) {
  *  through the walls. fade: seconds one pass of a loop is faded into the next. change: seconds to go from one
  *  ambience to another, or from outdoors to indoors. (Written without ears: all four are Matt's to judge.) */
 export const AMBIENCE = { level: 0.6, indoors: 0.3, fade: 4, change: 5 };
-const amb = { loops: {}, kind: null, indoors: false, audition: null, quick: 0 };
+/**
+ * The air is made of layers since D-085 (Matt's own wind, waves, village, pub and fire loops), each as loud as these
+ * say before AMBIENCE.level. (All written without ears, and the pub's hours are a guess: Matt's to judge.)
+ */
+export const AIR = {
+  wind: [0.55, 0.7],            // by day and evening, by night
+  waves: [0.25, 1],             // at the far end of town, at the water
+  village: 0.5,                 // the day's voices in town
+  evening: 0.6,                 // the evening's
+  pubHours: [11, 1],            // the pub is lively from 11:00 to 1:00
+  pubOutside: [0.8, 4, 22],     // through the pub's wall: at most, full within this many metres, gone by this many
+  crowd: [0.7, 4, 6],           // in the pub: at most, full with this many people in it; the second crowd joins at this many
+  music: 0.4,
+  fire: [0.9, 1.5, 9],          // at most, full within, gone by
+};
+/**
+ * What the air is made of for someone standing here now: { loop: 0..1 }.
+ * S: { town, pub, indoors, hour, shore (0..1: how near the water, in town), pubDoor (metres to the pub's door, in
+ * town), fire (metres to a fire, or null), crowd (people in the room) }.
+ */
+export function airMix(S) {
+  const m = {}, h = S.hour, night = h >= 21 || h < 5, day = h >= 7 && h < 18, evening = h >= 18 && h < 21;
+  const out = S.indoors ? AMBIENCE.indoors : 1;
+  const fall = (d, [most, near, far]) => (d == null ? 0 : most * Math.max(0, Math.min(1, (far - d) / (far - near))));
+  const [open, shut] = AIR.pubHours, pubOn = open <= shut ? h >= open && h < shut : h >= open || h < shut;
+  m[night ? 'windNight' : 'wind'] = AIR.wind[night ? 1 : 0] * out;
+  if (S.town) {
+    const sh = Math.max(0, Math.min(1, S.shore ?? 0));
+    m.waves = AIR.waves[0] + (AIR.waves[1] - AIR.waves[0]) * sh;
+    if (day) m[h < 12 ? 'villageWalk' : 'villageVoices'] = AIR.village;
+    if (evening) { m.eveningVillage = AIR.evening * (1 - 0.6 * sh); m.eveningHarbor = AIR.evening * sh; }
+    if (pubOn) { const v = fall(S.pubDoor, AIR.pubOutside); if (v > 0) m.pubOutside = v; }
+  } else m.waves = AIR.waves[0] * out;
+  if (S.pub) {
+    const n = S.crowd || 0;
+    if (n > 0) m.pubCrowd1 = AIR.crowd[0] * Math.min(1, n / AIR.crowd[1]);
+    if (n >= AIR.crowd[2]) m.pubCrowd2 = AIR.crowd[0] * 0.6;
+    if (pubOn) m[Math.floor(h) % 2 ? 'pubMusic2' : 'pubMusic1'] = AIR.music;
+  }
+  const f = fall(S.fire, AIR.fire); if (f > 0) m.fire = f;
+  return m;
+}
+const amb = { loops: {}, mix: {}, audition: null, quick: 0 };
 class Loop {
   constructor(url) {
     this.url = url; this.els = null; this.i = 0; this.gain = 0; this.retry = 0;
@@ -97,25 +170,24 @@ class Loop {
   }
   get playing() { return !!this.els?.some((e) => !e.paused && e.currentTime > 0); }
 }
-/** Which ambience belongs to an hour of the day (0..24): 'day', 'dusk' (dawn too) or 'night'. (Day and dusk are
- *  two cuts of one wind recording for now, D-079: the place for distant waves when Matt has found some.) */
-export function ambienceFor(hour) { return hour >= 7 && hour < 18 ? 'day' : hour >= 21 || hour < 5 ? 'night' : 'dusk'; }
-/** Say what the air is like now (a kind listed in sounds.json, or null for none) and whether you are indoors. */
-export function ambience(kind, indoors = false) { amb.kind = kind; amb.indoors = !!indoors; }
+/** Say what the air is made of now: { loop: 0..1 } (see airMix). */
+export function ambience(mix) { amb.mix = mix || {}; }
 /** Each frame: every loop eases toward how loud it should be. */
 export function ambienceTick(dt) {
-  // (In the sound test room one ambience is heard as it is outdoors, whatever the hour, and changes are quick.)
-  const want = amb.audition === 'none' ? null : amb.audition || amb.kind, inside = amb.audition ? false : amb.indoors;
-  const loud = sound.on ? sound.volume * AMBIENCE.level * (inside ? AMBIENCE.indoors : 1) : 0;
+  // (In the sound test room one loop is heard alone and at its full level, whatever the hour or the place, and changes are quick.)
+  const loud = sound.on ? sound.volume * AMBIENCE.level : 0;
   if (amb.quick > 0) amb.quick -= dt;
-  for (const [kind, L] of Object.entries(amb.loops)) L.tick(dt, kind === want ? Math.min(1, loud * level('amb:' + kind)) : 0, amb.quick > 0 ? 0.5 : AMBIENCE.change);
+  for (const [kind, L] of Object.entries(amb.loops)) {
+    const want = amb.audition ? (amb.audition === kind ? 1 : 0) : (amb.mix[kind] || 0);
+    L.tick(dt, Math.min(1, loud * want * level('amb:' + kind)), amb.quick > 0 ? 0.5 : AMBIENCE.change);
+  }
 }
-/** The sound test room: hear one ambience now ('day', 'dusk', 'night'), none of them ('none'), or go back to the hour's own (null). */
+/** The sound test room: hear one loop now, none of them ('none'), or go back to the place's own air (null). */
 export function auditionAmbience(kind) { amb.audition = kind === 'none' || amb.loops[kind] ? kind : null; amb.quick = 3; }
 /** Tests: jump a loop's player to `t` seconds (to watch the end of a pass run into the start of the next). */
 sound.ambienceSeek = (kind, t) => { const L = amb.loops[kind]; if (L?.els) L.els[L.i].currentTime = t; };
 /** For tests and the curious: what is playing. */
-sound.ambience = () => ({ kind: amb.kind, indoors: amb.indoors, audition: amb.audition, kinds: Object.keys(amb.loops), loops: Object.fromEntries(Object.entries(amb.loops).map(([k, L]) => [k, { gain: Math.round(L.gain * 1000) / 1000, playing: L.playing, t: L.els ? Math.round(L.els[L.i].currentTime * 10) / 10 : 0, length: L.els ? Math.round((L.els[L.i].duration || 0) * 10) / 10 : 0 }])) });
+sound.ambience = () => ({ mix: { ...amb.mix }, audition: amb.audition, kinds: Object.keys(amb.loops), loops: Object.fromEntries(Object.entries(amb.loops).map(([k, L]) => [k, { gain: Math.round(L.gain * 1000) / 1000, playing: L.playing, t: L.els ? Math.round(L.els[L.i].currentTime * 10) / 10 : 0, length: L.els ? Math.round((L.els[L.i].duration || 0) * 10) / 10 : 0 }])) });
 
 /** Recordings can only be opened once the browser has let sound start: on the first sound after a click or a key. */
 function decode() {
@@ -197,17 +269,18 @@ export function warm() { ready(); }
 /** Play one of the game's sounds by name, `vol` times as loud as it is close by (nothing happens if sound is off or
  *  the browser has none). A kind with recordings in use plays one; otherwise its made-up sound. */
 export function play(kind, vol = 1) {
-  if (!KINDS[kind] || !ready()) return;
-  try { sound.last = kind; sound.lastWas = sample(kind, vol) ? 'recorded' : 'made'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
+  if (!(KINDS[kind] || kinds[kind]) || !ready()) return;
+  // (A kind may be a recording with nothing made up behind it: with its takes switched off it is silent.)
+  try { sound.last = kind; sound.lastWas = sample(kind, vol) ? 'recorded' : KINDS[kind] ? 'made' : 'none'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
 }
 /** The sound test room: play take number `which` of a kind exactly as it was recorded, the made-up sound ('made'),
  *  or whatever the game would play now ('game'). False if there was nothing to play. */
 export function audition(kind, which = 'game') {
-  if (!KINDS[kind] || !ready()) return false;
+  if (!(KINDS[kind] || kinds[kind]) || !ready()) return false;
   try {
     sound.last = kind;
     if (which === 'game') { play(kind); return true; }
-    if (which === 'made') { sound.lastWas = 'made'; made(kind); return true; }
+    if (which === 'made') { if (!KINDS[kind]) return false; sound.lastWas = 'made'; made(kind); return true; }
     const t = kinds[kind]?.takes[which]; if (!t?.data) return false;
     sound.lastWas = 'recorded'; return sample(kind, 1, t);
   } catch { return false; }
@@ -216,6 +289,6 @@ export function audition(kind, which = 'game') {
 sound.takes = (kind) => (kinds[kind]?.takes || []).map((t, i) => ({ i, file: t.file, spare: t.spare, used: used(kind, t), ready: !!t.data, seconds: t.data ? Math.round(t.data.duration * 1000) / 1000 : 0,
   from: /^ludo_/.test(t.file) ? 'Yours (Ludo)' : /^impact/.test(t.file) ? 'Kenney' : 'Recording' }));
 sound.made = (kind) => !!KINDS[kind];
-sound.playable = () => Object.keys(KINDS);
+sound.playable = () => [...new Set([...Object.keys(KINDS), ...Object.keys(kinds)])];
 sound.gainOf = (kind) => kinds[kind]?.gain ?? 1;
 sound.ready = () => Object.values(kinds).every((K) => K.takes.every((t) => t.data));

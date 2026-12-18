@@ -76,6 +76,13 @@ function lazyBookkeeping(world) {
   }
 }
 
+// Where a round can land on a body lying dead (corpseAt): the bone each part starts at, what it counts as, and how
+// wide of the part's middle still hits (m).
+const CORPSE = [['Head', 'head', 0.14], ['lowerarm_l', 'leftArm', 0.085], ['lowerarm_r', 'rightArm', 0.085], ['upperarm_l', 'leftArm', 0.09], ['upperarm_r', 'rightArm', 0.09],
+  ['calf_l', 'leftLeg', 0.1], ['calf_r', 'rightLeg', 0.1], ['thigh_l', 'leftLeg', 0.11], ['thigh_r', 'rightLeg', 0.11], ['spine_01', 'body', 0.2], ['spine_03', 'body', 0.19]];
+/** A loose thing's knock on landing: the least speed (m/s) it must lose in a frame to be heard, the loss that makes it a hard fall, and the seconds between two knocks of one thing. */
+export const THUD = { least: 1.6, hard: 4.2, wait: 0.3 };
+
 export class Area {
   constructor(id, label) {
     this.id = id; this.label = label;
@@ -421,6 +428,17 @@ export class Area {
     const hit = this.world.castRay(new RAPIER.Ray(from, dir), gun.range, true, undefined, undefined, by.collider ?? undefined, by.body ?? by.rigid ?? undefined);
     const dist = hit ? (hit.timeOfImpact ?? hit.toi) : gun.range;
     const out = { who: null, part: null, dist, point: new THREE.Vector3(from.x + dir.x * dist, from.y + dir.y * dist, from.z + dir.z * dist), swung: !!this.pokeSwinger(from, dir, dist, gun.push), knocked: false };
+    // A body on the ground has no solid shape any more, so the round is tried against where its head, arms, legs and
+    // trunk lie (D-086: a dead body can be shot again, and comes apart).
+    // (A severed part lying in the way does not shield the body it came from: the round is followed on past it.)
+    let reach = dist; const first = hit?.collider.parent();
+    if (first?.isDynamic() && this.dynamics.find((d) => d.body.handle === first.handle)?.gore) {
+      const on = this.world.castRay(new RAPIER.Ray(from, dir), gun.range, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, by.collider ?? undefined, by.body ?? by.rigid ?? undefined);
+      reach = on ? (on.timeOfImpact ?? on.toi) : gun.range;
+    }
+    const lying = this.corpseAt(from, dir, reach);
+    if (lying && lying.dist > dist) { const f = gun.push * Math.min(4, first.mass()); first.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; }
+    if (lying) { out.who = lying.who; out.part = lying.part; out.corpse = true; out.dist = lying.dist; out.point.set(from.x + dir.x * lying.dist, from.y + dir.y * lying.dist, from.z + dir.z * lying.dist); return out; }
     const body = hit?.collider.parent();
     if (!body) return out;
     if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
@@ -432,6 +450,35 @@ export class Area {
     }
     for (const c of this.creatures) if (c.rigid?.handle === h && c !== by) { out.who = c; out.part = 'body'; return out; }
     return out;
+  }
+
+  /** The dead body, and the part of it, that a line from `from` along `dir` passes through within `reach`: { who, part, dist } or null. */
+  corpseAt(from, dir, reach) {
+    let best = null, bestK = 1;
+    for (const n of this.npcs) {
+      if (!(n.state === 'dead' || (n.state === 'down' && n.bleed)) || !n.obj?.visible) continue;      // (or lying alive with a leg off)
+      const o = n.obj.position; if ((o.x - from.x) * dir.x + (o.z - from.z) * dir.z < -2) continue;                // behind the gun
+      const B = (n._corpse ??= (() => { const m = {}; n.obj.traverse((b) => { if (b.isBone) m[b.name] = b; }); return m; })());
+      for (const [name, part, r] of CORPSE) {
+        const b = B[name]; if (!b || b.scale.x < 0.01) continue;                                                   // (no such bone, or that part is gone)
+        // The middle of the part: half way from this joint to the next one down (the head: a hand's width past the neck).
+        const kid = b.children.find((c) => c.isBone && c.scale.x > 0.01), e = b.matrixWorld.elements; let x = e[12], y = e[13], z = e[14];
+        if (kid && name !== 'Head') { const k = kid.matrixWorld.elements; x = (x + k[12]) / 2; y = (y + k[13]) / 2; z = (z + k[14]) / 2; }
+        else if (name === 'Head' && b.parent?.isBone) { const k = b.parent.matrixWorld.elements, l = Math.hypot(x - k[12], y - k[13], z - k[14]) || 1; x += (x - k[12]) / l * 0.09; y += (y - k[13]) / l * 0.09; z += (z - k[14]) / l * 0.09; }
+        // (A part lying on the ground is passed a hand's width before the round meets the ground under it: that still counts.)
+        const t = (x - from.x) * dir.x + (y - from.y) * dir.y + (z - from.z) * dir.z; if (t < 0.3 || t > reach + r * 1.5) continue;
+        const off = Math.hypot(x - from.x - dir.x * t, y - from.y - dir.y * t, z - from.z - dir.z * t) / (r * (n.scale || 1));
+        if (off < bestK) { bestK = off; best = { who: n, part, dist: t }; }
+      }
+    }
+    return best;
+  }
+  /** The first still thing a line from `from` along `dir` meets within `reach` (a wall, a door, furniture, the ground): { point, normal, dist } or null. */
+  wallAt(from, dir, reach) {
+    const hit = this.world.castRayAndGetNormal(new RAPIER.Ray(from, dir), reach, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    if (!hit) return null;
+    const t = hit.timeOfImpact ?? hit.toi;
+    return { point: { x: from.x + dir.x * t, y: from.y + dir.y * t, z: from.z + dir.z * t }, normal: hit.normal, dist: t };
   }
 
   throwCrate(from, dir) {
@@ -609,8 +656,18 @@ export class Area {
       d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       if (t.y < -20) { d.body.setTranslation({ x: 0, y: 2, z: 0 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
       if (this.water) this.inWater(d, t, dt);
+      // The knock of a crate coming down, and the wet slap of a severed part (D-085): heard when a thing loses most of
+      // its speed between two frames. Not what is in your hands, which is moved by them.
+      if (this.onSound) {
+        const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z), lost = (d.spWas ?? sp) - sp; d.spWas = sp;
+        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown)/.test(d.id)))) {
+          d.thudAt = this.time;
+          if (d.gore) this.onSound('splat', t, Math.min(1, 0.35 + lost / 8), 20);
+          else this.onSound(lost > THUD.hard ? 'boxFall' : 'boxThud', t, Math.min(1, 0.4 + lost / (lost > THUD.hard ? 9 : 5)), 28);
+        }
+      }
     }
-    updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics });
+    updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics, heard: this.onSound ? (k, at, v) => this.onSound(k, at, v, 18) : null });
     prof.mark('physics');
   }
 

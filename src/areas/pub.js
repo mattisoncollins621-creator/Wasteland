@@ -116,6 +116,7 @@ export async function buildPub() {
     at.position.set(W / 2 - 0.35, 0, -2.6); at.rotation.y = -Math.PI / 2;
     fire.object.position.set(...F.FIRE_SPOT); at.add(fire.object); a.group.add(at);
     a.tickers.push((dt, t) => fire.tick(t));
+    a.sounds = { fire: F.FIRE_SPOT };         // the fire is heard from near it (src/sound.js airMix)
   }
   a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 });
   for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);

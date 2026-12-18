@@ -377,6 +377,16 @@ export async function buildTown(settings) {
     detail, shore: sea.wet,       // the beach's stones are wet where a wave has just been (D-069)
   });
   a.group.add(ground.mesh, ground.scatter.group);
+  // What is underfoot, for the sound of a step (D-085). It follows the paint above: boards wherever you stand clear of
+  // the ground (a pier, a porch, a step), stone on the cobbled street and the quay, shingle on the beach, earth elsewhere.
+  a.surfaceAt = (x, z, feetY) => {
+    if (feetY > (z > QUAY ? -(z - QUAY) * 3 / 16 : 0) + 0.12) return 'wood';
+    if (z > QUAY && x < BEACH_X) return 'gravel';
+    if ((Math.abs(x) <= 3.5 && Math.abs(z) <= 24) || (x >= BEACH_X + 0.4 && x <= 14 && z >= QUAY - 1.6 && z <= QUAY + 1)) return 'stone';
+    return 'dirt';
+  };
+  // Where the town's sounds come from (src/sound.js airMix): the water's edge, and the pub's door.
+  a.sounds = { shore: QUAY, pubDoor };
   a.tickers.push((dt, t, camera) => ground.scatter.update(camera.position.x, camera.position.z));
 
   // --- The sky and the far shore ---

@@ -10,8 +10,11 @@ import { clothTick } from './models/signs.js';
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const _q = new THREE.Quaternion(), _w = new THREE.Vector3(), _c = new THREE.Vector3(), _box = new THREE.Box3();
 
+/** A wooden sign's creak: the least swing (radians) that is heard, the swing of one pushed hard, and the seconds between two creaks. */
+export const CREAK = { least: 0.035, hard: 0.22, wait: [2.5, 6.5] };
+
 export class Swinger {
-  constructor(obj, { axes = ['x'], length = 0.5, damping = 1.2, wind = 1, max = 0.9 } = {}) {
+  constructor(obj, { axes = ['x'], length = 0.5, damping = 1.2, wind = 1, max = 0.9, creak = false } = {}) {
     this.obj = obj; this.q0 = obj.quaternion.clone(); this.axes = axes;
     this.world = axes.map((a) => AX[a].clone().applyQuaternion(this.q0));   // each swing axis in the world
     this.a = axes.map(() => 0); this.w = axes.map(() => 0);
@@ -21,6 +24,7 @@ export class Swinger {
     _box.setFromObject(obj);
     this.center = _box.getCenter(new THREE.Vector3()); this.radius = Math.max(0.15, _box.getSize(_c).length() / 2);
     this.cool = 0;
+    this.creaks = !!creak; this.creakT = 1 + Math.random() * 4; this.dir = 0; this.creaked = 0;     // a wooden sign is heard as it swings (D-085)
   }
 
   /** A push at the hanging part: a horizontal velocity (m/s) turned into swing about each axis. */
@@ -41,6 +45,15 @@ export class Swinger {
     const o = this.obj; o.quaternion.copy(this.q0);
     for (let i = 0; i < this.axes.length; i++) o.quaternion.multiply(_q.setFromAxisAngle(AX[this.axes[i]], this.a[i]));
     if (this.cool > 0) this.cool -= dt;
+    // A wooden sign creaks as it turns back at the end of a swing: at once if it was pushed hard, now and then in the wind.
+    if (this.creaks) {
+      this.creakT -= dt;
+      const dir = Math.sign(this.w[0]), amp = Math.abs(this.a[0]);
+      if (dir && this.dir && dir !== this.dir && amp > CREAK.least && (this.creakT <= 0 || (amp > CREAK.hard && this.creakT < CREAK.wait[1] - 0.5))) {
+        this.creaked = Math.min(1, 0.3 + amp / CREAK.hard * 0.7); this.creakT = CREAK.wait[0] + Math.random() * (CREAK.wait[1] - CREAK.wait[0]);
+      }
+      if (dir) this.dir = dir;
+    }
   }
 }
 
@@ -52,7 +65,7 @@ export function windAt(t, phase, out) {
 
 /** Swing everything in a place for one frame: wind (outside only), and bumps from the player's body (feet to head)
  *  and from fast loose things. */
-export function updateSwingers(list, dt, t, { outside, player, dynamics }) {
+export function updateSwingers(list, dt, t, { outside, player, dynamics, heard = null }) {
   if (!list.length) return;
   if (outside) clothTick(t, windAt(t, 0, _w).length());
   for (const s of list) {
@@ -73,5 +86,6 @@ export function updateSwingers(list, dt, t, { outside, player, dynamics }) {
       }
     }
     s.update(dt, wind);
+    if (s.creaked) { heard?.('signCreak', s.center, s.creaked); s.creaked = 0; }
   }
 }

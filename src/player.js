@@ -233,7 +233,7 @@ export class Player {
     if (W) {
       const level = W.surface(this.pos.x, this.pos.z), feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius, depth = level - feet;
       // Going in: a splash as the feet cross the surface on the way down (bigger the faster you fall).
-      if (this.lastFeet > level && feet <= level && this.vy < -1.5) this.area.splash?.(this.pos.x, this.pos.z, Math.min(1, -this.vy / 8));
+      if (this.lastFeet > level && feet <= level && this.vy < -1.5) { this.area.splash?.(this.pos.x, this.pos.z, Math.min(1, -this.vy / 8)); this.onAct?.('splash', Math.min(1, -this.vy / 8)); }
       this.lastFeet = feet;
       if (this.swimming || depth > SWIM.float) { this.swim(dt, wx / (speed || 1), wz / (speed || 1), wantRun, pressed, level); return; }
       if (depth > 0.25) {                                  // wading: slower the deeper it gets, rings round the legs
@@ -255,14 +255,15 @@ export class Player {
     // (Stopped by a wall, you have not kept the pace you were walking into it with.)
     { const meant = Math.hypot(mx, mz), got = Math.hypot(m.x, m.z); if (meant > 1e-5 && got < meant * 0.5) vel.multiplyScalar(Math.max(0.2, got / meant)); }
     // Landing: the view dips with the fall and comes back.
-    if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; }
+    if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; this.onAct?.('land', -fell); }
     if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
     // How fast you are going, and the noise of your feet (src/senses.js): running is heard a long way, a crouch barely.
     const went = Math.hypot(m.x, m.z); this.speed = dt > 0 ? went / dt : 0;
     // The walking view: how strongly it bobs (with your pace, on the ground), and how many steps along you are.
     { const B = this.bob, stepping = this.grounded && this.speed > 0.5 && !this.dodge;
       B.amp += ((stepping ? Math.min(1, this.speed / PLAYER.run) : 0) - B.amp) * Math.min(1, dt * 8);
-      if (stepping) B.t += went / (BOB.step[0] + BOB.step[1] * this.speed); }
+      // (A foot comes down at the bottom of each dip: that is when its step is heard, whatever is underfoot.)
+      if (stepping) { const was = Math.floor(B.t + 0.5); B.t += went / (BOB.step[0] + BOB.step[1] * this.speed); if (Math.floor(B.t + 0.5) > was) this.onAct?.('step', this.crouched ? 0.35 : this.running ? 1 : 0.7); } }
     if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
       this.stepT = SNEAK.step;
       this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'], this, 'step');
@@ -381,6 +382,7 @@ export class Player {
         const out = moving ? 0.62 : 0.34, side = moving ? 0.2 : 0.42;
         this.area.splashes?.ring(this.pos.x + fwdX * out + rx * side * s, this.pos.z + fwdZ * out + rz * side * s, moving ? 0.55 : 0.3);
       }
+      this.onAct?.('stroke', moving ? 1 : 0.45);            // the sound of the stroke (treading water is quieter)
     }
     // Out: the ground has come back up under your feet (the beach), or you're at a ladder pushing toward it.
     const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
@@ -658,7 +660,9 @@ export class Player {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
     const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
-    if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; met.who.onStruck?.(met.res, this); }
+    // (A dead body takes no more harm, but it bleeds and can come apart: src/gore.js through the area's onWound.)
+    if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
+    else if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; met.who.onStruck?.(met.res, this); }
     this.kick.vp += GUNHAND.kick; this.kick.vy += (Math.random() - 0.5) * 2;
     this.area.noise(this.pos, R.loud, this, 'shot');
     this.lastShot = met;
