@@ -1675,9 +1675,8 @@ they are gliding or ice skating a little bit. Could we make the run and spring l
   on Dec 17 (D-087). Read step by step, the two runs do not show a game that draws slower; they show a processor
   that changes speed. Sending the picture cost the same on both days at 25 people (5.4 and 5.6 ms) and at 75 (14.3
   and 14.6), and half as much again only at 50 (7.0 and 10.1). Inside the Dec 17 run itself the same street with
-  50 people cost 7.0 ms, then 10.6 with *less* to draw (low detail), then 9.9, then 8.6. And the cluttered room was
-  nearly twice as quick on Dec 18 as on Dec 17 (52 loose things: 5.4 ms against 9.7, with the same draw calls).
-  No change to the game does all three.
+  50 people cost 7.0 ms, then 10.6 with *less* to draw (low detail), then 9.9, then 8.6. No change to the game
+  does both.
 - *On the test machine,* the Dec 17 build and today's, same view, 50 people: 264 and 268 draw calls, 259k and 270k
   triangles, 1775 and 1868 graphics calls a frame (5% more: nine more shader programs, mostly blood and glow).
   Timings of the drawing itself differ less between the builds than between two runs of one build. One measure
@@ -1755,6 +1754,13 @@ titles", to be corrected by him after he hears it. His card of Dec 18: "More sou
   whose title is not known, so it cannot be credited.
 - *Not checked:* how any of it sounds, whether a piece suits its hour, the level against the air and the effects,
   and whether the fight's piece (62 s, repeated) joins cleanly where it repeats.
+- *Build (D-088 and D-089 together):* 211 checks passed; published Dec 18 (the build's commit is `6396fb9`). It
+  took three tries, none of them for the game's sake. A stray command of Claude's was left spinning on the test
+  machine through two of them, and each time one timing check unrelated to this work failed by a hair (a walker
+  put in place late was counted as jumping; three people home through their doors where four were wanted). With
+  the machine quiet all 211 passed. Then the upload was cut off twice (HTTP 502): the site had been sent whole
+  every time, and with the music it is 60 MB. `tools/deploy.mjs` now fetches what is published first, so git sends
+  only the files that changed; the site is still one commit with no history.
 
 ## Open items
 
