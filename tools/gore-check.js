@@ -30,8 +30,11 @@
     P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.crouch(false); P.holster(); B.fists = false; P.unlock(); park();
 
     // ---- 2. The glow on what is worth picking up ----
-    const gunThing = a.dynamics.find((d) => /^revolver/.test(d.id)), boxThing = a.dynamics.find((d) => /^ammo_box/.test(d.id)), glow = {};
-    if (gunThing && boxThing) {
+    // (Its own revolver and box, on the street: the ones by the pub door may have been picked up already.)
+    const glow = {}, GX = X + 1.2, GZ = 8, gunThing = a.thing('revolver-glowtest', 'revolver', [GX, 0.3, GZ]), boxThing = a.thing('ammo_box-glowtest', 'ammo_box', [GX - 0.4, 0.3, GZ + 0.3]);
+    for (const d of a.dynamics) { const t = d.body.translation(); if (d !== gunThing && d !== boxThing && Math.hypot(t.x - GX, t.z - GZ) < 14 && /^(revolver|ammo_box)/.test(d.id)) d.body.setTranslation({ x: 34, y: 1, z: 36 }, true); }
+    me(GX, GZ + 12); await until(() => gunThing.body.isSleeping() || Math.abs(gunThing.body.linvel().y) < 0.01 && gunThing.body.translation().y < 0.2, 3000);
+    {
       const gt = gunThing.body.translation(), shown = (d) => !!d.glow?.visible, width = (d) => r2(d.glow?.children[0].scale.x || 0);
       const mug = a.thing('mug-glowtest', 'mug', [gt.x + 0.5, 0.3, gt.z + 0.4]);
       me(gt.x, gt.z + 3); await frames(14); glow.near = { gun: shown(gunThing), box: shown(boxThing), mug: shown(mug), width: width(gunThing), full: r2(gunThing.glowW) };
@@ -41,12 +44,12 @@
       me(gt.x, gt.z + 7.5); await frames(14); glow.fading = { gun: shown(gunThing), width: width(gunThing) };
       me(gt.x, gt.z + 12); await frames(14); glow.far = { gun: shown(gunThing), box: shown(boxThing) };
       glow.box = { parts: boxThing.mesh.children?.length || 0, group: !!boxThing.mesh.isGroup }; { let shiny = false; gunThing.mesh.traverse((o) => { if (o.material?.specular && o.material.shininess > 20) shiny = true; }); glow.shiny = shiny; }
-      a.removeLoose(mug); glow.most = GLOW.most;
+      a.removeLoose(mug); a.removeLoose(gunThing); a.removeLoose(boxThing); glow.most = GLOW.most;
     }
     out.glow = glow;
 
     // ---- 3. The gun stays in the hand ----
-    { me(X, 14, 0); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 30); P.gun.loaded = 6; P.draw(true); await wait(700);
+    { me(X, 14, 0); await frames(3); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 30); P.gun.loaded = 6; P.draw(true); await wait(700);
       let hand = null; B.person.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r') hand = o; });
       const gap = () => hand.getWorldPosition(new V()).distanceTo(new V().setFromMatrixPosition(B.gunObj.matrix));
       const sample = async (ms, keys) => { for (const k of keys) P.keys.add(k); let max = 0, min = 9; const t0 = performance.now(); while (performance.now() - t0 < ms) { await raf(); const d = gap(); max = Math.max(max, d); min = Math.min(min, d); } for (const k of keys) P.keys.delete(k); return [r3(min), r3(max)]; };
