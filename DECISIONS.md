@@ -1845,9 +1845,10 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   still a guess (neither picture shows it well); a faint stripe at the temple on some heads; the far-off version
   of a head is made from the same picture and was not looked at.
 - *Build:* 217 checks passed; published Dec 18 (the build's commit is `492cb0a`). It took six runs of the whole
-  suite. Two were the new hold test's own faults (it measured a fingertip 2 cm past the little finger's end, and
-  it read the hand before the arm had settled on the slow test machine: it now waits for the fingertip to stop).
-  One showed two tests that could fail by chance: the quiet after a fight is 30 to 60 s and was read up to 2.5 s
+  suite. The first found the round grip still closing the little finger into a bottle (opened further; the test
+  had also taken that finger's tip to be longer than it is). The second was the hold test's own fault: it read
+  the hand before the arm had settled on the slow test machine, and now waits for the fingertip to stop. One
+  showed two tests that could fail by chance: the quiet after a fight is 30 to 60 s and was read up to 2.5 s
   after it was set, against "at least 30"; and the new street dash counted a loose thing kicked along the kerb as
   a stop on open ground (it now tells the two apart by what was met). One was a real limit: the heads' new
   pictures were 1280 wide and the cost limit is 1024, so the new views went under the pictures instead of beside
