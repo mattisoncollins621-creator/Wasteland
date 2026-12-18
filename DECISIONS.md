@@ -1368,6 +1368,44 @@ to cause more gore depending on the weapon".
   walking and looking up; drops in the air; marks and a pool from above; a head, an arm and a leg off, with the
   stumps. Not motion, not how the glow's breathing reads, not the frame rate with blood on a Chromebook.
 
+**D-082. Matt's Ludo sounds, and the sound test room (Dec 17).**
+Matt's card: build the sound test room next, "but I have some sound files to upload that I created using ludo.ai".
+He uploaded twelve MP3s: a light punch, a heavy punch, a punch on a guard, a miss, a body falling, a revolver
+shot, a gunshot far off, a round passing ("Bullet whizzing by your head" and "Gunshot passing close by"), a round
+striking, an empty click and a reload.
+- *What Claude did to them, without ears.* Measured each (where it starts, peaks and ends; how loud its loudest
+  twentieth of a second is), cut the silence off the front so a blow's sound starts with the blow, cut the dead
+  tail, faded the ends, raised each so its loudest sample is at -1 dB, and saved it as Ogg. The cut points are in
+  `docs/ASSETS.md`. Each kind's level in the game is then set from the measurements so that the shot is the loudest
+  thing, a heavy punch louder than a light one, and a miss and a far shot well under: these are measured guesses
+  and are exactly what the room is for.
+- *What the measurements showed that Matt should know.* (1) The reload recording is nearly silent for two seconds
+  and then has one click: its two faint ticks are raised 14 and 12 dB so they can be heard, and it is timed so the
+  click falls at the end of the 2.2 s reload. A reload built from separate sounds (one round going in, the cylinder
+  shutting) would be better. (2) The empty click is two clicks 0.4 s apart: they are cut apart and the game plays
+  one or the other, so the click comes with the trigger; both together is a spare take. (3) There is one take of
+  each punch, so every punch is the same recording (its pitch wanders a little each time): two or three more
+  versions of each would help most.
+- *Where each plays.* Punch, heavy punch, guard, miss, fall, shot, far shot, click and reload replace Kenney's
+  recordings or the made-up sounds for those. Two sounds are new to the game: a round **striking** what it hits
+  (yours, heard later and quieter the further off it lands; nothing if it meets nothing) and a round **passing**
+  you (a shot at you that misses; the two recordings are two takes). Another's shot is also quieter with distance
+  now. Kenney's stay for a blow you take, a counter and fist on wood; a dodge is still made up.
+- *The sound test room (`src/soundroom.js`, from the menu).* A row for every sound the game can play and for the
+  three ambiences. Each take has a play button (as recorded, no change of pitch) and a tick for "in game"; Kenney's
+  old punch, heavy punch, guard and fall recordings are kept as spare takes, levelled to match Matt's, so the two
+  can be compared and swapped; "made-up" plays the sound made in code and "as in the game" what the game would
+  play now. Each row has a volume slider (0 to 200%), Right / Not right, and a note. An ambience plays at any hour
+  until stopped. The choices are used in his own game at once and are kept in the browser (not in the save).
+  **Copy my choices** writes them out in words, with a last line Claude can read back exactly; pasted into chat
+  they become the game's own in `sounds.json`, and the approved ones are ticked on the plan's sound checklist.
+- *Rule:* every sound the game can play has a row in the room (the smoke test compares the two lists).
+- *Licence:* Ludo's sound-effects page says you own what you generate and may use it "however you like, including
+  in commercial games". Its full terms could not be opened from Claude's side and are unread. Only the cuts the
+  game plays are committed.
+- *What Claude could not do:* hear any of it. Nothing in the 9 new checks says how a sound sounds: they say every
+  recording opens, plays when asked, is the one that was asked for, at the level asked for.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1405,6 +1443,10 @@ to cause more gore depending on the weapon".
   stays, and how often a limb comes off; whether a shot limb should stay hurt longer than ten minutes; blood on
   walls and on the body; bodies and blood that are still there when you come back; more gore from each melee
   weapon as it is added (each sets its own `gore`).
+- **Sound, after D-082:** waiting on Matt's ear in the sound test room (every level is a measured guess). Wanted
+  from him: two or three more versions of each punch; a reload in parts; and the rest of the plan's checklist
+  (a round hitting a body, footsteps, the dog, doors, waves). A blow you take, a counter and fist on wood are still
+  Kenney's; a dodge is made up. Sounds are not placed in space yet (no left and right, only quieter with distance).
 - **Sound, after D-078 and D-079:** Matt's verdict: the punches do not sound like punches (Kenney's stay until he
   uploads better from his Sonniss bundle) and the ambience was hiss (filtered now; distant waves and a less clean
   sound wanted, in a later phase if that suits). Sounds are chosen by his ear from now on. Still silent:

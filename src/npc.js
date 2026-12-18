@@ -212,10 +212,10 @@ export class NPC {
       else if (G.t <= 0) {
         // The shot: heard by everyone in earshot, and it lands or not by the shared sum (combat.js shotChance).
         this.play('Pistol_Shoot', { once: true, fade: 0.04 }); G.fired = true; G.loaded--; G.shots++;
-        area.noise(o.position, R.loud, this, 'shot'); area.onShot?.(this, foe);
+        area.noise(o.position, R.loud, this, 'shot');
         const hit = G.sees && Math.random() < shotChance(this, foe, dist), roll = Math.random();
         const res = hit ? shoot(this, foe, R, roll < 0.12 ? 'head' : roll < 0.3 ? (roll < 0.21 ? 'leftLeg' : 'rightLeg') : roll < 0.42 ? (roll < 0.36 ? 'leftArm' : 'rightArm') : 'body') : { hit: false, shot: true, damage: 0, attack: R.name };
-        foe.onStruck?.(res, this); this.lastShot = res;
+        area.onShot?.(this, foe, res); foe.onStruck?.(res, this); this.lastShot = res;
         if (G.loaded <= 0 || G.shots >= G.burst) { G.phase = 'cover'; G.t = rand(...GUNMAN.cover); G.shots = 0; G.burst = Math.round(rand(...GUNMAN.burst)); G.at = this.findCover(area, fp); G.ducked = false; G.fired = false; G.repath = 0; }
         else G.t = rand(...GUNMAN.between);
       }

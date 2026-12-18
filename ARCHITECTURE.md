@@ -48,6 +48,7 @@ src/
   witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world)
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
+  soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
@@ -109,8 +110,9 @@ tools/
   solid-check.mjs     lists everything drawn that can be walked through, place by place (the solid rule)
   fight-check.js day-check.js job-check.js    run inside the page by the smoke test: a fight between all three
                       kinds of fighter; each of the six followed through a day; the crate job start to pay
-  melee-check.js senses-check.js gore-check.js    the same for the melee round (D-075 to D-077), for senses, witnesses, the
-                      revolver and the drifter (D-080), and for the glow, the gun in the hand, limb shots and blood (D-081)
+  melee-check.js senses-check.js gore-check.js sound-check.js    the same for the melee round (D-075 to D-077), for senses,
+                      witnesses, the revolver and the drifter (D-080), for the glow, the gun in the hand, limb shots and blood
+                      (D-081), and for the sound test room and the sounds of rounds (D-082)
   view-shots.mjs      pictures of the built game from any camera, at any hour, after any script
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
                       rules included; tools/flicker-known.json lists known flicker still to fix)
@@ -214,6 +216,15 @@ solid body, a loose thing, a hanging sign) and `shoot()` in `combat.js` does the
 the view's own frame and puts the hands on it. Death is `npc.die()` and `area.onDeath`. The drifter is an NPC made
 with `gunman`: his own state `'gun'` and `gunfight()` (close, aim, cover, reload), noticing by `aware` like anyone.
 `main.js` keeps him between places (`drifter`, `pursuit`, `placeDrifter`, `notePursuit`, `drifterTick`).
+
+**Sound (D-075, D-078, D-082).** `src/sound.js` plays a sound by kind: `play(kind, vol)`. A kind with recordings
+(`public/assets/sounds/sounds.json`: a `gain`, how far its pitch wanders, and `takes`, some of them `spare`) plays
+one of the takes in use, else the sound made in code (`KINDS`). Recordings are fetched at load and decoded on the
+first click or key. `sound.choices` (kept in `localStorage`, not in the save) lets one browser override which takes
+are in use and each kind's level; `src/soundroom.js` is the screen that edits them and writes them out
+(`summary()`), and `audition()` / `auditionAmbience()` are what its buttons call. Ambience is three streamed loops
+picked by the hour (`ambienceFor`), quieter indoors. Sounds are not placed in space: `main.js` only makes a far
+thing quieter (`heardAt`) and later (distance / 340 m/s).
 
 **Pick-ups, limb shots and blood (D-081).** `area.glowTick` puts a pool of light and a spark on the nearest loose
 things that `worth()` in `main.js` says are more than junk (looked for every tenth frame; one shared material, so

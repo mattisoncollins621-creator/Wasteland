@@ -83,6 +83,22 @@
   #creator .chint { position: absolute; right: 16px; bottom: 14px; color: #a59d8c; font-size: 12px; background: rgba(12, 12, 10, .5); padding: 4px 10px; border-radius: 6px; }
   @media (max-width: 760px) { #creator .cpanel { width: 100%; background: rgba(28, 24, 19, .86); } }
   pre#benchtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; user-select: all; }
+  /* The sound test room (D-082, src/soundroom.js) */
+  #soundroom .card { max-width: 760px; max-height: 94vh; }
+  #soundroom h3 { margin: 16px 0 2px; font-size: 15px; color: #e9e4d8; }
+  .srow { border-top: 1px solid #3c352b; padding: 9px 0 7px; }
+  .srow small { color: #a79f8f; margin-left: 6px; }
+  .stakes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
+  .stakes button, .sctl button { padding: 4px 10px; font-size: 13px; margin: 0; }
+  .stake { display: inline-flex; align-items: center; gap: 4px; background: #1b1813; border-radius: 6px; padding: 2px 6px 2px 2px; }
+  .stake label { font-size: 12px; color: #cfc8b8; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+  .sfrom { font-size: 12px; color: #a79f8f; }
+  .sctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: #cfc8b8; }
+  .sctl label { display: inline-flex; align-items: center; gap: 6px; } .sctl input[type=range] { width: 130px; }
+  .sctl input[type=text] { flex: 1; min-width: 150px; background: #1b1813; color: #e9e4d8; border: 1px solid #4b4336; border-radius: 5px; padding: 4px 7px; font: inherit; }
+  .sctl button.yes { background: #4f7a45; color: #fff; } .sctl button.no { background: #96463a; color: #fff; }
+  #soundwarn { color: #e0a060; }
+  pre#soundtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: 12px; user-select: all; }
 </style>
 </head>
 <body>
@@ -135,7 +151,7 @@
   <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
   <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Sound (fighting and the air of the place, so far) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Sound (fighting, guns and the air of the place, so far) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
   <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
   <p>
@@ -144,7 +160,17 @@
     <button id="btnSave" class="quiet">Save now</button>
     <button id="btnReset" class="quiet">Delete save</button>
     <button id="btnCreator" class="quiet">Change character</button>
+    <button id="btnSounds" class="quiet">Sound test room</button>
   </p>
+</div></div>
+
+<div id="soundroom" class="overlay hidden"><div class="card">
+  <h2>Sound test room</h2>
+  <p>Every sound the game can play. Press &#9654; to hear a take exactly as it was recorded. Tick <b>in game</b> on the takes the game should use, set how loud, and mark each sound <b>Right</b> or <b>Not right</b>. Your choices are used in your own game straight away. <b>Copy my choices</b> gives you a note to paste to Claude, who makes them the game's own.</p>
+  <p id="soundwarn"></p>
+  <div id="soundrows"></div>
+  <pre id="soundtext" class="hidden"></pre>
+  <p><button id="btnSoundCopy">Copy my choices</button> <button id="btnSoundReset" class="quiet">Back to the game's own</button> <button id="btnSoundClose" class="quiet">Close</button></p>
 </div></div>
 
 <div id="wait" class="overlay hidden"><div class="card">

@@ -1170,11 +1170,36 @@ try {
       o.hours = [0, 4.9, 5, 6.9, 7, 12, 17.9, 18, 20.9, 21].map((h) => __wl.ambienceFor(h)).join(' ');
       return o;
     });
-    check(r.recorded === 'block counter fall heavy hit hurt knock' && ['hit', 'heavy', 'block', 'knock', 'hurt'].every((k) => r.kinds[k] === 'recorded:' + k) && r.kinds.miss === 'made:miss',
-      `the fight's sounds are recordings (a blow, a heavy blow, a guard, wood, a blow taken, a fall, a counter); a miss is still the made-up whoosh (${JSON.stringify(r.kinds)})`);
+    check(r.recorded === 'block click counter fall heavy hit hurt impact knock miss reload shot shotFar whiz' && ['hit', 'heavy', 'block', 'knock', 'hurt', 'miss'].every((k) => r.kinds[k] === 'recorded:' + k),
+      `the fight's and the gun's sounds are recordings (a blow, a heavy blow, a guard, a miss, wood, a blow taken, a fall, a counter; a shot near and far, a click, a reload, a round striking and one passing) (${JSON.stringify(r.kinds)})`);
     check(r.kindsListed === 'day dusk night' && r.day && r.night && r.dusk && r.hours === 'night night dusk dusk day day day dusk dusk night' && r.length > 30,
       `the air of the place follows the hour: one ambience plays at a time, by day, at dusk and dawn, and at night (${JSON.stringify({ day: r.day, night: r.night, dusk: r.dusk, length: r.length })})`);
     check(r.looped && r.indoors && r.off, `the ambience runs from the end of a pass into the start of the next, is quieter indoors (${r.pubGain} against ${r.dayGain}), and stops with the sound switch off (${JSON.stringify({ looped: r.looped, indoors: r.indoors, off: r.off })})`);
+  }
+  // The sound test room (D-082; the plan: "One screen plays every sound in the game on demand, so each can be
+  // approved, swapped or turned down by ear"), with Matt's twelve Ludo sounds in it, and the two new sounds of
+  // rounds. Played out in the page by tools/sound-check.js. (Nothing here can say how anything sounds.)
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./sound-check.js', import.meta.url), 'utf8'));
+    const show = (o) => JSON.stringify(o);
+    check(!r.error, `the sound check ran to its end${r.error ? ': ' + r.error : ''}`);
+    check(r.list?.same && r.list.ambience === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + 3,
+      `every sound the game can play has a row in the sound test room, and it opens from the menu (${r.opened?.rows} rows: ${r.list?.listed}; the air: ${r.list?.ambience})`);
+    const T = r.takes || {};
+    check(r.ready && T.notReady === '' && T.yours === 'block click fall heavy hit impact miss reload shot shotFar whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
+      `every recording opens: Matt's Ludo sounds are what the game plays for ${T.yours}; Kenney's for ${T.kenney}; ${T.spare} spare takes wait in the room; the reload (${T.reload} s) fits inside the ${T.reloadTime} s it takes (${show({ none: T.none, notReady: T.notReady })})`);
+    check(r.asInGame?.nothing === '' && r.asInGame.made === 'dodge' && r.take?.file === 'ludo_punch_light.ogg' && r.take.was === 'recorded' && r.madeUp?.was === 'made' && r.spare?.file?.startsWith('impactPunch_medium') && r.spare.used === false,
+      `each row's buttons play what they say: a take as recorded, the made-up sound, a spare take, and what the game would play (made-up only for: ${r.asInGame?.made}) (${show({ take: r.take, spare: r.spare })})`);
+    check(r.swapped?.plays === r.swapped?.want && r.allOff?.was === 'made' && r.back?.file === 'ludo_punch_light.ogg' && r.back.forgotten,
+      `takes can be swapped: with only a spare ticked the game plays that one every time, with none ticked the made-up sound, and ticked back it is as it was (${show({ swapped: r.swapped?.plays, allOff: r.allOff })})`);
+    check(r.volume && Math.abs(r.volume.gain - r.volume.own * 0.5) < 0.006 && r.volume.shown === '50%' && r.volume.made === 0.5 && r.verdicts?.shot === 'right' && r.verdicts.reload === 'wrong' && r.verdicts.note === 'too quiet' && r.verdicts.lit && r.unmarked,
+      `each sound can be turned down (half on the slider is half the level, the made-up sound too), marked right or not right with a note, and unmarked again (${show({ volume: r.volume, verdicts: r.verdicts })})`);
+    check(r.stored?.heavy === 0.5 && r.stored.shot === 'right' && r.stored.keys === 'heavy reload shot' && r.summary?.right && r.summary.wrong && r.summary.changed && r.summary.unjudged && r.summary.readsBack && r.reset?.choices === 0 && r.reset.stored === '{}' && r.reset.vol === '100',
+      `the choices are kept in the browser, written out in words with a last line that reads back exactly, and "Back to the game's own" clears them (${show({ stored: r.stored, summary: r.summary })})`);
+    check(r.quiet && r.night && r.nightQuieter && r.stopped && r.closed && !r.closed.open && r.closed.menu && r.closed.audition === null && r.closed.dayBack,
+      `the room is quiet until something is played; an ambience can be heard at any hour (night at noon), turned down and stopped; Escape closes the room back to the menu and the hour's own air returns (${show(r.closed)})`);
+    check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && r.missed === 'shot whiz' && r.struck === 'shot' && r.farMiss === 'shotFar whiz' && r.atAnother === 'shot',
+      `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past (near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.

@@ -24,7 +24,8 @@ import { clock } from './clock.js';
 import { makeWait, REST } from './wait.js';
 import { Director } from './routines.js';
 import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
-import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambienceTick, ambienceFor, AMBIENCE } from './sound.js';
+import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambienceTick, ambienceFor, AMBIENCE, SOUND_LIST, AMBIENCE_LIST } from './sound.js';
+import { makeSoundRoom } from './soundroom.js';
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
 loadSounds(import.meta.env.BASE_URL + 'assets/');        // recordings, where there are any (src/sound.js)
 import { pollPad, rumble, rumbling } from './gamepad.js';
@@ -118,6 +119,8 @@ function wound(who, res, by) {
   }
 }
 
+/** How loud something `d` metres away is beside the same thing in your hand. */
+const heardAt = (d) => Math.max(0.12, 1 / (1 + d / 14));
 player.onGun = (what, arg) => {
   if (what === 'fire') {
     body.shot(); playSound('shot'); rumble('heavy');
@@ -125,7 +128,11 @@ player.onGun = (what, arg) => {
       const res = arg.res, part = arg.part === 'head' ? 'in the head' : arg.part === 'body' ? '' : arg.part.endsWith('Arm') ? 'in the arm' : 'in the leg';
       hud.foe(arg.who, whoIs(arg.who), `shot ${part}: ${Math.round(res.damage)}${res.down ? (arg.who.kindName ? ': it is dead' : ': dead') : arg.who.kindName ? '' : arg.part.endsWith('Leg') ? ': they limp' : arg.part.endsWith('Arm') ? ': their arm is useless' : ''}`.replace('shot :', 'shot:'));
       wronged(arg.who, res);
-    } else { puff.position.copy(arg.point); puff.visible = true; puffT = 0.25; }
+    } else {
+      puff.position.copy(arg.point); puff.visible = true; puffT = 0.25;
+      // (What the round struck is heard from where it struck: later and quieter the further off. Nothing, if it met nothing.)
+      if (arg.dist < GUNS.revolver.range - 0.5) setTimeout(() => playSound('impact', heardAt(arg.dist)), Math.min(300, arg.dist / 340 * 1000));
+    }
     // (Firing a gun in the street is not a crime here yet, but everyone who hears it runs: src/npc.js onHeard.)
   } else if (what === 'empty') { playSound('click'); if (player.sheet.count(GUNS.revolver.rounds)) hud.toast('Empty. R to reload.', 1500); else hud.toast('Empty, and no rounds left.', 1800); }
   else if (what === 'reload') { body.reloadFor = GUNS.revolver.reload; playSound('reload'); }
@@ -372,7 +379,11 @@ async function goNow(id, spawn) {
   };
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z);
-  area.onShot = (by) => { const d = Math.hypot(by.obj.position.x - player.pos.x, by.obj.position.z - player.pos.z); playSound(d < 30 ? 'shot' : 'shotFar'); };
+  area.onShot = (by, foe, res) => {
+    const d = Math.hypot(by.obj.position.x - player.pos.x, by.obj.position.z - player.pos.z);
+    playSound(d < 30 ? 'shot' : 'shotFar', d < 30 ? Math.max(0.5, 1 / (1 + d / 30)) : Math.max(0.4, 1 - (d - 30) / 120));
+    if (foe === player && res && !res.hit) setTimeout(() => playSound('whiz'), 30 + Math.random() * 50);      // it missed you: you hear it go by
+  };
   director.reserve(area);                                   // the six's spots are kept for them before anyone else sits down
   area.populate = populate; populate();
   const tBuilt = performance.now();
@@ -458,6 +469,9 @@ function fillMenu() {
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
 hud.$('btnPlay').onclick = play;
 hud.$('btnBench').onclick = startBench;
+// The sound test room (D-082): from the menu, and back to it.
+const soundRoom = makeSoundRoom({ $: hud.$, onClose: () => hud.menu(true) });
+hud.$('btnSounds').onclick = () => { hud.menu(false); warmSound(); soundRoom.show(); };
 hud.$('btnSave').onclick = () => hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
 hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: save.look, name: player.sheet.name, attributes: player.sheet.attributes }); };
 hud.$('btnReset').onclick = () => { clearSave(); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); location.reload(); };
@@ -486,7 +500,7 @@ hud.$('btnCopy').onclick = async () => {
   catch { hud.toast('Could not copy - select the text in the box instead.'); }
 };
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && !soundRoom.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
 // Melee controls (step 5a, D-075). The attack button (left mouse; RB on a controller): with something in your hands
 // it throws it; with hands down it shoves; with fists up a press is a light blow at once, and holding it on draws
@@ -494,7 +508,7 @@ document.addEventListener('pointerlockchange', () => {
 // it is held; a blow that arrives just after it goes up is turned aside (the counter). Q (B): dodge.
 const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held before it counts as a heavy blow; drawn right back; let go by itself
 let attackHeld = 0, wantHeavy = 0;
-const playing = () => !(hud.menuOpen() || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
+const playing = () => !(hud.menuOpen() || soundRoom.open || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
 function attackDown() {
   if (!playing()) return;
   if (player.throwHeld()) return;
@@ -524,7 +538,7 @@ function meleeTick() {
   player.aimGun(aimWanted && playing());
 }
 canvas.addEventListener('mousedown', (e) => {
-  if (hud.menuOpen() || bench.active || creator.isOpen || wait.open || passing) return;
+  if (hud.menuOpen() || soundRoom.open || bench.active || creator.isOpen || wait.open || passing) return;
   if (!player.locked) { canvas.requestPointerLock?.(); return; }
   if (e.button === 2) guardDown(); else if (e.button === 0) attackDown(); else if (e.button === 1) { e.preventDefault(); lockKey(); }
 });
@@ -564,6 +578,7 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const d = eHold.d; eHold = null; takeNow(d); }
 });
 addEventListener('keydown', (e) => {
+  if (soundRoom.open) { if (e.code === 'Escape') soundRoom.hide(); return; }      // (its note boxes take every other key)
   if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
   if (e.repeat || busy || busyDoor || bench.active || creator.isOpen) return;
   if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
@@ -631,7 +646,7 @@ function tick(now) {
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
-  else { player.safe = hud.menuOpen() || pack.open || wait.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.safe = hud.menuOpen() || soundRoom.open || pack.open || wait.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active });
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
@@ -724,7 +739,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, ambienceFor, gore, GORE, GLOW, wound, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, ambienceFor, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);
