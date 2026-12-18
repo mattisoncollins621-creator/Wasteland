@@ -445,8 +445,9 @@ the shoulders with a cut sloped like the body's, and paints the head from its pi
 shares one frame on the Head bone, and the shape tweaks in `assets.js` use that frame. The Python tools need
 `pip install numpy opencv-python-headless scipy`.
 
-A head's picture (D-090) is five views side by side: the front (512 wide), the back (512), and a column of 256
-with the +x side, the -x side and the crown at about half scale. Each triangle is drawn from the view that sees
+A head's picture (D-090) is five views: the front and the back side by side (512 wide each), and under them, in a
+band that begins just below the lowest row the head is drawn from, the +x side, the -x side and the crown at half
+scale. It stays 1024 wide (the cost limit) and is 100 to 350 rows taller than the pictures it is made from. Each triangle is drawn from the view that sees
 it best: front or back by the way it faces; the side views if it is edge-on to both, faces sideways and is on the
 outer half of the head; the crown view if it is edge-on, faces up and is in the top 30% of the head. Nothing in
 the game reads the layout: `hairMask` (people.js), `headSkin` and `hairReport` (assets.js) go by each point's own

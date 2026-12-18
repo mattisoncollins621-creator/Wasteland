@@ -164,8 +164,10 @@ for _ in range(2):
         votes = np.bincount(was[nbr[t]], minlength=5) if nbr[t] else None
         if votes is not None and votes[was[t]] == 0 and votes.max() >= 2: chart[t] = int(votes.argmax())
 
-# The three new views, at half the pictures' own scale, in a column 256 wide beside them.
-CW = 256; PX = TW / (hi[0] - lo[0])                                    # px a unit of the shape, in the pictures
+# The three new views, at half the pictures' own scale, in a band under the two pictures: side by side, starting
+# just below the lowest row the head itself is drawn from (the shoulders of the bust, below the neck's cut, are not
+# drawn from at all). The picture stays 1024 wide, the widest the game's cost limits allow, and grows downwards.
+PX = TW / (hi[0] - lo[0])                                              # px a unit of the shape, in the pictures
 def view_of(c):
     pts = P[np.unique(T[chart == c])] if (chart == c).any() else np.zeros((0, 3))
     return pts
@@ -173,13 +175,14 @@ spans = {}
 for c, (ax_u, ax_v) in ((2, (2, 1)), (3, (2, 1)), (4, (0, 2))):
     pts = view_of(c)
     if len(pts): spans[c] = (ax_u, ax_v, pts[:, ax_u].min(), pts[:, ax_u].max(), pts[:, ax_v].min(), pts[:, ax_v].max())
-GAP = 8
-need_w = max([(sp[3] - sp[2]) * PX for sp in spans.values()] + [1]); need_h = sum((sp[5] - sp[4]) * PX + 0 for sp in spans.values())
-SC = min(0.5, (CW - 2 * GAP) / need_w, (TH - GAP * (len(spans) + 1)) / max(need_h, 1))
-AW = 2 * TW + CW
-place, row = {}, GAP
+GAP = 8; AW = 2 * TW
+need_w = sum((sp[3] - sp[2]) * PX for sp in spans.values()); need_h = max([(sp[5] - sp[4]) * PX for sp in spans.values()] + [1])
+SC = min(0.5, (AW - GAP * (len(spans) + 1)) / max(need_w, 1))
+band_top = int(np.ceil((hi[1] - P[kept, 1].min()) / Hs * TH)) + GAP
+AH = max(TH, band_top + int(np.ceil(need_h * SC)) + GAP)
+place, at_x = {}, GAP
 for c, sp in spans.items():
-    place[c] = (2 * TW + GAP, row); row += int(np.ceil((sp[5] - sp[4]) * PX * SC)) + GAP
+    place[c] = (at_x, band_top); at_x += int(np.ceil((sp[3] - sp[2]) * PX * SC)) + GAP
 def chart_px(c, pts):
     """Where points of the shape fall in view c of the whole picture, in px."""
     if c < 2: return np.stack([(pts[:, 0] - lo[0]) * PX + TW * c, (hi[1] - pts[:, 1]) / Hs * TH], 1)
@@ -194,7 +197,7 @@ UVpx = np.zeros((len(src), 2))
 for c in range(5):
     m = sd == c
     if m.any(): UVpx[m] = chart_px(c, P[src[m]])
-UV = (UVpx / [AW, TH]).astype(np.float32)
+UV = (UVpx / [AW, AH]).astype(np.float32)
 HT = inv.reshape(-1, 3).astype(np.int64)
 
 # ---- paint the new views ----
@@ -269,12 +272,14 @@ for c, pic in ((0, Fp), (1, Bp)):
     soft = cv2.GaussianBlur(pic, (0, 0), sigmaX=1.5, sigmaY=7).astype(np.float32)
     pic[:] = np.clip(pic * (1 - amount) + soft * amount, 0, 255).astype(np.uint8)
 
-atlas = np.zeros((TH, AW, 3), np.uint8); atlas[:, :TW] = Fp; atlas[:, TW:2 * TW] = Bp
-col = np.zeros((TH, CW, 3), np.float32); col_cover = np.zeros((TH, CW), np.uint8)
-note = []
+atlas = np.zeros((AH, AW, 3), np.uint8); atlas[:TH, :TW] = Fp; atlas[:TH, TW:] = Bp
+if AH > TH: atlas[TH:] = atlas[TH - 1]
+col = np.zeros((AH, AW, 3), np.float32); col_cover = np.zeros((AH, AW), np.uint8)
+note, painted = [], []
 for c in spans:
     tris = T[chart == c]
-    pos, nrm, cov, own = raster(tris, chart_px(c, P[tris.reshape(-1)]).reshape(-1, 3, 2) - [2 * TW, 0], CW, TH)
+    pos, nrm, cov, own = raster(tris, chart_px(c, P[tris.reshape(-1)]).reshape(-1, 3, 2), AW, AH)
+    cov[:band_top - GAP // 2] = False                                          # (never up into the two pictures)
     if not cov.any(): continue
     X, Y, Z = pos[..., 0], pos[..., 1], pos[..., 2]
     mu = ((X - lo[0]) * PX).astype(np.float32); mv = ((hi[1] - Y) / Hs * TH).astype(np.float32)
@@ -301,15 +306,17 @@ for c in spans:
     as_hair = hair_ref[None, None] * (shade * g)[..., None]
     k = (where * hair * 0.85)[..., None]
     out = base * (1 - k) + as_hair * k
-    new = cov & (col_cover == 0)
-    col[new] = out[new]; col_cover[new] = 1
+    painted.append((out, cov, own))
+    col[own] = out[own]; col_cover[own] = 1                                   # what a view covers itself, first;
     note.append(f'{["", "", "+x side", "-x side", "crown"][c]} {int((chart == c).sum())} triangles, {int(cov.sum())} px, {100 * float((where * hair)[cov].mean()):.0f}% as hair')
+for out, cov, own in painted:                                                 # then its margin, where nothing else is
+    new = cov & (col_cover == 0); col[new] = out[new]; col_cover[new] = 1
 if col_cover.any():
     from scipy import ndimage
     idx = ndimage.distance_transform_edt(col_cover == 0, return_distances=False, return_indices=True)
     col = col[idx[0], idx[1]]                                                # each view filled out past its own edge
     col[:, :] = np.where(col_cover[..., None] == 1, col, cv2.GaussianBlur(col, (0, 0), 1.5))
-atlas[:, 2 * TW:] = np.clip(col, 0, 255).astype(np.uint8)
+    atlas[band_top - GAP // 2:] = np.clip(col[band_top - GAP // 2:], 0, 255).astype(np.uint8)
 jpg = cv2.imencode('.jpg', atlas, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
 
 # ---- a longer neck: the cut edge carried 9 cm further down, narrowing a little, so the neck fills the
@@ -332,7 +339,7 @@ ring = max(loops, key=len)
 RP = Pw[ring]; cen = RP.mean(0)
 radial = RP - cen; radial[:, 1] = 0; radial /= np.linalg.norm(radial, axis=1, keepdims=True) + 1e-9
 rside = (radial[:, 2] < 0).astype(np.int64)
-ruv = np.stack([(uvf[ring, 0] + rside) * TW / AW, uvf[ring, 1]], 1)
+ruv = np.stack([(uvf[ring, 0] + rside) * TW / AW, uvf[ring, 1] * TH / AH], 1)
 NEW_P, NEW_N, NEW_UV = [], [], []
 def picture_uv(q, side, drop):
     # What the carried-down neck is painted with (D-090): the neck just above the cut, turned over, for its first
@@ -342,7 +349,7 @@ def picture_uv(q, side, drop):
     Ps = (RP - head_joint - [0, NECK_ABOVE_JOINT, 0]) / scale + nc
     Ps[:, 1] += min(drop, 0.025) / scale
     u = np.clip((Ps[:, 0] - lo[0]) / (hi[0] - lo[0]), 0.01, 0.99); v = np.clip((hi[1] - Ps[:, 1]) / Hs, 0, 0.995)
-    return np.stack([(u + side) * TW / AW, v], 1)
+    return np.stack([(u + side) * TW / AW, v * TH / AH], 1)
 for drop, shrink in ((0.0, 1.0), (0.045, 0.96), (0.09, 0.88)):
     q = cen + (RP - cen) * [shrink, 1, shrink]; q[:, 1] = RP[:, 1] - drop
     NEW_P.append(q); NEW_N.append(radial); NEW_UV.append(ruv if drop == 0 else picture_uv(q, rside, drop))
@@ -368,7 +375,7 @@ views, blob, off = [], b'', 0
 for ch in chunks:
     p = (-len(ch)) % 4; views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(ch)}); blob += ch + b'\0' * p; off += len(ch) + p
 gltf = {'asset': {'version': '2.0', 'generator': 'wasteland fit_head'}, 'scene': 0, 'scenes': [{'nodes': [0]}],
-        'nodes': [{'name': 'head', 'mesh': 0}],
+        'nodes': [{'name': 'head', 'mesh': 0, 'extras': {'viewsFrom': round((band_top - GAP / 2) / AH, 5)}}],     # where the sides' and crown's own views begin, down the picture
         'meshes': [{'name': 'head', 'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0}]}],
         'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 1}}],
         'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
@@ -385,4 +392,4 @@ with open(out_path, 'wb') as f:
 cv2.imwrite(f'{head_dir}/atlas.jpg', atlas)
 print(f'{out_path}: {len(HT)} triangles, {(28 + len(js) + len(blob)) / 1024:.0f} KB, neck {width[k] * scale * 100:.1f} cm wide, head {np.ptp(HP[:, 0]) * 100:.0f} cm wide x {(HP[:, 1].max() + head_joint[1]) :.2f} m to the crown'
       + neck_note + (', back of head filled in from the front (no back.jpg)' if made_back else '')
-      + f'; picture {AW}x{TH}, views of their own at {SC:.2f} of scale: ' + '; '.join(note) + f'; hair {hair_ref.round().astype(int).tolist()}, skin {skin_ref.round().astype(int).tolist()} (BGR)')
+      + f'; picture {AW}x{AH} (the two pictures {TH} high, the new views from row {band_top}), views of their own at {SC:.2f} of scale: ' + '; '.join(note) + f'; hair {hair_ref.round().astype(int).tolist()}, skin {skin_ref.round().astype(int).tolist()} (BGR)')

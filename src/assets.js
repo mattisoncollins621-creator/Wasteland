@@ -197,7 +197,7 @@ async function loadPeople() {
     }
     characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, tucked, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh), skin: skinMasks[name] || null };
   });
-  extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
+  extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map, m.userData.viewsFrom ?? m.parent?.userData.viewsFrom ?? null); });
 }
 
 /**
@@ -589,13 +589,13 @@ function headSkin(geometry, map, m) {
   return new THREE.Color().setRGB(med(r), med(g), med(b), THREE.SRGBColorSpace);      // stored linear, as the shaders mix
 }
 
-function addHead(name, set, geometry, map) {
+function addHead(name, set, geometry, map, viewsFrom = null) {
   const marks = HEAD_MARKS[name];
   if (!marks) throw new Error(`head "${name}" has no line in HEAD_MARKS (src/assets.js)`);
   const m = sizeHead(geometry, marks);
   addHeadMorphs(geometry, m);
   const fit = headFit(geometry, m, name);
-  heads.push({ name, set, geometry, fit, marks: m, skin: headSkin(geometry, map, m), hairs: HAIR_FOR[name] || null, hair: DYEABLE.has(name) ? hairMask(geometry, map, m) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
+  heads.push({ name, set, geometry, fit, viewsFrom, marks: m, skin: headSkin(geometry, map, m), hairs: HAIR_FOR[name] || null, hair: DYEABLE.has(name) ? hairMask(geometry, map, m) : null, lod: lodGeometry(geometry, 0.3, 0.04), materials: HEAD_TINTS.map((t) => new THREE.MeshLambertMaterial({ map, color: t })) });
 }
 
 /** Every point of a body where it is with all bones unturned (the pose the clips start from), as x, y, z triples. */
@@ -801,22 +801,23 @@ function measureSit(template) {
 export const headNames = () => heads.map((h) => h.name);
 /**
  * For the tests (D-090): how each head's picture is laid out, and where a dyeable head's mask says hair.
- * inOwnViews: points drawn from the views the sides and the crown have to themselves (the right-hand column of the
- * picture). dye: of the points on the scalp (above the brows, not facing forward, or right on top), at the sides
+ * inOwnViews: points drawn from the views the sides and the crown have to themselves (the band under the front and
+ * back views: the head's file says where it begins). dye: of the points on the scalp (above the brows, not facing forward, or right on top), at the sides
  * (in those views, above the nose) and on the lower face (from the ears forward, below the nose), the share dyed.
  */
 export function hairReport() {
   const out = {};
   for (const h of heads) {
     const g = h.geometry, pos = g.attributes.position, uv = g.attributes.uv, nrm = g.attributes.normal, m = h.marks;
-    let own = 0; for (let i = 0; i < uv.count; i++) if (uv.getX(i) > 0.8) own++;
+    const inOwn = (i) => h.viewsFrom != null && uv.getY(i) > h.viewsFrom;
+    let own = 0; for (let i = 0; i < uv.count; i++) if (inOwn(i)) own++;
     const r = { points: uv.count, inOwnViews: own, dye: null };
     if (h.hair) {
       const t = h.hair.map.image, W = t.width, H = t.height, d = t.data, n = { scalp: [0, 0], sides: [0, 0], lowerFace: [0, 0] };
       for (let i = 0; i < uv.count; i++) {
         const v = (pos.getY(i) - m.chin) / (m.eye - m.chin), dyed = d[Math.min(H - 1, Math.floor(uv.getY(i) * H)) * W + Math.min(W - 1, Math.floor(uv.getX(i) * W))] > 128 ? 1 : 0;
         const k = pos.getZ(i) > -0.02 && pos.getY(i) < m.nose && Math.abs(pos.getX(i)) < m.eyeX * 2.6 && v > -0.3 ? 'lowerFace'
-          : uv.getX(i) > 0.8 && pos.getY(i) > m.nose && nrm.getY(i) < 0.6 ? 'sides' : v > 1.45 && (nrm.getZ(i) < 0.3 || v > 1.9) ? 'scalp' : null;
+          : inOwn(i) && pos.getY(i) > m.nose && nrm.getY(i) < 0.6 ? 'sides' : v > 1.45 && (nrm.getZ(i) < 0.3 || v > 1.9) ? 'scalp' : null;
         if (k) { n[k][0] += dyed; n[k][1]++; }
       }
       r.dye = Object.fromEntries(Object.entries(n).map(([k, [a, b]]) => [k, b ? +(a / b).toFixed(2) : null]));

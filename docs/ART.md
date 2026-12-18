@@ -136,7 +136,7 @@ and add the name to `HEAD_FILES` in `src/assets.js`. The tool finds the neck, si
 front picture with the face filled in by the hair and skin around it: fine from a distance, wrong up close.
 
 Since D-090 the tool also makes the sides and the crown, which both pictures see edge-on: they get views of their
-own (a column 256 wide to the right of the front and back views, so a head's picture is 1280 wide), painted from
+own (a band under the front and back views, so a head's picture is still 1024 wide but taller), painted from
 what the two pictures show and, where that is hair, from the hair of the back of the head. Two things in a picture
 help it: a plain white background all the way round (white seen through gaps in the hair is taken out, but only
 if it is paper white), and no strong light from behind (a lit outline is what gets drawn out over the sides).

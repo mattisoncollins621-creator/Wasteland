@@ -1814,13 +1814,14 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   edge-on by both, so it was painted with one column of pixels from the outline of each, drawn out from the
   temple to behind the ear. And the outline of these pictures is the worst part of them to draw out: it is lit
   from behind (grey on dark hair), and its last two pixels are hair mixed with white paper. Now
-  (`tools/fit_head.py`): the sides and the crown have views of their own in the picture, a column beside the other
+  (`tools/fit_head.py`): the sides and the crown have views of their own in the picture, a band under the other
   two. Each point there takes what the front and back pictures show of it, mixed by how far forward it is; where
   that is hair it is given the hair's colour and grain as the back of the head shows them, square on; stripes
   (the tail of an eyebrow drawn out to the ear) are softened; the pictures are trusted only from six pixels inside
   their outline; and white paper showing through gaps in the hair is no longer part of the head (the white specks
-  in curly hair). A beard at the side of the jaw is left as the pictures have it. The pictures grew from 1024 to
-  1280 wide (the eleven heads together 2.5 MB).
+  in curly hair). A beard at the side of the jaw is left as the pictures have it. The pictures stay 1024 wide, the
+  cost limit (a first try 1280 wide failed the cost check), and are 100 to 350 rows taller: 839 to 1276 high. The
+  eleven heads together are 2.4 MB.
 - *Dyed hair* ("Right now it looks mismatched or shows the original color through it at time"). Three causes, all
   in the mask that says what is hair (`hairMask` in `src/people.js`). The whole front of the face up to the top
   of the forehead was left out, so a fringe and the hair at the temples kept their own colour: now only the eyes
