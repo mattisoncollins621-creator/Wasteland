@@ -44,7 +44,17 @@
       me(gt.x, gt.z + 7.5); await frames(14); glow.fading = { gun: shown(gunThing), width: width(gunThing) };
       me(gt.x, gt.z + 12); await frames(14); glow.far = { gun: shown(gunThing), box: shown(boxThing) };
       glow.box = { parts: boxThing.mesh.children?.length || 0, group: !!boxThing.mesh.isGroup }; { let shiny = false; gunThing.mesh.traverse((o) => { if (o.material?.specular && o.material.shininess > 20) shiny = true; }); glow.shiny = shiny; }
-      a.removeLoose(mug); a.removeLoose(gunThing); a.removeLoose(boxThing); glow.most = GLOW.most;
+      // Taken while it glows, from beside it, as a player takes it. (D-084: this froze the game for good. No test had
+      // ever taken a thing from near enough for it to be glowing.)
+      { let errors = 0; const onErr = () => { errors++; }; addEventListener('error', onErr);
+        me(gt.x, gt.z + 1.2); await frames(14); const had = P.sheet.count('rounds'), f0 = __wl.renderer.info.render.frame;
+        glow.take = { glowing: shown(boxThing) && shown(gunThing), took: P.takeIntoPack(boxThing) };
+        await frames(12); glow.take.rounds = P.sheet.count('rounds') - had; if (glow.take.rounds > 0) P.sheet.remove('rounds', glow.take.rounds);
+        // And a thing cleared away while it is in your hands (the oldest severed part is, when a seventh falls).
+        glow.take.inHands = !!P.pickUp(gunThing); await frames(4); a.removeLoose(gunThing); await frames(12);
+        glow.take.handsEmpty = !P.held; glow.take.drawn = __wl.renderer.info.render.frame - f0; glow.take.errors = errors; glow.take.lightLeft = !!(boxThing.glow || gunThing.glow);
+        removeEventListener('error', onErr); }
+      a.removeLoose(mug); glow.most = GLOW.most;
     }
     out.glow = glow;
 

@@ -232,16 +232,31 @@ export class Area {
     if (i < 0) return false;
     if (d.dropped) this.dropped = this.dropped.filter((x) => x !== d.id); else (this.taken ??= new Set()).add(d.id);
     this.dynamics.splice(i, 1);
+    this.unglow(d);
     this.world.removeRigidBody(d.body);
     d.mesh.removeFromParent();
     return true;
   }
 
+  /**
+   * A loose thing is leaving the world: its pool of light goes with it, and it leaves the list the glow is drawn from.
+   * (That list is only made afresh every tenth frame. Until D-084 a thing taken while it glowed stayed on it, the glow
+   * asked the physics where a body that no longer existed was, and the physics stopped for good: the game froze
+   * until the page was loaded again. Matt, Dec 18: it froze on picking up the revolver, and again on the rounds.)
+   */
+  unglow(d) {
+    d.gone = true;
+    if (d.glow) { d.glow.removeFromParent(); d.glow = null; }
+    const i = this._glowing ? this._glowing.indexOf(d) : -1; if (i >= 0) this._glowing.splice(i, 1);
+    // (Nor may it stay in your hands: the oldest severed part is cleared away when a seventh falls, a job's crate when
+    // Amos takes it in, and either could be the one you are carrying.)
+    if (this.hero && this.hero.held === d) this.hero.held = null;
+  }
+
   /** Take a loose thing away for good without any record of it (a job's crate, src/job.js). */
   removeLoose(d) {
     const i = this.dynamics.indexOf(d); if (i < 0) return;
-    this.dynamics.splice(i, 1); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
-    if (d.glow) { d.glow.removeFromParent(); d.glow = null; }
+    this.dynamics.splice(i, 1); this.unglow(d); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
   }
 
   /** A push at a hanging thing (a sign, a lantern, a banner, a bulb) from a fist, a shove or a shot: the nearest one
@@ -352,6 +367,7 @@ export class Area {
     const breath = 0.6 + 0.4 * Math.sin(this.glowT * Math.PI * 2 * GLOW.pulse);
     K.pool.opacity = GLOW.strength * breath; K.spark.opacity = Math.min(1, GLOW.strength * 1.3) * breath;
     for (const d of this._glowing) {
+      if (d.gone) continue;          // (never ask after the body of a thing that has left: see unglow())
       if (!d.glow) {
         d.glow = new THREE.Group();
         const pool = new THREE.Mesh(K.flat, K.pool), spark = new THREE.Sprite(K.spark); pool.renderOrder = 2; spark.renderOrder = 2;

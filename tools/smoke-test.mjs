@@ -1127,6 +1127,8 @@ try {
       `things worth picking up glow when you are near: the revolver and the rounds at 3 m (a pool of light ${Gl.near?.width} m wide), smaller at 7.5 m (${Gl.fading?.width} m), not at 12 m; a mug never (${show(Gl.near)})`);
     check(Gl.height < 0.6 && Gl.flat < 0.05 && Gl.additive && Gl.breathes?.[1] > Gl.breathes?.[0] + 0.2 && Gl.box?.group && Gl.box.parts >= 3 && Gl.shiny,
       `the glow is a pool on the ground with a spark ${Gl.height} m up at most (no beam), and it breathes (${show(Gl.breathes)}); the rounds are in a made box (${Gl.box?.parts} parts) and the revolver's steel shines`);
+    check(Gl.take?.glowing && Gl.take.took === 'took' && Gl.take.rounds > 0 && Gl.take.inHands && Gl.take.handsEmpty && Gl.take.drawn >= 12 && Gl.take.errors === 0 && !Gl.take.lightLeft,
+      `a glowing thing taken from beside it goes into the pack and the game goes on (it froze for good: Matt, Dec 18); so does one cleared away while in your hands (${show(Gl.take)})`);
     const H = r.held || {}, spread = Math.max(...['still', 'walk', 'run', 'strafe', 'up'].map((k) => (H[k]?.[1] ?? 9) - (H[k]?.[0] ?? 0)));
     check(H.shown && spread < 0.004, `the revolver stays in the hand: the grip is the same distance from the wrist standing, walking, running, stepping sideways and looking up (it moved ${spread.toFixed(3)} m at most; ${show(H)})`);
     const Bl = r.blood || {};

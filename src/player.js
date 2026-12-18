@@ -323,7 +323,7 @@ export class Player {
   /** Put the loose thing `d` in your pack (a tap of E, D-063). Things too big for a pack (crates) are picked up in
    *  your hands instead. Returns what happened: 'took', 'hands' or ''. */
   takeIntoPack(d) {
-    if (!d || this.held || !this.sheet) return '';
+    if (!d || d.gone || this.held || !this.sheet) return '';
     const kind = kindOf(d.id);
     if (item(kind).handsOnly) return this.pickUp(d) ? 'hands' : '';
     // (A box of rounds goes into the pack as its rounds.)
@@ -485,7 +485,7 @@ export class Player {
 
   /** Pick up a loose thing (from lookAtLoose). */
   pickUp(d) {
-    if (!d || this.held) return false;
+    if (!d || d.gone || this.held) return false;       // (gone: it left the world between the key going down and now)
     const b = d.body, c = b.collider(0);
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
