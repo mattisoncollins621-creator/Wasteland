@@ -151,8 +151,9 @@
         out.springs = { most: r3(most), left: r3(Math.abs(K.pitch) + Math.abs(K.roll) + Math.abs(K.yaw)) }; Object.assign(K, was, { pitch: 0, vp: 0, roll: 0, vr: 0, yaw: 0, vy: 0 }); } }
 
     // ---- 6. The town for forty seconds: nobody turns on the spot in a frame, nobody stands stuck behind somebody ----
-    { await __wl.go('town'); __wl.director.setEnabled(true); __wl.setTime(12); await wait(1500); me(0.5, 2);
-      const ar = __wl.area, S = new Map(), n0 = ar.npcs.length; let worstTurn = 0, longest = 0, frames = 0, jumps = 0, last = performance.now(), gdt = 0; const t0 = last;
+    { await __wl.go('town'); __wl.director.setEnabled(true); __wl.setTime(12); await wait(1500); for (let i = 0; i < 24; i++) await raf();    // (by frames as well as by the clock: on a busy machine the hour's change had not put everyone in place after 1.5 s, and being put there was counted as a jump)
+      me(0.5, 2);
+      const ar = __wl.area, S = new Map(), n0 = ar.npcs.length; let worstTurn = 0, longest = 0, frames = 0, jumps = 0, last = performance.now(), gdt = 0; const t0 = last, jumped = [];
       // (Turning is judged by the game's own time for the frame it turned in, not the clock's: the game draws every other refresh.)
       const upd = ar.update.bind(ar); ar.update = (d, ...r) => { gdt += d; return upd(d, ...r); };
       while (performance.now() - t0 < 40000) { await raf(); const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), turned = gdt; gdt = 0; last = now; frames++;
@@ -160,11 +161,11 @@
           const walking = m.state === 'walk' || m.state === 'stroll', was = s.state === 'walk' || s.state === 'stroll', d = Math.hypot(p.x - s.x, p.z - s.z), dy = Math.abs(Math.atan2(Math.sin(m.yaw - s.yaw), Math.cos(m.yaw - s.yaw)));
           const standing = m.state === 'act' && m.spot?.type !== 'sit' && m.spot?.type !== 'sleep';
           if (turned > 0.004 && ((walking && was) || (standing && (was || s.state === 'act')))) worstTurn = Math.max(worstTurn, dy / turned);
-          if (walking && was) { if (d > 0.6 && d > turned * 6) jumps++;     // (further than anyone could have gone in the game's time since the last look)
+          if (walking && was) { if (d > 0.6 && d > turned * 6) { jumps++; if (jumped.length < 4) jumped.push({ who: m.person || 'filler ' + m.index, far: r2(d), in: r3(turned), from: [r2(s.x), r2(s.z)], to: [r2(p.x), r2(p.z)], state: m.state, t: r2((now - t0) / 1000) }); }     // (further than anyone could have gone in the game's time since the last look)
             s.still = d / dt < 0.12 ? s.still + dt : 0; longest = Math.max(longest, s.still); } else s.still = 0;
           s.x = p.x; s.z = p.z; s.yaw = m.yaw; s.state = m.state; } }
       ar.update = upd;
-      out.town = { people: __wl.area.npcs.length, worstTurn: r2(worstTurn), limit: GAIT.turn, longestStuck: r2(longest), jumps, steppedRound: [...S.keys()].reduce((t, m) => t + (m.sidesteps || 0), 0), fps: Math.round(frames / 40) }; }
+      out.town = { people: __wl.area.npcs.length, worstTurn: r2(worstTurn), limit: GAIT.turn, longestStuck: r2(longest), jumps, jumped, steppedRound: [...S.keys()].reduce((t, m) => t + (m.sidesteps || 0), 0), fps: Math.round(frames / 40) }; }
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- put everything back as it was ----
   Math.random = dice; __wl.sound.on = soundWas; __wl.pace = 1; P.bob.on = bobWas; P.keys.clear(); P.holster(); P.unlock(); __wl.body.fists = false; P.fistsUp = false; P.sheet.health = P.sheet.maxHealth;

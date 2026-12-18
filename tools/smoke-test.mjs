@@ -1294,7 +1294,7 @@ try {
     check(r.springs && r.springs.most > 0.02 && r.springs.most < 1 && r.springs.left < 0.01, `after a knock the view settles even at ten frames a second: it swings ${r.springs?.most} radians at most and ${r.springs?.left} is left after two seconds (before, it grew by two thirds every frame below twelve frames a second)`);
     const Tn = r.town || {};
     check(Tn.people > 20 && Tn.worstTurn <= Tn.limit * 1.15 && Tn.longestStuck < 9 && Tn.jumps === 0,
-      `forty seconds of the town at noon (${Tn.people} people): nobody turns faster than ${Tn.worstTurn} radians a second (the limit is ${Tn.limit}; it was whatever the frame allowed), nobody stands stuck behind another for longer than ${Tn.longestStuck} s (${Tn.steppedRound} stepped round someone; before, some stood over 20 s), nobody jumps`);
+      `forty seconds of the town at noon (${Tn.people} people): nobody turns faster than ${Tn.worstTurn} radians a second (the limit is ${Tn.limit}; it was whatever the frame allowed), nobody stands stuck behind another for longer than ${Tn.longestStuck} s (${Tn.steppedRound} stepped round someone; before, some stood over 20 s), nobody jumps (${Tn.jumps}${Tn.jumps ? ': ' + JSON.stringify(Tn.jumped) : ''})`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.
