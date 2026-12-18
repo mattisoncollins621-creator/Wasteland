@@ -43,7 +43,9 @@ const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shov
 const ease = (u) => u * u * (3 - 2 * u);
 // Running away (D-083). away: how many metres further off a place must be to be worth running at the one they fear
 // to reach it, against one straight away from them; least: metres: a place nearer than this is no escape.
-const FLEE = { away: 14, least: 6 };
+// first: metres along the way there at which its direction is judged; look: metres of the way looked along for
+// passing near the one they fear; pass: metres that count as passing near.
+const FLEE = { away: 14, least: 6, first: 3, look: 12, pass: 2.5 };
 // How people carry themselves (D-083; Matt, Dec 17: "look over the movement... of the NPCs around me").
 //   turn: the fastest anyone turns on their feet, radians a second (a half turn takes over half a second; it was
 //   as fast as the frame allowed). start, stop: the pace above which they are walking and under which they have
@@ -52,9 +54,10 @@ const FLEE = { away: 14, least: 6 };
 //   blocked: seconds without getting anywhere (under `moved` metres) before someone stopped by a person standing
 //   in their way steps round them; round: how far to the side and how far on that step goes (m), and how long they
 //   keep to it (s); tries: after this many steps round without getting on, someone with no errand goes elsewhere.
+//   lost: seconds of covering no ground at all after which a walker is counted as having arrived (the last resort).
 //   seat: stepping round a chair to sit: the seconds it takes (it was 1.15) and the fastest they turn doing it
 //   (they span as fast as the frame allowed: a half turn in a fifth of a second).
-export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, reach: 1.1, seat: [1.3, 9] };
+export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, lost: 30, seat: [1.3, 9] };
 // Looking at you. Within `near` metres and in front of them, people glance at you: for `hold` seconds, then away
 // for `away` seconds; all the time while you are within `close` metres, have a gun out, or they have noticed you
 // sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
@@ -375,8 +378,10 @@ export class NPC {
    * or nothing.
    */
   getOn(dt, area, p, to) {
-    const G = (this.going ??= { x: p.x, z: p.z, t: 0, tries: 0, side: 1, round: 0, far: 0 });
-    if (Math.hypot(p.x - G.x, p.z - G.z) > GAIT.moved) { G.far += Math.hypot(p.x - G.x, p.z - G.z); G.x = p.x; G.z = p.z; G.t = 0; if (G.far > 3) { G.tries = 0; G.far = 0; } } else G.t += dt;
+    const G = (this.going ??= { x: p.x, z: p.z, t: 0, tries: 0, side: 1, round: 0, far: 0, since: 0 });
+    // (since: seconds since they last covered three metres of ground: the measure of getting nowhere at all.)
+    G.since += dt;
+    if (Math.hypot(p.x - G.x, p.z - G.z) > GAIT.moved) { G.far += Math.hypot(p.x - G.x, p.z - G.z); G.x = p.x; G.z = p.z; G.t = 0; if (G.far > 3) { G.tries = 0; G.far = 0; G.since = 0; } } else G.t += dt;
     if (G.round > 0 && (G.round -= dt) <= 0) this.agent.requestMoveTarget({ x: to.x, y: to.y, z: to.z });     // round them: on to where they were going
     const left = Math.hypot(to.x - p.x, to.z - p.z);
     if (G.t < GAIT.blocked || G.round > 0) return null;
@@ -616,13 +621,27 @@ export class NPC {
   runFrom(area) {
     const f = this.foe.fightPos(_fv), p = this.obj.position;
     let best = null, bestD = -Infinity;
-    // (Somewhere far from whoever they fear that is not reached by running at them: of a dozen places, the one
-    // furthest off counts for most, and one that lies behind the other person, or close past them, counts for less.)
+    // (Somewhere far from whoever they fear, by a way that does not start by running at them or pass close by them:
+    // of a dozen places, the one furthest off counts for most; the first few metres of the way there, as it will
+    // really be walked, count for or against it by how far they lead away; and a way that passes within `pass`
+    // metres of the one they fear is as good as no way.)
     const ax = p.x - f.x, az = p.z - f.z, al = Math.hypot(ax, az) || 1;
     for (let i = 0; i < 12; i++) {
       const q = this.randomPlace(area); if (Math.abs(q.y - p.y) >= 1.5) continue;
-      const qx = q.x - p.x, qz = q.z - p.z, ql = Math.hypot(qx, qz) || 1, away = (qx * ax + qz * az) / (ql * al);       // 1: straight away from them; -1: straight at them
-      const d = Math.hypot(q.x - f.x, q.z - f.z) + FLEE.away * away - (ql < FLEE.least ? 20 : 0);
+      let wx = q.x - p.x, wz = q.z - p.z, near = Infinity; const ql = Math.hypot(wx, wz) || 1;
+      const way = area.query.computePath({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z });
+      if (way?.success && way.path?.length > 1) {
+        let gone = 0, set = false;
+        for (let k = 1; k < way.path.length && gone < FLEE.look; k++) {
+          const a = way.path[k - 1], b = way.path[k], seg = Math.hypot(b.x - a.x, b.z - a.z) || 1e-6;
+          for (let u = 0; u <= 1; u += Math.min(1, 0.5 / seg)) { const x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u; near = Math.min(near, Math.hypot(x - f.x, z - f.z)); }
+          gone += seg;
+          if (!set && gone >= FLEE.first) { wx = b.x - p.x; wz = b.z - p.z; set = true; }
+        }
+        if (!set) { const b = way.path[way.path.length - 1]; wx = b.x - p.x; wz = b.z - p.z; }
+      }
+      const wl = Math.hypot(wx, wz) || 1, away = (wx * ax + wz * az) / (wl * al);                // 1: the way starts straight away from them; -1: straight at them
+      const d = Math.hypot(q.x - f.x, q.z - f.z) + FLEE.away * away - (ql < FLEE.least ? 20 : 0) - (near < Math.min(FLEE.pass, al - 0.3) ? 40 : 0);
       if (d > bestD) { bestD = d; best = q; }
     }
     this.target = best || this.randomPlace(area);
@@ -778,7 +797,9 @@ export class NPC {
       if (on === 'near') { if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') { this.arrive(); return; } if (!this.person) { this.going = null; this.next(area); return; } }
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
       if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
-      else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
+      // (The last resort: half a minute of getting nowhere, and they are counted as there. It used to be 45 s of
+      // walking at all, which ended every walk of more than 55 m short of where it was going: D-083.)
+      else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || (this.going?.since ?? 0) > GAIT.lost) this.arrive();
     } else if (this.state === 'stroll') {
       const p = this.agent.position(), v = this.agent.velocity();
       o.position.set(p.x, p.y, p.z);
@@ -787,7 +808,7 @@ export class NPC {
       this.stepAt(speed);
       this.stuck += dt;
       if (this.getOn(dt, area, p, this.target)) this.stuck = 99;                 // no getting there, or near enough: somewhere else (below)
-      if (Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.6 || this.stuck > 30) {
+      if (Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.6 || this.stuck > 90 || (this.going?.since ?? 0) > GAIT.lost) {
         const to = area.freeSpot(null);
         if (to) {
           to.claimedBy = this; this.spot = to;

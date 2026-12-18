@@ -52,8 +52,11 @@
     await until(() => D.where('eli').step === 2, 8000);
     await wait(2500);
     out.eli.walking = eli.npc?.state; out.eli.moved = eli.npc && from ? +eli.npc.obj.position.distanceTo(from).toFixed(1) : 0;
-    // (The whole walk is 60 m; skip to where the clock has him arriving and let the body finish.)
-    await until(() => D.where('eli').arrived, 90000);
+    // (The whole walk is 60 m, a minute of the game's time at the slowest anyone walks; on a slow test machine the
+    // game's time runs at half the clock's, so it is the game's time that is waited for, and he is watched as he goes.)
+    { let g = 0; const ar = __wl.area, upd = ar.update.bind(ar), log = []; ar.update = (d, ...r) => { g += d; return upd(d, ...r); }; let next = 0;
+      await until(() => { if (g >= next && eli.npc) { next += 10; const q = eli.npc.obj.position; log.push([Math.round(g), +q.x.toFixed(1), +q.z.toFixed(1), eli.npc.state, eli.npc.sidesteps || 0]); } return D.where('eli').arrived || g > 85; }, 240000);
+      ar.update = upd; out.eli.gameSeconds = Math.round(g); out.eli.log = log; }
     out.eli.after = D.where('eli'); out.eli.time = __wl.clock.time();
     { const m = eli.npc, q = m?.obj.position, a2 = m?.spot?.approach, pl = __wl.player.pos; out.eli.how = m ? { at: [+q.x.toFixed(1), +q.z.toFixed(1)], left: a2 ? +Math.hypot(a2.x - q.x, a2.z - q.z).toFixed(1) : null, stepped: m.sidesteps || 0, walked: +m.stuck.toFixed(0), spot: m.spot?.name || m.spot?.type, temp: !!m.spot?.temp, you: +Math.hypot(pl.x - q.x, pl.z - q.z).toFixed(1) } : null; }
     // 5. Through a door: Odessa leaves the quay bench for the pub at 12:00; she walks to the pub's door and is gone

@@ -1431,11 +1431,17 @@ measured before and after; none of it was seen in motion or felt.
   6. **You started and stopped in one frame**, ran as fast backward as forward, steered fully in the air, and a
      jump hung for 0.77 s.
   7. **Nobody looked at you.**
-  8. **Running away could mean running past you**: the furthest of eight random places, wherever it lay.
+  8. **Running away could mean running past you**: the furthest of eight random places, wherever it lay (4 of 24
+     measured escapes began by coming nearer).
+  9. **A long walk ended short.** The last resort for a stuck walker was "45 seconds of walking and you are
+     there": so every walk of more than about 55 m stopped where the 45 seconds ran out (Eli's 61 m walk from the
+     nets to Faye's table ended 5 to 13 m short of it, depending on his pace that day).
 - *What was changed.*
   - **Your movement (`MOVE`, `BOB` in `src/player.js`).** Pace is gathered at 20 m/s² and lost at 26 (a walk in
     about a sixth of a second, stopped in an eighth), harder when you reverse. Backing up is 0.8 of your pace,
-    side-stepping 0.92, and you run only forward. In the air you keep the way you jumped and can change it only
+    side-stepping 0.92, and you run only forward. (Locked on to someone you face them, so the way out of a fight
+    is backward: holding run while backing away still lets go of the lock after 0.35 s, as before, and you run
+    once you have turned.) In the air you keep the way you jumped and can change it only
     slowly. A jump is as high as before (0.87 m) but takes 0.62 s (off the ground at 5.6 m/s, falling at 18 m/s²;
     it was 4.6 and 12). The view sinks about a centimetre at each footfall and sways from foot to foot (2.4 cm at
     a full run, a quarter of that while aiming), and dips up to 7 cm on landing. **"View moves with your steps"**
@@ -1444,9 +1450,12 @@ measured before and after; none of it was seen in motion or felt.
     steps a little; a fifth of that when aimed. The round still goes where you look.
   - **Loading (`GUN_VIEW.load`).** The gun is brought up in front of you, tipped and turned, and the left hand goes
     to it six times; then it comes back down into the hand. Same 2.2 s.
-  - **Your reach (`MELEE.reach` 0.55).** The step into a blow now makes up what the arm really lacks, so the
-    knuckles arrive: the wrist ends 0.24 to 0.30 m from the middle of the head (it was 0.46). Each jab from a full
-    step away therefore carries you about 10 cm further in than it did.
+  - **Your reach (`MELEE.reach` 0.55, `MELEE.lean`).** The first try made the step into a blow longer, and the
+    fist arrived, but it left you 0.63 m from them, chest to chest, which the melee's own rule forbids (never
+    nearer than 0.75). So instead your head and shoulders go in further with the blow and come back (0.14 m for a
+    light one, 0.20 for a heavy; they were 0.08 and 0.16), and the step makes up only what is still lacking. The
+    wrist now ends about 0.32 m from the middle of their head (it was 0.46), and you end 0.8 m apart as before.
+    The step itself is now exactly as long as meant at any frame rate (on a slow frame it overshot by a quarter).
   - **Feet (`PACE`, `RUN` in `src/assets.js`).** Every walk is played at the rate that keeps the foot on the ground
     where it is, for that body's size: measured after, 0.00 m/s of slide under a walker. The jog and the sprint
     keep less of the library's leg swing (0.50 and 0.56 of it, from 0.74), which brings their feet to 3.1 and about
@@ -1454,15 +1463,22 @@ measured before and after; none of it was seen in motion or felt.
   - **Turning (`GAIT`).** Nobody turns faster than 6 radians a second on their feet (9 stepping round a chair,
     which now takes 1.3 s instead of 1.15); arriving at a place to stand or work they turn to it over the next
     moment. Walking and standing no longer flick back and forth at one speed (two lines: 0.2 and 0.08 m/s).
-  - **Getting on (`NPC.getOn`).** A walker stopped for 1.6 s steps round whoever is in the way, to their own right
-    first, then the other side; after three tries someone with no errand goes somewhere else. Stopped within a
-    step or two of a place to stand because someone is there, they stand where they are. Measured after: the
-    longest anyone stood stuck in 90 s was 3.4 s, with about 25 steps round.
+  - **Getting on (`NPC.getOn`).** A walker who has got nowhere for 1.6 s takes a short way to one side and on
+    (their own right first, then the other; only onto floor), then goes on to where they were going; after three
+    tries someone with no errand goes somewhere else. Stopped within a step or two of a place to stand, or of a
+    door, they stand there or go through. A second version that stepped only round a body found standing in front
+    measured worse (stalls of 11 to 14 s): most stopped walkers have **nobody within a step of them**; they are
+    held by people a little further off or at a corner of the walking map, and any short new way frees them.
+    Measured after, twice: nobody stood longer than 2 s in 90 s, with about 30 short steps aside.
+  - **The last resort (`GAIT.lost`).** A walker is counted as arrived only after 30 s of covering no ground at
+    all, not after 45 s of walking. Long walks now finish where they are going.
   - **Looking (`LOOK`).** Within 4.5 m and in front of them, people glance at you for a second or three, then away
     for a few; all the time while you are within 1.7 m, have a gun out, or they have noticed you sneaking. The
     head turns up to 60 degrees, neck and head sharing it. Not in a fight, asleep, or behind them.
-  - **Running away (`FLEE`).** Of a dozen places, the one furthest from you still counts for most, but one reached
-    by running at you counts for 14 m less. Measured: 0 of 12 came nearer first.
+  - **Running away (`FLEE`).** Of a dozen places, the one furthest from you still counts for most, but the way
+    there, as it will really be walked, is looked at: one that starts by running at you counts for up to 14 m
+    less, and one that passes within 2.5 m of you is as good as no way. Measured over the same 24 escapes: before,
+    4 came nearer to you first and they were 5.0 m further off after 3 s; after, none did and 6.2 m.
 - *Looked at and left alone.* Townsfolk's own punches: measured, their fist arrives 0.12 to 0.27 m from the middle
   of your chest as the blow lands, which is on it. Walkers passing through each other or through someone standing:
   none found in three samples of 90 s (two walkers never within 34 cm). People jumping from place to place: none.
