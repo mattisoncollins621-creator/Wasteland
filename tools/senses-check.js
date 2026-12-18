@@ -21,7 +21,7 @@
     const a = __wl.area, P = __wl.player, B = __wl.body, [n, n1, n2] = a.npcs, X = 0.5, Z = -6;
     for (const d of a.dynamics) { const t = d.body.translation(); if (Math.abs(t.x - X) < 3 && t.z > Z - 12 && t.z < Z + 30 && !/revolver|ammo/.test(d.id)) d.body.setTranslation({ x: 32, y: 1, z: 33 }, true); }
     const stand = (m, x, z, yaw) => { m.update = () => { m.mixer.update(1 / 60); }; m.state = 'act'; m.spot = null; m.timer = 99; m.foe = null; m.saw = null; m.knows = null; m.aware = 0; m.wrongedAt = 0; m.sheet.health = m.sheet.maxHealth; m.untouchable = false;
-      m.agent.teleport({ x, y: 0, z }); m.agent.resetMoveTarget(); m.obj.position.set(x, 0, z); m.yaw = yaw; m.obj.rotation.y = yaw; m.body.setEnabled(true); m.body.setTranslation({ x, y: m.body.translation().y, z }, true); m.play('Idle_Loop', { fade: 0 }); };
+      m.agent.teleport({ x, y: 0, z }); m.agent.resetMoveTarget(); m.obj.position.set(x, 0, z); m.yaw = yaw; m.obj.rotation.y = yaw; m.body.setEnabled(true); m.body.setTranslation({ x, y: 0.975, z }, true);       // (their solid body with them, standing: it is only moved by their own update) m.play('Idle_Loop', { fade: 0 }); };
     const real = new Map(a.npcs.map((m) => [m, m.update.bind(m)]));
     const me = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = yaw; P.pitch = 0; P.knockV.set(0, 0, 0); P.speed = 0; P.running = false; P.syncCamera(); };
     const far = () => { stand(n1, 40, 30, 0); stand(n2, 42, 30, 0); };
