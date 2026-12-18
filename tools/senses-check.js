@@ -17,7 +17,7 @@
       near: r2(shotChance(mk(), mk(), 6)), far: r2(shotChance(mk(), mk(), 22)), moving: r2(shotChance(mk(), mk({ running: true }), 6)), dodging: r2(shotChance(mk(), mk({ dodge: {} }), 6)), chamber: R.chamber };
 
     // ---- the stage: three townsfolk and you on the open street, by day ----
-    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(3, true); __wl.setTime(12); await wait(300);
+    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(3, true); __wl.setTime(12); await until(() => __wl.senseLight.now === 1, 6000);
     const a = __wl.area, P = __wl.player, B = __wl.body, [n, n1, n2] = a.npcs, X = 0.5, Z = -6;
     for (const d of a.dynamics) { const t = d.body.translation(); if (Math.abs(t.x - X) < 3 && t.z > Z - 12 && t.z < Z + 30 && !/revolver|ammo/.test(d.id)) d.body.setTranslation({ x: 32, y: 1, z: 33 }, true); }
     const stand = (m, x, z, yaw) => { m.update = () => { m.mixer.update(1 / 60); }; m.state = 'act'; m.spot = null; m.timer = 99; m.foe = null; m.saw = null; m.knows = null; m.aware = 0; m.wrongedAt = 0; m.sheet.health = m.sheet.maxHealth; m.untouchable = false;
@@ -34,8 +34,8 @@
     stand(n, X, Z, 0); far();                                       // n faces +z (down the street towards you)
     const look = (x, z, crouched = false) => { me(x, z); P.crouched = crouched; const s = sees(n, P, a); P.crouched = false; return r2(s); };
     const seeing = { front: look(X, Z + 6), behind: look(X, Z - 6), beside: look(X, Z - 1.2), wall: wallAt ? look(X + wallAt + 1.5, Z) : -1, wallAt: r2(wallAt), far20: look(X, Z + 20), crouch16: look(X, Z + 16, true), stand16: look(X, Z + 16) };
-    __wl.setTime(23); await wait(400); seeing.night20 = look(X, Z + 20); seeing.night6 = look(X, Z + 6); seeing.lightNight = r2(__wl.senseLight.now);
-    __wl.setTime(12); await wait(400); seeing.lightDay = r2(__wl.senseLight.now);
+    __wl.setTime(23); await until(() => __wl.senseLight.now < 0.5, 6000); seeing.night20 = look(X, Z + 20); seeing.night6 = look(X, Z + 6); seeing.lightNight = r2(__wl.senseLight.now);
+    __wl.setTime(12); await until(() => __wl.senseLight.now === 1, 6000); seeing.lightDay = r2(__wl.senseLight.now);
     out.seeing = seeing;
 
     // ---- 3. Noticing takes time and is forgotten; a noise is heard near and not far; the eye shows it ----

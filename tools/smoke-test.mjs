@@ -972,6 +972,7 @@ try {
   // The crate job (step 4, D-071): asking Junie during her shift, a crate by the stack, pay owed for each one set down
   // in the chalk square, and paid when you find her. Played out in the page by tools/job-check.js.
   {
+    await page2.evaluate(() => { const S = __wl.witness.state; S.word = null; S.knows = {}; });      // nothing held against you from the fights before (D-080)
     const r = await page2.evaluate(fs.readFileSync(new URL('./job-check.js', import.meta.url), 'utf8'));
     const show = (o) => JSON.stringify(o);
     check(!r.error, `the crate job check ran to its end${r.error ? ': ' + r.error : ''}`);

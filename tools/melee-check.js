@@ -341,5 +341,7 @@
   Math.random = dice; __wl.sound.on = soundWas; __wl.melee.guardUp(); __wl.melee.attackUp(); __wl.body.fists = false; __wl.player.unlock(); __wl.rumbling.on = true; navigator.getGamepads = Object.getPrototypeOf(navigator).getGamepads?.bind(navigator) || navigator.getGamepads;
   const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
+  // (What the town saw you do in this test is not to be remembered by the tests that follow: D-080.)
+  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
   return out;
 })()

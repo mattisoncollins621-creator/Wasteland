@@ -107,5 +107,7 @@
   } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }
   Math.random = dice; __wl.hud.menu(menuWas);
   const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); __wl.body.fists = false;
+  // (What the town saw you do in this test is not to be remembered by the tests that follow: D-080.)
+  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
   return out;
 })()
