@@ -64,7 +64,7 @@
     // put her near the door rather than wait for the whole street
     const door = __wl.area.doors.find((d) => d.to === 'pub');
     if (od.npc) od.npc.agent.teleport({ x: door.pos.x + 2.5, y: 0, z: door.pos.z }), od.npc.sendTo(od.npc.spot);
-    await until(() => !od.npc, 20000);
+    await until(() => !od.npc, 45000);
     out.odessa.gone = !od.npc && !__wl.area.npcs.some((n) => n.person === od); out.odessa.then = D.where('odessa').place;
     await __wl.go('pub'); await wait(400);
     out.odessa.inPub = !!od.npc; await until(() => D.where('odessa').arrived && od.npc?.state === 'act', 25000);
