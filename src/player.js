@@ -14,7 +14,9 @@ const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u
 // reach: how far in front of your eyes your knuckles really get with the arm straight (measured, D-083: 0.47 m to
 // the wrist and the hand beyond it; `arm` had been taken for this, so a jab from a step away stopped some 25 cm short
 // of the face). What the arm lacks is made up by the step in. (`arm` is still how far a poke at a sign or a wall reaches.)
-export const MELEE = { arm: 0.72, reach: 0.55, chest: 0.13, dodge: 2.1 };
+// lean: how far your head and shoulders go in with a light blow and a heavy one, and come back (they were 0.08 and
+// 0.16): with the true reach this is what lets the fist arrive while you still end an arm's length apart (0.8 m).
+export const MELEE = { arm: 0.72, reach: 0.55, lean: [0.14, 0.2], chest: 0.13, dodge: 2.1 };
 /** How fast a controller's right stick turns and tilts your view at full push (radians a second; they were 2.6 and 2.0). */
 export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 // Lock-on (D-077; Matt, Dec 17: Kingdom Come 2's fist fighting). With fists up your view holds on the one you are
@@ -196,7 +198,9 @@ export class Player {
       * (1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
     // (Running breaks a lock: it is how you turn your back on a fight.)
-    this.ranFor = this.running ? this.ranFor + dt : 0;
+    // (Held on someone you face them, so the way out is backward or sideways: trying to run counts, though you only
+    // run once you have turned.)
+    this.ranFor = this.running || (this.lock && wantRun && (fx || fz) && (!sheet || sheet.canRun) && !slowed) ? this.ranFor + dt : 0;
     if (this.lock && this.ranFor > LOCK.run) this.unlock(true);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     // Momentum: the pace you want (wx, wz) is gathered and lost over a moment. (Moved from outside, by a door or a
@@ -217,7 +221,8 @@ export class Player {
       mx = D.dx * v * dt; mz = D.dz * v * dt; vel.set(0, 0);
       if (D.t >= D.dur) this.dodge = null;
     }
-    if (this.step) { const S = this.step; mx += S.vx * dt; mz += S.vz * dt; if ((S.t -= dt) <= 0) this.step = null; }
+    // (Exactly as far as was meant, however long the frame: a step used to overshoot by a quarter on a slow one.)
+    if (this.step) { const S = this.step, use = Math.min(dt, S.t); mx += S.vx * use; mz += S.vz * use; if ((S.t -= dt) <= 0) this.step = null; }
     if (this.knockV.lengthSq() > 1e-4) { mx += this.knockV.x * dt; mz += this.knockV.z * dt; this.knockV.multiplyScalar(Math.max(0, 1 - dt * 9)); }
 
     const space = this.enabled && (k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
@@ -753,7 +758,7 @@ export class Player {
     let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
     // (Locked on, the blow is for the one you are locked to even while your view is still coming round to them.)
     if (!who && this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach)) who = this.lock;
-    let at = null, dip = 0, lean = heavy ? 0.16 : 0.08;          // how far your head goes down and forward with the blow
+    let at = null, dip = 0, lean = heavy ? MELEE.lean[1] : MELEE.lean[0];      // how far your head goes down and forward with the blow
     if (who) {
       if (this.fistsUp) this.lockOn(who);
       // Where on them: where your line of sight meets their body, kept inside it, then out to its near surface.

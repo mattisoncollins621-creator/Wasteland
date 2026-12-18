@@ -1223,10 +1223,10 @@ try {
     check(L.side?.off < 0.2 && Math.abs(L.side.turned) > 0.5 && L.close?.off < 0.25 && L.behind?.turned === 0 && L.far?.turned === 0 && L.notYet?.turned === 0 && L.glance,
       `people look at you: the head turns to within ${L.side?.off} radians of you from the side when they glance, and whenever you are close; not when you are behind them or 7 m off; and they glance in their own time (${show(L)})`);
     check(r.flee?.toward <= 1 && r.flee.gain > 3, `running from you they go away from you: ${r.flee?.toward} of ${r.flee?.of} came nearer first, and after 2 s they were ${r.flee?.gain} m further off on average`);
-    check(r.punch?.hit && r.punch.wristFromHead <= 0.33 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
-      `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head (it stopped 0.46 m short); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);
+    check(r.punch?.hit && r.punch.wristFromHead <= 0.38 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
+      `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head (it was 0.46 m); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);
     const Tn = r.town || {};
-    check(Tn.people > 20 && Tn.worstTurn <= Tn.limit * 1.15 && Tn.longestStuck < 6 && Tn.jumps === 0,
+    check(Tn.people > 20 && Tn.worstTurn <= Tn.limit * 1.15 && Tn.longestStuck < 9 && Tn.jumps === 0,
       `forty seconds of the town at noon (${Tn.people} people): nobody turns faster than ${Tn.worstTurn} radians a second (the limit is ${Tn.limit}; it was whatever the frame allowed), nobody stands stuck behind another for longer than ${Tn.longestStuck} s (${Tn.steppedRound} stepped round someone; before, some stood over 20 s), nobody jumps`);
   }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the

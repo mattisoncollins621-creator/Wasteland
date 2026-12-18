@@ -112,7 +112,7 @@ tools/
                       kinds of fighter; each of the six followed through a day; the crate job start to pay
   melee-check.js senses-check.js gore-check.js sound-check.js    the same for the melee round (D-075 to D-077), for senses,
                       witnesses, the revolver and the drifter (D-080), for the glow, the gun in the hand, limb shots and blood
-                      (D-081), and for the sound test room and the sounds of rounds (D-082)
+                      (D-081), for the sound test room and the sounds of rounds (D-082), and walk-check.js for how everyone moves (D-083)
   view-shots.mjs      pictures of the built game from any camera, at any hour, after any script
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
                       rules included; tools/flicker-known.json lists known flicker still to fix)
@@ -216,6 +216,17 @@ solid body, a loose thing, a hanging sign) and `shoot()` in `combat.js` does the
 the view's own frame and puts the hands on it. Death is `npc.die()` and `area.onDeath`. The drifter is an NPC made
 with `gunman`: his own state `'gun'` and `gunfight()` (close, aim, cover, reload), noticing by `aware` like anyone.
 `main.js` keeps him between places (`drifter`, `pursuit`, `placeDrifter`, `notePursuit`, `drifterTick`).
+
+**How bodies move (D-083).** *You:* `Player.update` turns the keys into a wanted velocity and moves `this.vel`
+toward it by `MOVE` (ground, reversing, air); `this.step` (the step into a blow), a dodge and `knockV` are added on
+top as before. `this.bob` (how strongly, how many steps along, the landing dip) is read by `syncCamera`, which is
+the only place the view is placed. `PlayerBody.update` plays each gait at `speed / (pace x scale)` and keeps
+`this.sway` (the gun's lag) from how fast the view is turning. *Townsfolk:* `NPC.stepAt(speed)` picks walking or
+standing and the walk's rate from `PACE`; `turnBy()` is the one way anyone's facing changes on their feet;
+`NPC.getOn()` watches a walker's progress and asks the crowd for a short way round when it stops; `lookTick()` and
+`applyLook()` (called from `animate`, after the mixer) turn the neck and head on top of the animation. `runFrom()`
+scores a dozen random places. The paces in `PACE` and `RUN` are measured by `tools/walk-check.js`: change a walk or
+a run's stride and they must be measured again (the check fails if feet slide).
 
 **Sound (D-075, D-078, D-082).** `src/sound.js` plays a sound by kind: `play(kind, vol)`. A kind with recordings
 (`public/assets/sounds/sounds.json`: a `gain`, how far its pitch wanders, and `takes`, some of them `spare`) plays

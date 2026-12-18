@@ -54,7 +54,7 @@ const FLEE = { away: 14, least: 6 };
 //   keep to it (s); tries: after this many steps round without getting on, someone with no errand goes elsewhere.
 //   seat: stepping round a chair to sit: the seconds it takes (it was 1.15) and the fastest they turn doing it
 //   (they span as fast as the frame allowed: a half turn in a fifth of a second).
-export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, seat: [1.3, 9] };
+export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, reach: 1.1, seat: [1.3, 9] };
 // Looking at you. Within `near` metres and in front of them, people glance at you: for `hold` seconds, then away
 // for `away` seconds; all the time while you are within `close` metres, have a gun out, or they have noticed you
 // sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
@@ -381,12 +381,20 @@ export class NPC {
     const left = Math.hypot(to.x - p.x, to.z - p.z);
     if (G.t < GAIT.blocked || G.round > 0) return null;
     if (left < GAIT.near) return left > 0.5 && G.t > GAIT.blocked * 1.5 ? 'near' : null;
+    // (Measured: most walkers the crowd's steering stops have nobody within a step of them: they are held by people
+    // a little further off, or at a corner of the walking map. A short way to one side and on gets them all going,
+    // so nobody is looked for: stopped is stopped.)
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);              // ahead is the way they were walking when they were stopped
     G.t = 0;
     if (++G.tries > GAIT.tries && !this.person) { this.going = null; return 'elsewhere'; }
-    const fx = (to.x - p.x) / left, fz = (to.z - p.z) / left, [side, on, hold] = GAIT.round, k = G.side; G.side = -G.side;
-    // (Their own right is (-fz, fx) turned... : for a way (fx, fz), the right-hand side is (-fz, fx) seen from above with z towards you.)
-    const q = area.onNav(p.x - fz * k * side + fx * on, p.y, p.z + fx * k * side + fz * on);
-    this.agent.requestMoveTarget({ x: q.x, y: q.y, z: q.z }); G.round = hold; this.sidesteps = (this.sidesteps || 0) + 1;
+    // (Their own right, seen from above, is (-fz, fx). A side with no floor a step that way is no way round.)
+    const [side, on, hold] = GAIT.round;
+    for (const k of [G.side, -G.side]) {
+      const wx = p.x - fz * k * side + fx * on, wz = p.z + fx * k * side + fz * on, q = area.onNav(wx, p.y, wz);
+      if (Math.hypot(q.x - wx, q.z - wz) > 0.5 || Math.abs(q.y - p.y) > 0.6) continue;
+      this.agent.requestMoveTarget({ x: q.x, y: q.y, z: q.z }); G.round = hold; G.side = -k; this.sidesteps = (this.sidesteps || 0) + 1;
+      break;
+    }
     return null;
   }
 
@@ -766,7 +774,8 @@ export class NPC {
       if (on === 'elsewhere') { this.next(area); return; }                       // no getting there: somewhere else
       // (Stopped a step or two short because someone is standing there: at a place to stand or work that is near
       // enough, and they stop where they are. A seat they cannot get to, someone with no errand gives up.)
-      if (on === 'near') { if (this.spot.type !== 'sit' && this.spot.type !== 'sleep' && this.spot.type !== 'exit') { this.arrive(); return; } if (!this.person) { this.going = null; this.next(area); return; } }
+      // (A door they are at, they go through.)
+      if (on === 'near') { if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') { this.arrive(); return; } if (!this.person) { this.going = null; this.next(area); return; } }
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
       if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
       else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();

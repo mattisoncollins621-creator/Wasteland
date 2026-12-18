@@ -83,9 +83,9 @@
       const hand = bone({ obj: B.person.obj }, 'hand_l'), hr = bone({ obj: B.person.obj }, 'hand_r'); let best = 9; P.lastPunch = null; P.attack('light', 'head'); const t0 = performance.now();
       while (performance.now() - t0 < 900) { await raf(); n.obj.updateWorldMatrix(true, true); B.person.obj.updateWorldMatrix(true, true); const h = head.getWorldPosition(new V()); for (const b of [hand, hr]) { const w = b.getWorldPosition(new V()); if (Math.abs(w.y - h.y) < 0.25) best = Math.min(best, Math.hypot(w.x - h.x, w.z - h.z)); } }
       Math.random = dice; out.punch = { wristFromHead: r2(best), hit: !!P.lastPunch?.res?.hit, reach: __wl.REACH.reach }; P.unlock(); B.fists = false; P.fistsUp = false; n.sheet.health = n.sheet.maxHealth; stand(n, 38, 34); await wait(300);
-      me(X, 10); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 12); await raf(); await raf(); P.draw(true); await wait(600); P.gun.loaded = 0; P.reload();
+      me(X, 10); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 12); P.blow = null; P.punchCool = 0; await wait(400); await until(() => P.draw(true) || P.armed, 3000); await wait(600); P.gun.loaded = 0; P.gun.cool = 0; P.reload();
       await until(() => P.gun.reloading > 0 && P.gun.reloading < __wl.GUNS.revolver.reload * 0.55, 3000); await raf();
-      { const g = new V().setFromMatrixPosition(B.gunObj.matrix).project(P.camera); out.reload = { x: r2(g.x), y: r2(g.y), shown: !!B.gunObj.visible, left: !!B.arm?.l && B.arm.l.w > 0.5 }; }
+      { const g = new V().setFromMatrixPosition(B.gunObj.matrix).project(P.camera); out.reload = { x: r2(g.x), y: r2(g.y), shown: !!B.gunObj.visible, left: !!B.arm?.l && B.arm.l.w > 0.5, armed: P.armed, loading: r2(P.gun.reloading) }; }
       await until(() => P.gun.reloading <= 0, 3000); await wait(200);
       { let most = 0; const t1 = performance.now(); while (performance.now() - t1 < 500) { await raf(); P.yaw += 0.1; P.syncCamera(); most = Math.max(most, Math.abs(B.sway?.x || 0)); } await wait(500); out.sway = { most: r3(most), limit: SWAY.most, back: r3(Math.abs(B.sway?.x || 0)) }; }
       P.holster(); }

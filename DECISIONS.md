@@ -1406,6 +1406,76 @@ striking, an empty click and a reload.
 - *What Claude could not do:* hear any of it. Nothing in the 9 new checks says how a sound sounds: they say every
   recording opens, plays when asked, is the one that was asked for, at the level asked for.
 
+**D-083. A review of how you and the townsfolk move, fight and find their way (Dec 17 to 18, overnight).**
+Matt, going to bed: "look over the movement of my character and the NPCs around me, if we can make it more natural
+great if not it's part of the games charm. If we can make throwing [punches] more natural and shooting and any other
+combat related thing that would be cool to. [L]ook at the pathfinding and the thinking and just generally review
+some of the major stuff we put in the game so far today." Claude's reading: measure first, change what a
+measurement shows to be wrong, keep what he said felt good, and list what only he can judge. Everything below was
+measured before and after; none of it was seen in motion or felt.
+- *What was measured and found wrong.*
+  1. **Feet slid.** The pace each walk and run is drawn for was assumed, not measured. Measured (the ball of a foot
+     on the ground, under a body held still): the walk 1.02 m/s (assumed 1.25), the carrying walk 0.68, the crouched
+     walk 0.76 (assumed 1.3), the jog **4.6** (assumed 2.4) and the sprint about **6.6** (assumed 3.6). So a
+     walker's feet slid forward 0.23 m/s under them, and a runner's legs (yours, seen looking down, and everyone
+     fleeing) went back nearly twice as fast as the ground.
+  2. **Walkers stood stuck.** With 50 people in town, about once every ten seconds a walker was stopped dead by
+     the crowd's steering behind someone standing in the way, some for over 20 s (and after 45 s was put at their
+     place wherever they stood).
+  3. **People turned as fast as the frame allowed** (a half turn in a fifth of a second into a chair; on arriving
+     at a place to stand they were turned to face it in one frame).
+  4. **Your fist stopped short.** A jab from a step away (1.05 m) stopped with the wrist 0.46 m from the middle of
+     the other's head, a hand's length and more short of the face: the arm's reach had been taken as 0.72 m from
+     the eyes and is 0.55.
+  5. **Loading the revolver happened out of sight**: both hands sank under the bottom of the view for 2.2 s.
+  6. **You started and stopped in one frame**, ran as fast backward as forward, steered fully in the air, and a
+     jump hung for 0.77 s.
+  7. **Nobody looked at you.**
+  8. **Running away could mean running past you**: the furthest of eight random places, wherever it lay.
+- *What was changed.*
+  - **Your movement (`MOVE`, `BOB` in `src/player.js`).** Pace is gathered at 20 m/s² and lost at 26 (a walk in
+    about a sixth of a second, stopped in an eighth), harder when you reverse. Backing up is 0.8 of your pace,
+    side-stepping 0.92, and you run only forward. In the air you keep the way you jumped and can change it only
+    slowly. A jump is as high as before (0.87 m) but takes 0.62 s (off the ground at 5.6 m/s, falling at 18 m/s²;
+    it was 4.6 and 12). The view sinks about a centimetre at each footfall and sways from foot to foot (2.4 cm at
+    a full run, a quarter of that while aiming), and dips up to 7 cm on landing. **"View moves with your steps"**
+    in the menu turns the bob and the dip off. None of it moves your aim.
+  - **The gun in the hand (`SWAY` in `src/body.js`).** It trails the view by up to 2 cm as you turn and rides your
+    steps a little; a fifth of that when aimed. The round still goes where you look.
+  - **Loading (`GUN_VIEW.load`).** The gun is brought up in front of you, tipped and turned, and the left hand goes
+    to it six times; then it comes back down into the hand. Same 2.2 s.
+  - **Your reach (`MELEE.reach` 0.55).** The step into a blow now makes up what the arm really lacks, so the
+    knuckles arrive: the wrist ends 0.24 to 0.30 m from the middle of the head (it was 0.46). Each jab from a full
+    step away therefore carries you about 10 cm further in than it did.
+  - **Feet (`PACE`, `RUN` in `src/assets.js`).** Every walk is played at the rate that keeps the foot on the ground
+    where it is, for that body's size: measured after, 0.00 m/s of slide under a walker. The jog and the sprint
+    keep less of the library's leg swing (0.50 and 0.56 of it, from 0.74), which brings their feet to 3.1 and about
+    5.1 m/s: the paces people and you actually run at (3.0 and 4.6; 3.2 and 5.6). Slide under a jogger: 0.02 m/s.
+  - **Turning (`GAIT`).** Nobody turns faster than 6 radians a second on their feet (9 stepping round a chair,
+    which now takes 1.3 s instead of 1.15); arriving at a place to stand or work they turn to it over the next
+    moment. Walking and standing no longer flick back and forth at one speed (two lines: 0.2 and 0.08 m/s).
+  - **Getting on (`NPC.getOn`).** A walker stopped for 1.6 s steps round whoever is in the way, to their own right
+    first, then the other side; after three tries someone with no errand goes somewhere else. Stopped within a
+    step or two of a place to stand because someone is there, they stand where they are. Measured after: the
+    longest anyone stood stuck in 90 s was 3.4 s, with about 25 steps round.
+  - **Looking (`LOOK`).** Within 4.5 m and in front of them, people glance at you for a second or three, then away
+    for a few; all the time while you are within 1.7 m, have a gun out, or they have noticed you sneaking. The
+    head turns up to 60 degrees, neck and head sharing it. Not in a fight, asleep, or behind them.
+  - **Running away (`FLEE`).** Of a dozen places, the one furthest from you still counts for most, but one reached
+    by running at you counts for 14 m less. Measured: 0 of 12 came nearer first.
+- *Looked at and left alone.* Townsfolk's own punches: measured, their fist arrives 0.12 to 0.27 m from the middle
+  of your chest as the blow lands, which is on it. Walkers passing through each other or through someone standing:
+  none found in three samples of 90 s (two walkers never within 34 cm). People jumping from place to place: none.
+  The drifter's noticing, warning, cover and following: as built; his aim is rolled, not drawn, so there is
+  nothing to see wrong. Lock-on, stamina, combinations, witnesses and memory: the numbers are Matt's from play.
+- *Seen and not changed.* One place where a stander blocks a walking route again and again (west side of the
+  street's north end, about x -3, z -29): people now step round, but the standing spot should move when the
+  town is next laid out. Townsfolk still do not circle, back away or side-step in a fight (the library has no
+  such clips). A slow jog (people run at 3.0 m/s) is 2.1 steps a second, a little slow for real: the price of
+  planted feet with the one jog clip there is.
+- *Test tooling:* `__wl.pace` slows the game's time for filming a quick movement; `tools/walk-check.js` holds
+  every measurement above as a check (9 in the smoke test).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1443,6 +1513,10 @@ striking, an empty click and a reload.
   stays, and how often a limb comes off; whether a shot limb should stay hurt longer than ten minutes; blood on
   walls and on the body; bodies and blood that are still there when you come back; more gore from each melee
   weapon as it is added (each sets its own `gore`).
+- **After D-083, for Matt's eyes and hands (Claude measured, and saw only stills):** whether starting and stopping
+  feel heavier or just right; the view's bob (it can be switched off); the shorter jump; the step into a jab; the
+  new reload; the gun's lag; heads turning to look (too often, too far, creepy?); the jog and sprint with a shorter
+  stride. Every number is in one place each (`MOVE`, `BOB`, `SWAY`, `GAIT`, `LOOK`, `FLEE`, `PACE`, `RUN`).
 - **Sound, after D-082:** waiting on Matt's ear in the sound test room (every level is a measured guess). Wanted
   from him: two or three more versions of each punch; a reload in parts; and the rest of the plan's checklist
   (a round hitting a body, footsteps, the dog, doors, waves). A blow you take, a counter and fist on wood are still

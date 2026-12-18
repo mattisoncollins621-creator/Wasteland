@@ -55,6 +55,7 @@
     // (The whole walk is 60 m; skip to where the clock has him arriving and let the body finish.)
     await until(() => D.where('eli').arrived, 90000);
     out.eli.after = D.where('eli'); out.eli.time = __wl.clock.time();
+    { const m = eli.npc, q = m?.obj.position, a2 = m?.spot?.approach, pl = __wl.player.pos; out.eli.how = m ? { at: [+q.x.toFixed(1), +q.z.toFixed(1)], left: a2 ? +Math.hypot(a2.x - q.x, a2.z - q.z).toFixed(1) : null, stepped: m.sidesteps || 0, walked: +m.stuck.toFixed(0), spot: m.spot?.name || m.spot?.type, temp: !!m.spot?.temp, you: +Math.hypot(pl.x - q.x, pl.z - q.z).toFixed(1) } : null; }
     // 5. Through a door: Odessa leaves the quay bench for the pub at 12:00; she walks to the pub's door and is gone
     // from the town; inside the pub she comes in at the door and sits at her table.
     __wl.timeTo(11.985, 2); await wait(500);
@@ -65,6 +66,7 @@
     const door = __wl.area.doors.find((d) => d.to === 'pub');
     if (od.npc) od.npc.agent.teleport({ x: door.pos.x + 2.5, y: 0, z: door.pos.z }), od.npc.sendTo(od.npc.spot);
     await until(() => !od.npc, 45000);
+    { const m = od.npc, q = m?.obj.position, a2 = m?.spot?.approach, pl = __wl.player.pos; out.odessa.how = m ? { at: [+q.x.toFixed(1), +q.z.toFixed(1)], left: a2 ? +Math.hypot(a2.x - q.x, a2.z - q.z).toFixed(1) : null, stepped: m.sidesteps || 0, walked: +m.stuck.toFixed(0), state: m.state, you: +Math.hypot(pl.x - q.x, pl.z - q.z).toFixed(1) } : 'through'; }
     out.odessa.gone = !od.npc && !__wl.area.npcs.some((n) => n.person === od); out.odessa.then = D.where('odessa').place;
     await __wl.go('pub'); await wait(400);
     out.odessa.inPub = !!od.npc; await until(() => D.where('odessa').arrived && od.npc?.state === 'act', 25000);
