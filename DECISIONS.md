@@ -1317,6 +1317,57 @@ it"; "an eye that fills" to show whether you are seen. First versions; every num
 - *What Claude could look at:* stills of the camp, the drifter aiming and ducking, the gun in the hand at the hip
   and aimed, the flash, the eye. Not motion, not sound, not the feel of the aim on a mouse or a controller.
 
+**D-081. After Matt's first try of step 5b: pick-ups that can be found, the gun in the hand, limb shots, blood and limbs (Dec 17).**
+Matt: "The revolver and box were not easy to find in the game, thought the box of rounds was just a rock at first
+and the revolver blended in as well... I don't want the light beams on items you can pick up... like in fireteam...
+Are we able to add gore to the game? Maybe even dismemberment... I don't mind if this game is gory... when I'm not
+zoomed in, the handgun will look like it's floating every once in a while when walking and not firmly in my grip."
+His cards: pick-ups "Soft glow when near"; gore "Blood and limbs"; gun damage "As it is now" (the numbers stay; a
+shot limb is put out of use); fists "A little, once we start adding other melee weapons in later those will need
+to cause more gore depending on the weapon".
+- *The glow (`GLOW` and `glowTick` in `src/area.js`).* A soft pool of warm light on the ground under the thing,
+  with a small spark just over it, breathing about once every two seconds. Full within 6 m, gone at 9 m, on the
+  eight nearest at most. No beam: all of it is within 25 cm of the ground. **Only on things worth picking up**: a
+  weapon, rounds, a note, gear, aid. Not on junk (mugs, plates, bottles, candles): a pub full of glowing crockery
+  would be noise, and each glow is one more thing to draw. (Claude's call; Matt's to change.) Never on what is in
+  your hands, a job's crates, or a severed limb.
+- *The box of rounds* is a made box now: a red carton with a pale label round it and two brass rounds on the lid
+  (it was a plain linen-coloured block: "a rock"). *The revolver's steel shines* (a specular highlight).
+- *The gun in the hand (`src/body.js`).* Measured before the fix: the grip strayed from the wrist by up to 5 cm
+  running and 16 cm walking while looking up, because the gun was drawn where the hand was *asked* to be and the
+  hand trailed that or fell short of it. Now the gun is drawn where the wrist really is, after the arm is solved,
+  and the gun hand no longer trails. Measured after: the same distance to the millimetre standing, walking,
+  running, stepping sideways and looking up.
+- *Where a round lands (`partAt`).* Arms are a place now: what is more than 17 cm out to the side of the body's
+  middle, between the hips and the neck. A leg shot lands on the leg of the side it struck. The damage numbers are
+  as they were (Matt: "As it is now"): body 26 to 36, head 1.8 times, any limb 0.7 times.
+- *A shot limb is out of use at once (`Character.cripple`, `RULES.limb.shot`).* A round through a limb leaves it
+  at 0.15 at best (hurt is under 0.35), so the limb rules that already existed apply from the first shot: a hurt
+  leg is three quarters of the pace and no jumping (two: 0.55 and no running); a hurt arm takes 0.08 off someone
+  else's chance to hit with a gun, shakes your own aim by 0.02 radians and slows your fists. It mends in about ten
+  minutes, or at once with a bandage. The same for you as for them; a message tells you when it is your limb.
+  Townsfolk and the drifter lean onto a hurt leg at each step (`LIMP`).
+- *Blood (`src/gore.js`), no pack bought or downloaded: all of it is made in code.* A wound throws drops (18 for a
+  round) with a red puff; each drop leaves a ragged mark where it lands (64 kept in a place; the oldest go).
+  Whoever dies lies in a pool that spreads over 8 s (8 kept). A killing round to the head, an arm or a leg **can**
+  take it off: the head whole, an arm at the elbow, a leg at the knee (chance 0.55 for the head, 0.7 for a limb,
+  times the weapon's `gore`). The part is cut from the person's own shape as it is posed that instant, falls and
+  rolls as a loose thing you can carry, and the body ends in a stump. Six parts lie about at most. Townsfolk and
+  the drifter only: never the dog (it bleeds and lies in a pool), never you. None of it is kept in the save, and a
+  new place starts clean.
+- *How bloody a wound is belongs to what made it:* `gore` on each attack and each gun (`src/combat.js`): the
+  revolver 1, a bite 0.5, a heavy fist or the last blow of a combination 0.35, a jab 0. **A melee weapon or
+  another gun added later sets its own number** (Matt's note on the fists card), and the chance of taking a limb
+  off scales with it: nothing else needs to change for a blade to be bloodier than a fist.
+- *"Blood and gore" in the menu* (on by default) turns all of it off and wipes what is there.
+- *Not built, and why:* no blood on the body or clothes themselves, no wounds drawn on the skin, no blood on walls
+  (marks are flat on the ground: on a steep slope or stairs they may sit a little into it or above it). Bodies,
+  blood and parts are gone when the place is next loaded (as bodies already were). Fists cannot take anything off.
+  You do not bleed when hit. No sound for any of it yet (Matt is choosing sounds by ear).
+- *What Claude could look at:* stills of the glow by day and night at 1.5, 4 and 12 m; the box; the gun at the hip
+  walking and looking up; drops in the air; marks and a pool from above; a head, an arm and a leg off, with the
+  stumps. Not motion, not how the glow's breathing reads, not the frame rate with blood on a Chromebook.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1350,6 +1401,10 @@ it"; "an eye that fills" to show whether you are seen. First versions; every num
   (three of his rounds put you down); how long the town remembers; whether a gun drawn in the street should
   frighten people and firing one be a crime (step 6, with guards); recorded gun sounds; bullet holes; bodies that
   stay; more than one hostile and more than one camp.
+- **After D-081 to tune:** which things glow (junk does not), how strong and how far; how much blood, how long it
+  stays, and how often a limb comes off; whether a shot limb should stay hurt longer than ten minutes; blood on
+  walls and on the body; bodies and blood that are still there when you come back; more gore from each melee
+  weapon as it is added (each sets its own `gore`).
 - **Sound, after D-078 and D-079:** Matt's verdict: the punches do not sound like punches (Kenney's stay until he
   uploads better from his Sonniss bundle) and the ambience was hiss (filtered now; distant waves and a less clean
   sound wanted, in a later phase if that suits). Sounds are chosen by his ear from now on. Still silent:

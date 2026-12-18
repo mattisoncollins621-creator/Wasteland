@@ -16,7 +16,7 @@ export const RULES = {
   attr: { min: 1, max: 10, base: 5 },
   creatorPoints: 5,                      // points the character creator shares out on top of the base 5s
   health: { base: 50, perEndurance: 10, regenPerMin: 1.5 },   // 5 Endurance: 100 health; slow healing on its own
-  limb: { hurtBelow: 0.35, healPerMin: 0.02 },               // a limb's condition is 0..1; hurt below 0.35
+  limb: { hurtBelow: 0.35, healPerMin: 0.02, shot: 0.15 },   // a limb's condition is 0..1; hurt below 0.35; a round through it leaves it at 0.15 at best
   carry: { base: 150, perStrength: 10 },                     // 5 Strength: 200 lb
   skill: { start: 5, perAttr: 2, max: 100 },                 // a skill starts at 5 + 2 x its attribute
   // Stamina (D-077): what blows, blocks and dodges are paid from. 5 Endurance: 100. It comes back `regen` a second
@@ -66,6 +66,8 @@ export class Character {
   heal(amount) { this.health = Math.min(this.maxHealth, this.health + amount); }
   /** Bandages and rest: limbs back to working order. */
   mendLimbs(amount = 1) { for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + amount); }
+  /** A limb put out of use at once (a round through it): it is hurt from now until it mends. */
+  cripple(limb) { if (limb in this.limbs) this.limbs[limb] = Math.min(this.limbs[limb], RULES.limb.shot); }
   isHurt(limb) { return this.limbs[limb] < RULES.limb.hurtBelow; }
   get hurtLegs() { return (this.isHurt('leftLeg') ? 1 : 0) + (this.isHurt('rightLeg') ? 1 : 0); }
   get hurtArms() { return (this.isHurt('leftArm') ? 1 : 0) + (this.isHurt('rightArm') ? 1 : 0); }

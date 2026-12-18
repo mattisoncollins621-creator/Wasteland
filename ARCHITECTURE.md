@@ -47,6 +47,7 @@ src/
   senses.js           seeing and hearing, one rule for everyone: view, light, crouching, line of sight, noise, noticing over time
   witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world)
+  gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
@@ -108,6 +109,8 @@ tools/
   solid-check.mjs     lists everything drawn that can be walked through, place by place (the solid rule)
   fight-check.js day-check.js job-check.js    run inside the page by the smoke test: a fight between all three
                       kinds of fighter; each of the six followed through a day; the crate job start to pay
+  melee-check.js senses-check.js gore-check.js    the same for the melee round (D-075 to D-077), for senses, witnesses, the
+                      revolver and the drifter (D-080), and for the glow, the gun in the hand, limb shots and blood (D-081)
   view-shots.mjs      pictures of the built game from any camera, at any hour, after any script
   smoke-test.mjs      automated browser check of the built site (the rules in docs/RULES.md, flicker and the art
                       rules included; tools/flicker-known.json lists known flicker still to fix)
@@ -211,6 +214,20 @@ solid body, a loose thing, a hanging sign) and `shoot()` in `combat.js` does the
 the view's own frame and puts the hands on it. Death is `npc.die()` and `area.onDeath`. The drifter is an NPC made
 with `gunman`: his own state `'gun'` and `gunfight()` (close, aim, cover, reload), noticing by `aware` like anyone.
 `main.js` keeps him between places (`drifter`, `pursuit`, `placeDrifter`, `notePursuit`, `drifterTick`).
+
+**Pick-ups, limb shots and blood (D-081).** `area.glowTick` puts a pool of light and a spark on the nearest loose
+things that `worth()` in `main.js` says are more than junk (looked for every tenth frame; one shared material, so
+they breathe together). `partAt(height, tall, side)` says which part a round landed on (`area.shoot` works out how
+far to the person's own right of their middle it struck); `shoot()` cripples a limb it hits and puts `part` and
+`gore` on its result, as `strike()` puts `gore` on a blow's. Whoever is struck tells the place (`area.onWound`,
+from `NPC.onStruck` and `Creature.onStruck`), and `wound()` in `main.js` asks `src/gore.js` for the rest:
+`burst` (drops in one InstancedMesh that fall and call `stain` where they land, asking `area.floorAt` for the real
+ground), `pool`, and `sever(npc, part, dir, area)`. Marks are drawn after the ground (`renderOrder` 11: the ground
+is drawn last of the solid things, D-048, and would cover them). `sever` lifts the rigid head off its bone, or for
+a limb bakes the skinned triangles that hang on the bones below the elbow or knee into a new mesh
+(`SkinnedMesh.getVertexPosition`), shrinks that bone to nothing so the body closes at the joint, caps both ends,
+and hands the piece to `area._addDynamic` as a loose thing marked `gore` (not saved, no glow). The gun in the view
+is placed in `PlayerBody.update` after `solveArm`, shifted by how far the solved wrist is from its goal.
 
 **Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
 of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at

@@ -12,7 +12,8 @@ export async function loadGun(base) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
   geo.computeVertexNormals();
-  mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // (Metal: it catches the light. Matt, Dec 17: "The revolver may need to have a slight glint to it since it's metal.")
+  mat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8f8f8f, shininess: 55 });
   gunInfo.muzzle.fromArray(d.muzzle); gunInfo.loaded = true;
 }
 /** A revolver to put in the world. (Before the shape has loaded: a small dark block, so nothing waits on it.) */

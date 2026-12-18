@@ -20,6 +20,36 @@ import { gunMesh } from './gun.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
+/** A box of rounds: a small red carton with a pale label round it, so it reads as a box and not a stone (Matt, Dec 17). */
+const boxRed = new THREE.MeshLambertMaterial({ color: 0x9a2b20 }), boxLabel = new THREE.MeshLambertMaterial({ color: 0xe6dcc0 }), boxBrass = new THREE.MeshPhongMaterial({ color: 0xb08a3a, specular: 0x998866, shininess: 40 });
+const ammoBox = () => {
+  const half = [0.065, 0.035, 0.045], mesh = new THREE.Group();
+  mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.09), boxRed));
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.03, 0.092), boxLabel); band.position.y = 0.004; mesh.add(band);
+  // two rounds lying on the lid, so what is in it can be seen
+  for (const x of [-0.02, 0.012]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.034, 8), boxBrass); r.rotation.x = Math.PI / 2; r.position.set(x, 0.041, 0); mesh.add(r); }
+  mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; }); mesh.name = 'ammo_box';
+  return { mesh, half };
+};
+// The glow on things worth picking up (D-081; Matt's card: "Soft glow when near", and no beams of light): a soft
+// pool of light on the ground under the thing, breathing, with a small spark over it, once you are near.
+// Not on junk (mugs, plates, bottles): a pub full of glowing crockery would be noise, and each glow is drawn.
+//   near: metres at which it is at its full; far: metres at which it is gone. size: the pool's width against the
+//   thing's own (never under `least` metres). pulse: breaths a second. strength: how bright at its fullest.
+//   spark: the spark's width (m). most: glows shown at once (the nearest).
+export const GLOW = { near: 6, far: 9, size: 3.4, least: 0.42, pulse: 0.55, strength: 0.6, spark: 0.2, most: 8 };
+let glowParts = null;
+const glowKit = () => {
+  if (glowParts) return glowParts;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,240,205,1)'); r.addColorStop(0.35, 'rgba(255,228,170,0.45)'); r.addColorStop(1, 'rgba(255,220,150,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(c), flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-Math.PI / 2);
+  glowParts = { flat,
+    pool: new THREE.MeshBasicMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false }),
+    spark: new THREE.SpriteMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }) };
+  return glowParts;
+};
 /** A revolver lying loose: its own shape, on its side. */
 const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; return { mesh, half: [0.07, 0.02, 0.13] }; };
 let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
@@ -210,7 +240,8 @@ export class Area {
   /** Take a loose thing away for good without any record of it (a job's crate, src/job.js). */
   removeLoose(d) {
     const i = this.dynamics.indexOf(d); if (i < 0) return;
-    this.dynamics.splice(i, 1); this.world.removeRigidBody(d.body); d.mesh.removeFromParent();
+    this.dynamics.splice(i, 1); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
+    if (d.glow) { d.glow.removeFromParent(); d.glow = null; }
   }
 
   /** A push at a hanging thing (a sign, a lantern, a banner, a bulb) from a fist, a shove or a shot: the nearest one
@@ -277,6 +308,7 @@ export class Area {
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
     else if (kind === 'revolver') ({ mesh, half } = looseGun());
+    else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
     const d = this._addDynamic(id, mesh, half, pos, { density: 0.6 });
     d.dropped = kind;
@@ -289,8 +321,52 @@ export class Area {
   thing(id, kind, pos) {
     let mesh, half;
     if (kind === 'revolver') ({ mesh, half } = looseGun());
-    else { half = [0.07, 0.035, 0.05]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
+    else ({ mesh, half } = ammoBox());
     return this._addDynamic(id, mesh, half, pos, { density: 0.8 });
+  }
+
+  /** The height of the ground (or the floor, or whatever fixed thing is there) under a point: looked for from a
+   *  little above `y` down to 3 m under it. Returns `y` itself where there is nothing. */
+  floorAt(x, y, z) {
+    const hit = this.world.castRay(new RAPIER.Ray({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }), 3.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    return hit ? y + 0.5 - hit.timeOfImpact : y;
+  }
+
+  /** Each frame: the glow on what is worth picking up near you (`worth(d)` says which loose things are). */
+  glowTick(dt, frame, worth) {
+    const hero = this.hero; if (!hero) return;
+    if (frame % 10 === 0 || !this._glowing) {
+      // Which loose things are near enough to glow: looked at a few times a second; the nearest few only.
+      const near = [];
+      for (const d of this.dynamics) {
+        const t = d.body.translation(), dist = Math.hypot(t.x - hero.pos.x, t.z - hero.pos.z);
+        if (dist < GLOW.far && d !== hero.held && !d.gore && worth(d)) { d.glowDist = dist; near.push(d); } else if (d.glow) d.glow.visible = false;
+      }
+      near.sort((a, b) => a.glowDist - b.glowDist);
+      for (const d of near.splice(GLOW.most)) if (d.glow) d.glow.visible = false;
+      this._glowing = near;
+    }
+    const K = glowKit();
+    this.glowT = (this.glowT || 0) + dt;
+    // (All of them breathe together, so one material does for all; each fades with its distance by shrinking.)
+    const breath = 0.6 + 0.4 * Math.sin(this.glowT * Math.PI * 2 * GLOW.pulse);
+    K.pool.opacity = GLOW.strength * breath; K.spark.opacity = Math.min(1, GLOW.strength * 1.3) * breath;
+    for (const d of this._glowing) {
+      if (!d.glow) {
+        d.glow = new THREE.Group();
+        const pool = new THREE.Mesh(K.flat, K.pool), spark = new THREE.Sprite(K.spark); pool.renderOrder = 2; spark.renderOrder = 2;
+        d.glowW = Math.max(GLOW.least, Math.max(d.half[0], d.half[2]) * 2 * GLOW.size);
+        d.glow.add(pool, spark); this.group.add(d.glow);
+      }
+      const t = d.body.translation(), k = Math.min(1, Math.max(0, (GLOW.far - d.glowDist) / (GLOW.far - GLOW.near)));
+      d.glow.visible = k > 0.02 && d !== hero.held && this.dynamics.includes(d);
+      if (!d.glow.visible) continue;
+      // (The pool lies under the thing, on whatever it rests on; the spark sits just over it.)
+      const low = Math.min(d.half[0], d.half[1], d.half[2]), [pool, spark] = d.glow.children;
+      d.glow.position.set(t.x, t.y, t.z);
+      pool.position.y = -low + 0.012; pool.scale.setScalar(d.glowW * (0.35 + 0.65 * k));
+      spark.position.y = low + GLOW.spark * 0.55; spark.scale.setScalar(GLOW.spark * k);
+    }
   }
 
   // ---- Senses, noise and shots (step 5b, D-080; the rules are src/senses.js and src/combat.js) ----
@@ -333,7 +409,11 @@ export class Area {
     if (!body) return out;
     if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
     const h = body.handle;
-    for (const n of this.npcs) if (n.body.handle === h && n !== by) { out.who = n; out.part = partAt(out.point.y - n.obj.position.y, 1.75 * n.scale); return out; }
+    for (const n of this.npcs) if (n.body.handle === h && n !== by) {
+      // (How far to their own right of their middle it landed says body or arm, and which leg.)
+      const p = n.obj.position, side = (out.point.x - p.x) * -Math.cos(n.yaw) + (out.point.z - p.z) * Math.sin(n.yaw);
+      out.who = n; out.part = partAt(out.point.y - p.y, 1.75 * n.scale, side); return out;
+    }
     for (const c of this.creatures) if (c.rigid?.handle === h && c !== by) { out.who = c; out.part = 'body'; return out; }
     return out;
   }
@@ -534,7 +614,7 @@ export class Area {
 
   dynamicState() {
     const r = (n) => Math.round(n * 1000) / 1000;
-    return this.dynamics.filter((d) => !d.job).map((d) => {       // a job's crates are the job's to put back (src/job.js)
+    return this.dynamics.filter((d) => !d.job && !d.gore).map((d) => {       // a job's crates are the job's to put back (src/job.js); severed parts are not kept
       const t = d.body.translation(), q = d.body.rotation();
       return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined };
     }).concat([...(this.taken || [])].map((id) => ({ id, gone: true })));

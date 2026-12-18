@@ -291,6 +291,7 @@ export class PlayerBody {
     // The gun's own easing: up to the eye as you aim, the kick of a shot dying away, the flash gone in a moment.
     this.aimed = (this.aimed || 0) + ((player.armed && player.gun.aiming ? 1 : 0) - (this.aimed || 0)) * Math.min(1, dt * 14);
     this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 7); if (this.flashT > 0) this.flashT -= dt;
+    this.gunHeld = player.armed ? (this.gunHeld || 0) + dt : 0;
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
     if (this.gunAt) {
       if (!this.gunObj) {
@@ -302,9 +303,6 @@ export class PlayerBody {
         for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.09), fm(0.5)); m.rotation.set(Math.PI / 2, r, 0); m.position.z = -0.03; this.flash.add(m); }
         this.flash.position.copy(gunInfo.muzzle).add(new THREE.Vector3(0, 0, -0.02)); this.gunObj.add(this.flash);
       }
-      const g = this.gunAt; _gm.makeBasis(g.R, g.U, _a.copy(g.F).negate()).setPosition(g.p);
-      this.gunObj.matrix.copy(_gm); this.gunObj.matrixWorldNeedsUpdate = true; this.gunObj.visible = true;
-      this.flash.visible = this.flashT > 0; if (this.flash.visible) this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
     } else if (this.gunObj) this.gunObj.visible = false;
     for (const side of ['l', 'r']) {
       const A = this.arm[side], g = goals[side];
@@ -314,6 +312,16 @@ export class PlayerBody {
         const want = g && g.w !== 0 && g.hand ? (typeof g.hand === 'string' ? HAND_POSES[g.hand] : g.hand) : HAND_POSES.relaxed;
         mixPose(A.pose, want, Math.min(1, dt * 14), A.pose); A.jointed.pose(A.pose);
       }
+    }
+    // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
+    // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
+    // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)
+    if (this.gunAt) {
+      const g = this.gunAt, wrist = goals.r?.p;
+      if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
+      _gm.makeBasis(g.R, g.U, _a.copy(g.F).negate()).setPosition(g.p);
+      this.gunObj.matrix.copy(_gm); this.gunObj.matrixWorldNeedsUpdate = true; this.gunObj.visible = true;
+      this.flash.visible = this.flashT > 0; if (this.flash.visible) this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
     }
   }
 
@@ -405,7 +413,7 @@ export class PlayerBody {
       this.gunAt = { p: P, R: V.R.clone(), U: U2, F: F2 };
       // (The right hand is round the grip from the right and behind, fingers forward round it: as a small thing is held.)
       const side = dirn(V, 1, 0, -0.35), n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
-      out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02));
+      out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02)); out.r.firm = this.gunHeld > 0.3;
       if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
       else if (rl > 0.05) out.l = { p: P.clone().addScaledVector(V.R, -0.06).addScaledVector(U2, 0.02), f: dirn(V, 0.6, 0.1, 0.7), n: dirn(V, 0.3, -1, 0), hand: 'cup', w: rl };
       return out;
@@ -484,7 +492,7 @@ export class PlayerBody {
     A.w += ((on ? 1 : 0) - A.w) * Math.min(1, dt * (on ? 14 : 9));
     A.upper.position.copy(A.rest);
     if (on) {
-      const k = A.set ? Math.min(1, dt * 22) : 1;                  // follow the goal quickly, but never snap between jobs
+      const k = A.set && !goal.firm ? Math.min(1, dt * 22) : 1;    // follow the goal quickly, but never snap between jobs (a hand on a gun is firm: it does not trail)
       A.p.lerp(goal.p, k); A.f.lerp(goal.f, k).normalize(); A.n.lerp(goal.n, k).normalize(); A.set = true;
     }
     if (A.w < 0.004) { A.set = false; return; }

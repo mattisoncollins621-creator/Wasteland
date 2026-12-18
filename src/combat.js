@@ -37,11 +37,12 @@ import { LIMBS } from './character.js';
  *   heavy    slower, harder, knocks a guard aside (a blocked heavy blow still hurts and still pushes)
  *   floors   landing clean (not on a guard), it knocks a person off their feet
  *   tire     stamina it costs to throw
+ *   gore     how bloody the wound it makes is (src/gore.js): 0 none, 1 a gunshot; a weapon added later sets its own
  */
 export const ATTACKS = {
   light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.13, cooldown: 0.36, stagger: 0.34, push: 0.4, tire: 7 },
-  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true, tire: 17 },
-  bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2, tire: 6 },
+  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true, tire: 17, gore: 0.35 },
+  bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2, tire: 6, gore: 0.5 },
   shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true, tire: 5 },
   thrown: { name: 'thrown thing', reach: 0, lunge: 0, damage: [1, 3], windup: 0, cooldown: 0, stagger: 0.3, push: 0.25, certain: true },
 };
@@ -106,14 +107,24 @@ export function comboFor(chain, side) {
  *   damage   lowest to highest, to the body; head, limb: times that
  *   spread   radians a shot may stray, from the hip and aimed; moving adds to it and Guns skill takes from it
  *   range    metres a round carries; push: how hard it knocks a loose thing or a hanging sign
- *   loud     metres the shot is heard at (src/senses.js)
+ *   loud     metres the shot is heard at (src/senses.js); gore: how bloody its wounds are (src/gore.js)
  */
 export const GUNS = {
   revolver: { name: 'revolver', item: 'revolver', rounds: 'rounds', chamber: 6, every: 0.42, reload: 2.2, damage: [26, 36], head: 1.8, limb: 0.7,
-    spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70 },
+    spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70, gore: 1 },
 };
-/** Which part of a standing body a point at `height` above its feet is on (its whole height: `tall`). */
-export function partAt(height, tall) { const k = height / (tall || 1.75); return k > 0.86 ? 'head' : k < 0.47 ? (Math.random() < 0.5 ? 'leftLeg' : 'rightLeg') : 'body'; }
+/**
+ * Which part of a standing body a point is on: `height` above its feet (its whole height: `tall`) and `side`
+ * metres to its own right of its middle (negative: its left). The head is the top seventh, the legs under the
+ * hips, and what is out to the side between the two is an arm.
+ */
+export function partAt(height, tall, side = null) {
+  const k = height / (tall || 1.75), right = side == null ? Math.random() < 0.5 : side > 0;
+  if (k > 0.86) return 'head';
+  if (k < 0.47) return right ? 'rightLeg' : 'leftLeg';
+  if (side != null && k < 0.84 && Math.abs(side) > 0.17 * (tall || 1.75) / 1.75) return right ? 'rightArm' : 'leftArm';
+  return 'body';
+}
 /**
  * The chance (0..1) that someone who is not the player hits what they aim a gun at: their Guns skill, how far,
  * and whether the target is moving, crouched or in the middle of a dodge. (The player's own shots are not rolled:
@@ -138,9 +149,11 @@ export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
   if (!T.alive) return out;
   A.use?.('guns', 1);
   const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
-  out.hit = true; out.limb = limb;
+  out.hit = true; out.limb = limb; out.part = part;
   out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1), limb);
-  out.down = !T.alive; out.stagger = gun.stagger; out.push = 0.25;
+  // (A round in an arm or a leg puts that limb out of use at once: a limp, or a spoiled aim and slower fists.)
+  if (limb) T.cripple?.(limb);
+  out.down = !T.alive; out.stagger = gun.stagger; out.push = 0.25; out.gore = gun.gore || 0;
   return out;
 }
 
@@ -198,6 +211,8 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
   out.floored = (!!attack.floors || !!how?.floors) && !out.blocked && !out.down;
   out.opened = !!how?.opens && !out.blocked && !out.down;
+  // (How bloody: what the attack says, and the last blow of a combination draws blood whatever it was.)
+  out.gore = out.blocked || attack.harmless ? 0 : Math.max(attack.gore || 0, how?.power > 1 ? 0.35 : 0);
   return out;
 }
 

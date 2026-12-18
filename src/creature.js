@@ -200,6 +200,7 @@ export class Creature {
   onHeard(pos, by) { if (by === this.area?.hero) this.aware = Math.max(this.aware || 0, 0.6); }
   onStruck(res, by) {
     if (this.state === 'dead') return;
+    this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
     if (!this.sheet.alive) { this.die(); return; }
     this.foe = by; this.mood = 14;
     if (res.hit) this.knock(res, by);

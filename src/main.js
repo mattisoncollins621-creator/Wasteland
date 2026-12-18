@@ -28,13 +28,15 @@ import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambi
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
 loadSounds(import.meta.env.BASE_URL + 'assets/');        // recordings, where there are any (src/sound.js)
 import { pollPad, rumble, rumbling } from './gamepad.js';
+import { makeGore, GORE } from './gore.js';
+import { GLOW } from './area.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
 import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
-import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach } from './combat.js';
+import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt } from './combat.js';
 import { creatureInfo } from './creature.js';
 import { GRAPHICS_PRESETS, LIMITS } from './config.js';
 
@@ -93,12 +95,35 @@ player.onImpact = (res, who, kind) => {
 const puff = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8cdb8, transparent: true, opacity: 0, depthWrite: false }));
 puff.visible = false; scene.add(puff); let puffT = 0;
 let gunTold = false;
+// Blood and what a killing round takes off (D-081; src/gore.js). A wound bleeds by what made it (`gore` on the
+// attack or the gun); a person or a dog that dies of it lies in a pool; a killing round to the head, an arm or a
+// leg of a person can take it off. Never the player, never the dog's limbs.
+const gore = makeGore(scene);
+// What glows when you are near it: what goes in a pack and is more than junk (a weapon, rounds, a note, gear, aid).
+const worth = (d) => { const it = item(kindOf(d.id)); return !it.handsOnly && it.kind !== 'junk' && !d.job; };
+function wound(who, res, by) {
+  const g = res.gore || 0; if (!g || !res.hit || !gore.on) return;
+  const p = who.obj.position, from = by?.obj?.position || by?.pos || player.pos, tall = who.kindName ? 0.7 : 1.75 * (who.scale || 1);
+  let dx = p.x - from.x, dz = p.z - from.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  // Where: the round's own landing place, or the face or the belly a fist went for.
+  const at = res.at || { x: p.x - dx * 0.16, y: p.y + tall * (res.side === 'body' ? 0.62 : 0.88), z: p.z - dz * 0.16 };
+  const floor = area.floorAt(p.x, p.y, p.z);
+  gore.burst(at, { x: dx, z: dz }, GORE.drops * g, floor);
+  if (!res.down) return;
+  gore.pool(p.x + dx * 0.45, area.floorAt(p.x + dx * 0.45, p.y, p.z + dz * 0.45), p.z + dz * 0.45);
+  const part = res.part, odds = (part === 'head' ? GORE.sever.head : GORE.sever.limb) * g;
+  if (res.shot && part && part !== 'body' && !who.kindName && who.mesh && Math.random() < odds) {
+    const piece = gore.sever(who, part, { x: dx, z: dz }, area);
+    if (piece) gore.burst(at, { x: dx, z: dz }, GORE.drops, floor);
+  }
+}
+
 player.onGun = (what, arg) => {
   if (what === 'fire') {
     body.shot(); playSound('shot'); rumble('heavy');
     if (arg.who) {
-      const res = arg.res, part = arg.part === 'head' ? 'in the head' : arg.part === 'body' ? '' : 'in the leg';
-      hud.foe(arg.who, whoIs(arg.who), `shot ${part}: ${Math.round(res.damage)}${res.down ? (arg.who.kindName ? ': it is dead' : ': dead') : ''}`.replace('shot :', 'shot:'));
+      const res = arg.res, part = arg.part === 'head' ? 'in the head' : arg.part === 'body' ? '' : arg.part.endsWith('Arm') ? 'in the arm' : 'in the leg';
+      hud.foe(arg.who, whoIs(arg.who), `shot ${part}: ${Math.round(res.damage)}${res.down ? (arg.who.kindName ? ': it is dead' : ': dead') : arg.who.kindName ? '' : arg.part.endsWith('Leg') ? ': they limp' : arg.part.endsWith('Arm') ? ': their arm is useless' : ''}`.replace('shot :', 'shot:'));
       wronged(arg.who, res);
     } else { puff.position.copy(arg.point); puff.visible = true; puffT = 0.25; }
     // (Firing a gun in the street is not a crime here yet, but everyone who hears it runs: src/npc.js onHeard.)
@@ -130,6 +155,8 @@ player.onHurt = (res, by) => {
   playSound(res.parried ? 'counter' : res.dodged ? 'miss' : res.blocked ? 'block' : res.hit ? 'hurt' : 'miss');
   if (res.parried) rumble('counter'); else if (res.hit) rumble(res.blocked ? 'guard' : res.heavy ? 'hurtHeavy' : 'hurt');
   if (res.broke) hud.toast('Too tired to hold your guard.', 1400);
+  // (A round through a limb puts it out of use: D-081.)
+  if (res.shot && res.hit && res.limb && player.sheet.alive) hud.toast(res.limb.endsWith('Leg') ? 'Shot in the leg: you limp until it mends, or you bandage it.' : 'Shot in the arm: your aim shakes until it mends, or you bandage it.', 3600);
   if (!player.sheet.alive) blackOut(by);
 };
 async function blackOut(by) {
@@ -325,6 +352,7 @@ async function goNow(id, spawn) {
   await nextFrame(); await nextFrame();
   const t0 = performance.now();
   if (area) {
+    gore.clear();
     save.bodies[area.id] = area.dynamicState();
     director.detach();
     scene.remove(area.group);
@@ -343,6 +371,7 @@ async function goNow(id, spawn) {
     }
   };
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
+  area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z);
   area.onShot = (by) => { const d = Math.hypot(by.obj.position.x - player.pos.x, by.obj.position.z - player.pos.z); playSound(d < 30 ? 'shot' : 'shotFar'); };
   director.reserve(area);                                   // the six's spots are kept for them before anyone else sits down
   area.populate = populate; populate();
@@ -423,6 +452,7 @@ function fillMenu() {
   hud.$('setArms').value = settings.arms || 'busy';
   hud.$('setSound').value = settings.sound === false ? 'off' : 'on'; sound.on = settings.sound !== false;
   hud.$('setRumble').value = settings.rumble === false ? 'off' : 'on'; rumbling.on = settings.rumble !== false;
+  hud.$('setGore').value = settings.gore === false ? 'off' : 'on'; gore.on = settings.gore !== false;
   hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -438,6 +468,7 @@ hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
 hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
+hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) gore.clear(); };
 hud.$('setRumble').onchange = (e) => { settings.rumble = e.target.value === 'on'; rumbling.on = settings.rumble; if (rumbling.on) rumble('heavy'); };
 hud.$('setSound').onchange = (e) => { settings.sound = e.target.value === 'on'; sound.on = settings.sound; if (sound.on) playSound('knock'); };
 hud.$('setFilter').onchange = (e) => { settings.filter = e.target.value === '1'; applyFilter(renderer, settings.filter); hud.reset(); };
@@ -625,6 +656,7 @@ function tick(now) {
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
+  gore.tick(dt); area.glowTick(dt, frame, worth);
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);
@@ -692,7 +724,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach }, rumbling, lockKey, AMBIENCE, ambienceFor, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, ambienceFor, gore, GORE, GLOW, wound, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

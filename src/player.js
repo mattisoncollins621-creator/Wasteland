@@ -48,7 +48,7 @@ export const SWIM = { float: 1.52, stand: 1.3, eyes: 0.16, speed: 1.6, fast: 2.5
 export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
-const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds' };
+const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
 export const thingName = (id) => NAMES[String(id).split('-')[0]] || 'thing';
 
@@ -602,7 +602,7 @@ export class Player {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
     const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
-    if (met.who) { met.res = shoot(this, met.who, R, met.part); met.who.onStruck?.(met.res, this); }
+    if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; met.who.onStruck?.(met.res, this); }
     this.kick.vp += GUNHAND.kick; this.kick.vy += (Math.random() - 0.5) * 2;
     this.area.noise(this.pos, R.loud, this, 'shot');
     this.lastShot = met;

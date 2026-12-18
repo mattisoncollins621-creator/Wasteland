@@ -41,6 +41,8 @@ const BLOWS = {
 // many metres of whoever they fear they sprint, further off they jog.
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
+/** How far (radians) someone with a hurt leg leans onto it at each step. */
+export const LIMP = 0.11;
 // Witnesses (step 5b, D-080). tell: seconds after seeing a crime before a witness who is still on their feet has
 // told someone, and the word is out. scare: seconds someone who only heard a shot keeps away.
 export const WITNESS = { tell: 6, scare: 9 };
@@ -159,7 +161,7 @@ export class NPC {
   }
   /** Back to his camp: he has lost the player, or there is nobody left to shoot at. */
   standDown() {
-    const G = this.gunman; this.foe = null; this.blow = null; this.fightMode(false); this.agent.maxSpeed = this.pace; this.aware = 0;
+    const G = this.gunman; this.foe = null; this.blow = null; this.fightMode(false); this.agent.maxSpeed = this.pace * this.sheet.moveFactor; this.aware = 0;
     this.state = 'act'; this.spot = NPC.point(this.obj.position); this.timer = 1e9;
     // (Indoors he came in after you: with you lost, he goes back out the way he came, and to his camp.)
     if (G.exit) this.leaving = true;
@@ -397,7 +399,8 @@ export class NPC {
   /** A blow was thrown at this person: they give up what they were doing, reel if it landed, then fight or run.
    *  A shove is not a blow: they stagger, look at whoever did it, and go back to their day, unless it keeps happening. */
   onStruck(res, by) {
-    if (!this.agent || this.state === 'down') return;
+    if (!this.agent || this.state === 'down' || this.state === 'dead') return;
+    this.area.onWound?.(this, res, by);                       // blood, and what a killing round takes off (src/gore.js)
     const now = performance.now() / 1000;
     if (res.attack === 'shove') {
       this.shoves = this.shoves.filter((t) => now - t < MELEE.shoveMemory); this.shoves.push(now);
@@ -494,7 +497,7 @@ export class NPC {
   goDown() {
     this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
     this.fightMode(false);
-    this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace;
+    this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace * this.sheet.moveFactor;
     this.play('Death01', { once: true, fade: 0.1 });
     this.body.setEnabled(false);                             // stepped over, not walked round
   }
@@ -720,6 +723,14 @@ export class NPC {
     if (this.hitStop > 0) this.hitStop -= dt;                    // held for a beat as a blow lands (src/combat.js)
     else this.animAcc = Math.min(this.animAcc + dt, 0.5);
     const p = this.obj.position;
+    // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
+    const lame = this.sheet.hurtLegs > 0 && this.agent && this.state !== 'down' && this.state !== 'dead';
+    if (lame || this.obj.rotation.z) {
+      const v = lame ? this.agent.velocity() : null, sp = v ? Math.hypot(v.x, v.z) : 0;
+      this.limpT = (this.limpT || 0) + dt * (4 + sp * 2.4);
+      const want = sp > 0.25 ? Math.max(0, Math.sin(this.limpT)) * LIMP * (this.sheet.isHurt('rightLeg') ? -1 : 1) : 0;
+      this.obj.rotation.z += (want - this.obj.rotation.z) * Math.min(1, dt * 12); if (Math.abs(this.obj.rotation.z) < 1e-4) this.obj.rotation.z = 0;
+    }
     // The gunman's revolver is in his right hand, pointing where he faces while he aims and at the ground otherwise.
     if (this.gun && this.hand) {
       this.hand.getWorldPosition(this.gun.position);

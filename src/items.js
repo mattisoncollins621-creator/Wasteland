@@ -13,6 +13,10 @@ export const ITEMS = {
   lantern: { name: 'Oil lantern', lb: 3, kind: 'tool' },
   crate: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
   thrown: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
+  // What a killing round can take off someone (src/gore.js): carried in the hands, never packed.
+  head: { name: 'Head', lb: 10, kind: 'junk', handsOnly: true },
+  arm: { name: 'Arm', lb: 4, kind: 'junk', handsOnly: true },
+  leg: { name: 'Leg', lb: 9, kind: 'junk', handsOnly: true },
   pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon' },
