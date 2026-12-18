@@ -14,10 +14,14 @@ import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC } from './npc.js';
 import { clock } from './clock.js';
-import { ATTACKS, strike } from './combat.js';
+import { ATTACKS, strike, partAt } from './combat.js';
+import { sees, hears, notice } from './senses.js';
+import { gunMesh } from './gun.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
+/** A revolver lying loose: its own shape, on its side. */
+const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; return { mesh, half: [0.07, 0.02, 0.13] }; };
 let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
 const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) => new THREE.MeshLambertMaterial({ color: c, map: texture('crate_side.jpg') })))[i];
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
@@ -272,11 +276,66 @@ export class Area {
     id ??= `${kind}-d${(this.dropCount = (this.dropCount || 0) + 1)}${Date.now() % 100000}`;
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
+    else if (kind === 'revolver') ({ mesh, half } = looseGun());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
     const d = this._addDynamic(id, mesh, half, pos, { density: 0.6 });
     d.dropped = kind;
     (this.dropped ??= []).push(id);
     return d;
+  }
+
+  /** A small thing that lies here from the start, to be found and taken (a revolver, a box of rounds): as a
+   *  thing put down from a pack looks, but part of the place, so taking it is remembered as a crate's is. */
+  thing(id, kind, pos) {
+    let mesh, half;
+    if (kind === 'revolver') ({ mesh, half } = looseGun());
+    else { half = [0.07, 0.035, 0.05]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
+    return this._addDynamic(id, mesh, half, pos, { density: 0.8 });
+  }
+
+  // ---- Senses, noise and shots (step 5b, D-080; the rules are src/senses.js and src/combat.js) ----
+  /** Everyone here who can notice things: living townsfolk and creatures that are awake and on their feet. */
+  watchers() { const out = []; for (const n of this.npcs) if (n.senses) out.push(n); for (const c of this.creatures) if (c.sheet.alive) out.push(c); return out; }
+  /** A noise of `loud` metres at `pos`, made by `by`: whoever hears it is told (onHeard). kind: 'step', 'blow', 'shot'. */
+  noise(pos, loud, by, kind) {
+    this.lastNoise = { kind, loud, t: this.time, by };
+    for (const f of this.watchers()) if (f !== by && f.onHeard && hears(f, pos, loud, this)) f.onHeard(pos, by, kind);
+  }
+  /** A few of the watchers each frame (all of them about four times a second): how aware each is of the player. */
+  senseTick(dt, frame) {
+    const hero = this.hero, W = this._watch = (frame % 8 === 0 || !this._watch) ? this.watchers() : this._watch;
+    if (!hero?.sheet?.alive || hero.gone) { for (const f of W) f.aware = 0; return; }
+    for (let i = frame % 8; i < W.length; i += 8) { const f = W[i]; f.seesHero = sees(f, hero, this); f.aware = notice(f.aware || 0, f.seesHero, dt * 8); }
+  }
+  /** What the eye mark shows: how aware the most aware watcher is (0..1), how many have fully noticed the player,
+   *  and whether one of those means them harm. */
+  watched() {
+    let most = 0, count = 0, hostile = false, mostHostile = 0;
+    for (const f of this._watch || []) {
+      const a = f.sheet?.alive ? f.aware || 0 : 0, bad = f.hostile || (f.foe === this.hero && f.state !== 'flee');
+      if (a > most) most = a; if (bad && a > mostHostile) mostHostile = a;
+      if (a >= 1) { count++; if (bad) hostile = true; }
+    }
+    return { most, count, hostile, mostHostile };
+  }
+  /** Who can see the player this instant (for a crime): awake people in view of them, or right beside them. */
+  witnesses(except = null) { const out = []; for (const n of this.npcs) if (n !== except && n.senses && !n.hostile && sees(n, this.hero, this) > 0) out.push(n); return out; }
+  /**
+   * What a round fired from `from` along `dir` (a unit vector) meets within the gun's range: a hanging thing swings,
+   * a loose thing is knocked, and the first solid thing stops it. Returns { who, part, point, dist }: who is the
+   * person or creature it stopped in (null: a wall, the ground, nothing), part where on them. `by` is not hit.
+   */
+  shoot(from, dir, gun, by) {
+    const hit = this.world.castRay(new RAPIER.Ray(from, dir), gun.range, true, undefined, undefined, by.collider ?? undefined, by.body ?? by.rigid ?? undefined);
+    const dist = hit ? (hit.timeOfImpact ?? hit.toi) : gun.range;
+    const out = { who: null, part: null, dist, point: new THREE.Vector3(from.x + dir.x * dist, from.y + dir.y * dist, from.z + dir.z * dist), swung: !!this.pokeSwinger(from, dir, dist, gun.push), knocked: false };
+    const body = hit?.collider.parent();
+    if (!body) return out;
+    if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
+    const h = body.handle;
+    for (const n of this.npcs) if (n.body.handle === h && n !== by) { out.who = n; out.part = partAt(out.point.y - n.obj.position.y, 1.75 * n.scale); return out; }
+    for (const c of this.creatures) if (c.rigid?.handle === h && c !== by) { out.who = c; out.part = 'body'; return out; }
+    return out;
   }
 
   throwCrate(from, dir) {
@@ -374,9 +433,12 @@ export class Area {
   // (list), between which hours each is out and about here (hours), and which door each goes home through (door).
   /** Put the place's ordinary people in it for `count` on the menu's setting: those who are out at this hour. */
   setFillers(count, all = false) {
-    for (const n of [...this.npcs]) if (!n.person) this.removeNpc(n);
+    // (The gunman is nobody's neighbour: he stays through a change of crowd, and goes only for a head count.)
+    for (const n of [...this.npcs]) if (!n.person && (all || !n.gunman)) this.removeNpc(n);
     this.fillerList = this.fillers ? this.fillers.list(count, all) : []; this.allOut = all;
     // (`all`: a head count for the benchmark and for tests: everyone is out whatever the hour, the six are away.)
+    // (Whoever was killed stays dead: their place in the town is not filled again. A head count ignores this.)
+    if (!all && this.deadFillers?.size) this.fillerList = this.fillerList.filter((i) => !this.deadFillers.has(i));
     for (const i of this.fillerList) if (all || this.fillerOut(i, clock.hour)) this.npcs.push(new NPC(i, this));
   }
   fillerOut(i, hour) { const [from, to] = this.fillers.hours(i); return from <= to ? hour >= from && hour < to : hour >= from || hour < to; }
@@ -384,7 +446,7 @@ export class Area {
   tickFillers() {
     if (!this.fillers || clock.held != null || this.allOut) return;
     const hour = clock.hour, here = new Map();
-    for (const n of this.npcs) if (!n.person) here.set(n.index, n);
+    for (const n of this.npcs) if (!n.person && !n.gunman) here.set(n.index, n);
     let made = 0;
     for (const i of this.fillerList) {
       const out = this.fillerOut(i, hour), n = here.get(i);
@@ -420,6 +482,7 @@ export class Area {
     prof.mark('crowd');
     if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this._fillT = 0; this.tickFillers(); }
     this.flyingTick(dt);
+    this.senseTick(dt, frame);
     for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; n.update(dt, this); if (n.left) this.removeNpc(n); }
     for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
     prof.mark('people');

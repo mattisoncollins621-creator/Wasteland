@@ -134,6 +134,13 @@ Where the gaps could be filled:
 | --- | --- | --- |
 | Quaternius Universal Base Characters, free version | CC0 | Only "Superhero" (bodybuilder) bodies; clothes can only be painted on. Kept as the fallback route (`tools/reskin.mjs`). Not committed |
 
+## Weapons
+
+| What | Source | Where it is | Licence |
+| --- | --- | --- | --- |
+| The revolver's shape (Revolver_1 of 5) | Quaternius, low-poly gun pack, uploaded by Matt Dec 15 (`Gunpack.zip`) | `art/weapons/Revolver_1.obj`, `.mtl`; shipped as `public/assets/props/revolver.json` (made by `tools/convert-gun.mjs`: scaled to 25 cm, colours lifted from near black) | CC0 (the pack's License.txt, kept beside it). The other 54 guns and attachments in the pack are not committed |
+| Five more animation clips: Crouch_Fwd_Loop, Pistol_Idle_Loop, Pistol_Aim_Neutral, Pistol_Shoot, Pistol_Reload | Quaternius Universal Animation Library (already listed under Animation) | in `public/assets/characters/animations.json` | CC0 |
+
 ## Sound, music, fonts
 
 | What | Source | Where it is | Licence |

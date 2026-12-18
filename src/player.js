@@ -4,7 +4,8 @@ import { kindOf, item } from './items.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
-import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, strike, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
+import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
+import { SENSES } from './senses.js';
 
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
@@ -21,6 +22,12 @@ export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 //   you let go by hand in which being hit does not take hold again. run: seconds of running that break it.
 //   cheek: metres to the side of the middle of their face a hook lands. rest: seconds without moving the mouse after
 //   which the aim goes back to the middle (it also does when a blow is thrown: every hook is its own flick).
+// Sneaking (step 5b, D-080): crouched you are lower (drop: metres your eyes come down), slower (pace: a share of a
+// walk), quieter and harder to see (src/senses.js). step: seconds between the noises your feet make.
+export const SNEAK = { drop: 0.55, pace: 0.5, step: 0.45 };
+// Your gun hand (D-080). aimPace: how much slower you walk while aiming; kick: how hard a shot knocks your view
+// (it springs back: your aim is not moved); moving: how much each metre a second of your own speed widens the spread.
+export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3 };
 export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.1, rest: 1.4 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
@@ -41,7 +48,7 @@ export const SWIM = { float: 1.52, stand: 1.3, eyes: 0.16, speed: 1.6, fast: 2.5
 export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
-const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate' };
+const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds' };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
 export const thingName = (id) => NAMES[String(id).split('-')[0]] || 'thing';
 
@@ -62,6 +69,10 @@ export class Player {
     // Lock-on, where the next blow is aimed, and the blows landed in a row (D-077).
     this.lock = null; this.lockHold = 0; this.ranFor = 0; this.aim = { x: 0, y: 0 }; this.fistsUp = false;
     this.chain = []; this.chainT = 0;
+    // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
+    // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
+    this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0;
+    this.armed = false; this.gun = { kind: 'revolver', loaded: 0, cool: 0, reloading: 0, aiming: false };
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -111,6 +122,10 @@ export class Player {
     if (this.guarding) this.guardT += dt;
     if (this.dodgeCool > 0) this.dodgeCool -= dt;
     this.sheet?.breathe(dt, this.guarding);
+    const G = this.gun;
+    if (G.cool > 0) G.cool -= dt;
+    if (G.reloading > 0 && (G.reloading -= dt) <= 0) this.finishReload();
+    if (this.armed && (!this.canFight || !this.sheet.count(GUNS[G.kind].item))) this.holster();
     if (this.chain.length && (this.chainT += dt) > COMBO.gap) this.chain.length = 0;      // too slow: the run of blows is over
     this.viewTick(dt);
     const k = this.keys, pad = this.stick;
@@ -153,10 +168,10 @@ export class Player {
     // The character sheet (src/character.js, D-063): Agility, hurt legs and carrying too much change your pace;
     // overloaded or with both legs hurt you can't run, and you can't jump unless your legs are sound and you aren't.
     const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight') || pad.run;
-    const running = wantRun && (!sheet || sheet.canRun);
-    // (Behind your guard, or winding up a heavy blow, you only shuffle.)
-    const slowed = this.guarding || this.charging;
-    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1);
+    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched;
+    // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
+    const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
+    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1);
     this.running = running && !slowed && !!(fx || fz);
     // (Running breaks a lock: it is how you turn your back on a fight.)
     this.ranFor = this.running ? this.ranFor + dt : 0;
@@ -201,6 +216,13 @@ export class Player {
     this.grounded = this.controller.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
+    // How fast you are going, and the noise of your feet (src/senses.js): running is heard a long way, a crouch barely.
+    const went = Math.hypot(m.x, m.z); this.speed = dt > 0 ? went / dt : 0;
+    if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
+      this.stepT = SNEAK.step;
+      this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'], this, 'step');
+      if (this.crouched && sheet && this.area.watched?.().most > 0.05) sheet.use('sneak', 0.5);      // creeping past someone trains Sneak
+    }
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
     this.body.setNextKinematicTranslation(this.pos);
     this.syncCamera();
@@ -258,7 +280,9 @@ export class Player {
     if (!d || this.held || !this.sheet) return '';
     const kind = kindOf(d.id);
     if (item(kind).handsOnly) return this.pickUp(d) ? 'hands' : '';
-    if (!this.sheet.add(kind)) return '';
+    // (A box of rounds goes into the pack as its rounds.)
+    const gives = item(kind).gives;
+    if (!(gives ? this.sheet.add(gives[0], gives[1]) : this.sheet.add(kind))) return '';
     const at = d.body.translation(); this.onAct?.('reach', { x: at.x, y: at.y, z: at.z });
     this.area.take(d);
     this.lastTaken = kind;
@@ -483,7 +507,7 @@ export class Player {
   setEyeHeight(h, scale = 1) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; if (this.area) this.syncCamera(); }
   syncCamera() {
     const K = this.kick;
-    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd, this.pos.y + this.eye - K.down, this.pos.z - Math.cos(this.yaw) * K.fwd);
+    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd, this.pos.y + this.eye - K.down - this.viewDrop, this.pos.z - Math.cos(this.yaw) * K.fwd);
     this.camera.rotation.set(this.pitch + K.pitch, this.yaw + K.yaw, K.roll);
   }
 
@@ -501,6 +525,7 @@ export class Player {
       if (P.t >= P.at + P.back) this.punchView = null;
     }
     K.fwd += (fwd - K.fwd) * Math.min(1, dt * 30); K.down += (down - K.down) * Math.min(1, dt * 22);
+    this.viewDrop += ((this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : 0) - this.viewDrop) * Math.min(1, dt * 9);
   }
   /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */
   jolt(fromX, fromZ, power) {
@@ -532,6 +557,7 @@ export class Player {
   fightPos(out) { return out.copy(this.pos); }
   /** A blow was thrown at you (it has already been taken off your health if it landed). */
   onStruck(res, by) {
+    if (res.shot && res.hit) { this.kick.vp -= 3; this.blow = null; this.charging = false; }      // a round knocks the breath out of whatever you were doing
     // What landed shoves you back and knocks your view; what your guard took only jars it.
     const b = by?.fightPos?.(_c);
     if (b && res.hit) {
@@ -547,6 +573,58 @@ export class Player {
     if (b && by.sheet && !this.lock && this.fistsUp && this.lockHold <= 0) this.lockOn(by);
     this.onHurt?.(res, by);
   }
+
+  // --- Senses (src/senses.js): which way you face, as everyone's facing is told ---
+  get facing() { return this.yaw + Math.PI; }
+  /** Crouch or stand (C). Crouched you sneak: slower, lower, quieter, harder to see. */
+  crouch(on = !this.crouched) { this.crouched = !!on && !this.sitting && !this.swimming; return this.crouched; }
+
+  // --- The gun (step 5b, D-080; the sums are GUNS and shoot in src/combat.js) ---
+  /** Draw the revolver if you have one (it takes your hands: no fists, nothing carried), or put it away. */
+  draw(on = !this.armed) {
+    if (!on) return this.holster();
+    if (!this.canFight || !this.sheet.count(GUNS[this.gun.kind].item)) return false;
+    this.armed = true; this.guarding = false; this.charging = false; this.blow = null; this.unlock();
+    this.onGun?.('draw');
+    return true;
+  }
+  holster() { if (!this.armed) return false; this.armed = false; this.gun.aiming = false; this.gun.reloading = 0; this.onGun?.('holster'); return false; }
+  aimGun(on) { this.gun.aiming = !!on && this.armed && this.gun.reloading <= 0; return this.gun.aiming; }
+  /** Fire: the round goes where the barrel points, strayed by the gun's spread (less aimed, more on the move, less
+   *  with Guns skill), and stops in the first thing it meets. Returns what it met, or false if it did not fire. */
+  fire() {
+    const G = this.gun, R = GUNS[G.kind];
+    if (!this.armed || !this.canFight || G.cool > 0 || G.reloading > 0) return false;
+    if (G.loaded <= 0) { G.cool = 0.25; this.onGun?.('empty'); return false; }
+    G.loaded--; G.cool = R.every;
+    const stray = (G.aiming ? R.spread[1] : R.spread[0]) * (1 + this.speed * GUNHAND.moving) * (1.5 - this.sheet.skills.guns / 100) + this.sheet.aimShake;
+    this.forward(_dir);
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
+    const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
+    if (met.who) { met.res = shoot(this, met.who, R, met.part); met.who.onStruck?.(met.res, this); }
+    this.kick.vp += GUNHAND.kick; this.kick.vy += (Math.random() - 0.5) * 2;
+    this.area.noise(this.pos, R.loud, this, 'shot');
+    this.lastShot = met;
+    this.onGun?.('fire', met);
+    return met;
+  }
+  /** Start loading the gun from the rounds in your pack. */
+  reload() {
+    const G = this.gun, R = GUNS[G.kind];
+    if (!this.armed || G.reloading > 0 || G.loaded >= R.chamber) return false;
+    if (!this.sheet.count(R.rounds)) { this.onGun?.('norounds'); return false; }
+    G.reloading = R.reload; G.aiming = false;
+    this.onGun?.('reload');
+    return true;
+  }
+  finishReload() {
+    const G = this.gun, R = GUNS[G.kind], n = Math.min(R.chamber - G.loaded, this.sheet.count(R.rounds));
+    G.reloading = 0; if (n > 0) { this.sheet.remove(R.rounds, n); G.loaded += n; }
+    this.onGun?.('loaded');
+  }
+  /** Someone has their gun on you and will fire in `time` seconds (the warning you get). */
+  onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
   get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.held && !!this.sheet?.alive; }
@@ -616,7 +694,7 @@ export class Player {
    * the head, round from the left or the right, or into the body. Throwing it costs stamina, landed or not.
    */
   attack(kind = 'light', side = this.side) {
-    if (!this.canFight || this.punchCool > 0 || this.dodge) return false;
+    if (!this.canFight || this.punchCool > 0 || this.dodge || this.armed) return false;
     const A = ATTACKS[kind] || ATTACKS.light, heavy = !!A.heavy;
     // (With nothing left you can still throw a light one, weakly; a heavy blow needs something behind it.)
     if (heavy && this.sheet.stamina <= 0) { this.onTired?.('heavy'); return false; }
@@ -670,7 +748,7 @@ export class Player {
 
   /** Raise or lower your guard (the right mouse button). A blow that arrives just after it goes up is turned aside. */
   guard(on) {
-    on = !!on && this.canFight && !this.blow;
+    on = !!on && this.canFight && !this.blow && !this.armed;
     if (on && !this.guarding) this.guardT = 0;
     this.guarding = on;
     return on;

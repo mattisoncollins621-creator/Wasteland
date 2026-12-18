@@ -61,7 +61,8 @@ export function makeJob({ state, director, player, say, area }) {
     get left() { return CRATE_JOB.shift - state.done; },
     /** What looking at this person offers right now ('' for nothing): the prompt after the E key. */
     promptFor(n) {
-      if (!n?.person || n.person.id !== CRATE_JOB.giver || n.state === 'fight' || n.state === 'flee' || n.state === 'down') return '';
+      if (!n?.person || n.person.id !== CRATE_JOB.giver || n.state === 'fight' || n.state === 'flee' || n.state === 'down' || n.state === 'dead') return '';
+      if (minds?.(n)) return 'Talk to Junie';                                    // she knows what you did (src/witness.js)
       newDay();
       if (state.owed > 0 && !state.on) return `Collect your pay from Junie (${cash(state.owed)})`;
       if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) return 'Ask Junie for work';
@@ -70,6 +71,7 @@ export function makeJob({ state, director, player, say, area }) {
     /** E on Junie. */
     talk(n) {
       if (!this.promptFor(n)) return false;
+      if (minds?.(n)) { say(minds(n) === 'killing' ? 'Junie backs away. “Stay away from me.”' : 'Junie: “Not after what you did. Find work somewhere else.”'); return true; }
       const a = area();
       if (state.owed > 0 && !state.on) {
         const pay = state.owed; state.owed = 0; player.sheet.money += pay;

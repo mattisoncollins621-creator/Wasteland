@@ -1268,6 +1268,55 @@ it there too."
   less clean (worn, a little grim), and the rule this taught: Matt picks sounds by ear; Claude cuts, levels and
   wires them.
 
+**D-080. Step 5b built: senses, the eye, witnesses and memory, the revolver, death for good, a hostile drifter (Dec 17).**
+Matt's cards: the revolver as the test gun; "a hostile drifter with a gun" to shoot at; witnesses "run, and remember
+it"; "an eye that fills" to show whether you are seen. First versions; every number is his to change.
+- *Senses (`src/senses.js`), the same for a townsperson, the dog and the drifter.* Seeing: within 60 degrees each
+  side of where they face (or within 1.5 m whichever way), near enough for the light (32 m by day, 0.7 of that at
+  dusk and dawn, 0.4 at night, 0.8 indoors) and for how you move (crouched 0.45 of it, less again with Sneak;
+  standing still 0.85; running 1.2), and with nothing solid between (`area.lineOfSight`, which already existed).
+  Hearing: a noise carries a set distance (a crouched step 1.2 m, a step 4, running 9, a blow 11, a shot 70), half
+  as far through a wall. Noticing takes time: each watcher's `aware` rises while they see you (0.7 s point blank,
+  longer further off) and falls away over 5 s when they do not; a noise alone makes them half aware. About four
+  checks a second per watcher, spread over frames.
+- *Sneaking:* C (D-pad left) crouches: eyes 0.55 m lower, half walking pace, no running, quieter. Creeping near
+  someone trains Sneak. The dog now only reacts once it has half noticed you: you can creep past it.
+- *The eye (`hud.senses`):* shown while crouched, or whenever someone hostile is noticing you. Shut and "Hidden";
+  opening and "Noticing"; open, yellow and "Seen" (with how many); red and "Spotted" when by someone hostile.
+- *Witnesses and memory (`src/witness.js`).* A crime is attacking or killing someone who meant you no harm (a shove
+  is not one; one beating is one crime). Whoever sees it runs and knows. A witness still on their feet 6 s later has
+  told someone, and then the word is out: everyone knows, for 3 game days after an assault and 7 after a killing.
+  Whoever knows wants nothing to do with you (Junie gives no work and says why; a prompt says so for anyone else).
+  With no witness left to tell, nobody knows: someone knocked out cannot tell until they come round. Saved.
+  Guards, fines, jail and prices are step 6.
+- *The revolver (`GUNS` and `shoot` in `combat.js`).* Six rounds, 0.42 s between shots, 2.2 s to reload from the
+  rounds in your pack. 2 (D-pad right) draws it or puts it away; with it out the attack button fires, the guard
+  button aims (the view narrows from 70 to 54 degrees and the spread drops from 0.05 to 0.007 radians), R (RB)
+  reloads. The round goes where the barrel points, strayed by the spread (more on the move, less with Guns skill),
+  and stops in the first thing it meets: 26 to 36 to the body, 1.8 times that to the head, 0.7 to a leg. A shot
+  kicks the view (springs: your aim is not moved), swings a hanging sign, knocks a loose thing, and is heard 70 m
+  off: everyone who hears it runs. One revolver and a box of 12 rounds lie outside the pub door for the test town.
+  The shape is Quaternius's low-poly revolver (CC0), from the gun pack Matt uploaded on Dec 15.
+- *Death for good.* Whoever a gun takes the last health from is dead, where fists knock out (D-074). The body lies
+  where it fell until the place is left; the death is saved, and that person is never put back (one of the six, a
+  neighbour, the drifter). The player still blacks out and comes to outside the pub.
+- *The drifter (`GUNMAN` and the gunman code in `npc.js`).* One man at a camp of cargo and fence east of town, far
+  from the dog. He notices you by the same senses; then: gets a clear line within 24 m, holds his aim on you for
+  about a second (a message says so, and that is your warning), fires two or three shots (each lands or not by
+  his Guns skill, the distance, and whether you are running, crouched or dodging), runs to the nearest place you
+  cannot see him and gets down, reloads there, and comes again. Fourteen seconds without seeing you and he goes
+  back to his camp. Fists knock him out; a round kills him, he drops his revolver and rounds, and he stays dead.
+  He follows through doors: go through one with him after you and he comes through it as long behind you as it
+  takes him to reach it (he waits a few seconds if you stand in the doorway).
+- *Animations:* five more library clips (the crouched walk, and holding, aiming, firing and reloading a pistol).
+  No Meshy credits.
+- *Not built, and why:* the gunshot, the click and the reload are made-up sounds (Matt picks recordings by ear,
+  D-079). Townsfolk do not react to a gun merely being drawn. Firing in the street is not itself a crime. No bullet
+  holes. A dead neighbour's body is gone when the place is next loaded. The drifter does not crouch-walk, peek or
+  climb stairs after you, and has one camp. Shots are instant (no bullet in the air).
+- *What Claude could look at:* stills of the camp, the drifter aiming and ducking, the gun in the hand at the hip
+  and aimed, the flash, the eye. Not motion, not sound, not the feel of the aim on a mouse or a controller.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1297,6 +1346,10 @@ it there too."
   From D-077: townsfolk do not aim their
   blows, use combinations, circle you or back away (the library has no sidestep or backward walk); running and
   jumping cost no stamina; the three combinations and every stamina number are first guesses.
+- **Step 5b to tune (D-080):** how far and how fast you are noticed; how hard the revolver and the drifter hit
+  (three of his rounds put you down); how long the town remembers; whether a gun drawn in the street should
+  frighten people and firing one be a crime (step 6, with guards); recorded gun sounds; bullet holes; bodies that
+  stay; more than one hostile and more than one camp.
 - **Sound, after D-078 and D-079:** Matt's verdict: the punches do not sound like punches (Kenney's stay until he
   uploads better from his Sonniss bundle) and the ambience was hiss (filtered now; distant waves and a less clean
   sound wanted, in a later phase if that suits). Sounds are chosen by his ear from now on. Still silent:

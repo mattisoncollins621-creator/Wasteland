@@ -21,7 +21,13 @@ import { makePerson, clips, headInfo, RUN } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH } from './player.js';
+import { gunMesh, gunInfo } from './gun.js';
 
+// The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
+// hip, and brought up to your eye when you aim. kick: how far a shot throws the muzzle up (radians); reload: how
+// far it is lowered and tipped while you load it.
+const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75] };
+const _gm = new THREE.Matrix4();
 const NAT = { walk: 1.25, jog: RUN.jog, sprint: RUN.sprint };  // the speed each clip's feet are made for, m/s (the runs: assets.js RUN)
 // How far the camera is ahead of the neck. Level, it is at the eyes. Looking down it moves out as far as bowing your
 // head would take your eyes, so you look down the front of your coat at your feet instead of out through your chest.
@@ -130,11 +136,11 @@ export class PlayerBody {
     this.mixer = new THREE.AnimationMixer(obj);
     const walk = p.set === 'f' && clips.Walk_F_Loop ? clips.Walk_F_Loop : clips.Walk_Loop;
     this.actions = {};
-    for (const [k, clip] of Object.entries({ idle: clips.Idle_Loop, walk, jog: clips.Jog_Fwd_Loop, sprint: clips.Sprint_Loop, sit: clips.Sitting_Idle_Loop })) {
+    for (const [k, clip] of Object.entries({ idle: clips.Idle_Loop, walk, jog: clips.Jog_Fwd_Loop, sprint: clips.Sprint_Loop, sit: clips.Sitting_Idle_Loop, crouch: clips.Crouch_Idle_Loop, creep: clips.Crouch_Fwd_Loop })) {
       if (!clip) continue;
       const a = this.mixer.clipAction(clip); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); this.actions[k] = a;
     }
-    this.weights = { idle: 1, walk: 0, jog: 0, sprint: 0, sit: 0 };
+    this.weights = { idle: 1, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     // Each arm's bones, lengths and the hand's own directions at rest (bones rest with the world's axes).
     for (const [s, sg] of [['l', 1], ['r', -1]]) {
       const A = this.arm[s];
@@ -168,6 +174,7 @@ export class PlayerBody {
     this.look = look;
   }
   dispose() {
+    if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; }
     const p = this.person; if (!p) return;
     this.mixer?.stopAllAction();
     p.obj.removeFromParent();
@@ -188,6 +195,10 @@ export class PlayerBody {
     this.act = { kind, t: 0, dur, side, heavy, swing, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
     if (kind === 'punch') this.charge = 0;
   }
+  /** A shot: the muzzle is thrown up and flashes. reloadFor: how long a reload takes, so the hands can follow it. */
+  shot() { this.gunKick = 1; this.flashT = 0.06; }
+  /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
+  muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
   impact(heavy = false) { if (this.act?.kind === 'punch') this.freeze = heavy ? 0.14 : 0.085; }
 
@@ -214,8 +225,9 @@ export class PlayerBody {
     this.last.copy(player.pos);
     this.speed += (v - this.speed) * Math.min(1, dt * 10);
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, climb = !!player.vaulting;
-    const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0 };
+    const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     if (sit) want.sit = 1;
+    else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
     else if (climb) { want.walk = player.vaulting.ladder ? 1 : 0; want.idle = 1 - want.walk; }
     else if (sp < 0.15) want.idle = 1;
@@ -229,13 +241,14 @@ export class PlayerBody {
     this.actions.walk?.setEffectiveTimeScale(swim || climb ? rate : way * Math.max(0.5, Math.min(1.8, sp / NAT.walk)));
     this.actions.jog?.setEffectiveTimeScale(way * Math.max(0.6, Math.min(1.5, sp / NAT.jog)));
     this.actions.sprint?.setEffectiveTimeScale(Math.max(0.7, Math.min(1.4, sp / NAT.sprint)));
+    this.actions.creep?.setEffectiveTimeScale(way * Math.max(0.5, Math.min(1.6, sp / 1.3)));
     this.mixer.update(dt);
     this.phase += dt * (2.2 + Math.min(sp, 6) * 1.5);
 
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || this.act || this.fists || this.always || this.guard || swim || climb;
+    const handsBusy = player.held || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     const wantBack = !own || swim ? 0 : BACK.level + ((handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4, -1.2, pitch);
     this.back += (wantBack - this.back) * Math.min(1, dt * 10);
@@ -259,6 +272,10 @@ export class PlayerBody {
       const n = this.bones.Head.getWorldPosition(_a);
       obj.position.x += player.pos.x - fx * this.back - n.x; obj.position.z += player.pos.z - fz * this.back - n.z;
       if (this.lean > 0.01) obj.position.y += (feetY + this.headRest.y - n.y) * Math.min(1, this.lean * 4);
+      // Crouched, the body is set so its own neck is under your eyes (the clip's crouch is not exactly as deep as
+      // the view's): from your eyes you see your knees in front of you, not the inside of your chest.
+      const low = W.crouch + W.creep;
+      if (own && low > 0.01) obj.position.y += (camera.position.y - this.eyeUp - n.y) * Math.min(1, low);
     }
     obj.updateMatrixWorld(true);
     // Where the eyes are (the camera's place while sitting): above the neck, a little forward.
@@ -271,7 +288,24 @@ export class PlayerBody {
     // ---- the arms ----
     if (this.freeze > 0) this.freeze -= dt;
     else if (this.act) { if (!this.act.frozen) this.act.t += dt / this.act.dur; if (this.act.t >= 1) this.act = null; }
+    // The gun's own easing: up to the eye as you aim, the kick of a shot dying away, the flash gone in a moment.
+    this.aimed = (this.aimed || 0) + ((player.armed && player.gun.aiming ? 1 : 0) - (this.aimed || 0)) * Math.min(1, dt * 14);
+    this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 7); if (this.flashT > 0) this.flashT -= dt;
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
+    if (this.gunAt) {
+      if (!this.gunObj) {
+        this.gunObj = new THREE.Group(); this.gunObj.add(gunMesh()); this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
+        // The flash: a small bright disc at the muzzle with a fainter, wider one round it, seen for a twentieth of a second.
+        const fm = (o) => new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        this.flash = new THREE.Group();
+        this.flash.add(new THREE.Mesh(new THREE.CircleGeometry(0.022, 10), fm(0.95)), new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), fm(0.35)));
+        for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.09), fm(0.5)); m.rotation.set(Math.PI / 2, r, 0); m.position.z = -0.03; this.flash.add(m); }
+        this.flash.position.copy(gunInfo.muzzle).add(new THREE.Vector3(0, 0, -0.02)); this.gunObj.add(this.flash);
+      }
+      const g = this.gunAt; _gm.makeBasis(g.R, g.U, _a.copy(g.F).negate()).setPosition(g.p);
+      this.gunObj.matrix.copy(_gm); this.gunObj.matrixWorldNeedsUpdate = true; this.gunObj.visible = true;
+      this.flash.visible = this.flashT > 0; if (this.flash.visible) this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
+    } else if (this.gunObj) this.gunObj.visible = false;
     for (const side of ['l', 'r']) {
       const A = this.arm[side], g = goals[side];
       this.solveArm(A, g, dt, { fx, fz, rx, rz });
@@ -360,6 +394,23 @@ export class PlayerBody {
       if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn);
       return out;
     }
+    if (player.armed && !swim) {
+      // The revolver: held out at the hip, or brought up to the eye to aim; the left hand comes under it to steady
+      // an aimed shot. A shot throws the muzzle up; loading lowers and tips it. (this.gunAt: where the gun is drawn.)
+      const V = frame(1), G = player.gun, a = this.aimed, k = this.gunKick, rl = G.reloading > 0 ? Math.sin(Math.PI * Math.min(1, 1 - G.reloading / (this.reloadFor || 2.2))) : 0;
+      const q = GUN_VIEW.hip.map((h, i) => h + (GUN_VIEW.aim[i] - h) * a);
+      const tip = k * GUN_VIEW.kick - rl * GUN_VIEW.reload[1];
+      const F2 = V.F.clone().multiplyScalar(Math.cos(tip)).addScaledVector(V.U, Math.sin(tip)).normalize(), U2 = new THREE.Vector3().crossVectors(V.R, F2).normalize();
+      const P = at(V, q[0], q[1] - rl * GUN_VIEW.reload[0], q[2] - k * GUN_VIEW.back);
+      this.gunAt = { p: P, R: V.R.clone(), U: U2, F: F2 };
+      // (The right hand is round the grip from the right and behind, fingers forward round it: as a small thing is held.)
+      const side = dirn(V, 1, 0, -0.35), n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
+      out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02));
+      if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
+      else if (rl > 0.05) out.l = { p: P.clone().addScaledVector(V.R, -0.06).addScaledVector(U2, 0.02), f: dirn(V, 0.6, 0.1, 0.7), n: dirn(V, 0.3, -1, 0), hand: 'cup', w: rl };
+      return out;
+    }
+    this.gunAt = null;
     if (act) {
       const u = act.t;
       if (act.kind === 'throw') {

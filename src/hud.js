@@ -84,6 +84,26 @@ export const hud = {
     if (chain !== this._chain) $('chain').textContent = on ? player.chain.map((c) => ARROWS[c]).join(' ') : '';
     this._rose = on; this._side = side; this._chain = chain;
   },
+  /**
+   * Sneaking and the gun (D-080). The eye: shown while you are crouched, or whenever someone who means you harm
+   * is noticing you. Shut: nobody sees you. Opening: someone is starting to. Open: you are seen (and by how many).
+   * Red: by someone hostile. The rounds: what is in the gun and what is in your pack, while it is in your hand.
+   */
+  senses(w, crouched, gun) {
+    const show = crouched || w.hostile || (w.mostHostile || 0) > 0.05, eye = $('eye');
+    const lvl = !show ? -1 : Math.round(Math.min(1, w.most) * 10), key = `${lvl}|${w.hostile}|${w.count}`;
+    if (key !== this._eye) {
+      this._eye = key;
+      eye.style.display = show ? 'block' : 'none';
+      if (show) {
+        eye.classList.toggle('hostile', !!w.hostile); eye.classList.toggle('seen', w.most >= 1);
+        eye.style.setProperty('--open', (0.12 + 0.88 * Math.min(1, w.most)).toFixed(2));
+        $('eyeNote').textContent = w.most >= 1 ? (w.hostile ? 'Spotted' : `Seen${w.count > 1 ? ' by ' + w.count : ''}`) : w.most > 0.05 ? 'Noticing…' : 'Hidden';
+      }
+    }
+    const a = gun ? `${gun.reloading ? 'Loading…' : gun.loaded + ' / ' + gun.of} · ${gun.spare} in pack` : '';
+    if (a !== this._ammo) { this._ammo = a; const el = $('ammo'); el.style.display = a ? 'block' : 'none'; el.textContent = a; }
+  },
   /** A blow landed on you: the edges of the view flash red. */
   hurt() { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 0.85; requestAnimationFrame(() => { h.style.transition = 'opacity .6s'; h.style.opacity = 0; }); },
 

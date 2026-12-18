@@ -17,7 +17,9 @@ const PICK = {
   ual1: ['Idle_Loop', 'Idle_Talking_Loop', 'Walk_Loop', 'Walk_Formal_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop',
     'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit', 'Sitting_Talking_Loop', 'Interact', 'PickUp_Table',
     'Fixing_Kneeling', 'Punch_Jab', 'Punch_Cross', 'Hit_Chest', 'Hit_Head', 'Death01', 'Crouch_Idle_Loop', 'Push_Loop',
-    'Idle_Torch_Loop', 'Roll'],
+    'Idle_Torch_Loop', 'Roll',
+    // step 5b (D-080): sneaking, and a gun in the hand
+    'Crouch_Fwd_Loop', 'Pistol_Idle_Loop', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Pistol_Reload'],
   ual2: ['Idle_FoldArms_Loop', 'Idle_No_Loop', 'Yes', 'Consume', 'Farm_Harvest', 'Farm_PlantSeed', 'Farm_Watering',
     'TreeChopping_Loop', 'Walk_Carry_Loop', 'Chest_Open', 'Idle_Lantern_Loop', 'Idle_Rail_Loop', 'Idle_Rail_Call',
     'LayToIdle', 'OverhandThrow', 'Hit_Knockback',

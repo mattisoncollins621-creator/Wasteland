@@ -40,6 +40,8 @@ const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.si
 const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
 // Where the creature at the edge of town lives: the wet ground west of the lane to the beach (D-070).
 export const DOG_HOME = [-48, 0, 15];
+// The gunman's camp (step 5b, D-080): out past the east end of town, on the far side from the dog.
+export const DRIFTER_CAMP = { pos: [46, 0, -8], yaw: -Math.PI / 2 };
 export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI / 2 };
 // Doors into the store and the houses (phase 1, step 1). Out = in front of the door, facing away from the building.
 const STORE_AT = [7.5 + STORE.d / 2, -14.6], STORE_ROT = -Math.PI / 2;     // front on the street line (x = 7.5)
@@ -333,6 +335,14 @@ export async function buildTown(settings) {
     a.place(make(), [x, 0, z], { rotY: r, collider: make === K.makeHandcart ? [0.9, 0.8, 1.3] : [1.3, 1.1, 1.0] });
   }
 
+  // The drifter's camp (D-080): cargo, a handcart and a length of fence out on the open ground east of town, so
+  // that he, and whoever comes for him, has something to get behind.
+  { const [cx, , cz] = DRIFTER_CAMP.pos;
+    for (const [dx, dz, r, make] of [[1.6, 1.4, 0.5, K.makeCargoStack], [-2.6, -2.2, 2.2, K.makeCargoStack], [0.8, -3.4, -0.6, K.makeHandcart], [-5.5, 2.5, 1.1, K.makeCargoStack], [-8, -1.5, 0.2, K.makeCargoStack]])
+      a.place(make(), [cx + dx, 0, cz + dz], { rotY: r, collider: make === K.makeHandcart ? [0.9, 0.8, 1.3] : [1.3, 1.1, 1.0] });
+    a.place(S.makePlankFence(3.2, false), [cx + 3.4, 0, cz - 0.6], { rotY: Math.PI / 2, collider: [3.2, 1.6, 0.12] });
+    gp.circle('dirt', cx, cz, 3.2, 0.8); }
+
   // --- Painting the ground: where the street, the square, the paths, the wet ground and the beach are ---
   const rnd = gp.rand(99);
   gp.rect('cobbles', -3.5, -24, 3.5, 24); gp.rect('cobbles', BEACH_X + 0.4, QUAY - 1.6, 14, QUAY + 1);
@@ -388,6 +398,10 @@ export async function buildTown(settings) {
   let c = 0;
   for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++) a.crate(`crate-${c++}`, [3.4 + i * 0.64 + row * 0.32, 0.3 + row * 0.6, 21 - 0.0]);
   for (const [x, z] of [[-4.5, 9], [4.4, -8], [-3.9, -19], [9, 21], [-12, 22.5], [17, 25.5], [6.3, -12]]) a.crate(`crate-${c++}`, [x, 0.3, z]);
+
+  // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
+  a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
+  a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);
 
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });

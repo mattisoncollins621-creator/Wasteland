@@ -185,6 +185,7 @@ export class Director {
 
   /** Give `p` a body in the loaded place: at their spot if they have arrived, or part-way along their leg. */
   embody(p) {
+    if (this.dead?.has(p.id)) return;                                           // killed (src/witness.js): their day is over for good
     const a = this.area, s = p.steps[p.step];
     if (p.arrived) {
       const spot = a.named[s.spot];

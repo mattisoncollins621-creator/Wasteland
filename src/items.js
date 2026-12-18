@@ -14,6 +14,10 @@ export const ITEMS = {
   crate: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
   thrown: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
   pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note' },
+  // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
+  revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon' },
+  rounds: { name: '.38 round', lb: 0.03, kind: 'ammo' },
+  ammo_box: { name: 'Box of .38 rounds', lb: 0.4, kind: 'ammo', gives: ['rounds', 12] },
   bandage: { name: 'Bandage', lb: 0.1, kind: 'aid', heals: 10, mendsLimbs: true },
   // Gear. Outfits are whole sets of clothes (some are armour); the rest go on top (people.js builds them).
   work_clothes: { name: 'Work clothes', lb: 4, kind: 'gear', slot: 'outfit', armour: 2 },

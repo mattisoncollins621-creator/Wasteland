@@ -48,6 +48,13 @@
   #rose i[data-side=head] { left: 50%; top: 0; } #rose i[data-side=body] { left: 50%; top: 100%; }
   #rose i[data-side=left] { left: 0; top: 50%; } #rose i[data-side=right] { left: 100%; top: 50%; }
   #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #f0c35a; text-shadow: 0 0 3px #000; }
+  /* The eye (D-080): shut when nobody sees you, opening as someone notices, open when you are seen, red when by someone hostile. */
+  #eye { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: 11px; color: #e8e2d4; text-shadow: 0 0 3px #000; --open: 0.12; }
+  #eye .lid { width: 46px; height: calc(24px * var(--open)); min-height: 3px; margin: 0 auto 3px; border: 2px solid #e8e2d4; border-radius: 50%; position: relative; background: rgba(12, 12, 10, .45); transition: height .15s; }
+  #eye .lid::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #e8e2d4; transform: scale(var(--open)); }
+  #eye.seen .lid { border-color: #f0c35a; } #eye.seen .lid::after { background: #f0c35a; } #eye.seen { color: #f0c35a; }
+  #eye.hostile .lid { border-color: #d8553f; } #eye.hostile .lid::after { background: #d8553f; } #eye.hostile { color: #e8705a; }
+  #ammo { position: fixed; right: 10px; bottom: 44px; display: none; background: rgba(12, 12, 10, .6); padding: 5px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
   #vitals .bar, #foe .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
   #vitals .bar i, #foe .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
   .hurt { color: #ff9a80; }
@@ -55,7 +62,7 @@
   #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
   #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
   /* The character creator (src/creator.js): a panel down the left, the figure drawn by the game to its right. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
   #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
   #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto;
     background: rgba(28, 24, 19, .94); border-right: 1px solid #4b4336; padding: 18px 20px 0; }
@@ -89,6 +96,8 @@
 <div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
 <div id="foe"></div>
+<div id="eye"><div class="lid"></div><span id="eyeNote"></span></div>
+<div id="ammo"></div>
 <div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
 <div id="hurt"></div>
 <div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
@@ -113,7 +122,9 @@
      Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): your view stays on them and the mouse aims the blow: left or right a hook, down the body, the middle a straight one<br>
      Combinations (blows landed in a row): straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
      Blows, blocks and dodges use stamina (the yellow bar): tired, you hit softer, cannot dodge, and your guard gives way<br>
-     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack · Start menu<br>
+     Sneaking: <kbd>C</kbd> crouch (quieter, harder to see; the eye at the top shows who has noticed you). What people see you do to someone, they remember<br>
+     The revolver (one lies outside the pub door): <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
+     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack, left crouch, right the revolver (then RT fire, LT aim, RB reload) · Start menu<br>
      <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>

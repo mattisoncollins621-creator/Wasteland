@@ -17,6 +17,8 @@
 // Where a blow goes (D-077): a blow may be aimed (`how.side`): straight at the head, a hook from the left or the
 // right, or into the body (SIDES). Aimed blows landed in a set order are a combination (COMBOS); the last blow of
 // one is thrown with the combination's bonus (`how.power`, `how.floors`, `how.opens`).
+// Guns (D-080) are a second sum, `shoot`, by the same sheets: a round does the gun's damage to the part of the
+// body it arrives on, armour takes its share, and it kills where fists only knock out.
 // What makes a blow LOOK as if it lands is each fighter's own business (the player's arms in src/body.js, a
 // townsperson's clips and step-in in src/npc.js, a creature's lunge in src/creature.js), by one rule: the blow is
 // thrown facing the target, the fist or teeth are on the target's body at the moment `strike` is called, and the
@@ -96,6 +98,50 @@ export function comboFor(chain, side) {
     return c;
   }
   return null;
+}
+
+/**
+ * Guns (step 5b, D-080; Matt: "basic, similar to COD or Fallout", "weapons and guns kill, fists knock out").
+ *   chamber  rounds it holds; every: seconds between shots; reload: seconds to load it full
+ *   damage   lowest to highest, to the body; head, limb: times that
+ *   spread   radians a shot may stray, from the hip and aimed; moving adds to it and Guns skill takes from it
+ *   range    metres a round carries; push: how hard it knocks a loose thing or a hanging sign
+ *   loud     metres the shot is heard at (src/senses.js)
+ */
+export const GUNS = {
+  revolver: { name: 'revolver', item: 'revolver', rounds: 'rounds', chamber: 6, every: 0.42, reload: 2.2, damage: [26, 36], head: 1.8, limb: 0.7,
+    spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70 },
+};
+/** Which part of a standing body a point at `height` above its feet is on (its whole height: `tall`). */
+export function partAt(height, tall) { const k = height / (tall || 1.75); return k > 0.86 ? 'head' : k < 0.47 ? (Math.random() < 0.5 ? 'leftLeg' : 'rightLeg') : 'body'; }
+/**
+ * The chance (0..1) that someone who is not the player hits what they aim a gun at: their Guns skill, how far,
+ * and whether the target is moving, crouched or in the middle of a dodge. (The player's own shots are not rolled:
+ * they go where the barrel points, strayed by the gun's spread.)
+ */
+export function shotChance(attacker, target, dist) {
+  const A = attacker.sheet ?? attacker;
+  let c = 0.62 + A.skills.guns / 200 - dist / 55 - 0.08 * A.hurtArms;
+  if (target.running) c -= 0.22; else if ((target.speed ?? 0) > 0.6) c -= 0.12;
+  if (target.crouched) c -= 0.08;
+  if (target.dodge) c -= 0.5;
+  return clamp(c, 0.06, 0.9);
+}
+/**
+ * A round that has arrived on `target`, fired by `attacker` from `gun` (one of GUNS), on a part of the body
+ * ('head', 'body', or a limb's name). The same sum for everyone. Returns what strike returns, with shot: true and
+ * lethal: true (whoever a gun takes the last health from is dead, not knocked out). Using Guns trains it.
+ */
+export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
+  const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: gun.name, heavy: true, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: null, turn: 0, opened: false, shot: true, lethal: true, part };
+  if (!T.alive) return out;
+  A.use?.('guns', 1);
+  const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
+  out.hit = true; out.limb = limb;
+  out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1), limb);
+  out.down = !T.alive; out.stagger = gun.stagger; out.push = 0.25;
+  return out;
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

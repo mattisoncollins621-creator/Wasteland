@@ -44,6 +44,9 @@ src/
                       and (D-077) stamina's costs, where an aimed blow goes (`SIDES`), combinations (`COMBOS`)
   sound.js            sound: the fight's recordings (listed in public/assets/sounds/sounds.json; made in the browser for a kind
                       with none) and the ambience by the hour (streamed loops, quieter indoors)
+  senses.js           seeing and hearing, one rule for everyone: view, light, crouching, line of sight, noise, noticing over time
+  witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
+  gun.js              the revolver's shape (loaded once, shared by every revolver in the world)
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
@@ -197,6 +200,17 @@ the blows landed clean in a row; `comboFor` says when the next completes one, an
 Stamina is on the sheet (`Character.stamina`, `spend`, `breathe`, `fresh`): whoever starts a blow calls `tire`,
 and `strike` charges a guard and weakens a tired attacker. `hud.fight` draws the mark and the bar each frame.
 The clips are converted by `tools/convert-animations.mjs`; a clip that falls or lies must be in its `NOT_GROUNDED`.
+
+**Senses, witnesses, the gun and the drifter (D-080).** `area.senseTick` asks `sees()` for a few watchers each frame
+and keeps each one's `aware` of the player; `area.noise()` tells whoever `hears()` a sound (`onHeard`); `area.watched()`
+is what the eye shows. A crime goes to `witness.crime()` (from `wronged()` in `main.js`, called where the player's
+blows, thrown things and shots land): it asks `area.witnesses()`, each of whom runs (`npc.witness`) and later tells
+(`area.onTold`). `witness.minds(n)` is what anyone holds against the player. The revolver is `player.armed` and
+`player.gun`; `player.fire()` asks `area.shoot()` what the round met (a ray through the physics world: a person's
+solid body, a loose thing, a hanging sign) and `shoot()` in `combat.js` does the sum; `PlayerBody` draws the gun in
+the view's own frame and puts the hands on it. Death is `npc.die()` and `area.onDeath`. The drifter is an NPC made
+with `gunman`: his own state `'gun'` and `gunfight()` (close, aim, cover, reload), noticing by `aware` like anyone.
+`main.js` keeps him between places (`drifter`, `pursuit`, `placeDrifter`, `notePursuit`, `drifterTick`).
 
 **Cheap people.** Past 17 m a person's body and head switch to simpler meshes made at load (about a quarter
 of the triangles, same skinning and texture). With "animation LOD" on, a person off screen is not animated at

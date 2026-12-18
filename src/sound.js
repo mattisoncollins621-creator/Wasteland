@@ -124,6 +124,12 @@ const KINDS = {
   hurt() { tone(95, 45, 0.18, 0.85); burst(500, 0.7, 0.1, 0.5); },
   counter() { tone(520, 260, 0.05, 0.4, 'triangle'); burst(2200, 1.5, 0.04, 0.3, 'bandpass'); tone(140, 60, 0.12, 0.5, 'sine', 0.05); },
   dodge() { burst(1100, 0.6, 0.18, 0.14, 'bandpass'); },
+  // The revolver (D-080), made up until Matt has picked recordings: a crack and a thump; the same from far off;
+  // the hammer on an empty chamber; rounds going in.
+  shot() { burst(3200, 0.4, 0.09, 1.0, 'highpass'); burst(700, 0.5, 0.2, 0.9); tone(120, 40, 0.25, 0.9); },
+  shotFar() { burst(500, 0.5, 0.3, 0.35); tone(90, 40, 0.3, 0.3); },
+  click() { burst(3000, 2, 0.025, 0.3, 'bandpass'); },
+  reload() { for (let i = 0; i < 6; i++) burst(2400, 2, 0.03, 0.22, 'bandpass', 0.35 + i * 0.26); burst(1500, 1.5, 0.05, 0.3, 'bandpass', 2.05); },
   fall() { tone(80, 40, 0.2, 0.6); burst(400, 0.6, 0.16, 0.5); },                                // a body hitting the ground
   knock() { tone(220, 120, 0.07, 0.35, 'triangle'); burst(1300, 1, 0.06, 0.3, 'bandpass'); },      // wood: a sign, a crate
 };

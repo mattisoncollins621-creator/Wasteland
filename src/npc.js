@@ -7,7 +7,9 @@ import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN } from './assets.js';
 import { NPC as CFG } from './config.js';
-import { ATTACKS, FIGHT, strike, tire, inReach, inFront, gap } from './combat.js';
+import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
+import { SENSES } from './senses.js';
+import { gunMesh } from './gun.js';
 import { texture } from './models/kit.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
@@ -39,14 +41,23 @@ const BLOWS = {
 // many metres of whoever they fear they sprint, further off they jog.
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
+// Witnesses (step 5b, D-080). tell: seconds after seeing a crime before a witness who is still on their feet has
+// told someone, and the word is out. scare: seconds someone who only heard a shot keeps away.
+export const WITNESS = { tell: 6, scare: 9 };
+// The gunman at the edge of town (D-080; Matt's card: "a hostile drifter with a gun"). range: metres he shoots
+// from. aim: seconds he holds his aim on you before each shot (the warning you get). between: seconds between
+// the shots of one burst; burst: shots before he goes for cover; cover: seconds he stays behind it. giveUp:
+// seconds without seeing you before he goes back to his camp. guns: his Guns skill. duck: how high his head is,
+// in metres, when he gets down behind something (cargo is 1.1 m high: he cannot hide behind it standing).
+export const GUNMAN = { range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
 const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 export class NPC {
   /** at: where to appear ([x, y, z], a door) instead of at a free spot. person: one of the six (src/routines.js);
    *  startSpot: the spot they are already at. */
-  constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null } = {}) {
-    this.index = index; this.area = area; this.person = person;
+  constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null, gunman = null } = {}) {
+    this.index = index; this.area = area; this.person = person; this.aware = 0;
     const { obj, body, headMesh, scale, set } = makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
@@ -85,6 +96,135 @@ export class NPC {
       else this.stroll(area);
     }
     obj.rotation.y = this.yaw;
+    if (gunman) this.makeGunman(gunman);
+  }
+
+  // ---- Senses, witnesses, death (step 5b, D-080) ----
+  /** The way they face, as src/senses.js wants it. */
+  get facing() { return this.yaw; }
+  /** Whether they can notice anything right now: alive, on their feet, awake, and not one of the two who spar for show. */
+  get senses() { return this.sheet.alive && !this.gone && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.state === 'act' && this.spot?.type === 'sleep'); }
+  /** Whether they mean the player harm without being given a reason (the gunman). */
+  get hostile() { return !!this.gunman && this.sheet.alive; }
+  /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
+  onHeard(pos, by, kind) {
+    if (by === this.area.hero) this.aware = Math.max(this.aware, SENSES.heard);
+    if (this.gunman) { if (this.state !== 'gun') { this.heardAt = { x: pos.x, z: pos.z, t: 4 }; if (kind === 'shot' && by === this.area.hero) this.aware = 1; } }
+    else if (kind === 'shot') this.scare(by, WITNESS.scare);
+  }
+  /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
+  scare(by, calm) {
+    if (!this.senses || !by?.fightPos || this.gunman || this.state === 'hit' || this.state === 'fight' || this.state === 'rise' || this.state === 'glide') { if (this.state === 'flee') this.calm = Math.max(this.calm, calm); return false; }
+    if (this.state === 'flee') { this.calm = Math.max(this.calm, calm); return true; }
+    this.offSpot(); this.foe = by; this.calm = calm; this.onlyShoved = false;
+    this.runFrom(this.area);
+    return true;
+  }
+  /** They saw the player attack or kill someone: they run, they know, and unless stopped they tell (area.onTold). */
+  witness(kind) {
+    this.knows = kind; this.saw = { kind, tell: WITNESS.tell };
+    this.scare(this.area.hero, 16);
+  }
+  /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
+  die() {
+    if (this.state === 'dead') return;
+    this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null;
+    this.fightMode(false);
+    const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
+    this.agent?.resetMoveTarget();
+    this.play('Death01', { once: true, fade: 0.1 });
+    this.body.setEnabled(false);
+    this.area.onDeath?.(this);
+  }
+
+  // ---- The gunman (D-080) ----
+  makeGunman({ loaded = GUNS.revolver.chamber, health = null } = {}) {
+    const p = this.obj.position;
+    this.gunman = { loaded, phase: 'close', t: 0, shots: 0, burst: 2, sees: false, los: 0, lost: 0, last: new THREE.Vector3(), at: null, repath: 0, home: p.clone(), homeYaw: this.yaw };
+    this.name = this.sheet.name = 'Drifter'; this.brave = true;
+    this.sheet.skills.guns = GUNMAN.guns;
+    if (health != null) this.sheet.health = Math.min(this.sheet.maxHealth, health);
+    this.gun = gunMesh(); this.area.group.add(this.gun);
+    this.hand = null; this.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r' && !this.hand) this.hand = o; });
+    if (this.spot && !this.spot.temp) this.spot.claimedBy = null;
+    this.spot = NPC.point(p, 'stand', this.yaw); this.state = 'act'; this.timer = 1e9; this.actAnim = 'Pistol_Idle_Loop'; this.play('Pistol_Idle_Loop', { fade: 0 });
+  }
+  /** He has seen the player (or been hit): the gun comes up. */
+  alarm(foe, phase = 'close') {
+    const G = this.gunman; if (!G || !this.sheet.alive || this.state === 'down' || this.state === 'dead') return;
+    if (this.state !== 'gun') this.area.onAlarm?.(this);
+    this.foe = foe; this.state = 'gun'; this.spot = null; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor;
+    G.phase = phase; G.t = phase === 'close' ? 0 : rand(...GUNMAN.cover); G.at = null; G.lost = 0; G.shots = 0; G.burst = Math.round(rand(...GUNMAN.burst));
+    foe.fightPos(G.last);
+  }
+  /** Back to his camp: he has lost the player, or there is nobody left to shoot at. */
+  standDown() {
+    const G = this.gunman; this.foe = null; this.blow = null; this.fightMode(false); this.agent.maxSpeed = this.pace; this.aware = 0;
+    this.state = 'act'; this.spot = NPC.point(this.obj.position); this.timer = 1e9;
+    // (Indoors he came in after you: with you lost, he goes back out the way he came, and to his camp.)
+    if (G.exit) this.leaving = true;
+    this.sendTo(NPC.point(G.home, G.exit ? 'exit' : 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' });
+  }
+  /** Somewhere near him to stand where the one he is fighting cannot see him: the nearest of a ring of places. */
+  findCover(area, fp) {
+    const p = this.obj.position; let best = null, bestD = Infinity;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + (this.index % 7), r = 3 + (i % 3) * 2.5, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      const q = area.query.findClosestPoint({ x, y: p.y, z }, { halfExtents: { x: 0.4, y: 0.8, z: 0.4 } });
+      if (!q.success || Math.hypot(q.point.x - x, q.point.z - z) > 0.4 || Math.hypot(q.point.x - fp.x, q.point.z - fp.z) < 4) continue;
+      if (area.lineOfSight([q.point.x, q.point.y + GUNMAN.duck, q.point.z], [fp.x, fp.y + 0.5, fp.z])) continue;      // (he gets down behind it)
+      const d = Math.hypot(q.point.x - p.x, q.point.z - p.z);
+      if (d < bestD) { bestD = d; best = q.point; }
+    }
+    return best;
+  }
+  /** One frame of a gunfight: get a clear line, hold his aim (so it can be seen coming), fire, go to cover, reload. */
+  gunfight(dt, area) {
+    const G = this.gunman, o = this.obj, p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z), R = GUNS.revolver;
+    o.position.set(p.x, p.y, p.z);
+    const foe = this.foe;
+    if (!foe || !foe.sheet?.alive || foe.gone) { this.standDown(); return; }
+    const fp = foe.fightPos(_fv), dist = Math.hypot(fp.x - p.x, fp.z - p.z);
+    if ((G.los -= dt) <= 0) { G.los = 0.2; G.sees = dist < GUNMAN.range * 1.7 && area.lineOfSight([p.x, p.y + 1.5, p.z], [fp.x, fp.y + (foe.crouched ? 0.1 : 0.45), fp.z]); }
+    if (G.sees) { G.last.copy(fp); G.lost = 0; } else G.lost += dt;
+    if (G.lost > GUNMAN.giveUp) { this.standDown(); return; }
+    G.t -= dt;
+    let face = G.sees || G.phase === 'aim' ? Math.atan2(fp.x - p.x, fp.z - p.z) : null;
+    const go = (to, pace) => { if ((G.repath -= dt) > 0) return; G.repath = 0.3; this.agent.maxSpeed = pace * this.sheet.moveFactor; this.agent.requestMoveTarget(area.onNav(to.x, p.y, to.z)); };
+    const run = () => { if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / RUN.jog)); } else this.play('Pistol_Idle_Loop'); };
+    if (foe.safe) { this.agent.resetMoveTarget(); this.play('Pistol_Idle_Loop'); G.t += dt; }                 // the player is in a menu: he waits
+    else if (G.phase === 'reload') {
+      this.agent.resetMoveTarget();
+      if (G.t <= 0) { G.loaded = R.chamber; G.phase = 'close'; G.t = 0; }
+    } else if (G.phase === 'cover') {
+      if (G.at) { go(G.at, BRAWL.jog * 1.25); run(); if (Math.hypot(G.at.x - p.x, G.at.z - p.z) < 0.7) { G.at = null; G.ducked = true; this.agent.resetMoveTarget(); } }
+      else { this.agent.resetMoveTarget(); this.play(G.ducked ? 'Crouch_Idle_Loop' : 'Pistol_Idle_Loop'); }
+      if (G.t <= 0) {
+        if (G.loaded <= 2) { G.phase = 'reload'; G.ducked = false; G.t = clips.Pistol_Reload.duration; this.agent.resetMoveTarget(); this.play('Pistol_Reload', { once: true, fade: 0.1 }); }
+        else { G.phase = 'close'; G.t = 0; G.ducked = false; }
+      }
+    } else if (G.phase === 'aim') {
+      this.agent.resetMoveTarget();
+      if (!G.fired) this.play('Pistol_Aim_Neutral');
+      if (!G.sees && G.lost > 0.5) { G.phase = 'close'; G.fired = false; }
+      else if (G.t <= 0) {
+        // The shot: heard by everyone in earshot, and it lands or not by the shared sum (combat.js shotChance).
+        this.play('Pistol_Shoot', { once: true, fade: 0.04 }); G.fired = true; G.loaded--; G.shots++;
+        area.noise(o.position, R.loud, this, 'shot'); area.onShot?.(this, foe);
+        const hit = G.sees && Math.random() < shotChance(this, foe, dist), roll = Math.random();
+        const res = hit ? shoot(this, foe, R, roll < 0.12 ? 'head' : roll < 0.3 ? (roll < 0.21 ? 'leftLeg' : 'rightLeg') : roll < 0.42 ? (roll < 0.36 ? 'leftArm' : 'rightArm') : 'body') : { hit: false, shot: true, damage: 0, attack: R.name };
+        foe.onStruck?.(res, this); this.lastShot = res;
+        if (G.loaded <= 0 || G.shots >= G.burst) { G.phase = 'cover'; G.t = rand(...GUNMAN.cover); G.shots = 0; G.burst = Math.round(rand(...GUNMAN.burst)); G.at = this.findCover(area, fp); G.ducked = false; G.fired = false; G.repath = 0; }
+        else G.t = rand(...GUNMAN.between);
+      }
+    } else {                                                        // 'close': get a clear line within range
+      if (G.sees && dist <= GUNMAN.range) { G.phase = 'aim'; G.t = rand(...GUNMAN.aim); G.fired = false; this.agent.resetMoveTarget(); foe.onAimedAt?.(this, G.t); }
+      else { go(G.last, BRAWL.jog); run(); }
+    }
+    if (face == null && speed > 0.3) face = Math.atan2(v.x, v.z);
+    if (face != null) { let d = face - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 10); }
+    o.rotation.y = this.yaw;
+    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + CFG.height / 2, z: p.z });
   }
 
   /** A place to be that is not one of the area's spots: somewhere to stand and wait, or ('exit') a door to leave by. */
@@ -269,7 +409,7 @@ export class NPC {
     }
     this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
     this.offSpot();
-    if (!this.sheet.alive) { this.lunge = null; this.goDown(); return; }
+    if (!this.sheet.alive) { this.lunge = null; if (res.lethal) this.die(); else this.goDown(); return; }
     if (res.blocked && !res.stagger) {
       // Taken on the arms: they give a little ground and stay in the fight.
       this.slideBack(by, res.push);
@@ -372,7 +512,7 @@ export class NPC {
   guard() { this.play(this.guardUp > 0 ? 'Idle_Shield_Loop' : 'Idle_Ready_Loop'); }
 
   /** The fight is over for this person: back to an ordinary day. */
-  settle(area) { this.foe = null; this.blow = null; this.lunge = null; this.winded = false; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
+  settle(area) { if (this.gunman) { if (this.floored) { this.floored = null; this.untouchable = false; } this.standDown(); return; } this.foe = null; this.blow = null; this.lunge = null; this.winded = false; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
 
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {
@@ -416,7 +556,8 @@ export class NPC {
       if (this.floored && !this.floored.rise && this.timer <= clips.LayToIdle.duration) { this.floored.rise = true; this.play('LayToIdle', { once: true, fade: 0.25 }); }
       if ((this.timer -= dt) <= 0) {
         if (this.floored) { this.floored = null; this.untouchable = false; }
-        if (!fp || this.onlyShoved) this.settle(area);
+        if (this.gunman && fp && !this.onlyShoved) this.alarm(foe, 'cover');
+        else if (!fp || this.onlyShoved) this.settle(area);
         else if (this.brave && !hurt) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
         else this.runFrom(area);
       }
@@ -502,6 +643,15 @@ export class NPC {
     this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
 
+    if (this.state === 'dead') return;
+    // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
+    if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const k = this.saw.kind; this.saw = null; area.onTold?.(this, k); }
+    if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down') {
+      const hero = area.hero;
+      if (this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);
+      else if (this.heardAt && this.state === 'act' && this.spot) { this.spot.yaw = Math.atan2(this.heardAt.x - o.position.x, this.heardAt.z - o.position.z); if ((this.heardAt.t -= dt) <= 0) { this.heardAt = null; this.spot.yaw = this.gunman.homeYaw; } }
+    }
+    if (this.state === 'gun') { this.gunfight(dt, area); return; }
     if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
     else if (this.state === 'script') {
       if ((this.timer -= dt) <= 0) {
@@ -570,6 +720,14 @@ export class NPC {
     if (this.hitStop > 0) this.hitStop -= dt;                    // held for a beat as a blow lands (src/combat.js)
     else this.animAcc = Math.min(this.animAcc + dt, 0.5);
     const p = this.obj.position;
+    // The gunman's revolver is in his right hand, pointing where he faces while he aims and at the ground otherwise.
+    if (this.gun && this.hand) {
+      this.hand.getWorldPosition(this.gun.position);
+      const up = this.state === 'gun' && this.gunman.phase === 'aim' ? 0 : this.state === 'dead' || this.state === 'down' ? -1.5 : -0.9;
+      this.gunPitch = (this.gunPitch ?? up) + (up - (this.gunPitch ?? up)) * Math.min(1, dt * 10);
+      this.gun.rotation.set(this.gunPitch, this.yaw + Math.PI, 0, 'YXZ');
+      this.gun.visible = !this.gunTaken;
+    }
     // Far away: the simpler body and head (same skeleton and texture, about a quarter of the triangles).
     const dd = camera.position.distanceToSquared(p);
     const far = this.far ? dd > PEOPLE_LOD.near ** 2 : dd > PEOPLE_LOD.far ** 2;
@@ -596,7 +754,7 @@ export class NPC {
     area.world.removeRigidBody(this.body);
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);
-    area.group.remove(this.obj);
+    area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
     this.mesh?.skeleton.dispose();
     // This person's own add-on shapes (people.js fuse) and skin-matched body material (assets.js skinMaterial).
     this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });

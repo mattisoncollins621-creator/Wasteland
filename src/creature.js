@@ -195,6 +195,9 @@ export class Creature {
   // --- a fighter (src/combat.js) ---
   fightPos(out) { return out.set(this.obj.position.x, this.obj.position.y + this.kind.size.mid, this.obj.position.z); }
   /** A blow landed on it (or missed): it turns on whoever threw it, or runs if it is badly hurt. */
+  // Senses (step 5b, D-080, src/senses.js): it notices the player by sight and by sound like anyone else.
+  get facing() { return this.yaw; }
+  onHeard(pos, by) { if (by === this.area?.hero) this.aware = Math.max(this.aware || 0, 0.6); }
   onStruck(res, by) {
     if (this.state === 'dead') return;
     if (!this.sheet.alive) { this.die(); return; }
@@ -263,7 +266,8 @@ export class Creature {
     // What it makes of the player: how near, and for how long.
     const hp = hero?.sheet?.alive && !hero.gone ? hero.fightPos(_v) : null;
     const dHero = hp ? Math.hypot(hp.x - p.x, hp.z - p.z) : Infinity, sameLevel = hp ? Math.abs(hp.y - K.size.mid - p.y) < 2.2 : false;
-    const near = sameLevel ? dHero : Infinity;
+    // (It reacts to the player once it has half noticed them, or they are on top of it: creep past unseen and it sleeps on.)
+    const near = sameLevel && ((this.aware ?? 1) >= 0.5 || dHero < 1.6) ? dHero : Infinity;
     const fromHome = Math.hypot(p.x - this.home.x, p.z - this.home.z);
     if (near < K.crowd && !hero.safe) this.crowded += dt; else this.crowded = Math.max(0, this.crowded - dt * 0.5);
 
