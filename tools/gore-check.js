@@ -84,7 +84,10 @@
     stand(n2, X + 2, Z, 0); me(X + 2, Z + 4, 0); await frames(3); n2.sheet.health = 3;
     { const m = await fireAt(n2, 1.62 * n2.scale); await frames(2); const piece = lying()[0], t = piece?.body.translation();
       blood.head = { part: m?.part, off: !!n2.severed?.head, hidden: n2.headMesh?.visible === false, piece: piece?.id.replace(/-.*/, ''), stump: !!bone(n2, 'Head')?.children.some((c) => c.userData.stump), saved: a.dynamicState().some((s) => /^head/.test(s.id)), glows: false };
-      await wait(1500); const t2 = piece?.body.translation(); blood.head.flew = t && t2 ? r2(Math.hypot(t2.x - (X + 2), t2.z - Z)) : 0; blood.head.rests = t2 ? r2(t2.y) : null; await frames(12); blood.head.glows = !!piece?.glow?.visible; }
+      // (Waited for until it lies still: on a slow test machine the physics runs at a third of the clock, and a second and a
+      // half was sometimes not enough for a head to reach the ground.)
+      await wait(1500); await until(() => { if (!piece) return true; const v = piece.body.linvel(); return Math.hypot(v.x, v.y, v.z) < 0.2 && piece.body.translation().y < 0.6; }, 8000);
+      const t2 = piece?.body.translation(); blood.head.flew = t && t2 ? r2(Math.hypot(t2.x - (X + 2), t2.z - Z)) : 0; blood.head.rests = t2 ? r2(t2.y) : null; await frames(12); blood.head.glows = !!piece?.glow?.visible; }
     stand(n3, X - 2, Z, 0); me(X - 2, Z + 4, 0); await frames(3); n3.sheet.health = 3;
     { const m = await fireAt(n3, 1.15, -0.24), side = /left/.test(m?.part || '') ? 'l' : 'r'; await frames(2); const piece = lying().find((d) => /^arm/.test(d.id));
       blood.armOff = { part: m?.part, off: !!n3.severed?.[m?.part], bone: bone(n3, 'lowerarm_' + side)?.scale.x, verts: piece?.mesh.children[0]?.geometry.attributes.position.count || 0, stump: !!bone(n3, 'upperarm_' + side)?.children.some((c) => c.userData.stump) };

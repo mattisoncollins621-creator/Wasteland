@@ -1436,6 +1436,17 @@ measured before and after; none of it was seen in motion or felt.
   9. **A long walk ended short.** The last resort for a stuck walker was "45 seconds of walking and you are
      there": so every walk of more than about 55 m stopped where the 45 seconds ran out (Eli's 61 m walk from the
      nets to Faye's table ended 5 to 13 m short of it, depending on his pace that day).
+  10. **The drifter slid away from his camp.** A bug since step 5b (D-080), in every build Matt has played with the
+     drifter in it: he was made as someone arriving at a point, who is sent strolling, and then stood at his camp
+     with the gun, but the strolling order was never taken back. So as soon as he was put in the town he glided
+     off across it in his standing pose, about a metre a second, to wherever the stroll was going (measured: 50 m
+     from the camp inside a minute, in the middle of the street), and stood there. Found because a test that now
+     waits a full minute had Eli run from a shot nobody was meant to fire.
+  11. **Below about twelve frames a second the view shook itself apart after a blow.** The springs that knock your
+     view when you hit or are hit (step 5a) were worked a whole frame at a time. Worked out on paper and seen in
+     the test: with a frame longer than 0.086 s they do not settle but grow by two thirds every frame, for as
+     long as the frame rate stays that low. (This is why one test's readings of where the gun was in view came
+     back as nonsense.) At a Chromebook's usual frame rate it settled as meant; in a slow stretch it would not.
 - *What was changed.*
   - **Your movement (`MOVE`, `BOB` in `src/player.js`).** Pace is gathered at 20 m/s² and lost at 26 (a walk in
     about a sixth of a second, stopped in an eighth), harder when you reverse. Backing up is 0.8 of your pace,
@@ -1448,14 +1459,23 @@ measured before and after; none of it was seen in motion or felt.
     in the menu turns the bob and the dip off. None of it moves your aim.
   - **The gun in the hand (`SWAY` in `src/body.js`).** It trails the view by up to 2 cm as you turn and rides your
     steps a little; a fifth of that when aimed. The round still goes where you look.
-  - **Loading (`GUN_VIEW.load`).** The gun is brought up in front of you, tipped and turned, and the left hand goes
-    to it six times; then it comes back down into the hand. Same 2.2 s.
+  - **Loading (`GUN_VIEW.load`).** The gun is brought up in front of you, tipped, and turned so its side is towards
+    you (seen from straight behind, a revolver is a thin bar: the first try looked like a knife); the left hand
+    comes up under it, palm up, six times, going away for a round between; then the gun comes back down into the
+    hand. Same 2.2 s. The cylinder does not open: the model is one piece.
   - **Your reach (`MELEE.reach` 0.55, `MELEE.lean`).** The first try made the step into a blow longer, and the
     fist arrived, but it left you 0.63 m from them, chest to chest, which the melee's own rule forbids (never
     nearer than 0.75). So instead your head and shoulders go in further with the blow and come back (0.14 m for a
     light one, 0.20 for a heavy; they were 0.08 and 0.16), and the step makes up only what is still lacking. The
     wrist now ends about 0.32 m from the middle of their head (it was 0.46), and you end 0.8 m apart as before.
     The step itself is now exactly as long as meant at any frame rate (on a slow frame it overshot by a quarter).
+    A body with shorter arms (shoulder to wrist is 0.47 m on the tallest man and 0.42 on a small woman) leans in
+    further by the difference, so its fist gets as near from the same step: measured on the heavy-built woman
+    the tests play as, the wrist ended 0.41 m from the head before this and 0.34 after.
+  - **The view's springs (`viewTick`).** Worked in steps of a 120th of a second at most, so they settle the same at
+    any frame rate.
+  - **The drifter (`makeGunman`).** The strolling order is taken back when he is made. Measured after: at his camp,
+    not a centimetre moved, for 30 s.
   - **Feet (`PACE`, `RUN` in `src/assets.js`).** Every walk is played at the rate that keeps the foot on the ground
     where it is, for that body's size: measured after, 0.00 m/s of slide under a walker. The jog and the sprint
     keep less of the library's leg swing (0.50 and 0.56 of it, from 0.74), which brings their feet to 3.1 and about
@@ -1490,7 +1510,9 @@ measured before and after; none of it was seen in motion or felt.
   such clips). A slow jog (people run at 3.0 m/s) is 2.1 steps a second, a little slow for real: the price of
   planted feet with the one jog clip there is.
 - *Test tooling:* `__wl.pace` slows the game's time for filming a quick movement; `tools/walk-check.js` holds
-  every measurement above as a check (9 in the smoke test).
+  every measurement above as a check (10 in the smoke test, and one more in the day's check: the drifter at his camp).
+  The head check (D-081) now waits for the head to lie still, and the town check judges a jump by the game's time:
+  both had failed once on the slow test machine with nothing wrong in the game.
 
 ## Open items
 

@@ -95,7 +95,12 @@
           swim: !!P.swimming, down: !!P.down, vault: !!P.vaulting, lock: !!P.lock, fists: !!B.fists, pitch: r2(P.pitch), yaw: r2(P.yaw), eye: r2(P.eye), bodyShown: !!B.person?.obj?.visible, crippled: P.sheet.crippled ? JSON.stringify(P.sheet.crippled) : null }; }
       await until(() => P.gun.reloading <= 0, 3000); await wait(200);
       { let most = 0; const t1 = performance.now(); while (performance.now() - t1 < 500) { await raf(); P.yaw += 0.1; P.syncCamera(); most = Math.max(most, Math.abs(B.sway?.x || 0)); } await wait(500); out.sway = { most: r3(most), limit: SWAY.most, back: r3(Math.abs(B.sway?.x || 0)) }; }
-      P.holster(); }
+      P.holster();
+      // The view's springs after a knock, worked in frames of a tenth of a second as a slow machine would: they settle.
+      // (Before D-083 they grew by two thirds every such frame.)
+      { const K = P.kick, was = { ...K }; K.pitch = K.vp = K.roll = K.vr = K.yaw = K.vy = 0; P.jolt(0, -1, 1); let most = 0;
+        for (let i = 0; i < 20; i++) { P.viewTick(0.1); most = Math.max(most, Math.abs(K.pitch) + Math.abs(K.roll) + Math.abs(K.yaw)); }
+        out.springs = { most: r3(most), left: r3(Math.abs(K.pitch) + Math.abs(K.roll) + Math.abs(K.yaw)) }; Object.assign(K, was, { pitch: 0, vp: 0, roll: 0, vr: 0, yaw: 0, vy: 0 }); } }
 
     // ---- 6. The town for forty seconds: nobody turns on the spot in a frame, nobody stands stuck behind somebody ----
     { await __wl.go('town'); __wl.director.setEnabled(true); __wl.setTime(12); await wait(1500); me(0.5, 2);
@@ -107,7 +112,8 @@
           const walking = m.state === 'walk' || m.state === 'stroll', was = s.state === 'walk' || s.state === 'stroll', d = Math.hypot(p.x - s.x, p.z - s.z), dy = Math.abs(Math.atan2(Math.sin(m.yaw - s.yaw), Math.cos(m.yaw - s.yaw)));
           const standing = m.state === 'act' && m.spot?.type !== 'sit' && m.spot?.type !== 'sleep';
           if (turned > 0.004 && ((walking && was) || (standing && (was || s.state === 'act')))) worstTurn = Math.max(worstTurn, dy / turned);
-          if (walking && was) { if (d > 0.6) jumps++; s.still = d / dt < 0.12 ? s.still + dt : 0; longest = Math.max(longest, s.still); } else s.still = 0;
+          if (walking && was) { if (d > 0.6 && d > turned * 6) jumps++;     // (further than anyone could have gone in the game's time since the last look)
+            s.still = d / dt < 0.12 ? s.still + dt : 0; longest = Math.max(longest, s.still); } else s.still = 0;
           s.x = p.x; s.z = p.z; s.yaw = m.yaw; s.state = m.state; } }
       ar.update = upd;
       out.town = { people: __wl.area.npcs.length, worstTurn: r2(worstTurn), limit: GAIT.turn, longestStuck: r2(longest), jumps, steppedRound: [...S.keys()].reduce((t, m) => t + (m.sidesteps || 0), 0), fps: Math.round(frames / 40) }; }

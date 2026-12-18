@@ -220,12 +220,15 @@ with `gunman`: his own state `'gun'` and `gunfight()` (close, aim, cover, reload
 **How bodies move (D-083).** *You:* `Player.update` turns the keys into a wanted velocity and moves `this.vel`
 toward it by `MOVE` (ground, reversing, air); `this.step` (the step into a blow), a dodge and `knockV` are added on
 top as before. `this.bob` (how strongly, how many steps along, the landing dip) is read by `syncCamera`, which is
-the only place the view is placed. `PlayerBody.update` plays each gait at `speed / (pace x scale)` and keeps
+the only place the view is placed. `viewTick` works the view's springs in steps of 1/120 s at most (a whole slow
+frame at a time they grow instead of settling). `PlayerBody.update` plays each gait at `speed / (pace x scale)` and keeps
 `this.sway` (the gun's lag) from how fast the view is turning. *Townsfolk:* `NPC.stepAt(speed)` picks walking or
 standing and the walk's rate from `PACE`; `turnBy()` is the one way anyone's facing changes on their feet;
-`NPC.getOn()` watches a walker's progress and asks the crowd for a short way round when it stops; `lookTick()` and
+`NPC.getOn()` watches a walker's progress and, when it has stopped for 1.6 s, asks the crowd for a short way to one
+side and on (whether or not anyone is in front), and calls a walker arrived only after `GAIT.lost` seconds of covering no ground; `lookTick()` and
 `applyLook()` (called from `animate`, after the mixer) turn the neck and head on top of the animation. `runFrom()`
-scores a dozen random places. The paces in `PACE` and `RUN` are measured by `tools/walk-check.js`: change a walk or
+scores a dozen random places by the path to each (`area.query.computePath`). Anyone made with `at` and no spot is
+sent strolling by the constructor: whatever is then stood somewhere (the drifter, `makeGunman`) must take that order back. The paces in `PACE` and `RUN` are measured by `tools/walk-check.js`: change a walk or
 a run's stride and they must be measured again (the check fails if feet slide).
 
 **Sound (D-075, D-078, D-082).** `src/sound.js` plays a sound by kind: `play(kind, vol)`. A kind with recordings

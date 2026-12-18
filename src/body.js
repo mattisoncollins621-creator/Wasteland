@@ -26,7 +26,7 @@ import { gunMesh, gunInfo } from './gun.js';
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
 // hip, and brought up to your eye when you aim. kick: how far a shot throws the muzzle up (radians); reload: how
 // far it is lowered and tipped while you load it.
-const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, feeds: 6, fetch: [-0.1, -0.08, -0.04] } };
+const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, turn: 0.65, feeds: 6, hand: [-0.05, -0.055, 0.03], fetch: [-0.09, -0.07, -0.05] } };
 const _gm = new THREE.Matrix4();
 // The gun's own weight in the hand (D-083): it trails the view a little as you turn and tilts, and rides your
 // steps. turn: metres of lag per radian a second; most: the most it lags (m); ease: how fast it catches up;
@@ -435,15 +435,20 @@ export class PlayerBody {
       // (turned about its own barrel, the top towards your left)
       const R2 = V.R.clone().multiplyScalar(Math.cos(roll)).addScaledVector(U1, Math.sin(roll)), U2 = U1.clone().multiplyScalar(Math.cos(roll)).addScaledVector(V.R, -Math.sin(roll));
       const P = at(V, q[0] + (L.at[0] - q[0]) * rl, q[1] + (L.at[1] - q[1]) * rl, q[2] + (L.at[2] - q[2]) * rl - k * GUN_VIEW.back);
-      this.gunAt = { p: P, R: R2, U: U2, F: F2 };
+      // (and, loading, turned about its own upright so the muzzle goes to your left and its side is towards you: seen
+      // from straight behind a revolver is a thin bar. The hand on the grip turns with it.)
+      const turn = rl * (L.turn || 0), about = (v) => v.clone().multiplyScalar(Math.cos(turn)).addScaledVector(new THREE.Vector3().crossVectors(U2, v), Math.sin(turn)).addScaledVector(U2, U2.dot(v) * (1 - Math.cos(turn)));
+      const R3 = turn ? about(R2) : R2, F3 = turn ? about(F2) : F2;
+      this.gunAt = { p: P, R: R3, U: U2, F: F3 };
       // (The right hand is round the grip from the right and behind, fingers forward round it: as a small thing is held.)
-      const side = dirn(V, 1, 0, -0.35), n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
+      const side0 = dirn(V, 1, 0, -0.35), side = turn ? about(side0).normalize() : side0, n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
       out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02)); out.r.firm = this.gunHeld > 0.3;
       if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
       else if (rl > 0.05) {
         // The left hand at the open cylinder, away for a round and back, once for each.
         const ph = Math.max(0, Math.min(1, (u - 0.18) / 0.64)) * L.feeds, away = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
-        out.l = { p: P.clone().addScaledVector(V.R, -0.055 + L.fetch[0] * away).addScaledVector(V.U, 0.015 + L.fetch[1] * away).addScaledVector(V.F, 0.02 + L.fetch[2] * away), f: dirn(V, 0.6, 0.1, 0.7), n: dirn(V, 0.3, -1, 0), hand: away > 0.5 ? 'grip' : 'cup', w: rl };
+        // (It comes up under the gun, palm up, so the sleeve is below the gun in the view and not across it.)
+        out.l = { p: P.clone().addScaledVector(V.R, L.hand[0] + L.fetch[0] * away).addScaledVector(V.U, L.hand[1] + L.fetch[1] * away).addScaledVector(V.F, L.hand[2] + L.fetch[2] * away), f: dirn(V, 0.5, 0.1, 0.85), n: dirn(V, 0.45, 0.9, 0), hand: away > 0.5 ? 'grip' : 'cup', w: rl };
       }
       return out;
     }
