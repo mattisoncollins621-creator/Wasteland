@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 200), after Matt's notes before step 6 were built (D-090).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 201), after Matt's notes before step 6 were built (D-090) and his cards on that build.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -529,6 +529,8 @@ Matt sent ten notes on Dec 18 (“I think after this we can move on”), nine pi
 - **Also found.** The pale flap under the chin in three of his pictures was the fisherman outfit’s own neck standing out round the head’s: it is pressed down into the collar. The candle stood through its dish and the lantern’s glass hung out of its base: both put right.
 
 Not tested by Claude, for Matt to check on the Chromebook: whether the stutter is gone there; the gore, the loading and the dog in motion; the drums and their level; the frame rate (the heads’ pictures are a fifth bigger, and a benchmark run would say what that costs).
+
+Matt’s choices after this build (Dec 18): fights keep both pieces, turn about (“Both, turn about”); beards keep their own colour under dyed hair (“Keep own colour”); and next, “Wait for my notes”: nothing more is built until he has played this build. Step 6 follows his notes.
 
 ### Fighting and the wild dog
 

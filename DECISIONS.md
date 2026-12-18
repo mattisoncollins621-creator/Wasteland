@@ -1854,6 +1854,9 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   pictures were 1280 wide and the cost limit is 1024, so the new views went under the pictures instead of beside
   them. One failed a check of the dog's spring (0.07 m where every other run had 0.16) while the workspace itself
   was restarting under it; the same build passed that check on the next run.
+- *Matt's cards after the build (Dec 18):* fight music, "Both, turn about" (as built); beards under dyed hair,
+  "Keep own colour" (as built); next, "Wait for my notes": nothing more is built until he has played this build.
+  Step 6 follows his notes.
 
 ## Open items
 
