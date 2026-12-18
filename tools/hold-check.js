@@ -6,7 +6,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
   const P = __wl.player, a = __wl.area, B = __wl.body, T = __wl.THREE, V = T.Vector3, out = {};
   const menuWas = __wl.hud.menuOpen(); __wl.hud.menu(false);
-  const was = { pitch: P.pitch, fists: B.fists };
+  const was = { pitch: P.pitch, fists: B.fists }, mine = B.look;
   // Each thing's outline, as it is turned on the lathe: [height from its foot, radius] (src/models/furniture.js).
   const SHAPES = {
     mug: [[0, 0.042], [0.1, 0.045]], jug: [[0, 0.06], [0.09, 0.085], [0.17, 0.07], [0.2, 0.04], [0.23, 0.045]],
@@ -16,7 +16,12 @@
   const radiusAt = (shape, y) => { if (y < shape[0][0] || y > shape[shape.length - 1][0]) return -1; for (let i = 1; i < shape.length; i++) if (y <= shape[i][0]) { const [y0, r0] = shape[i - 1], [y1, r1] = shape[i]; return r0 + (r1 - r0) * (y - y0) / Math.max(1e-6, y1 - y0); } return -1; };
   try {
     B.fists = false; P.pitch = -0.2; P.syncCamera();
-    for (const kind of Object.keys(SHAPES)) {
+    // (Hands differ in size by a fifth between outfits: every hold is tried with your own, the smallest and the largest.)
+    const looks = [null, { set: 'm', outfit: 'barkeep', head: 'deckhand' }, { set: 'm', outfit: 'fisher', head: 'deckhand' }];
+    for (const look of looks) {
+     if (look) { B.make(__wl.people.validLook(look)); P.setEyeHeight(B.eyeHeight, B.scale); await wait(300); }
+     const tag = look ? look.outfit : 'own', res = out[tag] = { size: +(B.arm.r.size || B.scale).toFixed(3) };
+     for (const kind of Object.keys(SHAPES)) {
       if (P.held) { P.putDown(); await wait(250); }
       const c = __wl.camera.position, d = a.drop(kind, [c.x, c.y - 0.3, c.z - 0.9]); await raf();
       const picked = P.pickUp(d); await wait(1100);
@@ -27,7 +32,7 @@
       const pts = {};
       for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
         for (const k of ['01', '02', '03']) pts[`${f}_${k}`] = at(`${f}_${k}`);
-        const e = pts[`${f}_03`], b = pts[`${f}_02`]; pts[`${f}_tip`] = e.clone().add(e.clone().sub(b).normalize().multiplyScalar(0.02 * size));
+        const e = pts[`${f}_03`], b = pts[`${f}_02`]; pts[`${f}_tip`] = e.clone().add(e.clone().sub(b).normalize().multiplyScalar((f === 'pinky' ? 0.015 : 0.02) * size));
       }
       const inside = Object.entries(pts).filter(([, p]) => Math.hypot(p.x, p.z) < radiusAt(SHAPES[kind], p.y) - 0.003).map(([n]) => n);
       const hold = d.mesh.userData.hold, root = hand.root.getWorldPosition(new V()).applyMatrix4(inv); root.sub(foot);
@@ -48,11 +53,13 @@
         const under = Object.values(pts).filter((p) => Math.hypot(p.x, p.z) < SHAPES[kind][0][1]);
         r.under = under.length; r.below = under.every((p) => p.y < 0.002); r.palm = +root.y.toFixed(3);
       } else r.round = +Math.hypot(pts.middle_tip.x, pts.middle_tip.z).toFixed(3);
-      out[kind] = r;
+      res[kind] = r;
       P.putDown(); await wait(300); a.removeLoose?.(d);
+     }
     }
   } catch (e) { out.error = String(e.stack || e).slice(0, 400); }
   if (P.held) P.putDown();
+  if (B.look !== mine) { B.make(mine); P.setEyeHeight(B.eyeHeight, B.scale); }
   P.pitch = was.pitch; P.syncCamera(); B.fists = was.fists; __wl.hud.menu(menuWas);
   return out;
 })()

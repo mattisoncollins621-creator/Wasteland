@@ -459,7 +459,9 @@ export class PlayerBody {
         // closing round its far side; open as wide as the thing is (a mug wide, a candle tight).
         // (Its width is its narrower side: a mug's handle is not part of what the hand goes round.)
         const r = Math.min(h[0], h[2]), a = dirn(V, 1, 0, -0.35), n = a.clone().negate(), f = new THREE.Vector3().crossVectors(n, V.U).normalize();
-        this.gripPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.max(0, Math.min(1, (r - 0.022) / 0.016)), this.gripPose);
+        // (D-090: a little further open than it was, and past `wide` for the widest: the ends of the last two
+        // fingers went into a bottle. tools/hold-check.js tries it with the smallest and the largest hands.)
+        this.gripPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.max(0, Math.min(1.4, (r - 0.016) / 0.016)), this.gripPose);
         out.r = palmOn(1, O.clone().addScaledVector(a, Math.min(r, 0.05)).addScaledVector(V.U, -0.012), f, n, r > 0.062 ? 'cup' : this.gripPose, 1, gripAlong(r));
       }
       this.lastBig = big;

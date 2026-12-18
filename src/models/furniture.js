@@ -359,7 +359,7 @@ export function tableware(kind) {
   const H = HOLDS[kind];
   if (H?.bar) g.userData.hold = { at: [H.bar[0] - c.x, H.bar[1] - c.y, -c.z], palm: [1, 0, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'handle', off: 0.017, along: 0.088, turn: H.turn };
   else if (H?.bail) g.userData.hold = { at: [H.bail[0] - c.x, H.bail[1] - c.y, -c.z], palm: [0, 1, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'hook', off: 0, along: 0.088, turn: 0.64, lift: 0.05 };
-  else if (H?.under) g.userData.hold = { at: [0.014, -s.y / 2, 0.004], palm: [0, -1, 0], fingers: [-0.42, 0, -0.91], tube: H.under === 'tray' ? 0.012 : 0.004, pose: H.under, off: 0, along: 0.075, turn: 0 };
+  else if (H?.under) g.userData.hold = { at: [0.014, -s.y / 2, 0.004], palm: [0, -1, 0], fingers: [-0.42, 0, -0.91], tube: 0.012, pose: H.under, off: 0, along: 0.075, turn: 0 };
   return { mesh: g, half: [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
 }
 
