@@ -1634,6 +1634,37 @@ measured before and after; none of it was seen in motion or felt.
   followed a change in the same instant it made it. And the jab's reach (D-083) turned out to differ by hand:
   0.33 m from the head with one, 0.37 with the other, so both are measured now and the worse must pass.
 
+**D-087. Matt's Chromebook benchmark of Dec 18, and a gunfight step in it (benchmark v7).**
+
+- *Matt's run (v6, after D-086; kept in `docs/bench/2026-12-18-chromebook-v6.txt`):* the budget is still met at
+  the Chromebook's settings. Against his run of Dec 17 (v5): at 50 people and a steady 30 the game's own work is
+  12.9 ms of 24 (was 10.9) and the graphics chip 12.0 ms of 22 (was 11.3); every frame is on the beat at 50 and
+  at 100 people. Sending the picture to the graphics chip is 10.1 ms of its 11 (was 8.6) with the same number of
+  draw calls (277 against 280): the tightest line in the budget. People's decisions are 0.5 ms of 1.5 (was 0.1:
+  senses, memory and head-turning came in between). Uncapped rates are a little lower (75 people 47 a second
+  against 50; the whole town 47 against 54). The town loaded in 1030 ms against 602.
+- *What that run cannot say:* it is one run against one run (loading times vary by half from run to run on the
+  test machine, and the Chromebook's processor changes speed under load, which moves the uncapped numbers about);
+  the 2 ms is everything since Dec 17 taken together; and v6 had no blood in it at all, so it did not measure
+  D-086. Since D-085 every step also has three background loops playing if the sound is on, which it could not
+  tell apart either.
+- *Matt's card:* "Yes, add it (Recommended)" to a gunfight step.
+- *Built (v7):* one more step at the game's own setting, "50 people in a gunfight, steady 30". Sixteen of the
+  crowd who are on their feet are brought into the middle of the street; six are shot dead (told to nobody:
+  nothing of it reaches the save or anyone's memory) and come apart until twelve parts lie about; while it is
+  measured a round lands three times a second in one of the other ten, with its blood, the wall behind, its
+  marks on the body and its sound. The camera circles it from close. The report gives the step its own line
+  (work, how much of it is sending the picture and how much is blood, the graphics chip, frames on the beat, and
+  how much blood there was), blood has its own part in the profiler, and the last line says whether sound and
+  blood were on. The "not built yet" line no longer lists senses, combat and sound. Afterwards none of the
+  blood is left and nobody is kept dead (tested).
+- *Bounded while at it:* marks on bodies are each a thing to draw, so there are never more than 48 in a place
+  (`GORE.woundsAll`), on top of 8 a body.
+- *On the test machine* (its frame rates mean nothing): 156 marks, 12 parts, 24 to 41 marks on bodies; the game's
+  own work 8.2 ms, of it blood 0.3 and the rounds landing 1.5.
+- *Build:* 205 checks passed; published Dec 18 (the build's commit is `ba05ce2`). Plan doc revision 180. Waiting
+  on Matt's next run.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 178), after the freeze fix (D-084), Matt's 33 sounds (D-085) and more gore (D-086).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 180), after Matt's Chromebook benchmark of Dec 18 and the benchmark's gunfight step (D-087).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -452,6 +452,22 @@ Claude’s guesses, for Matt to overrule: every level, which village loop plays 
 Not built: blood on loose things or on you, your own limbs coming off, the dog’s, and a trunk that comes apart.
 
 The build ran 204 checks. Claude looked at stills of the marks on the ground and on a wall, wounds on a body front and back, a leg off someone alive with the stump pumping, a head coming off and where it lay, and a forearm off a dead body. It could not hear any of the sounds, judge the gore in motion, or measure what twice the blood costs the Chromebook’s frame rate.
+
+**The Chromebook benchmark after this build (Matt, Dec 18).** The budget is still met at the Chromebook’s settings: 75% sharpness, shadows off, high detail, steady 30.
+
+| Measure | Dec 17 | Dec 18 |
+| --- | --- | --- |
+| 50 people at steady 30 | Every frame on the beat. The game’s own work 10.9 ms of 24, the graphics chip 11.3 ms of 22 | Every frame on the beat. The game’s own work 12.9 ms of 24, the graphics chip 12.0 ms of 22 |
+| 100 people at steady 30 | Every frame on the beat, worst 34 ms | The same |
+| Sending the picture to the graphics chip | 8.6 ms of 11 | 10.1 ms of 11: the tightest line in the budget |
+| People’s decisions | 0.1 ms of 1.5 | 0.5 ms of 1.5 (senses, memory and head-turning came in between) |
+| People, frame rate uncapped | 25 people 60 a second, 50 people 59.6, 75 people 50, 100 people 42 | 60, 59.9, 47, 40 |
+| Whole town in view, uncapped | 9 and 23 buildings 60 a second, 37 buildings 52, 51 buildings 54 | 60, 49, 45, 47 |
+| Loading | The pub 239 ms, the store 115, a house 56, the town 602 | The pub 137 ms, the store 135, a house 90, the town 1030 |
+
+What it does not show: the benchmark has no step with blood or sound in it, so it measured the game at rest and not the cost of D-085 or D-086 in a gunfight. The 2 ms of extra work is everything added since Dec 17 taken together. One run against one run: loading times in particular vary by half from run to run on Claude’s test machine.
+
+**A gunfight in the benchmark (D-087, benchmark v7).** Matt’s card: “Yes, add it”. The benchmark has one more step at the game’s own setting, “50 people in a gunfight, steady 30”. Sixteen of the crowd are brought into the middle of the street. Six are shot dead and come apart until twelve parts lie about, and while it is measured a round lands three times a second in one of the other ten, with its blood, its marks on the body and its sound. The report gives the step its own line: the game’s work, how much of it is sending the picture and how much is blood, the graphics chip, how many frames were on the beat, and how much blood there was. Its last line now says whether sound and blood were on. Nobody it kills stays dead and none of its blood is left behind. Marks on bodies are also held to 48 in a place, since each is a thing of its own to draw. The build ran 205 checks. Waiting on Matt’s next benchmark run.
 
 ### Fighting and the wild dog
 
