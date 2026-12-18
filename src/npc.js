@@ -173,6 +173,9 @@ export class NPC {
     this.gun = gunMesh(); this.area.group.add(this.gun);
     this.hand = null; this.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r' && !this.hand) this.hand = o; });
     if (this.spot && !this.spot.temp) this.spot.claimedBy = null;
+    // (He was made as someone arriving at a point, who is sent strolling: that order is taken back. It was not, until
+    // D-083, and he slid off across the town in his standing pose to wherever the stroll was going.)
+    this.agent.resetMoveTarget(); this.target = null; this.going = null;
     this.spot = NPC.point(p, 'stand', this.yaw); this.state = 'act'; this.timer = 1e9; this.actAnim = 'Pistol_Idle_Loop'; this.play('Pistol_Idle_Loop', { fade: 0 });
   }
   /** He has seen the player (or been hit): the gun comes up. */

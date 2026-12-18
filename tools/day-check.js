@@ -59,6 +59,8 @@
       ar.update = upd; out.eli.gameSeconds = Math.round(g); out.eli.log = log; }
     out.eli.after = D.where('eli'); out.eli.time = __wl.clock.time();
     { const m = eli.npc, q = m?.obj.position, a2 = m?.spot?.approach, pl = __wl.player.pos; out.eli.how = m ? { at: [+q.x.toFixed(1), +q.z.toFixed(1)], left: a2 ? +Math.hypot(a2.x - q.x, a2.z - q.z).toFixed(1) : null, stepped: m.sidesteps || 0, walked: +m.stuck.toFixed(0), spot: m.spot?.name || m.spot?.type, temp: !!m.spot?.temp, you: +Math.hypot(pl.x - q.x, pl.z - q.z).toFixed(1) } : null; }
+    // (The drifter is at his camp all this while: until D-083 he slid off across the town as soon as he was put there.)
+    { const d = __wl.area.npcs.find((m) => m.gunman), q = d?.obj.position, home = d?.gunman.home; out.drifter = d ? { fromCamp: +Math.hypot(q.x - home.x, q.z - home.z).toFixed(1), state: d.state, clip: d.currentName } : null; }
     // 5. Through a door: Odessa leaves the quay bench for the pub at 12:00; she walks to the pub's door and is gone
     // from the town; inside the pub she comes in at the door and sits at her table.
     __wl.timeTo(11.985, 2); await wait(500);

@@ -338,6 +338,9 @@ export class PlayerBody {
   }
 
   /** What each arm should be doing this frame: null (hang with the clip) or { p, f, n, pole? } in the world. */
+  /** Shoulder to wrist, in metres, as this body is built (0.47 for the tallest man, 0.42 for a small woman). */
+  get armLength() { const A = this.arm?.r; return A?.l1 ? A.l1 + A.l2 : null; }
+
   armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim }) {
     const out = { l: null, r: null };
     if (sit) return out;

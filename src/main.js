@@ -70,7 +70,7 @@ const pack = makePack({ player, hud, canvas });
 // The player's own body (src/body.js, D-066): made from the look once the people have loaded, and again whenever the
 // character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
 const body = new PlayerBody(scene);
-const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale); body.always = settings.arms === 'always'; };
+const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale, body.armLength); body.always = settings.arms === 'always'; };
 player.onAct = (kind, arg) => {
   if (kind === 'punch') { body.play('punch', arg.at, arg.side, { heavy: arg.heavy, windup: arg.windup, swing: arg.swing }); if (!arg.at) setTimeout(() => playSound('miss'), arg.windup * 700); }
   else if (kind === 'dodge') playSound('dodge');

@@ -9,6 +9,7 @@ import { SENSES } from './senses.js';
 
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const VIEW_STEP = 1 / 120;     // the longest step the view's springs are worked in
 // Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
 // turned into it (your head leaning into the blow adds to it). chest: how far in front of someone's middle their chest is. dodge: metres a dodge carries you.
 // reach: how far in front of your eyes your knuckles really get with the arm straight (measured, D-083: 0.47 m to
@@ -16,7 +17,7 @@ const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u
 // of the face). What the arm lacks is made up by the step in. (`arm` is still how far a poke at a sign or a wall reaches.)
 // lean: how far your head and shoulders go in with a light blow and a heavy one, and come back (they were 0.08 and
 // 0.16): with the true reach this is what lets the fist arrive while you still end an arm's length apart (0.8 m).
-export const MELEE = { arm: 0.72, reach: 0.55, lean: [0.14, 0.2], chest: 0.13, dodge: 2.1 };
+export const MELEE = { arm: 0.72, reach: 0.55, lean: [0.14, 0.2], chest: 0.13, dodge: 2.1, armLong: 0.47, leanMore: 0.08 };
 /** How fast a controller's right stick turns and tilts your view at full push (radians a second; they were 2.6 and 2.0). */
 export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 // Lock-on (D-077; Matt, Dec 17: Kingdom Come 2's fist fighting). With fists up your view holds on the one you are
@@ -549,7 +550,7 @@ export class Player {
   get eye() { return PLAYER.eye + (this.eyeOffset || 0); }
   setLook(height) { this.eyeOffset = (height - 1.80) * PLAYER.eyeShare; if (this.area) this.syncCamera(); }
   /** The eyes at a measured height above the feet (the made body's own: src/body.js). */
-  setEyeHeight(h, scale = 1) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; if (this.area) this.syncCamera(); }
+  setEyeHeight(h, scale = 1, armLen = null) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; this.armLen = armLen; if (this.area) this.syncCamera(); }
   syncCamera() {
     const K = this.kick, B = this.bob;
     // (The walking view: down a little at each footfall, across from foot to foot; and the dip of a landing.)
@@ -563,7 +564,12 @@ export class Player {
    *  target, and is knocked about by blows you take, on springs that bring it back. */
   viewTick(dt) {
     const K = this.kick;
-    for (const [x, v] of [['pitch', 'vp'], ['yaw', 'vy'], ['roll', 'vr']]) { K[v] += (-170 * K[x] - 16 * K[v]) * dt; K[x] += K[v] * dt; }
+    // (The springs are worked in steps of a 120th of a second at most. Taken a whole slow frame at a time they do not
+    // settle but grow: below about twelve frames a second the view was thrown about more and more after one blow.)
+    for (let left = dt; left > 1e-6; left -= VIEW_STEP) {
+      const h = Math.min(left, VIEW_STEP);
+      for (const [x, v] of [['pitch', 'vp'], ['yaw', 'vy'], ['roll', 'vr']]) { K[v] += (-170 * K[x] - 16 * K[v]) * h; K[x] += K[v] * h; }
+    }
     let fwd = 0, down = this.dodge ? 0.1 * Math.sin(Math.PI * Math.min(1, this.dodge.t / this.dodge.dur)) : 0;
     const P = this.punchView;
     if (P) {
@@ -759,6 +765,9 @@ export class Player {
     // (Locked on, the blow is for the one you are locked to even while your view is still coming round to them.)
     if (!who && this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach)) who = this.lock;
     let at = null, dip = 0, lean = heavy ? MELEE.lean[1] : MELEE.lean[0];      // how far your head goes down and forward with the blow
+    // (A body with shorter arms than the tallest leans that much further in, so its fist gets as near from the same step.)
+    const short = Math.max(0, Math.min(MELEE.leanMore, MELEE.armLong - (this.armLen ?? MELEE.armLong)));
+    lean += short;
     if (who) {
       if (this.fistsUp) this.lockOn(who);
       // Where on them: where your line of sight meets their body, kept inside it, then out to its near surface.
@@ -782,7 +791,7 @@ export class Player {
       // (To something low you stoop: your head and shoulders go down and forward with the fist.)
       const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
       dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
-      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - MELEE.reach;
+      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - (MELEE.reach - short);
       const stepBy = Math.max(0, Math.min(A.lunge, lack));
       if (stepBy > 0.02) { const fx = (at.x - cam.x) / (flat || 1), fz = (at.z - cam.z) / (flat || 1); this.step = { vx: fx * stepBy / windup, vz: fz * stepBy / windup, t: windup }; }
       who.onAttackComing?.(this, A, windup);
