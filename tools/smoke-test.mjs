@@ -69,9 +69,10 @@ try {
   });
   check(pre.first === 'chromebook' && pre.now === '0.75,false,30' && pre.strong === '1,true,0' && pre.custom === 'custom' && pre.back === '0.75,false,30 chromebook',
     `graphics presets: a new save starts on Chromebook (75%, shadows off, steady 30) and the menu switches both ways (${JSON.stringify(pre)})`);
-  let s = await page.evaluate(() => ({ area: __wl.area.id, npcs: __wl.area.npcs.length, dyn: __wl.area.dynamics.length, spots: __wl.area.spots.length, nav: Math.round(__wl.area.navMs) }));
+  let s = await page.evaluate(() => ({ area: __wl.area.id, npcs: __wl.area.npcs.filter((n) => !n.gunman).length, drifter: __wl.area.npcs.filter((n) => n.gunman).length, dyn: __wl.area.dynamics.length, spots: __wl.area.spots.length, nav: Math.round(__wl.area.navMs) }));
   // (At 9:00 Lottie is behind her bar and Amos behind his counter, so 48 of the 50 are out in the town.)
-  check(s.area === 'town' && s.npcs === 48, `town loads with 50 characters, 48 of them on the street at 9:00 (${JSON.stringify(s)})`);
+  // (The drifter at his camp, D-080, is one more body and not one of the town's fifty.)
+  check(s.area === 'town' && s.npcs === 48 && s.drifter === 1, `town loads with 50 characters, 48 of them on the street at 9:00, and the drifter at his camp (${JSON.stringify(s)})`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(4000);
   await shot('town-start');

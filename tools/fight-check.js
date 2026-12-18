@@ -85,6 +85,8 @@
     a.removeCreatures();
     const dog2 = a.addCreature('dog', [bold.obj.position.x + 1.1, bold.obj.position.y, bold.obj.position.z]);
     P.pos.set(bold.obj.position.x, bold.obj.position.y + 0.92, bold.obj.position.z + 40); P.body.setTranslation(P.pos, true);
+    // (Having watched you hit someone, they may still be keeping away from you: D-080. This part has no player in it.)
+    bold.saw = null; if (bold.state === 'flee' || bold.state === 'fight' || bold.state === 'hit') { bold.settle(a); await wait(200); }
     bold.brave = true; bold.sheet.health = bold.sheet.maxHealth;
     const g0 = dog2.sheet.health, res = strike(bold, dog2, ATTACKS.punch); dog2.onStruck(res, bold);
     const n0 = bold.sheet.health; await until(() => bold.sheet.health < n0, 7000);

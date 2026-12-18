@@ -35,7 +35,7 @@ function chalkMark() {
  * state: the saved part ({ day, done, owed, on }); director: for where Junie is in her day; player; say(text): a
  * line on screen; area(): the loaded place.
  */
-export function makeJob({ state, director, player, say, area }) {
+export function makeJob({ state, director, player, say, area, minds = null }) {
   let mark = null, count = 0, t = 0;
   const giver = () => director.byId[CRATE_JOB.giver];
   /** True while Junie is at her unloading (the steps of her day where she hauls crates). */

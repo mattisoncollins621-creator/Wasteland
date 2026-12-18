@@ -70,12 +70,12 @@
     out.odessa.inPub = !!od.npc; await until(() => D.where('odessa').arrived && od.npc?.state === 'act', 25000);
     out.odessa.sat = D.where('odessa');
     // 6. Everyone else: out by day, home by night.
-    await __wl.go('town'); __wl.timeTo(12, 2); await wait(500); out.noon = __wl.area.npcs.filter((n) => !n.person).length;
-    __wl.timeTo(2, 2); await wait(500); out.night = __wl.area.npcs.filter((n) => !n.person).length;
-    __wl.timeTo(18.4, 2); await wait(300); const eve0 = __wl.area.npcs.filter((n) => !n.person).length;
+    await __wl.go('town'); __wl.timeTo(12, 2); await wait(500); out.noon = __wl.area.npcs.filter((n) => !n.person && !n.gunman).length;
+    __wl.timeTo(2, 2); await wait(500); out.night = __wl.area.npcs.filter((n) => !n.person && !n.gunman).length;
+    __wl.timeTo(18.4, 2); await wait(300); const eve0 = __wl.area.npcs.filter((n) => !n.person && !n.gunman).length;
     __wl.clock.set(20.2, 2); await wait(2500); const going = __wl.area.npcs.filter((n) => n.leaving).length;
-    await until(() => __wl.area.npcs.filter((n) => !n.person).length < eve0 - 3, 60000);
-    out.evening = { out: eve0, goingHome: going, left: eve0 - __wl.area.npcs.filter((n) => !n.person).length };
+    await until(() => __wl.area.npcs.filter((n) => !n.person && !n.gunman).length < eve0 - 3, 60000);
+    out.evening = { out: eve0, goingHome: going, left: eve0 - __wl.area.npcs.filter((n) => !n.person && !n.gunman).length };
   } catch (e) { out.error = String(e?.stack || e).slice(0, 700); }
   __wl.timeTo(9, 1); if (heldWas != null) __wl.setTime(heldWas / 60);       // the clock is left as it was found
   __wl.hud.menu(menuWas);
