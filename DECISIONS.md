@@ -1579,6 +1579,9 @@ measured before and after; none of it was seen in motion or felt.
   from 11:00 to 1:00 (the game has no opening hours yet); that the two pieces of music alternate by the hour.
 - *Known and not fixed:* the loops are 10 to 15 s long (the music 2 minutes), so they repeat audibly; each is
   faded into itself over 4 s. Longer recordings would be better.
+- *Recordings are opened two at a time* (`decode`, `opening` in `src/sound.js`), the kind wanted now first. All
+  hundred used to be opened at once on the first sound; with 48 more that took the processor from the game for
+  its first seconds of sound (in the full test, someone who should run 6 m ran 0.9).
 - *The sound test room* lists all of it: 35 sounds and 13 loops.
 - *Tests:* what is underfoot at five places and the step heard walking on three of them, a landing, the water,
   the dog's four voices near and from too far, a crate let fall, a sign pushed, the pub's door by the E key, what
@@ -1606,8 +1609,9 @@ measured before and after; none of it was seen in motion or felt.
   - Limbs off the living (`GORE.sever.living`, `NPC.maim`): a round to an arm or a leg that does not kill takes
     it off 4 times in 10. They bleed to death of it: in 5 to 9 s without a leg, 14 to 24 s without an arm.
     Without a leg they go down where they are and do not get up; without an arm they have no fight left and run,
-    leaving blood behind them (the drifter cannot shoot with his gun arm gone). Townsfolk and the drifter only:
-    not you, and not the dog.
+    leaving blood behind them (the drifter cannot shoot with his gun arm gone). Dying of it is your killing, to
+    whoever sees it, as much as if the round had killed at once. Townsfolk and the drifter only: not you, and not
+    the dog.
   - Bodies come apart (`Area.corpseAt`): a dead body has no solid shape, so a round is tried against where its
     head, arms, legs and trunk lie. It bleeds and is marked again; a head or limb comes off at the same odds as
     from a killing round; a second round to what is left of an arm or leg takes the rest at the shoulder or hip.
@@ -1622,6 +1626,13 @@ measured before and after; none of it was seen in motion or felt.
 - *Not judged:* any of it in motion; what twice the blood costs the Chromebook's frame rate (each wound also
   looks through the body's shape once, a few thousandths of a second here).
 - *Not built:* blood on loose things and on you; your own limbs; the dog's; a trunk that comes apart.
+- *Build:* 204 checks passed; published Dec 18 with D-085 (the build's commit is `ed2c6a0`). Plan doc revision 178
+  has the section for D-084 to D-086.
+- *What the tests taught:* the gun's own check shot a man in the leg and then expected to shoot him dead where he
+  stood; with a limb now coming off 4 times in 10 he was sometimes lying bleeding instead, so that check holds
+  the new chance at nothing and the gore check tests it on purpose. The air's check asked the loops to have
+  followed a change in the same instant it made it. And the jab's reach (D-083) turned out to differ by hand:
+  0.33 m from the head with one, 0.37 with the other, so both are measured now and the worse must pass.
 
 ## Open items
 
@@ -1668,6 +1679,13 @@ measured before and after; none of it was seen in motion or felt.
   from him: two or three more versions of each punch; a reload in parts; and the rest of the plan's checklist
   (a round hitting a body, footsteps, the dog, doors, waves). A blow you take, a counter and fist on wood are still
   Kenney's; a dodge is made up. Sounds are not placed in space yet (no left and right, only quieter with distance).
+- **Sound, after D-085:** Matt's ear on 33 more sounds and the air's mix (every level, which village loop plays
+  when, the pub's hours and its music taking turns are Claude's guesses). Wanted from him if Ludo allows: longer
+  background loops (30 to 60 s); the earlier asks stand (more takes of each punch, a reload in parts). Other
+  people's footsteps are not heard yet.
+- **Gore, after D-086:** for Matt's eyes, in motion: the stump's pumping (in a still it is a spiky burst), the
+  drawn marks, wounds on bodies, how often limbs come off the living (4 in 10) and how fast they bleed out; and
+  the Chromebook's frame rate with twice the blood.
 - **Sound, after D-078 and D-079:** Matt's verdict: the punches do not sound like punches (Kenney's stay until he
   uploads better from his Sonniss bundle) and the ambience was hiss (filtered now; distant waves and a less clean
   sound wanted, in a later phase if that suits). Sounds are chosen by his ear from now on. Still silent:

@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 176), after phase 1 step 5b, the sound test room (D-082) and the overnight review (D-083).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 178), after the freeze fix (D-084), Matt's 33 sounds (D-085) and more gore (D-086).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -401,6 +401,57 @@ For Matt to judge, since Claude saw only stills: whether starting and stopping f
 The build ran 195 checks. Claude looked at stills of the walk, jog and sprint from the side, a head turned to the camera, the jab at full reach, and six moments of the reload. It could not judge any of it in motion, how it feels in the hand, sound, or the frame rate on the Chromebook.
 
 Matt’s choices (Dec 18): the drifter stays at his camp, as first planned. Next, Claude tunes movement, fighting and sound from Matt’s notes and his sound test room choices, and step 6 starts after that.
+
+### The freeze, 33 more sounds and more gore (Dec 18, D-084 to D-086)
+
+**The freeze (D-084).** Matt, from the Chromebook: picking up the revolver froze the game until the page was reloaded, and again for the box of rounds. The cause was Claude’s glow from D-081. A thing taken while it glowed was still on the glow’s list, the glow asked the physics about an object that was gone, and the physics stopped for good. Anything glowing, taken from close by, did it. It is fixed and was published on its own first. The tests had always taken things from across the street, where nothing glows: one now takes a glowing thing from beside it, the way a player does.
+
+**Matt’s 33 Ludo sounds (D-085).** All are cut, levelled and in the sound test room, which now lists 35 sounds and 13 background loops. None has been approved by ear, so nothing on the checklist below is ticked.
+
+| Matt’s sound | Plays when |
+| --- | --- |
+| Footsteps on dirt, gravel, stone and wooden boards | Each step you take, by what is under it: earth, the beach, the cobbled street and the quay, or a pier, a porch and any floor indoors. Louder running, quiet crouched. Your own steps only |
+| Landing from a jump | You come down from a jump or a drop |
+| Water splash, swimming | You go into the water; each stroke |
+| Dog growl, bark, biting, yelp | It warns you off or stands off in a fight; it comes for you and runs you down; it springs; it is hit |
+| Picking up a small object | A thing goes into your pack or your hands |
+| Picking up coins | Junie pays you |
+| Wooden door open, close | You go through a door; it shuts behind you |
+| Small thud from a wooden box, wooden box knocked over | A crate comes down lightly, or hard |
+| Wooden sign creaking | A hanging wooden sign swings within 18 m of you: at once if pushed, every few seconds in the wind |
+| Wet splat, wet splat with a crunch | A round opens a wound, or a severed part lands; a head or a limb comes off |
+
+The background is layers now, each fading in and out by place and hour:
+
+| Matt’s loop | Plays when |
+| --- | --- |
+| East coast wind, Wind blowing | Outdoors by day and evening, and at night. Faint indoors |
+| Distant waves | In town at any hour, louder the nearer the water |
+| Walking through a fishing village, Low voices in a village | In town from 7:00 to 12:00, and from 12:00 to 18:00 |
+| Evening fishing village, Evening harbor town | In town from 18:00 to 21:00: away from the water, and near it |
+| Muffled tavern noises | Within 22 m of the pub’s door, 11:00 to 1:00 |
+| Small crowd in a pub (both) | In the pub, by how many people are there. The second joins at six |
+| Low instrumental pub music (both) | In the pub from 11:00 to 1:00, taking turns by the hour |
+| Fire crackling | Within 9 m of the pub’s fire |
+
+Claude’s guesses, for Matt to overrule: every level, which village loop plays when, the pub’s hours, and the two pieces of music taking turns. Known: the loops are 10 to 15 seconds long, so they repeat audibly, and some footsteps were much quieter in the recording than others and are raised a lot. The old wind loops are no longer played.
+
+**More gore (D-086).** Matt’s cards: all four additions, about double the blood, parts off more often, guns only. In his words: “The blood splatter needs to look even better. Gore will need to show up on the arms and limbs when they come off too.”
+
+| What | How it works now |
+| --- | --- |
+| How much | 36 drops to a wound (was 18), 150 marks kept (was 64), 12 pools (was 8) of up to 0.8 m |
+| How it looks | Marks are drawn splat shapes: blots with small drops round them, streaks along the way a drop was going, sprays, and runs. Dark, with a wet shine. Drops stretch as they fly |
+| Walls and things | A wound sprays whatever is within 3.2 m behind it: marks stand on the wall, door or furniture, some running down. Not on loose things, which move |
+| Wounds on the body | Blood where the round went in, and a bigger patch with runs where it came out, laid on the body’s real shape and moving with it. Up to 8 a body |
+| How often a part comes off | A killing round takes a head off 8 times in 10 (was 5.5) and an arm or leg 9 in 10 (was 7) |
+| Limbs off the living | A round to an arm or leg that does not kill takes it off 4 times in 10. Without a leg they go down and die in 5 to 9 seconds. Without an arm they run, bleeding, and die in 14 to 24 seconds. Dying of it counts as your killing. The drifter cannot shoot with his gun arm gone. Not you, and not the dog |
+| Bodies come apart | A dead body can be shot again: it bleeds, is marked, and can lose its head and limbs. A second round to what is left of an arm or leg takes the rest at the shoulder or the hip: nine parts in all |
+| Gore on the parts | Both raw ends show flesh, bone and blood on the skin. The stump pumps blood for 4.5 seconds. The part drips as it flies, leaves a trail and lies in a little blood of its own. 12 parts may lie about (was 6) |
+
+Not built: blood on loose things or on you, your own limbs coming off, the dog’s, and a trunk that comes apart.
+
+The build ran 204 checks. Claude looked at stills of the marks on the ground and on a wall, wounds on a body front and back, a leg off someone alive with the stump pumping, a head coming off and where it lay, and a forearm off a dead body. It could not hear any of the sounds, judge the gore in motion, or measure what twice the blood costs the Chromebook’s frame rate.
 
 ### Fighting and the wild dog
 
