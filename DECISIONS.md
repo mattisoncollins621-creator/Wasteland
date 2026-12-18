@@ -1796,7 +1796,7 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   degrees for a quarter of a second and a slide of 40 cm. Now (`KNOCK` in `src/creature.js`): a light blow knocks
   it sideways (31 degrees) and round and slides it 64 cm; a heavy blow or the last of a combination holds it for
   a beat (0.12 s), bowls it over onto its side and slides it nearly 2 m, where it lies for most of a second and
-  gets up. A bullet makes it flinch hard (it has no push to bowl with). The sum of the fight is unchanged.
+  gets up. A bullet makes it flinch (it has no push to bowl with). The sum of the fight is unchanged.
 - *The hand on the mug* ("doesn't hold the mug around the loop, and it goes through a little"). Every small thing
   was held one way, the hand round its body. Now each is held as it is made to be (`HOLDS` in
   `src/models/furniture.js`): a mug and a jug by the handle, the first two fingers through it, the other two under
@@ -1808,6 +1808,41 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   hands and fails if any joint or fingertip is inside the thing.
 - *Fight music.* Matt's "Deep drums: time to fight" (made with Ludo.ai, 90 s) plays in a fight, turn about with
   Strength of the Titans, drums first. It is listed under "Music and credits" as his own; no credit is owed for it.
+- *The sides of heads* ("Are we able to fill in the sides of peoples heads with what we already know about how
+  they look? We know the hair texture from the top, back, and front"). Yes, and it is done for all eleven library
+  heads. Why the sides were wrong: a head's picture was two views, front and back, and the side of a head is seen
+  edge-on by both, so it was painted with one column of pixels from the outline of each, drawn out from the
+  temple to behind the ear. And the outline of these pictures is the worst part of them to draw out: it is lit
+  from behind (grey on dark hair), and its last two pixels are hair mixed with white paper. Now
+  (`tools/fit_head.py`): the sides and the crown have views of their own in the picture, a column beside the other
+  two. Each point there takes what the front and back pictures show of it, mixed by how far forward it is; where
+  that is hair it is given the hair's colour and grain as the back of the head shows them, square on; stripes
+  (the tail of an eyebrow drawn out to the ear) are softened; the pictures are trusted only from six pixels inside
+  their outline; and white paper showing through gaps in the hair is no longer part of the head (the white specks
+  in curly hair). A beard at the side of the jaw is left as the pictures have it. The pictures grew from 1024 to
+  1280 wide (the eleven heads together 2.5 MB).
+- *Dyed hair* ("Right now it looks mismatched or shows the original color through it at time"). Three causes, all
+  in the mask that says what is hair (`hairMask` in `src/people.js`). The whole front of the face up to the top
+  of the forehead was left out, so a fringe and the hair at the temples kept their own colour: now only the eyes
+  and the lower face are left out, and the forehead is judged by colour. The shine on a curl read as skin and
+  stayed undyed: gaps in the hair narrower than about 7 mm are closed. And where two views of the picture meet
+  on the head (down the side, over the crown) there was a thin line of the hair's own colour, because the mask
+  stopped at the edge of each view: it now carries on past the edge. Beards keep their own colour: the first
+  try dyed them where they were "plainly hair", and a beard dyed in patches round a grey moustache was worse. The
+  shadow on a neck is no longer taken for hair.
+- *The flap under the chin* (in three of Matt's pictures; not in his notes). It was not the head. The fisherman's
+  outfit keeps the bare neck of the man it was drawn on up to his jaw, closed inside with a band in the jumper's
+  lightest colour, and a library head's own neck is narrower and further back, so the outfit's neck stood out
+  round it, pale and flat. `tuckNeck` in `src/assets.js` presses that neck down to the top of the collar when the
+  outfit loads, sinks the band into the collar and paints it from a dark point of the outfit's picture. Only the
+  fisherman's outfit has this (it is the outfit you start in). A head's own lower neck is also painted darker the
+  further under the chin it is.
+- *What Claude could look at:* stills of all eleven heads from four sides, in their own hair and dyed auburn and
+  blond, before and after; of each small thing in the hand from your own eyes and close up; of the dog taking a
+  light and a heavy blow; of the loading, eleven moments of it; of a burst head, a caved head and raw ends.
+  Not motion, not sound, and not the Chromebook. Known rough edges left: the hair just in front of the ear is
+  still a guess (neither picture shows it well); a faint stripe at the temple on some heads; the far-off version
+  of a head is made from the same picture and was not looked at.
 
 ## Open items
 

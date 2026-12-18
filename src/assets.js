@@ -35,7 +35,7 @@ const loader = new GLTFLoader();
 // Outfit bodies. set: 'm' or 'f' (men's and women's bodies take heads from their own set; necks and collars differ).
 // colors: how many colour versions tools/outfit_colors.py made (assets/characters/<name>_colors/1.jpg ...).
 const OUTFITS = [
-  { name: 'fisher', set: 'm', colors: 4 },
+  { name: 'fisher', set: 'm', colors: 4, neck: true },      // neck: it keeps its first owner's bare neck up to the jaw (tuckNeck)
   // From the Gemini/Meshy wardrobe lineup, built headless (tools/make-character.sh <name> 1.80 headless <collar top>).
   { name: 'dockhand', set: 'm' }, { name: 'salvager', set: 'm' }, { name: 'council_elder', set: 'm' },
   { name: 'mechanic', set: 'm' }, { name: 'farmer', set: 'm' }, { name: 'trader', set: 'm' },
@@ -181,6 +181,8 @@ async function loadPeople() {
     let mesh = null, head = null;
     root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; else if (o.isMesh && o.name === 'head') head = o; });
     if (head) addHead(name, OUTFITS[i].set, head.geometry, head.material.map);
+    // The outfit's own bare neck, tucked in under the head it is given (D-090), before anything is made from the shape.
+    const tucked = OUTFITS[i].neck ? tuckNeck(root, mesh) : 0;
     // Openings below the collar (hip and waist gaps from the model maker) closed, before the far version is made.
     const holes = fillHoles(mesh.geometry, 0.15, limbGroups(mesh)), holeInfo = fillHoles.last;
     const hem = skirtWeights(mesh);
@@ -193,7 +195,7 @@ async function loadPeople() {
       ({ forward: sitForward, bottom: sitBottom } = measureSit(root));
       lie = measureLie(root);
     }
-    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh), skin: skinMasks[name] || null };
+    characters[name] = { template: root, materials, set: OUTFITS[i].set, womanBuilt: !!OUTFITS[i].womanBuilt, holes, holeInfo, hem, tucked, lod: lodGeometry(mesh.geometry, 0.25, 0.04), fit: bodyFit(root, mesh), skin: skinMasks[name] || null };
   });
   extraHeads.forEach((g, i) => { let m = null; g.scene.traverse((o) => { if (o.isMesh) m = o; }); addHead(HEAD_FILES[i].name, HEAD_FILES[i].set, m.geometry, m.material.map); });
 }
@@ -597,6 +599,60 @@ function addHead(name, set, geometry, map) {
 }
 
 /** Every point of a body where it is with all bones unturned (the pose the clips start from), as x, y, z triples. */
+/**
+ * The fisherman's outfit keeps the bare neck of the man it was drawn on, up to where his head was cut off (his jaw,
+ * 8 cm over the Head joint), closed inside with a band in the jumper's colour. A head from the library brings a
+ * neck of its own, narrower and set further back, so the outfit's neck stood out round it under the chin, pale and
+ * flat (Matt's pictures, Dec 18: a flap hung from the jaw). Here that neck is pressed down to the top of the
+ * collar: everything of the outfit higher than `from` over the Head joint, within `reach` of the joint's upright
+ * and not behind `behind` (where the hood is), keeps a `keep`th of its height over `from`. What is left is the
+ * collar's flat top, round whatever neck stands in it. Only outfits marked `neck` in OUTFITS. Returns how many
+ * points were moved, or -1 if the shape is not in the pose it was made in. (D-090)
+ */
+const TUCK = { from: 0.012, reach: 0.085, behind: -0.062, keep: 0.12, sink: 0.04 };
+function tuckNeck(root, mesh) {
+  root.updateMatrixWorld(true);
+  const g = mesh.geometry, pos = g.attributes.position, v = new THREE.Vector3(), raw = new THREE.Vector3();
+  const hp = root.getObjectByName('Head').getWorldPosition(new THREE.Vector3());
+  // (Only in the pose the shape was made in, where a point is where its own numbers say: checked, not assumed.)
+  for (const i of [0, Math.floor(pos.count / 2), pos.count - 1]) { mesh.getVertexPosition(i, v); raw.fromBufferAttribute(pos, i); if (v.distanceTo(raw) > 1e-4) return -1; }
+  // The band that closes the neck inside (tools/fit_character.py) is painted from one point of the picture: every
+  // point of it has the same place on the picture, and nothing else near the neck shares one with so many. Its
+  // inner ring and middle (the points of it that do not lie on the neck's own edge) are sunk `sink` under the
+  // joint, so the band runs down into the collar round the neck that stands in it instead of lying under the chin.
+  const uv = g.attributes.uv, near = [], byUv = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    raw.fromBufferAttribute(pos, i); v.copy(raw); mesh.localToWorld(v);
+    if (Math.abs(v.y - hp.y) < 0.14 && Math.hypot(v.x - hp.x, v.z - hp.z) < 0.12) { near.push(i); const k = `${uv.getX(i).toFixed(5)},${uv.getY(i).toFixed(5)}`; byUv.set(k, (byUv.get(k) || 0) + 1); }
+  }
+  const bandUv = [...byUv].sort((a, b) => b[1] - a[1])[0], band = new Set(bandUv && bandUv[1] >= 12 ? near.filter((i) => `${uv.getX(i).toFixed(5)},${uv.getY(i).toFixed(5)}` === bandUv[0]) : []);
+  const at = (i) => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`, edge = new Set(near.filter((i) => !band.has(i)).map(at));
+  let n = 0;
+  for (const i of band) if (!edge.has(at(i))) {
+    raw.fromBufferAttribute(pos, i); v.copy(raw); mesh.localToWorld(v); v.y = hp.y - TUCK.sink; mesh.worldToLocal(v); pos.setXYZ(i, v.x, v.y, v.z); n++;
+  }
+  // And it is painted from a dark point of the outfit's picture instead of the jumper's lightest: the inside of a
+  // collar is in shade. (One of the darker points the outfit itself uses near the neck: a fold of the coat.)
+  const img = mesh.material.map?.image;
+  if (band.size && img && typeof OffscreenCanvas !== 'undefined') {
+    const W = img.width, H = img.height, cv = new OffscreenCanvas(W, H), cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0); const px = cx.getImageData(0, 0, W, H).data;
+    const lum = (i) => { const k = (Math.min(H - 1, Math.floor(uv.getY(i) * H)) * W + Math.min(W - 1, Math.floor(uv.getX(i) * W))) * 4; return 0.299 * px[k] + 0.587 * px[k + 1] + 0.114 * px[k + 2]; };
+    const others = near.filter((i) => !band.has(i)).sort((a, b) => lum(a) - lum(b)), dark = others[Math.floor(others.length * 0.08)];
+    if (dark !== undefined) { for (const i of band) uv.setXY(i, uv.getX(dark), uv.getY(dark)); uv.needsUpdate = true; }
+  }
+  for (let i = 0; i < pos.count; i++) {
+    raw.fromBufferAttribute(pos, i); v.copy(raw); mesh.localToWorld(v);
+    const x = v.x - hp.x, y = v.y - hp.y, z = v.z - hp.z;
+    // (From 4 cm up there is nothing of the coat within 11 cm: whatever is there is neck, the nape too.)
+    if (y <= TUCK.from || y > 0.14 || (y > 0.04 ? Math.hypot(x, z) > TUCK.reach + 0.025 : Math.hypot(x, z) > TUCK.reach || z < TUCK.behind)) continue;
+    v.y = hp.y + TUCK.from + (y - TUCK.from) * TUCK.keep;
+    mesh.worldToLocal(v); pos.setXYZ(i, v.x, v.y, v.z); n++;
+  }
+  if (n) { pos.needsUpdate = true; g.computeBoundingSphere(); }      // (normals left as drawn)
+  return n;
+}
+
 function restPositions(root, mesh) {
   root.updateMatrixWorld(true);
   const n = mesh.geometry.attributes.position.count, out = new Float32Array(n * 3), v = new THREE.Vector3();
@@ -743,6 +799,32 @@ function measureSit(template) {
 
 /** Names of the heads in the library (for the preview page). */
 export const headNames = () => heads.map((h) => h.name);
+/**
+ * For the tests (D-090): how each head's picture is laid out, and where a dyeable head's mask says hair.
+ * inOwnViews: points drawn from the views the sides and the crown have to themselves (the right-hand column of the
+ * picture). dye: of the points on the scalp (above the brows, not facing forward, or right on top), at the sides
+ * (in those views, above the nose) and on the lower face (from the ears forward, below the nose), the share dyed.
+ */
+export function hairReport() {
+  const out = {};
+  for (const h of heads) {
+    const g = h.geometry, pos = g.attributes.position, uv = g.attributes.uv, nrm = g.attributes.normal, m = h.marks;
+    let own = 0; for (let i = 0; i < uv.count; i++) if (uv.getX(i) > 0.8) own++;
+    const r = { points: uv.count, inOwnViews: own, dye: null };
+    if (h.hair) {
+      const t = h.hair.map.image, W = t.width, H = t.height, d = t.data, n = { scalp: [0, 0], sides: [0, 0], lowerFace: [0, 0] };
+      for (let i = 0; i < uv.count; i++) {
+        const v = (pos.getY(i) - m.chin) / (m.eye - m.chin), dyed = d[Math.min(H - 1, Math.floor(uv.getY(i) * H)) * W + Math.min(W - 1, Math.floor(uv.getX(i) * W))] > 128 ? 1 : 0;
+        const k = pos.getZ(i) > -0.02 && pos.getY(i) < m.nose && Math.abs(pos.getX(i)) < m.eyeX * 2.6 && v > -0.3 ? 'lowerFace'
+          : uv.getX(i) > 0.8 && pos.getY(i) > m.nose && nrm.getY(i) < 0.6 ? 'sides' : v > 1.45 && (nrm.getZ(i) < 0.3 || v > 1.9) ? 'scalp' : null;
+        if (k) { n[k][0] += dyed; n[k][1]++; }
+      }
+      r.dye = Object.fromEntries(Object.entries(n).map(([k, [a, b]]) => [k, b ? +(a / b).toFixed(2) : null]));
+    }
+    out[h.name] = r;
+  }
+  return out;
+}
 /** A head's marks and measurements (for the preview page and the checks). */
 export const headInfo = (name) => { const h = heads.find((x) => x.name === name); return h && { name: h.name, set: h.set, marks: h.marks, fit: h.fit }; };
 /** An outfit's measurements for add-ons (for the checks). */
@@ -987,7 +1069,7 @@ export function holeReport() {
     const g = mesh.geometry; g.computeBoundingBox();
     const top = g.boundingBox.max.y, pos = g.attributes.position;
     const left = openLoops(g).filter((l) => l.reduce((s, i) => s + pos.getY(i), 0) / l.length < top - 0.15);
-    out[name] = { closed: c.holes, left: left.length, biggestLeft: Math.max(0, ...left.map((l) => l.length)), info: c.holeInfo, hem: c.hem };
+    out[name] = { tucked: c.tucked, closed: c.holes, left: left.length, biggestLeft: Math.max(0, ...left.map((l) => l.length)), info: c.holeInfo, hem: c.hem };
   }
   return out;
 }

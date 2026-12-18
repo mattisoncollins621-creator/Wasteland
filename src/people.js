@@ -18,8 +18,9 @@ export const ADDONS = ['cap', 'headscarf', 'glasses', 'eyepatch', 'scarf', 'pack
 // ---- hair: which parts of a head's picture are hair, found once per head when it loads ----
 /**
  * Works out a head's hair mask from its own picture: skin is sampled off the cheeks and nose, hair off the crown, and
- * every part of the head above the neck that is nearer the hair than the skin counts as hair (beards and eyebrows
- * too). The eyes, nose and mouth are never dyed. Only for heads whose crown is hair (not bald, not hatted).
+ * every part of the head above the neck that is nearer the hair than the skin counts as hair (sideburns and eyebrows
+ * too, but not a beard). The eyes and the lower face are never dyed. Only for heads whose crown is hair (not bald,
+ * not hatted).
  * Returns { map: a one-channel texture, mean: the hair's average brightness } or null (no picture to read).
  */
 export function hairMask(geometry, map, m) {
@@ -46,35 +47,68 @@ export function hairMask(geometry, map, m) {
   const feat = (r, g, b) => { const sum = r + g + b + 1; return [r / sum, g / sum, Math.log((0.299 * r + 0.587 * g + 0.114 * b + 4) / 255)]; };
   const fs = feat(...skin), fh = feat(...hair);
   const dist = (f, m) => Math.hypot((f[0] - m[0]) / 0.025, (f[1] - m[1]) / 0.025, (f[2] - m[2]) / 0.45);
-  // where the head is: triangles above the neck; the eyes, nose and mouth (front of the face) left out
+  // Where the head is, and what kind of ground each part of its picture is (D-090). Drawn triangle by triangle:
+  //   255  hair's own ground (the scalp, the brow, the sides and back): hair unless it is plainly skin
+  //   128  the front of the face up to under the brows, and the neck: skin unless it is plainly hair (a beard)
+  //     0  never dyed: the eyes, and the lower face with its beard
+  // (Until D-090 the whole front of the face up to the top of the forehead was left out, so a fringe and the hair
+  // at the temples kept their own colour beside a dyed crown.)
   const region = new OffscreenCanvas(W, H), rc = region.getContext('2d', { willReadFrequently: true });
-  const tri = (a, b, c, fill) => { rc.fillStyle = fill; rc.beginPath(); rc.moveTo(uv.getX(a) * W, uv.getY(a) * H); rc.lineTo(uv.getX(b) * W, uv.getY(b) * H); rc.lineTo(uv.getX(c) * W, uv.getY(c) * H); rc.closePath(); rc.fill(); };
-  for (let t = 0; t < index.length; t += 3) {
-    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
-    if (Math.min(v(a), v(b), v(c)) > -0.3) tri(a, b, c, '#fff');
-  }
-  for (let t = 0; t < index.length; t += 3) {
-    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
-    const face = [a, b, c].some((i) => v(i) > -0.05 && v(i) < 1.6 && Math.abs(pos.getX(i)) < m.eyeX * 1.9 && nrm.getZ(i) > 0.25);
-    if (face) tri(a, b, c, '#000');
-  }
+  const tri = (a, b, c, fill) => { rc.fillStyle = rc.strokeStyle = fill; rc.lineWidth = 1.5; rc.beginPath(); rc.moveTo(uv.getX(a) * W, uv.getY(a) * H); rc.lineTo(uv.getX(b) * W, uv.getY(b) * H); rc.lineTo(uv.getX(c) * W, uv.getY(c) * H); rc.closePath(); rc.fill(); rc.stroke(); };
+  const Y = (i) => pos.getY(i), X = (i) => Math.abs(pos.getX(i)), front = (i) => nrm.getZ(i) > 0.25;
+  const span = m.eye - m.nose;
+  // (and the neck, all the way round, from just above the level of the chin down: the shadow under a jaw is not hair)
+  const face = (i) => v(i) < 0.2 || (front(i) && v(i) < 1.15 && X(i) < m.eyeX * 1.9);
+  // (The eyes; and the whole of the lower face, from just over the end of the nose down and from the ears forward:
+  // the nostrils and the mouth, and a beard. A beard dyed in patches, with the moustache left grey in the middle
+  // of it, looked worse than a beard of its own colour under dyed hair.)
+  const never = (i) => (front(i) && Y(i) > m.eye - span * 0.42 && Y(i) < m.eye + span * 0.3 && X(i) < m.eyeX * 1.75)
+    || (pos.getZ(i) > -0.02 && Y(i) < m.nose + span * 0.1 && X(i) < m.eyeX * 2.6);
+  const tris = [];
+  for (let t = 0; t < index.length; t += 3) { const a = index[t], b = index[t + 1], c = index[t + 2]; if (Math.min(v(a), v(b), v(c)) > -0.3) tris.push([a, b, c]); }
+  for (const [a, b, c] of tris) tri(a, b, c, '#fff');
+  for (const [a, b, c] of tris) if (face(a) || face(b) || face(c)) tri(a, b, c, '#808080');
+  for (const [a, b, c] of tris) if (never(a) || never(b) || never(c)) tri(a, b, c, '#000');
   const reg = rc.getImageData(0, 0, W, H).data;
-  const raw = new Uint8Array(W * H);
-  for (let p = 0, k = 0; p < W * H; p++, k += 4) {
-    if (reg[k] < 128) continue;
+  const N = W * H, raw = new Uint8Array(N), cover = new Uint8Array(N);
+  for (let p = 0, k = 0; p < N; p++, k += 4) {
+    if (reg[k + 3] < 8) continue;                                      // no part of the head is drawn from here
+    cover[p] = 1;
+    const kind = reg[k]; if (kind < 60) continue;
     const f = feat(px[k], px[k + 1], px[k + 2]);
-    if (dist(f, fh) < dist(f, fs)) raw[p] = 255;                       // nearer the hair than the skin
+    if (dist(f, fh) < dist(f, fs) * (kind > 200 ? 1.15 : 0.55)) raw[p] = 1;
   }
-  // tidy: a pixel stays hair only if most of its neighbourhood is (no freckles of dye on the face), softened edges
-  const mask = new Uint8Array(W * H), R = Math.max(1, Math.round(W / 400));
+  // Sums over a square of 2r+1 round every pixel, in two passes of running sums (the same work whatever r is).
+  const box = (src, r) => {
+    const tmp = new Uint16Array(N), out = new Uint16Array(N);
+    for (let y = 0; y < H; y++) { let s = 0; const o = y * W; for (let x = 0; x <= Math.min(r, W - 1); x++) s += src[o + x];
+      for (let x = 0; x < W; x++) { tmp[o + x] = s; if (x + r + 1 < W) s += src[o + x + r + 1]; if (x - r >= 0) s -= src[o + x - r]; } }
+    for (let x = 0; x < W; x++) { let s = 0; for (let y = 0; y <= Math.min(r, H - 1); y++) s += tmp[y * W + x];
+      for (let y = 0; y < H; y++) { out[y * W + x] = s; if (y + r + 1 < H) s += tmp[(y + r + 1) * W + x]; if (y - r >= 0) s -= tmp[(y - r) * W + x]; } }
+    return out;
+  };
+  // Closed up: a gap in the hair narrower than 2 x r1 is hair too (the shine on a curl, a parting), but never
+  // the eyes, nostrils or mouth, and nothing outside the head.
+  const r1 = Math.max(2, Math.round(W / 200)), R = Math.max(1, Math.round(W / 400));
+  const grown = box(raw, r1), wide = new Uint8Array(N);
+  for (let p = 0; p < N; p++) wide[p] = grown[p] > 0 ? 1 : 0;
+  const ones = new Uint8Array(N).fill(1), full1 = box(ones, r1), shrunk = box(wide, r1), closed = new Uint8Array(N);
+  for (let p = 0; p < N; p++) closed[p] = (raw[p] || (shrunk[p] >= full1[p] && cover[p] && reg[p * 4] >= 60)) ? 1 : 0;
+  // Tidy: a pixel stays hair only if most of its neighbourhood is (no freckles of dye on the face), softened edges.
+  const sum = box(closed, R), fullR = box(ones, R);
+  const mask = new Uint8Array(N);
   let lumSum = 0, n = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let s = 0, c = 0;
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W) { s += raw[yy * W + xx]; c++; } }
-    const v = s / c; const p = y * W + x;
-    mask[p] = v > 170 ? 255 : v > 85 ? Math.round((v - 85) * 3) : 0;
+  for (let p = 0; p < N; p++) {
+    if (!cover[p]) continue;
+    const val = 255 * sum[p] / fullR[p];
+    mask[p] = val > 170 ? 255 : val > 85 ? Math.round((val - 85) * 3) : 0;
     if (mask[p] > 200) { const k = p * 4; lumSum += 0.299 * px[k] + 0.587 * px[k + 1] + 0.114 * px[k + 2]; n++; }
   }
+  // Past the edge of what is drawn: the hair carries on for a few pixels, so the line where two parts of the
+  // picture meet on the head (down the side, over the crown) is dyed like the hair on either side of it. (It was
+  // a thin line of the hair's own colour: the picture is read between pixels, and outside there was no dye.)
+  { const hard = new Uint8Array(N); for (let p = 0; p < N; p++) hard[p] = mask[p] > 128 ? 1 : 0;
+    const near = box(hard, 4); for (let p = 0; p < N; p++) if (!cover[p] && near[p] > 0) mask[p] = 255; }
   if (n < 50) return null;
   const tex = new THREE.DataTexture(mask, W, H, THREE.RedFormat);
   tex.flipY = false; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;

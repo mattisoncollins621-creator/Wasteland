@@ -445,6 +445,16 @@ the shoulders with a cut sloped like the body's, and paints the head from its pi
 shares one frame on the Head bone, and the shape tweaks in `assets.js` use that frame. The Python tools need
 `pip install numpy opencv-python-headless scipy`.
 
+A head's picture (D-090) is five views side by side: the front (512 wide), the back (512), and a column of 256
+with the +x side, the -x side and the crown at about half scale. Each triangle is drawn from the view that sees
+it best: front or back by the way it faces; the side views if it is edge-on to both, faces sideways and is on the
+outer half of the head; the crown view if it is edge-on, faces up and is in the top 30% of the head. Nothing in
+the game reads the layout: `hairMask` (people.js), `headSkin` and `hairReport` (assets.js) go by each point's own
+place on the picture. `hairMask` draws three kinds of ground (hair's own, the face, never dyed), decides hair by
+colour on each, closes small gaps, and carries the mask past the edge of each view so the seams are dyed too.
+`tuckNeck` (assets.js) presses the fisherman outfit's own bare neck down into its collar when it loads (`neck:
+true` in `OUTFITS`).
+
 ## What is solid
 
 What is drawn and what is solid are made separately. `Area.box` makes a solid box (drawn or not); `Area.place`

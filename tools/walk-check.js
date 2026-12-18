@@ -40,9 +40,18 @@
     { const town = __wl.area, away = []; for (const m of town.npcs) { away.push([m, m.update]); m.update = () => {}; m.obj.position.set(60, 0, -80); m.body.setTranslation({ x: 60, y: 1, z: -80 }, true); }
       let gdt = 0; const u = P.update.bind(P); P.update = (dt, ...r) => { gdt = dt; return u(dt, ...r); }; const paceWas = __wl.pace; __wl.pace = 0.33;
       const dash = async (x, z, yaw, secs) => { me(x, z, yaw); P.swimming = false; await wait(300); let t = 0, short = 0, frames = 0, top = 0; const a0 = P.askedAgain || 0; P.keys.add('KeyW'); P.keys.add('ShiftLeft');
-        while (t < secs) { await raf(); if (!gdt) continue; t += gdt; gdt = 0; if (t > 1.2) { frames++; if (P.speed < PLAYER.run * 0.9) short++; } top = Math.max(top, P.speed); }
+        const what = [];
+        let bumped = 0;
+        while (t < secs) { await raf(); if (!gdt) continue; t += gdt; gdt = 0; if (t > 1.2) { frames++; if (P.speed < PLAYER.run * 0.9) {
+          // What was met on a short step: where, how fast, and the way each thing met faces. Something upright in
+          // the way (a wall; a loose thing an earlier test left lying, which you kick along) is a bump, and right:
+          // a step that is short with nothing met but floor is the stop this test is for.
+          const C = P.controller, met = []; let upright = false;
+          for (let i = 0; i < C.numComputedCollisions(); i++) { const c = C.computedCollision(i); if (c.normal1.y < 0.7) upright = true; if (i < 3) met.push([r2(c.normal1.x), r2(c.normal1.y), r2(c.normal1.z)].join(' ')); }
+          if (upright) bumped++; else short++;
+          if (what.length < 4) what.push(`${upright ? 'bump' : 'STOP'} at ${r2(P.pos.x)},${r2(P.pos.z)} ${r2(P.speed)} m/s met ${met.join(' | ') || 'nothing'}`); } } top = Math.max(top, P.speed); }
         const end = { speed: r2(P.speed), pace: r2(Math.hypot(P.vel.x, P.vel.y)) }; P.keys.delete('KeyW'); P.keys.delete('ShiftLeft'); await wait(200);
-        return { frames, short, askedAgain: (P.askedAgain || 0) - a0, top: r2(top), end, went: r2(Math.hypot(P.pos.x - x, P.pos.z - z)) }; };
+        return { frames, short, bumped, what, askedAgain: (P.askedAgain || 0) - a0, top: r2(top), end, went: r2(Math.hypot(P.pos.x - x, P.pos.z - z)) }; };
       out.open = { street: await dash(0, 21, 0, 7.5), kerb: await dash(-3.2, 21, 0, 7.5), wall: await dash(0, 0, Math.PI / 2, 3) };
       __wl.pace = paceWas; P.update = u; for (const [m, f] of away) m.update = f; }
 

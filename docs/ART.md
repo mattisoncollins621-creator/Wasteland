@@ -134,6 +134,14 @@ through `node tools/shrink.mjs in.glb shape.glb 2500`). Then
 and add the name to `HEAD_FILES` in `src/assets.js`. The tool finds the neck, sizes the head so neck-to-crown is
 23 cm (the fisherman's), puts it on the Head bone and paints it. Without `back.jpg` the back of the head is the
 front picture with the face filled in by the hair and skin around it: fine from a distance, wrong up close.
+
+Since D-090 the tool also makes the sides and the crown, which both pictures see edge-on: they get views of their
+own (a column 256 wide to the right of the front and back views, so a head's picture is 1280 wide), painted from
+what the two pictures show and, where that is hair, from the hair of the back of the head. Two things in a picture
+help it: a plain white background all the way round (white seen through gaps in the hair is taken out, but only
+if it is paper white), and no strong light from behind (a lit outline is what gets drawn out over the sides).
+Run it again for every head after changing the tool: `for h in art/heads/*/; do python3 -I tools/fit_head.py $h
+public/assets/characters/fisher.glb public/assets/characters/heads/$(basename $h).glb; done`.
 Check it with `/preview.html?model=lineup&heads=1` (every head, untweaked; add `&only=<name>` for one).
 
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body

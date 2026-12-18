@@ -41,7 +41,7 @@ AI-generated content section. Source files are in `art/`.
 | Women's head pictures and shapes (silver_bun, auburn, braids, grey_beanie, short_dark) | Google Gemini, Meshy | `art/heads/<name>/` | As above |
 | Head pictures (front only so far): elder, deckhand, scarred, ponytail, souwester, curly | Google Gemini | `art/heads/<name>/front.jpg` | Matt's output under Google's terms |
 | Head shapes (same six) | Meshy (image-to-3D), shrunk to 2,500 triangles | `art/heads/<name>/shape.glb` | Owned outright (Meshy paid plan) |
-| Head game models (same six) | Built from the files above by `tools/fit_head.py` | `public/assets/characters/heads/` | As above |
+| Head game models (same six) | Built from the files above by `tools/fit_head.py`. All eleven library heads were built again on Dec 18 (D-090): the same shapes and pictures, with views of their own for the sides and the crown | `public/assets/characters/heads/` (and the picture each was painted with, `art/heads/<name>/atlas.jpg`) | As above |
 | Textures: cream siding, sage trim, shingles, rusted tin, crate side | Google Gemini | `public/assets/textures/` | Matt's output under Google's terms |
 | Building pictures: general store, company house, visitor center, tidal plant, Betty | Google Gemini | `art/buildings/` | Matt's output under Google's terms |
 | Betty statue shape | Meshy (image-to-3D), shrunk to 9,000 triangles, painted by `tools/fit_statue.py` | `art/buildings/betty/`, `public/assets/props/betty.glb` | Owned outright (Meshy paid plan) |

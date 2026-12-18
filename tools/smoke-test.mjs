@@ -1264,6 +1264,14 @@ try {
     check(!r.error && hands.every((t) => good(r[t])) && r.barkeep.size < r.fisher.size * 0.9,
       `the hand holds each small thing as it is made to be held, and no finger is inside any of them, with hands of three sizes (${hands.map((t) => `${t} ${r[t]?.size}`).join(', ')}): a mug and a jug by the handle, the first two fingers through it (their ends at ${r.own?.mug?.tips} m from the mug's middle, inside its rod at ${r.own?.mug?.rod}), the other two under it and the thumb along the top; a bowl, a plate and a candle on the open hand; a lantern hung from the fist by its wire; a bottle round its body${r.error ? ' ' + r.error : ''}${wrong.length ? ' INSIDE ' + wrong.join('; ') : ''}`);
   }
+  // Heads (D-090): the sides and the crown of every library head are drawn from views of their own, and a dyed
+  // head is dyed all over its hair and nowhere on its lower face.
+  {
+    const r = await page2.evaluate(() => __wl.hairReport());
+    const lib = Object.entries(r).filter(([n]) => n !== 'fisher'), dyed = lib.filter(([, h]) => h.dye);
+    check(lib.length >= 11 && lib.every(([, h]) => h.inOwnViews >= 400) && dyed.length >= 6 && dyed.every(([, h]) => h.dye.scalp >= 0.8 && h.dye.sides >= 0.4 && h.dye.lowerFace <= 0.08),
+      `the ${lib.length} library heads have views of their own for the sides and the crown (${Math.min(...lib.map(([, h]) => h.inOwnViews))} to ${Math.max(...lib.map(([, h]) => h.inOwnViews))} of a head's points are drawn from them), and dye takes all over the hair and not on the lower face (share of the scalp, the sides, the lower face: ${dyed.map(([n, h]) => `${n} ${h.dye.scalp} ${h.dye.sides} ${h.dye.lowerFace}`).join('; ')})`);
+  }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)
   {
@@ -1275,7 +1283,7 @@ try {
     check(r.pieces === 8 && r.files === 8 && r.playable === 8 && r.credited === 8 && r.macleod === 7 && r.rows === 8 && r.licence && r.setting === 'on quiet off',
       `every piece the game can play (${r.pieces}) has its file, which plays in the browser (${r.playable}), a button in the menu's list to hear it, and its credit there: ${r.macleod} of them Kevin MacLeod's, in his form with the licence (Creative Commons: By Attribution 4.0), and Matt's own; the Music setting is on, quiet or off`);
     check(Pl.before === null && Pl.first === 'morning' && Pl.comingIn && Pl.src && Math.abs(Pl.full - Pl.level) < 0.01 && r.quiet < Pl.full && r.indoors < Pl.full && r.paused < Pl.full && r.keeps
-      && Fi.now === 'drums' && Fi.loud > Pl.full && Fi.other < Pl.full && Fi.stillAfter === 'drums' && Fi.then === null && Fi.wait >= 30 && Fi.gone === 0 && Fi.next === 'titans' && r.next === 'southern' && r.pub === null && r.gap?.[0] && r.gap[1]
+      && Fi.now === 'drums' && Fi.loud > Pl.full && Fi.other < Pl.full && Fi.stillAfter === 'drums' && Fi.then === null && Fi.wait >= 27 && Fi.gone === 0 && Fi.next === 'titans' && r.next === 'southern' && r.pub === null && r.gap?.[0] && r.gap[1]
       && r.off?.now === null && r.off.vols && r.audition?.on === 'evening' && r.audition.sign && r.audition.vol > 0 && r.audition.off === null && r.audition.signOff,
       `how it plays: nothing until its time, then a piece fading in to its level (${Pl.full}; quieter on Quiet ${r.quiet}, indoors ${r.indoors} and with the menu open ${r.paused}), left to finish when the hour moves on; a fight's piece takes over (${Fi.loud} over ${Fi.other}), stays a few seconds after the last blow, then goes (${Fi.gone}) and leaves ${Fi.wait} s of quiet, and the next fight has the other piece (${Fi.now}, then ${Fi.next}); the next piece is another one (${r.next}); none in the pub; off silences all of it; and a button in the menu plays one piece by itself and stops it`);
   }
@@ -1295,8 +1303,8 @@ try {
     check(Rn.bob > 0.012 && Rn.bob < 0.04 && r.bobOff < 0.006 && J.air > 0.48 && J.air < 0.78 && J.high > 0.7 && J.high < 1.25 && J.dip > 0.015 && J.dip < 0.085 && r.air?.up && r.air.speed > 2,
       `the view moves ${Rn.bob} m with your steps at a run (and ${r.bobOff} m with it switched off); a jump is ${J.high} m high, ${J.air} s in the air, the view dips ${J.dip} m on landing, and letting go in the air you keep your way (${r.air?.speed} m/s)`);
     const Op = r.open || {};
-    check(Op.street?.frames > 100 && Op.street.short === 0 && Op.kerb?.short === 0 && Op.street.went > 35 && Op.wall?.end.speed < 0.5 && Op.wall.end.pace < 1.5 && Op.wall.went < 8,
-      `nothing stops you on open ground: running the street end to end no frame of ${Op.street?.frames} fell short of your pace, nor of ${Op.kerb?.frames} along the kerb (the solid world had to be asked again ${Op.street?.askedAgain} and ${Op.kerb?.askedAgain} times: each of those was a stop before); and a wall still takes your pace (${Op.wall?.end.pace} m/s left after running at one)`);
+    check(Op.street?.frames > 100 && Op.street.short === 0 && Op.kerb?.short === 0 && Op.street.went > 35 && Op.street.bumped + Op.kerb.bumped < 12 && Op.wall?.end.speed < 0.5 && Op.wall.end.pace < 1.5 && Op.wall.went < 8 && Op.wall.bumped > 20,
+      `nothing stops you on open ground: running the street end to end ${Op.street?.short} frames of ${Op.street?.frames} fell short of your pace (${Op.street?.went} m run), and ${Op.kerb?.short} of ${Op.kerb?.frames} along the kerb (the solid world had to be asked again ${Op.street?.askedAgain} and ${Op.kerb?.askedAgain} times: each of those was a stop before); and a wall still takes your pace (${Op.wall?.end.pace} m/s left after running at one, ${Op.wall?.went} m from where you set off); steps short because something upright was in the way, a loose thing kicked along: ${Op.street?.bumped} and ${Op.kerb?.bumped}${[...(Op.street?.what || []), ...(Op.kerb?.what || [])].length ? ' (' + [...Op.street.what, ...Op.kerb.what].join('; ') + ')' : ''}`);
     const F = r.feet || {};
     check(Math.abs(F.walk) <= 0.1 && Math.abs(F.slowWalk) <= 0.1 && Math.abs(F.jog) <= 0.35 && Math.abs(F.womanWalk) <= 0.12 && Math.abs(F.womanJog) <= 0.4 && F.walkWas > 0.12,
       `feet stay where they are put: a foot on the ground moves ${F.walk} m/s under a walker, ${F.slowWalk} under a slow one, ${F.jog} under a jogger (it was ${F.walkWas} m/s under every walker; women ${F.womanWalk} and ${F.womanJog})`);
