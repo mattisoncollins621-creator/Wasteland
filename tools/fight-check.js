@@ -65,6 +65,18 @@
     // (People out on the open street and square, where there is room to stand in front of them and room for them to run.)
     const open = (n) => Math.abs(n.obj.position.x) < 14 && n.obj.position.z > -30 && n.obj.position.z < 14 && Math.abs(n.obj.position.y) < 0.5;
     const calm = a.npcs.filter((n) => n.agent && open(n) && (n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot?.type === 'stand')));
+    // (If fewer than two happen to be out in the open just now, two of the others are put there: the check is of the
+    // fight, not of where eight people chose to walk.)
+    for (const m of a.npcs) {
+      if (calm.length >= 2) break;
+      if (!m.agent || calm.includes(m) || m.person || m.gunman) continue;
+      if (m.state === 'flee' || m.state === 'fight' || m.state === 'hit') m.settle(a);
+      if (m.state === 'rise' || m.state === 'glide' || m.state === 'down') continue;
+      m.offSpot(); const at = [[0.5, -6], [-2, 2]][calm.length];
+      m.agent.teleport({ x: at[0], y: 0, z: at[1] }); m.obj.position.set(at[0], 0, at[1]); m.stroll(a); calm.push(m);
+    }
+    if (calm.length < 2) throw new Error(`only ${calm.length} of ${a.npcs.length} people could be put on the open street`);
+    await wait(300);
     const bold = calm[0], shy = calm[1];
     bold.brave = true; shy.brave = false;
     const bh = bold.sheet.health, p2 = await punch(bold);

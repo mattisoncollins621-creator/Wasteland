@@ -1088,7 +1088,7 @@ try {
     check(U.found?.gun && U.found.box && U.found.gunNow === 1 && U.found.roundsNow === 12 && U.noGunFire && U.drew && U.armed && U.fistsDown && U.reloading && U.loaded === 6 && U.roundsUsed === 6 && U.aiming && U.fov < 60 && U.gunShown,
       `the revolver: it and a box of 12 rounds lie outside the pub; drawn empty it is loaded from your pack (six rounds); right button aims and narrows the view (${show({ found: U.found, loaded: U.loaded, fov: U.fov })})`);
     check(U.chest?.who && U.chest.part === 'body' && U.head?.part === 'head' && /Leg/.test(U.leg?.part || '') && U.head.took > U.chest.took * 1.4 && U.leg.took < U.chest.took && U.left === 3 && U.kicked && U.emptyRefused && U.holstered,
-      `shots land where they are aimed: the chest ${U.chest?.took}, the head ${U.head?.took}, a leg ${U.leg?.took}; each uses a round, kicks the view, and an empty gun does not fire`);
+      `shots land where they are aimed: the chest ${U.chest?.took}, the head ${U.head?.took}, a leg ${U.leg?.took}; each uses a round, kicks the view, and an empty gun does not fire (${show({ chest: U.chest, head: U.head, leg: U.leg, left: U.left })})`);
     check(U.shotScares && !U.scaredKnows && U.sign?.swung && U.crate?.knocked && U.crate.speed > 0.3,
       `a shot is heard: someone out of sight runs from it (and holds nothing against you); a hanging sign swings when shot and a loose crate is knocked (${show({ sign: U.sign, crate: U.crate })})`);
     check(U.kill?.state === 'dead' && !U.kill.alive && U.kill.dead && U.kill.crime === 'killing' && U.kill.seen === 1 && U.kill.filed && U.kill.cannotBeHit && U.kill.witnessRuns && U.kill.witnessKnows === 'killing',

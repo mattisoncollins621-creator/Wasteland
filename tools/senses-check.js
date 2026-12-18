@@ -25,7 +25,7 @@
     const real = new Map(a.npcs.map((m) => [m, m.update.bind(m)]));
     const me = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = yaw; P.pitch = 0; P.knockV.set(0, 0, 0); P.speed = 0; P.running = false; P.syncCamera(); };
     const far = () => { stand(n1, 40, 30, 0); stand(n2, 42, 30, 0); };
-    P.sheet.health = P.sheet.maxHealth; P.crouch(false); P.holster(); B.fists = false; P.unlock();
+    P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.crouch(false); P.holster(); B.fists = false; P.unlock();
     // a wall to hide behind: the first solid thing east of the street
     const hitE = a.world.castRay(new __wl.RAPIER.Ray({ x: X, y: 1.2, z: Z }, { x: 1, y: 0, z: 0 }), 40, true, __wl.RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | __wl.RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
     const wallAt = hitE ? hitE.timeOfImpact : 0;
@@ -86,8 +86,8 @@
     const r0 = P.sheet.count('rounds'); await until(() => P.gun.loaded === R.chamber, 6000); g.loaded = P.gun.loaded; g.roundsUsed = r0 - P.sheet.count('rounds');
     __wl.melee.guardDown(); await until(() => P.gun.aiming, 1500); g.aiming = P.gun.aiming; await wait(500); g.fov = r2(__wl.camera.fov); g.gunShown = !!B.gunObj?.visible;
     const aimAt = (target, h) => { const c = target.obj.position, cam = P.camera.position, dx = c.x - cam.x, dz = c.z - cam.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(c.y + h - cam.y, Math.hypot(dx, dz)); P.syncCamera(); };
-    Math.random = () => 0.5;                                        // the round goes dead straight, for middling damage
-    const fireAt = async (h) => { P.gun.cool = 0; aimAt(n, h); const hp = n.sheet.health, m = P.fire(); await raf(); return m ? { who: m.who === n, part: m.part, took: r2(hp - n.sheet.health), dist: r2(m.dist) } : null; };
+    Math.random = () => 0;                                          // the round goes dead straight (no stray at all), for the gun's lowest damage
+    const fireAt = async (h) => { P.gun.cool = 0; aimAt(n, h); const hp = n.sheet.health, m = P.fire(); await raf(); return m ? { who: m.who === n, other: m.who && m.who !== n ? (m.who.name || 'someone else') : m.knocked ? 'a loose thing' : null, part: m.part, took: r2(hp - n.sheet.health), dist: r2(m.dist) } : null; };
     stand(n, X, Z, 0); const chest = await fireAt(1.2); stand(n, X, Z, 0); const headShot = await fireAt(1.62 * n.scale); stand(n, X, Z, 0); const legShot = await fireAt(0.45);
     g.chest = chest; g.head = headShot; g.leg = legShot; g.left = P.gun.loaded; g.kicked = Math.abs(P.kick.pitch) + Math.abs(P.kick.vp) > 0.01; g.yawKept = true;
     // heard: someone 20 m off who cannot see it runs from the shot
@@ -138,7 +138,7 @@
         d2.update = () => { d2.mixer.update(1 / 60); }; const q = d2.obj.position; d2.body.setTranslation({ x: q.x, y: q.y + 0.875, z: q.z }, true);
         P.sheet.health = P.sheet.maxHealth; d2.sheet.health = 3; P.sheet.add('revolver'); P.draw(true); P.gun.loaded = 2; P.gun.cool = 0; P.gun.reloading = 0;
         me(q.x, q.z - 2.5); await raf(); const cam = P.camera.position; P.yaw = Math.atan2(-(q.x - cam.x), -(q.z - cam.z)); P.pitch = Math.atan2(q.y + 1.2 - cam.y, 2.5); P.syncCamera();
-        Math.random = () => 0.5; const before = __wl.area.dynamics.length, m = P.fire(); Math.random = dice; await raf();
+        Math.random = () => 0; const before = __wl.area.dynamics.length, m = P.fire(); Math.random = dice; await raf();
         dr.killed = { hit: m?.who === d2, state: d2.state, dead: __wl.drifter.dead, dropped: __wl.area.dynamics.slice(before).map((x) => x.dropped).join(' '), crime: witness.last?.victim === d2 };
         P.holster();
       }
