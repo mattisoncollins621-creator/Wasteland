@@ -9,7 +9,7 @@ import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
 import { SENSES } from './senses.js';
-import { gunMesh } from './gun.js';
+import { gunMesh, gunTurn, gunTick } from './gun.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
 
@@ -245,7 +245,7 @@ export class NPC {
       if (!G.sees && G.lost > 0.5) { G.phase = 'close'; G.fired = false; }
       else if (G.t <= 0) {
         // The shot: heard by everyone in earshot, and it lands or not by the shared sum (combat.js shotChance).
-        this.play('Pistol_Shoot', { once: true, fade: 0.04 }); G.fired = true; G.loaded--; G.shots++;
+        this.play('Pistol_Shoot', { once: true, fade: 0.04 }); G.fired = true; G.loaded--; G.shots++; gunTurn(this.gun);
         area.noise(o.position, R.loud, this, 'shot');
         const hit = G.sees && Math.random() < shotChance(this, foe, dist), roll = Math.random();
         const res = hit ? shoot(this, foe, R, roll < 0.12 ? 'head' : roll < 0.3 ? (roll < 0.21 ? 'leftLeg' : 'rightLeg') : roll < 0.42 ? (roll < 0.36 ? 'leftArm' : 'rightArm') : 'body') : { hit: false, shot: true, damage: 0, attack: R.name };
@@ -916,6 +916,7 @@ export class NPC {
       const up = this.state === 'gun' && this.gunman.phase === 'aim' ? 0 : this.state === 'dead' || this.state === 'down' ? -1.5 : -0.9;
       this.gunPitch = (this.gunPitch ?? up) + (up - (this.gunPitch ?? up)) * Math.min(1, dt * 10);
       this.gun.rotation.set(this.gunPitch, this.yaw + Math.PI, 0, 'YXZ');
+      gunTick(this.gun, dt);                                      // (its cylinder comes round after each shot)
       this.gun.visible = !this.gunTaken;
     }
     // Far away: the simpler body and head (same skeleton and texture, about a quarter of the triangles).

@@ -18,7 +18,7 @@
     out.pieces = Object.keys(PIECES).length; out.files = 0; out.credited = 0; out.rows = 0; out.playable = 0;
     for (const [k, p] of Object.entries(PIECES)) {
       const res = await fetch(new URL(`assets/music/${p.file}`, document.baseURI), { method: 'HEAD' }).catch(() => null); if (res?.ok) out.files++;
-      if (lines.includes(`"${p.title}" Kevin MacLeod (incompetech.com)`) && credit.includes(`"${p.title}" Kevin MacLeod (incompetech.com)`)) out.credited++;
+      { const line = `"${p.title}" ${p.by === 'ludo' ? 'made for this game by Matt with Ludo.ai' : 'Kevin MacLeod (incompetech.com)'}`; if (lines.includes(line) && credit.includes(line)) out.credited++; if (p.by !== 'ludo') out.macleod = (out.macleod || 0) + 1; }
       if (document.getElementById('mus_' + k)) out.rows++;
       // and it plays in this browser: its time moves (silently here)
       { const a = new Audio(new URL(`assets/music/${p.file}`, document.baseURI)); a.muted = true; const ok = await a.play().then(() => true, () => false); if (ok) { await wait(450); if (a.currentTime > 0.1 && a.duration > 30) out.playable++; a.pause(); } a.removeAttribute('src'); }
@@ -36,9 +36,11 @@
     // the hour moves on: the piece is left to finish
     turn(3, { hour: 23 }); out.keeps = music.now === first;
     // a fight: its own piece at once, the other going; and after it, quiet for a while
-    turn(MUSIC.fightIn + 0.5, { fight: true }); out.fight = { now: music.now, loud: musicLevels().titans?.vol, other: musicLevels()[first]?.vol };
+    music.lastFight = null; turn(MUSIC.fightIn + 0.5, { fight: true }); const fp = music.now; out.fight = { now: fp, loud: musicLevels()[fp]?.vol, other: musicLevels()[first]?.vol };
     turn(MUSIC.calm - 1); out.fight.stillAfter = music.now; turn(2.5); out.fight.then = music.now; out.fight.wait = Math.round(music.wait);
-    turn(MUSIC.fightOut + 1); out.fight.gone = musicLevels().titans?.vol;
+    turn(MUSIC.fightOut + 1); out.fight.gone = musicLevels()[fp]?.vol;
+    // the next fight has the other piece
+    turn(1, { fight: true }); out.fight.next = music.now; turn(MUSIC.calm + MUSIC.fightOut + 2);
     // then the next piece is not the one before, and in the pub there is none
     music.wait = 0.5; turn(1, { hour: 8 }); out.next = music.now; turn(1, { place: 'pub', indoors: true }); out.pub = music.now; out.gap = [Math.round(music.wait) >= MUSIC.gap[0] - 1, Math.round(music.wait) <= MUSIC.gap[1]];
     // off: nothing wanted, everything let go
@@ -49,7 +51,7 @@
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- put everything back as it was ----
   auditionMusic(null); for (let t = 0; t < 12; t++) musicTick(0.1, { on: false, hour: 8, place: 'town' });
-  Object.assign(music, { now: null, last: was.last, fighting: false, calm: 0, audition: null, wait: was.wait, played: was.played });
+  Object.assign(music, { now: null, last: was.last, lastFight: was.lastFight, fighting: false, calm: 0, audition: null, wait: was.wait, played: was.played });
   __wl.sound.on = soundWas; __wl.hud.menu(menuWas);
   return out;
 })()

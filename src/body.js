@@ -20,13 +20,14 @@ import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
-import { STROKE_REACH } from './player.js';
-import { gunMesh, gunInfo } from './gun.js';
+import { STROKE_REACH, twoHanded } from './player.js';
+import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
 // hip, and brought up to your eye when you aim. kick: how far a shot throws the muzzle up (radians); reload: how
 // far it is lowered and tipped while you load it.
-const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, turn: 0.65, feeds: 6, hand: [-0.05, -0.055, 0.03], fetch: [-0.09, -0.07, -0.05] } };
+const _hq = new THREE.Quaternion();
+const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, turn: 0.65, feeds: 6, hand: [-0.05, -0.055, 0.03], fetch: [-0.09, -0.07, -0.05], open: [0.05, 0.16, 0.84, 0.93], feed: [0.18, 0.82] } };
 const _gm = new THREE.Matrix4();
 // The gun's own weight in the hand (D-083): it trails the view a little as you turn and tilts, and rides your
 // steps. turn: metres of lag per radian a second; most: the most it lags (m); ease: how fast it catches up;
@@ -201,7 +202,42 @@ export class PlayerBody {
     if (kind === 'punch') this.charge = 0;
   }
   /** A shot: the muzzle is thrown up and flashes. reloadFor: how long a reload takes, so the hands can follow it. */
-  shot() { this.gunKick = 1; this.flashT = 0.06; }
+  shot() { this.gunKick = 1; this.flashT = 0.06; gunTurn(this.gunShape); this.spent = Math.min(gunInfo.chambers, (this.spent || 0) + 1); }
+  /** Loading has begun: the empty cases are tipped out, and `rounds` rounds will go in one by one (how many the hand goes to the gun for). */
+  loading(rounds, seconds) { this.reloadFor = seconds; this.loadN = Math.max(1, rounds); this.tipOut = this.spent || 0; this.spent = 0; this.fed = 0; this.tipT = 0; }
+  /**
+   * The revolver's cylinder (D-090; Matt, Dec 18: "make it so the cylinder rolls as you fire", and "so it looks like
+   * bullets are going into the revolver cylinders as it's being loaded"). It turns a chamber with each shot (gunTurn
+   * in shot()). Loading: it swings out to the left, the empty cases drop out of it, and each time the left hand comes
+   * back to the gun it has a round in its fingers, which goes into the next chamber as the cylinder turns to take it;
+   * then it swings shut. The backs of the rounds show in the chambers that have one. u: how far through the loading.
+   */
+  cylinderTick(player, dt, left) {
+    const G = player.gun, L = GUN_VIEW.load, u = G.reloading > 0 ? Math.min(1, 1 - G.reloading / (this.reloadFor || 2.2)) : 0, n = this.loadN || 1;
+    const open = G.reloading > 0 ? smooth(L.open[0], L.open[1], u) * (1 - smooth(L.open[2], L.open[3], u)) : 0;
+    gunTick(this.gunShape, dt, open);
+    this.gunObj.updateMatrixWorld(true);
+    // The empty cases: all out together as the cylinder comes open, falling away.
+    if (this.tipOut && open > 0.6) {
+      for (let i = 0; i < this.tipOut; i++) { const c = this.cases[i]; chamberAt(this.gunShape, i, c.obj.position); c.obj.quaternion.setFromRotationMatrix(this.gunObj.matrixWorld); c.v.set((Math.random() - 0.5) * 0.5, -0.3 - Math.random() * 0.5, (Math.random() - 0.5) * 0.5).addScaledVector(_a.set(0, 0, 1).transformDirection(this.gunObj.matrixWorld), 0.9); c.t = 0.6; c.obj.visible = true; }
+      this.tipOut = 0;
+    }
+    for (const c of this.cases) if (c.t > 0) { c.t -= dt; c.v.y -= 9.8 * dt; c.obj.position.addScaledVector(c.v, dt); c.obj.rotateX(dt * 9); if (c.t <= 0) c.obj.visible = false; }
+    // The rounds going in: one for each time the hand comes back (the same count the hand's own movement uses).
+    let shown = Math.min(gunInfo.chambers, G.loaded + (this.spent || 0)), carried = false;
+    if (G.reloading > 0) {
+      const ph = Math.max(0, Math.min(1, (u - L.feed[0]) / (L.feed[1] - L.feed[0]))) * n, done = Math.min(n, Math.floor(ph + 1e-4)), part = ph - Math.floor(ph);
+      while ((this.fed || 0) < done) { this.fed = (this.fed || 0) + 1; gunTurn(this.gunShape); }          // (the cylinder turns on to the next empty chamber)
+      shown = Math.min(gunInfo.chambers, G.loaded + done);
+      if (left?.p && done < n && part > 0.5 && open > 0.5) {
+        // In the fingers on the way back, and into the chamber over the last of the way.
+        const k = smooth(0.78, 1, part), to = chamberAt(this.gunShape, G.loaded + done, _b), tips = _a.copy(left.p).addScaledVector(left.f, 0.085).addScaledVector(left.n, 0.02);
+        this.roundObj.position.copy(tips).lerp(to, k); this.roundObj.quaternion.setFromRotationMatrix(this.gunObj.matrixWorld); carried = true;
+      }
+    }
+    this.roundObj.visible = carried;
+    gunRounds(this.gunShape, shown);
+  }
   /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
   muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
@@ -307,7 +343,10 @@ export class PlayerBody {
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
     if (this.gunAt) {
       if (!this.gunObj) {
-        this.gunObj = new THREE.Group(); this.gunObj.add(gunMesh()); this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
+        this.gunObj = new THREE.Group(); this.gunShape = gunMesh(); this.gunObj.add(this.gunShape); this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
+        // The round the left hand brings to the gun as you load, and the empty cases tipped out before it (D-090).
+        this.roundObj = roundMesh(); this.roundObj.visible = false; this.scene.add(this.roundObj);
+        this.cases = Array.from({ length: gunInfo.chambers }, () => { const c = roundMesh(); c.children[1] && (c.children[1].visible = false); c.visible = false; this.scene.add(c); return { obj: c, v: new THREE.Vector3(), t: 0 }; });
         // The flash: a small bright disc at the muzzle with a fainter, wider one round it, seen for a twentieth of a second.
         const fm = (o) => new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
         this.flash = new THREE.Group();
@@ -315,7 +354,7 @@ export class PlayerBody {
         for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.09), fm(0.5)); m.rotation.set(Math.PI / 2, r, 0); m.position.z = -0.03; this.flash.add(m); }
         this.flash.position.copy(gunInfo.muzzle).add(new THREE.Vector3(0, 0, -0.02)); this.gunObj.add(this.flash);
       }
-    } else if (this.gunObj) this.gunObj.visible = false;
+    } else if (this.gunObj) { this.gunObj.visible = false; this.roundObj.visible = false; for (const c of this.cases) c.obj.visible = false; }
     for (const side of ['l', 'r']) {
       const A = this.arm[side], g = goals[side];
       this.solveArm(A, g, dt, { fx, fz, rx, rz });
@@ -334,6 +373,7 @@ export class PlayerBody {
       _gm.makeBasis(g.R, g.U, _a.copy(g.F).negate()).setPosition(g.p);
       this.gunObj.matrix.copy(_gm); this.gunObj.matrixWorldNeedsUpdate = true; this.gunObj.visible = true;
       this.flash.visible = this.flashT > 0; if (this.flash.visible) this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
+      this.cylinderTick(player, dt, goals.l);
     }
   }
 
@@ -402,10 +442,19 @@ export class PlayerBody {
     const held = player.held;
     if (held) {
       // Carrying: a small thing sits in the right hand; a crate is held between both, a hand on each side.
-      const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = Math.max(...h) > 0.15;
+      const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = twoHanded(held);
       // (The palms are flat on the crate's sides near the top, thumbs along its top edge: where they show from above.)
+      const hold = held.mesh?.userData.hold;
       if (big) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[0]).addScaledVector(V.U, h[1] - 0.05).addScaledVector(V.F, -0.01), dirn(V, 0, 0.22, 1), V.R.clone().multiplyScalar(-sg), 'cup'));
-      else {
+      else if (hold) {
+        // Held the way it is made to be (D-090; src/models/furniture.js HOLDS): a mug or a jug by its handle, two
+        // fingers through it; a bowl, a plate or a candle in its dish on the open hand. The hand is set by the
+        // thing's own axes (it stays upright as you look up and down), so the fingers stay where its handle is.
+        const q = held.body.rotation(), Q = _hq.set(q.x, q.y, q.z, q.w), k = this.arm.r.size || this.scale;
+        const vec = (a) => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(Q);
+        const a = vec(hold.palm).normalize(), f = vec(hold.fingers).normalize(), n = a.clone().negate(), thumb = new THREE.Vector3().crossVectors(f, n);
+        out.r = palmOn(1, O.clone().add(vec(hold.at)).addScaledVector(a, hold.tube - 0.001).addScaledVector(thumb, -hold.off * k), f, n, hold.pose, 1, hold.along);
+      } else {
         // A small thing: the right hand is round it from the right and a little behind, thumb up, the fingers
         // closing round its far side; open as wide as the thing is (a mug wide, a candle tight).
         // (Its width is its narrower side: a mug's handle is not part of what the hand goes round.)
@@ -446,7 +495,7 @@ export class PlayerBody {
       if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
       else if (rl > 0.05) {
         // The left hand at the open cylinder, away for a round and back, once for each.
-        const ph = Math.max(0, Math.min(1, (u - 0.18) / 0.64)) * L.feeds, away = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
+        const ph = Math.max(0, Math.min(1, (u - L.feed[0]) / (L.feed[1] - L.feed[0]))) * (this.loadN || L.feeds), away = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);      // (once for each round that is going in)
         // (It comes up under the gun, palm up, so the sleeve is below the gun in the view and not across it.)
         out.l = { p: P.clone().addScaledVector(V.R, L.hand[0] + L.fetch[0] * away).addScaledVector(V.U, L.hand[1] + L.fetch[1] * away).addScaledVector(V.F, L.hand[2] + L.fetch[2] * away), f: dirn(V, 0.5, 0.1, 0.85), n: dirn(V, 0.45, 0.9, 0), hand: away > 0.5 ? 'grip' : 'cup', w: rl };
       }

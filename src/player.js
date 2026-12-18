@@ -41,7 +41,9 @@ export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3 };
 //   can change in the air (you mostly keep the way you jumped). back, side: your pace backing up and stepping
 //   sideways against going forward; running is only forward.
 //   drift: m/s lost each second in the air with no key down (next to none: nothing is slowing you).
-export const MOVE = { accel: 20, stop: 26, turn: 1.6, air: 5, drift: 1.2, back: 0.8, side: 0.92 };
+//   wall: seconds you must be stopped by something before your pace is taken from you (D-090: one short frame is
+//   not a wall).
+export const MOVE = { accel: 20, stop: 26, turn: 1.6, air: 5, drift: 1.2, back: 0.8, side: 0.92, wall: 0.07 };
 // What your view does as you walk (it never moves your aim): it sinks a little at each footfall and sways from
 // foot to foot, and dips when you land. up, side: metres at a full run (a walk is a little over half of it);
 // aiming: the share of it left while aiming a gun. step: metres to a step, at rest and added per m/s.
@@ -56,6 +58,9 @@ export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 
 // something. The player's body ignores what it carries (collision groups), so it can't push you about.
 // Since the player has arms (D-066) things are held within their reach: a mug in the right hand, low and to the
 // right; a crate in both arms at the chest (it was 0.9 to 1.5 m out, floating).
+/** Whether a carried thing takes both hands: anything over 30 cm, unless it is made to be held in one (a lantern by
+ *  its handle, D-090). */
+export const twoHanded = (d) => Math.max(...d.half) > 0.15 && !d.mesh?.userData.hold;
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -135,6 +140,13 @@ export class Player {
 
   /** Feet position, for saves and door checks. */
   feet() { return [this.pos.x, this.pos.y - PLAYER.halfHeight - PLAYER.radius, this.pos.z]; }
+
+  /** Whether everything the last movement touched was floor (something to stand on), and it touched something. */
+  onlyFloor() {
+    const C = this.controller, n = C.numComputedCollisions();
+    for (let i = 0; i < n; i++) if (C.computedCollision(i).normal1.y < 0.7) return false;
+    return n > 0;
+  }
 
   update(dt) {
     if (!this.area) return;
@@ -247,13 +259,28 @@ export class Player {
       if (space && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
     } else this.vy -= PLAYER.gravity * dt;
 
-    const heldCol = this.held?.body.collider(0);
-    this.controller.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, heldCol ? (c) => c.handle !== heldCol.handle : undefined);
-    const m = this.controller.computedMovement(), fell = this.vy, wasUp = !this.grounded;
-    this.grounded = this.controller.computedGrounded();
+    const heldCol = this.held?.body.collider(0), notHeld = heldCol ? (c) => c.handle !== heldCol.handle : undefined, C = this.controller;
+    C.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, notHeld);
+    let m = C.computedMovement(), onGround = C.computedGrounded(); const fell = this.vy, wasUp = !this.grounded, meant = Math.hypot(mx, mz);
+    // On open, flat ground the solid world now and then answers "no movement" for one frame (about one frame in
+    // forty at a run): the capsule is already touching the floor, the step also pushes it down into the floor, and
+    // the question stops there instead of sliding along it. Asked again with no push down, it goes. So when you were
+    // stopped short and everything you touched was floor, the question is put again level, and the better answer
+    // kept. (Matt, Dec 18: running, "it feels like you hit a wall for a split second and then goes back to
+    // normal", with no drop in the frame rate. D-090.)
+    if (meant > 1e-5 && this.vy <= 0 && Math.hypot(m.x, m.z) < meant * 0.9 && this.onlyFloor()) {
+      const first = { x: m.x, y: m.y, z: m.z };
+      C.computeColliderMovement(this.collider, { x: mx, y: 0, z: mz }, undefined, undefined, notHeld);
+      const again = C.computedMovement();
+      if (Math.hypot(again.x, again.z) > Math.hypot(first.x, first.z)) { m = { x: again.x, y: again.y, z: again.z }; onGround = true; this.askedAgain = (this.askedAgain || 0) + 1; } else m = first;
+    }
+    this.grounded = onGround;
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
-    // (Stopped by a wall, you have not kept the pace you were walking into it with.)
-    { const meant = Math.hypot(mx, mz), got = Math.hypot(m.x, m.z); if (meant > 1e-5 && got < meant * 0.5) vel.multiplyScalar(Math.max(0.2, got / meant)); }
+    // Stopped by a wall, you have not kept the pace you were walking into it with. (Stopped for MOVE.wall seconds
+    // running, that is: one short frame costs that frame's ground and no more. Until D-090 a single stopped frame
+    // took four fifths of your pace, which is what made the stops above felt.)
+    { const got = Math.hypot(m.x, m.z); this.stoppedT = meant > 1e-5 && got < meant * 0.5 ? (this.stoppedT || 0) + dt : 0;
+      if (this.stoppedT > MOVE.wall) vel.multiplyScalar(Math.max(0.2, got / meant)); }
     // Landing: the view dips with the fall and comes back.
     if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; this.onAct?.('land', -fell); }
     if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
@@ -500,10 +527,11 @@ export class Player {
    *  of the screen), never below the knees. */
   holdTarget(out) {
     // Big things (crates) lower, further out and more to the side, so they don't fill the view.
-    const big = this.held && Math.max(...this.held.half) > 0.15;
+    const big = this.held && twoHanded(this.held);
     const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : 0.17;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
+    out.y += this.held?.mesh?.userData.hold?.lift || 0;          // (a lantern, hung from the hand, is carried higher)
     out.y = Math.max(out.y, this.pos.y - PLAYER.halfHeight + 0.1);
     return out;
   }
@@ -517,7 +545,8 @@ export class Player {
     if (dist > CARRY.snag || this.stuck > 0.6) { this.putDown(); this.onSnag?.(); return; }
     const k = Math.min(CARRY.pull, CARRY.maxSpeed / Math.max(dist, 1e-3));
     b.setLinvel({ x: dx * k, y: dy * k, z: dz * k }, true);
-    _q.setFromAxisAngle(_up, this.yaw);
+    // (A thing with a handle is turned so the handle comes to your hand: `turn` on its hold, src/models/furniture.js.)
+    _q.setFromAxisAngle(_up, this.yaw + (this.held.mesh?.userData.hold?.turn || 0));
     b.setRotation(_q, true);
   }
 
@@ -538,7 +567,7 @@ export class Player {
   /** Throw it where you are looking: small things fly faster than crates. */
   throwHeld() {
     if (!this.held) return false;
-    const big = Math.max(...this.held.half) > 0.15, s = big ? CARRY.throwBig : CARRY.throwSmall;
+    const big = twoHanded(this.held), s = big ? CARRY.throwBig : CARRY.throwSmall;
     this.forward(_dir);
     this.onAct?.('throw', this.held);
     const d = this.release({ x: _dir.x * s, y: _dir.y * s + 1.2, z: _dir.z * s });

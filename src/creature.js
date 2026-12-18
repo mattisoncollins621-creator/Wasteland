@@ -65,6 +65,15 @@ const _up = new THREE.Vector3(0, 1, 0), _turn = new THREE.Quaternion(), _pq = ne
 const rand = (a, b) => a + Math.random() * (b - a);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (u) => u * u * (3 - 2 * u);
+/**
+ * What a blow does to an animal, for the eye (D-090; Matt, Dec 18: punching the dog "doesn't feel like you're making
+ * an impact"). It was a tilt of 13 degrees for a quarter of a second, and a slide of 40 cm; a person flinches with
+ * their whole body and is held for a beat. push: an animal is lighter than a man: it slides this many times as far.
+ * A light blow: for `flinch` seconds it is knocked sideways (`roll`, radians) and round (`twist`) and down (`dip`,
+ * metres). A heavy blow, or the last of a combination, bowls it over: onto its side (`over`, radians) for as long
+ * as its stagger, at least `down` seconds, then up. stop: the beat it is held for as the blow lands (light, heavy).
+ */
+export const KNOCK = { push: 1.6, flinch: 0.36, roll: 0.55, twist: 0.5, dip: 0.1, over: 1.35, down: 0.8, stop: [0.07, 0.12] };
 const turnTo = (yaw, want, by) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); return yaw + Math.max(-by, Math.min(by, d)); };
 
 /** The body from the animal's own file: its skinned shape and its clips. */
@@ -214,13 +223,15 @@ export class Creature {
   /** Knocked back by a blow that landed: it slides back the blow's push, and can do nothing for its stagger. */
   knock(res, by) {
     const b = by.fightPos(_r), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1, dx = (p.x - b.x) / d, dz = (p.z - b.z) / d;
-    const push = res.push || 0;
+    // (Bowled over by a heavy blow or the last of a combination; a bullet has no push to it: the dog flinches hard.)
+    const heavy = !!(res.combo || (res.heavy && (res.push || 0) > 0.5)), push = (res.push || 0) * KNOCK.push;
     if (push > 0.02 && this.agent) {
       const to = this.area.onNav(p.x + dx * push, p.y, p.z + dz * push);
       this.slide.set(p.x - to.x, 0, p.z - to.z);                 // drawn where it was, then let go to where it now is
       this.agent.teleport(to);
     }
-    this.reel = { t: 0, dur: Math.max(0.2, res.stagger || 0.2), side: Math.random() < 0.5 ? -1 : 1 };
+    this.reel = { t: 0, dur: Math.max(heavy ? KNOCK.down : 0.2, res.stagger || 0.2), side: Math.random() < 0.5 ? -1 : 1, over: heavy };
+    this.hitStop = KNOCK.stop[heavy ? 1 : 0];                      // held for a beat as the blow lands
     this.blow = null; this.lunge = null;
   }
 
@@ -394,9 +405,16 @@ export class Creature {
       if (L.t >= L.at + L.back) this.lunge = null;
     }
     if (this.slide.lengthSq() > 1e-6) { this.slide.multiplyScalar(Math.max(0, 1 - dt * 11)); o.position.x += this.slide.x; o.position.z += this.slide.z; }
-    if (this.reel && this.reel.t < 0.28) { const k = Math.sin(Math.PI * this.reel.t / 0.28); o.rotation.z = 0.22 * k * this.reel.side; o.position.y -= 0.05 * k; }
+    if (this.reel) {
+      const R = this.reel;
+      if (R.over) {
+        // Bowled over: onto its side as it slides, lying there, then up onto its feet over the last fifth of a second.
+        const up = Math.max(0.2, R.dur - 0.22), k = R.t < 0.14 ? ease(R.t / 0.14) : R.t > up ? 1 - ease(Math.min(1, (R.t - up) / Math.max(0.05, R.dur - up))) : 1;
+        o.rotation.z = KNOCK.over * k * R.side; o.rotation.y += KNOCK.twist * 0.6 * k * R.side; o.position.y += 0.03 * k;
+      } else if (R.t < KNOCK.flinch) { const k = Math.sin(Math.PI * R.t / KNOCK.flinch); o.rotation.z = KNOCK.roll * k * R.side; o.rotation.y += KNOCK.twist * k * R.side; o.position.y -= KNOCK.dip * k; }
+    }
     this.rigid.setNextKinematicTranslation({ x: p.x, y: p.y + K.size.mid, z: p.z });
-    B.update(dt);
+    if (this.hitStop > 0) this.hitStop -= dt; else B.update(dt);
   }
 
   dispose(area) {

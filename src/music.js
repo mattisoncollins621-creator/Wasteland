@@ -1,4 +1,5 @@
-// Music (D-089). Seven pieces by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0.
+// Music (D-089). Seven pieces by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0,
+// and one of Matt's own for the fights, made with Ludo.ai (D-090).
 // That licence asks for a credit wherever the music is used, so every piece the game can play is in PIECES, and the
 // menu's "Music and credits" shows the credit for each (creditLines; docs/ASSETS.md has the same rows).
 //
@@ -21,12 +22,16 @@ export const PIECES = {
   darkling: { title: 'Darkling', file: 'darkling.ogg', when: 'At night, 21:00 to 6:00' },
   scp: { title: 'SCP-x7x', file: 'scp_x7x.ogg', when: 'At night, 21:00 to 6:00' },
   baba: { title: 'Baba Yaga', file: 'baba_yaga.ogg', when: 'At night, 21:00 to 6:00' },
-  titans: { title: 'Strength of the Titans', file: 'strength_of_the_titans.ogg', when: 'While someone is fighting you' },
+  titans: { title: 'Strength of the Titans', file: 'strength_of_the_titans.ogg', when: 'While someone is fighting you (every other fight)', fight: true },
+  // Matt's own, made with Ludo.ai for the fights (Dec 18): no credit is owed for it; it is listed as his.
+  drums: { title: 'Deep drums: time to fight', file: 'deep_drums_time_to_fight.ogg', when: 'While someone is fighting you (first)', fight: true, by: 'ludo' },
 };
 export const COMPOSER = 'Kevin MacLeod (incompetech.com)';
 export const LICENCE = ['Licensed under Creative Commons: By Attribution 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
-/** The credit for every piece, in the form the composer asks for: one line each, then the licence. */
-export const creditLines = () => [...Object.values(PIECES).map((p) => `"${p.title}" ${COMPOSER}`), ...LICENCE];
+/** The credit for every piece: Kevin MacLeod's in the form he asks for, one line each, then the licence; then Matt's own. */
+export const OWN = 'made for this game by Matt with Ludo.ai';
+export const creditOf = (p) => `"${p.title}" ${p.by === 'ludo' ? OWN : COMPOSER}`;
+export const creditLines = () => { const all = Object.values(PIECES); return [...all.filter((p) => p.by !== 'ludo').map(creditOf), ...LICENCE, ...all.filter((p) => p.by === 'ludo').map(creditOf)]; };
 
 /**
  * How it plays. level: how loud a piece is beside the game's other sound at full (0 to 1); quiet: the share of that
@@ -42,7 +47,7 @@ export const MUSIC = { level: 0.3, quiet: 0.5, indoors: 0.7, paused: 0.5, first:
  * Returns { mood, from }: the pieces to choose among, the first choice first; none in the pub.
  */
 export function musicFor(S) {
-  if (S.fight) return { mood: 'fight', from: ['titans'] };
+  if (S.fight) return { mood: 'fight', from: ['drums', 'titans'] };
   if (S.place === 'pub') return { mood: 'pub', from: [] };
   const h = ((S.hour % 24) + 24) % 24;
   if (h >= 6 && h < 11) return { mood: 'morning', from: ['morning', 'southern'] };
@@ -55,7 +60,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const BASE = import.meta.env.BASE_URL + 'assets/music/';
 
 /** What is playing and what is wanted. now: the piece that should be heard (a key of PIECES); wait: seconds to the next. */
-export const music = { now: null, mood: '', wait: rand(...MUSIC.first), last: null, fighting: false, calm: 0, audition: null, played: [], blocked: false };
+export const music = { now: null, mood: '', wait: rand(...MUSIC.first), last: null, lastFight: null, fighting: false, calm: 0, audition: null, played: [], blocked: false };
 const els = {};            // piece -> { el, vol } once it has been wanted
 function el(key) {
   if (els[key]) return els[key];
@@ -84,7 +89,8 @@ export function musicTick(dt, S) {
   } else {
     if (F.mood === 'fight') music.calm = MUSIC.calm; else if (music.calm > 0) music.calm -= dt;
     const fighting = F.mood === 'fight' || (music.fighting && music.calm > 0);
-    if (fighting && music.now !== 'titans') begin('titans', true);
+    // (A fight has two pieces, Matt's drums and Strength of the Titans: one fight has one, the next the other.)
+    if (fighting && !PIECES[music.now]?.fight) { const k = pick(musicFor({ fight: true }).from, music.lastFight); music.lastFight = k; begin(k, true); }
     if (!fighting && music.fighting) { music.now = null; music.wait = rand(...MUSIC.after); }
     music.fighting = fighting;
     if (!fighting) {
@@ -95,7 +101,7 @@ export function musicTick(dt, S) {
   // Each piece comes up to what is wanted of it, or goes; one that has gone is stopped.
   const heard = S.on ? (music.audition || music.now) : null;
   for (const [key, e] of Object.entries(els)) {
-    const fight = key === 'titans' && !music.audition;
+    const fight = !!PIECES[key].fight && !music.audition;
     const want = key === heard ? Math.min(1, MUSIC.level * (S.level ?? 1) * (fight ? MUSIC.fightLevel : 1) * (music.audition ? 1 : (S.indoors ? MUSIC.indoors : 1) * (S.menu ? MUSIC.paused : 1))) : 0;
     const secs = !S.on ? 0.4 : fight ? (want ? MUSIC.fightIn : MUSIC.fightOut) : MUSIC.fade, step = dt / Math.max(0.05, secs) * MUSIC.level * MUSIC.fightLevel;
     e.vol = want > e.vol ? Math.min(want, e.vol + step) : Math.max(want, e.vol - step);

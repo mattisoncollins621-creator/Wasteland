@@ -32,15 +32,22 @@ export const HAND_POSES = {
   // A hand with nothing to do: fingers a little curled, more towards the little finger, thumb in beside the palm.
   relaxed: { f: [[20, 28, 14], [24, 32, 16], [28, 36, 18], [32, 40, 20]], spread: 1, thumb: { to: [0.36, 0.85, 0.38], pad: [-0.6, 0.0, 0.8], mcp: 12, ip: 16 } },
   // Round something as wide as the hand can take (a mug held by its body): the thumb goes round the other side.
-  wide:    { f: [[40, 46, 26], [43, 48, 28], [46, 50, 30], [50, 52, 32]], spread: 2, thumb: { to: [0.32, 0.22, 0.92], pad: [-0.25, 0.95, -0.15], mcp: 10, ip: 18 } },
+  // (D-090: the ring and little fingers closed further than the others, and their ends went into a bottle.)
+  wide:    { f: [[40, 46, 26], [43, 48, 28], [41, 44, 24], [30, 30, 14]], spread: 2, thumb: { to: [0.32, 0.22, 0.92], pad: [-0.25, 0.95, -0.15], mcp: 10, ip: 18 } },
   // Round something the width of a bottle or a rail.
   grip:    { f: [[56, 70, 40], [58, 74, 42], [60, 76, 44], [64, 78, 46]], spread: 0, thumb: { to: [0.26, 0.38, 0.89], pad: [-0.4, 0.85, -0.25], mcp: 24, ip: 34 } },
+  // A mug by its handle (D-090): the first two fingers through it and closed round its rod, the other two lying
+  // under it towards the mug, the thumb laid along the top of it.
+  handle:  { f: [[58, 104, 40], [58, 104, 40], [34, 40, 30], [40, 44, 32]], spread: 0, thumb: { to: [0.60, 0.76, 0.24], pad: [-0.85, 0.5, 0.15], mcp: 16, ip: 18 } },
   // Round a thin rail or a rung, the thumb under it.
   hook:    { f: [[72, 96, 62], [74, 98, 64], [76, 100, 66], [78, 100, 68]], spread: 0, thumb: { to: [0.16, 0.52, 0.84], pad: [-0.5, 0.75, -0.4], mcp: 34, ip: 46 } },
   // The thumb lies across the front of the closed fingers.
   fist:    { f: [[86, 106, 66], [88, 108, 68], [89, 108, 70], [90, 106, 72]], spread: -2, thumb: { to: [0.36, 0.69, 0.63], pad: [-0.93, 0.23, 0.28], mcp: 64, ip: 32 } },
   // Pressed flat against something: fingers back a little and apart.
   press:   { f: [[-8, 2, 0], [-8, 2, 0], [-8, 2, 0], [-8, 2, 0]], spread: 9, thumb: { to: [0.62, 0.78, 0.1], pad: [-0.5, 0.05, 0.86], mcp: 0, ip: 0 } },
+  // Flat under a plate that lies on it (D-090): the thumb out to the side and a little down, so none of it is
+  // above the palm to come up through the plate.
+  tray:    { f: [[-4, 2, 0], [-4, 2, 0], [-4, 2, 0], [-4, 2, 0]], spread: 6, thumb: { to: [0.78, 0.62, -0.08], pad: [-0.3, 0.1, 0.95], mcp: 0, ip: 0 } },
   // Cupped, for pulling water or lying against a side.
   cup:     { f: [[14, 18, 10], [16, 20, 10], [18, 22, 12], [20, 24, 12]], spread: -3, thumb: { to: [0.42, 0.84, 0.34], pad: [-0.6, 0.0, 0.8], mcp: 6, ip: 8 } },
 };

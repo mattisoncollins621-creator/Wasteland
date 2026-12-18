@@ -3,22 +3,57 @@
 // ground) is a copy that shares the same geometry. The barrel points along -z, the grip is at the origin.
 import * as THREE from 'three';
 
-let geo = null, mat = null;
-export const gunInfo = { muzzle: new THREE.Vector3(0, 0.058, -0.213), loaded: false };
+let geo = null, mat = null, cylGeo = null, headGeo = null, brass = null, caseGeo = null, lead = null;
+// cylinder: where its axis is in the gun's own space, its radius and its length (m); null until the shape has loaded.
+export const gunInfo = { muzzle: new THREE.Vector3(0, 0.058, -0.213), loaded: false, cylinder: null, chambers: 6 };
 export async function loadGun(base) {
   if (geo) return;
   const d = await (await fetch(`${base}props/revolver.json`)).json();
-  geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
-  geo.computeVertexNormals();
+  const shape = (pos, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
+  geo = shape(d.pos, d.col);
   // (Metal: it catches the light. Matt, Dec 17: "The revolver may need to have a slight glint to it since it's metal.")
   mat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8f8f8f, shininess: 55 });
+  if (d.cyl) {
+    // The cylinder is a piece of its own (tools/convert-gun.mjs), so it can turn and swing out (D-090), with the
+    // back of a round showing in each loaded chamber.
+    cylGeo = shape(d.cyl.pos, d.cyl.col);
+    gunInfo.cylinder = { at: new THREE.Vector3().fromArray(d.cyl.at), r: d.cyl.r, len: d.cyl.len };
+    brass = new THREE.MeshPhongMaterial({ color: 0xc19a45, specular: 0xb9a070, shininess: 70 }); lead = new THREE.MeshPhongMaterial({ color: 0x55565a, specular: 0x666666, shininess: 30 });
+    headGeo = new THREE.CylinderGeometry(d.cyl.r * 0.22, d.cyl.r * 0.22, 0.0016, 8).rotateX(Math.PI / 2);
+    caseGeo = new THREE.CylinderGeometry(d.cyl.r * 0.2, d.cyl.r * 0.2, 1, 7).rotateX(Math.PI / 2);
+  }
   gunInfo.muzzle.fromArray(d.muzzle); gunInfo.loaded = true;
 }
 /** A revolver to put in the world. (Before the shape has loaded: a small dark block, so nothing waits on it.) */
 export function gunMesh() {
   const m = geo ? new THREE.Mesh(geo, mat) : new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.2), new THREE.MeshLambertMaterial({ color: 0x222222 }));
   m.castShadow = true; m.name = 'revolver';
+  if (cylGeo) {
+    const C = gunInfo.cylinder, crane = new THREE.Group(), cyl = new THREE.Mesh(cylGeo, mat), rounds = [];
+    crane.position.copy(C.at); cyl.castShadow = true; crane.add(cyl); m.add(crane);
+    // (the back of each round, on the end of the cylinder that faces whoever holds the gun)
+    for (let k = 0; k < gunInfo.chambers; k++) { const a = Math.PI / 2 + k * Math.PI * 2 / gunInfo.chambers, h = new THREE.Mesh(headGeo, brass); h.position.set(Math.cos(a) * C.r * 0.62, Math.sin(a) * C.r * 0.62, C.len / 2 + 0.0006); cyl.add(h); rounds.push(h); }
+    m.userData.gun = { crane, cyl, rounds, turn: 0, want: 0 };
+  }
   return m;
 }
+/** A whole round, nose along -z (the way it goes into a chamber from behind), for a hand to carry to the gun. */
+export function roundMesh() {
+  const g = new THREE.Group(), C = gunInfo.cylinder; if (!C) return g;
+  const c = new THREE.Mesh(caseGeo, brass); c.scale.z = C.len * 0.6; c.position.z = -C.len * 0.3;
+  const n = new THREE.Mesh(caseGeo, lead); n.scale.set(0.9, 0.9, C.len * 0.3); n.position.z = -C.len * 0.75;
+  g.add(c, n); return g;
+}
+const part = (m) => m?.userData.gun || null;
+/** The cylinder goes round by `n` chambers (one for each shot fired, and one for each round put in). */
+export function gunTurn(m, n = 1) { const G = part(m); if (G) G.want -= n * Math.PI * 2 / gunInfo.chambers; }
+/** Once a frame for a gun in a hand: the cylinder comes round to where it should be, and swings out by `open` (0 shut, 1 out to the left for loading). */
+export function gunTick(m, dt, open = 0) {
+  const G = part(m), C = gunInfo.cylinder; if (!G) return;
+  G.turn += (G.want - G.turn) * Math.min(1, dt * 24); G.cyl.rotation.z = G.turn;
+  G.crane.position.set(C.at.x - open * C.r * 2.05, C.at.y - open * C.r * 0.55, C.at.z);
+}
+/** How many chambers show the back of a round (counted from the one that is filled first when loading). */
+export function gunRounds(m, n) { const G = part(m); if (G) G.rounds.forEach((r, i) => { r.visible = i < n; }); }
+/** Where chamber `k` is in the world right now (its back end), into `out`: where a round goes in. */
+export function chamberAt(m, k, out) { const G = part(m); if (!G) return null; G.cyl.updateWorldMatrix(true, false); return G.cyl.localToWorld(out.copy(G.rounds[k % G.rounds.length].position)); }

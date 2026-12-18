@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP } from './areas/town.js';
 import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { SENSES, light as senseLight, lightAtHour, sees } from './senses.js';
-import { loadGun } from './gun.js';
+import { loadGun, gunInfo } from './gun.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
@@ -143,7 +143,11 @@ function wound(who, res, by) {
   // A round leaves its mark on the body it went through, and is heard going in (D-085, D-086).
   if (res.shot) { gore.wound(who, at, dir, part || 'body'); soundAt('splat', at, 0.5 + 0.5 * Math.min(1, g), 25); }
   /** The part comes off: more blood, and the sound of it. */
-  const cut = () => { const piece = gore.sever(who, part, dir, area); if (piece) { gore.burst(at, dir, GORE.drops, floor); soundAt('splatCrunch', at, 1, 30); } return piece; };
+  // (A head does not come off whole to a round: it bursts or caves in, D-090.)
+  const cut = () => {
+    if (part === 'head') { const how = gore.head(who, at, dir, Math.hypot(p.x - from.x, p.z - from.z), floor); if (how) soundAt('splatCrunch', at, 1, 30); return how; }
+    const piece = gore.sever(who, part, dir, area); if (piece) { gore.burst(at, dir, GORE.drops, floor); soundAt('splatCrunch', at, 1, 30); } return piece;
+  };
   const odds = (part === 'head' ? GORE.sever.head : GORE.sever.limb) * g;
   // A body already dead: it bleeds again, and a round to its head, an arm or a leg can take that off.
   if (res.corpse) { if (limb && human && Math.random() < odds) cut(); return; }
@@ -180,7 +184,7 @@ player.onGun = (what, arg) => {
     }
     // (Firing a gun in the street is not a crime here yet, but everyone who hears it runs: src/npc.js onHeard.)
   } else if (what === 'empty') { playSound('click'); if (player.sheet.count(GUNS.revolver.rounds)) hud.toast('Empty. R to reload.', 1500); else hud.toast('Empty, and no rounds left.', 1800); }
-  else if (what === 'reload') { body.reloadFor = GUNS.revolver.reload; playSound('reload'); }
+  else if (what === 'reload') { const R = GUNS.revolver; body.loading(Math.min(R.chamber - player.gun.loaded, player.sheet.count(R.rounds)), R.reload); playSound('reload'); }
   else if (what === 'norounds') hud.toast('No rounds to load.', 1500);
   else if (what === 'draw') { body.fists = false; if (!gunTold) { gunTold = true; hud.toast('Revolver out: click to fire, hold right click to aim, R to reload, 2 to put it away.', 5200); } if (player.gun.loaded === 0) player.reload(); }
   else if (what === 'aimedAt') hud.toast('The drifter has his gun on you.', 1200);
@@ -849,7 +853,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

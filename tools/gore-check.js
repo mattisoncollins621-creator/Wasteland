@@ -7,7 +7,7 @@
   const frames = async (n) => { for (let i = 0; i < n; i++) await raf(); };
   const T = __wl.THREE, V = T.Vector3, { GUNS, shoot, shotChance, GORE, GLOW, gore, witness } = __wl, { partAt, strike, ATTACKS } = __wl.combat, C = __wl.Character;
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
-  const memoryWas = JSON.stringify(witness.state), packWas = JSON.stringify(__wl.player.sheet.toJSON()), gunWas = __wl.player.gun.loaded, severWas = { ...GORE.sever }, goreWas = gore.on;
+  const memoryWas = JSON.stringify(witness.state), packWas = JSON.stringify(__wl.player.sheet.toJSON()), gunWas = __wl.player.gun.loaded, severWas = { ...GORE.sever }, burstWas = [...GORE.head.burst], goreWas = gore.on;
   __wl.hud.menu(false); __wl.view(null); __wl.sound.on = false;
   try {
     // ---- 1. The sums, with no bodies ----
@@ -93,12 +93,12 @@
     // with the odds certain: the head, an arm, a leg
     GORE.sever.head = 9; GORE.sever.limb = 9;
     stand(n2, X + 2, Z, 0); me(X + 2, Z + 4, 0); await frames(3); n2.sheet.health = 3;
-    { const m = await fireAt(n2, 1.62 * n2.scale); await frames(2); const piece = lying()[0], t = piece?.body.translation();
-      blood.head = { part: m?.part, off: !!n2.severed?.head, hidden: n2.headMesh?.visible === false, piece: piece?.id.replace(/-.*/, ''), stump: !!bone(n2, 'Head')?.children.some((c) => c.userData.stump), saved: a.dynamicState().some((s) => /^head/.test(s.id)), glows: false };
-      // (Waited for until it lies still: on a slow test machine the physics runs at a third of the clock, and a second and a
-      // half was sometimes not enough for a head to reach the ground.)
-      await wait(1500); await until(() => { if (!piece) return true; const v = piece.body.linvel(); return Math.hypot(v.x, v.y, v.z) < 0.2 && piece.body.translation().y < 0.6; }, 8000);
-      const t2 = piece?.body.translation(); blood.head.flew = t && t2 ? r2(Math.hypot(t2.x - (X + 2), t2.z - Z)) : 0; blood.head.rests = t2 ? r2(t2.y) : null; await frames(12); blood.head.glows = !!piece?.glow?.visible; }
+    // A killing round to the head (D-090): the head does not come off whole. From close to it bursts (forced here):
+    // gone, the neck a raw end, bits of it in the air and then lying about, none of it a loose thing or in the save.
+    { GORE.head.burst = [1, 1]; const lay0 = lying().length, m = await fireAt(n2, 1.62 * n2.scale); await frames(2);
+      blood.head = { part: m?.part, off: !!n2.severed?.head, hidden: n2.headMesh?.visible === false, burst: !!n2.burst, flying: gore.bitsFlying, loose: lying().length - lay0, stump: !!bone(n2, 'Head')?.children.some((c) => c.userData.stump), saved: a.dynamicState().some((s) => /^head/.test(s.id)) };
+      await wait(1500); await until(() => gore.bitsFlying === 0, 8000);
+      blood.head.bits = gore.bits; blood.head.stillFlying = gore.bitsFlying; }
     stand(n3, X - 2, Z, 0); me(X - 2, Z + 4, 0); await frames(3); n3.sheet.health = 3;
     { const m = await fireAt(n3, 1.15, -0.24), side = /left/.test(m?.part || '') ? 'l' : 'r'; await frames(2); const piece = lying().find((d) => /^arm/.test(d.id));
       blood.armOff = { part: m?.part, off: !!n3.severed?.[m?.part], bone: bone(n3, 'lowerarm_' + side)?.scale.x, verts: piece?.mesh.children[0]?.geometry.attributes.position.count || 0, stump: !!bone(n3, 'upperarm_' + side)?.children.some((c) => c.userData.stump) };
@@ -126,9 +126,13 @@
       const s1 = wpos(n5, 'spine_01'), kid = bone(n5, 'spine_01').children.find((c) => c.isBone), hip = kid ? s1.clone().add(kid.getWorldPosition(new V())).multiplyScalar(0.5) : s1;
       me(X + 4, Z + 3, 0); await frames(2); const f = await fireP(hip); await frames(4);
       blood.finish = { corpse: !!f?.corpse, who: f?.who === n5, part: f?.part, state: n5.state, dead: !n5.sheet.alive, clip: n5.currentName };
-      // and dead, it comes apart: the head, a forearm, then the rest of that arm at the shoulder
+      // and dead, it comes apart: the head (caved in by the first round to it, burst by the second), a forearm, then the
+      // rest of that arm at the shoulder
       const neck = wpos(n5, 'neck_01'), hd = wpos(n5, 'Head'), headMid = hd.clone().add(hd.clone().sub(neck).normalize().multiplyScalar(0.09));
-      const h = await fireP(headMid); await frames(2);
+      GORE.head.burst = [0, 0]; const shape0 = n5.headMesh.geometry, hc = await fireP(headMid); await frames(2);
+      const cave = { part: hc?.part, caved: !!n5.caved, off: !!n5.severed?.head, shown: n5.headMesh.visible !== false, ownShape: n5.headMesh.geometry !== shape0, pits: bone(n5, 'Head').children.filter((c) => c.userData.stump).length, marks: n5._wounds?.length || 0,
+        moved: (() => { const p0 = shape0.attributes.position, p1 = n5.headMesh.geometry.attributes.position; let far = 0, n = 0; for (let i = 0; i < p0.count; i++) { const d = Math.hypot(p1.getX(i) - p0.getX(i), p1.getY(i) - p0.getY(i), p1.getZ(i) - p0.getZ(i)); if (d > 0.002) n++; far = Math.max(far, d); } return { points: n, of: p0.count, most: r3(far) }; })() };
+      const h = await fireP(headMid); await frames(2); cave.then = !!n5.severed?.head; blood.cave = cave;
       const fore = await fireP(midOf(n5, 'lowerarm_l', 'hand_l')); await frames(2);
       const upper = await fireP(wpos(n5, 'upperarm_l')); await frames(2);
       blood.apart = { head: h?.part, headOff: !!n5.severed?.head, fore: fore?.part, foreOff: !!n5.severed?.leftArm, upper: upper?.part, upperOff: !!n5.severed?.leftArmHigh, corpse: !!(h?.corpse && fore?.corpse && upper?.corpse), pieces: lying().length, wounds: n5._wounds?.length || 0 }; }
@@ -155,7 +159,7 @@
     out.blood = blood;
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- put everything back as it was ----
-  Math.random = dice; __wl.sound.on = soundWas; Object.assign(GORE.sever, severWas); gore.on = goreWas; { const sel = document.getElementById('setGore'); if (sel) sel.value = goreWas ? 'on' : 'off'; __wl.settings.gore = goreWas; }
+  Math.random = dice; __wl.sound.on = soundWas; Object.assign(GORE.sever, severWas); GORE.head.burst = burstWas; gore.on = goreWas; { const sel = document.getElementById('setGore'); if (sel) sel.value = goreWas ? 'on' : 'off'; __wl.settings.gore = goreWas; }
   const P = __wl.player; P.holster(); P.crouch(false); P.keys.clear(); P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
   { const s = JSON.parse(packWas); P.sheet.pack = new Map(Object.entries(s.pack)); P.gun.loaded = gunWas; }
   { const m = JSON.parse(memoryWas), S = __wl.witness.state; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, m); }

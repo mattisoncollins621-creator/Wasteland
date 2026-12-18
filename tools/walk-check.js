@@ -34,6 +34,18 @@
       P.update = u; out.jump = { high: r2(hi), air: r2(air), dip: r3(dip) }; }
     me(0.5, 16); await wait(250); P.keys.add('KeyW'); await wait(450); P.keys.add('Space'); await raf(); await raf(); P.keys.delete('Space'); P.keys.delete('KeyW'); await wait(180); out.air = { speed: r2(P.speed), up: !P.grounded }; await wait(900);
 
+    // ---- 1b. Nothing stops you on open ground (D-090). The street, end to end, at a run, in steps the size a
+    // Chromebook takes (a thirtieth of a second each): no frame falls short of your pace. The solid world still says
+    // "no movement" now and then (counted: how often it had to be asked again), and a real wall still takes your pace. ----
+    { const town = __wl.area, away = []; for (const m of town.npcs) { away.push([m, m.update]); m.update = () => {}; m.obj.position.set(60, 0, -80); m.body.setTranslation({ x: 60, y: 1, z: -80 }, true); }
+      let gdt = 0; const u = P.update.bind(P); P.update = (dt, ...r) => { gdt = dt; return u(dt, ...r); }; const paceWas = __wl.pace; __wl.pace = 0.33;
+      const dash = async (x, z, yaw, secs) => { me(x, z, yaw); P.swimming = false; await wait(300); let t = 0, short = 0, frames = 0, top = 0; const a0 = P.askedAgain || 0; P.keys.add('KeyW'); P.keys.add('ShiftLeft');
+        while (t < secs) { await raf(); if (!gdt) continue; t += gdt; gdt = 0; if (t > 1.2) { frames++; if (P.speed < PLAYER.run * 0.9) short++; } top = Math.max(top, P.speed); }
+        const end = { speed: r2(P.speed), pace: r2(Math.hypot(P.vel.x, P.vel.y)) }; P.keys.delete('KeyW'); P.keys.delete('ShiftLeft'); await wait(200);
+        return { frames, short, askedAgain: (P.askedAgain || 0) - a0, top: r2(top), end, went: r2(Math.hypot(P.pos.x - x, P.pos.z - z)) }; };
+      out.open = { street: await dash(0, 21, 0, 7.5), kerb: await dash(-3.2, 21, 0, 7.5), wall: await dash(0, 0, Math.PI / 2, 3) };
+      __wl.pace = paceWas; P.update = u; for (const [m, f] of away) m.update = f; }
+
     // ---- 2. Feet that stay where they are put: a walker and a jogger, played as the game plays them ----
     __wl.area.setFillers(6, true); await wait(400);
     const a = __wl.area, folk = a.npcs.filter((m) => !m.gunman), man = folk.find((m) => m.walk === 'Walk_Loop'), woman = folk.find((m) => m.walk === 'Walk_F_Loop');
@@ -141,6 +153,13 @@
         out.reload = { x: r2(g.x), y: r2(g.y), right: r2(c.x), up: r2(c.y), ahead: r2(-c.z), shown: !!B.gunObj.visible, left: !!B.arm?.l && B.arm.l.w > 0.5, armed: P.armed, loading: r2(P.gun.reloading), held: !!P.held, sitting: !!P.sitting, view: __wl.viewing?.() ?? null, scale: r2(B.scale || 1),
           rw: r2(B.arm?.r?.w ?? -1), act: B.act?.name ?? B.act?.kind ?? (B.act ? 'some' : null), wantAt: B.gunAt ? (() => { const q = B.gunAt.p.clone().applyMatrix4(inv); return [r2(q.x), r2(q.y), r2(-q.z)]; })() : null, hand: (() => { const q = B.arm.r.hand.getWorldPosition(new V()).applyMatrix4(inv); return [r2(q.x), r2(q.y), r2(-q.z)]; })(),
           swim: !!P.swimming, down: !!P.down, vault: !!P.vaulting, lock: !!P.lock, fists: !!B.fists, pitch: r2(P.pitch), yaw: r2(P.yaw), eye: r2(P.eye), bodyShown: !!B.person?.obj?.visible, crippled: P.sheet.crippled ? JSON.stringify(P.sheet.crippled) : null }; }
+      // The cylinder (D-090): half way through the loading it is swung out to the left of the gun, and the backs of
+      // the rounds put in so far show in it; a round is seen in the left hand on its way; it shuts with all six in.
+      { const Gs = B.gunShape?.userData.gun, C = __wl.gunInfo.cylinder, seen = () => Gs.rounds.filter((x) => x.visible).length, mid = { out: r3(C.at.x - Gs.crane.position.x), shown: seen(), going: B.loadN };
+        let carried = false, most = seen(); while (P.gun.reloading > 0) { await raf(); carried = carried || !!B.roundObj?.visible; most = Math.max(most, seen()); }
+        await wait(250); const turned0 = Gs.want;
+        P.gun.cool = 0; P.pitch = 0.2; P.syncCamera(); P.fire(); await raf();
+        out.cylinder = { chambers: Gs.rounds.length, mid, carried, shut: r3(C.at.x - Gs.crane.position.x), full: seen(), loaded: P.gun.loaded + 1, turnsWithAShot: r2((turned0 - Gs.want) / (Math.PI * 2 / Gs.rounds.length)), spent: B.spent, across: r3(C.r * 2) }; }
       await until(() => P.gun.reloading <= 0, 3000); await wait(200);
       { let most = 0; const t1 = performance.now(); while (performance.now() - t1 < 500) { await raf(); P.yaw += 0.1; P.syncCamera(); most = Math.max(most, Math.abs(B.sway?.x || 0)); } await wait(500); out.sway = { most: r3(most), limit: SWAY.most, back: r3(Math.abs(B.sway?.x || 0)) }; }
       P.holster();

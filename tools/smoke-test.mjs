@@ -868,6 +868,9 @@ try {
       `the wild dog keeps to its patch, watches you from 10 m, warns you off from 5 m without biting, bites when you crowd it, and waits while your menu is open (${show(r.dog)})`);
     check(r.punchDog?.threw && r.punchDog.who && r.punchDog.hit && r.punchDog.took > 2 && r.punchDog.foe && r.dogFlees?.state === 'flee' && r.dogFlees.ran > 3,
       `with fists up your punch lands on the dog in front of you, and badly hurt it runs (${show(r.punchDog)} ${show(r.dogFlees)})`);
+    const Kn = r.punchDog?.knocked || {}, Bw = r.punchDog?.bowled || {};
+    check(Kn.roll > 0.3 && Kn.roll < 0.8 && Kn.slid > 0.3 && Bw.over && Bw.beat > 0.1 && Bw.roll > 1.1 && Bw.lying >= 2 && Bw.slid > 1.2 && Bw.up && Bw.alive,
+      `a blow is seen to land on the dog: a light one knocks it ${Kn.roll} radians sideways and ${Kn.slid} m back; a heavy one holds it for a beat (${Bw.beat} s) and bowls it over onto its side (${Bw.roll} radians, ${Bw.slid} m), where it lies a moment and gets up`);
     check(r.person?.who && r.person.took > 2 && r.person.first === 'hit' && r.person.then === 'fight' && r.person.hitBack > 2 && r.runner?.state === 'flee' && r.runner.ran > 1.5,
       `a townsperson you hit flinches, then one hits you back and another runs (${show(r.person)} ${show(r.runner)})`);
     check(r.knockOut?.down && r.knockOut.said && !r.knockOut.solid && r.knockOut.up !== 'down' && r.knockOut.health >= 30 && r.knockOut.solidAgain,
@@ -1138,8 +1141,12 @@ try {
       `shot in the leg they limp: leaning ${Bl.limp?.lean} onto it at each step; a round out to the side lands in the arm (${show({ limp: Bl.limp, arm: Bl.arm })})`);
     check(Bl.kill?.who && Bl.kill.down && Bl.kill.state === 'dead' && Bl.kill.pool && Bl.kill.growsTo > 0.3 && Bl.kill.grew > Bl.kill.from && !Bl.kill.off && Bl.kill.head && Bl.kill.lying === 0,
       `a body lies in a pool of blood that spreads (to ${Bl.kill?.growsTo} m); with the odds at nothing, nothing comes off (${show(Bl.kill)})`);
-    check(Bl.head?.off && Bl.head.hidden && Bl.head.piece === 'head' && Bl.head.stump && !Bl.head.saved && !Bl.head.glows && Bl.head.flew > 0.2 && Bl.head.rests < 0.6,
-      `a killing round can take the head off: it lies ${Bl.head?.flew} m away, a loose thing that is not kept in the save and does not glow, and the neck ends in a stump (${show(Bl.head)})`);
+    // (D-090, Matt, Dec 18: a head shot off "should actually either explode like it might in real life or cave in".)
+    check(Bl.head?.part === 'head' && Bl.head.off && Bl.head.hidden && Bl.head.burst && Bl.head.flying >= 8 && Bl.head.loose === 0 && Bl.head.stump && !Bl.head.saved && Bl.head.bits >= 8 && Bl.head.stillFlying === 0,
+      `a killing round from close to bursts the head: it is gone, the neck ends in raw flesh, ${Bl.head?.flying} bits of it fly and ${Bl.head?.bits} lie where they fell, and none of it is a loose thing or kept in the save (${show(Bl.head)})`);
+    const Cv = Bl.cave || {};
+    check(Cv.part === 'head' && Cv.caved && !Cv.off && Cv.shown && Cv.ownShape && Cv.pits === 2 && Cv.marks >= 2 && Cv.moved?.points > 20 && Cv.moved.most >= 0.01 && Cv.moved.most <= 0.09 && Cv.then,
+      `or the head caves in: it stays on, its own shape pressed in where the round went in and came out (${Cv.moved?.points} of its ${Cv.moved?.of} points moved, ${Cv.moved?.most} m at the most), raw flesh in both places, ${Cv.marks} marks of blood on the face and the back of the head; and another round to it bursts it (${show(Cv)})`);
     check(Bl.armOff?.off && /Arm/.test(Bl.armOff.part) && Bl.armOff.bone < 0.01 && Bl.armOff.boneAfter < 0.01 && Bl.armOff.verts > 60 && Bl.armOff.stump && Bl.legOff?.off && /Leg/.test(Bl.legOff.part) && Bl.legOff.bone < 0.01 && Bl.legOff.verts > 60,
       `or an arm at the elbow, or a leg at the knee: cut from their own shape (${Bl.armOff?.verts / 3} and ${Bl.legOff?.verts / 3} triangles), and it stays off while they lie there (${show({ arm: Bl.armOff, leg: Bl.legOff })})`);
     // D-086 (Matt, Dec 18: more gore): the wall behind a wound, marks on the body, limbs off the living, bodies that come apart.
@@ -1244,20 +1251,30 @@ try {
     check(O.near?.feet >= 3 && /stepStone/.test(O.near.heard || '') && O.farFeet === 0 && O.loud?.run[0] > O.loud.walk[0] && O.loud.run[1] > O.loud.walk[1] && ['Walk_Loop', 'Walk_F_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'].every((c) => O.feetDown?.[c]?.length === 2),
       `other people's steps are heard: ${O.near?.feet} feet of someone walking past you on the street came down in a few seconds (${O.near?.heard}), none are told from 60 m off, a run is louder and carries further than a walk, and every walk and run has the two moments its feet come down`);
   }
+  // How the hand holds each small thing (D-090). Played out in the page by tools/hold-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./hold-check.js', import.meta.url), 'utf8'));
+    const kinds = ['mug', 'jug', 'bowl', 'plate', 'candle', 'lantern', 'bottle'], all = kinds.map((k) => r[k] || {});
+    const byHandle = (h) => h.hold === 'handle' && h.through?.every(Boolean) && h.under && h.thumbOver && h.left < 0.1;
+    const onHand = (h, pose) => h.hold === pose && h.under >= 3 && h.below;
+    check(!r.error && all.every((h) => h.picked && h.inside?.length === 0) && byHandle(r.mug) && byHandle(r.jug) && onHand(r.bowl, 'cup') && onHand(r.plate, 'tray') && onHand(r.candle, 'tray')
+      && r.lantern.hold === 'hook' && r.lantern.over && r.lantern.hooked && r.lantern.oneHand && r.bottle.hold === 'round',
+      `the hand holds each small thing as it is made to be held, and no finger is inside any of them: a mug and a jug by the handle, the first two fingers through it (their ends at ${r.mug?.tips} m from the mug's middle, inside its rod at ${r.mug?.rod}), the other two under it and the thumb along the top; a bowl, a plate and a candle on the open hand; a lantern hung from the fist by its wire; a bottle round its body (${r.error || kinds.map((k) => `${k}: ${r[k]?.hold}${r[k]?.inside?.length ? ' INSIDE ' + r[k].inside : ''}`).join(', ')})`);
+  }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./music-check.js', import.meta.url), 'utf8'));
     if (r.error) console.log('  music check error:', r.error);
     const Ru = r.rule || {}, Pl = r.plays || {}, Fi = r.fight || {};
-    check(!r.error && Ru.morning === 'morning:morning,southern' && Ru.day === 'day:southern,morning' && Ru.evening === 'evening:evening,southern' && Ru.night === 'night:darkling,scp,baba' && Ru.small === Ru.night && Ru.fight === 'fight:titans' && Ru.pub === 'pub:' && Ru.pubFight === 'fight:titans' && JSON.stringify(r.pick) === '["a","b","a",null]',
+    check(!r.error && Ru.morning === 'morning:morning,southern' && Ru.day === 'day:southern,morning' && Ru.evening === 'evening:evening,southern' && Ru.night === 'night:darkling,scp,baba' && Ru.small === Ru.night && Ru.fight === 'fight:drums,titans' && Ru.pub === 'pub:' && Ru.pubFight === 'fight:drums,titans' && JSON.stringify(r.pick) === '["a","b","a",null]',
       `music by the hour: ${Ru.morning}; ${Ru.day}; ${Ru.evening}; ${Ru.night}; a fight has its own piece anywhere (${Ru.fight}); none in the pub (it has its own); and the next piece is not the last one when there is another`);
-    check(r.pieces === 7 && r.files === 7 && r.playable === 7 && r.credited === 7 && r.rows === 7 && r.licence && r.setting === 'on quiet off',
-      `every piece the game can play (${r.pieces}) has its file, which plays in the browser (${r.playable}), a button in the menu's list to hear it, and its credit there in the composer's form with the licence (Creative Commons: By Attribution 4.0); the Music setting is on, quiet or off`);
+    check(r.pieces === 8 && r.files === 8 && r.playable === 8 && r.credited === 8 && r.macleod === 7 && r.rows === 8 && r.licence && r.setting === 'on quiet off',
+      `every piece the game can play (${r.pieces}) has its file, which plays in the browser (${r.playable}), a button in the menu's list to hear it, and its credit there: ${r.macleod} of them Kevin MacLeod's, in his form with the licence (Creative Commons: By Attribution 4.0), and Matt's own; the Music setting is on, quiet or off`);
     check(Pl.before === null && Pl.first === 'morning' && Pl.comingIn && Pl.src && Math.abs(Pl.full - Pl.level) < 0.01 && r.quiet < Pl.full && r.indoors < Pl.full && r.paused < Pl.full && r.keeps
-      && Fi.now === 'titans' && Fi.loud > Pl.full && Fi.other < Pl.full && Fi.stillAfter === 'titans' && Fi.then === null && Fi.wait >= 30 && Fi.gone === 0 && r.next === 'southern' && r.pub === null && r.gap?.[0] && r.gap[1]
+      && Fi.now === 'drums' && Fi.loud > Pl.full && Fi.other < Pl.full && Fi.stillAfter === 'drums' && Fi.then === null && Fi.wait >= 30 && Fi.gone === 0 && Fi.next === 'titans' && r.next === 'southern' && r.pub === null && r.gap?.[0] && r.gap[1]
       && r.off?.now === null && r.off.vols && r.audition?.on === 'evening' && r.audition.sign && r.audition.vol > 0 && r.audition.off === null && r.audition.signOff,
-      `how it plays: nothing until its time, then a piece fading in to its level (${Pl.full}; quieter on Quiet ${r.quiet}, indoors ${r.indoors} and with the menu open ${r.paused}), left to finish when the hour moves on; a fight's piece takes over (${Fi.loud} over ${Fi.other}), stays a few seconds after the last blow, then goes (${Fi.gone}) and leaves ${Fi.wait} s of quiet; the next piece is another one (${r.next}); none in the pub; off silences all of it; and a button in the menu plays one piece by itself and stops it`);
+      `how it plays: nothing until its time, then a piece fading in to its level (${Pl.full}; quieter on Quiet ${r.quiet}, indoors ${r.indoors} and with the menu open ${r.paused}), left to finish when the hour moves on; a fight's piece takes over (${Fi.loud} over ${Fi.other}), stays a few seconds after the last blow, then goes (${Fi.gone}) and leaves ${Fi.wait} s of quiet, and the next fight has the other piece (${Fi.now}, then ${Fi.next}); the next piece is another one (${r.next}); none in the pub; off silences all of it; and a button in the menu plays one piece by itself and stops it`);
   }
   // How you and the townsfolk move (D-083; Matt, Dec 17: "look over the movement of my character and the NPCs
   // around me... throwing punches... shooting... the pathfinding and the thinking"). Played out in the page by
@@ -1274,6 +1291,9 @@ try {
     const J = r.jump || {};
     check(Rn.bob > 0.012 && Rn.bob < 0.04 && r.bobOff < 0.006 && J.air > 0.48 && J.air < 0.78 && J.high > 0.7 && J.high < 1.25 && J.dip > 0.015 && J.dip < 0.085 && r.air?.up && r.air.speed > 2,
       `the view moves ${Rn.bob} m with your steps at a run (and ${r.bobOff} m with it switched off); a jump is ${J.high} m high, ${J.air} s in the air, the view dips ${J.dip} m on landing, and letting go in the air you keep your way (${r.air?.speed} m/s)`);
+    const Op = r.open || {};
+    check(Op.street?.frames > 100 && Op.street.short === 0 && Op.kerb?.short === 0 && Op.street.went > 35 && Op.wall?.end.speed < 0.5 && Op.wall.end.pace < 1.5 && Op.wall.went < 8,
+      `nothing stops you on open ground: running the street end to end no frame of ${Op.street?.frames} fell short of your pace, nor of ${Op.kerb?.frames} along the kerb (the solid world had to be asked again ${Op.street?.askedAgain} and ${Op.kerb?.askedAgain} times: each of those was a stop before); and a wall still takes your pace (${Op.wall?.end.pace} m/s left after running at one)`);
     const F = r.feet || {};
     check(Math.abs(F.walk) <= 0.1 && Math.abs(F.slowWalk) <= 0.1 && Math.abs(F.jog) <= 0.35 && Math.abs(F.womanWalk) <= 0.12 && Math.abs(F.womanJog) <= 0.4 && F.walkWas > 0.12,
       `feet stay where they are put: a foot on the ground moves ${F.walk} m/s under a walker, ${F.slowWalk} under a slow one, ${F.jog} under a jogger (it was ${F.walkWas} m/s under every walker; women ${F.womanWalk} and ${F.womanJog})`);
@@ -1288,6 +1308,9 @@ try {
     const L = r.look || {};
     check(L.side?.off < 0.2 && Math.abs(L.side.turned) > 0.5 && L.close?.off < 0.25 && L.behind?.turned === 0 && L.far?.turned === 0 && L.notYet?.turned === 0 && L.glance,
       `people look at you: the head turns to within ${L.side?.off} radians of you from the side when they glance, and whenever you are close; not when you are behind them or 7 m off; and they glance in their own time (${show(L)})`);
+    const Cy = r.cylinder || {};
+    check(Cy.chambers === 6 && Cy.mid?.out > Cy.across * 0.6 && Cy.mid.shown >= 1 && Cy.mid.shown < 6 && Cy.mid.going === 6 && Cy.carried && Math.abs(Cy.shut) < 0.002 && Cy.full === 6 && Cy.loaded === 6 && Cy.turnsWithAShot === 1 && Cy.spent === 1,
+      `the revolver's cylinder: loading, it swings ${Cy.mid?.out} m out to the left (it is ${Cy.across} m across) and the backs of the rounds show as they go in (${Cy.mid?.shown} of ${Cy.mid?.going} half way), each carried there in the left hand; it shuts with ${Cy.full} showing; and a shot turns it ${Cy.turnsWithAShot} chamber`);
     check(r.flee?.toward <= 1 && r.flee.gain > 3, `running from you they go away from you: ${r.flee?.toward} of ${r.flee?.of} came nearer first, and after 2 s they were ${r.flee?.gain} m further off on average`);
     check(r.punch?.hit && r.punch.wristFromHead <= 0.42 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.ahead > 0.2 && r.reload.ahead < 0.7 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
       `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head at worst (one hand and then the other: ${r.punch?.each}; it was 0.46 m); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);

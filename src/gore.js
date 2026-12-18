@@ -21,6 +21,10 @@ import * as THREE from 'three';
  * bleed: how many seconds someone lives with a leg off, and with an arm off (soonest, latest).
  * wounds: marks kept on one body (the oldest go first); woundsAll: on all the bodies in a place together (each is a
  *   thing of its own to draw).
+ * head: a killing round to the head (D-090: it bursts or caves in, it does not come off whole). burst: the chance it
+ *   bursts, from within `near` metres and from further off (otherwise it caves in); bits: how many bits a burst
+ *   throws, how fast (m/s) and how big (m); dent: how wide and how deep the round's way in is pressed in, then its way
+ *   out (m); pit: how wide the raw flesh in each is (m). bits: bits left lying in a place at once (the oldest go first).
  * (D-086, Matt, Dec 18: twice the blood, parts off more often, blood on walls and on bodies, limbs off the living,
  * bodies that come apart, and gore on the parts themselves.)
  */
@@ -30,6 +34,7 @@ export const GORE = {
   wall: { reach: 3.2, marks: [3, 8], size: [0.07, 0.19], run: [0.18, 0.42] },
   spurt: { time: 4.5, every: 0.42, drops: 9, speed: [1.6, 3.4] }, drip: { time: 1.8, every: 0.07 },
   bleed: { leg: [5, 9], arm: [14, 24] }, wounds: 8, woundsAll: 48,
+  head: { burst: [0.7, 0.3], near: 7, bits: 16, speed: [1.2, 4.2], size: [0.012, 0.034], dent: [0.075, 0.03, 0.115, 0.058], pit: [0.03, 0.062] }, bits: 64,
 };
 const CUT = { head: 'Head', leftArm: 'lowerarm_l', rightArm: 'lowerarm_r', leftLeg: 'calf_l', rightLeg: 'calf_r' };
 // (A second round into what is left of an arm or a leg takes the rest: at the shoulder, at the hip.)
@@ -60,17 +65,53 @@ function splatTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
-/** One raw end, a unit across, facing +Z: the wet flesh, a darker ragged collar round it, the bone standing out of
- *  it, and blood on the skin behind the cut. (One shape with its colours in it: one thing to draw per stump.) */
-function stumpGeometry() {
-  // (Colours are given as seen and kept in the shape as lit.)
-  const parts = [], paint = (geo, r0, g0, b0) => { const { r, g: g2, b } = _c.setRGB(r0, g0, b0, THREE.SRGBColorSpace), n = geo.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = r; col[i * 3 + 1] = g2; col[i * 3 + 2] = b; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); parts.push(geo.toNonIndexed()); };
-  paint(new THREE.SphereGeometry(1, 10, 7).scale(1, 1, 0.7), 0.45, 0.04, 0.04);
-  paint(new THREE.SphereGeometry(1, 9, 5).scale(1.24, 1.24, 0.45).translate(0, 0, -0.28), 0.27, 0.025, 0.025);
-  paint(new THREE.CylinderGeometry(0.3, 0.36, 0.95, 7).rotateX(Math.PI / 2).translate(0.05, -0.04, 0.5), 0.86, 0.8, 0.66);
-  let seed = 7; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  // (the blood on the skin lies flat to it: thin outward, a hand wide round the limb, longer along it)
-  for (let i = 0; i < 5; i++) { const a = rnd() * 6.2832, back = 0.4 + rnd() * 2.0; paint(new THREE.SphereGeometry(1, 6, 4).scale(0.1, 0.3 + rnd() * 0.3, 0.45 + rnd() * 0.6).rotateZ(a).translate(Math.cos(a) * 0.98, Math.sin(a) * 0.98, -back), 0.36, 0.03, 0.03); }
+/**
+ * Raw flesh, a unit across, facing +Z (D-090; Matt, Dec 18: a limb shot off "should look fleshy and gross like gross
+ * ground beef coming out. Right now it's just a round circle"). A heap of small lumps of meat, no two the same red,
+ * with flecks of fat among them, standing proud in the middle. With `end` it is a whole raw end: a ragged collar of
+ * torn skin round it, the broken bone standing out of it with its marrow showing, sinews hanging from it, and blood
+ * on the skin behind the cut. Without, it is the pit of a wound. (One shape with its colours in it: one thing to draw.)
+ */
+function fleshGeometry(seed, end = true) {
+  let sd = seed >>> 0; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296), R = (a, b) => a + rnd() * (b - a);
+  // (Colours are given as seen and kept in the shape as lit; each lump is a little uneven in its own colour.)
+  const parts = [], paint = (geo, r0, g0, b0, uneven = 0.1) => {
+    const g = geo.toNonIndexed(), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i += 3) { const k = 1 + R(-uneven, uneven), { r, g: g2, b } = _c.setRGB(Math.min(1, r0 * k), Math.min(1, g0 * k), Math.min(1, b0 * k), THREE.SRGBColorSpace); for (let j = i; j < i + 3 && j < n; j++) { col[j * 3] = r; col[j * 3 + 1] = g2; col[j * 3 + 2] = b; } }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); parts.push(g); geo.dispose();
+  };
+  const MEAT = [[0.6, 0.1, 0.1], [0.5, 0.07, 0.07], [0.68, 0.16, 0.14], [0.4, 0.045, 0.055], [0.62, 0.12, 0.13], [0.55, 0.08, 0.1]], FAT = [[0.86, 0.68, 0.54], [0.86, 0.75, 0.5], [0.8, 0.56, 0.5]];
+  // what closes the gaps between the lumps: a low dark mound
+  paint(new THREE.SphereGeometry(1, 8, 4).scale(0.96, 0.96, 0.3), 0.3, 0.03, 0.03, 0.05);
+  // the mince: lumps side by side and on top of one another, higher towards the middle
+  // (two in three are short strands lying every way, as mince comes out of the mincer; the rest are small lumps)
+  const lumps = end ? 38 : 30;
+  for (let i = 0; i < lumps; i++) {
+    const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * 0.84, fat = rnd() < 0.17, c = (fat ? FAT : MEAT)[Math.floor(rnd() * (fat ? FAT.length : MEAT.length))], strand = rnd() < 0.66;
+    const g = strand ? new THREE.SphereGeometry(1, 5, 3).scale(R(0.06, 0.095), R(0.06, 0.095), R(0.2, 0.34)).rotateX(Math.PI / 2 + R(-0.45, 0.45)).rotateZ(rnd() * 6.2832)
+      : new THREE.SphereGeometry(1, 5, 3).scale(R(0.1, 0.19), R(0.1, 0.19), R(0.08, 0.15)).rotateZ(rnd() * 6.2832).rotateX(R(-0.5, 0.5));
+    paint(g.translate(Math.cos(a) * d, Math.sin(a) * d, 0.08 + (1 - d) * R(0.1, 0.3) + (i % 4 === 0 ? 0.1 : 0)), c[0], c[1], c[2], fat ? 0.06 : 0.16);
+  }
+  if (end) {
+    // torn skin: a ragged collar of flaps round the meat, each a different length
+    for (let i = 0; i < 11; i++) {
+      const a = (i + R(-0.3, 0.3)) / 11 * 6.2832, w = R(0.2, 0.34), l = R(0.18, 0.6), r1 = R(0.98, 1.1), r2 = r1 + R(-0.1, 0.18), ca = Math.cos(a), sa = Math.sin(a), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([(ca * r1 - sa * w), (sa * r1 + ca * w), -0.3, (ca * r1 + sa * w), (sa * r1 - ca * w), -0.3, ca * r2, sa * r2, l - 0.25,
+        (ca * r1 + sa * w), (sa * r1 - ca * w), -0.3, (ca * r1 - sa * w), (sa * r1 + ca * w), -0.3, ca * r2, sa * r2, l - 0.25], 3));       // (both faces)
+      paint(g, 0.3, 0.035, 0.03, 0.2);
+    }
+    paint(new THREE.SphereGeometry(1, 9, 4).scale(1.16, 1.16, 0.42).translate(0, 0, -0.3), 0.26, 0.025, 0.025, 0.08);
+    // the bone: broken off short and jagged, the marrow dark in the middle of it
+    { const bx = R(-0.12, 0.12), by = R(-0.12, 0.12), g = new THREE.CylinderGeometry(0.2, 0.26, 0.9, 7, 1, true).rotateX(Math.PI / 2), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0) pos.setZ(i, pos.getZ(i) + R(-0.22, 0.2));
+      paint(g.translate(bx, by, 0.42), 0.86, 0.8, 0.66, 0.05);
+      paint(new THREE.CircleGeometry(0.17, 7).translate(bx, by, 0.72), 0.3, 0.03, 0.04, 0.1); }
+    // sinews: thin, pale, hanging out of it
+    for (let i = 0; i < 3; i++) { const a = rnd() * 6.2832, d = R(0.25, 0.7), l = R(0.3, 0.55);
+      paint(new THREE.SphereGeometry(1, 4, 3).scale(0.045, 0.045, l).rotateX(R(-0.5, 0.5)).rotateY(R(-0.5, 0.5)).translate(Math.cos(a) * d, Math.sin(a) * d, 0.3 + l * 0.6), 0.74, 0.42, 0.38, 0.1); }
+    // (the blood on the skin lies flat to it: thin outward, a hand wide round the limb, longer along it)
+    for (let i = 0; i < 5; i++) { const a = rnd() * 6.2832, back = 0.4 + rnd() * 2.0; paint(new THREE.SphereGeometry(1, 6, 4).scale(0.1, 0.3 + rnd() * 0.3, 0.45 + rnd() * 0.6).rotateZ(a).translate(Math.cos(a) * 0.98, Math.sin(a) * 0.98, -back), 0.36, 0.03, 0.03, 0.06); }
+  }
   // (merged by hand: the pieces share nothing but their attributes)
   let n = 0; for (const g of parts) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
@@ -106,7 +147,10 @@ export function makeGore(scene) {
   const mists = Array.from({ length: 6 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.userData = { t: 0, w: 0 }; scene.add(m); return m; });
   let mistN = 0;
   const capGeo = new THREE.SphereGeometry(1, 8, 6), capMat = new THREE.MeshPhongMaterial({ color: 0x5a0808, ...wet });
-  const stumpGeo = stumpGeometry(), stumpMat = new THREE.MeshPhongMaterial({ vertexColors: true, ...wet });
+  // Raw ends and the pits of wounds: three of each, so that no two side by side are the same (and each is turned
+  // about its own middle by chance).
+  const stumpGeos = [7, 23, 51].map((k) => fleshGeometry(k, true)), pitGeos = [5, 19, 43].map((k) => fleshGeometry(k, false));
+  const stumpMat = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, specular: 0x3a1c1a, shininess: 28 });     // (wet, but meat does not shine as blood does)
   // A wound's mark on a body: a flat picture of blood laid on the skin where the round went through, a blot (in) or a
   // blot with runs down from it (out), from the same sheet of shapes as the marks on the ground.
   const cellPlane = (cell) => { const g = new THREE.PlaneGeometry(2, 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + cell) / CELLS); return g; };
@@ -114,6 +158,29 @@ export function makeGore(scene) {
   const woundMat = new THREE.MeshPhongMaterial({ map: splats, color: 0x6b0c0c, transparent: true, alphaTest: 0.25, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...wet });
   const caster = new THREE.Raycaster();
   const pieces = [], E = [], everyWound = [];                                        // E: what is pumping or dripping: { obj, until, next, every, n, speed, up }
+  // Bits (D-090): what a head throws when it bursts. Small lumps of bone and meat: one drawn shape, many times. Each
+  // flies, falls, bounces once and lies where it stops; one that would go through a wall stops at it and drops.
+  const bitGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, f = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return 0.7 + 0.6 * (h - Math.floor(h)); };
+    for (let i = 0; i < p.count; i++) { const k = f(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+  const bits = new THREE.InstancedMesh(bitGeo, new THREE.MeshPhongMaterial({ flatShading: true, ...wet }), GORE.bits);
+  const noBits = () => { for (let i = 0; i < GORE.bits; i++) { bits.setMatrixAt(i, none); bits.setColorAt(i, _c.setRGB(0.4, 0.04, 0.04, THREE.SRGBColorSpace)); } bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; };
+  noBits(); bits.frustumCulled = false; bits.castShadow = false; scene.add(bits);
+  const B = []; let nextBit = 0, moving = 0;                       // { p, v, q, spin, sz, floor, wall, gone, rest, bounced }
+  const BIT_COLOURS = [[0.46, 0.05, 0.05], [0.33, 0.03, 0.035], [0.55, 0.09, 0.08], [0.85, 0.79, 0.66], [0.8, 0.72, 0.6], [0.26, 0.02, 0.03], [0.74, 0.45, 0.4]];
+  const putBit = (i) => { const b = B[i]; _m.compose(b.p, b.q, b.sz); bits.setMatrixAt(i, _m); };
+  /** Throw one bit from `at` with velocity (vx, vy, vz); it falls to `floor`. */
+  const bit = (at, vx, vy, vz, floor, size) => {
+    const i = nextBit; nextBit = (nextBit + 1) % GORE.bits;
+    const c = BIT_COLOURS[Math.floor(Math.random() * BIT_COLOURS.length)], bone = c[0] > 0.7 && c[1] > 0.6, k = rand(0.85, 1.15);
+    // (bone is a flat shard; meat a lump)
+    const sz = bone ? new THREE.Vector3(size * rand(0.9, 1.5), size * rand(0.25, 0.45), size * rand(0.7, 1.2)) : new THREE.Vector3(size * rand(0.7, 1.2), size * rand(0.6, 1), size * rand(0.7, 1.2));
+    const flat = Math.hypot(vx, vz), hit = api.wall && flat > 0.3 ? api.wall(at, _v.set(vx / flat, 0, vz / flat), 4) : null;
+    B[i] = { p: new THREE.Vector3(at.x, at.y, at.z), v: new THREE.Vector3(vx, vy, vz), q: new THREE.Quaternion().setFromAxisAngle(_v.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), rand(0, 6.28)),
+      spin: new THREE.Quaternion().setFromAxisAngle(_v.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), rand(0.15, 0.5)), sz, floor, wall: hit && hit.normal.y < 0.7 ? Math.max(0, hit.dist - size * 2) : null, gone: 0, rest: false, bounced: false };
+    bits.setColorAt(i, _c.setRGB(c[0] * k, c[1] * k, c[2] * k, THREE.SRGBColorSpace)); bits.instanceColor.needsUpdate = true;
+    putBit(i); bits.instanceMatrix.needsUpdate = true; moving++;
+  };
+  const caved = [];                                                 // the shapes of heads that have been pressed in (theirs alone: freed with the place)
   const putStain = (i) => { const s = S[i]; _m.compose(_v.set(s.x, s.y, s.z), s.q, _s.set(s.r * s.sx, s.r * s.sy, 1)); stains.setMatrixAt(i, _m); stains.instanceMatrix.needsUpdate = true; };
   /** Put a mark in the list (a pool in its own places), of one of the four shapes, lying as `q` says. */
   const mark = (o, pool = false) => {
@@ -141,14 +208,14 @@ export function makeGore(scene) {
     }
   };
   /** A raw end on `parent` at `pos`, facing `axis` (both in the parent's own space), `r` thick. */
-  const rawEnd = (parent, pos, axis, r) => {
-    const m = new THREE.Mesh(stumpGeo, stumpMat); m.userData.stump = true;
-    m.position.copy(pos); m.quaternion.setFromUnitVectors(Z, _v.copy(axis).normalize()); m.scale.setScalar(r / (parent.getWorldScale(_s).x || 1));     // (the skeleton may have a scale of its own)
+  const rawEnd = (parent, pos, axis, r, pit = false) => {
+    const m = new THREE.Mesh((pit ? pitGeos : stumpGeos)[Math.floor(Math.random() * 3)], stumpMat); m.userData.stump = true;
+    m.position.copy(pos); m.quaternion.setFromUnitVectors(Z, _v.copy(axis).normalize()).multiply(_q.setFromAxisAngle(Z, rand(0, 6.283))); m.scale.setScalar(r / (parent.getWorldScale(_s).x || 1));     // (the skeleton may have a scale of its own)
     parent.add(m); return m;
   };
   const api = {
     on: true,
-    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
+    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; }, get bits() { return B.filter(Boolean).length; }, get bitsFlying() { return B.filter((b) => b && !b.rest).length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
     /** How to find the ground under a point: (x, y, z) => its height. Set by the game for each place. */
     ground: null,
     /** How to find a wall or a still thing along a line: (from, dir, reach) => { point, normal, dist } or null. Set by the game for each place. */
@@ -259,6 +326,69 @@ export function makeGore(scene) {
       return list.length;
     },
     /**
+     * A killing round to the head (D-090; Matt, Dec 18: "it should actually either explode like it might in real life
+     * or cave in", and "the face should also look gross as well"). From close to it mostly bursts: the head is gone,
+     * bits of bone and meat fly and lie where they fall, and the neck is a raw end that pumps. From further off, or
+     * by chance, it caves in: the round's way in and its bigger way out are pressed into the head's own shape, raw
+     * flesh shows in both, blood runs down the face and the back of the head, and a few bits go out of the back.
+     * A head already caved in bursts when it is hit again. `at` is where the round landed, `dir` the way it was
+     * going, `dist` how far it came. Returns 'burst', 'cave' or null (no head to hit).
+     */
+    head(npc, at, dir, dist = 0, floor = null) {
+      if (!api.on || npc.severed?.head) return null;
+      const bones = {}; npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+      const b = bones.Head; if (!b) return null;
+      npc.obj.updateWorldMatrix(true, true);
+      const kids = b.children.filter((c) => !c.isBone && c.visible && !c.userData.stump && !c.userData.wound), box = new THREE.Box3();
+      for (const k of kids) box.expandByObject(k);
+      if (box.isEmpty()) return null;
+      const H = GORE.head, mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), big = npc.scale || 1;
+      const d = new THREE.Vector3(dir.x, 0, dir.z).normalize(), fl = floor ?? (api.ground ? api.ground(mid.x, mid.y, mid.z) : mid.y - 1.6);
+      const burst = npc.caved || Math.random() < (dist < H.near ? H.burst[0] : H.burst[1]);
+      const fling = (n, from, cone) => { for (let i = 0; i < n; i++) { const sp = rand(...H.speed), a = rand(-cone, cone), c = Math.cos(a), sn = Math.sin(a), along = rand(0.25, 1);
+        bit({ x: from.x + rand(-0.05, 0.05), y: from.y + rand(-0.05, 0.06), z: from.z + rand(-0.05, 0.05) }, (d.x * c - d.z * sn) * sp * along, rand(0.4, 3.2), (d.x * sn + d.z * c) * sp * along, fl, rand(...H.size) * big); } };
+      if (burst) {
+        // Gone: what was the head (and whatever was on it) is not drawn; the neck is a raw end.
+        for (const k of [...b.children]) { if (k.userData.wound || k.userData.stump) k.removeFromParent(); else if (!k.isBone) k.visible = false; }
+        const out = b.position.clone().normalize().applyQuaternion(b.quaternion.clone().invert()); if (out.lengthSq() < 0.5) out.set(0, 1, 0);
+        const stump = rawEnd(b, new THREE.Vector3(), out, THICK.Head * 1.2 * big);
+        (npc.severed ??= {}).head = true; npc.burst = true;
+        E.push({ obj: stump, kind: 'spurt', until: now + GORE.spurt.time, span: GORE.spurt.time, next: now + 0.05, every: GORE.spurt.every, up: 1 });
+        // (Mostly on the way the round was going, some every way: nothing stays where the head was.)
+        fling(Math.round(H.bits * 0.7), mid, 0.9); fling(Math.round(H.bits * 0.3), mid, 3.14);
+        api.burst(mid, d, GORE.drops * 1.6, fl); api.spray(mid, d, 1.4);
+        return 'burst';
+      }
+      // Caved in. The head's own shape, a copy that is this person's alone, pressed in where the round went in and
+      // (wider and deeper) where it came out.
+      const head = kids.find((k) => k.isMesh && k.name === 'head') || kids.find((k) => k.isMesh);
+      const inAt = new THREE.Vector3(mid.x - d.x * size.z * 0.42, Math.max(box.min.y + size.y * 0.45, Math.min(box.max.y - size.y * 0.12, at?.y ?? mid.y)), mid.z - d.z * size.z * 0.42);
+      const outAt = new THREE.Vector3(mid.x + d.x * size.z * 0.42, inAt.y + 0.01, mid.z + d.z * size.z * 0.42);
+      if (head?.geometry?.attributes?.position) {
+        const g = head.geometry.clone(), pos = g.attributes.position, k = 1 / (head.getWorldScale(_s).x || 1), c = head.worldToLocal(mid.clone());
+        const dents = [[head.worldToLocal(inAt.clone()), H.dent[0] * big * k, H.dent[1] * big * k], [head.worldToLocal(outAt.clone()), H.dent[2] * big * k, H.dent[3] * big * k]];
+        for (let i = 0; i < pos.count; i++) {
+          _v.fromBufferAttribute(pos, i);
+          for (const [p, R, deep] of dents) { const dd = _v.distanceTo(p); if (dd >= R) continue;
+            // (ragged: each point goes in by its own amount)
+            const h = Math.sin(_v.x * 931.7 + _v.y * 517.3 + _v.z * 713.9) * 43758.5453, u = 1 - (dd / R) ** 2; _v.addScaledVector(_v2.copy(c).sub(_v).normalize(), deep * u * (0.65 + 0.7 * (h - Math.floor(h)))); }
+          pos.setXYZ(i, _v.x, _v.y, _v.z);
+        }
+        pos.needsUpdate = true; g.computeVertexNormals(); head.geometry = g; head.userData.lods = [g, g]; caved.push(g);
+      }
+      npc.caved = true;
+      // Raw flesh in both, and a little of it thrown out of the back.
+      const local = (p, axis, r) => { const q = b.getWorldQuaternion(_q2).invert(); return rawEnd(b, b.worldToLocal(p.clone()), axis.clone().applyQuaternion(q), r * big, true); };
+      local(inAt.clone().addScaledVector(d, H.dent[1] * 0.75 * big), d.clone().negate(), H.pit[0]);
+      const back = local(outAt.clone().addScaledVector(d, -H.dent[3] * 0.7 * big), d, H.pit[1]);
+      E.push({ obj: back, kind: 'drip', until: now + GORE.drip.time * 1.6, span: GORE.drip.time * 1.6, next: now + 0.04, every: GORE.drip.every, up: 0.15 });
+      // Blood down the face and the back of the head: the marks a round leaves, three times over, a little apart.
+      for (const [dy, turn] of [[0.0, 0], [0.035, 0.5], [-0.03, -0.45]]) { const c2 = Math.cos(turn), s2 = Math.sin(turn); api.wound(npc, { x: mid.x, y: inAt.y + dy * big, z: mid.z }, { x: d.x * c2 - d.z * s2, z: d.x * s2 + d.z * c2 }, 'head'); }
+      fling(Math.round(H.bits * 0.35), outAt, 0.6);
+      api.burst(outAt, d, GORE.drops * 1.1, fl);
+      return 'cave';
+    },
+    /**
      * Take a part off a person: 'head', 'leftArm', 'rightArm' (at the elbow), 'leftLeg', 'rightLeg' (at the knee); a
      * second time for the same arm or leg takes what is left of it, at the shoulder or the hip.
      * The part is cut from their own shape as it is posed this instant, and becomes a loose thing in `area` that
@@ -361,11 +491,30 @@ export function makeGore(scene) {
         }
         drops.count = D.length; drops.instanceMatrix.needsUpdate = true;
       } else if (drops.count) drops.count = 0;
+      if (moving > 0) {
+        moving = 0;
+        for (let i = 0; i < B.length; i++) {
+          const b = B[i]; if (!b || b.rest) continue;
+          b.v.y -= G * dt; const sx = b.v.x * dt, sz = b.v.z * dt; b.p.x += sx; b.p.y += b.v.y * dt; b.p.z += sz; b.q.premultiply(b.spin);
+          if (b.wall != null && (b.gone += Math.hypot(sx, sz)) >= b.wall) { b.v.x = b.v.z = 0; b.wall = null; }       // at a wall: it drops from there
+          if (b.p.y <= b.floor + b.sz.y && b.v.y < 0) {
+            if (!b.sure && api.ground) { b.sure = true; b.floor = api.ground(b.p.x, b.floor + 0.3, b.p.z); }
+            if (b.p.y <= b.floor + b.sz.y) {
+              b.p.y = b.floor + b.sz.y * 0.8;
+              if (!b.bounced && b.v.y < -1.4) { b.bounced = true; b.v.y *= -0.28; b.v.x *= 0.45; b.v.z *= 0.45; api.stain(b.p.x, b.floor, b.p.z, rand(...GORE.stain) * 0.8); }
+              else { b.rest = true; api.stain(b.p.x, b.floor, b.p.z, rand(...GORE.stain)); }
+            }
+          }
+          putBit(i); if (!b.rest) moving++;
+        }
+        bits.instanceMatrix.needsUpdate = true;
+      }
       for (let i = 0; i < S.length; i++) { const s = S[i]; if (s && s.rate && s.r < s.R) { s.r = Math.min(s.R, s.r + s.rate * dt); putStain(i); } }
       for (const m of mists) if (m.visible) { const u = m.userData; u.t -= dt; const k = Math.max(0, u.t / GORE.mist.time); m.scale.setScalar(u.w * (1.15 - k * 0.8)); m.material.opacity = 0.75 * k; if (u.t <= 0) m.visible = false; }
     },
     /** A new place: the blood of the last one is not in it. (Its severed parts and its bodies went with it.) */
-    clear() { D.length = 0; S.length = 0; E.length = 0; everyWound.length = 0; next = 0; nextPool = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false; },
+    clear() { D.length = 0; S.length = 0; E.length = 0; everyWound.length = 0; next = 0; nextPool = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false;
+      B.length = 0; nextBit = 0; moving = 0; noBits(); for (const g of caved) g.dispose(); caved.length = 0; },
   };
   return api;
 }

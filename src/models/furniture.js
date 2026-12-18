@@ -283,11 +283,17 @@ export function makeHangingLantern(drop) {
 }
 
 // --- tableware (each centred on its own middle, for loose physics objects) ---
+/** A handle two fingers go through (D-090): a rod from the side of the thing out, down its length and back in.
+ *  pts: its middle line as [x, y] in the thing's own upright plane. (The mug's and the jug's were half rings: the
+ *  hole of a half ring is too low at its outer end for the fingers that hold it.) */
+function earHandle(pts, r, mat) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal');
+  return new THREE.Mesh(new THREE.TubeGeometry(c, 14, r, 5), mat);
+}
 function mugMesh() {
   const g = new THREE.Group();
   g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.pewter(), 10));
-  const h = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 4, 8, Math.PI), M.pewter());
-  h.position.set(0.045, 0.05, 0); h.rotation.z = -Math.PI / 2; g.add(h);
+  g.add(earHandle([[0.042, 0.087], [0.066, 0.088], [0.079, 0.077], [0.079, 0.033], [0.066, 0.022], [0.041, 0.023]], 0.006, M.pewter()));
   return g;
 }
 function bottleMesh(mat) {
@@ -296,8 +302,11 @@ function bottleMesh(mat) {
 function lanternMesh() {
   const g = new THREE.Group();
   g.add(lathe([[0, 0], [0.07, 0], [0.07, 0.04], [0.045, 0.05], [0.055, 0.17], [0.03, 0.2], [0.03, 0.23], [0, 0.23]], M.greenPaint(), 8));
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), M.lampGlass())).position.y = 0.1;
-  const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 4, 8), M.rust()); r.position.y = 0.25; g.add(r);
+  // (D-090: `g.add(mesh).position.y = …` moved the whole lantern up and left its glass 10 cm low, out through its
+  // base: add() gives back the group. The same slip had the candle standing through its dish.)
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), M.lampGlass()); glass.position.y = 0.1; g.add(glass);
+  // Its carrying handle: a wire bail over the top, wide enough for a hand (it was a ring two fingers wide).
+  g.add(earHandle([[-0.052, 0.2], [-0.052, 0.268], [-0.036, 0.29], [0.036, 0.29], [0.052, 0.268], [0.052, 0.2]], 0.004, M.rust()));
   return g;
 }
 const KINDS = {
@@ -308,19 +317,38 @@ const KINDS = {
   jug: () => {
     const g = new THREE.Group();
     g.add(lathe([[0, 0], [0.06, 0], [0.085, 0.09], [0.07, 0.17], [0.04, 0.2], [0.045, 0.23], [0, 0.23]], M.clay(), 10));
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 4, 8, Math.PI), M.clay());
-    h.position.set(0.075, 0.15, 0); h.rotation.z = -Math.PI / 2; g.add(h);
+    g.add(earHandle([[0.046, 0.192], [0.1, 0.198], [0.124, 0.18], [0.124, 0.124], [0.108, 0.104], [0.076, 0.1]], 0.011, M.clay()));
     return g;
   },
   lantern: lanternMesh,
   candle: () => {
     const g = new THREE.Group();
     g.add(lathe([[0, 0], [0.07, 0], [0.072, 0.018], [0.06, 0.02], [0, 0.02]], M.pewter(), 10));
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen())).position.y = 0.075;
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen()); wax.position.y = 0.075; g.add(wax);
     return g;
   },
 };
 
+/**
+ * How the hand holds each (D-090; Matt, Dec 18: "The hand doesn't hold the mug around the loop, and it goes through
+ * a little"). Every small thing was held the same way, the hand round its body from the right: right for a bottle,
+ * but a mug's handle came out through the hand, and the thumb went through a bowl, a plate and a candle's dish.
+ *   bar    a handle, held by it: [x, y] of the middle of its upright rod before the thing is centred; tube: the
+ *          rod's radius; turn: how far the thing is turned from the way you face, so its handle comes to the hand
+ *   under  carried on the open hand, which is flat under it: the hand pose (flat under a plate, cupped under a bowl)
+ *   bail   hung from the fist by the wire over its top: [x, y] of the middle of the wire's top (it is turned so the
+ *          forearm comes to it from your right, not from your eye: straight on, the cuff hid the lantern)
+ * Anything else is held round its body as before. In `hold` on the mesh these are in the thing's own centred space:
+ * at (where the hand's hold is), palm (the way from there to the palm), fingers (the way the fingers point); tube is
+ * also how far off a flat thing's underside the palm is (the ball of the thumb stands 1 cm proud of the palm, and
+ * came up through a plate); lift: how much higher than other things it is carried, so a lantern hangs in view.
+ */
+const HOLDS = {
+  mug: { bar: [0.079, 0.055], tube: 0.006, turn: -0.55 },
+  jug: { bar: [0.124, 0.152], tube: 0.011, turn: -0.55 },
+  bowl: { under: 'cup' }, plate: { under: 'tray' }, candle: { under: 'tray' },
+  lantern: { bail: [0, 0.29], tube: 0.004 },
+};
 /** A loose tableware item, centred on its middle, and its half size (for its physics box). */
 export const TABLEWARE = Object.keys(KINDS);
 export function tableware(kind) {
@@ -328,6 +356,10 @@ export function tableware(kind) {
   const b = new THREE.Box3().setFromObject(inner), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   inner.position.sub(c);
   const g = new THREE.Group(); g.name = kind; g.add(inner);
+  const H = HOLDS[kind];
+  if (H?.bar) g.userData.hold = { at: [H.bar[0] - c.x, H.bar[1] - c.y, -c.z], palm: [1, 0, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'handle', off: 0.017, along: 0.088, turn: H.turn };
+  else if (H?.bail) g.userData.hold = { at: [H.bail[0] - c.x, H.bail[1] - c.y, -c.z], palm: [0, 1, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'hook', off: 0, along: 0.088, turn: 0.64, lift: 0.05 };
+  else if (H?.under) g.userData.hold = { at: [0.014, -s.y / 2, 0.004], palm: [0, -1, 0], fingers: [-0.42, 0, -0.91], tube: H.under === 'tray' ? 0.012 : 0.004, pose: H.under, off: 0, along: 0.075, turn: 0 };
   return { mesh: g, half: [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
 }
 
