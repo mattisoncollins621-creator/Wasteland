@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 168), after phase 1 step 5a.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 169), after phase 1 step 5a.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -293,6 +293,13 @@ Waiting, and why: the two street recordings (Claude cannot hear whether they hav
 Still silent: footsteps, doors, voices, the sea and the pub’s room. The ambience does not yet know where in town you are, so the quay sounds like the square.
 
 The build ran 145 checks.
+
+**Matt’s ear, the same evening (D-079).** Neither is right yet. On the ambience: “I get what we are going for, the coastal sound of wind and waves but it sounds more like wind and a light drizzle of rain. If the water noise sounded more like waves in the distance then it could work but right now it’s too much.” He heard it by day and at dusk, and added that it is “a little too clean sounding for the game.” On the punches: “It just doesn’t sound like a punch. The sounds could work for other things but not for a punch or shove.”
+
+- Done now: the day and dusk ambience are a low wind with the hiss taken out and turned down. The cicada recording is out. Night is unchanged.
+- Punches: Kenney’s stay until better ones arrive. Matt will search his Sonniss bundle (file names starting FGHT, or Punch or Body) and upload the ones that sound right to him.
+- For the later sound pass: distant waves for a harbor town, and an ambience that is less clean. Matt said the sound work can move to a later phase if it fits better there.
+- From now on Matt picks sounds by ear, and Claude cuts, levels and wires them.
 
 ### Fighting and the wild dog
 
