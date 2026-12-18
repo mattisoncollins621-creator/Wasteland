@@ -53,6 +53,49 @@
       // what it was: the walk played for 1.25 m/s feet and the jog for 2.4 m/s feet
       walkWas: slip(man, 1.25, (m, s) => { m.play(m.walk); m.current.setEffectiveTimeScale(Math.max(0.6, s / 1.25)); }) };
 
+    // ---- 2b. The runs (D-088): one stride of each, played as the game plays it for someone going at `speed` ----
+    const stride = (m, clip, speed, made) => {
+      const upd = m.update; m.update = () => {}; m.obj.rotation.set(0, 0, 0); m.yaw = 0; const p = m.obj.position; p.set(0.5, 0, -6);
+      m.play(clip, { fade: 0 }); m.mixer.stopAllAction(); const A = m.actions[clip]; A.reset(); A.setEffectiveWeight(1); A.setEffectiveTimeScale(speed / (made * m.scale)); A.play(); m.current = A; m.currentName = clip;
+      const J = ['l', 'r'].map((s) => ['foot_', 'ball_', 'ball_leaf_'].map((n) => bone(m, n + s)).filter(Boolean)), pel = bone(m, 'pelvis'), aL = bone(m, 'upperarm_l'), aR = bone(m, 'upperarm_r');
+      const w = new V(), w2 = new V(), dt = 1 / 120, n = Math.round(2 * A.getClip().duration / A.getEffectiveTimeScale() / dt), S = [];
+      for (let i = 0; i < n; i++) {
+        m.mixer.update(dt); p.z += speed * dt; m.obj.updateWorldMatrix(true, true);
+        const feet = J.map((list) => list.map((b) => { b.getWorldPosition(w); return [w.y, w.z]; }));
+        pel.getWorldPosition(w); const hips = w.y; aL.getWorldPosition(w); aR.getWorldPosition(w2);
+        S.push({ feet, hips, turn: Math.atan2(w.z - w2.z, w.x - w2.x) });
+      }
+      const lowOf = (f) => Math.min(...f.map((q) => q[0])), floor = [0, 1].map((k) => Math.min(...S.map((s) => lowOf(s.feet[k])))), slides = []; let air = 0, lift = 0;
+      for (let i = 1; i < S.length; i++) {
+        let up = 0;
+        for (const k of [0, 1]) {
+          const h = lowOf(S[i].feet[k]) - floor[k], h0 = lowOf(S[i - 1].feet[k]) - floor[k]; if (h > 0.03) up++; lift = Math.max(lift, h);
+          if (h < 0.012 && h0 < 0.012) { const j = S[i].feet[k].findIndex((q) => q[0] === lowOf(S[i].feet[k])); slides.push(Math.abs(S[i].feet[k][j][1] - S[i - 1].feet[k][j][1]) / dt); }   // the part of the foot that is on the ground
+        }
+        if (up === 2) air++;
+      }
+      slides.sort((x, y) => x - y); const hips = S.map((s) => s.hips), turns = S.map((s) => s.turn);
+      m.update = upd; m.mixer.stopAllAction(); m.currentName = ''; m.current = null; m.play('Idle_Loop', { fade: 0 });
+      return { slide: slides.length ? r2(slides[Math.floor(slides.length / 2)]) : null, down: r2(slides.length / (2 * S.length)), air: r2(air / S.length), lift: r2(lift), bob: r3(Math.max(...hips) - Math.min(...hips)),
+        turn: Math.round((Math.max(...turns) - Math.min(...turns)) * 90 / Math.PI), seconds: r2(A.getClip().duration / (speed / (made * m.scale))) };
+    };
+    out.runs = { jog: stride(man, 'Jog_Fwd_Loop', BRAWL.jog, RUN.jog), sprint: stride(man, 'Sprint_Loop', RUN.sprint, RUN.sprint), womanJog: woman ? stride(woman, 'Jog_Fwd_Loop', BRAWL.jog, RUN.jog) : null };
+    // Which legs for which speed (NPC.runAt): the walk under a trot, the jog, the sprint only flat out and near its
+    // own pace; and a speed wavering about a change does not flick between two.
+    { const m = man, k = m.scale, upd = m.update; m.update = () => {}; m.gait = null;
+      const at = (v, flat) => (m.runAt(v * k, flat) ? [m.gait, r2(m.current.getEffectiveTimeScale())] : ['none', 0]);
+      const seq = [at(0.2), at(1.0), at(1.5), at(2.0), at(1.5), at(1.2), at(3.0), at(4.5), at(4.5, true), at(3.4, true), at(3.0, true), at(3.5, true)];
+      out.gaits = { names: seq.map((g) => g[0]).join(' '), rates: seq.map((g) => g[1]) };
+      m.update = upd; m.gait = null; m.mixer.stopAllAction(); m.currentName = ''; m.current = null; m.play('Idle_Loop', { fade: 0 }); }
+    // Someone running 30 m off is animated every frame, someone walking there every other frame, and a runner 60 m
+    // off every other frame (legs that move every other frame under a body that moves every frame look like sliding).
+    { const m = man, upd = m.update; m.update = () => {};
+      const cam = new T.PerspectiveCamera(60, 16 / 9, 0.1, 300); cam.position.set(0.5, 1.6, 24); cam.lookAt(0.5, 1, -40); cam.updateMatrixWorld(true);
+      const fr = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      const shown = (z, run) => { m.obj.position.set(0.5, 0, z); if (run) m.runAt(3 * m.scale); else m.stepAt(1.2 * m.scale); let c = 0; for (let f = 0; f < 8; f++) if (m.animate(0, cam, fr, f, true)) c++; return c; };
+      out.far = { runner30: shown(-6, true), walker30: shown(-6, false), runner60: shown(-36, true) };
+      m.update = upd; m.gait = null; m.mixer.stopAllAction(); m.currentName = ''; m.current = null; m.play('Idle_Loop', { fade: 0 }); }
+
     // ---- 3. They look at you ----
     const n = man, X = 0.5, Z = -6;
     for (const m of folk) if (m !== n) { m.agent.teleport({ x: 38 + folk.indexOf(m), y: 0, z: 30 }); m.update = () => {}; m.obj.position.set(38 + folk.indexOf(m), 0, 30); }

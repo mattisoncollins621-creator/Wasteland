@@ -31,6 +31,7 @@
   button, select { font: inherit; background: #e9e4d8; color: #14110e; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; margin: 4px 6px 4px 0; }
   button.quiet { background: #3c352b; color: #e9e4d8; }
   label.row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 12px; }
+  #musicbox { margin: 8px 0; } #musicbox summary { cursor: pointer; } #musicbox .row { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; font-size: 13px; } #musiccredit { font-size: 12px; opacity: .85; }
   #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
   .hidden { display: none !important; }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
@@ -152,9 +153,15 @@
   <label class="row">View moves with your steps <select id="setBob"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
   <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Sound (fighting, guns and the air of the place, so far) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Sound (everything you hear) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Music <select id="setMusic"><option value="on">On</option><option value="quiet">Quiet</option><option value="off">Off</option></select></label>
   <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
   <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
+  <details id="musicbox"><summary>Music and credits</summary>
+    <p>Each piece the game plays, and when. Press &#9654; to hear one by itself.</p>
+    <div id="musicrows"></div>
+    <p id="musiccredit"></p>
+  </details>
   <p>
     <button id="btnPlay">Play</button>
     <button id="btnBench">Run the benchmark</button>

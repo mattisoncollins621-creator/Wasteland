@@ -1240,6 +1240,24 @@ try {
       `a step sounds of what is under it: stone on the street, earth on the lane, shingle on the beach, boards indoors; and coming down onto the beach is heard landing (${JSON.stringify({ under: U, steps: St, landed: r.landed })})`);
     check(r.water === 'splash swim pickup' && r.dog === 'dogGrowl dogBark dogBite dogYelp' && r.dogFar === '' && /^box(Fall|Thud)$/.test(r.crate || '') && r.signs > 0 && r.creak && r.door?.through && r.door.heard === 'doorOpen doorClose',
       `the water, a pick-up, the dog's four voices (not from 70 m), a crate let fall (${r.crate}), a wooden sign pushed (${r.signs} of them creak), and the pub's door opening and shutting are all heard (${JSON.stringify({ water: r.water, dog: r.dog, door: r.door })})`);
+    const O = r.others || {};
+    check(O.near?.feet >= 3 && /stepStone/.test(O.near.heard || '') && O.farFeet === 0 && O.loud?.run[0] > O.loud.walk[0] && O.loud.run[1] > O.loud.walk[1] && ['Walk_Loop', 'Walk_F_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop'].every((c) => O.feetDown?.[c]?.length === 2),
+      `other people's steps are heard: ${O.near?.feet} feet of someone walking past you on the street came down in a few seconds (${O.near?.heard}), none are told from 60 m off, a run is louder and carries further than a walk, and every walk and run has the two moments its feet come down`);
+  }
+  // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
+  // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./music-check.js', import.meta.url), 'utf8'));
+    if (r.error) console.log('  music check error:', r.error);
+    const Ru = r.rule || {}, Pl = r.plays || {}, Fi = r.fight || {};
+    check(!r.error && Ru.morning === 'morning:morning,southern' && Ru.day === 'day:southern,morning' && Ru.evening === 'evening:evening,southern' && Ru.night === 'night:darkling,scp,baba' && Ru.small === Ru.night && Ru.fight === 'fight:titans' && Ru.pub === 'pub:' && Ru.pubFight === 'fight:titans' && JSON.stringify(r.pick) === '["a","b","a",null]',
+      `music by the hour: ${Ru.morning}; ${Ru.day}; ${Ru.evening}; ${Ru.night}; a fight has its own piece anywhere (${Ru.fight}); none in the pub (it has its own); and the next piece is not the last one when there is another`);
+    check(r.pieces === 7 && r.files === 7 && r.playable === 7 && r.credited === 7 && r.rows === 7 && r.licence && r.setting === 'on quiet off',
+      `every piece the game can play (${r.pieces}) has its file, which plays in the browser (${r.playable}), a button in the menu's list to hear it, and its credit there in the composer's form with the licence (Creative Commons: By Attribution 4.0); the Music setting is on, quiet or off`);
+    check(Pl.before === null && Pl.first === 'morning' && Pl.comingIn && Pl.src && Math.abs(Pl.full - Pl.level) < 0.01 && r.quiet < Pl.full && r.indoors < Pl.full && r.paused < Pl.full && r.keeps
+      && Fi.now === 'titans' && Fi.loud > Pl.full && Fi.other < Pl.full && Fi.stillAfter === 'titans' && Fi.then === null && Fi.wait >= 30 && Fi.gone === 0 && r.next === 'southern' && r.pub === null && r.gap?.[0] && r.gap[1]
+      && r.off?.now === null && r.off.vols && r.audition?.on === 'evening' && r.audition.sign && r.audition.vol > 0 && r.audition.off === null && r.audition.signOff,
+      `how it plays: nothing until its time, then a piece fading in to its level (${Pl.full}; quieter on Quiet ${r.quiet}, indoors ${r.indoors} and with the menu open ${r.paused}), left to finish when the hour moves on; a fight's piece takes over (${Fi.loud} over ${Fi.other}), stays a few seconds after the last blow, then goes (${Fi.gone}) and leaves ${Fi.wait} s of quiet; the next piece is another one (${r.next}); none in the pub; off silences all of it; and a button in the menu plays one piece by itself and stops it`);
   }
   // How you and the townsfolk move (D-083; Matt, Dec 17: "look over the movement of my character and the NPCs
   // around me... throwing punches... shooting... the pathfinding and the thinking"). Played out in the page by
@@ -1259,6 +1277,14 @@ try {
     const F = r.feet || {};
     check(Math.abs(F.walk) <= 0.1 && Math.abs(F.slowWalk) <= 0.1 && Math.abs(F.jog) <= 0.35 && Math.abs(F.womanWalk) <= 0.12 && Math.abs(F.womanJog) <= 0.4 && F.walkWas > 0.12,
       `feet stay where they are put: a foot on the ground moves ${F.walk} m/s under a walker, ${F.slowWalk} under a slow one, ${F.jog} under a jogger (it was ${F.walkWas} m/s under every walker; women ${F.womanWalk} and ${F.womanJog})`);
+    // The runs (D-088; Matt, Dec 18: people running "are gliding or ice skating a little bit"). Before, at the
+    // speeds people run: both feet off the ground at once for none of the time, the foot on the ground moving 4.0 m/s
+    // under a sprinter, a foot lifted 12 cm jogging and 17 sprinting, and the shoulders turning 41 and 27 degrees each way.
+    const Rj = r.runs?.jog || {}, Rs = r.runs?.sprint || {}, Rw = r.runs?.womanJog;
+    check(Rj.slide <= 0.3 && Rs.slide <= 0.4 && Rj.air >= 0.15 && Rj.air <= 0.5 && Rs.air >= 0.3 && Rs.air <= 0.65 && Rj.lift >= 0.18 && Rs.lift >= 0.22 && Rj.bob >= 0.04 && Rj.bob <= 0.12 && Rs.bob >= 0.03 && Rs.bob <= 0.12 && (!Rw || Rw.slide <= 0.35),
+      `running feet: the foot on the ground moves ${Rj.slide} m/s under a jogger and ${Rs.slide} under a sprinter (a woman jogging: ${Rw ? Rw.slide : 'none in this crowd'}); both feet are off the ground for ${Rj.air} and ${Rs.air} of the time; a foot lifts ${Rj.lift} m and ${Rs.lift} m; the hips rise and fall ${Rj.bob} m and ${Rs.bob} m; two steps take ${Rj.seconds} s and ${Rs.seconds} s`);
+    check(Rj.turn <= 22 && Rs.turn <= 22 && r.gaits?.names === 'none walk walk jog jog walk jog jog sprint sprint jog jog' && r.gaits.rates.every((x, i) => i < 3 || i === 5 || (x >= 0.6 && x <= 1.5)) && r.far?.runner30 === 8 && r.far.walker30 === 4 && r.far.runner60 === 4,
+      `a runner's shoulders turn ${Rj.turn} degrees each way jogging and ${Rs.turn} sprinting; which legs go with which speed: ${r.gaits?.names} (0.2, 1, 1.5, 2, 1.5, 1.2, 3 and 4.5 m/s, then flat out at 4.5, 3.4, 3 and 3.5); someone running 30 m off is animated in ${r.far?.runner30} frames of 8 (walking: ${r.far?.walker30}; running 60 m off: ${r.far?.runner60})`);
     const L = r.look || {};
     check(L.side?.off < 0.2 && Math.abs(L.side.turned) > 0.5 && L.close?.off < 0.25 && L.behind?.turned === 0 && L.far?.turned === 0 && L.notYet?.turned === 0 && L.glance,
       `people look at you: the head turns to within ${L.side?.off} radians of you from the side when they glance, and whenever you are close; not when you are behind them or 7 m off; and they glance in their own time (${show(L)})`);
@@ -1329,8 +1355,8 @@ try {
     text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text),
-    'the benchmark reports one line per system against its budget, and every place\'s loading time');
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms/g) || []).length === 18,
+    'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (18 steps since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],

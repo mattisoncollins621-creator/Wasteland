@@ -69,7 +69,8 @@
     n = logFrom(); __wl.area.onShot(from(10), {}, { hit: false }); await wait(200); out.atAnother = since(n);
     // ---- 9. Matt's sounds of Dec 18 (D-085): steps by what is underfoot, a landing, the water, the dog, crates, signs, doors ----
     {
-      P.holster(); const A2 = __wl.area, put = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.yaw = yaw; P.pitch = 0; P.vy = 0; };
+      P.holster(); const A2 = __wl.area; A2.onStep = null;      // (other people's steps are for part 10: here only what you do is listened for)
+      const put = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.yaw = yaw; P.pitch = 0; P.vy = 0; };
       const kinds = (n0) => [...new Set(sinceAll(n0))].sort().join(' ');
       const walk = async (x, z, yaw, ms = 2600) => { put(x, z, yaw); await wait(1200); const n0 = logFrom(); P.keys.add('KeyW'); await wait(ms); P.keys.delete('KeyW'); await wait(250); return kinds(n0).replace(/ ?signCreak/, '').trim(); };
       out.under = { street: A2.surfaceAt(0, 0, 0), quay: A2.surfaceAt(5, 23.5, 0), beach: A2.surfaceAt(-28, 28, -0.75), earth: A2.surfaceAt(-30, 23, 0), boards: A2.surfaceAt(0, 0, 0.5) };
@@ -90,6 +91,18 @@
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));
         out.door = { through: await until(() => __wl.area.id === 'pub' && sinceAll(n).includes('doorClose'), 15000), heard: since(n).split(' ').filter((x) => /^door/.test(x)).join(' ') };
         n = logFrom(); P.onAct('step', 0.7); out.door.floor = since(n); await __wl.go('town'); }
+    }
+
+    // ---- 10. Other people's steps (D-088): each foot coming down near you is heard, by what is under it; not from far off ----
+    {
+      const A3 = __wl.area; A3.setFillers(1, true); await wait(500);
+      const m = A3.npcs.find((x) => !x.person && !x.gunman), put = (x, z) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); };
+      const send = (x, z0, z1) => { m.agent.teleport({ x, y: 0, z: z0 }); m.obj.position.set(x, 0, z0); m.state = 'stroll'; m.target = { x, y: 0, z: z1 }; m.agent.maxSpeed = 1.2; m.agent.requestMoveTarget({ x, y: 0, z: z1 }); };
+      let theirs = 0; const tell = A3.onStep; A3.onStep = (who) => { if (who === m) theirs++; tell(who); };
+      put(2.5, 4); send(0.5, 0, 14); await wait(1200); theirs = 0; n = logFrom(); await wait(4500);
+      const near = { feet: theirs, heard: [...new Set(sinceAll(n).filter((k) => /^step/.test(k)))].join(' '), clip: m.currentName };
+      put(2.5, -60); send(0.5, 0, 14); await wait(800); theirs = 0; await wait(2500);
+      out.others = { near, farFeet: theirs, loud: __wl.OTHERS_STEPS, feetDown: __wl.STEPS }; A3.onStep = tell; A3.setFillers(0, true);
     }
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- put everything back as it was ----

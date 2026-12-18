@@ -24,6 +24,18 @@ const SYSTEMS = [
 ];
 const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'factions and reputation', 'quests and dialogue'];
 
+/**
+ * How fast the processor is going right now: a small sum of fixed size, timed (ms; smaller is faster; the best of
+ * three). Matt's Chromebook runs fast for a while and slows when it is warm, which moves every other number in a
+ * run: his run of Dec 18 against Dec 17 had the same draw time at 25 and at 75 people and half as much again at 50
+ * (D-088). With this beside each step, a step measured on a slowed processor can be told from one that costs more.
+ */
+function yardstick() {
+  let best = 1e9;
+  for (let k = 0; k < 3; k++) { const t0 = performance.now(); let x = 0; for (let i = 0; i < 300000; i++) x += Math.sqrt(i * 1.0001 + (x % 7)); best = Math.min(best, performance.now() - t0); }
+  return best;
+}
+
 export class Benchmark {
   constructor() { this.active = false; this.results = []; this.cap = 0; }
 
@@ -124,7 +136,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown, blood: s.blood?.() || null,
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null, yard: yardstick(),
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -197,12 +209,15 @@ export class Benchmark {
     hud.$('benchverdict').innerHTML = (pass
       ? `<b style="color:#8fdc7c">Target met:</b> ${at50.fps.toFixed(0)} FPS with 50 people all on screen (target 30).`
       : `<b style="color:#ff7a66">Below target:</b> ${at50.fps.toFixed(0)} FPS with 50 people all on screen (target 30).`) + '<br>' + summary.join('<br>');
-    const line = (r) => `  ${r.label}: avg ${r.fps.toFixed(1)} fps, 1% low ${r.low.toFixed(1)}, worst ${r.worst.toFixed(0)} ms, ${r.calls} calls, ${(r.tris / 1000).toFixed(0)}k tris${r.part === 'clutter' ? `, ${r.awake} awake` : ''}${r.prof ? '\n' + profLine(r.prof) : ''}`;
+    const line = (r) => `  ${r.label}: avg ${r.fps.toFixed(1)} fps, 1% low ${r.low.toFixed(1)}, worst ${r.worst.toFixed(0)} ms, ${r.calls} calls, ${(r.tris / 1000).toFixed(0)}k tris${r.part === 'clutter' ? `, ${r.awake} awake` : ''}${r.yard ? `, yardstick ${r.yard.toFixed(1)} ms` : ''}${r.prof ? '\n' + profLine(r.prof) : ''}`;
     // Steady 30 (the game's setting): how many frames arrived on the 33 ms beat, and how many were late.
     const steady = R.filter((r) => /steady 30/.test(r.label) && r.prof);
     if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.label.replace(', steady 30', '')} ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
+    // The processor's own speed through the run (the yardstick): if it slowed, the later steps look worse than they are.
+    { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
+      summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v7',
+      'WASTELAND BENCHMARK v8',
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),

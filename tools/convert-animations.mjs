@@ -29,6 +29,10 @@ const PICK = {
 // Lying and falling clips keep their own height. (Hit_Knockback was missing from this until Dec 17: with its feet
 // in the air as it fell, "the lowest foot on the ground" pushed the whole body 30 cm under the street. Matt's video.)
 const NOT_GROUNDED = /^(Death|LayToIdle|Lie_|Hit_Knockback)/;
+// Runs are put on the ground once for the whole clip, at the lowest point any foot reaches in it, not frame by frame:
+// between steps a runner has both feet off the ground, and frame by frame that time was pressed flat, so the foot
+// coming forward skimmed the street (D-088; Matt, Dec 18: people running look like they are "gliding or ice skating").
+const RUNS = /^(Jog_Fwd_Loop|Sprint_Loop)$/;
 const BONES = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'];
 for (const s of 'lr') BONES.push(`clavicle_${s}`, `upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`, `thigh_${s}`, `calf_${s}`, `foot_${s}`, `ball_${s}`, `ball_leaf_${s}`);
 const PARENT = { pelvis: 'root', spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', neck_01: 'spine_03', Head: 'neck_01' };
@@ -92,7 +96,7 @@ for (const [src, names] of Object.entries(PICK)) {
     if (!clip) { console.warn('missing clip', name); continue; }
     mixer.stopAllAction(); const act = mixer.clipAction(clip); act.reset().play();
     const frames = Math.max(2, Math.round(clip.duration * FPS) + 1);
-    const Q = new Int16Array(frames * BONES.length * 4), Pp = new Int16Array(frames * 3);
+    const Q = new Int16Array(frames * BONES.length * 4), Pp = new Int16Array(frames * 3), lows = [];
     for (let f = 0; f < frames; f++) {
       // (Just short of the end: at exactly its length a clip wraps round to its first frame, which put the standing
       // start of a knockdown on the end of it, and the lying start of getting up on the end of that. Dec 17.)
@@ -108,10 +112,16 @@ for (const [src, names] of Object.entries(PICK)) {
       if (!NOT_GROUNDED.test(name)) {      // keep the lowest foot point on the ground
         ourRoot.updateMatrixWorld(true);
         const low = Math.min(...['foot_l', 'ball_l', 'ball_leaf_l', 'foot_r', 'ball_r', 'ball_leaf_r'].map((n) => ourPos(n).y));
-        ours.pelvis.position.y += groundRest - low;
+        if (RUNS.test(name)) lows.push(low); else ours.pelvis.position.y += groundRest - low;
       }
       BONES.forEach((n, i) => { const k = (f * BONES.length + i) * 4; const v = ours[n].quaternion; Q[k] = Math.round(v.x * 32767); Q[k + 1] = Math.round(v.y * 32767); Q[k + 2] = Math.round(v.z * 32767); Q[k + 3] = Math.round(v.w * 32767); });
       Pp.set([0, 1, 2].map((j) => Math.round(ours.pelvis.position.getComponent(j) * 10000)), f * 3);   // 0.1 mm
+    }
+    if (lows.length) {
+      const least = Math.min(...lows), by = Math.round((groundRest - least) * 10000);
+      for (let f = 0; f < frames; f++) Pp[f * 3 + 1] += by;
+      const up = lows.map((l) => l - least);
+      console.log(`${name}: ${frames} frames, both feet off the ground in ${up.filter((h) => h > 0.02).length} of them, the lower foot ${(Math.max(...up) * 100).toFixed(0)} cm up at most; lower foot (cm) ${up.map((h) => (h * 100).toFixed(0)).join(' ')}`);
     }
     out.clips.push({ name, frames, q: Buffer.from(Q.buffer).toString('base64'), p: Buffer.from(Pp.buffer).toString('base64') });
     for (const n of BONES) ours[n].quaternion.identity();

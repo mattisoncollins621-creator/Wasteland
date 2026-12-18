@@ -265,47 +265,164 @@ function townsfolkClips(fisher) {
   };
   for (const n of ['Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop']) if (clips[n]) { clips[n] = clips[n].clone(); lift(clips[n], WALK_LIFT); }
 
-  // Runs (D-076; Matt, Dec 17: fleeing people "get into a crouch to run away"). The library's jog and sprint are a
-  // hero's: a long, low stride with the hips a quarter of a metre down and the chest thrown forward. On townsfolk
-  // that reads as running in a crouch. So the stride is shortened (thighs and knees keep `RUN.stride` of their
-  // swing), the back is brought up, and the hips are put back at the height that keeps the lower foot on the ground.
-  const FEET = ['foot_l', 'ball_l', 'ball_leaf_l', 'foot_r', 'ball_r', 'ball_leaf_r'].map(bone).filter(Boolean);
-  const lowest = () => { fisher.updateMatrixWorld(true); let y = Infinity; for (const b of FEET) y = Math.min(y, b.getWorldPosition(_v3).y); return y; };
+  // Runs (D-076, D-088). The library's jog and sprint are a hero's bounding leap: he lands in a deep lunge (hips a
+  // quarter of a metre down, knee bent near a right angle, chest thrown forward), has a foot on the ground for a
+  // third of the time, and sails nearly a metre between steps with his lower foot up to 27 cm off the ground.
+  // Townsfolk get a person's run made out of it (`RUN`), by saying where the feet and hips go and bending the legs
+  // to suit (not by scaling the leg's angles, which lets a planted foot creep):
+  //  - time is moved from the leaps to the steps: a foot is on the ground for `ground` of each step, as a
+  //    person's is, and two steps take `seconds`;
+  //  - each foot keeps the library's path under the hips, `reach` of it fore and aft, so a foot on the ground goes
+  //    straight back at one pace; it is `air` of the library's height off the ground between steps, and lifts
+  //    `lift` of what the library lifts it above that as it swings through;
+  //  - the hips rise and fall `bob` of what the library's do, and are as high as the legs on the ground allow
+  //    without quite straightening (`RUN.straight`); the back is brought up.
+  // (Before D-088 the thighs and knees kept half of their swing and the hips were put where the lower foot touched
+  // the ground at every moment, at conversion and again here. With no time off the ground and no more time on it, a
+  // foot spent most of each step hovering just above the street or skimming forward over it. Matt, Dec 18: people
+  // running look like they are "gliding or ice skating a little bit".)
   const bones = {}; fisher.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const SIDE = Object.fromEntries(['l', 'r'].map((k) => [k, { leg: ['thigh_', 'calf_', 'foot_'].map((n) => bones[n + k]), feet: ['foot_', 'ball_', 'ball_leaf_'].map((n) => bones[n + k]).filter(Boolean) }]));
+  const low = (list) => { let y = Infinity; for (const b of list) y = Math.min(y, b.getWorldPosition(_v3).y); return y; };
   const rest = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { q: b.quaternion.clone(), p: b.position.clone() }]));
-  const ground = lowest(), up = bone('pelvis').parent.getWorldScale(new THREE.Vector3()).y || 1;
-  const upright = (src, lean, stride) => {
-    const clip = src.clone();
+  const ground = Math.min(low(SIDE.l.feet), low(SIDE.r.feet)), up = bone('pelvis').parent.getWorldScale(new THREE.Vector3()).y || 1;
+  const poseAt = (clip, i) => {
     for (const t of clip.tracks) {
-      const [name, prop] = t.name.split('.');
-      if (prop !== 'quaternion' || !/^(thigh|calf)_/.test(name)) continue;
-      for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); d.copy(ID).slerp(q, stride).toArray(t.values, i * 4); }
+      const [name, prop] = t.name.split('.'), b = bones[name]; if (!b) continue;
+      const k = Math.min(i, t.times.length - 1);
+      if (prop === 'quaternion') b.quaternion.fromArray(t.values, k * 4); else if (prop === 'position') b.position.fromArray(t.values, k * 3);
+    }
+    fisher.updateMatrixWorld(true);
+  };
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  const upright = (src, lean, M) => {
+    const n = src.tracks[0].times.length, N = n - 1;
+    // 1. The library's run, key by key: how high each foot is off the ground.
+    const hL = [], hR = [];
+    for (let i = 0; i < n; i++) { poseAt(src, i); hL.push(low(SIDE.l.feet) - ground); hR.push(low(SIDE.r.feet) - ground); }
+    // 2. Time. Each stretch between two keys is a step (a foot down at both ends), a leap, or half of each; steps
+    //    are lengthened and leaps shortened until a foot is down for M.ground of the time, and all takes M.seconds.
+    const down = (i) => (Math.min(hL[i], hR[i]) < RUN.down ? 1 : 0);
+    const w = Array.from({ length: N }, (_, i) => (down(i) + down(i + 1)) / 2);
+    const W = w.reduce((a, v) => a + v, 0), longer = M.ground * (N - W) / ((1 - M.ground) * W);
+    const len = w.map((v) => 1 + (longer - 1) * v), total = len.reduce((a, v) => a + v, 0);
+    const when = [0]; for (let i = 0; i < N; i++) when.push(when[i] + len[i] / total * M.seconds);   // the new moment of each library key
+    // 3. New keys, 60 a second, each read from the library at the moment that now falls there.
+    const K = Math.round(M.seconds * 60), times = Float32Array.from({ length: K + 1 }, (_, j) => j / K * M.seconds);
+    const from = Array.from(times, (tau, j) => { if (j === K) return N; let i = 0; while (i < N - 1 && when[i + 1] <= tau) i++; return i + (tau - when[i]) / (when[i + 1] - when[i]); });
+    const clip = new THREE.AnimationClip(src.name, -1, src.tracks.map((t) => {
+      const size = t.getValueSize(), v = new Float32Array((K + 1) * size);
+      for (let j = 0; j <= K; j++) {
+        const i = Math.min(N - 1, Math.floor(from[j])), u = from[j] - i;
+        if (size === 4) { q.fromArray(t.values, i * 4); d.fromArray(t.values, (i + 1) * 4); q.slerp(d, u).toArray(v, j * 4); }
+        else for (let c = 0; c < size; c++) v[j * size + c] = t.values[i * size + c] + (t.values[(i + 1) * size + c] - t.values[i * size + c]) * u;
+      }
+      return new t.constructor(t.name, times, v);
+    }));
+    // 4. Where the library has the hips and each leg at every new key.
+    const pelvis = bones.pelvis, keys = [];
+    for (let j = 0; j <= K; j++) {
+      poseAt(clip, j);
+      const k = { P: pelvis.getWorldPosition(V()), Qp: pelvis.getWorldQuaternion(Q()), h: { l: Math.max(0, low(SIDE.l.feet) - ground), r: Math.max(0, low(SIDE.r.feet) - ground) } };
+      for (const s of ['l', 'r']) { const [th, ca, fo] = SIDE[s].leg; k[s] = { H: th.getWorldPosition(V()), Kn: ca.getWorldPosition(V()), A: fo.getWorldPosition(V()), Qt: th.getWorldQuaternion(Q()), Qc: ca.getWorldQuaternion(Q()), Qf: fo.getWorldQuaternion(Q()) }; }
+      k.f = Math.min(k.h.l, k.h.r);                                   // how far the library has him off the ground
+      keys.push(k);
+    }
+    // 5. Where they go instead. The hips: the library's rise and fall on its legs (its flight taken out), less of
+    //    it, plus what is kept of the flight. Each ankle: the library's place under the hips, less far fore and aft,
+    //    and as much higher or lower as puts the foot's lowest point where it is wanted.
+    const legs = keys.map((k) => k.P.y - k.f), mid = legs.reduce((a, v) => a + v, 0) / legs.length;
+    let base = Infinity;
+    for (const [j, k] of keys.entries()) {
+      k.rel = (legs[j] - mid) * M.bob + k.f * M.air;
+      for (const s of ['l', 'r']) {
+        const g = k[s], want = k.f * M.air + (k.h[s] - k.f) * M.lift;
+        g.to = new THREE.Vector3(g.A.x, g.A.y + want - k.h[s], k.P.z + (g.A.z - k.P.z) * M.reach + M.set);
+        g.len = [g.Kn.distanceTo(g.H), g.A.distanceTo(g.Kn)];
+        if (k.h[s] < RUN.down) base = Math.min(base, g.to.y + Math.sqrt(Math.max(0, ((g.len[0] + g.len[1]) * RUN.straight) ** 2 - (g.to.x - g.H.x) ** 2 - (g.to.z - g.H.z) ** 2)) - (g.H.y - k.P.y) - k.rel);
+      }
+    }
+    // 6. Bend each leg to put its ankle there (the knee keeps pointing the way the library has it), and write it down.
+    const track = (name) => clip.tracks.find((t) => t.name === name), hip = track('pelvis.position');
+    const a3 = V(), b3 = V(), pole = V(), fwd = new THREE.Vector3(0, 0, 1), turn = Q(), inv = Q();
+    for (const [j, k] of keys.entries()) {
+      const dy = base + k.rel - k.P.y;
+      hip.values[j * 3 + 1] += dy / up;
+      for (const s of ['l', 'r']) {
+        const g = k[s], H = a3.copy(g.H).setY(g.H.y + dy), [L1, L2] = g.len;
+        const v = b3.copy(g.to).sub(H), D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(v.length(), (L1 + L2) * 0.995)); v.normalize();
+        // the knee's side of the leg: where the library has it, off the line from hip to ankle (forward if the leg is straight)
+        const line = V().copy(g.A).sub(g.H).normalize();
+        pole.copy(g.Kn).sub(g.H); pole.addScaledVector(line, -pole.dot(line)); if (pole.length() < 0.02) pole.copy(fwd);
+        pole.addScaledVector(v, -pole.dot(v)).normalize();
+        const along = (L1 * L1 - L2 * L2 + D * D) / (2 * D), out = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+        const knee = V().copy(H).addScaledVector(v, along).addScaledVector(pole, out), ankle = V().copy(H).addScaledVector(v, D);
+        const Qt = turn.setFromUnitVectors(V().copy(g.Kn).sub(g.H).normalize(), V().copy(knee).sub(H).normalize()).multiply(g.Qt).clone();
+        const Qc = turn.setFromUnitVectors(V().copy(g.A).sub(g.Kn).normalize(), V().copy(ankle).sub(knee).normalize()).multiply(g.Qc).clone();
+        inv.copy(k.Qp).invert().multiply(Qt).toArray(track(`thigh_${s}.quaternion`).values, j * 4);
+        inv.copy(Qt).invert().multiply(Qc).toArray(track(`calf_${s}.quaternion`).values, j * 4);
+        inv.copy(Qc).invert().multiply(g.Qf).toArray(track(`foot_${s}.quaternion`).values, j * 4);     // the foot stays turned as the library has it: flat while it is down
+      }
     }
     lift(clip, lean);
-    const hip = clip.tracks.find((k) => k.name === 'pelvis.position');
-    if (hip) {
-      for (let i = 0; i < hip.times.length; i++) {
-        for (const t of clip.tracks) {
-          const [name, prop] = t.name.split('.'), b = bones[name]; if (!b) continue;
-          const k = Math.min(i, t.times.length - 1);
-          if (prop === 'quaternion') b.quaternion.fromArray(t.values, k * 4); else if (prop === 'position') b.position.fromArray(t.values, k * 3);
-        }
-        hip.values[i * 3 + 1] += (ground - lowest()) / up;
+    // 7. The shoulders. The library's runner throws his shoulders round with every step (42 degrees each way
+    //    jogging, 27 sprinting; a person's turn 10 to 15, and the walk's turn 10). Over feet that slid, that swing
+    //    is what a skater does. The chest keeps M.turn of its turn about the upright; the head stays as it was.
+    const sp1 = bones.spine_01, sp3 = bones.spine_03, neck = bones.neck_01, armL = bones.upperarm_l, armR = bones.upperarm_r;
+    if (sp1 && sp3 && neck && armL && armR && M.turn < 1) {
+      const t1 = track('spine_01.quaternion'), tn = track('neck_01.quaternion'), yaws = [], was = [];
+      for (let j = 0; j <= K; j++) {
+        poseAt(clip, j);
+        armL.getWorldPosition(a3); armR.getWorldPosition(b3); yaws.push(Math.atan2(a3.z - b3.z, a3.x - b3.x));
+        was.push({ par: sp1.parent.getWorldQuaternion(Q()), q1: sp1.getWorldQuaternion(Q()), q3: sp3.getWorldQuaternion(Q()), qn: neck.getWorldQuaternion(Q()) });
       }
-      for (const [n, r] of Object.entries(rest)) { bones[n].quaternion.copy(r.q); bones[n].position.copy(r.p); }
-      fisher.updateMatrixWorld(true);
+      const mean = yaws.reduce((a, v) => a + v, 0) / yaws.length, UP = new THREE.Vector3(0, 1, 0);
+      for (let j = 0; j <= K; j++) {
+        // (the angle above grows as the shoulders turn to the runner's right, which is a turn of minus that about the upright)
+        turn.setFromAxisAngle(UP, (1 - M.turn) * (yaws[j] - mean));
+        inv.copy(was[j].par).invert().multiply(turn).multiply(was[j].q1).toArray(t1.values, j * 4);
+        inv.copy(turn).multiply(was[j].q3).invert().multiply(was[j].qn).toArray(tn.values, j * 4);
+      }
     }
+    for (const [name, r] of Object.entries(rest)) { bones[name].quaternion.copy(r.q); bones[name].position.copy(r.p); }
+    fisher.updateMatrixWorld(true);
     return clip;
   };
-  if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 }, RUN.jogStride);
-  if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 }, RUN.sprintStride);
+  if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 }, RUN.jogMake);
+  if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 }, RUN.sprintMake);
+  // When each foot comes down in the walks and runs (the share of the clip gone by), for the sound of other
+  // people's steps (src/npc.js stepTick, D-088).
+  for (const name of ['Walk_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {
+    const c = clips[name]; if (!c) continue;
+    const n = c.tracks[0].times.length - 1, up = { l: [], r: [] }, at = [];
+    for (let i = 0; i < n; i++) { poseAt(c, i); for (const k of ['l', 'r']) up[k].push(low(SIDE[k].feet) - ground > RUN.down); }
+    for (const k of ['l', 'r']) for (let i = 0; i < n; i++) if (up[k][i] && !up[k][(i + 1) % n]) { at.push(((i + 1) % n) / n); break; }
+    STEPS[name] = at.sort((x, y) => x - y);
+  }
+  STEPS.Walk_F_Loop = STEPS.Walk_Loop;             // (the women's walk is made from the ordinary one: the same moments)
+  for (const [name, r] of Object.entries(rest)) { bones[name].quaternion.copy(r.q); bones[name].position.copy(r.p); }
+  fisher.updateMatrixWorld(true);
 }
 const _v3 = new THREE.Vector3();
-/** The runs after they are stood up (townsfolkClips). jogStride, sprintStride: the share of the library's leg swing
- *  each keeps. jog, sprint: the pace each clip's feet are then made for, metres a second at scale 1, **measured**
- *  (D-083): at the old stride of 0.74 they were 4.6 and 6.6, not the 2.4 and 3.6 that were assumed, so feet went
- *  back nearly twice as fast as the ground under people who run at 3.0 and 4.6 (and under you at 3.2 and 5.6). */
-export const RUN = { jogStride: 0.5, sprintStride: 0.56, jog: 3.1, sprint: 5.1 };
+/**
+ * The runs (made in townsfolkClips; D-088). jogMake, sprintMake: how each is made from the library's. `ground`: the
+ * share of each step a foot is on the ground (the library's: 0.36 jogging, 0.35 sprinting; a person's: about 0.68
+ * and 0.5). `seconds`: how long two steps take. `reach`: the share kept of how far the feet go fore and aft of the
+ * hips, and `set` (m) how far forward of the library's place they are (negative: back, the body leaning into the
+ * run). `air`: the share kept of the height the library has the lower foot off the ground between steps. `lift`:
+ * the share kept of how far a foot is lifted above that as it swings through. `bob`: the share kept of the hips'
+ * rise and fall. `turn`: the share kept of the shoulders' turn. down (m): a foot this near the ground is on it. straight: how nearly straight (1) a leg on the
+ * ground may get. jog, sprint: the pace each clip's feet are then made for, metres a second at scale 1, **measured**
+ * (`tools/walk-check.js` measures them again): people running at those speeds play the clips at their own rate.
+ */
+export const RUN = {
+  jogMake: { ground: 0.68, seconds: 0.74, reach: 0.73, set: -0.04, air: 0.3, lift: 0.7, bob: 0.35, turn: 0.4 },
+  sprintMake: { ground: 0.47, seconds: 0.65, reach: 0.63, set: -0.04, air: 0.35, lift: 0.8, bob: 0.4, turn: 0.55 },
+  down: 0.035, straight: 0.975, jog: 3.0, sprint: 4.6,
+};
+/** When each foot comes down in each walk and run: the share of the clip gone by, one number for each foot (filled
+ *  in by townsfolkClips; D-088). */
+export const STEPS = {};
 /** The pace each walk's feet are made for, metres a second for a body of scale 1 (measured, D-083: the ball of the
  *  foot on the ground goes back this fast under a body held still; `tools/walk-check.js` measures it again). */
 export const PACE = { Walk_Loop: 1.02, Walk_F_Loop: 1.05, Walk_Carry_Loop: 0.68, Crouch_Fwd_Loop: 0.76 };

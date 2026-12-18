@@ -1665,6 +1665,97 @@ measured before and after; none of it was seen in motion or felt.
 - *Build:* 205 checks passed; published Dec 18 (the build's commit is `ba05ce2`). Plan doc revision 180. Waiting
   on Matt's next run.
 
+**D-088. Matt's three of Dec 18: whether drawing got slower (benchmark v8), the runs, and other people's steps.**
+
+Matt's card, asked what to work on while his notes wait: "Why drawing got slower (Recommended)", "More sound", and
+in his own words: "I would also look at the way people run and refine that a little more. Right now it looks like
+they are gliding or ice skating a little bit. Could we make the run and spring look a little more natural?"
+
+- *Whether drawing got slower: no sign that it did.* His Dec 18 run had sending the picture at 10.1 ms against 8.6
+  on Dec 17 (D-087). Read step by step, the two runs do not show a game that draws slower; they show a processor
+  that changes speed. Sending the picture cost the same on both days at 25 people (5.4 and 5.6 ms) and at 75 (14.3
+  and 14.6), and half as much again only at 50 (7.0 and 10.1). Inside the Dec 17 run itself the same street with
+  50 people cost 7.0 ms, then 10.6 with *less* to draw (low detail), then 9.9, then 8.6. And the cluttered room was
+  nearly twice as quick on Dec 18 as on Dec 17 (52 loose things: 5.4 ms against 9.7, with the same draw calls).
+  No change to the game does all three.
+- *On the test machine,* the Dec 17 build and today's, same view, 50 people: 264 and 268 draw calls, 259k and 270k
+  triangles, 1775 and 1868 graphics calls a frame (5% more: nine more shader programs, mostly blood and glow).
+  Timings of the drawing itself differ less between the builds than between two runs of one build. One measure
+  seemed to show a single kind of call costing 0.6 ms that had cost nothing; timed call by call three times over it
+  was 0.1 ms with no call standing out. A one-off.
+- *Not done:* nothing was found to bring down, so nothing was. Sending the picture is still the largest part of a
+  frame and near its line; that is not new.
+- *Built (benchmark v8):* a yardstick. After every step a small fixed sum is timed (the best of three), and the
+  step's line says how long it took; the summary says how much the processor slowed during the run and warns when
+  that is more than a fifth. A step measured on a slowed processor can now be told from a step that costs more.
+- *The runs: the cause.* When the animation library was converted (`tools/convert-animations.mjs`) every clip had
+  its lower foot put on the ground at every frame. That is right for a walk and wrong for a run, which is a run
+  because both feet are off the ground between steps. The library's jog has both feet up in 19 of its 29 frames,
+  with the lower foot up to 27 cm high; its sprint in 15 of 21, up to 24 cm. All of that was pressed flat, and
+  `townsfolkClips` then halved the thighs' and knees' swing and pressed it flat again. So a foot spent most of each
+  step hovering just above the street, or skimming forward over it.
+- *Measured before,* at the speeds people run (3.0 and 4.6 m/s), by the test written for this: both feet off the
+  ground for none of the time; the foot on the ground moving 0.24 m/s under a jogger and 4.0 m/s under a sprinter; a
+  foot lifted 12 cm and 17 cm; the shoulders turning 41 and 27 degrees each way (a walker's turn 10); two steps
+  taking 0.96 s and 0.74 s. In a real chase in the game a foot was within 1.5 cm of the ground for 65% of the time
+  and moving over it at 3.6 m/s.
+- *Built.* The converter puts a run on the ground once for the whole clip (`RUNS`), so the time in the air is
+  kept. `townsfolkClips` makes a person's run out of the library's leap (`RUN.jogMake`, `RUN.sprintMake`): time is
+  moved from the leaps to the steps (a foot is on the ground for 0.68 of a jogging step and 0.47 of a sprinting
+  one; the library's were 0.36 and 0.35), each foot keeps the library's path under the hips but less far fore and
+  aft (0.73 and 0.63) and less high, the hips keep about a third of their rise and fall and are set as high as the
+  legs on the ground allow, and each leg is bent to put its ankle there. The shoulders keep 0.4 and 0.55 of their
+  turn; the head stays as it was.
+- *Tried first and thrown away:* keeping more of the knee's bend by scaling its angle. The foot whipped at the end
+  of a step and slid forward as it landed: scaling a thigh and a knee by different amounts moves a planted foot.
+  Placing the foot and bending the leg to reach it cannot.
+- *Measured after:* the foot on the ground moves 0.06 m/s under a jogger and 0.13 under a sprinter; both feet are
+  up for 0.35 and 0.47 of the time; a foot lifts 23 cm and 28 cm; the hips rise and fall 8 cm and 5 cm and are
+  never lower than 0.92 and 0.89 of standing height; the shoulders turn 17 and 15 degrees each way; two steps take
+  0.74 s and 0.65 s. The paces the clips are made for are now 3.0 and 4.6 m/s (they were 3.1 and 5.1), which are
+  the speeds people jog and sprint at, so they are played at their own rate, not slowed.
+- *Which legs for which speed* is one rule now (`NPC.runAt`; there were three copies): the walk under a trot, the
+  jog, the sprint only flat out and near its own pace, with a margin so a wavering speed does not flick between
+  two. Before, someone setting off played the jog at half speed, then the sprint at two thirds.
+- *Far-off runners:* with cheaper animation on, people beyond 22 m are animated every other frame. Under a body
+  that moves every frame that is sliding too, so someone running is animated every frame out to 45 m.
+- *Your own body* uses the same clips (your legs when you look down), at 3.2 and 5.6 m/s.
+- *Other people's steps* (the "more sound" Claude had offered): each person within 16 m keeps their place in their
+  stride every frame, in view or not, and as a foot comes down the step is played for what is under it: the same
+  recordings as yours, a walk at 0.3 from up to 9 m and a run at 0.6 from up to 15 m, no more than four starting
+  in a quarter of a second. Loudness and reach are guesses.
+- *What Claude could look at:* twelve stills of each run from the side and from the front, before and after
+  (`Wasteland-runs-before-and-after.jpg`, sent to Matt). Not motion: whether it reads as running at 30 frames a
+  second is Matt's to say. The hop may read as too bouncy or the heel too high; both are one number each in `RUN`.
+
+**D-089. Music (Dec 18).**
+
+Matt, Dec 17: the music is incompetech's free licence, and for which piece goes where, "Your guess from the
+titles", to be corrected by him after he hears it. His card of Dec 18: "More sound".
+
+- *The guess, built:* Morning and Southern Gothic by day (Morning first until 11:00, Southern Gothic first until
+  17:00), Evening from 17:00 to 21:00, Darkling, SCP-x7x and Baba Yaga at night, Strength of the Titans while
+  someone is fighting you (fists, the dog, or the drifter with his gun out). None in the pub, which has its own
+  music from 11:00 to 1:00. It is one rule (`musicFor` in `src/music.js`): a correction is a change there.
+- *How it plays,* as in the games this one is modelled on: the first piece 10 to 25 s after play begins, then 70 to
+  160 s of only the air of the place, then another piece (not the one just heard). A piece that has begun is left
+  to finish when the hour moves on. A fight's piece comes in over a second, stays 7 s after the last blow, goes
+  over 5 s, and leaves 30 to 60 s of quiet. Quieter indoors (0.7) and with the menu open (0.5).
+- *Level:* 0.3 of full, beside the game's other sound. A guess: Claude cannot hear it. The menu has Music: On,
+  Quiet (half) or Off. Music is also off with the sound off, in the benchmark, and in the sound test room.
+- *Streamed, not opened in memory:* a three-minute piece opened the way the effects are would be 60 MB. Each is an
+  `<audio>` element the browser plays from the file. The seven are the whole pieces as uploaded, brought to one
+  loudness and saved small (13 MB together; the originals were 30 MB).
+- *The credit* the licence asks for is in the menu under "Music and credits": each piece as "Title" Kevin MacLeod
+  (incompetech.com), then "Licensed under Creative Commons: By Attribution 4.0" and the licence's address. The same
+  list has a button on each piece to hear it by itself, so Matt can say which belongs where. A test fails if a
+  piece the game can play has no file, button or credit.
+- *Not played:* Leaving Home and Ancient Mystery Waltz (no place for them yet; the guess had Leaving Home for the
+  menu, but a browser plays nothing before the first click, and the first click is Play), and `deep-drums`,
+  whose title is not known, so it cannot be credited.
+- *Not checked:* how any of it sounds, whether a piece suits its hour, the level against the air and the effects,
+  and whether the fight's piece (62 s, repeated) joins cleanly where it repeats.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

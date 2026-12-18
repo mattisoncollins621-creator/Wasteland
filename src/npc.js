@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE } from './assets.js';
+import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
 import { SENSES } from './senses.js';
@@ -58,7 +58,12 @@ const FLEE = { away: 14, least: 6, first: 3, look: 12, pass: 2.5 };
 //   lost: seconds of covering no ground at all after which a walker is counted as having arrived (the last resort).
 //   seat: stepping round a chair to sit: the seconds it takes (it was 1.15) and the fastest they turn doing it
 //   (they span as fast as the frame allowed: a half turn in a fifth of a second).
-export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, lost: 30, seat: [1.3, 9] };
+//   Running (runAt, D-088). jogAt, sprintAt: someone running takes up the jog, and the sprint, once they are at this
+//   share of the pace that clip's feet are made for (the second number), and drops back to the slower gait under
+//   the first; runRate: the slowest and fastest a run is played; runNear: someone running within this many metres
+//   of you is animated every frame. heard: within this many metres of you, each of their steps is told to the
+//   place as the foot comes down (stepTick), to be heard.
+export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, lost: 30, seat: [1.3, 9], jogAt: [0.45, 0.55], sprintAt: [0.7, 0.8], runRate: [0.6, 1.5], runNear: 45, heard: 16 };
 // Looking at you. Within `near` metres and in front of them, people glance at you: for `hold` seconds, then away
 // for `away` seconds; all the time while you are within `close` metres, have a gun out, or they have noticed you
 // sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
@@ -222,7 +227,7 @@ export class NPC {
     G.t -= dt;
     let face = G.sees || G.phase === 'aim' ? Math.atan2(fp.x - p.x, fp.z - p.z) : null;
     const go = (to, pace) => { if ((G.repath -= dt) > 0) return; G.repath = 0.3; this.agent.maxSpeed = pace * this.sheet.moveFactor; this.agent.requestMoveTarget(area.onNav(to.x, p.y, to.z)); };
-    const run = () => { if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (RUN.jog * this.scale))); } else this.play('Pistol_Idle_Loop'); };
+    const run = () => { if (!this.runAt(speed)) this.play('Pistol_Idle_Loop'); };
     if (foe.safe) { this.agent.resetMoveTarget(); this.play('Pistol_Idle_Loop'); G.t += dt; }                 // the player is in a menu: he waits
     else if (G.phase === 'reload') {
       this.agent.resetMoveTarget();
@@ -415,6 +420,24 @@ export class NPC {
     if (!this.stepping) { this.play('Idle_Loop'); return; }
     const clip = this.carried ? 'Walk_Carry_Loop' : this.walk;
     this.play(clip); this.current.setEffectiveTimeScale(Math.max(GAIT.rate[0], Math.min(GAIT.rate[1], speed / (PACE[clip] * this.scale))));
+  }
+
+  /** The legs for running at `speed` (D-088): the jog, or the sprint when they are going flat out and near the
+   *  sprint's own pace, each played at the rate that keeps the foot on the ground where it is; and the walk while
+   *  they are slower than a trot (a run played slowly hangs in the air, and looked like gliding). Which of the three
+   *  is by their speed against the pace each clip is made for (GAIT.jogAt, sprintAt: the share of that pace at which
+   *  they drop back to the slower one, and at which they take the faster one up). False if they are hardly moving:
+   *  whoever asked stands them as suits. */
+  runAt(speed, flatOut = false) {
+    if (speed <= 0.3) { this.gait = null; return false; }
+    const s = this.scale, was = this.gait;
+    const gait = flatOut && speed > RUN.sprint * s * GAIT.sprintAt[was === 'sprint' ? 0 : 1] ? 'sprint'
+      : speed > RUN.jog * s * GAIT.jogAt[was === 'jog' || was === 'sprint' ? 0 : 1] ? 'jog' : 'walk';
+    this.gait = gait;
+    if (gait === 'walk') { this.play(this.walk); this.current.setEffectiveTimeScale(Math.max(GAIT.rate[0], Math.min(GAIT.rate[1], speed / (PACE[this.walk] * s)))); return true; }
+    this.play(gait === 'sprint' ? 'Sprint_Loop' : 'Jog_Fwd_Loop');
+    this.current.setEffectiveTimeScale(Math.max(GAIT.runRate[0], Math.min(GAIT.runRate[1], speed / (RUN[gait] * s))));
+    return true;
   }
 
   /** Whether they are looking at you just now, and where their head should be turned (LOOK). */
@@ -763,7 +786,7 @@ export class NPC {
           } else this.guard();
         } else {
           closeIn();
-          if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (RUN.jog * this.scale))); } else this.guard();
+          if (!this.runAt(speed)) this.guard();
         }
       }
     } else if (this.state === 'flee') {
@@ -771,7 +794,7 @@ export class NPC {
       // Flat out while whoever they fear is near, easing to a jog once they have some distance.
       const flatOut = dist < MELEE.near, pace = (flatOut ? MELEE.sprint : BRAWL.jog) * this.sheet.moveFactor;
       if (this.agent.maxSpeed !== pace) this.agent.maxSpeed = pace;
-      if (speed > 0.3) { const run = flatOut && speed > BRAWL.jog * 0.95 ? 'Sprint_Loop' : 'Jog_Fwd_Loop'; this.play(run); this.current.setEffectiveTimeScale(Math.max(0.5, speed / ((run === 'Sprint_Loop' ? RUN.sprint : RUN.jog) * this.scale))); } else this.play('Idle_Loop');
+      if (!this.runAt(speed, flatOut)) this.play('Idle_Loop');
       // (Hemmed in, with whoever they fear close by and no way past: they look for another way out.)
       this.still = speed < 0.3 ? (this.still || 0) + dt : 0;
       if (this.still > 1 && fp && dist < 4) { this.still = 0; this.runFrom(area); }
@@ -903,17 +926,36 @@ export class NPC {
       this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0];
       if (this.headMesh) this.headMesh.geometry = this.headMesh.userData.lods[far ? 1 : 0];
     }
+    let shown = true;
     if (lod) {
       _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
-      if (!frustum.intersectsSphere(_sphere)) return false;       // off screen: do not animate at all
       const d2 = camera.position.distanceToSquared(p);
-      const every = d2 > 45 * 45 ? 4 : d2 > 22 * 22 ? 2 : 1;      // far away: animate at a half or a quarter of the rate
-      if ((frame + this.index) % every) return false;
+      // Far away: animate at a half or a quarter of the rate. Not someone running: their body moves every frame,
+      // and legs that move every other frame under it look like sliding (D-088), so they keep the full rate out to
+      // GAIT.runNear metres and half beyond.
+      const runs = this.currentName === 'Jog_Fwd_Loop' || this.currentName === 'Sprint_Loop';
+      const every = runs ? (d2 > GAIT.runNear ** 2 ? 2 : 1) : d2 > 45 * 45 ? 4 : d2 > 22 * 22 ? 2 : 1;
+      shown = frustum.intersectsSphere(_sphere) && !((frame + this.index) % every);       // off screen: not animated at all
     }
-    this.mixer.update(this.animAcc);
-    this.animAcc = 0;
-    this.applyLook();
-    return true;
+    if (shown) { this.mixer.update(this.animAcc); this.animAcc = 0; this.applyLook(); }
+    this.stepTick(dt, dd, shown);
+    return shown;
+  }
+
+  /**
+   * Their steps, to be heard (D-088). Where they are in their stride is kept every frame while they are within
+   * GAIT.heard metres, seen or not: read from the clip when it has just been played on, and carried on by the clock
+   * when it has not (behind you, or animated every other frame). Each time a foot comes down (assets.js STEPS)
+   * `stepped` is set, and the place tells whoever listens (Area.onStep).
+   */
+  stepTick(dt, dd, shown) {
+    const S = this.current && dd < GAIT.heard ** 2 ? STEPS[this.currentName] : null;
+    if (!S) { this.stepClip = null; return; }
+    const dur = this.current.getClip().duration, was = this.stepClip === this.currentName ? this.stepPh : null;
+    const ph = (shown || was === null ? this.current.time / dur : was + dt * this.current.getEffectiveTimeScale() / dur) % 1;
+    this.stepClip = this.currentName; this.stepPh = ph;
+    if (was === null || ph === was) return;
+    for (const at of S) if (was < ph ? at > was && at <= ph : at > was || at <= ph) { this.stepped = true; return; }
   }
 
   dispose(area) {

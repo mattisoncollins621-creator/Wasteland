@@ -44,6 +44,8 @@ src/
                       and (D-077) stamina's costs, where an aimed blow goes (`SIDES`), combinations (`COMBOS`)
   sound.js            sound: the fight's recordings (listed in public/assets/sounds/sounds.json; made in the browser for a kind
                       with none) and the ambience by the hour (streamed loops, quieter indoors)
+  music.js            music (D-089): which piece for the hour or a fight (a pure rule), a piece then a gap then another,
+                      streamed; the list of pieces with the credit each needs
   senses.js           seeing and hearing, one rule for everyone: view, light, crouching, line of sight, noise, noticing over time
   witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world)
@@ -87,8 +89,9 @@ src/
                       wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
   save.js             versioned save in localStorage
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
-  bench.js            benchmark v6: people, town size and a cluttered room in one run (press B); one line per
-                      system against the design brief's time budget, and every place's loading time
+  bench.js            benchmark v8: people, town size, a gunfight and a cluttered room in one run (press B); one line per
+                      system against the design brief's time budget, every place's loading time, and how fast the
+                      processor was going at each step (a yardstick sum)
   preview.js          the model preview page (preview.html, dev only)
   models/kit.js       helpers for things built in code: box() (tiles by real size), gable(), shingle roofs, rod(),
                       bake() (merges a model into one mesh per material), shared() materials
@@ -205,6 +208,18 @@ the blows landed clean in a row; `comboFor` says when the next completes one, an
 Stamina is on the sheet (`Character.stamina`, `spend`, `breathe`, `fresh`): whoever starts a blow calls `tire`,
 and `strike` charges a guard and weakens a tired attacker. `hud.fight` draws the mark and the bar each frame.
 The clips are converted by `tools/convert-animations.mjs`; a clip that falls or lies must be in its `NOT_GROUNDED`.
+A clip that runs must be in its `RUNS` (put on the ground once for the whole clip, so the time both feet are in the
+air is kept); every other clip has its lower foot put on the ground frame by frame.
+
+**The runs (D-088).** The library's jog and sprint are a hero's leap, so `townsfolkClips` in `src/assets.js` makes a
+person's run out of each (`upright`, settings in `RUN`): it moves time from the leaps to the steps, keeps each
+foot's path under the hips but less far fore and aft and less high, sets the hips' height and rise and fall, and
+bends each leg to put its ankle there (two bones: hip to knee to ankle, the knee kept on the side the library has
+it); the foot keeps the library's own turn, so it is flat while it is down. Then the back is brought up and the
+shoulders' swing reduced. `RUN.jog` and `RUN.sprint` are the paces the result is made for, measured;
+`NPC.runAt(speed, flatOut)` is the one place that picks walk, jog or sprint and the rate it plays at, and the
+player's body (`src/body.js`) blends the same three by its own speed. `STEPS` holds the two moments of each walk
+and run when a foot comes down, which `NPC.stepTick` turns into `area.onStep(who)` for the sound of their steps.
 
 **Senses, witnesses, the gun and the drifter (D-080).** `area.senseTick` asks `sees()` for a few watchers each frame
 and keeps each one's `aware` of the player; `area.noise()` tells whoever `hears()` a sound (`onHeard`); `area.watched()`
@@ -280,6 +295,20 @@ are, and how many are in the room, to `{ loop: level }`. `main.js` asks it every
 every loop toward its level. A place says where its sounds come from in `area.sounds` and what its ground is made
 of in `area.surfaceAt(x, z, feetY)`. The sound test room (`src/soundroom.js`) is drawn from `SOUND_LIST` and
 `AMBIENCE_LIST`: a new sound needs a row there, and a test fails without it.
+Other people's steps (D-088): `NPC.stepTick` keeps where each person near you is in their stride every frame (from
+the clip when it has just been played on, by the clock when they are out of view) and sets `stepped` as a foot
+comes down; `Area.update` passes that to `area.onStep`, and `stepOf` in `main.js` plays the step for what is under
+them (`OTHERS_STEPS`: how loud and from how far for a walk and a run, and no more than four in a quarter second).
+
+### Music (D-089)
+
+`src/music.js`. `musicFor(S)` is a pure rule from the hour, the place and whether someone is fighting you to the
+pieces that suit; `musicTick(dt, S)` is called once a frame from `main.js` and does the rest: a wait, a piece, a
+gap, another; a fight's piece taking over and going; each piece's volume eased toward what is wanted of it. A
+piece is an `<audio>` element made the first time it is wanted and streamed by the browser. `PIECES` is every
+piece the game can play; the menu's "Music and credits" is drawn from it and from `creditLines()`, and a test
+fails if a piece has no file, button or credit. The setting is `settings.music` (`on`, `quiet`, `off`); music is
+off with the sound off, in the benchmark and in the sound test room.
 
 ### Blood (D-081, D-086)
 

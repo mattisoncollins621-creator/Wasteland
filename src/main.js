@@ -15,7 +15,7 @@ import { loadGun } from './gun.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN, STEPS } from './assets.js';
 import { makeCreator } from './creator.js';
 import { PlayerBody, SWAY } from './body.js';
 import { handsInfo } from './hands.js';
@@ -25,6 +25,7 @@ import { makeWait, REST } from './wait.js';
 import { Director } from './routines.js';
 import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
 import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambienceTick, airMix, AIR, AMBIENCE, SOUND_LIST, AMBIENCE_LIST } from './sound.js';
+import { PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pick as pickMusic } from './music.js';
 import { makeSoundRoom } from './soundroom.js';
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
 loadSounds(import.meta.env.BASE_URL + 'assets/');        // recordings, where there are any (src/sound.js)
@@ -91,6 +92,19 @@ const underfoot = () => (area?.surfaceAt ? area.surfaceAt(player.pos.x, player.p
 const soundAt = (kind, pos, vol = 1, reach = 40) => {
   const d = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z); if (d > reach) return;
   playSound(kind, vol * heardAt(d) * Math.max(0, 1 - d / reach));
+};
+// Other people's steps (D-088): heard near you, by what is under them, a run louder and from further off than a
+// walk. walk, run: how loud beside you, and from how many metres at all. most, within: no more than `most` of
+// them start in any `within` seconds (a crowd's feet are a patter, and each is a sound to start).
+const OTHERS_STEPS = { walk: [0.3, 9], run: [0.6, 15], most: 4, within: 0.25 };
+const stepsHeard = [];
+const stepOf = (who) => {
+  const now = performance.now() / 1000; while (stepsHeard.length && now - stepsHeard[0] > OTHERS_STEPS.within) stepsHeard.shift();
+  if (stepsHeard.length >= OTHERS_STEPS.most) return;
+  const p = who.obj.position, [vol, reach] = who.currentName === 'Jog_Fwd_Loop' || who.currentName === 'Sprint_Loop' ? OTHERS_STEPS.run : OTHERS_STEPS.walk;
+  if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > reach) return;
+  stepsHeard.push(now);
+  soundAt(STEP_SOUND[area.surfaceAt ? area.surfaceAt(p.x, p.z, p.y) : 'wood'] || 'stepDirt', p, vol, reach);
 };
 // A blow of yours has arrived on someone or something: the arm holds for a beat and it is heard.
 // (And felt: a controller shakes with it, D-077.)
@@ -448,7 +462,7 @@ async function goNow(id, spawn) {
   };
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z);
-  area.onSound = soundAt; gore.heard = soundAt; area.onBleed = bleeds;
+  area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onShot = (by, foe, res) => {
     const d = Math.hypot(by.obj.position.x - player.pos.x, by.obj.position.z - player.pos.z);
@@ -533,12 +547,13 @@ function fillMenu() {
   hud.$('setFilter').value = settings.filter ? 1 : 0;
   hud.$('setArms').value = settings.arms || 'busy';
   hud.$('setSound').value = settings.sound === false ? 'off' : 'on'; sound.on = settings.sound !== false;
+  hud.$('setMusic').value = ['quiet', 'off'].includes(settings.music) ? settings.music : 'on';
   hud.$('setRumble').value = settings.rumble === false ? 'off' : 'on'; rumbling.on = settings.rumble !== false;
   hud.$('setGore').value = settings.gore === false ? 'off' : 'on'; gore.on = settings.gore !== false;
   hud.$('setBob').value = settings.bob === false ? 'off' : 'on'; player.bob.on = settings.bob !== false;
   hud.$('setPreset').value = presetName();
 }
-function play() { hud.menu(false); canvas.requestPointerLock?.(); }
+function play() { hud.menu(false); if (music.audition) { auditionMusic(null); music.marks?.(); } canvas.requestPointerLock?.(); }
 hud.$('btnPlay').onclick = play;
 hud.$('btnBench').onclick = startBench;
 // The sound test room (D-082): from the menu, and back to it.
@@ -558,6 +573,14 @@ hud.$('setBob').onchange = (e) => { settings.bob = e.target.value === 'on'; play
 hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) gore.clear(); };
 hud.$('setRumble').onchange = (e) => { settings.rumble = e.target.value === 'on'; rumbling.on = settings.rumble; if (rumbling.on) rumble('heavy'); };
 hud.$('setSound').onchange = (e) => { settings.sound = e.target.value === 'on'; sound.on = settings.sound; if (sound.on) playSound('knock'); };
+hud.$('setMusic').onchange = (e) => { settings.music = e.target.value; };
+// The menu's list of the music (D-089): every piece the game can play, with a button to hear it by itself (so Matt
+// can say which belongs where), and the credit its licence asks for.
+{ const rows = hud.$('musicrows'), mark = () => { for (const k of Object.keys(PIECES)) { const b = hud.$('mus_' + k); if (b) b.textContent = music.audition === k ? '\u25A0' : '\u25B6'; } };
+  rows.innerHTML = Object.entries(PIECES).map(([k, p]) => `<div class="row"><span><button class="small" id="mus_${k}" title="Hear it">\u25B6</button> <b>${p.title}</b></span><span>${p.when}</span></div>`).join('');
+  for (const k of Object.keys(PIECES)) hud.$('mus_' + k).onclick = () => { auditionMusic(k); mark(); };
+  hud.$('musiccredit').innerHTML = creditLines().map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>');
+  music.marks = mark; }
 hud.$('setFilter').onchange = (e) => { settings.filter = e.target.value === '1'; applyFilter(renderer, settings.filter); hud.reset(); };
 hud.$('setPreset').onchange = (e) => {
   const p = GRAPHICS_PRESETS[e.target.value];
@@ -700,6 +723,7 @@ const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0,
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
 let pace = 1;     // tests only (`__wl.pace`): how fast the game's time runs against the clock, so a film can be made of a quick movement
+let musicFight = false;
 function tick(now) {
   requestAnimationFrame(tick);
   // Steady 30 (Matt, Dec 16, D-048): the Chromebook's graphics chip needs about 24 ms for a town frame, more than one
@@ -745,6 +769,10 @@ function tick(now) {
       fire: S.fire ? Math.hypot(p.x - S.fire[0], p.z - S.fire[2]) : null,
       crowd: town ? 0 : area.npcs.reduce((n, m) => n + (m.dead ? 0 : 1), 0) })); }
   ambienceTick(dt);
+  // Music (src/music.js, D-089): a piece for the hour now and then; a fight's own while someone is fighting you.
+  if (frame % 16 === 0) musicFight = area.fighters().some((f) => (f.foe === player && (f.state === 'attack' || f.state === 'fight')) || (f.gunman && f.state === 'gun'));
+  musicTick(Math.min(ms / 1000, 0.1), { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
+    hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() });
   job.update(dt);
   prof.mark('input');
 
@@ -821,7 +849,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

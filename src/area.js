@@ -633,6 +633,7 @@ export class Area {
     for (let i = 0; i < this.npcs.length; i++) {
       const n = this.npcs[i];
       if (n.animate(dt, camera, frustum, frame, lod)) animated++;
+      if (n.stepped) { n.stepped = false; this.onStep?.(n); }       // a foot of theirs has come down near you (npc.js stepTick)
       _m.makeTranslation(n.obj.position.x, n.obj.position.y + 0.04, n.obj.position.z);
       this.blobs.setMatrixAt(i, _m);
     }

@@ -1,4 +1,4 @@
-# Music (received Dec 17, 2026; not in the game yet)
+# Music (received Dec 17, 2026; seven pieces in the game since Dec 18, D-089)
 
 Ten pieces by Kevin MacLeod, from incompetech.com, uploaded by Matt. Licence: Creative Commons Attribution 4.0
 (the free licence: Matt's answer). Every piece the game plays must be credited in the game, like this:
@@ -8,12 +8,14 @@ Ten pieces by Kevin MacLeod, from incompetech.com, uploaded by Matt. Licence: Cr
     https://creativecommons.org/licenses/by/4.0/
 
 Matt's choice for how they are used (Dec 17): "Your guess from the titles", to be corrected by him after he hears it.
-The guess: Morning by day, Evening at dusk, the dark ones (Darkling, SCP-x7x, Baba Yaga) at night, Strength of the
-Titans in a fight, Southern Gothic or Leaving Home for the menu. Not built yet: music waits for its own step.
+Built Dec 18 (D-089), as that guess: Morning and Southern Gothic by day, Evening from 17:00 to 21:00, the dark ones
+(Darkling, SCP-x7x, Baba Yaga) at night, Strength of the Titans while someone is fighting you. The rule is
+`musicFor` in `src/music.js`; the game plays the copies in `public/assets/music/` (one loudness, Ogg Vorbis).
+Not played yet: Leaving Home, Ancient Mystery Waltz, and deep-drums (below).
 
 "Leaving Home" and "Strength of the Titans" carry no title inside the file; the others name Kevin MacLeod.
 "Ancient Mystery Waltz": the file's name says Presto, the title inside it says Vivace.
 
 `deep-drums.mp3` (17 s) carries no title or artist inside the file. Matt, Dec 17: "Deep drums comes from the same place
-as the other music I sent. All music is from one source." Credit it as the others; check its exact title on
-incompetech.com before the credits screen is written.
+as the other music I sent. All music is from one source." It is not played: without its title it cannot be
+credited. Matt to say what the piece is called on the site.
