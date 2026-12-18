@@ -1,6 +1,6 @@
 # Music (received Dec 17, 2026; not in the game yet)
 
-Nine pieces by Kevin MacLeod, from incompetech.com, uploaded by Matt. Licence: Creative Commons Attribution 4.0
+Ten pieces by Kevin MacLeod, from incompetech.com, uploaded by Matt. Licence: Creative Commons Attribution 4.0
 (the free licence: Matt's answer). Every piece the game plays must be credited in the game, like this:
 
     "Darkling" Kevin MacLeod (incompetech.com)
@@ -13,3 +13,7 @@ Titans in a fight, Southern Gothic or Leaving Home for the menu. Not built yet: 
 
 "Leaving Home" and "Strength of the Titans" carry no title inside the file; the others name Kevin MacLeod.
 "Ancient Mystery Waltz": the file's name says Presto, the title inside it says Vivace.
+
+`deep-drums.mp3` (17 s) carries no title or artist inside the file. Matt, Dec 17: "Deep drums comes from the same place
+as the other music I sent. All music is from one source." Credit it as the others; check its exact title on
+incompetech.com before the credits screen is written.
