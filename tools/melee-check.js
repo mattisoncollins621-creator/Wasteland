@@ -132,6 +132,8 @@
         fistFromYou: r2(Math.hypot(fist.x - P.pos.x, fist.z - pz)), fistHeight: r2(fist.y), facing: r2(Math.abs(Math.atan2(Math.sin(face - n.yaw), Math.cos(face - n.yaw)))),
         open: n.open, health: Math.round(P.sheet.health), unhurt: P.sheet.health >= P.sheet.maxHealth - 0.01 };
       await raf(); await raf();
+      // (On a slow test machine two screen refreshes can pass with no step of the game: wait for the shove to show.)
+      for (let i = 0; i < 12 && Math.abs(P.pos.z - pz) < 0.02; i++) await raf();
       o.jolted = Math.abs(P.kick.vp) + Math.abs(P.kick.vr) + Math.abs(P.kick.pitch) > 0.05; o.shovedBack = r2(P.pos.z - pz); o.guardPose = B.guard;
       return o;
     };
