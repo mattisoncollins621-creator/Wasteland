@@ -48,7 +48,8 @@ src/
                       streamed; the list of pieces with the credit each needs
   senses.js           seeing and hearing, one rule for everyone: view, light, crouching, line of sight, noise, noticing over time
   witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
-  gun.js              the revolver's shape (loaded once, shared by every revolver in the world)
+  gun.js              the revolver's shape (loaded once, shared by every revolver in the world): a frame and, since
+                      D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
   soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
@@ -299,6 +300,37 @@ Other people's steps (D-088): `NPC.stepTick` keeps where each person near you is
 the clip when it has just been played on, by the clock when they are out of view) and sets `stepped` as a foot
 comes down; `Area.update` passes that to `area.onStep`, and `stepOf` in `main.js` plays the step for what is under
 them (`OTHERS_STEPS`: how loud and from how far for a walk and a run, and no more than four in a quarter second).
+
+### Matt's notes before step 6 (D-090)
+
+**The stutter.** `Player.update` asks Rapier's character controller for each step. On flat ground it sometimes
+answers with no movement (the query's downward part meets the ground the capsule already rests on). A short answer
+with nothing met but floor (`onlyFloor()`: every collision's normal is upward) is asked again with `y: 0`, and
+the better answer kept. D-083's loss of pace against a wall now needs `MOVE.wall` (0.07 s) of being stopped first.
+
+**Heads and raw ends** (`src/gore.js`). `api.head(npc, at, dir, dist, floor)` is what a killing round to the head
+does: `'burst'` (the head's meshes hidden, a raw neck end that pumps, `GORE.head.bits` bits) or `'cave'` (the head's
+geometry cloned and dented at the way in and the way out, a pit of flesh at each, wounds for the blood); a caved
+head hit again bursts. Bits are one InstancedMesh (`GORE.bits` at most), thrown, bounced once, then left. A raw end
+(`rawEnd`) is one of three `fleshGeometry` shapes: strands and lumps with vertex colours, torn skin, bone, sinew.
+
+**The revolver's cylinder** (`src/gun.js`). `tools/convert-gun.mjs` finds the model's connected pieces and writes
+the widest as `cyl` beside the frame. `gunMesh()` returns the frame with `crane` > `cyl` > six round heads;
+`gunTurn(m)` asks for one more chamber's turn, `gunTick(m, dt, open)` eases the turn and the swing-out,
+`gunRounds(m, n)` shows n heads, `chamberAt(m, k, out)` says where chamber k is. `PlayerBody.cylinderTick` runs the
+loading: out, cases tipped, a round in the left hand to each chamber in turn (`GUN_VIEW.load.open`, `.feed`), shut.
+
+**The dog knocked about** (`src/creature.js`, `KNOCK`). `Creature.knock` slides it `push x KNOCK.push`, and sets
+`reel.over` for a heavy blow or a combination's last: over onto its side for the length of its stagger (at least
+`KNOCK.down`), then up. A light blow is a roll, a twist and a dip for `KNOCK.flinch` seconds. `hitStop` holds its
+clips for a beat, as a person's are held.
+
+**Holds** (`HOLDS` in `src/models/furniture.js`; `PlayerBody` in `src/body.js`). `tableware(kind)` leaves
+`mesh.userData.hold` on things that are not simply gripped round the body: `{ at, palm, fingers, tube, pose, off,
+along, turn, lift }` in the thing's own centred space. The body puts the right palm there by the thing's own axes
+(it is kept upright and turned to your facing plus `turn`), with that hand pose (`handle`, `hook`, `cup`, `tray` in
+`src/hands.js`). `twoHanded(d)` in `src/player.js` is the one rule for what takes both hands. Handles are made
+by `earHandle` (a tube along a curve), sized for two fingers.
 
 ### Music (D-089)
 

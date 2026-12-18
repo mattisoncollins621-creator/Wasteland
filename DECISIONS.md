@@ -1766,6 +1766,49 @@ titles", to be corrected by him after he hears it. His card of Dec 18: "More sou
   every time, and with the music it is 60 MB. `tools/deploy.mjs` now fetches what is published first, so git sends
   only the files that changed; the site is still one commit with no history.
 
+**D-090. Matt's notes before step 6 (Dec 18).**
+
+Matt, Dec 18, ten notes ("I think after this we can move on"), with nine pictures and a drum track for the fights.
+
+- *The stutter when running* ("it just feels like you hit a wall for a split second", with no drop in frame rate).
+  Found and measured: on open, flat street the character controller answered about one step in forty with no
+  movement at all (it had met the ground it was standing on), and D-083's rule that being stopped by a wall costs
+  you your pace then cut the speed to a fifth for that step. Over 45 m of street that was 5 to 9 dead steps. Now
+  a step that came up short on nothing but floor is asked again without its downward part and the better answer
+  kept, and pace is only lost after 0.07 s against something (`MOVE.wall`). After: none in the street or along the
+  kerb, and a wall still stops you. A test runs both.
+- *Heads* ("it should actually either explode like it might in real life or cave in"). A killing round to the head
+  now does one or the other (`GORE.head`): near to, more often it bursts (the head is gone, the neck is a raw end
+  that pumps, sixteen bits fly, bounce once and lie); otherwise it caves in (the head's own shape is dented where
+  the round went in and out, with a pit of flesh at each, blood down the face and the back, and a drip); a caved
+  head hit again bursts. The head no longer comes off whole and clean.
+- *Raw ends* ("fleshy and gross like gross ground beef ... Right now it's just a round circle"). The red disc is
+  gone: an end is a dark mound of strands and lumps of meat with flecks of fat, torn flaps of skin round it, a
+  broken bone with its marrow, sinews and clots (`fleshGeometry`, three of them, turned at random). "The face
+  should also look gross": the caved head's face carries the wounds and the blood.
+- *The revolver.* "Can we make it so the cylinder rolls as you fire": the gun's model is now split by the converter
+  into its frame and its cylinder (the cylinder is 392 of its 1,046 triangles), and the cylinder turns one chamber
+  with each shot, yours and the drifter's. "Bullets going into the revolver cylinders as it's being loaded": the
+  cylinder swings out to the left, the empty cases tip out, and each round is carried up in the left hand and
+  goes into the next chamber, its brass showing there, as many as you are loading; then it shuts. Better loading
+  for other guns comes with those guns (step 9).
+- *Punching the dog* ("it doesn't feel like you're making an impact"). The dog's answer to a blow was a tilt of 13
+  degrees for a quarter of a second and a slide of 40 cm. Now (`KNOCK` in `src/creature.js`): a light blow knocks
+  it sideways (31 degrees) and round and slides it 64 cm; a heavy blow or the last of a combination holds it for
+  a beat (0.12 s), bowls it over onto its side and slides it nearly 2 m, where it lies for most of a second and
+  gets up. A bullet makes it flinch hard (it has no push to bowl with). The sum of the fight is unchanged.
+- *The hand on the mug* ("doesn't hold the mug around the loop, and it goes through a little"). Every small thing
+  was held one way, the hand round its body. Now each is held as it is made to be (`HOLDS` in
+  `src/models/furniture.js`): a mug and a jug by the handle, the first two fingers through it, the other two under
+  it, the thumb along the top (their handles were half rings too low at the outer end for two fingers: they are
+  ears now); a bowl, a plate and a candle on the open hand; a lantern hung from the fist by a wire over its top
+  (it had a ring two fingers wide, and took both hands); a bottle round its body as before, a little further
+  open. Found on the way: the candle stood through its own dish and the lantern's glass hung out of its base (one
+  line each put the whole model up instead of the part). A test tries every hold with the smallest and the largest
+  hands and fails if any joint or fingertip is inside the thing.
+- *Fight music.* Matt's "Deep drums: time to fight" (made with Ludo.ai, 90 s) plays in a fight, turn about with
+  Strength of the Titans, drums first. It is listed under "Music and credits" as his own; no credit is owed for it.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

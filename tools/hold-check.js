@@ -24,8 +24,12 @@
      for (const kind of Object.keys(SHAPES)) {
       if (P.held) { P.putDown(); await wait(250); }
       const c = __wl.camera.position, d = a.drop(kind, [c.x, c.y - 0.3, c.z - 0.9]); await raf();
-      const picked = P.pickUp(d); await wait(1100);
+      const picked = P.pickUp(d); await wait(600);
       const hand = B.arm.r.jointed, size = B.arm.r.size || B.scale, inner = d.mesh.children[0];
+      // (The arm and the fingers ease to their hold over some frames, and the test machine draws six a second:
+      // wait until a fingertip has stopped moving against the thing, not for a length of time.)
+      { let last = null, still = 0; const t0 = performance.now();
+        while (performance.now() - t0 < 8000 && still < 3) { await wait(170); const q = hand.bones.index_03.getWorldPosition(new V()).sub(d.mesh.position); still = last && q.distanceTo(last) < 0.0005 ? still + 1 : 0; last = q; } }
       // The hand's joints and fingertips in the thing's own space, measured from the foot of its middle line.
       const inv = d.mesh.matrixWorld.clone().invert(), foot = inner.position;
       const at = (name) => { const p = hand.bones[name].getWorldPosition(new V()).applyMatrix4(inv); return new V(p.x - foot.x, p.y - foot.y, p.z - foot.z); };
