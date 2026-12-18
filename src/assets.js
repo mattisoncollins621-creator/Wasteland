@@ -274,12 +274,12 @@ function townsfolkClips(fisher) {
   const bones = {}; fisher.traverse((o) => { if (o.isBone) bones[o.name] = o; });
   const rest = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, { q: b.quaternion.clone(), p: b.position.clone() }]));
   const ground = lowest(), up = bone('pelvis').parent.getWorldScale(new THREE.Vector3()).y || 1;
-  const upright = (src, lean) => {
+  const upright = (src, lean, stride) => {
     const clip = src.clone();
     for (const t of clip.tracks) {
       const [name, prop] = t.name.split('.');
       if (prop !== 'quaternion' || !/^(thigh|calf)_/.test(name)) continue;
-      for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); d.copy(ID).slerp(q, RUN.stride).toArray(t.values, i * 4); }
+      for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); d.copy(ID).slerp(q, stride).toArray(t.values, i * 4); }
     }
     lift(clip, lean);
     const hip = clip.tracks.find((k) => k.name === 'pelvis.position');
@@ -297,13 +297,18 @@ function townsfolkClips(fisher) {
     }
     return clip;
   };
-  if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 });
-  if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 });
+  if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 }, RUN.jogStride);
+  if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 }, RUN.sprintStride);
 }
 const _v3 = new THREE.Vector3();
-/** The runs after they are stood up (townsfolkClips): stride: the share of the library's leg swing they keep; jog,
- *  sprint: the speed each clip's feet are then made for, metres a second (the library's 3.2 and 4.8, times stride). */
-export const RUN = { stride: 0.74, jog: 2.4, sprint: 3.6 };
+/** The runs after they are stood up (townsfolkClips). jogStride, sprintStride: the share of the library's leg swing
+ *  each keeps. jog, sprint: the pace each clip's feet are then made for, metres a second at scale 1, **measured**
+ *  (D-083): at the old stride of 0.74 they were 4.6 and 6.6, not the 2.4 and 3.6 that were assumed, so feet went
+ *  back nearly twice as fast as the ground under people who run at 3.0 and 4.6 (and under you at 3.2 and 5.6). */
+export const RUN = { jogStride: 0.5, sprintStride: 0.56, jog: 3.1, sprint: 5.1 };
+/** The pace each walk's feet are made for, metres a second for a body of scale 1 (measured, D-083: the ball of the
+ *  foot on the ground goes back this fast under a body held still; `tools/walk-check.js` measures it again). */
+export const PACE = { Walk_Loop: 1.02, Walk_F_Loop: 1.05, Walk_Carry_Loop: 0.68, Crouch_Fwd_Loop: 0.76 };
 // How far the walks are straightened (radians; negative leans back): back, then neck and head.
 const WALK_LIFT = { spine_01: -0.04, spine_02: -0.03, neck_01: -0.05, Head: -0.07 };
 

@@ -4,20 +4,20 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP } from './areas/town.js';
-import { NPC, GUNMAN, WITNESS } from './npc.js';
+import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { SENSES, light as senseLight, lightAtHour, sees } from './senses.js';
 import { loadGun } from './gun.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN } from './assets.js';
 import { makeCreator } from './creator.js';
-import { PlayerBody } from './body.js';
+import { PlayerBody, SWAY } from './body.js';
 import { handsInfo } from './hands.js';
 import { lightAt, lightLamps, dayness } from './daylight.js';
 import { clock } from './clock.js';
@@ -39,7 +39,7 @@ import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
 import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt } from './combat.js';
 import { creatureInfo } from './creature.js';
-import { GRAPHICS_PRESETS, LIMITS } from './config.js';
+import { GRAPHICS_PRESETS, LIMITS, PLAYER } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub, store: buildStore };
 for (const i of HOUSES_WITH_INSIDES) builders[`house-${i}`] = () => buildHouse(i);
@@ -464,6 +464,7 @@ function fillMenu() {
   hud.$('setSound').value = settings.sound === false ? 'off' : 'on'; sound.on = settings.sound !== false;
   hud.$('setRumble').value = settings.rumble === false ? 'off' : 'on'; rumbling.on = settings.rumble !== false;
   hud.$('setGore').value = settings.gore === false ? 'off' : 'on'; gore.on = settings.gore !== false;
+  hud.$('setBob').value = settings.bob === false ? 'off' : 'on'; player.bob.on = settings.bob !== false;
   hud.$('setPreset').value = presetName();
 }
 function play() { hud.menu(false); canvas.requestPointerLock?.(); }
@@ -482,6 +483,7 @@ hud.$('setShadows').onchange = (e) => { settings.shadows = e.target.value === '1
 hud.$('setLod').onchange = (e) => { settings.animLod = e.target.value === '1'; hud.reset(); };
 hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset(); };
 hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
+hud.$('setBob').onchange = (e) => { settings.bob = e.target.value === 'on'; player.bob.on = settings.bob; };
 hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) gore.clear(); };
 hud.$('setRumble').onchange = (e) => { settings.rumble = e.target.value === 'on'; rumbling.on = settings.rumble; if (rumbling.on) rumble('heavy'); };
 hud.$('setSound').onchange = (e) => { settings.sound = e.target.value === 'on'; sound.on = settings.sound; if (sound.on) playSound('knock'); };
@@ -626,6 +628,7 @@ let last = performance.now(), nearDoor = null, talkTo = null, awake = 0, sinceSa
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
+let pace = 1;     // tests only (`__wl.pace`): how fast the game's time runs against the clock, so a film can be made of a quick movement
 function tick(now) {
   requestAnimationFrame(tick);
   // Steady 30 (Matt, Dec 16, D-048): the Chromebook's graphics chip needs about 24 ms for a town frame, more than one
@@ -636,7 +639,7 @@ function tick(now) {
   const cap = bench.active ? bench.cap : settings.fps;
   if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
-  const dt = Math.min(ms / 1000, 0.1);
+  const dt = Math.min(ms / 1000, 0.1) * pace;
   if (creator.isOpen) { creator.frame(dt); renderer.render(creator.scene, creator.camera); hud.frame(ms); return; }
   if (busy || !area) return;
   frame++;
@@ -739,7 +742,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, ambienceFor, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, ambienceFor, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

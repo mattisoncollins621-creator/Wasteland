@@ -11,7 +11,10 @@ const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.V
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 // Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
 // turned into it (your head leaning into the blow adds to it). chest: how far in front of someone's middle their chest is. dodge: metres a dodge carries you.
-export const MELEE = { arm: 0.72, chest: 0.13, dodge: 2.1 };
+// reach: how far in front of your eyes your knuckles really get with the arm straight (measured, D-083: 0.47 m to
+// the wrist and the hand beyond it; `arm` had been taken for this, so a jab from a step away stopped some 25 cm short
+// of the face). What the arm lacks is made up by the step in. (`arm` is still how far a poke at a sign or a wall reaches.)
+export const MELEE = { arm: 0.72, reach: 0.55, chest: 0.13, dodge: 2.1 };
 /** How fast a controller's right stick turns and tilts your view at full push (radians a second; they were 2.6 and 2.0). */
 export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 // Lock-on (D-077; Matt, Dec 17: Kingdom Come 2's fist fighting). With fists up your view holds on the one you are
@@ -28,6 +31,20 @@ export const SNEAK = { drop: 0.55, pace: 0.5, step: 0.45 };
 // Your gun hand (D-080). aimPace: how much slower you walk while aiming; kick: how hard a shot knocks your view
 // (it springs back: your aim is not moved); moving: how much each metre a second of your own speed widens the spread.
 export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3 };
+// How you move (D-083; Matt, Dec 17: "look over the movement of my character... if we can make it more natural").
+// Your pace is gathered and lost over a moment instead of at once, as a body with weight does.
+//   accel: m/s gained each second on the ground (a walk is reached in about a sixth of a second); stop: m/s lost each
+//   second with no key down; turn: how much harder the ground pushes when you reverse; air: m/s each second you
+//   can change in the air (you mostly keep the way you jumped). back, side: your pace backing up and stepping
+//   sideways against going forward; running is only forward.
+//   drift: m/s lost each second in the air with no key down (next to none: nothing is slowing you).
+export const MOVE = { accel: 20, stop: 26, turn: 1.6, air: 5, drift: 1.2, back: 0.8, side: 0.92 };
+// What your view does as you walk (it never moves your aim): it sinks a little at each footfall and sways from
+// foot to foot, and dips when you land. up, side: metres at a full run (a walk is a little over half of it);
+// aiming: the share of it left while aiming a gun. step: metres to a step, at rest and added per m/s.
+// land: how far the view dips (m per m/s of the fall, and the most), the fall speed under which it does not, and
+// the seconds it takes to reach its lowest (it is back in about five times that).
+export const BOB = { up: 0.024, side: 0.011, aiming: 0.25, step: [0.75, 0.15], land: [0.008, 0.07], from: 2.5, landIn: 0.07 };
 export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.1, rest: 1.4 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
@@ -72,6 +89,8 @@ export class Player {
     // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
     // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
     this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0;
+    // Momentum and the walking view (D-083).
+    this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
     this.armed = false; this.gun = { kind: 'revolver', loaded: 0, cool: 0, reloading: 0, aiming: false };
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
@@ -168,22 +187,34 @@ export class Player {
     // The character sheet (src/character.js, D-063): Agility, hurt legs and carrying too much change your pace;
     // overloaded or with both legs hurt you can't run, and you can't jump unless your legs are sound and you aren't.
     const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight') || pad.run;
-    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched;
+    // (You run forward, not backward or straight sideways; backing up and side-stepping are a little slower than going ahead.)
+    const l0 = Math.hypot(fx, fz) || 1, backing = Math.max(0, fz) / l0, sideways = Math.abs(fx) / l0;
+    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched && fz < -0.1 * l0;
     // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
     const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
-    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1);
+    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1)
+      * (1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
     // (Running breaks a lock: it is how you turn your back on a fight.)
     this.ranFor = this.running ? this.ranFor + dt : 0;
     if (this.lock && this.ranFor > LOCK.run) this.unlock(true);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    let mx = (fx * cos + fz * sin) / len * speed * dt;
-    let mz = (-fx * sin + fz * cos) / len * speed * dt;
+    // Momentum: the pace you want (wx, wz) is gathered and lost over a moment. (Moved from outside, by a door or a
+    // test, you arrive standing still.)
+    const wx = (fx * cos + fz * sin) / len * speed, wz = (-fx * sin + fz * cos) / len * speed, vel = this.vel;
+    if (this.pos.distanceToSquared(this.posWas) > 1e-6 || !this.enabled) vel.set(0, 0);
+    {
+      const dvx = wx - vel.x, dvz = wz - vel.y, dl = Math.hypot(dvx, dvz), going = wx || wz;
+      const against = going && vel.x * wx + vel.y * wz < 0 ? MOVE.turn : 1;
+      const most = (!this.grounded ? (going ? MOVE.air : MOVE.drift) : going ? MOVE.accel * against : MOVE.stop) * dt;
+      if (dl <= most) vel.set(wx, wz); else vel.set(vel.x + dvx / dl * most, vel.y + dvz / dl * most);
+    }
+    let mx = vel.x * dt, mz = vel.y * dt;
     // A dodge carries you its own way; the step into a blow and the shove of a blow taken are added to your own.
     if (this.dodge) {
       const D = this.dodge; D.t += dt;
       const v = D.speed * (1 - 0.6 * Math.min(1, D.t / D.dur));
-      mx = D.dx * v * dt; mz = D.dz * v * dt;
+      mx = D.dx * v * dt; mz = D.dz * v * dt; vel.set(0, 0);
       if (D.t >= D.dur) this.dodge = null;
     }
     if (this.step) { const S = this.step; mx += S.vx * dt; mz += S.vz * dt; if ((S.t -= dt) <= 0) this.step = null; }
@@ -198,7 +229,7 @@ export class Player {
       // Going in: a splash as the feet cross the surface on the way down (bigger the faster you fall).
       if (this.lastFeet > level && feet <= level && this.vy < -1.5) this.area.splash?.(this.pos.x, this.pos.z, Math.min(1, -this.vy / 8));
       this.lastFeet = feet;
-      if (this.swimming || depth > SWIM.float) { this.swim(dt, mx / (speed * dt || 1), mz / (speed * dt || 1), wantRun, pressed, level); return; }
+      if (this.swimming || depth > SWIM.float) { this.swim(dt, wx / (speed || 1), wz / (speed || 1), wantRun, pressed, level); return; }
       if (depth > 0.25) {                                  // wading: slower the deeper it gets, rings round the legs
         const slow = Math.max(0.4, 1 - (depth - 0.25) * 0.6); mx *= slow; mz *= slow;
         if ((this.ringT = (this.ringT || 0) - dt) <= 0 && Math.hypot(mx, mz) > 0.01) { this.area.splashes?.ring(this.pos.x, this.pos.z, 0.5); this.ringT = 0.5; }
@@ -208,16 +239,24 @@ export class Player {
       this.vy = -1;
       if (pressed && this.tryVault()) { this.vaultStep(0); return; }
       if (space && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
-    } else this.vy -= 12 * dt;
+    } else this.vy -= PLAYER.gravity * dt;
 
     const heldCol = this.held?.body.collider(0);
     this.controller.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, heldCol ? (c) => c.handle !== heldCol.handle : undefined);
-    const m = this.controller.computedMovement();
+    const m = this.controller.computedMovement(), fell = this.vy, wasUp = !this.grounded;
     this.grounded = this.controller.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    // (Stopped by a wall, you have not kept the pace you were walking into it with.)
+    { const meant = Math.hypot(mx, mz), got = Math.hypot(m.x, m.z); if (meant > 1e-5 && got < meant * 0.5) vel.multiplyScalar(Math.max(0.2, got / meant)); }
+    // Landing: the view dips with the fall and comes back.
+    if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; }
     if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
     // How fast you are going, and the noise of your feet (src/senses.js): running is heard a long way, a crouch barely.
     const went = Math.hypot(m.x, m.z); this.speed = dt > 0 ? went / dt : 0;
+    // The walking view: how strongly it bobs (with your pace, on the ground), and how many steps along you are.
+    { const B = this.bob, stepping = this.grounded && this.speed > 0.5 && !this.dodge;
+      B.amp += ((stepping ? Math.min(1, this.speed / PLAYER.run) : 0) - B.amp) * Math.min(1, dt * 8);
+      if (stepping) B.t += went / (BOB.step[0] + BOB.step[1] * this.speed); }
     if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
       this.stepT = SNEAK.step;
       this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'], this, 'step');
@@ -225,6 +264,7 @@ export class Player {
     }
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
     this.body.setNextKinematicTranslation(this.pos);
+    this.posWas.copy(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
     this.tellSwingers(dt);
@@ -506,8 +546,11 @@ export class Player {
   /** The eyes at a measured height above the feet (the made body's own: src/body.js). */
   setEyeHeight(h, scale = 1) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; if (this.area) this.syncCamera(); }
   syncCamera() {
-    const K = this.kick;
-    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd, this.pos.y + this.eye - K.down - this.viewDrop, this.pos.z - Math.cos(this.yaw) * K.fwd);
+    const K = this.kick, B = this.bob;
+    // (The walking view: down a little at each footfall, across from foot to foot; and the dip of a landing.)
+    const a = B.on && !this.sitting && !this.swimming ? B.amp * (this.armed && this.gun.aiming ? BOB.aiming : 1) : 0;
+    const down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * Math.sin(B.t * Math.PI);
+    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down, this.pos.z - Math.cos(this.yaw) * K.fwd - Math.sin(this.yaw) * across);
     this.camera.rotation.set(this.pitch + K.pitch, this.yaw + K.yaw, K.roll);
   }
 
@@ -525,6 +568,8 @@ export class Player {
       if (P.t >= P.at + P.back) this.punchView = null;
     }
     K.fwd += (fwd - K.fwd) * Math.min(1, dt * 30); K.down += (down - K.down) * Math.min(1, dt * 22);
+    // (The dip of a landing: down quickly and back more slowly, the same at any frame rate.)
+    { const B = this.bob; if (B.landD) { B.landT += dt; const u = B.landT / BOB.landIn; B.land = B.landD * u * Math.exp(1 - u); if (u > 9) { B.landD = 0; B.land = 0; } } }
     this.viewDrop += ((this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : 0) - this.viewDrop) * Math.min(1, dt * 9);
   }
   /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */
@@ -732,7 +777,7 @@ export class Player {
       // (To something low you stoop: your head and shoulders go down and forward with the fist.)
       const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
       dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
-      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - MELEE.arm;
+      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - MELEE.reach;
       const stepBy = Math.max(0, Math.min(A.lunge, lack));
       if (stepBy > 0.02) { const fx = (at.x - cam.x) / (flat || 1), fz = (at.z - cam.z) / (flat || 1); this.step = { vx: fx * stepBy / windup, vz: fz * stepBy / windup, t: windup }; }
       who.onAttackComing?.(this, A, windup);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN } from './assets.js';
+import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
 import { SENSES } from './senses.js';
@@ -20,7 +20,7 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const _sphere = new THREE.Sphere(), _fv = new THREE.Vector3();
 // Fighting (D-070): jog: metres a second running at or from someone; down: seconds knocked out; upWith: the share
 // of full health they come round with; calm: seconds without a blow before a fight is forgotten.
-const BRAWL = { jog: 3.0, down: [28, 40], upWith: 0.35, calm: 14 };
+export const BRAWL = { jog: 3.0, down: [28, 40], upWith: 0.35, calm: 14 };
 // How a townsperson's blows are made to land (step 5a, D-075). Each blow is a clip: `at` is the moment in it the
 // fist is furthest out, `far` how far in front of their feet the fist then is, `slow` plays the start slower so a
 // heavy blow can be seen coming. They step in (drawn, not walked) by whatever brings that fist onto the other's
@@ -41,6 +41,27 @@ const BLOWS = {
 // many metres of whoever they fear they sprint, further off they jog.
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
+// Running away (D-083). away: how many metres further off a place must be to be worth running at the one they fear
+// to reach it, against one straight away from them; least: metres: a place nearer than this is no escape.
+const FLEE = { away: 14, least: 6 };
+// How people carry themselves (D-083; Matt, Dec 17: "look over the movement... of the NPCs around me").
+//   turn: the fastest anyone turns on their feet, radians a second (a half turn takes over half a second; it was
+//   as fast as the frame allowed). start, stop: the pace above which they are walking and under which they have
+//   stopped (two lines, so a pace wavering about one does not flick between walking and standing).
+//   rate: the slowest and fastest a walk is played (its feet stay planted between these).
+//   blocked: seconds without getting anywhere (under `moved` metres) before someone stopped by a person standing
+//   in their way steps round them; round: how far to the side and how far on that step goes (m), and how long they
+//   keep to it (s); tries: after this many steps round without getting on, someone with no errand goes elsewhere.
+//   seat: stepping round a chair to sit: the seconds it takes (it was 1.15) and the fastest they turn doing it
+//   (they span as fast as the frame allowed: a half turn in a fifth of a second).
+export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocked: 1.6, moved: 0.4, round: [1.3, 0.6, 1.7], tries: 3, near: 1.2, seat: [1.3, 9] };
+// Looking at you. Within `near` metres and in front of them, people glance at you: for `hold` seconds, then away
+// for `away` seconds; all the time while you are within `close` metres, have a gun out, or they have noticed you
+// sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
+// the rest); ease: how quickly the head comes round.
+export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75 };
+const _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _ax = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
+const turnBy = (yaw, want, dt, quick = 8, cap = GAIT.turn) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)), most = cap * dt; return yaw + Math.max(-most, Math.min(most, d * Math.min(1, dt * quick))); };
 /** How far (radians) someone with a hurt leg leans onto it at each step. */
 export const LIMP = 0.11;
 // Witnesses (step 5b, D-080). tell: seconds after seeing a crime before a witness who is still on their feet has
@@ -193,7 +214,7 @@ export class NPC {
     G.t -= dt;
     let face = G.sees || G.phase === 'aim' ? Math.atan2(fp.x - p.x, fp.z - p.z) : null;
     const go = (to, pace) => { if ((G.repath -= dt) > 0) return; G.repath = 0.3; this.agent.maxSpeed = pace * this.sheet.moveFactor; this.agent.requestMoveTarget(area.onNav(to.x, p.y, to.z)); };
-    const run = () => { if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / RUN.jog)); } else this.play('Pistol_Idle_Loop'); };
+    const run = () => { if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (RUN.jog * this.scale))); } else this.play('Pistol_Idle_Loop'); };
     if (foe.safe) { this.agent.resetMoveTarget(); this.play('Pistol_Idle_Loop'); G.t += dt; }                 // the player is in a menu: he waits
     else if (G.phase === 'reload') {
       this.agent.resetMoveTarget();
@@ -271,7 +292,7 @@ export class NPC {
     this.spot = null;
     this.target = this.randomPlace(area);
     this.agent.requestMoveTarget({ x: this.target.x, y: this.target.y, z: this.target.z });
-    this.state = 'stroll'; this.stuck = 0;
+    this.state = 'stroll'; this.stuck = 0; this.going = null;
   }
 
   play(name, { once = false, fade = 0.2 } = {}) {
@@ -295,7 +316,7 @@ export class NPC {
   /** Getting into or out of a chair smoothly (phase 1 step 2, D-060): instead of jumping from where they arrived to
    *  the seat, people step round the side of the chair to stand in front of it, turning as they go, and back out the
    *  same way after they stand up. A curve from a to b bending round c, over `dur` seconds. */
-  glide(a, b, out, dur = 1.15) {
+  glide(a, b, out, dur = GAIT.seat[0]) {
     const s = this.spot, side = this.index % 2 ? 1 : -1;
     const c = new THREE.Vector3(s.seat.x + Math.cos(s.yaw) * 0.7 * side, s.approach.y, s.seat.z - Math.sin(s.yaw) * 0.7 * side);
     this.path = { a: a.clone(), b: b.clone(), c, t: 0, dur, out, yaw0: this.yaw };
@@ -307,7 +328,9 @@ export class NPC {
     this.agent.resetMoveTarget();
     this.queued = null;
     if (s.type === 'exit') { this.left = true; this.state = 'act'; this.timer = 1e9; this.onArrive?.(s); return; }     // through the door: gone
-    this.yaw = s.yaw;
+    // (Into a seat or a bed the body is placed, facing as it must. At a place to stand or work they turn to face
+    // it over the next moment, in `update`: they used to be turned there in one frame.)
+    if (instant || s.type === 'sit' || s.type === 'sleep') this.yaw = s.yaw;
     const held = this.carried; if (held) this.setCarry(false);          // whatever was carried is put down on arriving
     if (s.type === 'sit') {
       // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
@@ -342,6 +365,70 @@ export class NPC {
     this.onArrive?.(s);
   }
 
+  /**
+   * Getting on (D-083): a walker the crowd's steering has stopped dead behind someone standing in the way steps
+   * round them, to their own right first (two people meeting both do, and pass), then the other side; and someone
+   * with nowhere they must be gives the place up after a few tries and goes somewhere else. Measured before this:
+   * with 50 people in town, a walker stood stuck like that about once every ten seconds, some for over 20 s (and
+   * after 45 s was put at their place wherever they stood). `to`: where they are going. Returns 'elsewhere' if they
+   * have given up, 'near' if they are stopped within a step or two of it (someone is standing where they meant to),
+   * or nothing.
+   */
+  getOn(dt, area, p, to) {
+    const G = (this.going ??= { x: p.x, z: p.z, t: 0, tries: 0, side: 1, round: 0, far: 0 });
+    if (Math.hypot(p.x - G.x, p.z - G.z) > GAIT.moved) { G.far += Math.hypot(p.x - G.x, p.z - G.z); G.x = p.x; G.z = p.z; G.t = 0; if (G.far > 3) { G.tries = 0; G.far = 0; } } else G.t += dt;
+    if (G.round > 0 && (G.round -= dt) <= 0) this.agent.requestMoveTarget({ x: to.x, y: to.y, z: to.z });     // round them: on to where they were going
+    const left = Math.hypot(to.x - p.x, to.z - p.z);
+    if (G.t < GAIT.blocked || G.round > 0) return null;
+    if (left < GAIT.near) return left > 0.5 && G.t > GAIT.blocked * 1.5 ? 'near' : null;
+    G.t = 0;
+    if (++G.tries > GAIT.tries && !this.person) { this.going = null; return 'elsewhere'; }
+    const fx = (to.x - p.x) / left, fz = (to.z - p.z) / left, [side, on, hold] = GAIT.round, k = G.side; G.side = -G.side;
+    // (Their own right is (-fz, fx) turned... : for a way (fx, fz), the right-hand side is (-fz, fx) seen from above with z towards you.)
+    const q = area.onNav(p.x - fz * k * side + fx * on, p.y, p.z + fx * k * side + fz * on);
+    this.agent.requestMoveTarget({ x: q.x, y: q.y, z: q.z }); G.round = hold; this.sidesteps = (this.sidesteps || 0) + 1;
+    return null;
+  }
+
+  /** The legs for going at `speed`: the walk (or the carrying walk) played at the rate that keeps the foot on the
+   *  ground where it is (the pace each walk's feet are made for is measured: assets.js PACE), or standing. */
+  stepAt(speed) {
+    this.stepping = speed > (this.stepping ? GAIT.stop : GAIT.start);
+    if (!this.stepping) { this.play('Idle_Loop'); return; }
+    const clip = this.carried ? 'Walk_Carry_Loop' : this.walk;
+    this.play(clip); this.current.setEffectiveTimeScale(Math.max(GAIT.rate[0], Math.min(GAIT.rate[1], speed / (PACE[clip] * this.scale))));
+  }
+
+  /** Whether they are looking at you just now, and where their head should be turned (LOOK). */
+  lookTick(dt) {
+    const hero = this.area?.hero, p = this.obj.position; let yaw = 0, pitch = 0;
+    const can = hero && !hero.gone && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll') && this.spot?.type !== 'sleep';
+    if (can) {
+      const e = hero.camera.position, dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), headY = p.y + 1.62 * this.scale - (this.spot?.type === 'sit' && this.state === 'act' ? 0.45 : 0);
+      const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.yaw), Math.cos(Math.atan2(dx, dz) - this.yaw));
+      if (d < LOOK.near && Math.abs(e.y - headY) < 2 && Math.abs(rel) < LOOK.front) {
+        if ((this.lookT = (this.lookT ?? rand(0.2, 1.2)) - dt) <= 0) { this.looking = !this.looking; this.lookT = rand(...(this.looking ? LOOK.hold : LOOK.away)); }
+        if (this.looking || d < LOOK.close || hero.armed || (hero.crouched && this.aware >= 1)) {
+          yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, Math.atan2(e.y - headY, Math.max(0.4, d))));
+        }
+      } else { this.looking = false; this.lookT = undefined; }
+    }
+    const k = Math.min(1, dt * LOOK.ease);
+    this.lookYaw = (this.lookYaw || 0) + (yaw - (this.lookYaw || 0)) * k; this.lookPitch = (this.lookPitch || 0) + (pitch - (this.lookPitch || 0)) * k;
+  }
+  /** Turn the neck and head by the look, on top of whatever the animation has just set them to. */
+  applyLook() {
+    const y = this.lookYaw || 0, x = this.lookPitch || 0; if (Math.abs(y) < 0.01 && Math.abs(x) < 0.01) return;
+    if (this.neckBone === undefined) { this.neckBone = null; this.headBone = null; this.obj.traverse((o) => { if (o.isBone && o.name === 'neck_01') this.neckBone = o; else if (o.isBone && o.name === 'Head') this.headBone = o; }); }
+    for (const [b, share] of [[this.neckBone, LOOK.neck], [this.headBone, 1 - LOOK.neck]]) {
+      if (!b) continue;
+      b.parent.getWorldQuaternion(_pq); _wq.copy(_pq).multiply(b.quaternion);
+      // (Round the upright, then up or down about the line through their shoulders.)
+      _wq.premultiply(_rq.setFromAxisAngle(_ax.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), -x * share)).premultiply(_rq.setFromAxisAngle(_UP, y * share));
+      b.quaternion.copy(_pq.invert()).multiply(_wq);
+    }
+  }
+
   leave(area) {
     if (this.spot.type === 'sit') {
       this.play('Sitting_Exit', { once: true });
@@ -368,12 +455,12 @@ export class NPC {
     this.keepSpace(o.position);
     // Face the way you step, then turn to sit facing the table (in) or away from the chair (out).
     const travel = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : this.yaw;
-    const end = P.out ? travel : this.spot.yaw, w = t * t * (3 - 2 * t);
-    let d = travel - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.yaw += d * Math.min(1, dt * 8) * (1 - w);
-    d = end - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.yaw += d * Math.min(1, dt * 10) * w;
-    this.play(this.walk); this.current.setEffectiveTimeScale(0.65);
+    // (For the first part of it they face the way they step; then they come round to how they will sit, no
+    // faster than a person turns.)
+    const end = P.out ? travel : this.spot.yaw;
+    this.yaw = turnBy(this.yaw, t < 0.42 ? travel : end, dt, 10, GAIT.seat[1]);
+    // (The steps round a chair are played at the pace they are taken, like any other walking.)
+    this.play(this.walk); this.current.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, (dt > 0 ? Math.hypot(dx, dz) / dt : 0.7) / (PACE[this.walk] * this.scale))));
     if (t >= 1) { this.path = null; if (P.out) this.next(area); else this.arrive(); }
   }
 
@@ -390,7 +477,7 @@ export class NPC {
       this.obj.position.copy(from.approach);
     }
     this.agent.requestMoveTarget({ x: to.approach.x, y: to.approach.y, z: to.approach.z });
-    this.state = 'walk'; this.stuck = 0;
+    this.state = 'walk'; this.stuck = 0; this.going = null;
   }
 
   // --- a fighter (src/combat.js): hit by the same sum as everyone, and hitting back with it ---
@@ -520,10 +607,15 @@ export class NPC {
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {
     const f = this.foe.fightPos(_fv), p = this.obj.position;
-    let best = null, bestD = -1;
-    for (let i = 0; i < 8; i++) {
-      const q = this.randomPlace(area), d = Math.hypot(q.x - f.x, q.z - f.z);
-      if (Math.abs(q.y - p.y) < 1.5 && d > bestD) { bestD = d; best = q; }
+    let best = null, bestD = -Infinity;
+    // (Somewhere far from whoever they fear that is not reached by running at them: of a dozen places, the one
+    // furthest off counts for most, and one that lies behind the other person, or close past them, counts for less.)
+    const ax = p.x - f.x, az = p.z - f.z, al = Math.hypot(ax, az) || 1;
+    for (let i = 0; i < 12; i++) {
+      const q = this.randomPlace(area); if (Math.abs(q.y - p.y) >= 1.5) continue;
+      const qx = q.x - p.x, qz = q.z - p.z, ql = Math.hypot(qx, qz) || 1, away = (qx * ax + qz * az) / (ql * al);       // 1: straight away from them; -1: straight at them
+      const d = Math.hypot(q.x - f.x, q.z - f.z) + FLEE.away * away - (ql < FLEE.least ? 20 : 0);
+      if (d > bestD) { bestD = d; best = q; }
     }
     this.target = best || this.randomPlace(area);
     this.fightMode(false);
@@ -608,7 +700,7 @@ export class NPC {
           } else this.guard();
         } else {
           closeIn();
-          if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / RUN.jog)); } else this.guard();
+          if (speed > 0.3) { this.play('Jog_Fwd_Loop'); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (RUN.jog * this.scale))); } else this.guard();
         }
       }
     } else if (this.state === 'flee') {
@@ -616,7 +708,7 @@ export class NPC {
       // Flat out while whoever they fear is near, easing to a jog once they have some distance.
       const flatOut = dist < MELEE.near, pace = (flatOut ? MELEE.sprint : BRAWL.jog) * this.sheet.moveFactor;
       if (this.agent.maxSpeed !== pace) this.agent.maxSpeed = pace;
-      if (speed > 0.3) { const run = flatOut && speed > BRAWL.jog * 0.95 ? 'Sprint_Loop' : 'Jog_Fwd_Loop'; this.play(run); this.current.setEffectiveTimeScale(Math.max(0.5, speed / (run === 'Sprint_Loop' ? RUN.sprint : RUN.jog))); } else this.play('Idle_Loop');
+      if (speed > 0.3) { const run = flatOut && speed > BRAWL.jog * 0.95 ? 'Sprint_Loop' : 'Jog_Fwd_Loop'; this.play(run); this.current.setEffectiveTimeScale(Math.max(0.5, speed / ((run === 'Sprint_Loop' ? RUN.sprint : RUN.jog) * this.scale))); } else this.play('Idle_Loop');
       // (Hemmed in, with whoever they fear close by and no way past: they look for another way out.)
       this.still = speed < 0.3 ? (this.still || 0) + dt : 0;
       if (this.still > 1 && fp && dist < 4) { this.still = 0; this.runFrom(area); }
@@ -666,15 +758,15 @@ export class NPC {
       const p = this.agent.position(), v = this.agent.velocity();
       o.position.set(p.x, p.y, p.z);
       const speed = Math.hypot(v.x, v.z);
-      if (speed > 0.15) {
-        const want = Math.atan2(v.x, v.z);
-        let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        this.yaw += d * Math.min(1, dt * 8);
-        this.play(this.carried ? 'Walk_Carry_Loop' : this.walk);
-        this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
-      } else this.play('Idle_Loop');
+      if (speed > 0.15) this.yaw = turnBy(this.yaw, Math.atan2(v.x, v.z), dt);
+      this.stepAt(speed);
       this.stuck += dt;
       const a = this.spot.approach;
+      const on = this.getOn(dt, area, p, a);
+      if (on === 'elsewhere') { this.next(area); return; }                       // no getting there: somewhere else
+      // (Stopped a step or two short because someone is standing there: at a place to stand or work that is near
+      // enough, and they stop where they are. A seat they cannot get to, someone with no errand gives up.)
+      if (on === 'near') { if (this.spot.type !== 'sit' && this.spot.type !== 'sleep' && this.spot.type !== 'exit') { this.arrive(); return; } if (!this.person) { this.going = null; this.next(area); return; } }
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
       if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
       else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || this.stuck > 45) this.arrive();
@@ -682,13 +774,10 @@ export class NPC {
       const p = this.agent.position(), v = this.agent.velocity();
       o.position.set(p.x, p.y, p.z);
       const speed = Math.hypot(v.x, v.z);
-      if (speed > 0.15) {
-        let d = Math.atan2(v.x, v.z) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        this.yaw += d * Math.min(1, dt * 8);
-        this.play(this.walk);
-        this.current.setEffectiveTimeScale(Math.max(0.6, speed / 1.25));
-      } else this.play('Idle_Loop');
+      if (speed > 0.15) this.yaw = turnBy(this.yaw, Math.atan2(v.x, v.z), dt);
+      this.stepAt(speed);
       this.stuck += dt;
+      if (this.getOn(dt, area, p, this.target)) this.stuck = 99;                 // no getting there, or near enough: somewhere else (below)
       if (Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.6 || this.stuck > 30) {
         const to = area.freeSpot(null);
         if (to) {
@@ -701,8 +790,7 @@ export class NPC {
       if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
         const p = this.agent.position();
         o.position.set(p.x, p.y, p.z);
-        let d = this.spot.yaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        this.yaw += d * Math.min(1, dt * 6);
+        this.yaw = turnBy(this.yaw, this.spot.yaw, dt, 6);
       }
       // One of the six stays until their day sends them on; anyone else moves on after a while.
       if (!this.person && !this.left && (this.timer -= dt) <= 0) this.leave(area);
@@ -723,6 +811,7 @@ export class NPC {
     if (this.hitStop > 0) this.hitStop -= dt;                    // held for a beat as a blow lands (src/combat.js)
     else this.animAcc = Math.min(this.animAcc + dt, 0.5);
     const p = this.obj.position;
+    this.lookTick(dt);
     // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
     const lame = this.sheet.hurtLegs > 0 && this.agent && this.state !== 'down' && this.state !== 'dead';
     if (lame || this.obj.rotation.z) {
@@ -756,6 +845,7 @@ export class NPC {
     }
     this.mixer.update(this.animAcc);
     this.animAcc = 0;
+    this.applyLook();
     return true;
   }
 

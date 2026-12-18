@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   sound: true,          // the sounds of a fight and the ambience (src/sound.js); footsteps, doors, voices and music are still to come
   rumble: true,         // a controller's vibration when blows land (src/gamepad.js)
   gore: true,           // blood, and limbs a killing round can take off (src/gore.js)
+  bob: true,            // the view sinks and sways a little with your steps, and dips when you land (src/player.js BOB)
   detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
   fps: 30,              // frame-rate cap: 30 = a steady 30 (every other 60 Hz refresh, D-048), 0 = as fast as it can
   filter: true,         // the colour filter, Goodhaven grade (src/grade.js, D-058): a look, not a cost, so presets leave it
@@ -26,7 +27,9 @@ export const GRAPHICS_PRESETS = {
 // The player's solid shape is a capsule 1.8 m tall (it was 1.6 m with the eyes at 1.45 m, from phase 0, before the
 // player had a body: D-066). eye: the eyes above the capsule's middle for a 1.80 m body (1.665 m above the ground);
 // the height chosen in the character creator moves it (player.js setLook).
-export const PLAYER = { radius: 0.3, halfHeight: 0.6, eye: 0.765, eyeShare: 0.925, walk: 3.2, run: 5.6, jump: 4.6 };
+// jump, gravity: a jump leaves the ground at 5.6 m/s and falls at 18 m/s²: as high as before (0.87 m), but up and
+// down in 0.62 s instead of 0.77 (it was 4.6 and 12: floaty. D-083).
+export const PLAYER = { radius: 0.3, halfHeight: 0.6, eye: 0.765, eyeShare: 0.925, walk: 3.2, run: 5.6, jump: 5.6, gravity: 18 };
 export const NPC = { radius: 0.3, height: 1.75, walkSpeed: 1.25 };
 // loose: the most loose things (crates, tableware, things put down) one place may hold: Matt, Dec 17 (D-068).
 export const LIMITS = { thrownCrates: 30, loose: 100 };

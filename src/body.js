@@ -17,7 +17,7 @@
 // The hands have no finger bones (the outfits were not drawn with any): a fist is a raised hand, and a carried mug
 // sits against an open palm. Fingers that close are for the art pass.
 import * as THREE from 'three';
-import { makePerson, clips, headInfo, RUN } from './assets.js';
+import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH } from './player.js';
@@ -26,9 +26,14 @@ import { gunMesh, gunInfo } from './gun.js';
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
 // hip, and brought up to your eye when you aim. kick: how far a shot throws the muzzle up (radians); reload: how
 // far it is lowered and tipped while you load it.
-const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75] };
+const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, feeds: 6, fetch: [-0.1, -0.08, -0.04] } };
 const _gm = new THREE.Matrix4();
-const NAT = { walk: 1.25, jog: RUN.jog, sprint: RUN.sprint };  // the speed each clip's feet are made for, m/s (the runs: assets.js RUN)
+// The gun's own weight in the hand (D-083): it trails the view a little as you turn and tilts, and rides your
+// steps. turn: metres of lag per radian a second; most: the most it lags (m); ease: how fast it catches up;
+// step: metres it rides up and across with each step at a full run; aiming: the share of all of it left when the
+// gun is at your eye (the sights stay on the mark: the round goes where you look, not where the gun is drawn).
+export const SWAY = { turn: 0.008, most: 0.022, ease: 10, step: [0.006, 0.005], aiming: 0.2 };
+const NAT = { walk: PACE.Walk_Loop, jog: RUN.jog, sprint: RUN.sprint, creep: PACE.Crouch_Fwd_Loop };  // the pace each clip's feet are made for, m/s at scale 1 (measured: assets.js RUN and PACE, D-083)
 // How far the camera is ahead of the neck. Level, it is at the eyes. Looking down it moves out as far as bowing your
 // head would take your eyes, so you look down the front of your coat at your feet instead of out through your chest.
 // With your hands full it stays nearer, so the shoulders are close enough for the hands to reach what they hold.
@@ -238,10 +243,12 @@ export class PlayerBody {
     const k = Math.min(1, dt * (sit ? 6 : 9));
     for (const n of Object.keys(W)) { W[n] += (want[n] - W[n]) * k; this.actions[n]?.setEffectiveWeight(W[n]); }
     const rate = swim ? (player.stroking ? 1.1 : 0.55) : climb ? 1.2 : 1;
-    this.actions.walk?.setEffectiveTimeScale(swim || climb ? rate : way * Math.max(0.5, Math.min(1.8, sp / NAT.walk)));
-    this.actions.jog?.setEffectiveTimeScale(way * Math.max(0.6, Math.min(1.5, sp / NAT.jog)));
-    this.actions.sprint?.setEffectiveTimeScale(Math.max(0.7, Math.min(1.4, sp / NAT.sprint)));
-    this.actions.creep?.setEffectiveTimeScale(way * Math.max(0.5, Math.min(1.6, sp / 1.3)));
+    // (Each gait is played at the rate that keeps the foot on the ground where it is, for a body this size.)
+    const big = this.scale || 1;
+    this.actions.walk?.setEffectiveTimeScale(swim || climb ? rate : way * Math.max(0.5, Math.min(1.9, sp / (NAT.walk * big))));
+    this.actions.jog?.setEffectiveTimeScale(way * Math.max(0.6, Math.min(1.5, sp / (NAT.jog * big))));
+    this.actions.sprint?.setEffectiveTimeScale(Math.max(0.7, Math.min(1.4, sp / (NAT.sprint * big))));
+    this.actions.creep?.setEffectiveTimeScale(way * Math.max(0.5, Math.min(2.2, sp / (NAT.creep * big))));
     this.mixer.update(dt);
     this.phase += dt * (2.2 + Math.min(sp, 6) * 1.5);
 
@@ -292,6 +299,11 @@ export class PlayerBody {
     this.aimed = (this.aimed || 0) + ((player.armed && player.gun.aiming ? 1 : 0) - (this.aimed || 0)) * Math.min(1, dt * 14);
     this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 7); if (this.flashT > 0) this.flashT -= dt;
     this.gunHeld = player.armed ? (this.gunHeld || 0) + dt : 0;
+    { // how fast the view is turning, for the gun's lag behind it
+      const S = (this.sway ??= { x: 0, y: 0, yaw, pitch }), cl = (v) => Math.max(-SWAY.most, Math.min(SWAY.most, v));
+      const ry = dt > 0 ? Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw)) / dt : 0, rp = dt > 0 ? (pitch - S.pitch) / dt : 0; S.yaw = yaw; S.pitch = pitch;
+      const k = Math.min(1, dt * SWAY.ease); S.x += (cl(ry * SWAY.turn) - S.x) * k; S.y += (cl(-rp * SWAY.turn) - S.y) * k;
+    }
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
     if (this.gunAt) {
       if (!this.gunObj) {
@@ -405,17 +417,31 @@ export class PlayerBody {
     if (player.armed && !swim) {
       // The revolver: held out at the hip, or brought up to the eye to aim; the left hand comes under it to steady
       // an aimed shot. A shot throws the muzzle up; loading lowers and tips it. (this.gunAt: where the gun is drawn.)
-      const V = frame(1), G = player.gun, a = this.aimed, k = this.gunKick, rl = G.reloading > 0 ? Math.sin(Math.PI * Math.min(1, 1 - G.reloading / (this.reloadFor || 2.2))) : 0;
+      // Loading (D-083): the gun is brought up in front of you, tipped and turned so its open side faces you, and the
+      // left hand goes to it once for each round; then it is turned back down into the hand. (It used to sink out of
+      // the bottom of the view for the whole 2.2 seconds.) u: how far through the loading you are.
+      const V = frame(1), G = player.gun, a = this.aimed, k = this.gunKick, L = GUN_VIEW.load, u = G.reloading > 0 ? Math.min(1, 1 - G.reloading / (this.reloadFor || 2.2)) : 0;
+      const rl = G.reloading > 0 ? smooth(0, 0.14, u) * (1 - smooth(0.86, 1, u)) : 0;
       const q = GUN_VIEW.hip.map((h, i) => h + (GUN_VIEW.aim[i] - h) * a);
-      const tip = k * GUN_VIEW.kick - rl * GUN_VIEW.reload[1];
-      const F2 = V.F.clone().multiplyScalar(Math.cos(tip)).addScaledVector(V.U, Math.sin(tip)).normalize(), U2 = new THREE.Vector3().crossVectors(V.R, F2).normalize();
-      const P = at(V, q[0], q[1] - rl * GUN_VIEW.reload[0], q[2] - k * GUN_VIEW.back);
-      this.gunAt = { p: P, R: V.R.clone(), U: U2, F: F2 };
+      { // (its lag behind a turning view, and its ride on your steps: nearly none when it is at your eye)
+        const S = this.sway, B = player.bob, w = 1 - (1 - SWAY.aiming) * a, st = B?.on ? B.amp : 0;
+        q[0] += (S.x + st * SWAY.step[1] * Math.cos(B.t * Math.PI)) * w; q[1] += (S.y + st * SWAY.step[0] * Math.sin(B.t * Math.PI * 2)) * w;
+      }
+      const tip = k * GUN_VIEW.kick + rl * L.tip, roll = rl * L.roll;
+      const F2 = V.F.clone().multiplyScalar(Math.cos(tip)).addScaledVector(V.U, Math.sin(tip)).normalize(), U1 = new THREE.Vector3().crossVectors(V.R, F2).normalize();
+      // (turned about its own barrel, the top towards your left)
+      const R2 = V.R.clone().multiplyScalar(Math.cos(roll)).addScaledVector(U1, Math.sin(roll)), U2 = U1.clone().multiplyScalar(Math.cos(roll)).addScaledVector(V.R, -Math.sin(roll));
+      const P = at(V, q[0] + (L.at[0] - q[0]) * rl, q[1] + (L.at[1] - q[1]) * rl, q[2] + (L.at[2] - q[2]) * rl - k * GUN_VIEW.back);
+      this.gunAt = { p: P, R: R2, U: U2, F: F2 };
       // (The right hand is round the grip from the right and behind, fingers forward round it: as a small thing is held.)
       const side = dirn(V, 1, 0, -0.35), n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
       out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02)); out.r.firm = this.gunHeld > 0.3;
       if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
-      else if (rl > 0.05) out.l = { p: P.clone().addScaledVector(V.R, -0.06).addScaledVector(U2, 0.02), f: dirn(V, 0.6, 0.1, 0.7), n: dirn(V, 0.3, -1, 0), hand: 'cup', w: rl };
+      else if (rl > 0.05) {
+        // The left hand at the open cylinder, away for a round and back, once for each.
+        const ph = Math.max(0, Math.min(1, (u - 0.18) / 0.64)) * L.feeds, away = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
+        out.l = { p: P.clone().addScaledVector(V.R, -0.055 + L.fetch[0] * away).addScaledVector(V.U, 0.015 + L.fetch[1] * away).addScaledVector(V.F, 0.02 + L.fetch[2] * away), f: dirn(V, 0.6, 0.1, 0.7), n: dirn(V, 0.3, -1, 0), hand: away > 0.5 ? 'grip' : 'cup', w: rl };
+      }
       return out;
     }
     this.gunAt = null;

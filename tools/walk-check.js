@@ -1,0 +1,114 @@
+// Run inside the game's page by the smoke test (and by tools/view-shots.mjs with "evalFile"): D-083, the review of
+// how you and the townsfolk move. Your own pace gathered and lost, the walking view, the jump; feet that stay where
+// they are put (walking and jogging); heads that turn to look at you; a limit on how fast people turn; walkers who
+// step round someone in their way; running away from you, not past you; a punch that reaches; a reload you can see.
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await raf(); } return !!fn(); };
+  const T = __wl.THREE, V = T.Vector3, { MOVE, BOB, GAIT, LOOK, PACE, RUN, SWAY, PLAYER, BRAWL } = __wl, P = __wl.player, B = __wl.body;
+  const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
+  const packWas = JSON.stringify(P.sheet.toJSON()), gunWas = P.gun.loaded, memoryWas = JSON.stringify(__wl.witness.state), bobWas = P.bob.on;
+  __wl.hud.menu(false); __wl.view(null); __wl.sound.on = false;
+  const me = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = yaw; P.pitch = 0; P.knockV.set(0, 0, 0); P.syncCamera(); };
+  try {
+    await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(0, true); __wl.setTime(12); await wait(300);
+    P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.crouch(false); P.holster(); B.fists = false; P.unlock(); P.bob.on = true;
+    // ---- 1. Your own pace: gathered and lost over a moment; slower backward; no running backward ----
+    const pace = async (keys, ms, after = 0) => { const S = [], t0 = performance.now(); let gt = 0, off = false; const u = P.update.bind(P); P.update = (dt, ...r) => { gt += dt; return u(dt, ...r); }; for (const k of keys) P.keys.add(k);
+      while (performance.now() - t0 < ms + after) { await raf(); if (!off && performance.now() - t0 >= ms) { for (const k of keys) P.keys.delete(k); off = gt; } S.push([gt, P.speed, P.camera.position.y - P.pos.y]); }
+      P.update = u; return { S, off, top: Math.max(...S.map((s) => s[1])) }; };
+    me(0.5, 16); await wait(250);
+    { const w = await pace(['KeyW'], 900, 600), first = w.S.find((s) => s[0] > 0)?.[1] ?? 0, at = (f) => (w.S.find((s) => s[1] >= w.top * f) || [9])[0], stop = (w.S.find((s) => s[0] > w.off && s[1] < 0.15) || [9])[0] - w.off;
+      out.walk = { top: r2(w.top), firstFrame: r2(first), to95: r2(at(0.95)), stopsIn: r2(stop), want: PLAYER.walk }; }
+    me(0.5, 16); await wait(250);
+    { const w = await pace(['KeyW', 'ShiftLeft'], 1300, 200), ys = w.S.filter((s) => s[0] > 0.6 && s[0] < w.off).map((s) => s[2]); out.run = { top: r2(w.top), bob: r3(Math.max(...ys) - Math.min(...ys)), want: PLAYER.run }; }
+    me(0.5, 0); await wait(250); out.back = r2((await pace(['KeyS'], 800, 100)).top);
+    me(0.5, 0); await wait(250); out.backRun = r2((await pace(['KeyS', 'ShiftLeft'], 800, 100)).top);
+    me(0.5, 0); await wait(250); out.side = r2((await pace(['KeyD'], 800, 100)).top);
+    P.bob.on = false; me(0.5, 16); await wait(250); { const w = await pace(['KeyW', 'ShiftLeft'], 1000, 100), ys = w.S.filter((s) => s[0] > 0.5 && s[0] < w.off).map((s) => s[2]); out.bobOff = r3(Math.max(...ys) - Math.min(...ys)); } P.bob.on = true;
+    // a jump: how high, how long, and the dip of the view on landing; let go in the air and you keep your way
+    me(0.5, 0); await wait(350);
+    { const y0 = P.pos.y, eye = P.camera.position.y - P.pos.y; let gt = 0, hi = 0, air = 0, dip = 0, up = false; const u = P.update.bind(P); P.update = (dt, ...r) => { gt += dt; if (!P.grounded) air += dt; return u(dt, ...r); };
+      P.keys.add('Space'); await raf(); await raf(); P.keys.delete('Space'); const t0 = performance.now();
+      while (performance.now() - t0 < 1700) { await raf(); hi = Math.max(hi, P.pos.y - y0); if (!P.grounded) up = true; if (up && P.grounded) dip = Math.max(dip, eye - (P.camera.position.y - P.pos.y)); }
+      P.update = u; out.jump = { high: r2(hi), air: r2(air), dip: r3(dip) }; }
+    me(0.5, 16); await wait(250); P.keys.add('KeyW'); await wait(450); P.keys.add('Space'); await raf(); await raf(); P.keys.delete('Space'); P.keys.delete('KeyW'); await wait(180); out.air = { speed: r2(P.speed), up: !P.grounded }; await wait(900);
+
+    // ---- 2. Feet that stay where they are put: a walker and a jogger, played as the game plays them ----
+    __wl.area.setFillers(6, true); await wait(400);
+    const a = __wl.area, folk = a.npcs.filter((m) => !m.gunman), man = folk.find((m) => m.walk === 'Walk_Loop'), woman = folk.find((m) => m.walk === 'Walk_F_Loop');
+    const bone = (m, name) => { let b = null; m.obj.traverse((o) => { if (o.isBone && o.name === name) b = o; }); return b; };
+    const slip = (m, speed, how) => {
+      const upd = m.update; m.update = () => {}; m.obj.rotation.set(0, 0, 0); m.yaw = 0; m.stepping = false; const p = m.obj.position; p.set(0.5, 0, -6);
+      const balls = [bone(m, 'ball_l'), bone(m, 'ball_r')], last = [null, null], w = new V(), dt = 1 / 60, P1 = [[], []];
+      for (let i = 0; i < 40; i++) { how(m, speed); m.mixer.update(dt); }                 // into its stride
+      for (let i = 0; i < 300; i++) { how(m, speed); m.mixer.update(dt); p.z += speed * dt; m.obj.updateWorldMatrix(true, true); balls.forEach((b, k) => { b.getWorldPosition(w); P1[k].push([w.y, w.z]); }); }
+      const v = [];
+      P1.forEach((S) => { const lo = Math.min(...S.map((q) => q[0])); for (let i = 1; i < S.length; i++) if (S[i][0] < lo + 0.012 && S[i - 1][0] < lo + 0.012) v.push((S[i][1] - S[i - 1][1]) / dt); });
+      v.sort((x, y) => x - y); m.update = upd; m.mixer.stopAllAction(); m.currentName = ''; m.current = null; m.play('Idle_Loop', { fade: 0 });
+      return v.length ? r2(v[Math.floor(v.length / 2)]) : null;                             // the middle speed of a foot on the ground, along the way they go: 0 is planted
+    };
+    const walkAs = (m, s) => m.stepAt(s), jogAs = (m, s) => { m.play('Jog_Fwd_Loop'); m.current.setEffectiveTimeScale(Math.max(0.5, s / (RUN.jog * m.scale))); };
+    out.feet = { walk: slip(man, 1.25, walkAs), slowWalk: slip(man, 0.7, walkAs), jog: slip(man, BRAWL.jog, jogAs), womanWalk: woman ? slip(woman, 1.25, walkAs) : 0, womanJog: woman ? slip(woman, BRAWL.jog, jogAs) : 0,
+      // what it was: the walk played for 1.25 m/s feet and the jog for 2.4 m/s feet
+      walkWas: slip(man, 1.25, (m, s) => { m.play(m.walk); m.current.setEffectiveTimeScale(Math.max(0.6, s / 1.25)); }) };
+
+    // ---- 3. They look at you ----
+    const n = man, X = 0.5, Z = -6;
+    for (const m of folk) if (m !== n) { m.agent.teleport({ x: 38 + folk.indexOf(m), y: 0, z: 30 }); m.update = () => {}; m.obj.position.set(38 + folk.indexOf(m), 0, 30); }
+    const realUpdate = n.update.bind(n); n.update = () => { n.obj.rotation.y = n.yaw; };
+    n.state = 'act'; n.spot = { type: 'stand', approach: new V(X, 0, Z), yaw: 0, temp: true }; n.agent.teleport({ x: X, y: 0, z: Z }); n.obj.position.set(X, 0, Z); n.yaw = 0; n.play('Idle_Loop', { fade: 0 });
+    const head = bone(n, 'Head');
+    const stood = async (ang, d, looking) => { me(X + d * Math.sin(ang), Z + d * Math.cos(ang)); n.looking = looking; n.lookT = 60; const t0 = performance.now(); while (performance.now() - t0 < 1300) await raf();
+      n.obj.updateWorldMatrix(true, true); const f = new V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new T.Quaternion())), e = P.camera.position, hp = head.getWorldPosition(new V()), to = new V(e.x - hp.x, e.y - hp.y, e.z - hp.z).normalize();
+      return { off: r2(Math.acos(Math.max(-1, Math.min(1, f.dot(to))))), turned: r2(n.lookYaw || 0) }; };
+    out.look = { side: await stood(0.8, 2.2, true), close: await stood(-0.9, 1.2, false), behind: await stood(2.8, 2.2, true), far: await stood(0.5, 7, true), notYet: await stood(0.6, 3, false) };
+    n.lookT = 0.01; me(X + 3 * Math.sin(0.6), Z + 3 * Math.cos(0.6)); out.look.glance = await until(() => Math.abs(n.lookYaw || 0) > 0.3, 3000);
+
+    // ---- 4. Running away: away from you, not past you ----
+    { n.update = realUpdate; let toward = 0, gain = 0; const spots = [[0.5, -6], [0.5, 12], [-8, -2], [9, 6], [0.5, -18], [6, -12]], N = 6;
+      for (let k = 0; k < N; k++) {
+        const [x, z] = spots[k], ang = k * 2.4, q = a.onNav(x, 0, z), pp = a.onNav(x + Math.sin(ang) * 3, 0, z + Math.cos(ang) * 3);
+        n.agent.teleport(q); n.obj.position.set(q.x, q.y, q.z); n.sheet.health = n.sheet.maxHealth; n.sheet.mendLimbs(1); n.calm = 20; me(pp.x, pp.z); await raf(); await raf();
+        n.foe = P; n.runFrom(a); const d0 = Math.hypot(n.obj.position.x - P.pos.x, n.obj.position.z - P.pos.z); let min = d0; const t0 = performance.now();
+        while (performance.now() - t0 < 2200) { await raf(); min = Math.min(min, Math.hypot(n.obj.position.x - P.pos.x, n.obj.position.z - P.pos.z)); }
+        if (min < d0 - 0.4) toward++; gain += Math.hypot(n.obj.position.x - P.pos.x, n.obj.position.z - P.pos.z) - d0; n.settle(a);
+      }
+      out.flee = { toward, of: N, gain: r2(gain / N) }; }
+
+    // ---- 5. A punch that reaches; a reload you can see; the gun's lag as you turn ----
+    { const stand = (m, x, z) => { m.update = () => { m.mixer.update(0); }; m.state = 'act'; m.spot = { type: 'stand', approach: new V(x, 0, z), yaw: 0, temp: true }; m.timer = 99; m.foe = null; m.sheet.health = m.sheet.maxHealth; m.untouchable = false;
+        m.agent.teleport({ x, y: 0, z }); m.agent.resetMoveTarget(); m.obj.position.set(x, 0, z); m.yaw = 0; m.obj.rotation.y = 0; m.body.setEnabled(true); m.body.setTranslation({ x, y: 0.975, z }, true); m.play('Idle_Loop', { fade: 0 }); };
+      stand(n, X, Z); me(X, Z + 1.05); await wait(200); B.fists = true; P.fistsUp = true; P.lockOn(n); await wait(500); P.punchCool = 0; Math.random = () => 0.5;
+      const hand = bone({ obj: B.person.obj }, 'hand_l'), hr = bone({ obj: B.person.obj }, 'hand_r'); let best = 9; P.lastPunch = null; P.attack('light', 'head'); const t0 = performance.now();
+      while (performance.now() - t0 < 900) { await raf(); n.obj.updateWorldMatrix(true, true); B.person.obj.updateWorldMatrix(true, true); const h = head.getWorldPosition(new V()); for (const b of [hand, hr]) { const w = b.getWorldPosition(new V()); if (Math.abs(w.y - h.y) < 0.25) best = Math.min(best, Math.hypot(w.x - h.x, w.z - h.z)); } }
+      Math.random = dice; out.punch = { wristFromHead: r2(best), hit: !!P.lastPunch?.res?.hit, reach: __wl.REACH.reach }; P.unlock(); B.fists = false; P.fistsUp = false; n.sheet.health = n.sheet.maxHealth; stand(n, 38, 34); await wait(300);
+      me(X, 10); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 12); await raf(); await raf(); P.draw(true); await wait(600); P.gun.loaded = 0; P.reload();
+      await until(() => P.gun.reloading > 0 && P.gun.reloading < __wl.GUNS.revolver.reload * 0.55, 3000); await raf();
+      { const g = new V().setFromMatrixPosition(B.gunObj.matrix).project(P.camera); out.reload = { x: r2(g.x), y: r2(g.y), shown: !!B.gunObj.visible, left: !!B.arm?.l && B.arm.l.w > 0.5 }; }
+      await until(() => P.gun.reloading <= 0, 3000); await wait(200);
+      { let most = 0; const t1 = performance.now(); while (performance.now() - t1 < 500) { await raf(); P.yaw += 0.1; P.syncCamera(); most = Math.max(most, Math.abs(B.sway?.x || 0)); } await wait(500); out.sway = { most: r3(most), limit: SWAY.most, back: r3(Math.abs(B.sway?.x || 0)) }; }
+      P.holster(); }
+
+    // ---- 6. The town for forty seconds: nobody turns on the spot in a frame, nobody stands stuck behind somebody ----
+    { await __wl.go('town'); __wl.director.setEnabled(true); __wl.setTime(12); await wait(1500); me(0.5, 2);
+      const ar = __wl.area, S = new Map(), n0 = ar.npcs.length; let worstTurn = 0, longest = 0, frames = 0, jumps = 0, last = performance.now(), gdt = 0; const t0 = last;
+      // (Turning is judged by the game's own time for the frame it turned in, not the clock's: the game draws every other refresh.)
+      const upd = ar.update.bind(ar); ar.update = (d, ...r) => { gdt += d; return upd(d, ...r); };
+      while (performance.now() - t0 < 40000) { await raf(); const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), turned = gdt; gdt = 0; last = now; frames++;
+        for (const m of ar.npcs) { if (!m.agent || m.left) continue; const p = m.obj.position; let s = S.get(m); if (!s) { S.set(m, { x: p.x, z: p.z, yaw: m.yaw, still: 0, state: m.state }); continue; }
+          const walking = m.state === 'walk' || m.state === 'stroll', was = s.state === 'walk' || s.state === 'stroll', d = Math.hypot(p.x - s.x, p.z - s.z), dy = Math.abs(Math.atan2(Math.sin(m.yaw - s.yaw), Math.cos(m.yaw - s.yaw)));
+          const standing = m.state === 'act' && m.spot?.type !== 'sit' && m.spot?.type !== 'sleep';
+          if (turned > 0.004 && ((walking && was) || (standing && (was || s.state === 'act')))) worstTurn = Math.max(worstTurn, dy / turned);
+          if (walking && was) { if (d > 0.6) jumps++; s.still = d / dt < 0.12 ? s.still + dt : 0; longest = Math.max(longest, s.still); } else s.still = 0;
+          s.x = p.x; s.z = p.z; s.yaw = m.yaw; s.state = m.state; } }
+      ar.update = upd;
+      out.town = { people: __wl.area.npcs.length, worstTurn: r2(worstTurn), limit: GAIT.turn, longestStuck: r2(longest), jumps, steppedRound: [...S.keys()].reduce((t, m) => t + (m.sidesteps || 0), 0), fps: Math.round(frames / 40) }; }
+  } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
+  // ---- put everything back as it was ----
+  Math.random = dice; __wl.sound.on = soundWas; __wl.pace = 1; P.bob.on = bobWas; P.keys.clear(); P.holster(); P.unlock(); __wl.body.fists = false; P.fistsUp = false; P.sheet.health = P.sheet.maxHealth;
+  { const k = JSON.parse(packWas); P.sheet.pack = new Map(Object.entries(k.pack)); P.gun.loaded = gunWas; }
+  { const m = JSON.parse(memoryWas), W = __wl.witness.state; for (const k of Object.keys(W)) delete W[k]; Object.assign(W, m); }
+  __wl.setTime(9); __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
+  return out;
+})()

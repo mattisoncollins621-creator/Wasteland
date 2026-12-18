@@ -1201,6 +1201,34 @@ try {
     check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && r.missed === 'shot whiz' && r.struck === 'shot' && r.farMiss === 'shotFar whiz' && r.atAnother === 'shot',
       `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past (near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck})`);
   }
+  // How you and the townsfolk move (D-083; Matt, Dec 17: "look over the movement of my character and the NPCs
+  // around me... throwing punches... shooting... the pathfinding and the thinking"). Played out in the page by
+  // tools/walk-check.js. (It measures; it cannot say how any of it feels.)
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./walk-check.js', import.meta.url), 'utf8'));
+    const show = (o) => JSON.stringify(o);
+    check(!r.error, `the movement check ran to its end${r.error ? ': ' + r.error : ''}`);
+    const W = r.walk || {}, Rn = r.run || {};
+    check(Math.abs(W.top - W.want) < 0.12 && W.firstFrame < W.top * 0.75 && W.to95 <= 0.4 && W.stopsIn <= 0.45 && Math.abs(Rn.top - Rn.want) < 0.2,
+      `your pace is gathered and lost over a moment: ${W.firstFrame} m/s after the first frame, a walk of ${W.top} m/s within ${W.to95} s, stopped ${W.stopsIn} s after letting go; a run of ${Rn.top} m/s`);
+    check(r.back <= W.top * 0.86 && r.back >= W.top * 0.7 && r.backRun <= r.back + 0.12 && r.side <= W.top * 0.97 && r.side >= W.top * 0.85,
+      `backing up is slower (${r.back} m/s) and cannot be run (${r.backRun} m/s with the run key); stepping sideways is a little slower (${r.side} m/s)`);
+    const J = r.jump || {};
+    check(Rn.bob > 0.012 && Rn.bob < 0.04 && r.bobOff < 0.006 && J.air > 0.48 && J.air < 0.78 && J.high > 0.7 && J.high < 1.25 && J.dip > 0.015 && J.dip < 0.085 && r.air?.up && r.air.speed > 2,
+      `the view moves ${Rn.bob} m with your steps at a run (and ${r.bobOff} m with it switched off); a jump is ${J.high} m high, ${J.air} s in the air, the view dips ${J.dip} m on landing, and letting go in the air you keep your way (${r.air?.speed} m/s)`);
+    const F = r.feet || {};
+    check(Math.abs(F.walk) <= 0.1 && Math.abs(F.slowWalk) <= 0.1 && Math.abs(F.jog) <= 0.35 && Math.abs(F.womanWalk) <= 0.12 && Math.abs(F.womanJog) <= 0.4 && F.walkWas > 0.12,
+      `feet stay where they are put: a foot on the ground moves ${F.walk} m/s under a walker, ${F.slowWalk} under a slow one, ${F.jog} under a jogger (it was ${F.walkWas} m/s under every walker; women ${F.womanWalk} and ${F.womanJog})`);
+    const L = r.look || {};
+    check(L.side?.off < 0.2 && Math.abs(L.side.turned) > 0.5 && L.close?.off < 0.25 && L.behind?.turned === 0 && L.far?.turned === 0 && L.notYet?.turned === 0 && L.glance,
+      `people look at you: the head turns to within ${L.side?.off} radians of you from the side when they glance, and whenever you are close; not when you are behind them or 7 m off; and they glance in their own time (${show(L)})`);
+    check(r.flee?.toward <= 1 && r.flee.gain > 3, `running from you they go away from you: ${r.flee?.toward} of ${r.flee?.of} came nearer first, and after 2 s they were ${r.flee?.gain} m further off on average`);
+    check(r.punch?.hit && r.punch.wristFromHead <= 0.33 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
+      `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head (it stopped 0.46 m short); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);
+    const Tn = r.town || {};
+    check(Tn.people > 20 && Tn.worstTurn <= Tn.limit * 1.15 && Tn.longestStuck < 6 && Tn.jumps === 0,
+      `forty seconds of the town at noon (${Tn.people} people): nobody turns faster than ${Tn.worstTurn} radians a second (the limit is ${Tn.limit}; it was whatever the frame allowed), nobody stands stuck behind another for longer than ${Tn.longestStuck} s (${Tn.steppedRound} stepped round someone; before, some stood over 20 s), nobody jumps`);
+  }
   // The limit on loose things (D-068; Matt, Dec 17): no place is built with more than 100, and at the limit the
   // game refuses one more (put down from the pack, or a thrown crate) without removing anything.
   {
