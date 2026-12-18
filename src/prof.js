@@ -2,7 +2,7 @@
 // the slowest frames were doing (D-045: the town stutters 1 frame in 100, the pub never). Each frame records the
 // time since the last one, the time each part took, whether the browser cleared memory (garbage collection) since
 // the last frame, and, where the browser allows it, how long the graphics chip spent drawing it.
-export const PARTS = ['input', 'scene', 'crowd', 'people', 'anim', 'physics', 'draw', 'hud'];
+export const PARTS = ['input', 'scene', 'crowd', 'people', 'anim', 'physics', 'blood', 'draw', 'hud'];
 
 export const prof = {
   on: false,

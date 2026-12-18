@@ -1320,21 +1320,25 @@ try {
       `the beach's stones are wet where a wave has just been and dry off as it pulls back; above its reach they stay dry (${JSON.stringify(r)})`);
   }
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
-  await page2.evaluate(() => __wl.startBench({ quick: true }));
+  await page2.evaluate(() => { window.__deadWas = JSON.stringify(__wl.witness.state.dead); __wl.startBench({ quick: true }); });
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
   const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
+    fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
     text: document.getElementById('benchtext').textContent }));
-  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub)/.test(l));
+  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
   check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text),
     'the benchmark reports one line per system against its budget, and every place\'s loading time');
-  // (17 steps since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (18 steps since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
-  check(bench.steps === 17 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  // (v7, D-086: a gunfight step, with blood. Nobody it kills is kept dead and none of its blood is left behind.)
+  check(bench.fight && !bench.fight.failed && bench.fight.people === 50 && bench.fight.blood?.marks > 20 && bench.fight.blood.parts > 0 && bench.fight.blood.wounds > 0 && /In a gunfight \(50 people, steady 30; \d+ marks of blood/.test(bench.text) && bench.goreLeft === 0 && bench.deadSame,
+    `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
+  check(bench.steps === 18 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }

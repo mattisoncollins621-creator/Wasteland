@@ -20,9 +20,9 @@ const SYSTEMS = [
   ['Physics and movement (the player and loose things)', ['physics', 'input'], 1.5],
   ["People's decisions (clock and schedules)", ['people'], 1.5],
   ['Interface and compass', ['hud'], 0.7],
-  ['Sea, sky, ground details, lights and the rest of the scene', ['scene'], 0.3],
+  ['Sea, sky, ground details, lights, blood and the rest of the scene', ['scene', 'blood'], 0.3],
 ];
-const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'senses and memory', 'combat', 'characters, factions and reputation', 'quests and dialogue', 'sound'];
+const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'factions and reputation', 'quests and dialogue'];
 
 export class Benchmark {
   constructor() { this.active = false; this.results = []; this.cap = 0; }
@@ -55,6 +55,12 @@ export class Benchmark {
     }
     // The night (D-072): the same street by moonlight with the lamps lit, three of them casting real light.
     S.push({ part: 'people', label: '50 people at night with the lamps lit, steady 30', cap: 30, hour: 23, cam: street, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); } });
+    // A gunfight (v7, D-086): the game's own setting with blood at its limits and the sound as it is set (main.js
+    // `gunfight`). Seen from close, so that the blood is a good part of the picture.
+    // (The camera keeps to the street, which is narrower than it is long: an oval round the fight, at head height and a bit.)
+    const fight = (t, cam) => { const a = t * 0.2; cam.position.set(Math.sin(a) * 3.2, 2.7, -12 + Math.cos(a) * 9.5); cam.lookAt(0, 0.7, -12); };
+    S.push({ part: 'fight', label: '50 people in a gunfight, steady 30', cap: 30, cam: fight, each: (dt) => ctx.gunfight.tick(dt), blood: () => ctx.gunfight.count(),
+      setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); ctx.gunfight.begin(); this.cleanup?.(); this.cleanup = () => ctx.gunfight.end(); } });
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
         this.detail(this.restore.detail); ctx.area.populate(50);
@@ -105,6 +111,7 @@ export class Benchmark {
     const s = this.steps[this.step];
     this.t += dt;
     s.cam(this.t, camera);
+    s.each?.(dt);
     // In the cluttered room, knock a tenth of the extra things about every 0.8 s (people and the player bumping them).
     if (s.part === 'clutter' && this.spawned?.length && (this.kick += dt) > 0.8) {
       this.kick = 0;
@@ -117,7 +124,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown,
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null,
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -142,6 +149,9 @@ export class Benchmark {
     out.push(t.gpu != null ? `  Graphics chip: ${f(t.gpu)} ms (${s.gpu != null ? f(s.gpu) : '?'}) of 22 - ${t.gpu <= 22 ? 'ok' : 'OVER'}`
       : '  Graphics chip: not measured (this browser offers no graphics timer); the frame gaps above show it');
     out.push(`  Not built yet: ${NOT_YET.join(', ')}.`);
+    const gf = R.find((x) => x.part === 'fight' && x.prof);
+    if (gf) out.push(`In a gunfight (50 people, steady 30${gf.blood ? `; ${gf.blood.marks} marks of blood, ${gf.blood.parts} parts lying about, ${gf.blood.wounds} marks on bodies` : ''}): work ${f(gf.prof.typical.work)} ms (${f(gf.prof.slow.work)}) of 24`
+      + `, of it sending the picture ${f(gf.prof.typical.parts.draw || 0)} of 11 and blood ${f(gf.prof.typical.parts.blood || 0)}${gf.prof.typical.gpu != null ? `; graphics chip ${f(gf.prof.typical.gpu)} ms of 22` : ''}; ${gf.prof.beats[1] + gf.prof.beats[0]}% on the beat, ${gf.prof.beats[2]}% late`);
     const pub = R.find((x) => x.part === 'clutter' && x.prof);
     if (pub) out.push(`In the pub with its lights (${pub.label}): work ${f(pub.prof.typical.work)} ms (${f(pub.prof.slow.work)})`
       + `${pub.prof.typical.gpu != null ? `, graphics chip ${f(pub.prof.typical.gpu)} ms` : ''}, ${pub.prof.beats[0]}% of frames at 17 ms (uncapped)`);
@@ -181,7 +191,7 @@ export class Benchmark {
     ];
     const table = (p, title, extra = '') => `<h3>${title}</h3><table><tr><th></th><th>Average FPS</th><th>Slowest 1%</th><th>Worst frame</th><th>Draw calls</th><th>Triangles</th>${extra ? '<th>Awake</th>' : ''}</tr>${
       part(p).map((r) => `<tr><td>${r.label}</td><td>${r.fps.toFixed(1)}</td><td>${r.low.toFixed(1)}</td><td>${r.worst.toFixed(0)} ms</td><td>${r.calls}</td><td>${(r.tris / 1000).toFixed(0)}k</td>${extra ? `<td>${r.awake}</td>` : ''}</tr>`).join('')}</table>`;
-    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('town', 'Town size, whole town in view') + table('clutter', 'Cluttered room (the pub)', 1);
+    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('town', 'Town size, whole town in view') + table('clutter', 'Cluttered room (the pub)', 1);
     const at50 = R.find((r) => r.label === '50 people') || { fps: 0 };
     const pass = at50.fps >= 30;
     hud.$('benchverdict').innerHTML = (pass
@@ -192,14 +202,15 @@ export class Benchmark {
     const steady = R.filter((r) => /steady 30/.test(r.label) && r.prof);
     if (steady.length) summary.push('Steady 30: ' + steady.map((r) => `${r.label.replace(', steady 30', '')} ${r.prof.beats[1] + r.prof.beats[0]}% on the beat, ${r.prof.beats[2]}% late, worst ${r.worst.toFixed(0)} ms`).join('; ') + '.');
     const text = [
-      'WASTELAND BENCHMARK v6',
+      'WASTELAND BENCHMARK v7',
       'People, all on screen:', ...part('people').map(line),
+      'A gunfight (blood at its limits):', ...part('fight').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),
       ...summary,
       ...this.systemLines(R),
       this.loadLine(),
-      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked)`,
+      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked), sound ${s.sound === false ? 'off' : 'on'}, blood ${s.gore === false ? 'off' : 'on'}`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu} (graphics timer ${prof.gpuTimer ? 'available' : 'not offered by the browser'})`,
       `cores ${navigator.hardwareConcurrency}, memory ${navigator.deviceMemory ?? '?'} GB`,

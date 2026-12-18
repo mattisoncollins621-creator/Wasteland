@@ -236,7 +236,45 @@ player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
+// The benchmark's gunfight (v7, D-086): the game's own setting with blood at its limits. Six of the crowd nearest the
+// middle of the street are shot dead (nobody is told: nothing of it reaches the save or anyone's memory), and come
+// apart until as many parts lie about as may; while it is measured a round lands three times a second in one of the
+// ten living nearest them, with its blood, the wall behind, its marks on the body and its sounds.
+const gunfight = {
+  begin() {
+    gore.clear(); this.t = 0; this.cutT = 0; this.cuts = 0; this.rounds = 0;
+    const mid = { x: 0, z: -12 }, near = area.npcs.filter((n) => !n.person && !n.gunman && n.mesh).sort((a, b) => Math.hypot(a.obj.position.x - mid.x, a.obj.position.z - mid.z) - Math.hypot(b.obj.position.x - mid.x, b.obj.position.z - mid.z));
+    // (Sixteen of those on their feet are brought into the middle of the street, the six who die inside the ten who
+    // do not, so that the fight is one place a camera can stand beside.)
+    const up = near.filter((n) => n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot && n.spot.type !== 'sit' && n.spot.type !== 'sleep')).slice(0, 16);
+    const ring = (n, i, count, r) => {
+      const a = i / count * 6.283, q = area.onNav(mid.x + Math.sin(a) * r, 0, mid.z + Math.cos(a) * r * 1.6), yaw = Math.atan2(mid.x - q.x, mid.z - q.z);
+      if (n.spot && !n.spot.temp) n.spot.claimedBy = null;
+      n.agent.teleport({ x: q.x, y: q.y, z: q.z }); n.agent.resetMoveTarget(); n.obj.position.set(q.x, q.y, q.z); n.yaw = yaw; n.obj.rotation.y = yaw; n.target = null; n.going = null;
+      n.spot = n.constructor.point(q, 'stand', yaw); n.state = 'act'; n.timer = 60; n.play('Idle_Loop', { fade: 0 });
+    };
+    this.dead = up.slice(0, 6); this.live = up.slice(6);
+    this.dead.forEach((n, i) => ring(n, i, this.dead.length, 1.3)); this.live.forEach((n, i) => ring(n, i + 0.5, this.live.length, 2.9));
+    const told = area.onDeath; area.onDeath = null;
+    for (const n of this.dead) { n.sheet.health = 0; n.die(); const p = n.obj.position; gore.pool(p.x, area.floorAt(p.x, p.y, p.z), p.z); }
+    area.onDeath = told;
+  },
+  tick(dt) {
+    if (!this.live) return;
+    const PARTS = ['head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
+    if ((this.cutT -= dt) <= 0 && gore.lying < GORE.pieces && this.cuts < 54) { this.cutT = 0.12; const n = this.dead[this.cuts % this.dead.length], a = Math.random() * 6.283; gore.sever(n, PARTS[Math.floor(this.cuts / this.dead.length) % PARTS.length], { x: Math.sin(a), z: Math.cos(a) }, area); this.cuts++; }
+    if ((this.t -= dt) > 0 || !this.live.length) return;
+    this.t = 0.33;
+    const n = this.live[this.rounds++ % this.live.length], p = n.obj.position, a = Math.random() * 6.283, from = { x: p.x + Math.sin(a) * 6, y: 1.6, z: p.z + Math.cos(a) * 6 };
+    const at = { x: p.x + Math.sin(a) * 0.25, y: p.y + (0.95 + Math.random() * 0.45) * (n.scale || 1), z: p.z + Math.cos(a) * 0.25 };
+    wound(n, { hit: true, shot: true, gore: 1, part: 'body', at }, { pos: from });
+    playSound('shot', 0.3);
+  },
+  /** How much blood there is now, for the benchmark's report. */
+  count() { return { marks: gore.marks, parts: gore.lying, wounds: gore.wounds, flying: gore.flying }; },
+  end() { this.live = null; this.dead = null; for (const d of [...area.dynamics]) if (d.gore) area.removeLoose(d); gore.clear(); },
+};
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
   setHour: (h) => { clock.held = h * 60; clock.advance(0); applyLight(); } };
 
 function resize() {
@@ -715,7 +753,7 @@ function tick(now) {
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
-  gore.tick(dt); area.glowTick(dt, frame, worth);
+  gore.tick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);

@@ -19,7 +19,8 @@ import * as THREE from 'three';
  * spurt: a fresh stump pumps: for how long (s), how often (s), how many drops at first, how fast (m/s).
  * drip: a severed part drips as it flies: for how long (s), how often (s).
  * bleed: how many seconds someone lives with a leg off, and with an arm off (soonest, latest).
- * wounds: marks kept on one body (the oldest go first).
+ * wounds: marks kept on one body (the oldest go first); woundsAll: on all the bodies in a place together (each is a
+ *   thing of its own to draw).
  * (D-086, Matt, Dec 18: twice the blood, parts off more often, blood on walls and on bodies, limbs off the living,
  * bodies that come apart, and gore on the parts themselves.)
  */
@@ -28,7 +29,7 @@ export const GORE = {
   pool: { radius: [0.5, 0.8], grow: 9 }, sever: { head: 0.8, limb: 0.9, living: 0.4 }, pieces: 12,
   wall: { reach: 3.2, marks: [3, 8], size: [0.07, 0.19], run: [0.18, 0.42] },
   spurt: { time: 4.5, every: 0.42, drops: 9, speed: [1.6, 3.4] }, drip: { time: 1.8, every: 0.07 },
-  bleed: { leg: [5, 9], arm: [14, 24] }, wounds: 8,
+  bleed: { leg: [5, 9], arm: [14, 24] }, wounds: 8, woundsAll: 48,
 };
 const CUT = { head: 'Head', leftArm: 'lowerarm_l', rightArm: 'lowerarm_r', leftLeg: 'calf_l', rightLeg: 'calf_r' };
 // (A second round into what is left of an arm or a leg takes the rest: at the shoulder, at the hip.)
@@ -112,7 +113,7 @@ export function makeGore(scene) {
   const woundBlot = cellPlane(0), woundRun = cellPlane(3);
   const woundMat = new THREE.MeshPhongMaterial({ map: splats, color: 0x6b0c0c, transparent: true, alphaTest: 0.25, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...wet });
   const caster = new THREE.Raycaster();
-  const pieces = [], E = [];                                        // E: what is pumping or dripping: { obj, until, next, every, n, speed, up }
+  const pieces = [], E = [], everyWound = [];                                        // E: what is pumping or dripping: { obj, until, next, every, n, speed, up }
   const putStain = (i) => { const s = S[i]; _m.compose(_v.set(s.x, s.y, s.z), s.q, _s.set(s.r * s.sx, s.r * s.sy, 1)); stains.setMatrixAt(i, _m); stains.instanceMatrix.needsUpdate = true; };
   /** Put a mark in the list (a pool in its own places), of one of the four shapes, lying as `q` says. */
   const mark = (o, pool = false) => {
@@ -147,7 +148,7 @@ export function makeGore(scene) {
   };
   const api = {
     on: true,
-    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; },
+    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
     /** How to find the ground under a point: (x, y, z) => its height. Set by the game for each place. */
     ground: null,
     /** How to find a wall or a still thing along a line: (from, dir, reach) => { point, normal, dist } or null. Set by the game for each place. */
@@ -246,12 +247,15 @@ export function makeGore(scene) {
         // (A hair off the skin; a mark with runs hangs down from the hole.)
         const w0 = p.clone().addScaledVector(out, 0.006).addScaledVector(up, -drop);
         m.position.copy(best.worldToLocal(w0)); m.quaternion.copy(best.getWorldQuaternion(_q2).invert().multiply(_q)); m.scale.set(w * k, h * k, k); m.userData.wound = true; m.renderOrder = 3;
-        best.add(m); list.push(m);
+        best.add(m); list.push(m); everyWound.push([m, list]);
       };
       const big = npc.kindName ? 0.8 : npc.scale || 1, first = hits[0], last = hits[hits.length - 1];
       put(first.point, d.clone().negate(), woundBlot, rand(0.028, 0.04) * big, rand(0.028, 0.04) * big, 0);                 // where it went in: facing whoever fired
       if (last.distance - first.distance > 0.04) { const h = rand(0.085, 0.12) * big; put(last.point, d, woundRun, rand(0.05, 0.065) * big, h, h * 0.56); }   // where it came out: bigger, and it runs
       while (list.length > GORE.wounds) list.shift().removeFromParent();
+      // (and never more in the place than it may have: the oldest anywhere goes)
+      for (let i = everyWound.length - 1; i >= 0; i--) if (!everyWound[i][0].parent) everyWound.splice(i, 1);
+      while (everyWound.length > GORE.woundsAll) { const [m, of] = everyWound.shift(); m.removeFromParent(); const k = of.indexOf(m); if (k >= 0) of.splice(k, 1); }
       return list.length;
     },
     /**
@@ -361,7 +365,7 @@ export function makeGore(scene) {
       for (const m of mists) if (m.visible) { const u = m.userData; u.t -= dt; const k = Math.max(0, u.t / GORE.mist.time); m.scale.setScalar(u.w * (1.15 - k * 0.8)); m.material.opacity = 0.75 * k; if (u.t <= 0) m.visible = false; }
     },
     /** A new place: the blood of the last one is not in it. (Its severed parts and its bodies went with it.) */
-    clear() { D.length = 0; S.length = 0; E.length = 0; next = 0; nextPool = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false; },
+    clear() { D.length = 0; S.length = 0; E.length = 0; everyWound.length = 0; next = 0; nextPool = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false; },
   };
   return api;
 }
