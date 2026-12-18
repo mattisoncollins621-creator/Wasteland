@@ -142,7 +142,9 @@ function wound(who, res, by) {
   if (res.shot && limb && human && Math.random() < odds) cut();
 }
 /** Someone bleeding from a lost limb: a mark on the ground where they are now and then, and a pool where it ends. */
-function bleeds(who, last) {
+function bleeds(who, last, by = null) {
+  // (Dying of a wound you gave is your killing, as much as if the round had done it at once: whoever sees it knows.)
+  if (last && by === player) { wronged(who, { hit: true, down: true, lethal: true }); hud.foe(who, whoIs(who), 'has bled to death'); }
   if (!gore.on) return;
   const p = who.obj.position, x = p.x + (Math.random() - 0.5) * 0.5, z = p.z + (Math.random() - 0.5) * 0.5, floor = area.floorAt(x, p.y, z);
   if (last) gore.pool(x, floor, z); else gore.stain(x, floor, z, 0.03 + Math.random() * 0.05);

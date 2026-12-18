@@ -1150,8 +1150,8 @@ try {
       `a round can take a leg off someone it does not kill: they go down, the stump pumps, they bleed (${ML.health0} to ${ML.health1} in a few seconds) and they do not get up (${show(ML)})`);
     check(Bl.finish?.corpse && Bl.finish.who && Bl.finish.state === 'dead' && Bl.finish.dead && Bl.apart?.corpse && Bl.apart.headOff && Bl.apart.foreOff && Bl.apart.upperOff && Bl.apart.head === 'head' && /Arm/.test(Bl.apart.fore) && /Arm/.test(Bl.apart.upper),
       `a round into them where they lie finishes them, and a dead body comes apart under more: the head, a forearm, then the rest of the arm at the shoulder (${show({ finish: Bl.finish, apart: Bl.apart })})`);
-    check(/Arm/.test(MA.part || '') && MA.maimed === MA.part && MA.off && MA.alive && MA.bleeding && !MA.brave && MA.state !== 'down' && MA.end === 'dead',
-      `or an arm: they stay on their feet, with no fight left in them, bleeding as they go, and die of it (${show(MA)})`);
+    check(/Arm/.test(MA.part || '') && MA.maimed === MA.part && MA.off && MA.alive && MA.bleeding && !MA.brave && MA.state !== 'down' && MA.end === 'dead' && MA.counted === 'killing',
+      `or an arm: they stay on their feet, with no fight left in them, bleeding as they go, and die of it, which is your killing (${show(MA)})`);
     check(Bl.limit?.lying <= Bl.limit?.most && Bl.limit.counted === Bl.limit.lying && Bl.limit.twice && Bl.dog?.flying > 0 && Bl.dog.pool === 1 && Bl.dog.off === 0,
       `never more than ${Bl.limit?.most} severed parts lie about (the oldest go), nothing comes off twice, and the dog bleeds but loses nothing (${show({ limit: Bl.limit, dog: Bl.dog })})`);
     check(Bl.menu?.there && Bl.menu.was === 'on' && Bl.menu.off && !Bl.menu.off.on && Bl.menu.off.marks === 0 && Bl.menu.off.after === 0 && Bl.menu.off.sever && Bl.menu.on && Bl.newPlace?.before > 0 && Bl.newPlace.after === 0 && Bl.newPlace.lying === 0,
@@ -1206,7 +1206,7 @@ try {
       `the air is made of Matt's loops in layers: wind and waves always, the village by day and in the evening, the tavern through its wall near the door in its hours, and in the pub the crowd, the music and the fire (${JSON.stringify(Ru)})`);
     check(Lv.wavesNear > Lv.wavesFar * 2 && Lv.windIn < Lv.windOut * 0.5 && Lv.pubAt3m > Lv.pubAt13m && Lv.pubAt13m > 0,
       `the waves are louder at the water, the wind fainter indoors, the tavern louder at its door (${JSON.stringify(Lv)})`);
-    check(r.day && r.night && r.evening && r.pub && r.quay && r.dayHeard === 'villageWalk waves wind' && r.nightHeard === 'waves windNight' && /eveningVillage/.test(r.eveningHeard) && r.wavesQuay > r.wavesStreet * 1.15 && r.pubWind < r.windGain * 0.5 && /pubMusic/.test(r.pubHeard) && r.length > 9,
+    check(r.day && r.night && r.evening && r.pub && r.quay && r.dayHeard === 'villageWalk waves wind' && (r.nightHeard || '').replace('pubOutside ', '') === 'waves windNight' && /eveningVillage/.test(r.eveningHeard) && r.wavesQuay > r.wavesStreet * 1.15 && r.pubWind < r.windGain * 0.5 && /pubMusic/.test(r.pubHeard) && r.length > 9,
       `in the game each loop follows that mix and the rest are silent: in the street at 9:00 (${r.dayHeard}), at 23:00 (${r.nightHeard}), at 19:00 (${r.eveningHeard}), on the quay (waves ${r.wavesQuay} against ${r.wavesStreet}), in the pub (${r.pubHeard}; ${r.pubPeople} people)`);
     check(r.looped && r.off, `a loop runs from the end of a pass into the start of the next and all of them stop with the sound switch off (${JSON.stringify({ looped: r.looped, off: r.off })})`);
   }

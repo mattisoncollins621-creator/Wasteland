@@ -620,7 +620,7 @@ export class NPC {
     this.sheet.health = Math.max(0, this.sheet.health - B.rate * dt);
     if ((B.drip -= dt) <= 0) { B.drip = rand(0.22, 0.5); this.area.onBleed?.(this, false); }
     if (this.sheet.health > 0) return;
-    this.bleed = null; this.area.onBleed?.(this, true);
+    this.bleed = null; this.area.onBleed?.(this, true, B.by);
     if (this.state === 'down') {
       // Already on the ground: they die where they lie, without getting up to fall again.
       this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null;

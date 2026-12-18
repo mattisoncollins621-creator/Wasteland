@@ -137,7 +137,7 @@
     { const m = await fireAt(n6, 1.15, -0.24); n6.update = real.get(n6); await frames(3);
       blood.maimArm = { part: m?.part, maimed: m?.res?.maimed || null, off: !!n6.severed?.[m?.part], alive: n6.sheet.alive, state: n6.state, bleeding: !!n6.bleed, brave: !!n6.brave };
       const marks0 = gore.marks; await wait(2500); blood.maimArm.later = n6.state; blood.maimArm.trail = gore.marks > marks0 || gore.marks >= GORE.stains;
-      n6.bleed.rate = 1e4; await until(() => n6.state === 'dead', 6000); blood.maimArm.end = n6.state; }
+      witness.last = null; n6.bleed.rate = 1e4; await until(() => n6.state === 'dead', 6000); blood.maimArm.end = n6.state; blood.maimArm.counted = witness.last?.kind || null; }
     GORE.sever.living = 0;
     // never more parts lying about than the limit; and none of it without the switch
     { const dir = { x: 0, z: -1 }; for (const m of [n2, n3, n4]) for (const part of ['head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg']) gore.sever(m, part, dir, a); await frames(2);
