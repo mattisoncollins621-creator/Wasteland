@@ -8,6 +8,9 @@
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100;
   const memoryWas = JSON.stringify(witness.state), packWas = JSON.stringify(__wl.player.sheet.toJSON()), gunWas = __wl.player.gun.loaded;
   __wl.hud.menu(false); __wl.view(null); __wl.sound.on = false;
+  // (Whether a round takes a limb off the living is chance (D-086), and has its own test: here it never does, so that
+  // the one who is shot in the leg is still standing to be shot dead.)
+  const livingWas = __wl.GORE.sever.living; __wl.GORE.sever.living = 0;
   try {
     // ---- 1. The gun's sums, with no bodies ----
     const mk = (extra = {}) => ({ sheet: new C({ skills: { guns: 40 } }), fightPos: (o) => o.set(0, 1, 0), ...extra }), R = GUNS.revolver, mid = () => 0.5;
@@ -102,7 +105,7 @@
     // empty, and killing: a gun takes the last of someone's health for good
     P.gun.loaded = 0; P.gun.cool = 0; g.emptyRefused = P.fire() === false;
     stand(n, X, Z, 0); stand(n1, X + 3, Z + 4, 0); n1.update = real.get(n1); n1.state = 'stroll'; n1.target = new V(X + 3, 0, Z + 30); n1.stuck = 0; me(X, Z + 8); n.sheet.health = 4; P.gun.loaded = 2; const kill = await fireAt(1.2);
-    await raf(); g.kill = { state: n.state, alive: n.sheet.alive, dead: !!n.dead, crime: witness.last?.kind, seen: witness.last?.seen, filed: witness.state.dead.fillers.includes(n.index), cannotBeHit: !!n.untouchable }; await until(() => n1.state === 'flee', 2500); g.kill.witnessRuns = n1.state === 'flee'; g.kill.witnessKnows = witness.minds(n1);
+    await raf(); g.kill = { shot: kill, state: n.state, alive: n.sheet.alive, dead: !!n.dead, crime: witness.last?.kind, seen: witness.last?.seen, filed: witness.state.dead.fillers.includes(n.index), cannotBeHit: !!n.untouchable }; await until(() => n1.state === 'flee', 2500); g.kill.witnessRuns = n1.state === 'flee'; g.kill.witnessKnows = witness.minds(n1);
     __wl.melee.guardUp(); P.holster(); g.holstered = !P.armed; Math.random = dice;
     out.gun = g;
 
@@ -153,5 +156,6 @@
   { const s = JSON.parse(packWas); P.sheet.pack = new Map(Object.entries(s.pack)); P.gun.loaded = gunWas; }
   { const m = JSON.parse(memoryWas), S = __wl.witness.state; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, m); }
   __wl.setTime(9); __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
+  __wl.GORE.sever.living = livingWas;
   return out;
 })()

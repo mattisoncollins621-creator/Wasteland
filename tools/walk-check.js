@@ -80,12 +80,17 @@
     { const stand = (m, x, z) => { m.update = () => { m.mixer.update(0); }; m.state = 'act'; m.spot = { type: 'stand', approach: new V(x, 0, z), yaw: 0, temp: true }; m.timer = 99; m.foe = null; m.sheet.health = m.sheet.maxHealth; m.untouchable = false;
         m.agent.teleport({ x, y: 0, z }); m.agent.resetMoveTarget(); m.obj.position.set(x, 0, z); m.yaw = 0; m.obj.rotation.y = 0; m.body.setEnabled(true); m.body.setTranslation({ x, y: 0.975, z }, true); m.play('Idle_Loop', { fade: 0 }); };
       stand(n, X, Z); me(X, Z + 1.05); await wait(200); B.fists = true; P.fistsUp = true; P.lockOn(n); await wait(500); P.punchCool = 0; Math.random = () => 0.5;
-      const hand = bone({ obj: B.person.obj }, 'hand_l'), hr = bone({ obj: B.person.obj }, 'hand_r'); let best = 9; P.lastPunch = null; P.attack('light', 'head'); const t0 = performance.now();
+      const hand = bone({ obj: B.person.obj }, 'hand_l'), hr = bone({ obj: B.person.obj }, 'hand_r');
       // (The game's time is slowed to a quarter while the blow is watched: at the test machine's six frames a second the
-      // moment the arm is straight falls between two frames.)
-      __wl.pace = 0.25;
-      while (performance.now() - t0 < 3600) { await raf(); n.obj.updateWorldMatrix(true, true); B.person.obj.updateWorldMatrix(true, true); const h = head.getWorldPosition(new V()); for (const b of [hand, hr]) { const w = b.getWorldPosition(new V()); if (Math.abs(w.y - h.y) < 0.25) best = Math.min(best, Math.hypot(w.x - h.x, w.z - h.z)); } }
-      __wl.pace = 1; Math.random = dice; out.punch = { wristFromHead: r2(best), hit: !!P.lastPunch?.res?.hit, reach: __wl.REACH.reach }; P.unlock(); B.fists = false; P.fistsUp = false; n.sheet.health = n.sheet.maxHealth; stand(n, 38, 34); await wait(300);
+      // moment the arm is straight falls between two frames. Two jabs, one after the other, so that each hand is measured:
+      // which hand leads depends on what was thrown before, and they do not reach quite alike.)
+      const jab = async () => {
+        let best = 9; P.lastPunch = null; P.punchCool = 0; P.attack('light', 'head'); const t0 = performance.now(); __wl.pace = 0.25;
+        while (performance.now() - t0 < 3600) { await raf(); n.obj.updateWorldMatrix(true, true); B.person.obj.updateWorldMatrix(true, true); const h = head.getWorldPosition(new V()); for (const b of [hand, hr]) { const w = b.getWorldPosition(new V()); if (Math.abs(w.y - h.y) < 0.25) best = Math.min(best, Math.hypot(w.x - h.x, w.z - h.z)); } }
+        __wl.pace = 1; return { best: r2(best), side: P.punchSide ?? null, hit: !!P.lastPunch?.res?.hit };
+      };
+      const j1 = await jab(); n.sheet.health = n.sheet.maxHealth; stand(n, X, Z); me(X, Z + 1.05); await wait(900); const j2 = await jab();
+      Math.random = dice; out.punch = { wristFromHead: Math.max(j1.best, j2.best), each: [j1.best, j2.best], sides: [j1.side, j2.side], hit: j1.hit && j2.hit, reach: __wl.REACH.reach }; P.unlock(); B.fists = false; P.fistsUp = false; n.sheet.health = n.sheet.maxHealth; stand(n, 38, 34); await wait(300);
       me(X, 10); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 12); P.blow = null; P.punchCool = 0; await wait(400); await until(() => P.draw(true) || P.armed, 3000); await wait(600); P.gun.loaded = 0; P.gun.cool = 0; P.reload();
       await until(() => P.gun.reloading > 0 && P.gun.reloading < __wl.GUNS.revolver.reload * 0.55, 3000); await raf();
       { // where the gun is in your view: metres to the right, up and ahead of your eyes (worked out from where the camera is now), and on the screen

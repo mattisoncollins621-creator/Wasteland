@@ -268,6 +268,31 @@ count, and the position of every loose object per place. It is
 written at doors, every 30 seconds, after waiting or sleeping, when the tab is hidden or closed, and on P. `migrate()` is where
 old versions get converted.
 
+### Sound (D-078, D-082, D-085)
+
+`src/sound.js` plays everything. A sound is a *kind* listed in `public/assets/sounds/sounds.json` with its takes
+(one is picked each time, never the same twice running), or a made-up sound in code, or both. `play(kind, vol)`
+is the only way in; `main.js` wraps it as `soundAt(kind, pos, vol, reach)` for things heard from a place (the dog,
+a sign, a crate, a wound), which the area and the creatures reach through `area.onSound`. The player's own doings
+come through `player.onAct` (`step`, `land`, `splash`, `stroke`, `pick`).
+The air is `airMix(S)`: a pure rule from the place, the hour, how near the water, the pub's door and a fire you
+are, and how many are in the room, to `{ loop: level }`. `main.js` asks it every frame and `ambienceTick` eases
+every loop toward its level. A place says where its sounds come from in `area.sounds` and what its ground is made
+of in `area.surfaceAt(x, z, feetY)`. The sound test room (`src/soundroom.js`) is drawn from `SOUND_LIST` and
+`AMBIENCE_LIST`: a new sound needs a row there, and a test fails without it.
+
+### Blood (D-081, D-086)
+
+`src/gore.js` owns all of it and knows nothing of the game: `main.js` gives it the ground (`gore.ground`), the
+still world (`gore.wall`) and a way to be heard (`gore.heard`), and calls it from `wound(who, res, by)`, which is
+`area.onWound`. Drops are one instanced shape; marks are one instanced plane with four drawn shapes on one sheet
+(a per-mark `cell` picks the shape in the shader), on the ground or standing on a wall; marks on a body are small
+planes on the nearest bone, placed by a line through the body's posed shape (`THREE.Raycaster` on the skinned
+mesh, once a wound). A severed part is cut from the body's own triangles and becomes a loose thing; both raw ends
+are one pre-made shape. What pumps or drips is a short list of emitters walked each frame. A dead body has no
+collider, so `Area.corpseAt` tries a round against its bones; `NPC.maim` and `NPC.bleedTick` are the living who
+have lost a limb.
+
 ## Making characters
 
 See docs/ART.md for the step-by-step. In short: a shape from an image-to-3D tool, cut to about 6,000

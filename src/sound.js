@@ -129,7 +129,8 @@ export const AIR = {
 export function airMix(S) {
   const m = {}, h = S.hour, night = h >= 21 || h < 5, day = h >= 7 && h < 18, evening = h >= 18 && h < 21;
   const out = S.indoors ? AMBIENCE.indoors : 1;
-  const fall = (d, [most, near, far]) => (d == null ? 0 : most * Math.max(0, Math.min(1, (far - d) / (far - near))));
+  // (Below a fiftieth of its loudest a layer is not there at all: a loop is not kept running to be played at nothing.)
+  const fall = (d, [most, near, far]) => { const v = d == null ? 0 : most * Math.max(0, Math.min(1, (far - d) / (far - near))); return v > most * 0.02 ? v : 0; };
   const [open, shut] = AIR.pubHours, pubOn = open <= shut ? h >= open && h < shut : h >= open || h < shut;
   m[night ? 'windNight' : 'wind'] = AIR.wind[night ? 1 : 0] * out;
   if (S.town) {
@@ -190,8 +191,21 @@ sound.ambienceSeek = (kind, t) => { const L = amb.loops[kind]; if (L?.els) L.els
 sound.ambience = () => ({ mix: { ...amb.mix }, audition: amb.audition, kinds: Object.keys(amb.loops), loops: Object.fromEntries(Object.entries(amb.loops).map(([k, L]) => [k, { gain: Math.round(L.gain * 1000) / 1000, playing: L.playing, t: L.els ? Math.round(L.els[L.i].currentTime * 10) / 10 : 0, length: L.els ? Math.round((L.els[L.i].duration || 0) * 10) / 10 : 0 }])) });
 
 /** Recordings can only be opened once the browser has let sound start: on the first sound after a click or a key. */
-function decode() {
-  for (const K of Object.values(kinds)) for (const t of K.takes) if (t.raw) { const b = t.raw; t.raw = null; ctx.decodeAudioData(b).then((d) => { t.data = d; }).catch(() => {}); }
+function decode(first = null) {
+  for (const K of Object.values(kinds)) for (const t of K.takes) if (t.raw && !t.queued) { t.queued = true; waiting.push(t); }
+  // (The kind wanted now goes to the front of the queue.)
+  if (first && kinds[first]) for (const t of kinds[first].takes) { const i = waiting.indexOf(t); if (i > 0) { waiting.splice(i, 1); waiting.unshift(t); } }
+  opening();
+}
+// Two recordings are opened at a time, not all hundred at once (D-085): opened together they took the processor
+// from the game for the first seconds of sound (seen in a test as someone running a sixth as far as they should).
+const waiting = []; let open = 0;
+function opening() {
+  while (open < 2 && waiting.length) {
+    const t = waiting.shift(), b = t.raw; if (!b) continue;
+    t.raw = null; open++;
+    ctx.decodeAudioData(b).then((d) => { t.data = d; }).catch(() => {}).finally(() => { open--; opening(); });
+  }
 }
 /** Play a recording of `kind`: one of the takes in use (never the same twice running, at a slightly different
  *  pitch each time), or exactly the take `only` as it was recorded. False if there is none to play. */
@@ -270,6 +284,7 @@ export function warm() { ready(); }
  *  the browser has none). A kind with recordings in use plays one; otherwise its made-up sound. */
 export function play(kind, vol = 1) {
   if (!(KINDS[kind] || kinds[kind]) || !ready()) return;
+  if (waiting.length) decode(kind);                 // (still being opened: this kind next)
   // (A kind may be a recording with nothing made up behind it: with its takes switched off it is silent.)
   try { sound.last = kind; sound.lastWas = sample(kind, vol) ? 'recorded' : KINDS[kind] ? 'made' : 'none'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
 }

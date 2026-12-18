@@ -1176,13 +1176,15 @@ try {
       const heard = () => Object.entries(A().loops).filter(([, L]) => L.gain > 0.01 && L.playing).map(([k]) => k).sort().join(' ');
       const me = (x, z) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); };
       o.kindsListed = A().kinds.sort().join(' ');
-      __wl.setTime(9); me(0, 0); o.day = await follows(); o.dayHeard = heard(); o.windGain = G('wind'); o.length = A().loops.wind.length; o.wavesStreet = G('waves');
+      // (A change of hour or place is waited out for a few frames before the loops are asked to have followed it:
+      // until the next frame the mix is still the old one, and they match that already.)
+      __wl.setTime(9); me(0, 0); await w(1200); o.day = await follows(); o.dayHeard = heard(); o.windGain = G('wind'); o.length = A().loops.wind.length; o.wavesStreet = G('waves');
       // The end of one pass runs into the start of the next: jump to 3 s before the end and it is still playing after.
       s.ambienceSeek('wind', o.length - 3); await w(5500); const a2 = A().loops.wind; o.looped = a2.playing && a2.gain > o.windGain * 0.8;
-      me(0, 23); o.quay = await follows(); o.wavesQuay = G('waves');                       // at the water the waves are louder
-      __wl.setTime(23); me(0, 0); o.night = await follows(); o.nightHeard = heard();
-      __wl.setTime(19); o.evening = await follows(); o.eveningHeard = heard();
-      await __wl.go('pub'); o.pub = await follows(); o.pubHeard = heard(); o.pubWind = G('wind'); o.pubPeople = __wl.area.npcs.length;
+      me(0, 23); await w(1200); o.quay = await follows(); o.wavesQuay = G('waves');                       // at the water the waves are louder
+      __wl.setTime(23); me(0, 0); await w(1200); o.night = await follows(); o.nightHeard = heard();
+      __wl.setTime(19); await w(1200); o.evening = await follows(); o.eveningHeard = heard();
+      await __wl.go('pub'); await w(1200); o.pub = await follows(); o.pubHeard = heard(); o.pubWind = G('wind'); o.pubPeople = __wl.area.npcs.length;
       s.on = false; o.off = await until(() => Object.values(A().loops).every((L) => L.gain === 0 && !L.playing), 25000);
       s.on = was; __wl.setTime(9); await __wl.go('town'); __wl.hud.menu(menu);
       // What the mix is made of, place by place and hour by hour (the rule itself, with nothing playing).
@@ -1261,8 +1263,8 @@ try {
     check(L.side?.off < 0.2 && Math.abs(L.side.turned) > 0.5 && L.close?.off < 0.25 && L.behind?.turned === 0 && L.far?.turned === 0 && L.notYet?.turned === 0 && L.glance,
       `people look at you: the head turns to within ${L.side?.off} radians of you from the side when they glance, and whenever you are close; not when you are behind them or 7 m off; and they glance in their own time (${show(L)})`);
     check(r.flee?.toward <= 1 && r.flee.gain > 3, `running from you they go away from you: ${r.flee?.toward} of ${r.flee?.of} came nearer first, and after 2 s they were ${r.flee?.gain} m further off on average`);
-    check(r.punch?.hit && r.punch.wristFromHead <= 0.38 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.ahead > 0.2 && r.reload.ahead < 0.7 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
-      `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head (it was 0.46 m); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);
+    check(r.punch?.hit && r.punch.wristFromHead <= 0.42 && r.reload?.shown && Math.abs(r.reload.x) < 0.8 && r.reload.y > -0.85 && r.reload.y < 0.6 && r.reload.ahead > 0.2 && r.reload.ahead < 0.7 && r.reload.left && r.sway?.most > 0.003 && r.sway.most <= r.sway.limit + 0.001 && r.sway.back < 0.004,
+      `a jab from 1.05 m brings the wrist to ${r.punch?.wristFromHead} m from the middle of their head at worst (one hand and then the other: ${r.punch?.each}; it was 0.46 m); loading, the gun is in view (${show(r.reload)}); turning, the gun lags ${r.sway?.most} m and comes back`);
     check(r.springs && r.springs.most > 0.02 && r.springs.most < 1 && r.springs.left < 0.01, `after a knock the view settles even at ten frames a second: it swings ${r.springs?.most} radians at most and ${r.springs?.left} is left after two seconds (before, it grew by two thirds every frame below twelve frames a second)`);
     const Tn = r.town || {};
     check(Tn.people > 20 && Tn.worstTurn <= Tn.limit * 1.15 && Tn.longestStuck < 9 && Tn.jumps === 0,

@@ -1519,6 +1519,110 @@ measured before and after; none of it was seen in motion or felt.
   notes first (Recommended)": his notes and sound test room choices are tuned in before step 6 starts. (Plan doc
   revision 176.)
 
+**D-084. The freeze on picking up the revolver and the rounds (Dec 18).**
+
+- *Matt, Dec 18, from the Chromebook:* picking up the gun froze the game until he reloaded the page, and the same
+  again for the box of rounds; after reloading it played normally.
+- *Cause (D-081's glow, Claude's bug):* the list of things that glow is made afresh only every tenth frame. A
+  thing taken while it glowed stayed on the list, the glow asked the physics for the position of a body that had
+  just been removed, and Rapier does not answer that with an error: it stops for good ("unreachable", then
+  "recursive use of an object" from every call after), so nothing moved again until the page was loaded anew.
+  Reproduced exactly so. No test had ever taken a thing from near enough for it to be glowing: the tests took
+  the revolver from across the street.
+- *Fix (`Area.unglow`):* a thing leaving the world (`take`, `removeLoose`) leaves the glow's list and loses its
+  light at once, and leaves your hands if you were carrying it (the oldest severed part is cleared away when
+  another falls, and a job's crate when Amos takes it in: either could be in your hands, the same fault waiting).
+  The glow also skips anything marked gone, and `pickUp` and `takeIntoPack` refuse a thing that has left.
+- *Test:* a glowing box of rounds is taken from beside it as a player takes it, and a revolver is cleared away
+  while it is in your hands; the game must go on drawing with no error.
+- *Published on its own* before the rest of the day's work (`429fcb1`, 196 checks). It took three tries: the
+  first was cut off when the workspace restarted, and Claude spoiled the second by building later work into the
+  folder the test was being served from. The third was run from a clean copy of the fix alone.
+- *The rule from it:* nothing may keep hold of a loose thing across frames without checking that it is still in
+  the world (`d.gone`), because asking the physics about a removed body does not fail safely.
+
+**D-085. Matt's 33 Ludo sounds of Dec 18: steps, water, the dog, doors, crates, signs, and the air in layers.**
+
+- *Matt, Dec 18:* uploaded 33 sounds made with Ludo.ai in two batches ("All the sound files I'm uploading this
+  morning come from Ludo.AI") and said "Go ahead and add them now."
+- *Cut (ffmpeg, as D-082; the cut points are in `docs/ASSETS.md`):* 48 short sounds and 13 loops. Each footsteps
+  recording is cut into its separate steps (5 on dirt, 7 on gravel, 6 on stone, 5 on boards), the swimming into
+  3 strokes, the bark into 2, the sign's creaking into 5, and each box recording into its 2 knocks. Short sounds
+  are brought to a loudest sample of -1 dB; loops to an average of -23 dB where that does not clip. Some steps
+  were far quieter in the recording than others and are raised up to 17 dB, which also raises whatever hiss the
+  MP3 had: for Matt's ear.
+- *New in the game, each with its hook:*
+  - Steps (`player.onAct('step')`): one at the bottom of each dip of the walking view (so they keep time with it,
+    and quicken with your pace), louder running, quiet crouched. What is underfoot is the place's to say
+    (`area.surfaceAt`): in town, boards wherever you stand clear of the ground (a pier, a porch), stone on the
+    cobbled street and the quay, shingle on the beach, earth elsewhere; indoors, boards. Only your own steps:
+    other people's are not heard yet.
+  - Landing from a jump or a drop; going into the water; each swimming stroke.
+  - The dog (`Creature.voice`): a growl now and then while it warns you off or stands off in a fight, a bark as
+    it first comes for you and while it runs you down, the bite sound as it springs, a yelp when hit. Heard from
+    where it is, fainter with distance, not past 40 m.
+  - A pick-up (into the pack or the hands); coins when Junie pays you; a door opening as you go through and
+    shutting behind you.
+  - A crate coming down (`THUD` in `src/area.js`): a loose wooden thing that loses 1.6 m/s or more between two
+    frames knocks, lightly or hard by how much it lost. A severed part landing makes the wet splat.
+  - A wooden sign creaking (`CREAK` in `src/swing.js`): as it turns back at the end of a swing, at once if pushed
+    hard, every few seconds in the wind; heard within 18 m.
+  - The wet splat when a round opens a wound, and the splat with a crunch when a part comes off (D-086).
+- *The air is layers now (`airMix`, `AIR` in `src/sound.js`), each loop easing to its own level:* Matt's wind
+  (one by day and evening, one at night), distant waves in town (louder nearer the water: his own ask from Dec
+  17), the village (one loop 7:00 to 12:00, another 12:00 to 18:00), the evening (a village loop away from the
+  water and a harbor loop near it, 18:00 to 21:00), the tavern muffled through its wall within 22 m of the pub's
+  door, and in the pub a crowd (by how many are in the room, a second crowd at six), music (his two pieces turn
+  about by the hour) and the fire (within 9 m of it). The three Sonniss wind loops of D-078 are no longer played
+  (Matt had found them "too clean"); their files stay in the repo.
+- *Claude's guesses, for Matt to overrule:* every level; which village loop plays when; that the pub is lively
+  from 11:00 to 1:00 (the game has no opening hours yet); that the two pieces of music alternate by the hour.
+- *Known and not fixed:* the loops are 10 to 15 s long (the music 2 minutes), so they repeat audibly; each is
+  faded into itself over 4 s. Longer recordings would be better.
+- *The sound test room* lists all of it: 35 sounds and 13 loops.
+- *Tests:* what is underfoot at five places and the step heard walking on three of them, a landing, the water,
+  the dog's four voices near and from too far, a crate let fall, a sign pushed, the pub's door by the E key, what
+  the air is made of by place and hour (the rule), and that each loop in the game follows it.
+
+**D-086. More gore (Dec 18).**
+
+- *Matt, Dec 18:* "I would also like to increase the gore and dismemberment even more." His cards: add blood on
+  walls and things, wounds that show on the body, limbs off the living, bodies that come apart more, and in his
+  own words "The blood splatter needs to look even better. Gore will need to show up on the arms and limbs when
+  they come off too."; blood "About double (Recommended)"; parts off "More often"; "Guns only (Recommended)".
+- *Built (`src/gore.js`, all made in code, nothing downloaded):*
+  - Twice the blood: 36 drops to a wound (18), 150 marks kept (64), 12 pools (8) of 0.5 to 0.8 m (0.36 to 0.58).
+  - Marks are pictures now, not discs: four drawn shapes (a blot with small drops round it, a streak, a spray, a
+    blot with runs), one sheet, one draw call. A drop that comes in low leaves a streak along its way. Drops in
+    the air are drawn out along their flight. Blood is dark and has a wet shine.
+  - The wall behind: lines from the wound, spread about the round's way, are tried against the still world
+    (`Area.wallAt`); where one meets a wall, a door or furniture within 3.2 m, a mark is put there standing up
+    on it, bigger the nearer, four in ten with runs down. Not on loose things, which move.
+  - Wounds on bodies (`gore.wound`): a line through the body's own posed shape along the round's way finds where
+    it went in and came out; a blot is laid on the skin at the first and a bigger one with runs at the second,
+    each fixed to the nearest bone. Up to 8 a body. A first try with blobs of blood read as balloons stuck on the
+    back, and stood off the body because the place was guessed: seen in stills and replaced.
+  - Parts off more often: a killing round takes a head off 8 times in 10 (5.5) and a limb 9 in 10 (7).
+  - Limbs off the living (`GORE.sever.living`, `NPC.maim`): a round to an arm or a leg that does not kill takes
+    it off 4 times in 10. They bleed to death of it: in 5 to 9 s without a leg, 14 to 24 s without an arm.
+    Without a leg they go down where they are and do not get up; without an arm they have no fight left and run,
+    leaving blood behind them (the drifter cannot shoot with his gun arm gone). Townsfolk and the drifter only:
+    not you, and not the dog.
+  - Bodies come apart (`Area.corpseAt`): a dead body has no solid shape, so a round is tried against where its
+    head, arms, legs and trunk lie. It bleeds and is marked again; a head or limb comes off at the same odds as
+    from a killing round; a second round to what is left of an arm or leg takes the rest at the shoulder or hip.
+    So a body can lose nine parts. A severed part lying in the way does not shield the body. Someone lying alive
+    with a leg off is finished by a round.
+  - Raw ends (`stumpGeometry`): flesh, a darker ragged collar, the bone standing out, and blood on the skin
+    behind the cut, on the body and on the part. The stump pumps for 4.5 s, weaker each beat; the part drips as
+    it flies and leaves a trail, and lies in a little blood of its own. 12 parts may lie about at once (6).
+- *Seen in stills by Claude:* the marks on ground and wall, the wounds front and back, a leg off the living with
+  the stump pumping, a head off and where it lay, a forearm off a dead body. Two faults found that way and fixed:
+  blood far too bright (colours given as seen were being read as lit), and the wound blobs above.
+- *Not judged:* any of it in motion; what twice the blood costs the Chromebook's frame rate (each wound also
+  looks through the body's shape once, a few thousandths of a second here).
+- *Not built:* blood on loose things and on you; your own limbs; the dog's; a trunk that comes apart.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
