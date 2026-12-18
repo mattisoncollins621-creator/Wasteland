@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 180), after Matt's Chromebook benchmark of Dec 18 and the benchmark's gunfight step (D-087).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 190), after Matt's Chromebook benchmark of Dec 18 and the benchmark's gunfight step (D-087).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -147,8 +147,8 @@ The outfits’ own hands could not be given joints. Each is part of its outfit�
 - [ ] F: both hands close into fists and open again without a jump
 - [ ] Hold E on a mug: the fingers and thumb are round it, not through it
 - [ ] A crate, a shove, a door: the palms are flat where they touch
-- [ ] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
-- [ ] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
+- [x] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
+- [x] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
 
 ### Step 4 decisions
 
@@ -286,7 +286,7 @@ Matt uploaded Kenney’s Impact Sounds, ten pieces of music and six long ambienc
 | --- | --- | --- |
 | Fight sounds | A blow, a heavy blow, a blow on a guard, a blow you take, a body hitting the ground, a counter, and wood (a sign or a crate). Five takes of each, a different one each time. A miss and a dodge are still the made-up whoosh | Kenney, Impact Sounds. Free, no credit needed |
 | Ambience | The air of the place by the hour: soft wind by day (7:00 to 18:00), quiet fields with cicadas at dusk and dawn, windy woods at night. It fades from one to the next, is much quieter indoors, and stops with the menu’s Sound switch | Sonniss free GDC bundle. Free for games, no credit needed |
-| Music | Not played yet. Nine pieces by Kevin MacLeod are kept ready. Matt’s choice for when it goes in: Claude’s guess from the titles, corrected by him after | incompetech.com, free licence. Each piece played must be credited in the game |
+| Music | Playing since Dec 18 (D-089): seven pieces by Kevin MacLeod, by the hour and for a fight, as Claude’s guess from the titles, for Matt to correct once he has heard them (The runs, other people’s steps and music, below) | incompetech.com, free licence (Creative Commons Attribution 4.0). Each piece is credited in the menu, under Music and credits |
 
 Waiting, and why: the two street recordings (Claude cannot hear whether they have cars or voices in them), rain in a gutter (the game has no weather yet), and deep-drums (no title or artist inside the file, so Matt needs to say where it is from).
 
@@ -469,6 +469,48 @@ What it does not show: the benchmark has no step with blood or sound in it, so i
 
 **A gunfight in the benchmark (D-087, benchmark v7).** Matt’s card: “Yes, add it”. The benchmark has one more step at the game’s own setting, “50 people in a gunfight, steady 30”. Sixteen of the crowd are brought into the middle of the street. Six are shot dead and come apart until twelve parts lie about, and while it is measured a round lands three times a second in one of the other ten, with its blood, its marks on the body and its sound. The report gives the step its own line: the game’s work, how much of it is sending the picture and how much is blood, the graphics chip, how many frames were on the beat, and how much blood there was. Its last line now says whether sound and blood were on. Nobody it kills stays dead and none of its blood is left behind. Marks on bodies are also held to 48 in a place, since each is a thing of its own to draw. The build ran 205 checks. Waiting on Matt’s next benchmark run.
 
+### The runs, other people’s steps and music (Dec 18, D-088 and D-089)
+
+Matt’s card, asked what to work on while his play notes wait: “Why drawing got slower (Recommended)”, “More sound”, and in his own words: “I would also look at the way people run and refine that a little more. Right now it looks like they are gliding or ice skating a little bit. Could we make the run and spring look a little more natural?”
+
+**Whether drawing got slower (D-088).** No sign that it did. His two Chromebook runs do not show a game that draws slower. They show a processor that changes speed. Sending the picture cost the same on both days with 25 people (5.4 and 5.6 ms) and with 75 (14.3 and 14.6), and more only with 50 (7.0 and 10.1). Inside the Dec 17 run the same street cost 7.0 ms and then 10.6 ms with less to draw. On the test machine the Dec 17 build and today’s draw the same, within the noise. Nothing was found to bring down, so nothing was.
+
+**Benchmark v8.** After every step the benchmark times a small fixed sum, a yardstick for how fast the processor is going at that moment, and prints it on the step’s line. The summary says how much the processor slowed during the run. A step measured on a slowed processor can now be told from a step that costs more.
+
+**Why people looked like they were skating (D-088).** When the animation library was converted for the game, every clip had its lower foot pressed onto the ground at every moment. That is right for a walk and wrong for a run: a runner has both feet off the ground between steps. The library’s jog has both feet up in 19 of its 29 frames. All of that was pressed flat, so the foot coming forward skimmed the street. Both runs are remade: the feet and hips are placed and the legs bent to reach them, so a foot on the ground stays where it is, the other lifts behind, and there is a short hop between steps. The shoulders swing less.
+
+| At the speeds people run | Jog before | Jog now | Sprint before | Sprint now |
+| --- | --- | --- | --- | --- |
+| The foot on the ground slides | 0.24 m/s | 0.06 m/s | 4.0 m/s | 0.13 m/s |
+| Both feet off the ground | never | 35% of the time | never | 47% of the time |
+| How high a foot lifts | 12 cm | 23 cm | 17 cm | 28 cm |
+| The shoulders turn, each way | 41 degrees | 17 degrees | 27 degrees | 15 degrees |
+| Two steps take | 0.96 s | 0.74 s | 0.74 s | 0.65 s |
+
+**What else changed with the runs.** Which legs go with which speed is one rule now: the walk under a trot, the jog, and the sprint only flat out. Before, someone setting off played the jog at half speed and then the sprint at two thirds, which floats. With cheaper animation on, far-off people are animated every other frame; someone running is now animated every frame out to 45 m, because legs that move every other frame under a body that moves every frame also look like sliding. Your own legs, seen when you look down, use the same clips.
+
+**Other people’s steps (D-088).** Each person within 16 m is heard as each foot comes down, in view or behind you, by what is under them: the same recordings as your own steps. A walk is heard from up to 9 m, a run louder and from up to 15 m. No more than four start in a quarter of a second, so a crowd is a patter.
+
+**Music (D-089).** Seven of the pieces Matt sent play now. Which goes where is Claude’s guess from the titles, as he chose on Dec 17, for him to correct once he has heard them.
+
+| Piece | When it plays |
+| --- | --- |
+| Morning | By day, first choice from 6:00 to 11:00 |
+| Southern Gothic | By day, first choice from 11:00 to 17:00 |
+| Evening | From 17:00 to 21:00 |
+| Darkling, SCP-x7x, Baba Yaga | At night, 21:00 to 6:00 |
+| Strength of the Titans | While someone is fighting you: fists, the dog, or the drifter with his gun out |
+
+**How the music plays.** The first piece comes 10 to 25 seconds after play begins. After a piece there are one to three minutes of only the air of the place, then another piece. A piece that has begun is left to finish when the hour moves on. A fight’s piece comes in at once, stays 7 seconds after the last blow, then fades and leaves half a minute or more of quiet. It is quieter indoors and with the menu open. Nothing plays in the pub, which has its own music. The pieces are streamed, so they cost almost no memory.
+
+**In the menu.** Music: On, Quiet or Off. Under “Music and credits” each piece has a button to hear it by itself, and the credit its licence asks for: “Title” Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0.
+
+**Not played yet.** Leaving Home and Ancient Mystery Waltz have no place yet. The 17-second drum piece cannot be credited until its title is known, so it is not played.
+
+**What Claude could not test, for Matt to check.** Whether the runs read as running in motion (Claude saw stills only): the hop may be too bouncy or the heel too high, and each is one number. Every sound by ear: how loud other people’s steps are and from how far, how loud the music is beside the air and the effects, whether each piece suits its hour, and whether the fight’s piece joins cleanly where it repeats. The Chromebook’s frame rate with all of this, which a run of benchmark v8 will show.
+
+**The build** ran 211 checks, all passing, and was published Dec 18 (commit 6396fb9). It took three tries, none for the game’s sake: a stray command of Claude’s slowed the test machine through two of them, and the upload was cut off twice now that the site is 60 MB with the music. The publish now sends only the files that changed.
+
 ### Fighting and the wild dog
 
 Since Dec 17 you, a townsperson and the creature take and give blows by one sum, on the same character sheet. Matt chose simple fighting now (Dec 17); swings with weapons, aiming and blocking stay in step 5.
@@ -490,10 +532,10 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 **Check on the Chromebook**
 
 - [x] Walk west from the lane to the beach: the dog is on the wet ground, wandering and sniffing
-- [ ] Walk towards it: it watches you from about 10 m and growls, with a line of text, from about 5 m
-- [ ] Stand next to it: it bites within a couple of seconds, and your view jolts and flashes red
-- [ ] Press F, look at the dog and click: the panel at the top shows its health going down
-- [ ] Hurt it badly and it runs; finish it and it falls and stays
+- [x] Walk towards it: it watches you from about 10 m and growls, with a line of text, from about 5 m
+- [x] Stand next to it: it bites within a couple of seconds, and your view jolts and flashes red
+- [x] Press F, look at the dog and click: the panel at the top shows its health going down
+- [x] Hurt it badly and it runs; finish it and it falls and stays
 - [x] Punch a townsperson: they flinch, then hit back or run
 - [x] Let the dog take all your health: you black out and come to outside the pub
 - [x] The frame counter stays at 30 during a fight
