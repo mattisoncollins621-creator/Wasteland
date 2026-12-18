@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 175), after phase 1 step 5b, the sound test room (D-082) and the overnight review (D-083).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 176), after phase 1 step 5b, the sound test room (D-082) and the overnight review (D-083).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -399,6 +399,8 @@ Seen and not changed: one standing spot at the north end of the street blocks a 
 For Matt to judge, since Claude saw only stills: whether starting and stopping feel right or heavy, the view’s bob, the shorter jump, the step into a jab, the new reload, the gun’s lag, heads turning to look (too often, too far, creepy?), and the jog and sprint with a shorter stride.
 
 The build ran 195 checks. Claude looked at stills of the walk, jog and sprint from the side, a head turned to the camera, the jab at full reach, and six moments of the reload. It could not judge any of it in motion, how it feels in the hand, sound, or the frame rate on the Chromebook.
+
+Matt’s choices (Dec 18): the drifter stays at his camp, as first planned. Next, Claude tunes movement, fighting and sound from Matt’s notes and his sound test room choices, and step 6 starts after that.
 
 ### Fighting and the wild dog
 

@@ -1515,6 +1515,9 @@ measured before and after; none of it was seen in motion or felt.
   both had failed once on the slow test machine with nothing wrong in the game.
 - *Build:* 195 checks passed; published Dec 18 (the build's commit is `741c362`). Plan doc revision 175 has the
   D-082 and D-083 sections; nothing on its sound checklist is ticked, since nothing has been approved by ear.
+- *Matt's cards (Dec 18, morning):* the drifter: "At his camp (Recommended)", so as built. What next: "Tune from my
+  notes first (Recommended)": his notes and sound test room choices are tuned in before step 6 starts. (Plan doc
+  revision 176.)
 
 ## Open items
 
