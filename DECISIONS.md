@@ -1249,6 +1249,25 @@ incompetech's free licence (credit required); when music goes in, "your guess fr
 - *Licences* are in `docs/ASSETS.md`. The Sonniss recordings may not be passed on as sound files by themselves, so
   only the cuts the game plays are in the repository.
 
+**D-079. Matt's ear on D-078's sounds: neither is right yet (Dec 17).** "I don't think the background sound picked
+fits the environment as well as it could. I get what we are going for, the coastal sound of wind and waves but it
+sounds more like wind and a light drizzle of rain. If the water noise sounded more like waves in the distance then it
+could work but right now it's too much. I also dislike the hit noises. It just doesn't sound like a punch. The
+sounds could work for other things but not for a punch or shove." And on his card: by day and at dusk; "maybe the
+ambience is a little too clean sounding for the game. If the sound effects work better in a later phase we can put
+it there too."
+- *What the measurements showed after he said it:* the day and dusk loops were as loud above 3,000 Hz as below 300
+  (a hiss: leaves on concrete, and the dusk recording's own noise raised 27 dB), where the night loop falls away
+  13 dB by 1,000 Hz as wind does. Loudness and file names could not have told Claude that; an ear did at once.
+- *Done now (his card: "filter and quieten it"):* day and dusk are both the wind recording with everything above
+  about 450 Hz rolled off (20 to 30 dB less hiss) and 5 to 7 dB quieter. The cicada recording is out.
+- *Punches (his card):* Kenney's stay until better ones arrive; he will search his Sonniss bundle (file names
+  starting FGHT, or Punch, Body) and upload what sounds right to him. Kenney's impacts may suit other things later
+  (crates, doors, footsteps).
+- *For the later sound pass:* distant waves for a harbor town (WATR in the Sonniss names), an ambience that is
+  less clean (worn, a little grim), and the rule this taught: Matt picks sounds by ear; Claude cuts, levels and
+  wires them.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -1278,7 +1297,9 @@ incompetech's free licence (credit required); when music goes in, "your guess fr
   From D-077: townsfolk do not aim their
   blows, use combinations, circle you or back away (the library has no sidestep or backward walk); running and
   jumping cost no stamina; the three combinations and every stamina number are first guesses.
-- **Sound, after D-078:** every sound was chosen and levelled without ears: Matt judges each. Still silent:
+- **Sound, after D-078 and D-079:** Matt's verdict: the punches do not sound like punches (Kenney's stay until he
+  uploads better from his Sonniss bundle) and the ambience was hiss (filtered now; distant waves and a less clean
+  sound wanted, in a later phase if that suits). Sounds are chosen by his ear from now on. Still silent:
   footsteps (Kenney's pack has five kinds), doors, voices, the sea, the pub's room. Music is received and not played;
   when it is, each piece needs its credit on screen. Rain and the two street recordings wait. The ambience does not
   know where in town you are (the quay sounds like the square).

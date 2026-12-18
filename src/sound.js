@@ -54,7 +54,8 @@ class Loop {
   }
   get playing() { return !!this.els?.some((e) => !e.paused && e.currentTime > 0); }
 }
-/** Which ambience belongs to an hour of the day (0..24): 'day', 'dusk' (dawn too) or 'night'. */
+/** Which ambience belongs to an hour of the day (0..24): 'day', 'dusk' (dawn too) or 'night'. (Day and dusk are
+ *  two cuts of one wind recording for now, D-079: the place for distant waves when Matt has found some.) */
 export function ambienceFor(hour) { return hour >= 7 && hour < 18 ? 'day' : hour >= 21 || hour < 5 ? 'night' : 'dusk'; }
 /** Say what the air is like now (a kind listed in sounds.json, or null for none) and whether you are indoors. */
 export function ambience(kind, indoors = false) { amb.kind = kind; amb.indoors = !!indoors; }
