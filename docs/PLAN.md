@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 170), after phase 1 step 5b.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-17 (doc revision 173), after phase 1 step 5b and its first changes (D-081).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -15,7 +15,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 2. Physics and movement | Vaulting, picking up, dropping and throwing small things, swimming and splashes off the pier, signs, lanterns and banners that swing, smooth getting in and out of chairs, personal space while walking, and the coat and apron hems. From Matt’s notes of Dec 16: room round the house stairs, cloth banners that ripple, no see-through clothes, solid tidal plant walls, water that reaches the shore unevenly, and lighter clouds | Done Dec 16: picking up, carrying, putting down and throwing small things; vaulting over waist-high things; swinging signs, lanterns and bulbs, and cloth banners that ripple; stepping smoothly in and out of chairs; walkers giving seated people room; coat and apron hems. Swimming: wade in off the beach or drop off the quay or pier, swim and tread water, climb out by one of three ladders or walk up the beach; splashes; crates float and other things sink. Waves roll in unevenly at the shore, and the clouds are lighter. Also fixed from Matt’s notes: room round the house stairs, the see-through clothes, and the tidal plant’s walls |
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
-| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below), waiting on Matt’s Chromebook check |
+| 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Waiting on Matt’s Chromebook check |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
@@ -320,6 +320,26 @@ Controls added: C crouch, 2 draw or holster, R reload; on the controller D-pad l
 Not built, and where it stands: the gunshot, the empty click and the reload are made-up sounds until Matt picks recordings by ear. Townsfolk do not react to a gun merely being drawn, and firing in the street is not yet a crime (both fit step 6, with guards). No bullet holes. A dead neighbour’s body is gone when the place is next loaded. There is one hostile and one camp.
 
 The build ran 161 checks. Claude looked at stills of the camp, the drifter aiming and ducking, the gun in the hand, the flash and the eye. It could not judge motion, sound, or how the aim feels on a mouse or a controller.
+
+### After Matt’s first try of step 5b (Dec 17, D-081)
+
+Matt’s notes after playing: the revolver and the box of rounds were hard to find (the box looked like a rock), he wants things on the ground to stand out but with no light beams like Fireteam, the handgun looked like it floated at the hip while walking, and he asked for gore and dismemberment. His choices on the cards: a soft glow when near, blood and limbs, gun damage as it is now, and a little blood from fists.
+
+| What | How it works now |
+| --- | --- |
+| Things worth picking up | A soft pool of warm light on the ground under the thing, with a small spark over it, slowly breathing. Full within 6 m, gone by 9 m. No beam: all of it stays within 25 cm of the ground. Weapons, rounds, notes, gear and aid glow. Junk such as mugs, plates and bottles does not (Claude’s call, so a pub full of crockery does not light up; Matt’s to change) |
+| The box of rounds and the revolver | The box is a red carton with a pale label and two brass rounds on the lid. The revolver’s steel catches the light |
+| The gun in the hand | The gun is now drawn where the wrist really is. Measured before: the grip strayed up to 16 cm from the hand walking while looking up. Measured after: the same distance to the millimetre standing, walking, running, stepping sideways and looking up |
+| Where a round lands | Arms are a place a round can land now, out to either side of the chest. A leg shot lands on the leg of the side it struck. The damage numbers are unchanged |
+| A shot limb | A round through a leg or an arm puts it out of use at once. A leg: three quarters of the pace, no jumping, and townsfolk and the drifter visibly limp. An arm: worse aim and slower fists. The same for Matt as for them, with a message when it is his limb. It mends in about ten minutes, or at once with a bandage |
+| Blood | Made in code, no pack needed. A wound throws drops with a red puff, each drop leaves a ragged mark where it lands, and whoever dies lies in a pool that spreads. The dog bleeds too |
+| Limbs | A killing round to the head, an arm or a leg can take it off: the head whole, an arm at the elbow, a leg at the knee. The part is cut from that person’s own shape, falls and rolls, and can be carried. Townsfolk and the drifter only: never the dog, never Matt |
+| Fists and later weapons | A heavy punch, the last blow of a combination and a bite draw a little blood. Every attack and gun carries its own gore number (revolver 1, bite 0.5, heavy fist 0.35, jab 0), so each melee weapon added later is as bloody as it should be, and the chance of taking a limb off scales with it |
+| The switch | “Blood and gore” in the menu (on by default) turns all of it off |
+
+Not built, and where it stands: no blood on bodies, clothes or walls. Marks lie flat on the ground, so on stairs or a steep slope they may sit slightly wrong. Bodies, blood and parts are gone when the place is next loaded. Fists cannot take anything off. Matt does not bleed when hit. None of it has a sound yet (the sound checklist below has the splat and the limb).
+
+The build ran 175 checks. Claude looked at stills of the glow by day and night, the box, the gun at the hip, drops in the air, marks and a pool from above, and a head, an arm and a leg off. It could not judge motion, how the glow’s breathing reads, sound, or the frame rate with blood on the Chromebook.
 
 ### Fighting and the wild dog
 
@@ -754,6 +774,66 @@ The first version is act one of a much longer story, and the full game adds fact
 - The no-faction ending stays possible in every act.
 - The map grows by adding a smaller home for each faction in the land around the town.
 - The longer story arrives act by act.
+
+## Phase 1 sound checklist
+
+These are the sounds phase 1 needs, added over time and ticked off once each is approved by ear in the sound test room. Search terms are in brackets. Every sound has to be licensed for a public repository.
+
+### Fighting and guns (most needed)
+
+- [ ] Punch: fist on face or body, light (FGHT, Punch, Hit)
+- [ ] Heavy punch: a deeper body thud
+- [ ] Punch on a guard: fist on a forearm, or a muffled slap
+- [ ] Swing and miss: a short whoosh (WHSH, SWSH, Swish)
+- [ ] Body falling: a person hitting dirt (FGHTBf, Bodyfall)
+- [ ] Revolver shot, close (GUN, Pistol, Revolver)
+- [ ] Gunshot far away: the same kind of gun at a distance, with an echo
+- [ ] Bullet passing by (BLLT, Whiz, Flyby)
+- [ ] Bullet hitting wood (Bullet Impact, Ricochet)
+- [ ] Bullet hitting dirt
+- [ ] Bullet hitting stone
+- [ ] Bullet hitting metal
+- [ ] Bullet hitting a body (Flesh, GORE)
+- [ ] Empty click: the hammer on an empty chamber (Dry Fire)
+- [ ] Reload: cylinder open, rounds going in, cylinder shut
+- [ ] Blood: a wet splat (GORE, Splat)
+- [ ] A limb dropping
+
+### Movement
+
+- [ ] Footsteps on dirt or gravel (FEET, Footstep)
+- [ ] Footsteps on wooden boards
+- [ ] Footsteps on stone
+- [ ] Landing from a jump
+- [ ] Splash going into water (WATR, Splash)
+- [ ] Swimming strokes
+
+### The dog
+
+- [ ] Growl (ANML, Dog)
+- [ ] Bark
+- [ ] Snap or bite
+- [ ] Yelp
+
+### The world
+
+- [ ] Wooden door opening
+- [ ] Wooden door closing
+- [ ] Hanging sign creaking (Wood Creak)
+- [ ] Crate set down
+- [ ] Crate knocked over
+- [ ] Picking up a small thing
+- [ ] Coins, for getting paid
+- [ ] Chair scraping
+
+### Background
+
+- [ ] Distant waves (WATR, Waves)
+- [ ] Water lapping at a quay (Lapping)
+- [ ] Wind, lower and rougher than the current one
+- [ ] Pub room: a quiet murmur of a few people (Walla, Crowd Small)
+- [ ] Stove or fire crackling
+- [ ] Night in a worn harbor town, chosen by ear
 
 ## Your side work
 
