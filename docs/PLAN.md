@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 190), after Matt's Chromebook benchmark of Dec 18 and the benchmark's gunfight step (D-087).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 190), after the runs were remade and other people's steps and music went in (D-088, D-089).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
