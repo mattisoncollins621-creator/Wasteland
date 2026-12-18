@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 191), after the runs were remade and other people's steps and music went in (D-088, D-089).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 200), after Matt's notes before step 6 were built (D-090).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -512,6 +512,23 @@ Matt’s card, asked what to work on while his play notes wait: “Why drawing g
 **The build** ran 211 checks, all passing, and was published Dec 18 (commit 6396fb9). It took three tries, none for the game’s sake: a stray command of Claude’s slowed the test machine through two of them, and the upload was cut off twice now that the site is 60 MB with the music. The publish now sends only the files that changed.
 
 **Matt’s choices after this build (Dec 18).** What next: “Wait for my notes”. Nothing more is built until he has played this build; then it is tuned from what he says. The drum piece’s title: “Deep drums”. Claude looked for a piece of that name by Kevin MacLeod on incompetech.com and did not find one (other people have pieces called that), so it stays unplayed: a credit to the wrong composer would be worse than none. Wanted from Matt: the page he downloaded it from.
+
+## Matt’s notes before step 6 (Dec 18, D-090)
+
+Matt sent ten notes on Dec 18 (“I think after this we can move on”), nine pictures and a drum track for the fights. All ten are built. Published Dec 18 as build `492cb0a`; 217 checks passed.
+
+- **The stutter when running** (“it just feels like you hit a wall for a split second”). Found and measured: on open street the solid world answered about one step in forty with no movement, and the rule that a wall costs you your pace then cut your speed to a fifth for that step. Such a step is now asked again, and pace is only lost after 0.07 s against something. A test dashes the street and the kerb and fails on any stop with nothing in the way.
+- **Heads** (“it should actually either explode like it might in real life or cave in”). A killing round to the head bursts it or caves it in; a caved head hit again bursts.
+- **Raw ends** (“fleshy and gross like gross ground beef ... Right now it’s just a round circle”). Torn flesh, skin, bone and sinew; the red disc is gone.
+- **The sides of heads** (“fill in the sides of peoples heads with what we already know about how they look”). Done for all eleven library heads. A head’s picture was a front view and a back view, and both see the side of a head edge-on, so the side was one column of the outline’s pixels drawn out from temple to ear. The sides and the crown now have views of their own, painted from what the two pictures show and, where that is hair, from the hair of the back of the head.
+- **Dyed hair** (“mismatched or shows the original color through it”). The fringe and the temples are dyed with the rest; the shine on curls no longer stays its own colour; the thin undyed lines where parts of the picture meet are gone. Beards keep their own colour.
+- **The hand on the mug** (“doesn’t hold the mug around the loop, and it goes through a little”). A mug and a jug are held by the handle with two fingers through it; a bowl, a plate and a candle lie on the open hand; a lantern hangs from the fist; a bottle is held round its body. A test tries each with small and large hands and fails if any finger is inside the thing.
+- **The revolver** (“the cylinder rolls as you fire”, “bullets are going into the revolver cylinders as it’s being loaded”). The cylinder turns a chamber with each shot; to load it swings out, the empty cases tip out and each round goes in from the left hand. Loading for other guns comes with those guns (step 9).
+- **Punching the dog** (“it doesn’t feel like you’re making an impact”). A light blow knocks it sideways and back; a heavy blow or the last of a combination bowls it over.
+- **Fight music.** Matt’s “Deep drums: time to fight” (made with Ludo.ai) plays in a fight, turn about with Strength of the Titans. Which of the two he wants is his to say after hearing them.
+- **Also found.** The pale flap under the chin in three of his pictures was the fisherman outfit’s own neck standing out round the head’s: it is pressed down into the collar. The candle stood through its dish and the lantern’s glass hung out of its base: both put right.
+
+Not tested by Claude, for Matt to check on the Chromebook: whether the stutter is gone there; the gore, the loading and the dog in motion; the drums and their level; the frame rate (the heads’ pictures are a fifth bigger, and a benchmark run would say what that costs).
 
 ### Fighting and the wild dog
 

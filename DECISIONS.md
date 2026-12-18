@@ -1844,6 +1844,15 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   Not motion, not sound, and not the Chromebook. Known rough edges left: the hair just in front of the ear is
   still a guess (neither picture shows it well); a faint stripe at the temple on some heads; the far-off version
   of a head is made from the same picture and was not looked at.
+- *Build:* 217 checks passed; published Dec 18 (the build's commit is `492cb0a`). It took six runs of the whole
+  suite. Two were the new hold test's own faults (it measured a fingertip 2 cm past the little finger's end, and
+  it read the hand before the arm had settled on the slow test machine: it now waits for the fingertip to stop).
+  One showed two tests that could fail by chance: the quiet after a fight is 30 to 60 s and was read up to 2.5 s
+  after it was set, against "at least 30"; and the new street dash counted a loose thing kicked along the kerb as
+  a stop on open ground (it now tells the two apart by what was met). One was a real limit: the heads' new
+  pictures were 1280 wide and the cost limit is 1024, so the new views went under the pictures instead of beside
+  them. One failed a check of the dog's spring (0.07 m where every other run had 0.16) while the workspace itself
+  was restarting under it; the same build passed that check on the next run.
 
 ## Open items
 
