@@ -2403,6 +2403,18 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   first (Recommended)", so it stays off and he turns on the menu's switch himself. A molotov: "Later, with
   crafting (Recommended)", so its row waits. The word missing from his sneak note ("a chance you can ___ the
   person off"): "Pay them off (Recommended)".
+- *Matt's benchmark v10 on the Chromebook (Dec 19, 12:46), and why it does not measure the fire.* The run had
+  real shadows on; every report since Dec 17 had them off, v9 that morning included (the game did not turn them
+  on: the new menu switch does not touch them and a reset would turn them off, so they were changed in the menu).
+  Shadows draw the scene again, and every step slowed. 50 people at a steady 30: draws 267 to 396, sending the
+  picture 9.5 to 13.3 ms (over its 11), graphics chip 12.4 to 17.9 ms, still 100% on the beat. The gunfight,
+  which has no new fire in it: work 15.1 to 34.9 ms, graphics chip 13.2 to 23.9, 0% to 29% of frames late. The
+  fire step: work 11.0 to 33.0 ms, graphics chip 14.6 to 24.2, 0% to 13% late, with 405 pieces of fire and 4
+  skins of fire; laying the fire out 0.3 to 0.8 ms (the processor's yardstick 11.6 ms then, 21.1 now). Within
+  each run the fire step sits about level with the gunfight on the graphics chip (14.6 against 13.2; 24.2
+  against 23.9), which suggests the new fire costs about what the old did; it is not a measurement. Asked of
+  Matt: the same run with shadows off. A finding on the side: with shadows on, the Chromebook does not hold a
+  steady 30 in a gunfight or a fire. Loading: pub 167 ms, store 173, house 121, town 1118 (shaders 17, as before).
 
 ## Open items
 

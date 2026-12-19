@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 228), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19 on sneaking and on people who are shot and his cards after the build.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 230), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his cards after the build, and his benchmark v10 (run with shadows on).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -930,7 +930,7 @@ The test machine has no graphics chip, so this says only that the new fire is no
 - [ ] Let one burn to the end: fire all over them, and the body burns on where it falls.
 - [ ] Look at a fire at night.
 - [ ] Notice whether the game pauses the first time a fire starts.
-- [ ] Run the benchmark (it will say v10) on the Chromebook and paste it.
+- [x] Run the benchmark (it will say v10) on the Chromebook and paste it.
 
 **Matt’s cards after the build (Dec 19)**
 
@@ -938,6 +938,28 @@ The test machine has no graphics chip, so this says only that the new fire is no
 - **The fire-damage table:** “I’ll try it from the menu first”. It stays off. He turns on “Fire damage table (testing)” himself and says what he thinks.
 - **A molotov:** “Later, with crafting”. Its row in the table waits until there is a way to make or buy one.
 - **The missing word in his sneak note:** “Pay them off”.
+
+**Matt’s benchmark v10 on the Chromebook (Dec 19, 12:46)**
+
+This run had “Real shadows” on. Every run since Dec 17 had them off, the v9 run that morning included. Shadows draw the scene a second time, so every step slowed, and this run measures shadows more than it measures the new fire.
+
+|  | v9, shadows off | v10, shadows on |
+| --- | --- | --- |
+| 50 people, steady 30: draws | 267 | 396 |
+| 50 people: sending the picture (budget 11 ms) | 9.5 ms | 13.3 ms, over |
+| 50 people: graphics chip (budget 22 ms) | 12.4 ms | 17.9 ms |
+| Gunfight: graphics chip | 13.2 ms | 23.9 ms |
+| Gunfight: frames late | 0% | 29% |
+| Fire: graphics chip | 14.6 ms | 24.2 ms |
+| Fire: frames late | 0% | 13% |
+
+What it does say about the fire:
+
+- The gunfight has no new fire in it and slowed more than the fire step did. Within each run the fire step sits about level with the gunfight on the graphics chip (14.6 against 13.2 before, 24.2 against 23.9 now). That suggests the new fire costs about what the old one did. It is a suggestion, not a measurement.
+- Laying out the fire each frame costs 0.8 ms of the game’s own work, for 405 pieces and 4 skins of fire. It was 0.3 ms for 158 sheets, with the processor running faster.
+- The game did not turn shadows on. The new menu switch does not touch them, and a reset would turn them off. They were changed in the menu.
+
+To settle it: the same benchmark with “Real shadows” off. And a finding on the side: with shadows on, the Chromebook does not hold a steady 30 in a gunfight or a fire.
 
 ## Step 7: save and load
 
@@ -991,6 +1013,9 @@ Ideas for combat and physics that wait for phase 4, so the foundation can be fin
   - Bullet holes, blood on bodies, clothes and walls, the player bleeding when hit, and the dog losing limbs.
   - The molotov as an item to throw. Its fire rules are already built and measured.
   - Stamina costs for running and jumping.
+
+- **Fire that spreads, in a small way (Matt, Dec 19).** Fire can spread to nearby loose things and scorch walls. Buildings don’t burn down.
+- **The fire-damage rules are switched on with the fire look fix (Matt, Dec 19),** not in phase 4, so both are judged together by play.
 
 ## Parked for phase 5
 
