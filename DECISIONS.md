@@ -2339,6 +2339,9 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   if the flag is on in the code. 9 new checks in the suite.
 - *Not tested, for Matt:* how it plays and looks with the switch on; whether the rates feel right. The game's
   measured figures are for people set alight where they stand: a thrown lantern's own blow is in the paper sums only.
+- *Published* with D-094 as `d08ad2b`, on the eighth full run of the day: 268 checks passed, none failed (the
+  machine drew 6.0 frames a second in town). The seven runs before it each failed one or two checks, a
+  different one each time, every one of them traced above to the check and one to the game (the shot nobody saw).
 
 **D-094. Fire redrawn to Matt's picture (Dec 19).**
 - *Matt (Dec 19, 09:53), of the fire of D-091's third build:* "The fire animation is still just kind of corny and
@@ -2392,6 +2395,9 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   left afterwards. The benchmark's own check asks for 250 to 720 pieces and at least three skins.
 - *Not tested, for Matt:* how it moves (only stills could be looked at here); how it looks at the Chromebook's
   size and speed; the fire step of the benchmark there. No sound was changed.
+- *Published* as `d08ad2b`: 268 checks passed, none failed. In the suite's own run of the benchmark's fire step:
+  359 pieces of fire and 4 skins of fire, with 84 patches of burned flesh and 150 broken pieces. A picture of
+  the stages was sent to Matt before it was published ("Wasteland-fire-new-look.jpg").
 
 ## Open items
 
