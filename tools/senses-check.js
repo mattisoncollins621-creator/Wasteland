@@ -145,8 +145,10 @@
         d2.update = () => { d2.mixer.update(1 / 60); }; const q = d2.obj.position; d2.body.setTranslation({ x: q.x, y: q.y + 0.875, z: q.z }, true);
         P.sheet.health = P.sheet.maxHealth; d2.sheet.health = 3; P.sheet.add('revolver'); P.draw(true); P.gun.loaded = 2; P.gun.cool = 0; P.gun.reloading = 0;
         me(q.x, q.z - 2.5); await raf(); const cam = P.camera.position; P.yaw = Math.atan2(-(q.x - cam.x), -(q.z - cam.z)); P.pitch = Math.atan2(q.y + 1.2 - cam.y, 2.5); P.syncCamera();
-        Math.random = () => 0; const before = __wl.area.dynamics.length, m = P.fire(); Math.random = dice; await raf();
-        dr.killed = { hit: m?.who === d2, state: d2.state, dead: __wl.drifter.dead, dropped: __wl.area.dynamics.slice(before).map((x) => x.dropped).join(' '), crime: witness.last?.victim === d2 };
+        // (What he drops is whatever is lying loose now that was not before, each thing known by itself: counted
+        // from the end of the list, one older thing taken off the list in the same moment hid the revolver. D-093.)
+        Math.random = () => 0; const before = new Set(__wl.area.dynamics), m = P.fire(); Math.random = dice; await raf();
+        dr.killed = { hit: m?.who === d2, state: d2.state, dead: __wl.drifter.dead, dropped: __wl.area.dynamics.filter((x) => !before.has(x) && x.dropped).map((x) => x.dropped).sort().reverse().join(' '), crime: witness.last?.victim === d2 };
         P.holster();
       }
       await __wl.go('town'); dr.staysDead = !__wl.placeDrifter();

@@ -2301,6 +2301,11 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   sitting or at work was sometimes "Nobody saw". Now `fire` asks who is looking before the round lands and hands
   the answer on (`met.saw`), to the gunfire offence and to the crime when the round hits someone. Three runs
   after: seen by both, each time. The senses, gore and standing checks pass with it, each run alone.
+- **A sixth run: 267 of 268, and the one a check that counted from the end of a list.** "Shot dead, he drops his
+  revolver and rounds" found the rounds and no revolver. Both are dropped together when he dies (`area.onDeath`);
+  the check read whatever stood after the place in the list of loose things where the list had ended before the
+  shot, and one older thing leaving the list in that same frame moves everything up by one. It now knows each
+  thing by itself.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And
