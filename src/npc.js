@@ -689,6 +689,7 @@ export class NPC {
     if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone) return false;
     const B = this.burning = { t: 0, spread: 0.03, map: burnMap(part), level: new Float32Array(FIRE_BONES.length), mean: 0, out: false, by, phase: 'lie', rolls: 0, roll: 0, rolled: 0, side: 1 };
     B.mean = burnLevels(B.map, B.spread, B.level);
+    // TODO(FIRE_DAMAGE_TABLE) `engulfed`: tossed once, here, with the entry's `direct.engulfed` or `splash.engulfed`, and kept on B.
     this.burnedAt = 0;
     if (this.state === 'down') return true;                     // (out cold: they burn where they lie)
     if (by?.sheet) { this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false; }
@@ -703,6 +704,7 @@ export class NPC {
     this.state = 'burn'; this.fightMode(false); this.gait = null; this.floored = null; this.prone = false; this.untouchable = false;
     this.agent.maxSpeed = BURN.pace * this.scale * Math.max(0.6, this.sheet.moveFactor);
     B.phase = 'run'; B.runT = 0; B.veerT = 0; B.still = 0; B.panic = rand(...BURN.panic);
+    // TODO(FIRE_DAMAGE_TABLE) `water` / `roll`: which of the two applies is settled here: water to run to, or none and so rolling.
     B.goal = area.waterNear?.(p, BURN.water) || null;
     if (B.goal) this.agent.requestMoveTarget(B.goal); else this.agent.resetMoveTarget();
   }
@@ -746,6 +748,7 @@ export class NPC {
   /** In the water: out. They stand a moment, then it is whoever did it they think of. */
   douse(area) {
     this.agent.resetMoveTarget(); this.gait = null;
+    // TODO(FIRE_DAMAGE_TABLE) `water`: water still puts it out; `water.fatal` is met by what the run here cost, not by a toss of dice.
     this.burnOut('water');
     this.play('Hit_Chest', { once: true, fade: 0.1 });
     this.state = 'hit'; this.timer = 1.6;
@@ -776,6 +779,7 @@ export class NPC {
     if (u >= 1) {
       // The roll is done: it has put the fire out, or it has not and they will be up and running again.
       B.phase = 'up';
+      // TODO(FIRE_DAMAGE_TABLE) `roll`: how often a roll works (BURN.out, less if engulfed) is set so about `roll.fatal` die.
       if ((this.burnDice || Math.random)() < BURN.out[0] + (BURN.out[1] - BURN.out[0]) * B.spread) this.burnOut('rolled'); else { B.failed = (B.failed || 0) + 1; this.untouchable = false; }
       return 0;
     }

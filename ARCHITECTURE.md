@@ -375,6 +375,10 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   fore), `carry` counts the wind and calls `letFly`, which is the old throw with the style's lift and spin.
   `PlayerBody.play('throw', …, { windup, swing: style })` covers the wind and the follow-through; until the thing
   leaves, the hand is on it by the ordinary carrying rule.
+- *The fire-damage table is off.* `FIRE_DAMAGE_TABLE` in `src/fire.js` (a molotov's and the oil lantern's chances
+  to set alight and to engulf, and how many should die with and without water) is stored behind
+  `ENABLE_FIRE_DAMAGE_TABLE = false` and read by nothing; `TODO(FIRE_DAMAGE_TABLE)` comments mark where it will plug
+  in. Matt turns it on, nobody else (D-091).
 - *Fire* (`src/fire.js`; `setFire`, `fireTick` in `src/main.js`; `ignite`, `burnGo`, `burnRun`, `burnDrop`,
   `burnStep` in `src/npc.js`). `broke()` in `main.js` rolls `FIRE.chance` for a kind with `fire: true` in `BREAKS`
   and calls `setFire(at, floor, by, on)`: on a person, `on.ignite(by, part)` and `fire.ignite(on)`; otherwise

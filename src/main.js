@@ -144,6 +144,7 @@ const broke = (kind, at, vel, on, by) => {
   const floor = area.floorAt(at.x, at.y + 0.1, at.z);
   shards.burst(kind, at, vel, floor);
   // A lantern's oil catches more often than not (FIRE.chance): a small fire where it broke; on a person, they are alight.
+  // TODO(FIRE_DAMAGE_TABLE) the entry: when the table is on, `kind` picks it here ('lantern' is `oil_lantern`) and it goes to setFire.
   const lit = !!K.fire && (fireDice || Math.random)() < FIRE.chance;
   soundAt(lit ? K.fireSound : on && K.onBody ? K.onBody : K.sound, at, 1, 45);
   area.noise(at, K.loud, null, 'crash');
@@ -159,6 +160,8 @@ let fireDice = null, fireAcc = 0, fireTold = 0;
 const firePlace = (at) => ({ sheet: { alive: true }, fightPos: (o) => o.set(at.x, at.y + 0.9, at.z) });       // (somewhere to run from, as a person is)
 function setFire(at, floor, by, on = null) {
   // (On a person the oil is on them, where it landed: they burn, and the ground under them does not.)
+  // TODO(FIRE_DAMAGE_TABLE) `ignite`: here. On the body or head, `direct.ignite`; at the legs, `splash.ignite`; and
+  // `splash.ignite` too for anyone within the fire's reach of a lantern that missed them (today they never catch).
   const caught = !!on?.ignite && !fire.full && on.ignite(by, partAt(at.y - on.obj.position.y, 1.75 * (on.scale || 1)));
   if (caught) { fire.ignite(on); if (by === player) wronged(on, { hit: true }); }
   const F = caught ? { at: new THREE.Vector3(at.x, floor, at.z) } : fire.start(at, floor, by);
@@ -180,6 +183,7 @@ function fireTick(dt) {
     }
     for (const n of area.npcs) {
       if (!n.sheet?.alive || n.burning || n.left || (n.burnedAt && performance.now() - n.burnedAt < FIRE.spare * 1000) || Math.abs(n.obj.position.y - F.floor) > 1.2 || Math.hypot(n.obj.position.x - F.at.x, n.obj.position.z - F.at.z) > F.r) continue;
+      // TODO(FIRE_DAMAGE_TABLE) `ignite`: someone who steps in the burning oil is a splash, `splash.ignite` (today they always catch).
       if (!fire.full && n.ignite?.(F.by, 'feet')) fire.ignite(n);
     }
     for (const c of area.creatures) {
@@ -193,6 +197,7 @@ function fireTick(dt) {
     // What the fire has done shows, on the living and on a body that burns on: darker, and burned flesh where it is well alight.
     char(n, B.mean * 0.95); fire.scar(n, B.level);
     if (!n.sheet?.alive) continue;
+    // TODO(FIRE_DAMAGE_TABLE) `engulfed`: what burning costs each second goes up here for someone engulfed.
     n.sheet.hurt(FIRE.burn * (FIRE.small + (1 - FIRE.small) * B.spread) * step);
     if (!n.sheet.alive) { n.die(B.by); if (B.by === player) wronged(n, { hit: true, down: true, lethal: true }); }
   }

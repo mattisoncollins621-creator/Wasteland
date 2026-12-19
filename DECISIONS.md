@@ -2014,6 +2014,25 @@ distraction. His card: "All now".
   would change from build 3, whichever column: whether someone catches depends on where the lantern lands (today a
   lantern whose oil catches always sets alight the person it breaks on, and never someone it lands beside);
   water is no longer a sure rescue; and rolling fails far more often than today's one death in four.
+- *The table, settled and stored but off (Dec 18, 22:54).* Matt sent it again in full, which answers both open
+  points: the two columns are two things that start a fire, **a molotov cocktail** (the first set of numbers) and
+  **the oil lantern** (the second), and the last number is 0.45. His instruction: "Add the fire-damage configuration
+  table below to the game, but keep it DORMANT / DISABLED until I explicitly tell you to activate it", in a block of
+  its own, behind a flag that is false, with no change to how fire behaves now and brief TODO comments where the
+  `ignite`, `engulfed`, `water` and `roll` checks will go. His intent for when it is on: "Direct hits should
+  reliably ignite so players feel rewarded for accuracy; `engulfed` is a higher-severity burn state (higher DoT,
+  slower roll extinguish)", and the two fatality numbers "are balance targets—drive actual survival through DoT
+  and extinguish timers rather than a pure instant-death coin flip".
+  **Done:** `FIRE_DAMAGE_TABLE` and `ENABLE_FIRE_DAMAGE_TABLE = false` in `src/fire.js`, beside `FIRE`; nothing
+  imports or reads either. Eight comments marked `TODO(FIRE_DAMAGE_TABLE)` show where it plugs in: `broke`,
+  `setFire` and `fireTick` in `src/main.js`; `ignite`, `burnGo`, `douse` and `burnStep` in `src/npc.js`. Apart from
+  the two constants the change is comments only, so the published build (`93fd321`) was not rebuilt: it behaves the
+  same, and the table goes out with the next build. **Do not turn it on until Matt says so.**
+  To settle when he does: there is no molotov in the game (its entry waits for the item); what `engulfed` means
+  beside today's rule that the fire is all over anyone who does not get it out in 11 seconds; whether a lantern that
+  fails to set someone alight still leaves a fire on the ground; and the tuning itself, which wants many burns run
+  on the test machine and counted, since the fatality numbers are to come out of health lost each second and the
+  time it takes to put the fire out.
 
 - *Matt's cards after build 2 (Dec 18):* next, "Wait for my notes": nothing more is built until he has played both
   builds; how often a lantern catches (9 in 10), "Decide after I play". Step 6 follows his notes.

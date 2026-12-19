@@ -39,6 +39,40 @@ import * as THREE from 'three';
 export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, engulf: 11, burn: 5.5, small: 0.35, corpse: 9, smoulder: 14,
   scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 28, bodies: 8 };
 
+/**
+ * The fire-damage table (D-091; Matt's numbers, Dec 18). OFF, and nothing reads it: while ENABLE_FIRE_DAMAGE_TABLE is
+ * false, fire is exactly what FIRE (above) and BURN (src/npc.js) make it. It stays off until Matt says to turn it on.
+ * Chances are 0 to 1. One entry for each thing that starts a fire:
+ *
+ * direct   it broke on someone's body or head: `ignite`, how often they catch; `engulfed`, how often one who catches
+ *          burns the worse way (more health a second, and rolling is slower to put it out)
+ * splash   it broke at their legs or beside them, or they stepped in the burning oil: the same two chances
+ * water    of those who reach water in time, the share who should still die (`fatal`), and how much health the rest
+ *          should have lost on the way (`loss`)
+ * roll     of those with no water to reach, who can only roll, the share who should die (`fatal`)
+ *
+ * `fatal` is what the tuning aims at, not a coin to toss: who lives is to come out of what burning costs each second
+ * and how long the fire takes to put out, set so that about this share die.
+ *
+ * Where each will plug in is marked TODO(FIRE_DAMAGE_TABLE): `broke`, `setFire` and `fireTick` in src/main.js;
+ * `ignite`, `burnGo`, `douse` and `burnStep` in src/npc.js. There is no molotov in the game yet: its entry waits for one.
+ */
+export const ENABLE_FIRE_DAMAGE_TABLE = false;
+export const FIRE_DAMAGE_TABLE = {
+  molotov: {
+    direct: { ignite: 0.90, engulfed: 0.50 },
+    splash: { ignite: 0.35, engulfed: 0.10 },
+    water: { fatal: 0.25, loss: 'heavy' },
+    roll: { fatal: 0.70 },
+  },
+  oil_lantern: {
+    direct: { ignite: 0.60, engulfed: 0.25 },
+    splash: { ignite: 0.20, engulfed: 0.05 },
+    water: { fatal: 0.15, loss: 'moderate' },
+    roll: { fatal: 0.45 },
+  },
+};
+
 /** The parts of a body the fire spreads over, and which is joined to which. */
 export const FIRE_BONES = ['pelvis', 'spine_02', 'spine_03', 'Head', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r', 'thigh_l', 'calf_l', 'thigh_r', 'calf_r'];
 const LINKS = [['pelvis', 'spine_02'], ['spine_02', 'spine_03'], ['spine_03', 'Head'], ['spine_03', 'upperarm_l'], ['upperarm_l', 'lowerarm_l'], ['spine_03', 'upperarm_r'], ['upperarm_r', 'lowerarm_r'],
