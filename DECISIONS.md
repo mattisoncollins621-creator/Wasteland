@@ -2195,6 +2195,77 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   their lines as text only; a theft is seen by anyone in view, so by day in the square it nearly always is; the
   stall's bandage is a plain bundle until there is art for it.
 
+**D-093. The fire-damage table: built, tuned and measured, and still off (Dec 19).**
+
+- *Matt, Dec 19, 08:05, while he played step 6:* "Actually while you're waiting on me could you work on the fire
+  damage stuff from last night?" The table is his of Dec 18 (recorded under D-091): a molotov and an oil lantern,
+  each with a chance to set alight and to engulf on a direct hit and on a splash, and the share who should die with
+  water in reach and without. His rule for it then: keep it "DORMANT / DISABLED until I explicitly tell you to
+  activate it". He was away from the chat, so this chat took the reading that keeps that rule: build all of it
+  behind the switch, leave the switch off, and ask him afterwards.
+- *Still off.* `ENABLE_FIRE_DAMAGE_TABLE` is `false` in `src/fire.js`, and the build now fails if it is ever set
+  `true` there. **New:** the menu has a switch, "Fire damage table (testing)", off by default and kept in the save's
+  settings, so that Matt can turn it on himself to try it and off again. With it off the game's fire is exactly as
+  in D-091 build 3 (the fire check of that build passes unchanged).
+- *What the table does when it is on* (`broke`, `setFire`, `fireTick` in `src/main.js`; `ignite`, `burnStep` in
+  `src/npc.js`; the sums in `src/burn.js`):
+  1. A lantern that breaks always lights. (Off, one in ten does not: `FIRE.chance`. On, the entry's chances are
+     the whole of it.)
+  2. *Direct hit:* it broke on someone's body, head or an arm. They catch by the entry's `direct.ignite` (lantern
+     0.60, molotov 0.90). At the legs it is a *splash* (0.20, 0.35).
+  3. Someone it fails to set alight has the fire on the ground at their feet instead.
+  4. *Near miss:* it broke on the ground. Everyone within 1.5 m is splashed, each with the splash chance. Before
+     the table a near miss never set anyone alight.
+  5. *The burning oil on the ground:* someone who steps in it has the splash chance, once for each person with
+     each fire. Before the table they always caught.
+  6. *Engulfed* is tossed once as they catch (direct 0.25 and 0.50, splash 0.05 and 0.10). Half of them is alight
+     at once, it is all over them in under two seconds, it costs more health a second, and a roll on the ground
+     puts it out about a third as often.
+  7. *Nobody dies of a coin toss.* Burning costs health every second, more the further it has spread. The fire
+     being all over someone no longer kills them by itself: whoever runs out of health before it is out is dead.
+     Water still always puts it out, so who dies with water in reach is who could not get there in time.
+- *The dials* (`FIRE_TUNING`, `src/fire.js`), found with `tools/fire-tune.mjs`: a lantern burns 1.5 times as hot as
+  the old fire and a molotov 3 times; a roll puts a lantern's fire out 70 times in 100 when it has only just caught
+  and a molotov's 66, falling to 20 when it is all over them; engulfed, a lantern's burn costs 3.3 times as much
+  and a molotov's 1.4 times.
+- *How it was tuned and measured.* `src/burn.js` holds the sums once, for the game and for the tuning alike, and
+  `simulateBurn` plays a burn out on paper by them. `tools/fire-trials.js` then sets people alight in the game
+  itself, four at a time, stepping the world without drawing it: 14,000 burns in all, which first corrected the
+  paper burn's run to water (the game's people reach it sooner than the first sums had it: the distance at 4.0 m a
+  second, less a fifth of a second) and then checked it. What came out, at the final dials:
+
+  | | The table asks | On paper, thrown at them | In the game, 2,000 burns each, set alight where they stand |
+  | --- | --- | --- | --- |
+  | Oil lantern, no water | 45% die | 45.4% | 48.1% |
+  | Oil lantern, water in reach | 15% die | 15.2% | 14.4% |
+  | Molotov, no water | 70% die | 69.9% | 68.6% |
+  | Molotov, water in reach | 25% die | 24.9% | 24.6% |
+
+  Survivors who reached water had lost about a quarter of their health to a lantern ("moderate") and a little
+  under half to a molotov ("heavy"). The game's figures carry about a point of chance either way. The two columns
+  differ in one thing: thrown, the lantern knocks one person in eight down (they roll at once, which saves a few)
+  and costs a few health.
+- *Readings this chat took, for Matt to overrule:*
+  1. "Within reach of water" is tuned for people 4 to 34 m from it, any distance as likely as another. Set alight
+     right beside the sea almost nobody dies; at the far end of that, most of the engulfed do.
+  2. The death rates are tuned for direct hits. A splash engulfs far fewer, so fewer die of one: on paper 32% and
+     3% for a lantern, 49% and 5% for a molotov.
+  3. An arm counts as a direct hit, with the body and the head.
+  4. A splash at impact by your hand is an attack by you, as a direct hit is. Someone who later walks into your
+     fire by themselves is not, as before.
+  5. The dog and you are as before: hurt by fire on the ground, never alight.
+- *There is still no molotov.* Its entry is built and tested (the check names it), and nothing in the game can
+  start one yet.
+- *Found on the way.* With the old rules about 36 in 100 people set alight away from water die, measured over 1,000
+  burns. The "about one in four" this chat told Matt on Dec 18 was an estimate from a handful and was too low.
+- *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
+  its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
+  full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And
+  `tools/lint.mjs` plays 160,000 paper burns and fails the build if a rate is more than 3 points off the table, or
+  if the flag is on in the code. 9 new checks in the suite.
+- *Not tested, for Matt:* how it plays and looks with the switch on; whether the rates feel right. The game's
+  measured figures are for people set alight where they stand: a thrown lantern's own blow is in the paper sums only.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

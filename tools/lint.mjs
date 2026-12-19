@@ -86,5 +86,15 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
     if (doorX !== Number(door[1])) fail(`the pub's door is at x ${doorX} outside but ${door[1]} inside`);
   }
 }
+// The fire-damage table (D-093): the dials in FIRE_TUNING must make its death rates come out. The same sums as
+// the game's (src/burn.js), played out on paper: a direct hit, with no water and within reach of it.
+{
+  const { FIRE_DAMAGE_TABLE, ENABLE_FIRE_DAMAGE_TABLE } = await import('../src/fire.js'), { burnOdds } = await import('../src/burn.js');
+  if (ENABLE_FIRE_DAMAGE_TABLE) fail('ENABLE_FIRE_DAMAGE_TABLE is true in src/fire.js: the table ships off until Matt says to turn it on (the menu has the switch for trying it)');
+  for (const [source, row] of Object.entries(FIRE_DAMAGE_TABLE)) for (const [water, want] of [[false, row.roll.fatal], [true, row.water.fatal]]) {
+    const got = burnOdds(source, 'direct', water, 40000, 3).fatal;
+    if (Math.abs(got - want) > 0.03) fail(`the fire-damage table: ${source}, ${water ? 'within reach of water' : 'no water'}: ${(100 * got).toFixed(1)}% die on paper where the table asks ${(100 * want).toFixed(0)}% (run node tools/fire-tune.mjs and set FIRE_TUNING in src/fire.js)`);
+  }
+}
 console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);

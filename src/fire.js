@@ -40,8 +40,9 @@ export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, 
   scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 28, bodies: 8 };
 
 /**
- * The fire-damage table (D-091; Matt's numbers, Dec 18). OFF, and nothing reads it: while ENABLE_FIRE_DAMAGE_TABLE is
- * false, fire is exactly what FIRE (above) and BURN (src/npc.js) make it. It stays off until Matt says to turn it on.
+ * The fire-damage table (D-091; Matt's numbers, Dec 18). OFF: while ENABLE_FIRE_DAMAGE_TABLE is false and the menu's
+ * switch has not been turned on, fire is exactly what FIRE (above) and BURN (src/burn.js) make it. The flag stays
+ * false until Matt says to turn it on (the build fails if it is true); the menu's switch is his to try it with.
  * Chances are 0 to 1. One entry for each thing that starts a fire:
  *
  * direct   it broke on someone's body or head: `ignite`, how often they catch; `engulfed`, how often one who catches
@@ -54,8 +55,8 @@ export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, 
  * `fatal` is what the tuning aims at, not a coin to toss: who lives is to come out of what burning costs each second
  * and how long the fire takes to put out, set so that about this share die.
  *
- * Where each will plug in is marked TODO(FIRE_DAMAGE_TABLE): `broke`, `setFire` and `fireTick` in src/main.js;
- * `ignite`, `burnGo`, `douse` and `burnStep` in src/npc.js. There is no molotov in the game yet: its entry waits for one.
+ * Built on Dec 19 (D-093), still off: `broke`, `setFire` and `fireTick` in src/main.js read it, and `ignite` and
+ * `burnStep` in src/npc.js run a burn by it (src/burn.js has the sums). There is no molotov in the game yet.
  */
 export const ENABLE_FIRE_DAMAGE_TABLE = false;
 export const FIRE_DAMAGE_TABLE = {
@@ -71,6 +72,30 @@ export const FIRE_DAMAGE_TABLE = {
     water: { fatal: 0.15, loss: 'moderate' },
     roll: { fatal: 0.45 },
   },
+};
+/** Whether the table is in force right now: the flag above, or the switch in the menu ("Fire damage table"), which
+ *  is off unless Matt turns it on there. Everything that reads the table asks this. */
+export const fireRules = { on: ENABLE_FIRE_DAMAGE_TABLE };
+/** Which entry of the table a thing that breaks into fire goes by (src/shards.js kinds). There is no molotov to
+ *  throw yet: its entry is reached only by a test, until there is one. */
+export const FIRE_SOURCES = { lantern: 'oil_lantern', molotov: 'molotov' };
+/**
+ * What makes the table's death rates come out (D-093). The table says how many should die; these are the dials
+ * that decide who does, found with tools/fire-tune.mjs, which plays a burn out many thousands of times by the same
+ * rules as the game (src/burn.js). Nobody dies of a coin toss: a burn costs health every second, more the further
+ * it has spread, and whoever runs out of health before the fire is out is dead.
+ *   heat      how many times hotter than a plain fire this one burns (health a second)
+ *   out       the chance one roll on the ground puts it out, when it has only just caught and when it is all over them
+ *   engulfed  the worse way to burn: `start`, how much of them is alight at once; `spread`, how many times faster it
+ *             spreads; `burn`, how many times more health a second; `out`, the share of the roll's chance that is left
+ * splash: metres from where it breaks within which someone it did not hit is splashed.
+ * water: the distances from water (metres, any of them as likely as another) that "within reach of water" is tuned for.
+ * With the table on, the fire being all over someone no longer kills them by itself: it is burning at its worst.
+ */
+export const FIRE_TUNING = {
+  splash: 1.5, water: [4, 34],
+  molotov: { heat: 3.0, out: [0.66, 0.2], engulfed: { start: 0.5, spread: 3, burn: 1.4, out: 0.35 } },
+  oil_lantern: { heat: 1.5, out: [0.70, 0.2], engulfed: { start: 0.5, spread: 3, burn: 3.3, out: 0.35 } },
 };
 
 /** The parts of a body the fire spreads over, and which is joined to which. */

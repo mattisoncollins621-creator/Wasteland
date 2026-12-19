@@ -57,7 +57,10 @@ src/
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
   shards.js           things that break (D-091): which do and what each is made of (BREAKS), and the pieces, one shape drawn many times
-  fire.js             a lantern's small fire (D-091): the rules' numbers (FIRE), flames and scorch drawn in code, and `char` to darken someone burned
+  fire.js             a lantern's small fire (D-091): the rules' numbers (FIRE), flames and scorch drawn in code, and `char` to darken someone burned;
+                      and the fire-damage table (D-093): Matt's numbers, the flag (false), the switch's state, the tuning
+  burn.js             the sums of a burn, once, for the game and the tuning alike: what it costs a second, how fast it spreads,
+                      how often a roll puts it out, by the old rules or by the table's; and a burn played out on paper
   soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
@@ -405,6 +408,24 @@ by `earHandle` (a tube along a curve), sized for two fingers.
 - *A crash heard* (`heardCrash` in `src/npc.js`, `Creature.onHeard`). `area.noise(at, loud, null, 'crash')` reaches
   `onHeard(pos, by, 'crash')`: a townsperson gets `crashAt` (read by `lookTick`), the drifter `curious` and a
   `sendTo` the place and later home, the dog a `roam` to it with `curious.stay`.
+
+### The fire-damage table (D-093)
+
+- *Off unless turned on.* `fireRules.on` (`src/fire.js`) is `ENABLE_FIRE_DAMAGE_TABLE || settings.fireTable`, set
+  at start and by the menu's "Fire damage table (testing)". Only `broke()` in `main.js` asks it: on, a thing that
+  breaks into fire is given `burnRules(FIRE_SOURCES[kind])` (its row of `FIRE_DAMAGE_TABLE` and its dials from
+  `FIRE_TUNING`); off, it is given none.
+- *A burn carries its rules.* `setFire(at, floor, by, on, rules)` tosses the row's chances and calls
+  `npc.ignite(by, part, { rules, engulfed })`; the ground fire it leaves keeps `F.rules` and `F.tried` (who has had
+  their one chance with it). `npc.burning.rules` and `.engulfed` then decide everything through `src/burn.js`:
+  `caughtAt`, `spreadRate`, `burnRate`, `rollChance`, `fullKills`. A burn with no rules (the table off, the
+  benchmark's fire, a test's) runs exactly as before the table.
+- *Tuning.* `node tools/fire-tune.mjs` prints what the dials give on paper beside what the table asks.
+  `tools/fire-trials.js` (run alone with `tools/view-shots.mjs`, `evalFile`) measures the same in the game with
+  `__wl.step(dt)`, which steps the world once without drawing it. `BURN_MODEL` in `src/burn.js` is what the paper
+  burn assumes about the game; change the game's timings and it must be measured again.
+- *A molotov* needs only a kind in `BREAKS` (`src/shards.js`) with `fire: true`, an item, and its name in
+  `FIRE_SOURCES`: the rest is built.
 
 ### Factions and reputation (D-092)
 

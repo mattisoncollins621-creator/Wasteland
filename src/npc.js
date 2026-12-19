@@ -13,6 +13,7 @@ import { gunMesh, gunTurn, gunTick } from './gun.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
 import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
+import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
@@ -50,21 +51,8 @@ const BLOWS = {
  * ground adds before they start to get up. again: the share of the fall they are thrown back into by it.
  * trip: metres someone tripped while running goes on forward as they fall.
  */
-/**
- * Alight (D-091; Matt: "it lights them on fire and they try to put it out"; and after playing it: "I would like it to
- * engulf them or slowly start to engulf them if they can't get the fire out. People should run towards the water if
- * they can or try to get it out in other ways"). The fire catches on one part of them and spreads over the rest in
- * FIRE.engulf seconds (src/fire.js) unless it is put out. Someone alight who can run makes for water if there is any
- * within `water` metres of running, and is put out the moment they are `douse` deep in it. With no water near they
- * run about in panic for `panic` seconds, throw themselves down and roll for `roll` seconds (`turns` times right
- * over), which puts it out by chance: `out` is that chance when the fire has only just caught and when it is all
- * over them (in between, in between). While they roll the fire spreads `smother` times as fast. A roll that fails
- * has them up and running again, and down again. Whoever the fire gets all over dies of it, and the body burns on.
- * pace: how fast they run alight (m/s at scale 1); veer: seconds between changes of direction when they have
- * nowhere to run to; thick: how far above the ground the middle of a lying body is (metres at scale 1: they roll
- * about that line, not about the ground). What burning costs in health is FIRE.burn, taken by src/main.js.
- */
-export const BURN = { panic: [1.0, 1.8], water: 34, douse: 0.4, roll: [2.0, 2.8], turns: 2, thick: 0.12, out: [0.72, 0.15], smother: 0.3, pace: 4.4, veer: 0.55 };
+// Alight (D-091): the numbers, BURN, and the sums of a burn are in src/burn.js, with the fire-damage table's rules (D-093).
+export { BURN };
 /**
  * A crash heard (D-091; Matt: "if I throw a bottle or other object it could distract someone for a minute").
  * glance: seconds a townsperson looks towards it. time: seconds the drifter is away from his camp to look (the walk
@@ -686,12 +674,15 @@ export class NPC {
    * walked into a fire) and spreads from there. Someone on their feet runs for water or about in panic; someone
    * already on the ground rolls where they lie; someone knocked out burns where they lie. Whoever did it (`by`) has
    * them to answer to afterwards. Returns true if they caught (not the dead, and not someone already alight).
+   * how: with the fire-damage table on (D-093), { rules: the table's rules for what set them alight (src/burn.js
+   * burnRules), engulfed: whether they burn the worse way, tossed once by whoever set them alight }. Without it
+   * the burn goes by FIRE and BURN alone, as before the table.
    */
-  ignite(by = null, part = 'body') {
+  ignite(by = null, part = 'body', how = null) {
     if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone) return false;
-    const B = this.burning = { t: 0, spread: 0.03, map: burnMap(part), level: new Float32Array(FIRE_BONES.length), mean: 0, out: false, by, phase: 'lie', rolls: 0, roll: 0, rolled: 0, side: 1 };
+    const rules = how?.rules || null, engulfed = !!rules && !!how.engulfed;
+    const B = this.burning = { t: 0, spread: caughtAt(rules, engulfed), map: burnMap(part), level: new Float32Array(FIRE_BONES.length), mean: 0, out: false, by, phase: 'lie', rolls: 0, roll: 0, rolled: 0, side: 1, rules, engulfed };
     B.mean = burnLevels(B.map, B.spread, B.level);
-    // TODO(FIRE_DAMAGE_TABLE) `engulfed`: tossed once, here, with the entry's `direct.engulfed` or `splash.engulfed`, and kept on B.
     this.burnedAt = 0;
     if (this.state === 'down') return true;                     // (out cold: they burn where they lie)
     if (by?.sheet) { this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false; }
@@ -706,7 +697,7 @@ export class NPC {
     this.state = 'burn'; this.fightMode(false); this.gait = null; this.floored = null; this.prone = false; this.untouchable = false;
     this.agent.maxSpeed = BURN.pace * this.scale * Math.max(0.6, this.sheet.moveFactor);
     B.phase = 'run'; B.runT = 0; B.veerT = 0; B.still = 0; B.panic = rand(...BURN.panic);
-    // TODO(FIRE_DAMAGE_TABLE) `water` / `roll`: which of the two applies is settled here: water to run to, or none and so rolling.
+    // (The table's two death rates, D-093, are for these two cases: water to run to, or none and so rolling.)
     B.goal = area.waterNear?.(p, BURN.water) || null;
     if (B.goal) this.agent.requestMoveTarget(B.goal); else this.agent.resetMoveTarget();
   }
@@ -750,7 +741,7 @@ export class NPC {
   /** In the water: out. They stand a moment, then it is whoever did it they think of. */
   douse(area) {
     this.agent.resetMoveTarget(); this.gait = null;
-    // TODO(FIRE_DAMAGE_TABLE) `water`: water still puts it out; `water.fatal` is met by what the run here cost, not by a toss of dice.
+    // (Water always puts it out. With the table on, D-093, who dies on the way is who ran out of health getting here.)
     this.burnOut('water');
     this.play('Hit_Chest', { once: true, fade: 0.1 });
     this.state = 'hit'; this.timer = 1.6;
@@ -771,18 +762,19 @@ export class NPC {
     B.t += dt;
     if (B.out) { if ((B.outT = (B.outT || 0) + dt) > 1.2) this.burning = null; return 0; }
     const F = this.floored, rolling = B.phase === 'roll' && !!F && F.t >= F.fall && this.state !== 'dead';
-    if (!B.hold) B.spread = Math.min(1, B.spread + dt / FIRE.engulf * (rolling ? BURN.smother : 1));
+    if (!B.hold) B.spread = Math.min(1, B.spread + dt * spreadRate(B.rules, B.engulfed, rolling));
     B.mean = burnLevels(B.map, B.spread, B.level);
     if (this.state === 'dead') { if (B.spread >= 1 && !B.hold && (B.corpse = (B.corpse ?? FIRE.corpse) - dt) <= 0) B.out = true; return 0; }
-    if (B.spread >= 1) { this.sheet.health = 0; this.area.onBurnDeath?.(this, B.by); this.die(B.by); return 0; }
+    // (Before the table, and for any fire not in it: the fire all over someone kills them. By the table, D-093,
+    // it is then burning at its worst and their health decides, src/main.js fireTick.)
+    if (B.spread >= 1 && fullKills(B.rules)) { this.sheet.health = 0; this.area.onBurnDeath?.(this, B.by); this.die(B.by); return 0; }
     if (!rolling) return 0;
     B.rolled = Math.min(B.roll, B.rolled + dt);
     const u = B.rolled / B.roll;
     if (u >= 1) {
       // The roll is done: it has put the fire out, or it has not and they will be up and running again.
       B.phase = 'up';
-      // TODO(FIRE_DAMAGE_TABLE) `roll`: how often a roll works (BURN.out, less if engulfed) is set so about `roll.fatal` die.
-      if ((this.burnDice || Math.random)() < BURN.out[0] + (BURN.out[1] - BURN.out[0]) * B.spread) this.burnOut('rolled'); else { B.failed = (B.failed || 0) + 1; this.untouchable = false; }
+      if ((this.burnDice || Math.random)() < rollChance(B.spread, B.rules, B.engulfed)) this.burnOut('rolled'); else { B.failed = (B.failed || 0) + 1; this.untouchable = false; }
       return 0;
     }
     return Math.PI * 2 * BURN.turns * (u * u * (3 - 2 * u)) * B.side;
