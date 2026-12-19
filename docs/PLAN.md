@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 207), after the fire-damage table was stored, switched off, and written into it (commit 8dedbfc; the published build is still 93fd321, step 5d build 3, D-091).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 215), after step 6 (factions and reputation, D-092) was built, published as 323aeb8 and written into it.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -607,6 +607,196 @@ To settle when it is turned on:
 - What “engulfed” means beside today’s rule, where the fire is all over anyone who does not get it out in 11 seconds.
 - Whether a lantern that fails to set someone alight still leaves a fire on the ground.
 - The tuning: many burns run and counted on the test machine until the death rates match the table.
+
+## Step 6: factions and reputation
+
+Step 6 gives the player a standing with three groups, on top of what each person personally remembers. These choices were made by Matt on Dec 19 with question cards.
+
+### What reputation is
+
+- **Three groups keep a standing.** The Harbor Council, the Cult of the Greater Good, and the townsfolk of Goodhaven. The drifter and the creatures keep none and react only to what they see.
+- **Standing plus personal memory.** Each group has one standing. Each person also keeps what they personally saw and remember, which step 5 already built. How a person treats the player is the two together.
+- **The step 5 rule becomes a standing drop.** A crime that a witness has told now lowers standing with the victim’s group and with the townsfolk, in place of the all-or-nothing 3 and 7 days of being shunned. The people who saw it remember it longer than the town does.
+- **Who belongs where.** Odessa is Council and Faye is Cult. Lottie, Amos, Junie and Eli are townsfolk, and their personal views on the Cult come from the Story tab.
+- **The six get looks of their own.** Each named person gets one fixed look made from parts that already exist (outfit, head, hair, hat and accessories), and no background townsperson is given the same combination, so they are easy to find. New art for them waits until the art hold ends at step 9.
+
+### What moves standing
+
+- **Work and favors.** Finishing a job or a favor for a group raises standing with it. Quitting or failing one lowers it a little. The crate job is the first: a full shift raises townsfolk standing.
+- **Theft.** Things of value have an owner: goods on a stall, money, weapons, tools, and anything in a private room. Cups, bottles and other junk are free to take anywhere. Taking an owned thing, if someone sees, lowers standing with the owner’s group and the owner remembers it personally. A theft nobody saw has no consequence in step 6.
+- **Trespassing.** Private rooms are off limits to the player: the bedrooms upstairs in the pub, the store’s back room and the two-story house. Being caught in one lowers standing a little with the owner’s group, and the owner tells the player to leave first.
+- **Witnessed crimes.** Assault and killing lower standing as described above.
+- **Firing a gun in town.** It’s a small crime that lowers townsfolk standing if someone sees.
+- **Conversation choices.** The data can already raise or lower standing from a reply, but nothing uses it until dialogue arrives in step 8.
+
+### What standing changes
+
+- **Greetings.** People greet the player warmly, neutrally or coldly, depending on their group’s standing and what they personally remember.
+- **Refusals.** At the low end, people refuse to talk. Junie still refuses work to anyone she personally saw commit a crime, as in step 5.
+- **A drawn gun scares people.** Nearby people back away and complain, but it isn’t a crime.
+- **Guards, fines and jail wait for phase 4.** The test town has no guards, so in step 6 a bad name costs goodwill and work.
+
+* **Prices wait for phase 4.** Nothing is bought or sold yet. Step 6 keeps standing where phase 4’s trading and haggling can read it.
+
+### Council against Cult
+
+The two pull against each other only on actions marked that way. Helping the Cult costs a little with the Council, and helping the Council costs a little with the Cult. Ordinary work, theft and crimes don’t move the other side.
+
+### Forgiving
+
+Group standing creeps back toward neutral over game days. What a person saw stays with them: someone who watched the player kill never forgets it, and someone who saw a theft or an assault remembers it much longer than the town does.
+
+### Seeing your standing
+
+- **On the sheet.** Each of the three groups shows a word on the Tab sheet: Trusted, Liked, Neutral, Wary or Hated. There are no numbers.
+- **When it changes.** A short note appears, such as “The Council thinks less of you.”
+- **How people act.** Greetings and refusals carry the rest. The handbook styling of the sheet comes with step 8.
+
+### The content that proves it
+
+- **The Cult’s favor: hand out pamphlets.** Faye gives the player three pamphlets to hand to three townsfolk by talking to them. It raises Cult standing and lowers Council standing a little. It uses the pamphlets that step 8’s quest is about, so it also leads into that quest.
+- **The Council’s favor: take down a Cult banner.** Odessa asks the player to pull down one of the Cult banners already hanging in town. It raises Council standing and lowers Cult standing a little. If Faye sees it, she takes it personally.
+- **The theft test: goods on Amos’s stall.** A few small owned items sit on his stall in the square. The goods are out from 7:00 until he carries his crate home at 18:00. Amos is at the store counter for most of that time, so the witnesses are whoever is in the square: Faye at her table, Odessa at the stalls from 13:00, Eli on the bench.
+- **The crate job** raises townsfolk standing for a full shift.
+
+**A scripted check** runs with the build’s automated tests. It plays out both favors, a seen and an unseen theft from the stall, being caught in a private room, a fired gun, and standing fading over a few game days. It checks the words on the sheet and the greetings each time.
+
+Until step 8’s dialogue, the favors are offered and finished with the simple talk prompts the crate job already uses.
+
+### Rules filled in on review
+
+Matt settled these on Dec 19 after the design was checked against the game.
+
+- **Day one.** Standing starts at Neutral with all three groups.
+- **Breaking things.** Smashing something owned (a lantern, a window, stall goods) is a small offence if seen, and lowers standing a little with the owner’s group. Breaking junk, or anything nobody owns, is free.
+- **Killing a group’s member** is the largest drop with that group, on top of the townsfolk drop. A knockout with fists counts as assault.
+- **How a person treats the player.** They use whichever is worse: their group’s standing, or what they personally remember.
+- **Private rooms.** The pub’s common room is always open, and its unowned bed stays usable. The store’s front is open from 7:00 to 18:00. The store’s back room, the pub’s owned bedrooms and the two-story house are private at all hours. The owner warns the player once, and standing drops if the player stays or comes back.
+- **The crate job.** Crates carried during the job are not theft. Walking off with one is.
+- **Each favor is offered once.** Faye offers hers at her table, and Odessa offers hers anywhere in her day. Neither is offered by someone who is Wary or worse, or dead. If the giver dies partway, the favor ends with a note and no change in standing.
+- **The banner.** It is the Cult banner nearest the square. The player takes it down with the pick-up key and carries it to Odessa. Council standing rises when she has it. Cult standing drops only if Faye or a townsperson sees it taken.
+- **The pamphlets.** The player hands one to each of three people. Background townsfolk and Eli take one, Amos takes one politely, and Lottie takes one for the fire. Junie refuses. Odessa refuses and remembers it. Cult standing rises when Faye is told, and Council standing drops a little.
+- **Stall goods.** Three small items of value, chosen from items that already exist.
+- **Numbers.** How far each action moves standing and how fast it fades are the build’s first guesses, for Matt to tune by play.
+
+### Words for step 6
+
+Greetings are said when the player first looks at someone close by, at most once a game hour each.
+
+| Who | Warm | Neutral | Cold |
+| --- | --- | --- | --- |
+| Odessa | “There you are. Walk with me a minute.” | “Morning. Mind the tide.” | “I’ve nothing for you today.” |
+| Faye | “My favorite associate! Have a Greater Good day.” | “Welcome! Have you had your guide?” | “I forgive you. I’ve written that down.” |
+| Lottie | “Your stool’s free. I kept it that way.” | “If you’re staying, sit.” | “I count the mugs when you leave.” |
+| Amos | “Good to see a friendly face. Come in, come in.” | “Looking’s free.” | “Hands where I can see them, please.” |
+| Junie | “Here’s trouble. The good kind.” | “You working or watching?” | “Not today. Not you.” |
+| Eli | “Sit a while. The nets can wait.” | “Tide’s on the turn.” | “I’d sooner be left alone.” |
+| Townsfolk | “Good to have you home.” / “Morning to you!” / “Heard good things.” | “Morning.” / “Mind yourself.” / “Tide’s coming.” | “Keep walking.” / “We know what you did.” / “Not near my door.” |
+
+**Refusing to talk (Hated, or a serious crime remembered):** “I’ve nothing to say to you.”
+
+**A drawn gun:** “Put that away!” / “Not in the square, for pity’s sake.”
+
+**Caught in a private room:** “This isn’t your room. Out.” Then, if the player stays: “I asked you once.”
+
+**Faye’s favor**
+
+- Asking: “Could you do me the tiniest favor? Three guides, three neighbors. People take them so much better from one of their own.”
+- Background townsperson: “From you? All right, then.”
+- Eli: “Another? I’ll keep it with the first.”
+- Amos: “Very kind. I’ll read it tonight.”
+- Lottie: “The fire thanks you.”
+- Junie: “Hand me that and you’ll be wearing it.”
+- Odessa: “You’re carrying her paper now? I’ll remember that.”
+- Done: “Three guides placed! I’ve put a star by your name.”
+
+**Odessa’s favor**
+
+- Asking: “See that rag by the square? It went up in the night and nobody voted for it. Bring it to me.”
+- Done: “Good. It’ll make a fine net patch.”
+- Faye, if she saw: “That banner was hand-stitched. I’m not angry. I’m noting it.”
+
+**Notes on screen:** “The Council thinks better of you.” / “The Council thinks less of you.” The same two for the Cult, and “Goodhaven thinks better of you.” / “Goodhaven thinks less of you.” for the townsfolk.
+
+### In the first build
+
+- Standing with the Council, the Cult and the townsfolk, beside each person’s own memory.
+- Owners for things of value and for beds, seen theft, breaking owned things, and the private rooms.
+- Standing moved by work and favors, seen theft, trespass, witnessed crimes and a fired gun, with the Council and the Cult pulling against each other on marked actions.
+- A drawn gun scaring people.
+- Greetings and refusals that follow standing and memory.
+- Standing fading slowly, while personal memories of serious crimes stay.
+- The five words on the Tab sheet, and a short note when standing changes.
+- The two favors, the stall, and the scripted check.
+- Fixed looks for the six from existing parts.
+- Standing saved with the game, as step 5’s memories already are.
+
+### Later
+
+- **Step 7:** standing in the versioned saves, with old saves converted.
+- **Step 8:** conversation choices that move standing, the pamphlets quest’s standing changes, and the handbook look for the sheet.
+- **Phase 4:** prices, trading and haggling, jobs offered by standing and pay for jobs, guards, fines, jail and bounties, paying off a bad name, being attacked on sight when Hated, and doors that open or close by standing.
+- **Phase 5:** people spreading news of what the player did around town.
+- **After the art hold ends at step 9:** new art for the six named people.
+- **Later acts:** the Marsh Folk, the Rangers and the Gator Gang.
+
+### Step 6, the first build (Dec 19)
+
+Published on Dec 19 as build `323aeb8`. All 259 automated checks passed, 21 of them new for this step. Everything under “In the first build” is built, and nothing under “Later” is.
+
+**How the build read the design.** These are the places where the design left room. Matt can overrule any of them.
+
+- **The pub’s bedrooms.** Upstairs in the pub is one open room with three beds, so a “bedroom” is the space around Faye’s bed and around Lottie’s. The free bed between them stays open.
+- **Which banner.** The only two Cult banners both hang at the square’s corners, so either one counts.
+- **Faye can’t see either banner from her chair.** In play it is townsfolk who see one taken, or Faye when she is walking.
+- **Small offences count the moment they are seen.** Theft, breaking, trespass and a fired gun need no witness to run and tell. A beating or a killing still does, as in step 5.
+- **Carrying isn’t stealing until you walk off.** An owned thing in your hands becomes theft once you have carried it 4 m from where it lay. Into your pack, it is theft at once. The prompt says “steal” for an owned thing.
+- **A shot back at the drifter** while he is shooting at you is no offence.
+- **Odessa’s own favor comes first.** She asks hers before you can offer her a pamphlet, so nobody has to insult her to get it.
+- **Junie gives no work** to someone she remembers anything against, or when Goodhaven hates you.
+- **Failing the crate job** means taking it and carrying nothing before the unloading stops. Walking off with a crate means carrying it 14 m off the way to the stall.
+- **The stall’s three goods** are a bandage, a box of .38 rounds and an oil lantern.
+
+**The numbers.** These are first guesses, for Matt to tune by play.
+
+| What happens | How far standing moves |
+| --- | --- |
+| A favor done | +30 with that group, and −8 with the other side when the favor takes a side |
+| A full shift of crates | +10 with Goodhaven |
+| Work taken and none done | −3 with Goodhaven |
+| A killing that is told | −70 with the victim’s group, and −40 with Goodhaven when the victim wasn’t a townsperson |
+| A beating that is told | −30 with the victim’s group, and −15 with Goodhaven |
+| A theft that is seen | −12 with the owner’s group |
+| Breaking an owned thing, seen | −6 with the owner’s group |
+| Staying in a private room when told to go | −6 with the owner’s group |
+| A gun fired where someone sees | −5 with Goodhaven |
+| Each game day | 3 back toward Neutral |
+
+The words change at these points: Liked from +20, Trusted from +60, Wary from −20, Hated from −60. People remember a killing for good, a beating for 20 game days, a theft for 12, and a slight for 3.
+
+**The six’s looks.** Odessa wears the council member’s outfit with a silver bun and glasses. Faye wears the recruiter’s outfit and has auburn hair. Lottie wears the barkeep’s outfit and has black braids. Amos wears the trader’s coat, with grey curls and glasses. Junie wears the harbor hand’s outfit and a grey beanie. Eli wears the fisherman’s coat, with an older face and a navy cap.
+
+**Not tested.** How any of it feels in play, whether the numbers are right, and whether greetings come too often in a crowd. The benchmark ran on the test machine only, so the Chromebook’s numbers are still Matt’s to run.
+
+**Known rough edges.**
+
+- Someone scared by a drawn gun comes back and is scared again while it is out.
+- People’s lines are text only until step 8.
+- By day in the square a theft is nearly always seen, because anyone in view counts.
+- The stall’s bandage is a plain bundle until there is art for it.
+
+**Check on the Chromebook**
+
+- [ ] Press Tab: the sheet shows Harbor Council, Cult of the Greater Good and Goodhaven, each Neutral
+- [ ] Walk up to people in the square: each greets you once, and the six each have their own line
+- [ ] Find the six by their looks: Odessa, Faye, Lottie, Amos, Junie and Eli
+- [ ] Talk to Faye at her table, hand out three pamphlets (try Junie and Odessa too), then tell Faye
+- [ ] Talk to Odessa, pull down a Cult banner at a corner of the square, and bring it to her
+- [ ] Take something from Amos’s stall with people watching, then again crouched or when the square is empty
+- [ ] Walk into the two-story house while Odessa or Eli is home and awake, and stay
+- [ ] Draw the revolver near people, then fire it where someone can see
+- [ ] Wait a few game days and watch a word on the sheet drift back
+- [ ] Run the benchmark and paste it; the frame counter should stay at 30 in the square
 
 ### Fighting and the wild dog
 

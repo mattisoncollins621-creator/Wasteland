@@ -2184,6 +2184,8 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
 - *Checks.* `tools/standing-check.js` plays it out in the page: day one, both favors, a seen and an unseen theft
   from the stall, a thing carried off, a thing broken, a private room, a gun drawn and fired, standing fading over
   days, the crate job, a killing told, the save, and the looks. 21 new checks in the suite.
+- *Published* as `323aeb8`: 259 checks passed, none failed. The benchmark (v9, 19 steps) ran to its end on the
+  test machine, which says only that it still works: its numbers mean nothing for the Chromebook.
 - *Not tested, for Matt:* how any of it feels in play; whether the numbers are right; whether greetings come too
   often in a crowd; the Chromebook's frame rate, which nothing here should move (the benchmark has no new step).
   Known rough edges: someone scared by a drawn gun comes back and is scared again while it is out; people say
