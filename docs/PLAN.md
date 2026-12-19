@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 230), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his cards after the build, and his benchmark v10 (run with shadows on).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 231), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his cards after the build, and his two benchmarks v10 (the second, with shadows off, settles what the new fire costs).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -960,6 +960,24 @@ What it does say about the fire:
 - The game did not turn shadows on. The new menu switch does not touch them, and a reset would turn them off. They were changed in the menu.
 
 To settle it: the same benchmark with “Real shadows” off. And a finding on the side: with shadows on, the Chromebook does not hold a steady 30 in a gunfight or a fire.
+
+**Settled: the same benchmark with shadows off (Dec 19, 13:01)**
+
+The new fire holds a steady 30 on the Chromebook at its limit: 100% of frames on the beat, none late, worst frame 34 ms. The processor was running at the same speed in both runs (yardstick 11.6 ms then, 11.3 now), so these compare like for like.
+
+| The fire step (3 fires, 4 people alight, 50 people) | v9, old fire | v10, new fire | Budget |
+| --- | --- | --- | --- |
+| Pieces of fire drawn | 158 sheets | 405 pieces and 4 skins of fire |  |
+| Graphics chip | 14.6 ms | 14.5 ms | 22 |
+| The game’s own work | 11.0 ms | 12.2 ms | 24 |
+| Of it, sending the picture | 7.4 ms | 8.5 ms | 11 |
+| Of it, laying out the fire | 0.3 ms | 0.6 ms |  |
+| Draws | 162 | 175 |  |
+| Frames late | 0% | 0% |  |
+
+So the new fire costs about 1.2 ms more of the game’s own work a frame at its worst, and nothing more on the graphics chip. Both have room to spare.
+
+Nothing else moved beyond what one run differs from the next. Every steady-30 step is 100% on the beat (50 people, 100 people, night, the gunfight, the fire). With 50 people, sending the picture is 10.4 ms of its 11, which is still the line with least room (10.0 and 10.1 in the two v8 runs, 9.5 in v9). The town loaded in 1,080 ms; earlier runs ranged from 602 to 1,030, so that is one to watch and not yet a finding.
 
 ## Step 7: save and load
 

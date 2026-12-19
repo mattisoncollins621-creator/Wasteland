@@ -2415,6 +2415,16 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   against 23.9), which suggests the new fire costs about what the old did; it is not a measurement. Asked of
   Matt: the same run with shadows off. A finding on the side: with shadows on, the Chromebook does not hold a
   steady 30 in a gunfight or a fire. Loading: pub 167 ms, store 173, house 121, town 1118 (shaders 17, as before).
+- *Settled: Matt's second v10, shadows off (Dec 19, 13:01).* The new fire holds a steady 30 on the Chromebook at
+  its limit: 100% on the beat, none late, worst frame 34 ms. The fire step against v9's, with the processor at
+  the same speed (yardstick 11.6 ms then, 11.3 now): graphics chip 14.6 to 14.5 ms of 22; the game's own work
+  11.0 to 12.2 ms of 24, of it sending the picture 7.4 to 8.5 of 11 and laying out the fire 0.3 to 0.6; draws
+  162 to 175; 158 sheets then, 405 pieces and 4 skins of fire now. So about 1.2 ms more work a frame at its
+  worst and nothing more on the graphics chip. Nothing else moved beyond what one run differs from the next:
+  every steady-30 step 100% on the beat (50 people, 100 people, night, the gunfight, the fire); with 50 people,
+  work 13.4 ms, sending the picture 10.4 of 11 (10.0 and 10.1 in the two v8 runs, 9.5 in v9), graphics chip
+  12.6. Loading: pub 190 ms, store 179, house 78, town 1080 (602 to 1030 in the five reports before: one to
+  watch, not yet a finding).
 
 ## Open items
 
