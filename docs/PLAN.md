@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 231), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his cards after the build, and his two benchmarks v10 (the second, with shadows off, settles what the new fire costs).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 232), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his two benchmarks v10, and his word on the fire (left as it is; easier to see through in phase 2).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -978,6 +978,14 @@ The new fire holds a steady 30 on the Chromebook at its limit: 100% of frames on
 So the new fire costs about 1.2 ms more of the game’s own work a frame at its worst, and nothing more on the graphics chip. Both have room to spare.
 
 Nothing else moved beyond what one run differs from the next. Every steady-30 step is 100% on the beat (50 people, 100 people, night, the gunfight, the fire). With 50 people, sending the picture is 10.4 ms of its 11, which is still the line with least room (10.0 and 10.1 in the two v8 runs, 9.5 in v9). The town loaded in 1,080 ms; earlier runs ranged from 602 to 1,030, so that is one to watch and not yet a finding.
+
+**Matt on the look, after playing (Dec 19, 13:05)**
+
+“We will just leave the fire for now, I think maybe you need to be able to see through it a little more. We can edit it more in a later step.”
+
+- **The fire stays as it is for now.**
+- **Saved for phase 2 (the slice test), with the fixes found by playing:** make the fire easier to see through. His card: “Phase 2, play-test fixes”. It is a small change, to how solid the skin of fire and the tongues of flame are, and any other fire notes from play go in the same pass.
+- **Next:** step 7, standing in saves. His card: “I have a prompt for step 7 before starting.” Nothing is started until he sends it.
 
 ## Step 7: save and load
 

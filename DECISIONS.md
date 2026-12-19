@@ -2425,6 +2425,12 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   work 13.4 ms, sending the picture 10.4 of 11 (10.0 and 10.1 in the two v8 runs, 9.5 in v9), graphics chip
   12.6. Loading: pub 190 ms, store 179, house 78, town 1080 (602 to 1030 in the five reports before: one to
   watch, not yet a finding).
+- *Matt on the look, after playing (Dec 19, 13:05):* "We will just leave the fire for now, I think maybe you
+  need to be able to see through it a little more. We can edit it more in a later step. When would that fit
+  best?" His cards: when, "Phase 2, play-test fixes (Recommended)", so the fire stays as it is and making it
+  easier to see through (how solid the skin of fire and the tongues are) is saved for the slice test's fixes,
+  with any other fire notes from play; next, "I have a prompt for step 7 before starting", so step 7 is not
+  started until he sends it.
 
 ## Open items
 
