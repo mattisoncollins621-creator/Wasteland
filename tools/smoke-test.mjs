@@ -1127,8 +1127,8 @@ try {
     check(N.noticed && N.gradual && N.forgot && N.eyeSeen?.shown && /Seen/.test(N.eyeSeen.note) && !N.eyeSeen.hostile && N.eyeHidden?.note === 'Hidden' && N.heardNear >= 0.5 && N.heardFar === 0 && !N.eyeStanding,
       `noticing takes time (${N.tookMs} ms at 5 m) and is forgotten out of sight; a footstep is heard 3 m off and not 9 m; crouched, the eye says Hidden or Seen (${show(N)})`);
     const K = r.sneak || {};
-    check(K.drop > 0.4 && K.crept < K.walked * 0.7 && K.crept > 0.3 && K.quiet > 0 && K.quiet < K.stepLoud,
-      `crouched you are lower (${K.drop} m), slower (${K.crept} m against ${K.walked} m) and quieter (heard ${K.quiet} m off against ${K.stepLoud} m)`);
+    check(K.drop > 0.4 && K.creptPace < K.walkedPace * 0.7 && K.crept > 0.3 && K.quiet > 0 && K.quiet < K.stepLoud,
+      `crouched you are lower (${K.drop} m), slower (${K.creptPace} m a second of the game against ${K.walkedPace}: ${K.crept} m in ${K.secs?.[0]} s, ${K.walked} m in ${K.secs?.[1]} s) and quieter (heard ${K.quiet} m off against ${K.stepLoud} m)`);
     const W = r.witness || {};
     check(W.crime?.kind === 'assault' && W.crime.seen === 1 && W.ran && W.knows === 'assault' && W.victimKnows === 'assault' && !W.unseenKnows && !W.wordYet && W.oneBeatingOneCrime,
       `a witness: hit someone with one person watching and one behind a wall: the watcher runs and knows, the one who could not see does not, and one beating is one crime (${show(W)})`);

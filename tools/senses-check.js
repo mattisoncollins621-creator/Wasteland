@@ -54,9 +54,13 @@
     out.noticing = { noticed, tookMs, gradual: half > 0 && tookMs > half, forgot, eyeSeen, eyeHidden, heardNear, heardFar, eyeStanding: eye().shown, drop: r2(P.viewDrop) };
     // Crouched you are lower, slower and quieter.
     me(X, Z + 5); P.crouch(true); let loud = []; const realNoise = a.noise.bind(a); a.noise = (p, l, by, k) => { if (by === P && k === 'step') loud.push(l); return realNoise(p, l, by, k); };
-    P.keys.add('KeyW'); const z0 = P.pos.z; await wait(900); const crept = r2(Math.abs(P.pos.z - z0)), drop = r2(P.viewDrop), quiet = Math.max(0, ...loud); loud = [];
-    P.crouch(false); const z1 = P.pos.z; await wait(900); const walked = r2(Math.abs(P.pos.z - z1)), stepLoud = Math.max(0, ...loud); P.keys.delete('KeyW'); a.noise = realNoise;
-    out.sneak = { crept, walked, drop, quiet, stepLoud };
+    // (D-095: how fast is asked by the game's own clock. By the wall clock the two stretches got different
+    // numbers of frames on this machine: 1.44 m crept against 2.94 m walked in one run, 1.77 against 2.23 in another.)
+    let gs = 0; const own = Object.prototype.hasOwnProperty.call(P, 'update'), upd0 = P.update; P.update = function (dt, ...rest) { gs += dt; return upd0.call(this, dt, ...rest); };
+    P.keys.add('KeyW'); const z0 = P.pos.z; gs = 0; await wait(900); const crept = r2(Math.abs(P.pos.z - z0)), creptSecs = gs, drop = r2(P.viewDrop), quiet = Math.max(0, ...loud); loud = [];
+    P.crouch(false); const z1 = P.pos.z; gs = 0; await wait(900); const walked = r2(Math.abs(P.pos.z - z1)), walkedSecs = gs, stepLoud = Math.max(0, ...loud); P.keys.delete('KeyW'); a.noise = realNoise;
+    if (own) P.update = upd0; else delete P.update;
+    out.sneak = { crept, walked, creptPace: r2(crept / Math.max(creptSecs, 0.001)), walkedPace: r2(walked / Math.max(walkedSecs, 0.001)), secs: [r2(creptSecs), r2(walkedSecs)], drop, quiet, stepLoud };
 
     // ---- 4. Witnesses: one sees it, runs, knows; one cannot see and does not; then it is told, and Goodhaven thinks
     // less of you (D-092: standing, where the whole town used to know); the town lets it go, the one who saw does not ----
