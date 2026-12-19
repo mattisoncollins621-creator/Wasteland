@@ -400,7 +400,7 @@ const blaze = {
     // (Nobody who dies in it is told to the town: `end` puts that back.)
     this.told = area.onDeath; this.place = area; area.onDeath = null;
     // (The three bodies have all their burned flesh from the start, and the broken pieces are at their limit.)
-    for (const n of this.dead) { n.ignite(null, 'body'); n.burning.spread = 1; n.burning.hold = true; n.burning.level.fill(1); n.burning.mean = 1; fire.ignite(n); n.sheet.health = 0; n.die(); char(n, 0.95); for (let k = 0; k < 14; k++) fire.scar(n, n.burning.level); }
+    for (const n of this.dead) { n.ignite(null, 'body'); n.burning.spread = 1; n.burning.hold = true; n.burning.level.fill(1); n.burning.mean = 1; fire.ignite(n); n.sheet.health = 0; n.die(); char(n, 0.95); for (let k = 0; k < 24; k++) fire.scar(n, n.burning.level); }
     for (let i = 0; i < 13; i++) { const a = i * 2.4, at = { x: Math.sin(a) * 2.4, y: 0.6, z: -12 + Math.cos(a) * 3.4 }; shards.burst(['bottle', 'plate', 'mug', 'jug'][i % 4], at, { x: Math.sin(a) * 2, y: -1, z: Math.cos(a) * 2 }, area.floorAt(at.x, at.y, at.z)); }
     for (let i = 0; i < FIRE.most; i++) { const a = i / FIRE.most * 6.283 + 0.5, x = mid.x + Math.sin(a) * 2.2, z = mid.z + Math.cos(a) * 3.4; fire.start({ x, y: 0, z }, area.floorAt(x, 0.5, z), null, 1e9); }
   },

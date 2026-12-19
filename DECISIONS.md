@@ -2023,7 +2023,9 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   duller red at the tips), with soft sides, so that sheets standing together are one fire. Smoke rises and swells
   above, sparks go up, and a warm glow lies on the ground under it (flames still cast no real light). All of it is
   one thing to draw, at most 200 cards. The first try at this had each flame a hard-edged teardrop with a dark
-  outline, which was the "fireballs" again, bigger.
+  outline, which was the "fireballs" again, bigger; the second a smooth pale teardrop, a candle's flame. The
+  pattern now tears each sheet from its foot up, so its edge is ragged and its top splits into tongues. (That
+  last change was made after `cf17ded` was published, and published in its turn.)
 - *On a person the fire spreads* (`burnMap`, `burnLevels`). It catches on the part of them the oil landed on (the
   feet, for someone who walked into a fire) and climbs from part to part, twelve of them, until it is all over
   them `FIRE.engulf` = 11 s later. A flame stands on each joint of a part that is alight, bigger as that part
@@ -2043,7 +2045,7 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   alight away from water dies of it. Found on the way: someone who died while getting up was left standing dead
   (any death, not only this one); they go down again now.
 - *Burned flesh* (`scar`, `burnGeometry`). As each part burns, patches of burned flesh are laid on the body's own
-  surface there, up to 22 on one body: the skin gone and the meat showing, raw and wet, in lumps of different
+  surface there, up to 28 on one body: the skin gone and the meat showing, raw and wet, in lumps of different
   reds with fat and blisters, inside a rim of black crust; bent round the limb they are on. All of one body's are
   one shape fixed to their skeleton (one more thing to draw for each burned body, whatever the number of
   patches). None is put under a pack or a hat. Their skin and clothes are darkened as before, by how much of them

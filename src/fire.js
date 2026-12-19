@@ -37,7 +37,7 @@ import * as THREE from 'three';
  * burns    patches of burned flesh on one body at most; bodies: how many bodies keep theirs (the oldest lose them)
  */
 export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, engulf: 11, burn: 5.5, small: 0.35, corpse: 9, smoulder: 14,
-  scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 22, bodies: 8 };
+  scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 28, bodies: 8 };
 
 /** The parts of a body the fire spreads over, and which is joined to which. */
 export const FIRE_BONES = ['pelvis', 'spine_02', 'spine_03', 'Head', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r', 'thigh_l', 'calf_l', 'thigh_r', 'calf_r'];
@@ -130,15 +130,15 @@ void main() {
     // it and tears it, a little at the foot and more and more towards the top, where it is split into tongues.
     vec2 uv = vUv;
     float n1 = texture2D(noise, vec2(uv.x * 0.8 + seed * 7.3, uv.y * 0.6 - time * 1.05 - seed * 3.1)).r;
-    float n2 = texture2D(noise, vec2(uv.x * 1.7 - seed * 2.3, uv.y * 1.25 - time * 1.6)).g, n = n1 * 0.6 + n2 * 0.4;
-    float x = abs((uv.x - 0.5) * 2.0 + (n1 - 0.5) * 0.7 * uv.y);
-    float h = (1.0 - smoothstep(0.15, 1.0, x + uv.y * uv.y * 0.75)) * 1.3 + (n - 0.5) * (0.35 + 1.25 * uv.y) - uv.y * 0.3;
+    float n2 = texture2D(noise, vec2(uv.x * 2.2 - seed * 2.3, uv.y * 1.5 - time * 1.7)).g, n = n1 * 0.55 + n2 * 0.45;
+    float x = abs((uv.x - 0.5) * 2.0 + (n1 - 0.5) * (0.2 + uv.y));
+    float h = (1.0 - smoothstep(0.1, 1.0, x + uv.y * uv.y * 0.7)) * 1.15 + (n - 0.5) * (0.6 + 1.3 * uv.y) - uv.y * 0.3;
     h *= smoothstep(0.0, 0.1, uv.y);
-    vec3 c = mix(${lin(1.0, 0.27, 0.03)}, ${lin(1.0, 0.5, 0.06)}, smoothstep(0.15, 0.45, h));
-    c = mix(c, ${lin(1.0, 0.78, 0.2)}, smoothstep(0.45, 0.75, h));
-    c = mix(c, ${lin(1.0, 0.96, 0.7)}, smoothstep(0.8, 1.1, h));
+    vec3 c = mix(${lin(1.0, 0.25, 0.03)}, ${lin(1.0, 0.47, 0.05)}, smoothstep(0.15, 0.4, h));
+    c = mix(c, ${lin(1.0, 0.74, 0.16)}, smoothstep(0.45, 0.8, h));
+    c = mix(c, ${lin(1.0, 0.93, 0.6)}, smoothstep(0.9, 1.2, h));
     c = mix(c, ${lin(0.78, 0.13, 0.03)}, smoothstep(0.45, 1.0, uv.y) * (1.0 - smoothstep(0.35, 0.8, h)));      // the tips are a duller red
-    col = vec4(c, smoothstep(0.12, 0.6, h) * vP.z);
+    col = vec4(c, smoothstep(0.14, 0.5, h) * vP.z);
   } else if (kind > 1.5 && kind < 2.5) {
     col = vec4(${lin(1.0, 0.78, 0.32)}, (1.0 - smoothstep(0.2, 0.5, length(vUv - 0.5))) * vP.z);
   } else {
@@ -247,7 +247,8 @@ export function makeFire(scene) {
       if (people.some((P) => P.npc === npc) || api.full) return false;
       if (people.length >= FIRE.people + 2) { const i = people.findIndex((P) => P.fade != null); if (i >= 0) people.splice(i, 1); }
       const bones = ANCHORS.map((n) => npc.obj.getObjectByName(n) || null);
-      people.push({ npc, t: 0, bones, part: ANCHORS.map((n) => FIRE_BONES.indexOf(PART_OF(n))), flames: flameSeeds(ANCHORS.length), crown: flameSeeds(3), smoke: flameSeeds(5), sparks: flameSeeds(4), fade: null });
+      let pack = 0; npc.obj.traverse((o) => { if (/^addon_.*(pack|satchel|ruck)/.test(o.name)) pack = 0.14; });
+      people.push({ npc, t: 0, bones, pack, part: ANCHORS.map((n) => FIRE_BONES.indexOf(PART_OF(n))), flames: flameSeeds(ANCHORS.length), crown: flameSeeds(3), smoke: flameSeeds(5), sparks: flameSeeds(4), fade: null });
       return true;
     },
     /** A burst of steam where someone has gone into the water alight. */
@@ -286,7 +287,7 @@ export function makeFire(scene) {
         for (let i = 0; i < P.bones.length; i++) {
           const b = P.bones[i], lv = P.level[P.part[i]]; if (!b || lv < 0.03 || b.scale.x < 0.01) continue;
           const e = b.matrixWorld.elements, T = P.flames[i], g = Math.sqrt(lv), small = i >= FIRE_BONES.length ? 0.7 : 1;
-          card(e[12], e[13] - 0.14 * sc, e[14], (0.4 + 0.3 * g) * T.k * sc * small, (0.42 + 0.62 * g) * T.k * sc * small * (0.75 + 0.25 * P.k), T.seed, 0, P.lx, P.lz, P.k * Math.min(1, lv * 4), (GIRTH[FIRE_BONES[P.part[i]]] * 1.5 + 0.1) * sc);
+          card(e[12], e[13] - 0.14 * sc, e[14], (0.4 + 0.3 * g) * T.k * sc * small, (0.42 + 0.62 * g) * T.k * sc * small * (0.75 + 0.25 * P.k), T.seed, 0, P.lx, P.lz, P.k * Math.min(1, lv * 4), (GIRTH[FIRE_BONES[P.part[i]]] * 1.5 + 0.1 + (P.part[i] < 3 ? P.pack : 0)) * sc);
         }
         // (All over them: tall flames stand above the whole body.)
         if (P.mean > 0.45) { const g = Math.min(1, (P.mean - 0.45) / 0.4); for (let i = 0; i < P.crown.length; i++) { const T = P.crown[i], b = P.bones[[3, 2, 0][i]]; if (!b) continue; const e = b.matrixWorld.elements; card(e[12], e[13] - 0.1 * sc, e[14], 0.78 * T.k * sc, (1.0 + 0.35 * i) * T.k * sc * g, T.seed, 0, P.lx * 1.4, P.lz * 1.4, P.k * g, 0.2 * sc); } }
@@ -342,7 +343,7 @@ export function makeFire(scene) {
         if (S.pack || S.hat) { const yaw = npc.yaw ?? npc.obj.rotation.y, fwd = _n.x * Math.sin(yaw) + _n.z * Math.cos(yaw), name = FIRE_BONES[part]; if ((S.pack && /^(spine|pelvis)/.test(name) && fwd < 0.1) || (S.hat && name === 'Head' && (fwd < 0.35 || _n.y > 0.5))) continue; }
         _t.set(_n.y, -_n.x, 0); if (_t.lengthSq() < 0.01) _t.set(0, _n.z, -_n.y); _t.normalize().applyAxisAngle(_n, Math.random() * 6.2832); _u.crossVectors(_n, _t);
         // (As big as the part allows, and bent round it: its edge is as far below its middle as the limb curves away.)
-        const girth = GIRTH[FIRE_BONES[part]] * sc, r = girth * rand(0.7, 1.05), bend = r / (2 * girth), B = BURNS[Math.floor(Math.random() * BURNS.length)];
+        const girth = GIRTH[FIRE_BONES[part]] * sc, r = girth * (girth < 0.08 * sc ? rand(0.85, 1.25) : rand(0.7, 1.05)), bend = r / (2 * girth), B = BURNS[Math.floor(Math.random() * BURNS.length)];
         // from the world into the bone's own space, and from there to where the skeleton was bound
         _m.copy(bones[bi].matrixWorld).invert(); _m2.copy(inv[bi]).invert().multiply(_m);
         const pos = S.g.attributes.position, col = S.g.attributes.color, si = S.g.attributes.skinIndex, sw = S.g.attributes.skinWeight, o = S.n * V;

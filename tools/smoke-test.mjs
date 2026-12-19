@@ -1331,7 +1331,7 @@ try {
       && A.spread > 0.12 && A.spread < 0.6 && A.hurt > 5 && A.hurt < 40 && A.burns >= 1 && A.char > 0.03 && A.alive && A.up && !A.stillAlight && A.tilt < 0.05,
       `a lantern thrown at someone sets them alight where it lands: the fire starts small (${A.spread0} of the way over them), they run about in panic (${A.ranFar} m), throw themselves down and roll over and over; the roll puts it out with the fire ${A.spread} of the way over them, ${A.hurt} health gone, and they get up with ${A.burns} patches of burned flesh; no fire is left under them, nothing else lands on them as they roll, and whoever stood near runs (${JSON.stringify(A)})`);
     const E = r.engulfed || {};
-    check(E.died && E.rolls >= 2 && E.runs >= 2 && E.secs > E.engulf && E.mean > 0.95 && E.burningOn && E.outAfter && E.burns >= E.most - 2 && E.char > 0.85 && E.lying < 0.5 && E.crime === 'killing' && E.cardsMost >= 24,
+    check(E.died && E.rolls >= 2 && E.runs >= 2 && E.secs > E.engulf && E.mean > 0.95 && E.burningOn && E.outAfter && E.burns >= E.most - 4 && E.char > 0.85 && E.lying < 0.5 && E.crime === 'killing' && E.cardsMost >= 24,
       `someone whose rolls do not put it out is up and running again and down again (${E.rolls} rolls), the fire spreading all the while; after ${E.secs} s it is all over them and they die of it; the body burns on and is left with ${E.burns} patches of burned flesh, ${E.char} of the way to black, and it is a killing (${JSON.stringify(E)})`);
     const K = r.killed || {};
     check(K.dead && K.secs < 3 && K.spreadAtDeath < 0.9 && K.burning && K.spreadAfter >= 1 && K.outAfter && K.burns >= 10 && K.lying < 0.5,
@@ -1471,7 +1471,7 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 100 && F.cards <= 200 && F.burns >= 60 && F.shards >= 140 && /WASTELAND BENCHMARK v9/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 100 && F.cards <= 200 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v9/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} sheets of flame and smoke, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   check(bench.steps === 19 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);

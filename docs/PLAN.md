@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 204), after step 5d build 2 (throws, the lantern's fire and distraction: D-091) was built and written into it.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 205), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -575,6 +575,20 @@ Built on Dec 18 after Matt’s cards on build 1: “Start build 2 now”, and ge
 Not tested, for Matt to judge: the throws, the flames and the roll in motion; how the sixth sound sits; the Chromebook’s frame rate with a fire burning; whether 9 in 10 is too often. Known rough edges: nobody flails or runs before they drop; the roll is the lying body turned like a log; only people are scorched; you are hurt by fire but never set alight.
 
 Left for later, as agreed: fire that spreads, and the fuller kind of distraction once there are guards to sneak past. Next is step 6, factions and reputation.
+
+### Step 5d, build 3: fire that engulfs, and benchmark v9 (D-091)
+
+Built on Dec 18 from Matt’s notes after playing build 2: the fire on people looked like “multiple little fireballs”; it should engulf them, or slowly start to if they can’t get it out; people should run for water or try other ways; and a body that burns should show “fleshy, gross, burn damage”. He also asked for fire and breaking to be added to the benchmark.
+
+- **Flames redrawn.** Sheets of flame that lick upwards and merge into one fire, with smoke, sparks and a warm glow on the ground. The same for fires on the ground.
+- **Fire spreads over a person.** It catches where the oil landed (the feet, for someone who walks into a fire) and climbs over them in about 11 seconds unless it is put out.
+- **What they do.** With water within about 34 m they run for it and are out once they are in. Otherwise they run about in panic, throw themselves down and roll. The roll works about 7 times in 10 early on and less as the fire spreads; if it fails they are up and running again.
+- **Engulfed.** Whoever the fire gets all over dies, and the body burns on for a while. Roughly one in four people set alight away from water dies.
+- **Burned flesh.** Patches of raw, wet, burned flesh appear on the body where it burned, up to 28 on one body, and the skin and clothes darken.
+- **Sound.** The fire crackle Matt recorded for the pub’s hearth is heard near anything burning.
+- **Benchmark v9.** A new step with three fires, three burning bodies, people set alight one after another and things breaking, all at their limits, with its own line in the report.
+
+Not tested, for Matt to judge: all of it in motion, and the Chromebook’s numbers from benchmark v9. Known rough edges: the dog is hurt by fire but does not catch; you are hurt and never set alight; nobody helps someone who is burning; indoors there is no water to run to.
 
 ### Fighting and the wild dog
 
