@@ -157,6 +157,12 @@ try {
   // (Nor, D-092, is anyone scared off by the gun in your hand: those checks stand people where they want them.
   // tools/standing-check.js turns it back on for its own part.)
   await page2.evaluate(() => { __wl.player.fallRnd = () => 1; __wl.OWN.drawn = 0; });
+  // (D-093: the older checks give each thing so many seconds by the wall clock to happen, and this machine draws
+  // two to six frames a second, fewer on a slow day, when the game gets through less in those seconds. Four runs
+  // in one morning each failed a different check that way. So every such wait is given this many times longer;
+  // a wait ends the moment the thing happens, so a run that would have passed takes no longer.)
+  const SLACK = 2.5;
+  await page2.evaluate((s) => { window.__slack = s; }, SLACK);
   const box = await page2.textContent('#savebox');
   // The creator from the menu (test scene): it opens with the saved look and name, and Cancel changes nothing.
   {
@@ -613,7 +619,7 @@ try {
   // Swimming (D-061): walking off the end of the pier drops you in with a splash and you swim with your eyes above
   // the water; swimming into the pier's ladder climbs you out onto the planks; swimming in to the beach, you walk out.
   {
-    const until = (fn, ms) => page2.waitForFunction(fn, null, { timeout: ms }).then(() => true, () => false);
+    const until = (fn, ms) => page2.waitForFunction(fn, null, { timeout: ms * SLACK }).then(() => true, () => false);
     await page2.evaluate(async () => {
       await __wl.go('town', { pos: [-6, 0, 24 + 15.2], yaw: Math.PI }); await new Promise((r) => setTimeout(r, 1200));
       const a = __wl.area; a.splashCount = 0; const s0 = a.splash; a.splash = (...x) => { a.splashCount++; s0(...x); };
@@ -691,7 +697,7 @@ try {
   // strokes leave rings; and with Real shadows on the whole body, head included, casts its shadow.
   {
     const wait = (ms) => page2.waitForTimeout(ms);
-    const until = (fn, ms, arg) => page2.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+    const until = (fn, ms, arg) => page2.waitForFunction(fn, arg, { timeout: ms * SLACK }).then(() => true, () => false);
     await page2.evaluate(async () => { await __wl.go('town', { pos: [0.5, 0, 9], yaw: 0 }); __wl.area.populate(0); __wl.player.pitch = 0; });
     await wait(900);
     const seen = (h) => h.z < 1 && Math.abs(h.x) < 1 && h.y > -1.25 && h.y < 1;        // the wrist on the screen (the fingers are above it)

@@ -2,7 +2,7 @@
 // harbor, from asking Junie to being paid (phase 1 step 4). Returns what it found, for the test to judge.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await wait(120); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await wait(120); } return !!fn(); };
   const P = __wl.player, J = __wl.job, C = __wl.CRATE_JOB, D = __wl.director, out = {};
   const menuWas = __wl.hud.menuOpen(), heldWas = __wl.clock.held; __wl.hud.menu(false); __wl.view(null);
   const prompt = () => { const el = document.getElementById('prompt'); return !el || el.style.display === 'none' ? '' : el.textContent.trim(); };

@@ -3,7 +3,7 @@
 // noticing, shooting, cover, and following through a door. Returns what it found, for the test to judge.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await raf(); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await raf(); } return !!fn(); };
   const T = __wl.THREE, V = T.Vector3, { GUNS, shoot, shotChance, SENSES, sees, witness, MEMORY } = __wl, C = __wl.Character;
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100;
   const memoryWas = JSON.stringify(witness.state), packWas = JSON.stringify(__wl.player.sheet.toJSON()), gunWas = __wl.player.gun.loaded;

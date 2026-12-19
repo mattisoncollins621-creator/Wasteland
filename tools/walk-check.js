@@ -4,7 +4,7 @@
 // step round someone in their way; running away from you, not past you; a punch that reaches; a reload you can see.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await raf(); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await raf(); } return !!fn(); };
   const T = __wl.THREE, V = T.Vector3, { MOVE, BOB, GAIT, LOOK, PACE, RUN, SWAY, PLAYER, BRAWL } = __wl, P = __wl.player, B = __wl.body;
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
   const packWas = JSON.stringify(P.sheet.toJSON()), gunWas = P.gun.loaded, memoryWas = JSON.stringify(__wl.witness.state), bobWas = P.bob.on;

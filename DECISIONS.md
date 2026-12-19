@@ -2276,6 +2276,15 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   hand, what the screen said, where it lay), so the next time it will say. One guess is guarded against as
   well: the check before it has the player beaten on purpose, and a blackout begun there would load the town again
   two seconds into this one. The four checks that follow it now wait for any blackout to be over before they start.
+- **A fourth run failed on a fifth older check, and the cause common to most of them.** The day check gives the
+  townsfolk sixty seconds by the wall clock for four of them to walk home through their doors in the evening; in
+  every run before, four had; in this one three had (27 were on their way). The bottle broke first time. Looked
+  at together, the hold on E, the stairs and this one are the same failure: a check allowing so many seconds by
+  the wall clock on a machine that draws two to six frames a second, and fewer since the workspace restarted at
+  08:06 on Dec 19, so that the game gets through less in those seconds. The checks written since D-091 count
+  their waits on the game's own clock and none of them failed. The nine older ones now have each such wait
+  stretched two and a half times by the suite (`window.__slack`, set in `tools/smoke-test.mjs`, 1 when a check
+  is run alone); a wait ends the moment the thing happens, so a run that would have passed takes no longer.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And

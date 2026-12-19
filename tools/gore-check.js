@@ -3,7 +3,7 @@
 // of use by a shot, and blood: drops, marks, pools, and what a killing round takes off. Returns what it found.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await raf(); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await raf(); } return !!fn(); };
   const frames = async (n) => { for (let i = 0; i < n; i++) await raf(); };
   const T = __wl.THREE, V = T.Vector3, { GUNS, shoot, shotChance, GORE, GLOW, gore, witness } = __wl, { partAt, strike, ATTACKS } = __wl.combat, C = __wl.Character;
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
@@ -62,7 +62,7 @@
     { me(X, 14, 0); await frames(3); if (!P.sheet.count('revolver')) P.sheet.add('revolver'); P.sheet.add('rounds', 30); P.gun.loaded = 6; P.draw(true); await wait(700);
       let hand = null; B.person.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r') hand = o; });
       const gap = () => hand.getWorldPosition(new V()).distanceTo(new V().setFromMatrixPosition(B.gunObj.matrix));
-      const sample = async (ms, keys) => { for (const k of keys) P.keys.add(k); let max = 0, min = 9; const t0 = performance.now(); while (performance.now() - t0 < ms) { await raf(); const d = gap(); max = Math.max(max, d); min = Math.min(min, d); } for (const k of keys) P.keys.delete(k); return [r3(min), r3(max)]; };
+      const sample = async (ms, keys) => { for (const k of keys) P.keys.add(k); let max = 0, min = 9; const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { await raf(); const d = gap(); max = Math.max(max, d); min = Math.min(min, d); } for (const k of keys) P.keys.delete(k); return [r3(min), r3(max)]; };
       const held = { still: await sample(400, []), walk: await sample(1200, ['KeyW']), run: await sample(1000, ['KeyW', 'ShiftLeft']), strafe: await sample(800, ['KeyD']) }; P.pitch = 0.5; held.up = await sample(900, ['KeyW']); P.pitch = 0;
       held.shown = !!B.gunObj.visible; out.held = held; }
 

@@ -3,7 +3,7 @@
 // Run in the town by tools/smoke-test.mjs (and alone by tools/view-shots.mjs with "evalFile"); returns numbers.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (ok, ms = 9000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (ok()) return true; await raf(); } return !!ok(); };
+  const until = async (ok, ms = 9000) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (ok()) return true; await raf(); } return !!ok(); };
   const fallWas = __wl.player.fallRnd, out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100;
   __wl.hud.menu(false); __wl.view(null); __wl.sound.on = false;
   const P = __wl.player, V = __wl.THREE.Vector3, C = __wl.combat, FALL = __wl.FALL, clips = __wl.clips;

@@ -3,7 +3,7 @@
 // Dice are fixed while it runs (every blow lands, on the body), so the outcome is the same every time.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await wait(100); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await wait(100); } return !!fn(); };
   const { strike, ATTACKS, FIGHT, hitChance, hitPower } = __wl.combat, C = __wl.Character, V = __wl.THREE.Vector3;
   const out = {};
   const dice = Math.random, menuWas = __wl.hud.menuOpen();

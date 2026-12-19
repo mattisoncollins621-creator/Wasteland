@@ -4,7 +4,7 @@
 // be heard at any hour. And the two new sounds of rounds: what yours hits, and theirs passing you.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await wait(60); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await wait(60); } return !!fn(); };
   const s = __wl.sound, R = __wl.soundRoom, P = __wl.player, V = __wl.THREE.Vector3, KEY = 'wasteland-sound-choices-v1', $ = (q) => document.querySelector(q);
   const out = {}, soundWas = s.on, menuWas = __wl.hud.menuOpen(), choicesWas = localStorage.getItem(KEY), packWas = JSON.stringify(P.sheet.toJSON()), gunWas = P.gun.loaded;
   const row = (key) => `.srow[data-key="${key}"]`, click = (q) => { const el = $(q); if (el) el.click(); return !!el; };

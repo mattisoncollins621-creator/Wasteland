@@ -2,7 +2,7 @@
 // people through a full day (the design brief's check for phase 1 step 4). Returns what it found, for the test to judge.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await wait(150); } return !!fn(); };
+  const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await wait(150); } return !!fn(); };
   const D = __wl.director, out = { problems: [] };
   const menuWas = __wl.hud.menuOpen(), heldWas = __wl.clock.held; __wl.hud.menu(false); __wl.view(null);
   try {
