@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 252), after step 7, save and load, was built and published as `de318ab` (D-095). Since the last copy the planning chat has added "Step 8: quests and dialogue", and Matt's "Talking mouths" note of Dec 19 is in.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 256), after step 7, save and load, was built and published as `de318ab` (D-095), with Matt's four cards on it. Since the copy before step 7 the planning chat has added "Step 8: quests and dialogue", and Matt's "Talking mouths" note of Dec 19 is in.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1044,7 +1044,7 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 - **Leaving the tab twice within two minutes** writes one autosave, not two, so flicking between tabs doesn’t push the door saves out of the three.
 - **Everything breakable that belonged to a place comes back**, whoever owned it.
 - **Saves stay in the browser’s own small store.** A save written as the tab closes has to be written at once, and that store does it. A save is a few thousand characters, of about five million allowed.
-- **Three things are still forgotten** when you leave a place or load: a knocked-out person, a hurt or dead dog, and a fight under way. The step 5 notes said saving them belonged with step 7, but they weren’t among this step’s choices, so they are asked of Matt as a card.
+- **Three things are still forgotten** when you leave a place or load: a knocked-out person, a hurt or dead dog, and a fight under way. The step 5 notes said saving them belonged with step 7, but they weren’t among this step’s choices, so they were asked of Matt as a card. His answer: phase 4, with bodies that stay.
 
 **Not tested.** How saving and loading feel in play. The file leaving the Chromebook and coming back through Chrome’s own download and file picker. What Chrome on the Chromebook answers about keeping the saves (the test browser had not promised). The View button on a real controller. Matt’s own save from before this step (the check uses one made here with the same build). Saving and loading make no sound.
 
@@ -1066,6 +1066,13 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 - [ ] Close the tab while playing, open the game again: you are where you were
 - [ ] Menu, New game, click twice: the creator opens and your saves are still listed
 - [ ] Read the last line of the save screen and tell Claude what the browser promised
+
+**Matt’s cards after the build (Dec 19).**
+
+- **What kills and what knocks out:** “Keep it as built”. Only a person’s bare fists knock you out; a dog’s bite, weapons, guns and fire kill.
+- **The knocked-out person, the hurt or dead dog and a fight under way:** “Phase 4, with bodies”. They stay forgotten until then.
+- **The fire-damage table:** “Phase 2, with the look fix”. It stays off until that pass.
+- **Next:** “Wait for my notes”. Nothing more is built until Matt has played step 7.
 
 ## Step 8: quests and dialogue
 
@@ -1177,7 +1184,9 @@ Ideas for combat and physics that wait for phase 4, so the foundation can be fin
   - Stamina costs for running and jumping.
 
 - **Fire that spreads, in a small way (Matt, Dec 19).** Fire can spread to nearby loose things and scorch walls. Buildings don’t burn down.
-- **The fire-damage rules are switched on with the fire look fix (Matt, Dec 19),** not in phase 4, so both are judged together by play.
+- **The fire-damage rules are switched on with the fire look fix (Matt, Dec 19),** not in phase 4, so both are judged together by play. The look fix is saved for phase 2, and Matt’s card after step 7 (Dec 19) confirms the table goes on then.
+
+* **Remembering a knocked-out person, a hurt or dead dog and a fight under way** across doors and saves, with bodies that stay (Matt’s card after step 7, Dec 19).
 
 ## Parked for phase 5
 
@@ -1200,7 +1209,7 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 | At no health | You black out and come to outside the pub with 30% of your health. Nothing is taken. Changed in step 7 (D-095): what kills you loads your last save, and a knockout by a person’s fists has you come to where you fell |
 | Townsfolk | Hit, a person flinches. About half then stand and hit back, slower than you; the rest run, and anyone under 35% health runs. At no health a person is knocked out for about half a minute, then gets up with a third of their health. Townsfolk never start a fight |
 | The wild dog | It lives on the wet ground west of the lane to the beach and wanders within 7 m of home. From 10 m it watches you. From 5 m it lowers its head and growls, and a line of text says so. If you stay within 2.4 m for more than a second, or hit it, it bites about every two seconds. It chases up to 20 m from home, runs when under 35% health, and dies at no health |
-| Not saved yet | A knocked-out person, a hurt or dead dog and a fight under way are forgotten when you leave the place. A new dog is there when the town loads again. Step 7 didn’t include them (see Step 7 as built), so when to save them is asked of Matt |
+| Not saved yet | A knocked-out person, a hurt or dead dog and a fight under way are forgotten when you leave the place. A new dog is there when the town loads again. Step 7 didn’t include them (see Step 7 as built), and Matt’s card of Dec 19 puts them in phase 4, with bodies that stay |
 
 **The dog’s shape.** Matt asked for a mutated wild dog (Dec 17), made by Meshy with its game character set: a picture in the game’s style, a low-triangle shape painted from the picture, a four-legged skeleton and about eight moves. It is in the game since Dec 17, with its own walk, run, idle, alert, growl, sniff, howl, a pounce for the bite, and a death. It cost 54 Meshy credits in all.
 

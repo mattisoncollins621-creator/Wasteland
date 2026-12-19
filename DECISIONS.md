@@ -2531,6 +2531,10 @@ a thing open a reading was taken; they are listed below and asked of him as card
   in 900 ms by the wall clock, where other runs gave 1.44 against 2.94): it now asks by the game's own clock
   (1.6 m a second against 3.0, three times running). The third was stopped by hand to change what "the last
   save" means, above; nothing was published from any of them.
+- *Matt's cards after the build (Dec 19):* what kills and what knocks out, "Keep it as built (Recommended)";
+  the knocked-out person, the hurt or dead dog and a fight under way, "Phase 4, with bodies (Recommended)", so
+  they stay forgotten until then; the fire-damage table, "Phase 2, with the look fix (Recommended)", so it stays
+  off until that pass; next, "Wait for my notes (Recommended)": nothing more is built until he has played step 7.
 
 ## Open items
 
