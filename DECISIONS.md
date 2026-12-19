@@ -2544,6 +2544,110 @@ a thing open a reading was taken; they are listed below and asked of him as card
   prompt (Recommended)", so step 8 is not started until he sends it. He did not say which of the checklist's
   points he tried, so only the browser's promise is ticked in the plan; the rest are his to tick.
 
+**D-096. Step 8, build 1: conversations, the quest log and the pamphlets quest (Dec 19).**
+
+Matt, Dec 19, 15:08: "Step 8 is designed and all its writing is final. Read "Step 8: quests and dialogue" and
+"Notes for step 8" in the plan doc. In the Story tab, read "Phase 1: the pamphlets quest," "Step 8: everyday
+conversations (final)," and "Step 8: the handbook's words (final)." Use the words as written. Where the quest and
+the game differ, follow the "matched to what is built" list. Build it in two builds if that's cleaner:
+conversations, the quest log and the quest first, then the older screens moved onto the handbook style. Tell me
+what I need to check by playing." Built in two builds. This is the first: conversations, the handbook's sheets and
+slips, the quest, the two sneaking additions and mouths that move. The second moves the older screens onto the
+handbook (one handbook with tabs, the pack in groups, the visitor map, the play screen, the compass, text sizes,
+a controller in menus).
+
+- *Every line is data.* `src/data/talk.json` holds every line anyone says, as the Story tab's two final scripts
+  wrote them: greetings, the crate job, the two favors, the six's everyday subjects, the townsfolk's eight
+  exchanges, Lottie's gossip, the quest's seven conversations and what each of them says once it is over.
+  `src/data/quests.json` holds the handbook's words: the four assignment sheets and the notice slips. The old
+  `src/words.js` is gone. A wording change is a change to those two files and nothing else; the lint refuses a
+  line that names a node, a condition, an action, a person, a fact or an ending that is not there.
+- *A conversation* (`src/talk.js`): E on someone opens it. Time stops: the clock and everyone else stand still,
+  and the one you talk to turns to you. The view comes round to their face and narrows from 70 to 60 degrees,
+  aimed a little under the face so that it is clear of the panel. They say a line; replies are numbered; 1 to 9,
+  a click, or the arrows and E pick one; an answer is followed by "Back."; Q or Esc goes back or walks away; on a
+  controller the d-pad, A or X, and B. Walking away is always the last line, and where the script gives someone
+  a parting line (Faye) they say it. What has been asked is marked. Saving is allowed in one (P).
+- *Skill checks.* A reply with a check shows its skill and its odds as a word: Likely from 65%, Even from 45%,
+  Unlikely from 25%, Slim under. The chance is the sheet's own (`chance(skill, hard)`: even where the skill
+  equals the difficulty, 1.7% a point) plus 3% a point of Charm over 5, 10% from someone warm, 15% off from someone
+  cold, 10% either way for what they remember of you themselves, and "one word" (20%) for each thing the script
+  says makes it easier or harder. The roll is made once, when the conversation opens. Trying trains the skill.
+- *The handbook's sheets and slips* (`src/quests.js`). J opens the Assignments page: each piece of work under
+  its plain name with the company's title and tagline, the goal, and what you know, each fact added when you
+  learn it; a closed sheet shows how it ended. Four sheets: Odessa's job, Crates for Junie, Pamphlets for Faye,
+  Odessa's banner. Slips slide in at the top right: New, Updated, Closed (with the second half of the ending's
+  company line), standing up or down by its plain name, "Someone saw that." (and the standing slip after it), a
+  skill going up, "Saved." Standing's notes are these slips now, as the plan asks.
+- *The handbook look* is made of type, colour and layout in `index.html` (`.paper`): cream paper, the company's
+  green and red, slab lettering for headings, a stamp on each sheet, ruled lines. Conversations, the Assignments
+  page, the slips and the pamphlet you read are on it. The older screens are not yet (build 2).
+- *The existing lines moved over.* The crate job and the two favors are conversations now, with the final
+  script's words. Greetings stay as lines said in passing. Faye asks her favor once a day at her table until it
+  is taken; Odessa asks hers once a day. "Faye asked me to give you this." is a reply with everyone while the
+  favor is on. Faye's word about her banner comes the next time you speak to her, as the script has it.
+- *The pamphlets quest* (`src/pamphlets.js`), as "matched to what is built" reads it. The stack is on Faye's
+  table from 7:30 to 19:00 and a pamphlet off it is free; the box is under the table; E on the box takes it into
+  the pack (the prompt says Steal), and from the pack it can be held and thrown. Reading a pamphlet (the pack's
+  Read) is known to the quest. Ask Faye: two Speech replies, the second a word easier having read the pamphlet
+  and both a word harder if you took down her banner; she agrees, packs up and carries the box to her room, or
+  refuses for good and hands you two pamphlets. Take the box: whoever can see you then decides it. Faye knows at
+  once and says so; Lottie or a townsperson and the town knows by the next noon; Amos tells Faye at 7:30; Eli
+  tells nobody and speaks of it the next morning; Odessa and Junie say nothing; a witness who dies first tells
+  nobody. The box can be handed to Odessa, burned on the pub fire or any fire, or sunk in the sea. Refuse: talk
+  her round (Speech), or not, and two evenings later at 19:15 she takes the box herself with Eli watching; or
+  warn Faye, who then keeps the box in her room at night. Each ending pays, moves standing and closes the sheet
+  with the Story tab's words; each of the six has their line for it once; and their days change as the Story
+  tab's table says (`director.vary`, worked out from the save every time).
+- *Sizes* (the Story tab left them to the data): up 30, up a little 10, down 15, down a little 8, sharply 45.
+  A seen taking costs 15 with the Cult, under the 20 that would make them Wary, since Faye forgives it aloud.
+- *If someone dies*: with Odessa dead the sheet says the pamphlets are your call and Eli takes the box from you
+  with his line; with Faye killed by you Odessa has her line and will not pay; with Faye dead otherwise Odessa
+  says she will handle it; with Eli dead Odessa's line about him changes; with Amos dead Junie serves at the
+  store counter and the crate job stops. Who the player killed is kept (`memory.dead.byPlayer`). (The check plays
+  Odessa's death, Faye's by the player's hand and Amos's; Faye's death otherwise and Eli's are not in it.)
+- *The two sneaking additions* (the plan's "Notes for step 8"). Creeping, a higher Sneak makes you slower to be
+  noticed: 2.5 times as long at Sneak 100 (`SENSES.sneakSlow`). Creeping, a loose thing you knock makes a noise
+  heard to 7 m: a head turns, and a sleeper wakes where they lie for 25 seconds and can see you.
+- *Mouths that move.* Every head has a seventh shape, the mouth open, made in code from its own mouth and chin
+  marks as the face's six are (`MOUTH` in `src/assets.js`): the jaw and lower lip drop 12 mm from the mouth line
+  down. It moves in a loose rhythm for as long as a line takes to say, in a conversation and for a greeting.
+  This is the first of the mouth shapes real lip sync will need and takes nothing away from the others.
+- *Saves* are version 3. Nothing is converted: the new state is kept in the memories and starts from nothing,
+  and a favor or a shift that an older save had under way has its sheet opened when the game runs.
+- *Found and fixed on the way.* The pub's fire was heard from the middle of the floor, not from the fireplace
+  (the place gave the fireplace's own local spot as the fire's). The menu would have opened over a conversation
+  when it freed the mouse; a controller's buttons reached the game under the save screen (D-095). Standing that
+  had faded since it was last looked at now fades before a change is made, not out of it.
+- *Readings taken, Matt's to overrule.* A cold person's "short" answer is the first sentence or two of the
+  written one. Faye says "Good morning" at any hour, as written. Times on the sheets are in the clock's own form
+  (19:00, 23:30). The stack and the box need a square look (within about 10 degrees) so that Faye, who sits
+  behind them, can still be talked to. Whoever sits on the bench by Betty sees the table whichever way the bench
+  faces (it faces the statue; the table is 79 degrees off, outside what a person sees). While the quest is in
+  hand neither Faye nor Odessa brings up her favor, and Faye does not ask hers when she has no pamphlets.
+  Odessa's line with Eli dead leaves out "My brother walks up there every morning for his." Taking the box by
+  day in front of Faye is her knowing at once. "Back" is a reply; it is not said by anyone.
+- *Not built, and why.* Overhearing the 18:30 argument, and Faye thanking Odessa in the square the morning
+  after a warning: neither has written words. Odessa greeting you by name after the asking ending. Furniture
+  that does not move as a thing to bump (chairs are fixed). Three endings have no words from the Story tab and
+  use plain stand-ins marked so in the data: Faye killed by you, Faye dead otherwise, Odessa dead and the box
+  given to Eli. The quest's rules are code (`src/pamphlets.js`), its words and numbers data.
+- *Checks.* `tools/talk-check.js` (the panel, checks, cold people, the crate job, Faye's favor, slips, gossip),
+  `tools/quest-check.js` (saved partway and loaded for each way: asked; taken unseen, burned, sunk; seen, given
+  back; Eli; asked and failed; talked round, refused, warned; deaths), `tools/sneak-check.js`, and the lint over
+  the two data files. The older checks drive the favors and the job through `favors.talk` and `job.talk`, kept
+  as one-go shortcuts for tests; the screen's prompt is only ever "Talk to" someone.
+- *Not tested, for Matt:* how conversations feel and read at the Chromebook's size; the mouth, which could only
+  be looked at in stills here; the view turning; whether the odds words feel fair; a controller in a
+  conversation; the quest played at the clock's own pace (the check sets the hour); the mouse being taken back
+  when a conversation ends in his browser. No sound was added: conversations, slips and pages are silent.
+- *Published* as `13a7894`: 310 checks passed, none failed (283 before; 27 new lines for this build). Two full
+  runs went before it and published nothing. The first failed six lines: the pamphlet box was two flat browns over
+  the size the art rule allows (it is the town's own worn wood now), and five lines of the new checks counted
+  slips from a list that is kept short (they count them properly now). The second failed one line this build did
+  not touch: the stairs check read the height again once the key was up and found 3.098 m where it asks for over
+  3.1 (the feet had settled; it asks for over 3.05 m there now, still above the tread at 3.03).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

@@ -51,8 +51,13 @@ src/
                       (`attitude`), small offences that count when seen (`offence`), who is dead for good
   standing.js         standing with the Council, the Cult and Goodhaven (D-092): the numbers, the five words, fading
   owners.js           whose things are, theft, breaking, private rooms, a gun fired in town, the goods on Amos's stall
-  favors.js           Faye's pamphlets and Odessa's banner, and greetings
-  words.js            what people say in step 6, as the plan doc gives it
+  favors.js           Faye's pamphlets and Odessa's banner (asked and done in conversation), and greetings
+  talk.js             conversations: the panel, time stopped, the view turned, skill checks (D-096)
+  talkrules.js        what the names in the conversation data mean (conditions and actions)
+  quests.js           the handbook's assignment sheets and notice slips
+  pamphlets.js        the pamphlets quest: the stack and the box, who saw, the endings, whose day changes
+  data/talk.json      every line anyone says (the Story tab's final scripts)
+  data/quests.json    every word the handbook prints: the sheets, the slips, the sizes standing moves by
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world): a frame and, since
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
@@ -500,6 +505,49 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   `lookFor` from giving anyone else that outfit with that head.
 - *Tests.* `__wl.standing`, `__wl.law`, `__wl.favors`, `__wl.witness`, and the numbers `STANDING`, `MEMORY`, `OWN`,
   `STALL`, `FAVORS`. The older checks set `__wl.OWN.drawn = 0` so nobody they have placed is scared off by a gun.
+
+### Conversations, the handbook and the pamphlets quest (D-096)
+
+**The data.** `src/data/talk.json`: `greetings` (by person and by how they treat you), `people` (for each of the
+six: `entries`, the first of which whose conditions hold decides what they open with; `replies`, what bears on
+the work in hand; `topics`, their everyday subjects; `open` and `leave`, their own opening and parting lines),
+`nodes` (a line and its replies), `townsfolk` (eight exchanges; a townsperson has the one their number picks),
+`offer`, `gossip`, `after` (what each says once the quest is over, by how it ended), `pamphlet` and `card`. A
+reply has `you`, and `say` or a `check` with `pass` and `fail`; `if`, `do`, `goto`, `end`. Text between asterisks
+is a direction and is shown in italics. `src/data/quests.json`: `sheets` (title, tagline, plain name, goal,
+facts, ends), `slips`, `groups`, `sizes`.
+
+**The names.** Conditions and actions are words with colons (`pq:start`, `!tone:cold`, `fav:p:give`).
+`src/talkrules.js` turns them into calls on the job, the favors and the quest, and lists them (`TALK_NAMES`) for
+the lint; the quest's own (`pq:...`) are the `case` labels in `src/pamphlets.js` `cond` and `act`. Adding a
+quest means a data file for its words and a module like `pamphlets.js` for its rules, handed to `makeTalkRules`.
+
+**A conversation** (`src/talk.js`). `talk.start(npc)` rolls once, picks the node (the first entry that holds,
+else the hub: greeting, work replies, topics) and shows the panel; `pick(i)` runs a reply; an answer is a view
+of its own with "Back." or, when the reply ends the talk, the way out. `talk.read()` gives what is on the panel
+as words, and `talk.choose('first words')` picks by text (tests). While `talk.open` the main loop skips the
+clock, the director, the area's update and every tick but the sound, calls `talk.frame(dt)` (the view comes
+round; `npc.talkTick` turns them to you, keeps their animation going and moves their mouth), and draws the
+frame. Keys go to `talk.key` first. The mouse is freed for the panel and taken back on closing (`lockMouse`);
+the `pointerlockchange` handler does not open the menu while a conversation, the Assignments page or the
+reader is open.
+
+**Sheets and slips** (`src/quests.js`). `quests.start(id, facts)`, `fact(id, fact, n)`, `end(id, ending, n)`;
+state in `memory.quests`. `slip(kind, blanks)` queues a notice; `tick()` shows them one at a time at the top
+right. `standing.move` tells through `quests.standing(group, up)`; `witness` tells a seen crime through
+`slip('crime')` before standing moves, so the standing slip follows it.
+
+**The quest** (`src/pamphlets.js`). Its state is `memory.pq`. The stack, the box and Faye's card are three
+plain meshes at her table, shown by the hour and the state (`show()`); the box as a thing you carry is the item
+`pamphlet_box`, which the place keeps like any dropped thing, and `tick()` follows it (pack, loose, burned in
+a fire, sunk in the sea). `taking()` asks who can see you as it leaves the table. `finish(ending)` pays, moves
+standing, notes what each of them makes of it (`witness.like`, `witness.note`), closes the sheet and calls
+`vary`. `variants()` is the list of changed steps for `director.vary`, to which `main.js` adds what a death
+changes (`habits()`).
+
+**Mouths.** `addHeadMorphs` (`src/assets.js`) adds `open` after the six face shapes; `MOUTH.index` is 6. A
+head's `morphTargetInfluences` is the six of its look and one for the mouth. `npc.say(seconds)` starts it
+moving; `mouthTick` runs with the animation, so someone off screen costs nothing.
 
 ### Music (D-089)
 

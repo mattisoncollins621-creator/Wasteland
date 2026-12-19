@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 269), after step 7, save and load, was built and published as `de318ab` (D-095) and Matt had played it ("Everything seems to work as it should."). Step 8 waits for his prompt.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 286), after step 8 build 1 (conversations, the quest log, notice slips and the pamphlets quest) was built and published as `13a7894` (D-096). Build 2, the older screens on the handbook, is next.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -18,7 +18,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Matt played it the same day: “Everything seems to work as it should.” |
-| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
+| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Build 1 of 2 built and published Dec 19 (Step 8, build 1 as built, below): conversations, the quest log and the pamphlets quest. Build 2, the older screens on the handbook, is next |
 | 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
 
 Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
@@ -1090,6 +1090,22 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 
 Where the handbook’s words give a time, a price or a place, they were checked against the game on Dec 19 (2 Betties a crate, 20 crates a shift, Junie’s hours, Faye packing up at 7 pm, Lottie’s empties at 11:30 pm, the banner at the corner of the square). Times are written as “7 pm”; if the game’s clock shows them another way, match the clock.
 
+**Menu art ready (Matt, Dec 19).** Matt made these with Gemini from the Story chat’s prompts, and the Story chat checked them. None has any lettering, so the game draws all text. They are extras: step 8 still builds the handbook from type, colour and layout first, and art stays on hold until step 9. Matt will add the files to the repo when the build chat is ready for them.
+
+| Piece | What it is for |
+| --- | --- |
+| Handbook cover | The handbook’s front: green cloth, brass corners, Betty in a gold emblem. Clear bands above and below the emblem for the title |
+| Fancy page | Cream paper with a green and gold border and small corner pictures. For the cover page and assignment sheets |
+| Plain page | The same paper with only the border lines. For busy pages such as the pack list |
+| Seven tab pictures | Backpack (Pack), worker in a cap (You), clipboard (Assignments), handshake (Standing), folded map (Map), filing cabinet (Saves), coffee cup (Settings and pause) |
+| Woman worker | A second “You” picture, to show when the player’s character is a woman |
+| Six stamps and seals | Star, empty rectangle, green tick, red cross, fish-scale seal, wheat-sheaf seal. For finished assignments and notice slips |
+| Four Betty poses | Waving, thumbs up, finger to lips, pointing. For asides and empty pages |
+
+Still to make: the visitor map. It has to match the town as built, so it waits for a top-down screenshot of the town, and the Story chat writes its prompt then.
+
+Not checked: how these read at menu size on the Chromebook. The Betty poses and stamps have fine detail that may blur when small.
+
 Step 8 builds conversations, the quest log, the handbook interface and the pamphlets quest. Matt made these choices on Dec 19 with question cards. The quest itself is written in the Story tab under “Phase 1: the pamphlets quest”.
 
 ### Conversations
@@ -1158,6 +1174,74 @@ The quest was written before steps 4 to 6 were built. Where the two differ, the 
 - **Phase 4:** bartering in conversation, bribes and threats, the starting background’s lines, and guards called by a failed check.
 - **Phase 5:** voiced greetings and real lip sync.
 
+### Step 8, build 1 as built (Dec 19, D-096)
+
+Published on Dec 19 as build `13a7894`. All 310 automated checks passed, 27 of them new for this build. This is the first of two builds: conversations, the quest log, notice slips and the pamphlets quest, with the two sneaking additions and mouths that move. The second build moves the older screens onto the handbook: one handbook with tabs, the pack in groups, the visitor map, the play screen, the compass, text sizes and a controller in menus.
+
+**How it works in play.**
+
+- **Talking.** Look at someone and press E. Time stops, the view turns to their face and narrows a little, and their mouth moves while a line is on screen. Replies are numbered: press 1 to 9, click one, or use the arrows and E. After an answer, “Back” returns to the list. Q or Esc goes back or walks away, and walking away is always the last line.
+- **Skill checks.** A reply with a check shows its skill and its odds, such as \[Speech: Likely\]. The roll is made once when the conversation opens.
+- **The six** each open with their greeting for how they treat you, then their own subjects from the script. Someone cold answers only the first, shortly. Background townsfolk each have one exchange, always the same one.
+- **The crate job and the two favors** are conversations now, with the final script’s words. Each has its sheet in the handbook.
+- **Assignments.** Press J. Each piece of work is listed under its plain name with the company’s title and tagline, the goal, and what you know so far. Facts are added as you see or hear them.
+- **Slips** slide in at the top right for a new assignment, a fact added, a finish, standing going up or down, a crime seen, a skill rising and the game saving.
+- **The pamphlets.** By day a stack sits on Faye’s table, and anyone may take one. Read it from your pack. The box is under the table, and the stack goes into it at night. E on the box steals it into your pack; from the pack, Hold puts it in your hands to throw.
+- **Odessa’s job** can be done by asking Faye, by taking the box, or by refusing, as the Story tab wrote it. Every ending pays, moves standing, closes the sheet with its own line, gives each of the six a line of their own, and changes someone’s day.
+- **Sneaking.** Crouched, a higher Sneak makes people slower to notice you. Knocking a loose thing while crouched makes a noise that turns a head and can wake a sleeper.
+
+**How the build read the design.** These are the places where the design left room. Matt can overrule any of them.
+
+- **“Shortly.”** A cold person’s short answer is the first sentence or two of the written one.
+- **“Good morning.”** Faye says it at any hour, as written.
+- **Times on the sheets** are in the clock’s own form, 19:00 and 23:30, as the plan asked.
+- **The stack and the box need a square look.** Faye sits just behind them, so they are only offered when you look right at them.
+- **The bench by Betty.** Whoever sits there sees the table, whichever way the bench faces. It faces the statue, and the table is out to one side.
+- **Favors wait for the quest.** While Odessa’s job is in hand, neither she nor Faye brings up her favor. Faye doesn’t ask hers when she has no pamphlets.
+- **Taking the box by day** in front of Faye means she knows at once and says so.
+- **With Eli dead,** Odessa’s asking line leaves out the sentence about her brother walking up each morning.
+- **The J key** opens Assignments until the handbook has its tabs in build 2.
+
+**The numbers.** These are first guesses, for Matt to tune by play.
+
+| What | Value |
+| --- | --- |
+| Odds words | Likely from 65%, Even from 45%, Unlikely from 25%, Slim below that |
+| What moves the odds | The skill against the check’s difficulty, 3% for each point of Charm over 5, 10% from someone warm, 15% off from someone cold, 10% either way for what they remember of you |
+| “One word” easier or harder | 20% |
+| Standing: up, up a little | +30, +10 |
+| Standing: down, down a little, sharply | −15, −8, −45 |
+| Sneak 100, crouched | 2.5 times as long to be noticed |
+| A knocked thing | Heard to 7 m; a sleeper lies awake for 25 seconds |
+| The mouth | The chin drops up to 12 mm |
+
+**Not built, and why.**
+
+- Overhearing the 18:30 argument, and Faye thanking Odessa in the square after a warning. Neither has written words.
+- Odessa greeting you by name after the asking ending.
+- Chairs and other fixed furniture as things to bump. Only loose things make the noise.
+- Three endings have no words from the Story tab, so they use plain stand-in lines: Faye killed by the player, Faye dead some other way, and Odessa dead with the box given to Eli.
+
+**Fixed on the way.** The pub’s fire was being heard from the middle of the floor, and is now heard from the fireplace.
+
+**Not tested.** How conversations feel and read on the Chromebook. The mouth and the turning view, which were only looked at in stills. Whether the odds feel fair. A controller in a conversation. The quest at the clock’s own pace, since the check sets the hour. No sound was added, so conversations, slips and pages are silent.
+
+**Check on the Chromebook**
+
+- [ ] Look at Faye and press E: time stops, the view turns to her, her mouth moves, and replies are numbered
+- [ ] Pick replies with a number key, with the arrows and E, and with a click; Q goes back and then walks away
+- [ ] Find a reply marked \[Speech\] or \[Barter\] and try it
+- [ ] Talk to each of the six and to two townsfolk: each sounds like themselves
+- [ ] Take the crate job from Junie, then tell her “I’m done for today”
+- [ ] Press J: the assignment sheets read clearly and facts appear as you find them
+- [ ] Watch the slips at the top right when something starts, changes or ends
+- [ ] Take a pamphlet from the stack and read it from your pack
+- [ ] Take Odessa’s job and ask Faye to put the pamphlets away
+- [ ] Load a save from before asking, and take the box at night instead; try it seen and unseen
+- [ ] Load again and refuse Odessa; try warning Faye
+- [ ] Crouch and knock a mug near someone asleep
+- [ ] Run the benchmark and paste it; the frame counter should stay at 30 in the square
+
 ## Notes for step 8
 
 Small additions to build with step 8, quests and dialogue, because the pamphlets quest uses them.
@@ -1178,6 +1262,31 @@ Noted by Matt on Dec 19 so it is not forgotten. Nothing is built for it yet.
 
 What that last line means for the build, as things stand: every head keeps its mouth and chin marks, its face morphs stay made in code from those marks, and the far-off version of a head keeps carrying the same morphs. Rhubarb’s licence gets checked against its own page and entered in the assets list when it is first used.
 
+## Parked for phase 2
+
+Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here is built until phase 2.
+
+- **The fire look fix and the fire-damage rules.** Make the fire easier to see through, and switch on the fire-damage table at the same time, so both are judged together by play (Matt’s cards, Dec 18 and 19).
+  - **Make the fire on people look like the fireplace fire (Matt, Dec 19, with a video of the pub’s fire).** “For the fire on people’s bodies when I throw an object at them, I want it to look more like the fire in the fireplace. That fire is really good.” What he likes in the fireplace: a bright pale-yellow heart fading to orange at the edges, soft glowing edges with no hard outline, and flames that flicker and lick upward all the time. The fireplace fire is `makeFire` in src/models/furniture.js (a soft, glowing, moving flame); the fire on people is drawn separately in src/fire.js, as solid flame shapes painted in hard bands of colour plus the skin of fire. The fix brings the fireplace’s look to the fire on people, while keeping what Matt asked for before: fire that wraps the body, follows every limb and spreads over them, never flat sheets that turn to face you. Glowing see-through flames on many burning people at once may cost the Chromebook more, so the fire step of the benchmark (50 people with fire) is run again after the change.
+  - These go in the same pass as making the fire easier to see through.
+- **How the hand holds the lantern (Matt, Dec 19, with a video).** Matt likes that one hand now carries the lantern by its handle, but the hand doesn’t hold it right. From his video:
+  - The hand sits as a closed fist beside the handle instead of wrapping around the top of it. The fingers should close over the top of the wire handle, with the lantern hanging straight down from the fist.
+  - When he looks down or turns, the hand stretches into large torn, jagged shapes, with a long spike reaching off to one side. This looks like the hand’s skin coming loose from its bones in that pose rather than a grip problem. It is worth checking whether it happens with anything else held in that hand.
+  - Near the end of the clip the hand is close to right, near the top of the handle.
+
+  Claude read this from a phone video of the Chromebook screen, so the build chat should reproduce it in the game before fixing.
+- **Bodies fall through walls and crates (Matt, Dec 19, with a picture).** “People’s bodies go through walls when knocked out or shot close by one. Same with other objects. If they’re standing close to a crate and get knocked out or shot and they fall their heads or bodies will go through it.” His picture shows a man shot dead in the pub, lying across a wall post, with his chest and head through it and his legs on the other side. Why, from the code: a knockdown already checks for room to fall (src/npc.js: against a wall they stay up), but being knocked out or killed does not. Those falls play the same way wherever the person stands. The fix for phase 2: before a knock-out or death fall, look for room the way the knockdown does. Fall the way the blow sends them if there is room; otherwise turn the fall to the side that is clear, or slide the body out from the wall or crate as it lands. Crates, barrels and other loose things count, as well as walls, posts and furniture. Phase 4’s ragdolls (Parked for phase 4) make bodies land against what is really there, so this is the stopgap until then, and the ragdolls must keep bodies out of walls too.
+- **The rowboats look sunk (Matt, Dec 19, with a picture).** “Is this boat meant to be sunk or actually floating in the water?” They are meant to float. Looking down from the pier, the sea shows inside the rowboat between the seats, so it looks swamped. Why, from the code: each rowboat is placed with its middle at the waterline (src/areas/town.js `float`), and its floorboards sit about 13 cm below that (src/models/boats.js), so the sea’s surface is drawn across the inside of the boat. The fix: raise both rowboats until the floorboards sit clear of the water as they bob (about 20 cm), or stop the sea being drawn inside a hull. Raise the invisible boxes that let a swimmer stand in them by the same amount. Check the work boat too.
+- **Pulling yourself up out of the water (Matt, Dec 19, with a picture; his card: phase 2).** “I would also like the ability to pull myself up onto objects like that if they’re low enough to the water.” His picture is from the water beside the work boat’s riveted hull. Today the only ways out of the water are the beach and the ladders. Space while swimming beside an edge low enough to reach (a boat’s side, the work boat’s deck, the pier or quay edge where it is low, a float) pulls you up and over onto it, like the vault does for waist-high things on land. Too high to reach, nothing happens. Both rowboats and the work boat can be climbed into this way, once they sit at the right height (the rowboat item above).
+- **Climbing a ladder out of the water (Matt, Dec 19, with a video).** “The ladder climbing animation needs updated.” From his video, swimming up to the pier ladder:
+  - The hands never touch the ladder. The sleeves swing in big and close from the sides, and the fists stay beside the rails instead of closing on rungs. Why, from the code (src/body.js): the hands are placed at fixed spots in front of the eyes, not on the ladder’s own rungs, so they can’t line up with them.
+  - The climb is over too fast to read: about one second from the water to standing on the pier, and the hand-over-hand part takes only the first half of it.
+  - At the top the view passes through the edge of the pier’s planks, and the ladder’s rails show see-through for a moment, before you pop up standing on the deck.
+
+  What it should be, as the plan already says (“hand over hand, each closing on a rung”): each hand reaches up to the next rung of the real ladder and closes on it, the view rises a rung at a time with each pull, and at the top the hands go flat on the planks and you climb over the edge and stand, without the view passing through anything. Slower than now, about 2 to 3 seconds for the pier ladder. Claude read this from a phone video of the screen, so the build chat should watch it in the game first.
+- **Blood hangs in the air over the water (Matt, Dec 19, with a picture).** “Shooting someone near the water leaves their blood floating in the air.” His picture: a man shot dead at the edge of the pier, with blood marks lying flat in mid-air out over the water, at the height of the pier’s planks. Why, from the code (src/gore.js `burst`): every drop from a wound is given the height of the floor under the wound, so a drop that flies past the edge stops and leaves its mark at the pier’s height, over nothing. The fix: each drop finds the ground where it actually comes down. Over water it falls to the surface and is gone (at most a faint red stain on the water that fades in a few seconds). Off a pier onto lower ground, it falls to that ground. The same check for broken glass and other pieces thrown off an edge (src/shards.js uses the same ground).
+- **Shelf bottles can’t be knocked down or shot (Matt, Dec 19).** “The bottles on the bar’s shelf and in people’s houses can’t be knocked down or shot.” Why, from the code: the bottles and mugs on wall shelves are part of the shelf itself (src/models/furniture.js `makeShelves`), drawn as one piece with it, while the bottles on the bar top are loose things you can pick up, throw and break. The fix: make what stands on shelves loose too, so a shot or a shove knocks it off and glass breaks, the same as the bar-top bottles. Keep each room inside its limit of 100 loose things (the standard), and leave them asleep and cheap until something touches them.
+
 ## Parked for phase 4
 
 **To plan before phase 4 starts: the player’s condition (Matt, Dec 19).** Sleep, food and drink, and staying clean are in the plan as Kingdom Come-style effects (World rules, “The player’s condition”), but none of the detail is decided. The Story chat runs a design session with Matt, as it did for steps 6, 7 and 8, before the build chat starts phase 4. To settle:
@@ -1189,6 +1298,48 @@ What that last line means for the build, as things stand: every head keeps its m
 - How it is shown in the handbook without a draining bar.
 
 This does not conflict with “Survival meters for hunger and thirst” on the Not in this game list. That line rules out bars that drain toward death. The player’s condition never kills.
+
+**Pushing people into the water (Matt, Dec 19; his cards: phase 4, with ragdolls).** “I want the ability to push people into the water. Right now if I push them to the edge of the dock they don’t fall in. There’s an invisible wall behind them, even though I can freely jump in.” Why, from the code: a push or a knock moves someone only over ground people can walk on (src/npc.js `slideAlong`: “never off a pier”), and a knockdown is refused at a drop. That was on purpose while nobody but the player could swim. Matt’s choices:
+
+- **Off the edge:** a push, blow, throw or shot that carries someone past the edge of the pier, quay or a boat sends them over and into the water, with the ragdoll’s fall and a splash.
+- **In the water:** they swim to the nearest ladder or the beach, climb out, and then come after you or remember it, the way they would after a punch.
+- **Drowning:** someone knocked out, or too badly hurt to swim, can drown. That counts as a killing.
+- **A crime:** shoving someone in where it’s seen counts the same as hitting someone who meant you no harm: witnesses and standing. A drowning that’s seen counts as a killing.
+
+This needs townsfolk who can swim and climb out, so it goes with the ladder climb and pulling-out-of-the-water work from phase 2. Someone on fire who is pushed in is put out, as if they had run in.
+
+**Shooting out lights (Matt, Dec 19; his cards: phase 4, with stealth).** “I want hanging lanterns and light posts to be able to be shot out. This could help later in stealth missions if you have a silencer. You would need to do it when an enemy or person isn’t close by otherwise they’ll either sound the alarm or investigate or both.”
+
+- **Any lamp can be shot out:** hanging lanterns, lamp posts and wall lanterns. The glass breaks, the flame goes out, and its glow and the pool of light under it go with it.
+- **The dark has to matter.** Today how far someone can see you depends only on the hour (src/senses.js), not on the lamps near you. For this to help stealth, each lamp’s light has to count: standing in a lamp’s pool at night makes you easy to see, and a dark patch makes you hard to see.
+- **Heard and seen:** a shot without a silencer is heard as gunfire. With a silencer, someone close by still hears the glass break. Whoever hears or sees it either raises the alarm, comes to look, or both, depending on who they are.
+- **Fixed later:** someone from the town replaces it after a few days, like other broken things (the step 7 rule), and notices it on their rounds.
+- **Counts against you only if you’re caught or suspected,** in Matt’s words: “The only time it should count against you is if you’re caught or people suspect you.” See the next item.
+
+**Suspicion (Matt, Dec 19, for crime and law in phase 4).** Matt wants crimes to count against the player when they are caught **or suspected**, not only when seen. His examples: someone saw you close by when it happened, or someone saw you go into a person’s house and that person later reports things missing. So a crime nobody saw can still come back to you if someone saw you near it at the time. Today a theft nobody saw has no consequence at all (src/owners.js). How strong a suspicion is, and what it costs you compared with being caught in the act, is decided in the phase 4 design session for crime and law.
+
+**Looting and pickpocketing (Matt, Dec 19; his cards: phase 4).** “I want the ability to loot bodies at some point.”
+
+- **Who:** the dead, the knocked out, and the living by pickpocketing. Pickpocketing someone awake is a Sneak check, and failing it means they notice.
+- **What they carry is what they really own:** their own clothes, weapon, a few Betties and things from their day (Junie’s work gloves, Faye’s pamphlets). No random loot tables, in keeping with the standard that everything in the game is a real thing.
+- **A crime if caught or suspected,** under the suspicion rule above: a townsperson’s things still belong to them, or to their family once they’re dead. **Except enemies:** taking from someone who was trying to kill you (a raider, a hostile gang member, anyone who attacked you first) never counts against you.
+- **Needs bodies that stay,** which phase 4 already has (Matt’s card after step 7), so a body you come back to still has its things.
+
+**Selling stolen goods is hard (Matt, Dec 19, for trading and crime in phase 4).** “It should be difficult to sell stolen loot, especially if it’s in the same town you stole it from.” Stolen things are marked as stolen (already planned for phase 4 saves). In the town they were taken from, traders won’t buy them, or pay very little, and a trader who recognizes a neighbor’s things may report it, which counts as suspicion under the rule above. Further away it gets easier but never pays full price.
+
+**Fences (Matt, Dec 19).** “Let’s add fences to the game. They could also give quests for items they want and would pay more for.” A fence buys stolen goods without asking questions or reporting you, for less than an honest trader pays for clean goods. Fences also give jobs: a fence wants a particular thing (a named item from a named place or person) and pays well above its price for it, so stealing to order is a reason to sneak, pick locks and pickpocket. Who the fences are and where they work (likely somewhere out of sight: a back room, a boat, the Gator Gang) is story work for phase 3. The fence’s trade and their jobs are built here in phase 4, with trading and crime.
+
+**How the phase 4 notes connect (Story chat, Dec 19).** Read these together before the phase 4 design sessions:
+
+- **Crime and suspicion is the hub.** Shooting out lamps, looting, pickpocketing, selling stolen goods, fences, pushing people into the water and drowning all depend on one rule for being caught or suspected. Design it once, before any of them.
+- **Appearance can be evidence.** The player’s condition (dirty, bloody) feeds suspicion: walking into town covered in blood after a killing makes people suspicious. The same condition changes prices, so it touches trading too.
+- **Light cuts both ways.** If lamps make you easier to see, the lantern you carry does too. Carrying one at night lights you up; shooting out lamps and putting your own lantern away are both stealth choices.
+- **Water needs townsfolk who can swim.** Pushing people in, drowning, burning people running into the sea, ladders, climbing out by boat sides and rowing all rely on it. Phase 2’s ladder and climb-out work should be built so townsfolk can use it later.
+- **Bodies are one system.** Falling through walls, ragdolls, bodies that stay, looting and falls off the pier all touch the same bodies. Phase 2’s stopgap for falls should be easy to replace with the ragdolls.
+- **Shelf bottles are owned things.** Once they break, knocking them off counts as breaking owned things (step 6) and they are replaced after a few days (step 7).
+- **Prices have several inputs:** standing, the player’s condition, haggling, stolen marks, fences and the ships’ stock. One pricing design covers them all.
+
+**Trading ships (Matt, Dec 19).** “We will need props in the ships for that as well as different ships that specialize in specific things.” Trading itself (prices, haggling, limited stock) is built here in phase 4, with the store as the first trader. The ships come later: which ships call at Goodhaven and what each one deals in is story and map work for phase 3, and the ships themselves, their cargo and their comings and goings are built in phase 5 (see Parked for phase 5).
 
 Ideas for combat and physics that wait for phase 4, so the foundation can be finished first. Nothing here is built before then.
 
@@ -1220,6 +1371,8 @@ Loose ends that fit the town build and its art pass, placed here on Dec 19.
 - A second walk, so not everyone moves the same way.
 - The signs still to make, listed under “Signs still to make”.
 - Background sound that knows where in town the player is, so the quay doesn’t sound like the square.
+- **Rowing a boat (Matt, Dec 19; his cards: rowboats only, phase 5).** “Eventually we will want the ability to row a boat.” Get into a rowboat, take the oars and row it around the harbor, with the boat built with the harbor and fishing. Only rowboats: the plan’s “no vehicles” still rules out anything with an engine. Climbing into a boat from the water comes earlier, in phase 2.
+- **Trading ships that specialize (Matt, Dec 19).** Ships that call at the harbor, each dealing in its own trade, with their cargo on board as real things you can see: crates, barrels, nets, sacks and the like. They are the sea’s version of the plan’s traders who restock by really travelling: a ship arrives, trades for a few days and sails, and what it carries changes the store’s stock. Which ships there are and what each deals in is decided in phase 3; trading itself comes in phase 4.
 
 ### Fighting and the wild dog
 
@@ -1485,7 +1638,7 @@ These are starting targets for the Chromebook, confirmed or adjusted by a test s
 - Multiplayer
 - Touch controls
 - Zombies
-- Vehicles
+- Vehicles (cars and trucks; rowboats you row by hand are allowed, Matt, Dec 19)
 - Survival meters for hunger and thirst
 - Top-down view
 - See-through windows between inside and outside
@@ -1499,7 +1652,7 @@ Ten phases run in order, and each one ends with something playable or a locked d
 | --- | --- | --- |
 | 0. Design brief | The premise, the town and the player written up. The town's size in numbers: buildings, people and quests. The navigation library and model packs chosen. A test scene on the hosted site that checks the performance budget and that models, animation, physics and saves all work | You sign off on the brief, and the test scene holds 30 frames per second on the Chromebook |
 | 1. Foundation | The eight core systems below, in a test settlement: a short street with a pub, a shop and a two-story house, six people with full routines, one creature and one quest. Animated characters, basic sound and the compass are included | You can walk the settlement, enter buildings, sit down, talk, fight, finish the quest two ways, save and load, and the three standards pass |
-| 2. Slice test | Several nights of play on the Chromebook, then fixes | It holds a smooth frame rate and nothing feels clumsy |
+| 2. Slice test | A short round of play on the Chromebook, then fixes. Matt has played and fixed a lot while building phase 1, so this is a short pass, not several nights (Matt, Dec 19). Already saved for it: the fire look fix and switching on the fire-damage rules | It holds a smooth frame rate and nothing feels clumsy |
 | 3. Story and map lock | Full main story, factions, key people, creatures, and every place in the town and surroundings | The story and map are written down and agreed |
 | 4. Core gameplay | Fuller combat with ragdolls, stealth, crime and law, skills, perks and backgrounds, gear, trading and haggling, lockpicking, and the player's condition | The minute-to-minute play is fun without any story |
 | 5. Town and surroundings | Every building, person, routine and side quest. Weather, creatures and hunting, travelers on the roads, notes and scenes, trainers, fast travel, and voiced greetings | The whole map is filled in and tested area by area |
@@ -1572,7 +1725,7 @@ The game is an RPG about living in and changing a town, not a survival game, and
 - **Travelers on the roads.** Wanderers, traders and strangers travel the roads with somewhere to go, and the player can run into them.
 - **Loot fits the place.** Medicine is in the clinic and tools are in the workshop.
 - **Clutter can be picked up.** Cups, plates, bottles and other everyday junk can be taken, carried and dropped, useful or not.
-- **No glowing loot.** Items sit in the world as ordinary objects with no light or outline around them.
+- **A small glow on things worth taking, and nothing more.** Weapons, rounds, notes, gear and aid have the soft pool of warm light under them built in step 5, because it makes them easier to see (Matt, Dec 19). No beams, outlines or bright markers, and everyday junk has no glow.
 - **Time matters.** Shops keep hours, wounds take time, and urgent quests don't wait forever.
 
 **The player's condition**
