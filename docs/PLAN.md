@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 256), after step 7, save and load, was built and published as `de318ab` (D-095), with Matt's four cards on it. Since the copy before step 7 the planning chat has added "Step 8: quests and dialogue", and Matt's "Talking mouths" note of Dec 19 is in.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 269), after step 7, save and load, was built and published as `de318ab` (D-095) and Matt had played it ("Everything seems to work as it should."). Step 8 waits for his prompt.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -17,7 +17,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
 | 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
-| 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Waiting on Matt’s Chromebook check |
+| 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Matt played it the same day: “Everything seems to work as it should.” |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
 | 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
 
@@ -120,12 +120,12 @@ Since Dec 16 you have a whole body, made from your look in the character creator
 
 **To check on the Chromebook**
 
-- [ ] Looking down while standing, walking and running: the legs look right and nothing flickers at the bottom of the screen
-- [ ] F, a mug, a crate, a shove, a door: each hand lands where it should and none jumps
-- [ ] Swimming: the rings appear as the hands reach forward, not before or after
-- [ ] Sitting on the square’s bench and a pub stool, and standing up again
-- [ ] Low places feel right at the new height: doorways, the pub’s stairs, the house’s upstairs
-- [ ] The frame rate is no lower than before with your body in view
+- [x] Looking down while standing, walking and running: the legs look right and nothing flickers at the bottom of the screen
+- [x] F, a mug, a crate, a shove, a door: each hand lands where it should and none jumps
+- [x] Swimming: the rings appear as the hands reach forward, not before or after
+- [x] Sitting on the square’s bench and a pub stool, and standing up again
+- [x] Low places feel right at the new height: doorways, the pub’s stairs, the house’s upstairs
+- [x] The frame rate is no lower than before with your body in view
 
 ### Your hands
 
@@ -144,9 +144,9 @@ The outfits’ own hands could not be given joints. Each is part of its outfit�
 
 **To check on the Chromebook**
 
-- [ ] F: both hands close into fists and open again without a jump
-- [ ] Hold E on a mug: the fingers and thumb are round it, not through it
-- [ ] A crate, a shove, a door: the palms are flat where they touch
+- [x] F: both hands close into fists and open again without a jump
+- [x] Hold E on a mug: the fingers and thumb are round it, not through it
+- [x] A crate, a shove, a door: the palms are flat where they touch
 - [x] Looking down at rest: the hands hang half open at your sides, and nothing of the old hands shows at the cuffs
 - [x] In the creator, pick a gloved outfit and a fingerless one (the salvager): the hands in the game match
 
@@ -1065,7 +1065,7 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 - [ ] Break a mug in the pub, stay away three game days, come back: it has been replaced
 - [ ] Close the tab while playing, open the game again: you are where you were
 - [ ] Menu, New game, click twice: the creator opens and your saves are still listed
-- [ ] Read the last line of the save screen and tell Claude what the browser promised
+- [x] Read the last line of the save screen and tell Claude what the browser promised
 
 **Matt’s cards after the build (Dec 19).**
 
@@ -1074,7 +1074,21 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 - **The fire-damage table:** “Phase 2, with the look fix”. It stays off until that pass.
 - **Next:** “Wait for my notes”. Nothing more is built until Matt has played step 7.
 
+**Matt after playing (Dec 19).** “Everything seems to work as it should.” He isn’t worried about saving making a sound yet. He finds the pause menu “kind of a jumble” and is fine with that for now, since step 8 reorganizes it with the one look for every menu.
+
+- **The browser’s promise on the Chromebook:** it has promised to keep the saves (Matt’s card, Dec 19). Export is still the only way to move a save to another computer.
+- **Next:** “I’ll send a step 8 prompt”. Step 8 isn’t started until he sends it.
+- The other points on the checklist above are Matt’s to tick.
+
 ## Step 8: quests and dialogue
+
+**Writing for step 8: all final (Matt’s sign-off, Dec 19).** Three scripts in the Story tab are marked final and can go into the game as written:
+
+- “Step 8: everyday conversations (final)”: the crate job, the two favors, talking with the six, and background townsfolk.
+- “The conversations (final)” under “Phase 1: the pamphlets quest.”
+- “Step 8: the handbook’s words (final)”: tabs, assignment sheets, notice slips and the visitor map’s place names. Its four rules apply to any handbook text added later.
+
+Where the handbook’s words give a time, a price or a place, they were checked against the game on Dec 19 (2 Betties a crate, 20 crates a shift, Junie’s hours, Faye packing up at 7 pm, Lottie’s empties at 11:30 pm, the banner at the corner of the square). Times are written as “7 pm”; if the game’s clock shows them another way, match the clock.
 
 Step 8 builds conversations, the quest log, the handbook interface and the pamphlets quest. Matt made these choices on Dec 19 with question cards. The quest itself is written in the Story tab under “Phase 1: the pamphlets quest”.
 
@@ -1166,6 +1180,16 @@ What that last line means for the build, as things stand: every head keeps its m
 
 ## Parked for phase 4
 
+**To plan before phase 4 starts: the player’s condition (Matt, Dec 19).** Sleep, food and drink, and staying clean are in the plan as Kingdom Come-style effects (World rules, “The player’s condition”), but none of the detail is decided. The Story chat runs a design session with Matt, as it did for steps 6, 7 and 8, before the build chat starts phase 4. To settle:
+
+- Whether thirst is separate from hunger or one “fed” state.
+- How the player gets clean: basins, the bathtub, the sea, or paying at Lottie’s.
+- What being well rested, well fed and clean gives the player, as well as what being tired, hungry, dirty or bloody costs.
+- How it changes standing, prices and persuasion, and whether townsfolk say so out loud.
+- How it is shown in the handbook without a draining bar.
+
+This does not conflict with “Survival meters for hunger and thirst” on the Not in this game list. That line rules out bars that drain toward death. The player’s condition never kills.
+
 Ideas for combat and physics that wait for phase 4, so the foundation can be finished first. Nothing here is built before then.
 
 - **Ragdolls.** Limp bodies that react to the shot, the stairs or whatever they land on. A thrown crate that knocks someone flat is the goal (Matt, Dec 18: throwing things at people is the most fun part so far).
@@ -1233,6 +1257,8 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 Matt asked on Dec 16 for the interface to be cleaned up and one look used across the game’s menus: the pause menu, the pack, the health bar and the character creator’s side panel, and every screen added later. It is not urgent. It is planned for step 8, where the employee-handbook interface is built: one shared style is made there and those four are moved onto it. Until then a new screen reuses the styles the game already has and adds none of its own.
 
 Menus that work with a controller are part of this (Matt, Dec 17: “I have no ability to navigate menus while using a controller … we should include it at some point”). The shared menu style is built once with controller support in it: the pause menu, the pack, waiting and sleeping, and the character creator. Until step 8 those screens need the mouse.
+
+Matt, Dec 19, after playing step 7: “Right now the pause menu is kind of a jumble, which I’m okay with for now since it will get updated and more organized soon.” Putting the pause menu in order is part of this work in step 8.
 
 ### Lived-in set pieces
 

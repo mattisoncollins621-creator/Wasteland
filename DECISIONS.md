@@ -2535,6 +2535,14 @@ a thing open a reading was taken; they are listed below and asked of him as card
   the knocked-out person, the hurt or dead dog and a fight under way, "Phase 4, with bodies (Recommended)", so
   they stay forgotten until then; the fire-damage table, "Phase 2, with the look fix (Recommended)", so it stays
   off until that pass; next, "Wait for my notes (Recommended)": nothing more is built until he has played step 7.
+- *Matt after playing on the Chromebook (Dec 19, 15:06):* "Everything seems to work as it should. I'm not
+  worried about the save button making a sound yet. Right now the pause menu is kind of a jumble, which I'm okay
+  with for now since it will get updated and more organized soon". So: no sound for saving yet; the pause menu
+  is put in order with the one look for every menu in step 8 (the plan's "One clean look for every menu" has his
+  words). His cards: the last line of the save screen on the Chromebook, "It has promised to keep them" (Chrome
+  there granted persistent storage, the one thing the test browser could not show); next, "I'll send a step 8
+  prompt (Recommended)", so step 8 is not started until he sends it. He did not say which of the checklist's
+  points he tried, so only the browser's promise is ticked in the plan; the rest are his to tick.
 
 ## Open items
 
