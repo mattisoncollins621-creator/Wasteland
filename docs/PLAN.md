@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 232), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19, his two benchmarks v10, and his word on the fire (left as it is; easier to see through in phase 2).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 252), after step 7, save and load, was built and published as `de318ab` (D-095). Since the last copy the planning chat has added "Step 8: quests and dialogue", and Matt's "Talking mouths" note of Dec 19 is in.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -17,7 +17,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
 | 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
-| 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Waiting |
+| 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Waiting on Matt’s Chromebook check |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Waiting for the Story chat’s quest |
 | 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
 
@@ -727,15 +727,17 @@ Matt settled these on Dec 19 after the design was checked against the game.
 
 Greetings are said when the player first looks at someone close by, at most once a game hour each.
 
+**Revised Dec 19:** the favors’ lines were rewritten in the Story tab under “Step 8: everyday conversations”. Where a line there differs from one below, the Story tab’s is the one to use.
+
 | Who | Warm | Neutral | Cold |
 | --- | --- | --- | --- |
-| Odessa | “There you are. Walk with me a minute.” | “Morning. Mind the tide.” | “I’ve nothing for you today.” |
-| Faye | “My favorite associate! Have a Greater Good day.” | “Welcome! Have you had your guide?” | “I forgive you. I’ve written that down.” |
+| Odessa | “There you are. Walk with me a minute.” | “Morning. Watch the tide.” | “I’ve got nothing for you today.” |
+| Faye | “My favorite associate! Have a Greater Good day.” | “Welcome! Have you had your guide?” | “I forgive you. I’m sure you had your reasons.” |
 | Lottie | “Your stool’s free. I kept it that way.” | “If you’re staying, sit.” | “I count the mugs when you leave.” |
 | Amos | “Good to see a friendly face. Come in, come in.” | “Looking’s free.” | “Hands where I can see them, please.” |
-| Junie | “Here’s trouble. The good kind.” | “You working or watching?” | “Not today. Not you.” |
-| Eli | “Sit a while. The nets can wait.” | “Tide’s on the turn.” | “I’d sooner be left alone.” |
-| Townsfolk | “Good to have you home.” / “Morning to you!” / “Heard good things.” | “Morning.” / “Mind yourself.” / “Tide’s coming.” | “Keep walking.” / “We know what you did.” / “Not near my door.” |
+| Junie | “Here’s trouble! Grab a crate.” | “You working or watching?” | “Not today. Not you.” |
+| Eli | “Sit a while. The nets can wait.” | “Tide’s turning.” | “I’d rather be left alone.” |
+| Townsfolk | “Good to have you home.” / “Morning to you!” / “Heard good things.” | “Morning.” / “Watch yourself.” / “Tide’s coming.” | “Keep walking.” / “We know what you did.” / “Not near my door.” |
 
 **Refusing to talk (Hated, or a serious crime remembered):** “I’ve nothing to say to you.”
 
@@ -985,7 +987,7 @@ Nothing else moved beyond what one run differs from the next. Every steady-30 st
 
 - **The fire stays as it is for now.**
 - **Saved for phase 2 (the slice test), with the fixes found by playing:** make the fire easier to see through. His card: “Phase 2, play-test fixes”. It is a small change, to how solid the skin of fire and the tongues of flame are, and any other fire notes from play go in the same pass.
-- **Next:** step 7, standing in saves. His card: “I have a prompt for step 7 before starting.” Nothing is started until he sends it.
+- **Next:** step 7, standing in saves. His card: “I have a prompt for step 7 before starting.” He sent it the same day, and step 7 is built (see Step 7 as built).
 
 ## Step 7: save and load
 
@@ -1012,6 +1014,129 @@ Step 7 turns the game’s single save into named saves, a quicksave and rotating
 
 **Later:** the handbook look for the save screen comes with step 8. Bodies that stay, and stolen goods being marked in a save, come with phase 4.
 
+### Step 7 as built (Dec 19, D-095)
+
+Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of them new for this step. Every choice above is built, and nothing under “Later” is.
+
+**How it works in play.**
+
+- **Save and load** is a button in the menu. It lists every save, newest first, with its name, whose game it is, the place, the game day and hour, and when it was made. Each has Load, Export and Delete, and your own named saves have Save over. Loading, saving over and deleting each ask twice.
+- **A named save** is made from the box at the top of that screen. The box is filled in with the place, day and hour, and you can type any name.
+- **P quicksaves.** Pressing L twice within three seconds loads the quicksave; the first press says what will be lost. On a controller the View button quicksaves, and loading is from the menu.
+- **The game saves itself** at a door, on sleeping, and when the tab is hidden or closed. It keeps the last three of these. It no longer saves every 30 seconds or after waiting.
+- **Saving is refused** while someone is fighting you, an animal is at you, or the drifter has his gun out or is following you, and for five seconds after. The message is “You can’t save while someone is after you.”
+- **Dying** shows “You died.”, what killed you and the name of the save, then loads your last save. That is the one you last saved or loaded, whatever kind it is. Opening the game again starts from the same one.
+- **A knockout** by a person’s fists is not a death. You come to where you fell with 30% of your health, in the same place.
+- **Loading** takes about half a second on the test machine and doesn’t restart the page.
+- **Broken things** are back when you next come into a place, once three game days have passed since they broke. Things you took are not replaced.
+- **Export** writes a save out as a file named `wasteland-` and the save’s name. **Import** reads one in and adds it as a new named save, never over another.
+- **Your game from before this step** is kept as a named save called “Your game before named saves”, and it is the one the game opens with the first time.
+- **New game** is a menu button that asks twice. It opens the character creator and keeps every save.
+- **Settings** stay with the device. Loading a save doesn’t change the graphics settings, the sound choices, or the last benchmark.
+- **The browser’s promise.** The bottom of the save screen says whether the browser has promised to keep the saves when the disk runs low.
+
+**How the build read the design.** These are the places where the design left room. Matt can overrule any of them.
+
+- **The keys** are P and L, and the View button on a controller. F5 reloads the page, so it isn’t used.
+- **What kills and what knocks out.** Only a person’s bare fists knock you out. A dog’s bite, any weapon, a gun and fire kill. Standing in fire used to leave you at no health with nothing following; it is a death now.
+- **“The last save”** is the one last written or loaded, not the newest by the clock. If you load an older save and play on, dying takes you back to that one and not to a later save from the game you left.
+- **“A few seconds after”** is five seconds.
+- **Leaving the tab twice within two minutes** writes one autosave, not two, so flicking between tabs doesn’t push the door saves out of the three.
+- **Everything breakable that belonged to a place comes back**, whoever owned it.
+- **Saves stay in the browser’s own small store.** A save written as the tab closes has to be written at once, and that store does it. A save is a few thousand characters, of about five million allowed.
+- **Three things are still forgotten** when you leave a place or load: a knocked-out person, a hurt or dead dog, and a fight under way. The step 5 notes said saving them belonged with step 7, but they weren’t among this step’s choices, so they are asked of Matt as a card.
+
+**Not tested.** How saving and loading feel in play. The file leaving the Chromebook and coming back through Chrome’s own download and file picker. What Chrome on the Chromebook answers about keeping the saves (the test browser had not promised). The View button on a real controller. Matt’s own save from before this step (the check uses one made here with the same build). Saving and loading make no sound.
+
+**Check on the Chromebook**
+
+- [ ] Open the game: the menu says “Save found” and your game is as you left it
+- [ ] Menu, Save and load: your old game is listed as “Your game before named saves”
+- [ ] Save under a name, walk off and drop something, then load that save: you are back and the thing isn’t dropped
+- [ ] Press P somewhere calm, move, then press L twice: you are back where you quicksaved
+- [ ] On the controller, press the View button: it quicksaves
+- [ ] Go through a door and sleep: each adds an autosave, and the list never holds more than three
+- [ ] Get in a fight and press P: it refuses, then works about five seconds after the fight is over
+- [ ] Let the dog kill you: “You died.”, then your last save loads
+- [ ] Load an older save, play a minute without saving, and die: you come back to that older save
+- [ ] Lose a fistfight with a townsperson: you come to where you fell, not at the pub
+- [ ] Export a save, delete it, then import the file: it is back in the list and loads
+- [ ] Change a graphics setting, then load an older save: the setting stays as you set it
+- [ ] Break a mug in the pub, stay away three game days, come back: it has been replaced
+- [ ] Close the tab while playing, open the game again: you are where you were
+- [ ] Menu, New game, click twice: the creator opens and your saves are still listed
+- [ ] Read the last line of the save screen and tell Claude what the browser promised
+
+## Step 8: quests and dialogue
+
+Step 8 builds conversations, the quest log, the handbook interface and the pamphlets quest. Matt made these choices on Dec 19 with question cards. The quest itself is written in the Story tab under “Phase 1: the pamphlets quest”.
+
+### Conversations
+
+- **Time stops.** The clock and everyone else pause while a conversation is open.
+- **The camera turns and leans in a little.** The view turns to face the person and narrows slightly, and stays first person.
+- **Full written replies,** as decided in the brief.
+- **Skill checks show a word.** A reply is marked with its skill and its odds, such as \[Speech: Likely\], Even, Unlikely or Slim. The roll is set when the conversation starts.
+- **What sets the odds.** The Speech skill and the Charm attribute, with the person’s standing and personal memory pushing them up or down. Having read a pamphlet lifts the marked reply by one word.
+- **Leaving.** A reply to walk away is always there. A few moments note that the player left.
+- **Standing moves from replies,** using what step 6 built.
+
+* **Existing lines move over.** The crate job and step 6’s two favors become proper conversations with replies to pick, in place of their simple prompts. Greetings stay as short spoken lines. Every line people say, old and new, is kept in the data files so wording can change without touching code.
+
+### The quest log
+
+- **Handbook task sheets.** Each quest is an “assignment” page in cheerful company language, with what the player knows so far in plain words underneath.
+- **The goal and what’s been learned.** The log gives the goal and adds facts as the player finds them, such as when Faye packs up. It never lists the ways through.
+- **Notices.** A small handbook slip slides in at the corner for a new assignment, a change or a finish. It is the same slip step 6 uses for standing.
+
+### The handbook look
+
+- **Built from type, colour and layout.** Cream paper, company green and red, friendly old lettering, stamps and ruled lines drawn in code. No new pictures while the art hold is on. Betty and other art join after step 9.
+- **One shared style.** The pause menu, the pack and sheet, the health bar, the character creator’s panel, the save screen, waiting and sleeping, the quest log and conversations all move onto it, with controller support built in.
+
+### The interface, screen by screen
+
+Matt made these choices on Dec 19 with question cards.
+
+**The handbook**
+
+- **One handbook with tabbed sections.** Tab opens it, with page tabs along the edge: Pack, You, Assignments, Standing and Map. Pausing and saves are its last pages.
+- **The voice.** Headings and small asides are cheerful company-speak, such as “Your Belongings!” The facts the player needs are always in plain words underneath.
+- **The pack is a sorted list with groups.** Weapons, Clothing, Food and medicine, Junk and Notes. Each line shows weight and worth, with a description of the selected item at the side. Item pictures join after the art hold.
+- **The map is a company visitor map.** Goodhaven drawn as a cheerful Greater Good tourist map, made in code from the town’s real layout, with named places, the player’s position, and marks added as the player finds things.
+- **Text is large by default,** sized to read comfortably on the Chromebook, with small, medium and large in the menu. Interface text is drawn at full sharpness even when the 3D view is at 75%.
+
+**The play screen**
+
+- **Light, and it fades when idle.** The compass sits at the top, health and stamina in a corner, and ammo shows when a gun is out. Bars fade away when they are full and nothing is happening.
+- **Plain and quiet, but well made.** Thin, clean bars and small text that match the world, so the town stays the focus. Matt: even plain and quiet, they need to look nice. They take their colours from the world’s own worn brass, cream and sea green, as on the Betty coin. The cream paper and stamps are for the menus.
+- **Pointing at things.** A small line near the crosshair gives the name and the action, such as “Mug: E take, hold E carry.” An owned thing shows “Steal” in red, so theft is never an accident.
+
+### The pamphlets quest, matched to what is built
+
+The quest was written before steps 4 to 6 were built. Where the two differ, the game as built wins, and the quest is read this way.
+
+- **Routines.** The six people’s days in the game are the ones to use. They differ from the Story tab in small ways, such as where Faye drinks her tea.
+- **Pay.** A day’s pay is 40 Betties, as the crate job pays. Full pay is 40 and half pay is 20.
+- **Background townsfolk are witnesses too.** They are out from about 5:45 until between 18:30 and 21:00. One who sees the box taken tells, and the town knows, the same as if Lottie had seen. The fully safe hours are 23:45 to 5:45.
+- **Standing.** The quest’s “up”, “down” and “a little” use step 6’s standing. A seen theft of the box also lowers townsfolk standing a little, as any seen theft does. Eli tells nobody, so his seeing it changes only his own memory.
+- **The box is Faye’s.** It counts as a thing of value, so taking it is theft under step 6’s rules.
+- **Killing and knockouts.** Fists knock out and weapons kill, so “if someone dies” applies to weapon and fire deaths. Someone knocked out can’t witness until they come round.
+- **The step 6 favors.** If the player handed out pamphlets for Faye, Odessa opens with “You carried her paper. Now carry it the other way.” If the player took down the banner, she opens warmly, and Faye is on her guard: her asking check is one word harder.
+- **Who offers.** Odessa doesn’t give the quest to a player she is Wary of or worse.
+
+### Also in step 8
+
+- The compass, showing quest markers and undiscovered places but no enemies.
+- The two sneaking additions and mouths that move while people talk, from “Notes for step 8”.
+- The step’s test: save partway through the pamphlets quest, load, and finish it each of the three ways.
+
+### Later
+
+- **After step 9:** handbook pictures, and new art for the six.
+- **Phase 4:** bartering in conversation, bribes and threats, the starting background’s lines, and guards called by a failed check.
+- **Phase 5:** voiced greetings and real lip sync.
+
 ## Notes for step 8
 
 Small additions to build with step 8, quests and dialogue, because the pamphlets quest uses them.
@@ -1020,6 +1145,17 @@ Small additions to build with step 8, quests and dialogue, because the pamphlets
 - **Bumping into things makes noise (Matt, Dec 19).** Knocking a chair, a bottle or a crate while sneaking makes a sound that the senses system hears, and it can wake a sleeper or turn a head.
 
 The rest of Matt’s sneaking notes wait for phase 4: shadow and light, and talking or paying a way out.
+
+## Talking mouths
+
+Noted by Matt on Dec 19 so it is not forgotten. Nothing is built for it yet.
+
+- **Step 8 (conversations):** mouths move while people talk. The mouth opens and closes with the loudness of a voice clip, or in a loose rhythm while a text line is on screen.
+- **Phase 5 (voiced greetings) and phase 8 (full voices):** real lip sync. Rhubarb Lip Sync (MIT) runs once per voice line on Matt’s computer and writes mouth-shape timings, using the line’s written text too. The game plays them back.
+- **The heads:** each head in the shared library will need about six to nine mouth-shape morphs, made the same way the creator’s face morphs are, using the mouth marks the tools already have.
+- **Until then:** the heads are not changed in a way that would make adding mouth shapes harder.
+
+What that last line means for the build, as things stand: every head keeps its mouth and chin marks, its face morphs stay made in code from those marks, and the far-off version of a head keeps carrying the same morphs. Rhubarb’s licence gets checked against its own page and entered in the assets list when it is first used.
 
 ## Parked for phase 4
 
@@ -1061,10 +1197,10 @@ Since Dec 17 you, a townsperson and the creature take and give blows by one sum,
 | One sum for every blow | A blow lands 75% of the time, more with the attacker’s Melee, less with the target’s Agility. How hard: the attack’s own damage (a punch 5 to 9, a bite 8 to 13), times the attacker’s Strength and Melee, less with hurt arms. Armour takes its share. Nearly half the blows that land are on an arm or a leg. Each blow thrown trains Melee |
 | You | F puts your fists up. A click punches, left then right, about two a second. The punch lands on whoever your crosshair is on within reach, so you look down at a dog to hit it. Fists down, a click still shoves |
 | What you see | A panel at the top shows who you are fighting, their health and what the last blow did. A blow that lands on you jolts your view and flashes the edges red. There is no sound yet. Nobody lands a blow while the menu or your pack is open |
-| At no health | You black out and come to outside the pub with 30% of your health. Nothing is taken and the game saves there |
+| At no health | You black out and come to outside the pub with 30% of your health. Nothing is taken. Changed in step 7 (D-095): what kills you loads your last save, and a knockout by a person’s fists has you come to where you fell |
 | Townsfolk | Hit, a person flinches. About half then stand and hit back, slower than you; the rest run, and anyone under 35% health runs. At no health a person is knocked out for about half a minute, then gets up with a third of their health. Townsfolk never start a fight |
 | The wild dog | It lives on the wet ground west of the lane to the beach and wanders within 7 m of home. From 10 m it watches you. From 5 m it lowers its head and growls, and a line of text says so. If you stay within 2.4 m for more than a second, or hit it, it bites about every two seconds. It chases up to 20 m from home, runs when under 35% health, and dies at no health |
-| Not saved yet | A knocked-out person, a hurt or dead dog and a fight under way are forgotten when you leave the place. A new dog is there when the town loads again. Saving them belongs with step 7 |
+| Not saved yet | A knocked-out person, a hurt or dead dog and a fight under way are forgotten when you leave the place. A new dog is there when the town loads again. Step 7 didn’t include them (see Step 7 as built), so when to save them is asked of Matt |
 
 **The dog’s shape.** Matt asked for a mutated wild dog (Dec 17), made by Meshy with its game character set: a picture in the game’s style, a low-triangle shape painted from the picture, a four-legged skeleton and about eight moves. It is in the game since Dec 17, with its own walk, run, idle, alert, growl, sniff, howl, a pounce for the bite, and a death. It cost 54 Meshy credits in all.
 
@@ -1341,7 +1477,7 @@ Phases 5 to 7 are the long stretch, roughly three quarters of the work.
 
 ### The eight foundation systems
 
-They are built in this order because each depends on the ones before it.
+They are built in this order because each depends on the ones before it. Saving comes before quests so the first quest can be tested by saving partway through and loading.
 
 1. **World and buildings.** One continuous outdoor map that loads what is near, laid out roads first. Each building is an outdoor shell with a door, plus a separate interior with floors, stairs and furniture spots that loads on entry. Navigation understands height, and people and enemies can pass through doors.
 2. **Physics and movement.** Rapier handles walking, stairs, jumping, vaulting and collisions, plus loose objects that can be picked up, dropped, knocked over and thrown. Swimming and splashes come here too (Matt, Dec 15): wade in, swim, tread water. The free animation library already has the swim clips, and the water level set up in phase 0 is the one they use. Anything that would move in real life moves (Matt, Dec 15): a sign you walk into swings, hanging lanterns and banners sway, gates open, and small things like bottles, buckets and mugs can be knocked over. Until then, every part that will move is built as its own piece of its model so it can be hinged later.
@@ -1349,8 +1485,8 @@ They are built in this order because each depends on the ones before it.
 4. **Clock and schedules.** Day and night, with every person given a home, a job, a bed and a routine made of visible actions at spots one person can claim. The player can use those spots too. A cheap version runs for anyone not on screen, including people inside buildings the player is not in.
 5. **Senses and memory.** People and creatures see, hear and remember, which drives stealth, witnesses and combat awareness.
 6. **Factions and reputation.** Who owns what, down to items and beds, who likes the player, and how that changes prices, guards and hostility.
-7. **Quests and dialogue.** Quests built from real people and objects, with choices, skill checks and permanent results. Conversations offer full written replies. All of it is stored as data files.
-8. **Save and load.** Save anywhere outside combat, autosaves at doors and on sleeping, versioned saves from the first release, and export to a file.
+7. **Save and load.** Save anywhere outside combat, autosaves at doors and on sleeping, versioned saves from the first release, and export to a file.
+8. **Quests and dialogue.** Quests built from real people and objects, with choices, skill checks and permanent results. Conversations offer full written replies. All of it is stored as data files.
 
 Basic shooting and melee arrive with systems 2, 3 and 5 and are deepened in phase 4. The shared interface design and basic sound are built alongside the eight systems.
 
@@ -1608,3 +1744,16 @@ Every phase is planned before it is built and checked on the Chromebook before t
 - **Content lives in data files.** Quests, items, people and dialogue sit apart from the engine, so new content can't break it.
 - **Saves never break.** Every save carries a version, and each update converts older saves.
 - **Finish before adding.** A system or area is finished and tested before the next one begins.
+
+### The script rule
+
+Every piece of dialogue goes through the same steps before the build chat uses it (Matt, Dec 19).
+
+1. **Draft.** The Story chat writes it in the Story tab, with who is speaking, the replies, the skill checks and the directions for the game.
+2. **Check against the game.** The draft is checked against what is built and what is already decided, so nobody contradicts the world, the routines or an earlier line.
+3. **Outside review.** Matt gives it to two other AI reviewers with the review prompt, in fresh chats. They give notes only and never rewrite.
+4. **Revise.** The Story chat revises from the notes Matt agrees with. Notes that more than one reviewer raises count most.
+5. **Read aloud.** Matt reads it aloud and flags any line that is awkward to say.
+6. **Mark it final.** The script is marked final in the Story tab. The build chat only uses scripts marked final.
+
+The voice rules that every script follows are at the top of the Story tab’s “Step 8: everyday conversations” section: how each person sounds, the accent, and the swearing.

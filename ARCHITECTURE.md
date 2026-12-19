@@ -98,7 +98,9 @@ src/
                       hit, they flinch, then fight back or run, and are knocked out at no health (D-070)
   player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
                       wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
-  save.js             versioned save in localStorage
+  save.js             the saves in localStorage: named, one quicksave, three autosaves, each with a version; old
+                      ones converted; files out and in; the device's own data (D-095)
+  savescreen.js       the menu's "Save and load" screen
   hud.js              frame-rate counter, prompts, menu, loading screen, error screen
   bench.js            benchmark v8: people, town size, a gunfight and a cluttered room in one run (press B); one line per
                       system against the design brief's time budget, every place's loading time, and how fast the
@@ -288,11 +290,50 @@ instanced mesh.
 **Physics.** Fixed 60 Hz steps, at most three per frame. Loose objects are cuboid bodies that sleep when
 still. Thrown crates are capped at 30 per place.
 
-**Saves.** `save.js` keeps one JSON object in `localStorage` with a version number, the visit count, the
-player's place, position and view, settings, the character sheet (money included), the clock, the crate job's
-count, and the position of every loose object per place. It is
-written at doors, every 30 seconds, after waiting or sleeping, when the tab is hidden or closed, and on P. `migrate()` is where
-old versions get converted.
+**Saves (D-095).** `src/save.js` keeps them in `localStorage`: a list, `wasteland.saves` (one line a save: id,
+kind `manual`, `quick` or `auto`, name, when made, version, whose game, place, day, minutes), and the save
+itself under `wasteland.save.<id>` (`quick`, `auto-1` to `auto-3`, or `m` and a number for a named one).
+`storeSave(kind, data, { name, id, reason })` writes one and returns `{ ok, meta }` or `{ ok: false, why }`
+(`full` when the browser has no room); an autosave takes the free slot or the oldest, and a second "on leaving"
+within `SAVES.hideAgain` seconds takes the first one's. They stay in `localStorage` because a save made as the
+tab closes has to be written at once, which it does and IndexedDB cannot promise; a save is a few thousand
+characters of about five million.
+
+What belongs to the device is kept apart under `wasteland.device`: `{ settings, launches, lastBench, last }`. While
+the game runs those three hang on the game's `save` object as before (so every part that reads `save.settings`
+still does), and `snapshot()` in `src/main.js` leaves them out of what is written.
+
+Every save has `v` (`SAVE_VERSION` in `src/config.js`, 2 now) and goes through `migrate()` when read, from a
+slot or from a file; version 1 was one save under `wasteland.testscene.save`, which `convertOld()` turns into a
+named save the first time the game starts and leaves where it was. A new shape means: the version goes up,
+`migrate` gets a step, and `tools/fixtures/` gets a save of the old shape with a check that it still loads.
+
+`doSave(reason, kind, opts)` in `main.js` writes; `autosave`, `quicksave` and the save screen first ask
+`saveBlocked()`, which answers with the sentence to show or `''`: not while `hunted()` (someone whose foe is the
+player and who is attacking, an animal at them, the drifter with his gun out or following through a door) nor
+for `SAVES.calm` seconds after. Autosaves are made by the door handler once `go()` has built the new place, on sleeping, and on
+`visibilitychange` to hidden or `pagehide`.
+
+`restore(id)` loads where the game stands. `replaceInto(save, data)` puts the loaded game into the game's own
+`save` object part by part, so that everything handed a piece of it when the page started (the job, memories,
+standing, the drifter) still holds the same object; then the sheet, look and body, gun, clock, the dead and the
+six's day are set from it and `goNow` builds the place, with `restoring` set so that the place being left is not
+written into the game just loaded. Anything thrown on the way starts the page again with that save
+(`sessionStorage` `wasteland.boot` names it; `'new'` there starts a new game, which is how "New game" works).
+
+Dying: `player.onStruck` in `main.js` sends a blow that leaves you at no health to `blackOut(by)` when it came
+from a person's bare fists (not lethal, not a shot, not an animal, not the drifter) and to `die(by, res)`
+otherwise; fire goes to `die` too. `die` shows why for `SAVES.dead` seconds and loads `lastUsed()`: the save
+whose id is in `device.last`, which `doSave` and `restore` set (the save last written or loaded here), or the
+newest by the clock if that one is gone. The page starts from the same one.
+
+Broken things: `area.shatter` stamps what breaks with `area.now()` (the clock's minutes since the game began);
+`dynamicState` keeps it as `broke`, and `applyDynamicState` leaves out, and so puts back, whatever broke
+`REPLACED.days` or more ago.
+
+`exportSave(id)` gives `{ file, text }` (the save wrapped with `wasteland: 'save'`, its version, name and
+dates) and the save screen hands it to the browser as a download; `importSave(text)` takes that or a bare save, runs
+`migrate`, and stores it as a new named save.
 
 ### Sound (D-078, D-082, D-085)
 
@@ -617,6 +658,6 @@ character pipeline and animation conversion, far-away people and animation LOD, 
 save versioning, the HUD frame counter, the benchmark, the kit and materials list, the models, the tools
 and the checks (lint, smoke test, audit).
 
-Throw away or redo: places built in code (move to data files), `localStorage` saves (move to IndexedDB
-with file export), the random spot-hopping of everyone but the six (the six have schedules, D-072), kinematic
+Throw away or redo: places built in code (move to data files), `localStorage` saves (file export is built, D-095;
+IndexedDB only if saves outgrow it), the random spot-hopping of everyone but the six (the six have schedules, D-072), kinematic
 capsules per person if they prove costly on the Chromebook, and the "stand" spots.

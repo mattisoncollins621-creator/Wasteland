@@ -2432,6 +2432,106 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   with any other fire notes from play; next, "I have a prompt for step 7 before starting", so step 7 is not
   started until he sends it.
 
+**D-095. Step 7, save and load (Dec 19).**
+
+Matt's choices are in the plan under "Step 7: save and load" (his cards of Dec 19, settled in the planning chat),
+with a "Details for the build" list of recommendations for him to overrule. Built as chosen. Where the plan left
+a thing open a reading was taken; they are listed below and asked of him as cards.
+
+- *What is kept.* Any number of saves under names of your own, one quicksave, and the last three autosaves in
+  turn (a fourth is written over the oldest). Each shows its name, whose game it is, the place, the game day and
+  hour, and when it was made. They are in the browser's `localStorage`: a list (`wasteland.saves`) and one entry
+  a save (`wasteland.save.<id>`). A save is a few thousand characters and the browser gives about five million;
+  if one cannot be written the game says so. The architecture notes had meant saves to move to IndexedDB: they
+  stay where they are, because a save made as the tab closes has to be written at once, which `localStorage`
+  does and IndexedDB cannot promise. Files out and in mean nothing is trapped there.
+- *When the game saves itself.* At a door and on sleeping, behind the loading screen or the fade; when the tab
+  is hidden or closed; at the start of a new game and on changing your character. No longer every 30 seconds,
+  nor after waiting, nor after the benchmark (the plan says doors and sleeping). A second leaving-the-tab
+  autosave within two minutes is written over the first, so that flicking between tabs does not push the door
+  saves out of the three.
+- *When it will not.* While anyone hostile is attacking or hunting you (someone fighting you, an animal at you,
+  the drifter with his gun out or following you through a door) and for five seconds after: "You can't save
+  while someone is after you." The quicksave, the autosaves and the save screen all ask the same question
+  (`saveBlocked` in `src/main.js`). Everywhere else it is allowed, a conversation included.
+- *The keys.* P quicksaves. L, twice within three seconds, loads the quicksave; the first press says what will
+  be lost. On a controller the View button quicksaves, and loading is from the menu. Not F5: a browser reloads
+  on it and a Chromebook has no key marked so.
+- *Loading happens where the game stands*, without starting the page again: the loaded save takes the place of
+  the game's own, part by part, and the place is built from it. 455 to 614 ms on the test machine. If it fails for any
+  reason the page starts again from that save.
+- *Death loads the last save.* "You died.", who or what did it and the name of the save for two and a half
+  seconds, then the last save: the one last written or loaded on this device, of any kind (`device.last`), and
+  only if that is gone the newest by the clock. Someone who loads an older save and plays on from it has left
+  the later saves behind, and neither dying nor opening the game again should throw them back into those; the
+  page starts from the same one. With no save at all you come to outside the pub, as before. A
+  knockout in a fistfight is not a death: you come to where you fell with 30% of your health, in the same place,
+  set to rights round you (before this step every way of losing your health took you to the pub's door). Standing
+  in fire could bring you to no health and nothing followed; it is a death now.
+- *What the world remembers* is what it did (things dropped or moved, what is broken or taken, who is dead,
+  standing, memories, the clock, the character), now in every save. Blood and bodies still clear on leaving a place.
+- *Broken things come back.* What was broken is stamped with the hour it broke; coming into a place, anything
+  broken three game days ago or more is back where it stood (`REPLACED.days` in `src/config.js`, Matt's to tune).
+  Things you took are not replaced.
+- *Old saves.* Every save carries a version (2 now). The save from before this step (version 1, one save under
+  one key) is converted when the game first starts and kept as a named save, "Your game before named saves"; the
+  old entry is left where it was. A file of the old kind can be imported too.
+- *Files.* Any save can be written out as a file (`wasteland-<its name>.json`) and read back in; what is read in
+  is added as a named save, never over another. A file that is not a save is refused with the reason, and so is
+  one from a newer build than the one running.
+- *The device's own.* Graphics settings, the count of visits and the last benchmark are kept for the device
+  (`wasteland.device`), not in a save: loading a save changes none of them. The sound test room's choices were
+  already kept that way.
+- *A new game* is asked for twice, starts the page again with the character creator, and keeps every save.
+- *The browser's promise.* The game asks the browser to keep its storage when the disk runs low
+  (`navigator.storage.persist()`), and the save screen says in a sentence what it answered: promised, not
+  promised ("it may clear them if the disk runs low. Export the ones that matter."), or cannot be asked.
+- *The save screen* is in the menu, "Save and load": every save newest first with Load, Save over (your own
+  saves only), Export and Delete; a box to save under a name, filled in with the place, day and hour; Import.
+  Loading, saving over and deleting each ask twice. It uses the menu's plain look: the handbook look comes with
+  step 8, as the plan says.
+- *Readings taken, Matt's to overrule:* P and L, and View on a controller; loading in place and not by starting
+  the page again; only a person's bare fists knock you out, and an animal's teeth, any weapon, a gun and fire
+  kill; a knockout wakes you at 30% of your health; five seconds of calm before saving is allowed again; the
+  30-second autosave and the one after waiting are gone; "the last save" means the one last written or loaded;
+  the old save's new name; everything breakable that
+  belonged to a place comes back, whoever owned it; what the buttons ask twice.
+- *Checks.* `tools/save-check.js`, twelve parts, one line each in the suite: the step's own test (partway
+  through Faye's pamphlets the game is saved under a name; everything is then changed and the save loaded; the
+  favor is finished from there); the quicksave keys; the three autosaves in turn and the two-minute rule; saving
+  refused while a townsperson fights you and allowed 5 s after; killed by a dog with a later save left behind by
+  loading an earlier one, the earlier one loads; a save out
+  to a file, deleted, read back and loaded, with a wrong file, a newer one and a bare old one; settings untouched
+  by a load; a broken mug still gone after two days and back after three, a taken one not; the save screen. At
+  the end of the suite, in a browser that holds only `tools/fixtures/save-v1.json` (a real save written by the
+  build before this step, `d08ad2b`): it is converted, kept and loaded as it was; then a new game keeps it. And
+  one line that the player died once in the whole run, since a check that killed them by accident would now be
+  thrown into another game. `tools/fight-check.js` part 6 is now the knockout: a townsperson's fists, the same
+  place, within a metre of where you fell.
+- *Left as it was, and asked of Matt:* a knocked-out person, a hurt or dead dog and a fight under way are still
+  forgotten on leaving a place or loading a save. The step 5 notes in the plan said saving them belonged with
+  step 7; they are not among this step's choices, and "bodies that stay" is under its "Later" for phase 4.
+  (A fight under way cannot be in a save in any case: saving is refused during one.)
+- *On the side:* a controller's buttons do nothing in the game while the save screen is open (they were only
+  stopped by the menu, which the save screen hides).
+- *The fire-damage table (D-093) is still off.* The plan has a line from the planning chat that the fire-damage
+  rules are switched on with the fire look fix; that fix is saved for phase 2 (D-094), so the reading taken is
+  that the table stays off until then or until Matt says. Asked of him as a card.
+- *Not tested, for Matt:* how saving and loading feel in play; the file leaving the Chromebook and coming back
+  (the check writes and reads the text of the file, not Chrome's download and its file picker); what Chrome on
+  the Chromebook answers when asked to keep the saves (the test browser answered that it had not promised); the
+  controller's View button on a real controller (the check presses it through the same table as the other
+  buttons); his own save from before this step (the check uses one made here with the same build). No sound was
+  added: saving and loading are silent.
+- *Published* as `de318ab`: 283 checks passed, none failed (268 before; 15 new lines for this step). Three runs
+  went before it. The first failed one line, "save survives closing the page": the suite empties the browser's
+  storage and loads the page again at its start, and leaving a page now writes the device's own data, so the
+  count of visits it asked for was one out; the line now asks for one visit more than the page before. The
+  second failed one line that this step did not touch, how much slower you are crouched (1.77 m against 2.23 m
+  in 900 ms by the wall clock, where other runs gave 1.44 against 2.94): it now asks by the game's own clock
+  (1.6 m a second against 3.0, three times running). The third was stopped by hand to change what "the last
+  save" means, above; nothing was published from any of them.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
@@ -2512,5 +2612,5 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
 - **Steam.** All shipped libraries and the Quaternius packs are compatible with a commercial Steam release.
   Before a Steam release, check Valve's current rules on disclosing AI-assisted content, since the code
   is written with Claude and voices are planned to be cloned.
-- **Not built in the test scene:** enemies following through doors, file export of saves, sound beyond the
-  fight's (D-075), a controller in menus.
+- **Not built in the test scene:** enemies following through doors, sound beyond the fight's (D-075), a
+  controller in menus (the save screen included, D-095: on a controller only the quicksave has a button).
