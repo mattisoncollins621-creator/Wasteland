@@ -1,5 +1,5 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 207), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
-> It follows the fire-damage table being stored switched off (commit 8dedbfc; the published build is still 93fd321).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 207), after the fire-damage table was stored, switched off, and written into it (commit 8dedbfc; the published build is still 93fd321, step 5d build 3, D-091).
+> The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
 
