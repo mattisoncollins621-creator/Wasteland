@@ -2001,6 +2001,8 @@ distraction. His card: "All now".
   Known rough edges: there is no flailing or running before they drop; the roll is the lying body turned like a
   log; nothing but people is scorched (the dog is hurt and not darkened); you are hurt by fire and never set
   alight; townsfolk have no throwing of their own.
+- *Matt's cards after build 2 (Dec 18):* next, "Wait for my notes": nothing more is built until he has played both
+  builds; how often a lantern catches (9 in 10), "Decide after I play". Step 6 follows his notes.
 
 ## Open items
 
