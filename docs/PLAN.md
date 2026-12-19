@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 215), after step 6 (factions and reputation, D-092) was built, published as 323aeb8 and written into it.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 224), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19 on sneaking and on people who are shot.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -592,7 +592,7 @@ Not tested, for Matt to judge: all of it in motion, and the Chromebook’s numbe
 
 ### Fire-damage table: stored, switched off
 
-Matt’s table of fire chances (Dec 18) is in the game’s code but switched off. Nothing reads it, so fire behaves exactly as in build 3. It is turned on only when Matt says so.
+Matt’s table of fire chances (Dec 18) is in the game’s code but switched off. Since Dec 19 the rules that read it are built as well (see “Fire-damage table: built and measured” below), behind the same switch, so with the switch off fire behaves exactly as in build 3. It is turned on only when Matt says so.
 
 | What starts the fire | Direct hit (body, head) | Splash (legs, beside them, burning oil) | Reaches water | No water, rolls |
 | --- | --- | --- | --- | --- |
@@ -601,12 +601,56 @@ Matt’s table of fire chances (Dec 18) is in the game’s code but switched off
 
 Matt’s intent for when it is on: direct hits reliably set alight, to reward accuracy. “Engulfed” is a worse burn: more health lost each second, and rolling is slower to put it out. The two death rates are targets to tune toward through health lost each second and the time it takes to put the fire out, not a coin toss.
 
-To settle when it is turned on:
+To settle when it is turned on (as listed on Dec 18; the next section says how each was settled):
 
 - There is no molotov in the game yet; its row waits for the item.
 - What “engulfed” means beside today’s rule, where the fire is all over anyone who does not get it out in 11 seconds.
 - Whether a lantern that fails to set someone alight still leaves a fire on the ground.
 - The tuning: many burns run and counted on the test machine until the death rates match the table.
+
+### Fire-damage table: built and measured (Dec 19), still off
+
+Matt, Dec 19: “while you’re waiting on me could you work on the fire damage stuff from last night?” The table’s rules are now built behind the switch (D-093). The switch stays off, and the build fails if anyone sets it on in the code. Published as d08ad2b on Dec 19.
+
+**What changes when it is on**
+
+- A lantern that breaks on someone’s body, head or arm is a direct hit. One that breaks at their legs or within 1.5 m of them, or burning oil they step into, is a splash. Each person gets one chance with each fire.
+- Someone who catches burns one of two ways: plainly, or engulfed. Engulfed costs far more health a second and is slower to roll out.
+- Nobody dies just because the fire has spread all over them. They die when their health runs out, so who lives comes from how fast they burn and how long it takes them to put it out.
+- A lantern that sets nobody alight still leaves its fire on the ground. With the table on, a broken lantern always lights (today 9 in 10 do).
+
+**Measured against the table** (8,000 burns run inside the game on the test machine, people set alight where they stand)
+
+| Thrown | Water? | Table says should die | Measured |
+| --- | --- | --- | --- |
+| Oil lantern | None in reach | 45% | 48.1% |
+| Oil lantern | Reaches water | 15% | 14.4% |
+| Molotov | None in reach | 70% | 68.6% |
+| Molotov | Reaches water | 25% | 24.6% |
+
+On paper, those who reach water and live have lost about 28% of their health with a lantern and 46% with a molotov, which fits the table’s “moderate” and “heavy”.
+
+For comparison, with today’s rules about 36 in 100 people set alight away from water die. On Dec 18 Claude told Matt “about one in four”. That was wrong.
+
+**How to try it.** In the menu, “Fire damage table (testing)”. It is off by default and changes fire only while it is on.
+
+**How the Dec 18 questions were settled**
+
+- The molotov’s row is built and measured, but there is still no molotov to throw. It waits for the item.
+- “Engulfed” is a worse way of burning from the start, as the table’s intent says: more health lost a second, slower to roll out.
+- A lantern that fails to set someone alight leaves its fire on the ground at their feet.
+- The tuning was done twice: on paper (300,000 burns a row), then in the game (6,000 burns, then 8,000 after the dials were set).
+
+**Readings Claude took, Matt’s to overrule**
+
+- “Within reach of water” was tuned for water anywhere from 4 to 34 m away.
+- The death rates were tuned for direct hits.
+- A hit on an arm counts as a direct hit.
+
+**Not tested**
+
+- How it feels in play. Nobody has played with the switch on.
+- The blow of the lantern itself when it is thrown is in the paper sums only. The in-game count set people alight where they stood.
 
 ## Step 6: factions and reputation
 
@@ -787,16 +831,131 @@ The words change at these points: Liked from +20, Trusted from +60, Wary from �
 
 **Check on the Chromebook**
 
-- [ ] Press Tab: the sheet shows Harbor Council, Cult of the Greater Good and Goodhaven, each Neutral
-- [ ] Walk up to people in the square: each greets you once, and the six each have their own line
-- [ ] Find the six by their looks: Odessa, Faye, Lottie, Amos, Junie and Eli
-- [ ] Talk to Faye at her table, hand out three pamphlets (try Junie and Odessa too), then tell Faye
-- [ ] Talk to Odessa, pull down a Cult banner at a corner of the square, and bring it to her
-- [ ] Take something from Amos’s stall with people watching, then again crouched or when the square is empty
-- [ ] Walk into the two-story house while Odessa or Eli is home and awake, and stay
-- [ ] Draw the revolver near people, then fire it where someone can see
-- [ ] Wait a few game days and watch a word on the sheet drift back
-- [ ] Run the benchmark and paste it; the frame counter should stay at 30 in the square
+- [x] Press Tab: the sheet shows Harbor Council, Cult of the Greater Good and Goodhaven, each Neutral
+- [x] Walk up to people in the square: each greets you once, and the six each have their own line
+- [x] Find the six by their looks: Odessa, Faye, Lottie, Amos, Junie and Eli
+- [x] Talk to Faye at her table, hand out three pamphlets (try Junie and Odessa too), then tell Faye
+- [x] Talk to Odessa, pull down a Cult banner at a corner of the square, and bring it to her
+- [x] Take something from Amos’s stall with people watching, then again crouched or when the square is empty
+- [x] Walk into the two-story house while Odessa or Eli is home and awake, and stay
+- [x] Draw the revolver near people, then fire it where someone can see
+- [x] Wait a few game days and watch a word on the sheet drift back
+- [x] Run the benchmark and paste it; the frame counter should stay at 30 in the square
+
+**Checked by Matt on Dec 19.** He went through every point on the Chromebook and found them in working order, then ran the benchmark (v9) on the step 6 build.
+
+| Measure | Result on the Chromebook, Dec 19 |
+| --- | --- |
+| Every steady-30 step | 100% of frames on the 33 ms beat: 50 people, 100 people, 50 at night, the gunfight, and the fire and breakage step |
+| 50 people, steady 30 | The game’s own work is 12.3 ms of 24 (13.2 before step 6). The graphics chip takes 12.4 ms of 22 |
+| Fire and breakage step, its first run on the Chromebook | Work 11.0 ms of 24, graphics chip 14.6 ms of 22 |
+| Gunfight | Work 15.1 ms of 24, graphics chip 13.2 ms of 22 |
+| Sending the picture to the graphics chip | 9.5 ms of 11, with the slowest frames at 11.5. This is the line to keep watching |
+| Loading | The pub 272 ms, the store 117, the house 82, the town 751 |
+
+Step 6 cost nothing that can be measured. The processor slowed to 43% of full speed during the run, so the uncapped steps look worse than they are.
+
+### Matt’s notes, Dec 19: sneaking, people who are shot, and how fire looks
+
+Sent after he checked step 6, with: “If there is a phase in the plan to improve that kind of stuff we can leave it for then.” The notes on sneaking and on people who are shot are filed under the phase they fit, and nothing is built from them until he says.
+
+**Sneaking (phase 4, with stealth, crime and law).** His notes, in his words:
+
+- “When in the shadows it’s harder to spot you.”
+- “If walking under a light it’s easier to spot you.”
+- “If you bump into things in someone’s house they are more likely to notice you and wake up, which can give you a skill check. If you have high enough speech you may be able to talk them out of calling a guard. If you fail the check they call the guards”
+- “There is also a chance you can the person off and they’ll ignore that you trespassed or stole.” A word is missing before “the person off”. It is read as “pay” until he says.
+- “The higher your sneak skill the slower it is for people to notice that you’re there. You still have to watch out in people’s houses and stuff but it decreases the likelihood that they notice you or wake up.”
+
+| Note | What the game does today | What the note adds | What it waits for |
+| --- | --- | --- | --- |
+| Shadow and light | One light level for a whole place, set by the hour (day, dusk, night), with a share for indoors | The light where you stand: harder to see in shadow, easier under a lamp | Nothing. Lamps are already in the game |
+| Bumping into things | People who are awake hear a thing knocked over. A sleeper notices nothing | A knock near a sleeper can wake them, the louder the likelier | Nothing |
+| Talking your way out | The owner of a room warns you once, then it counts against your standing | Caught, you get a Speech check: pass and they let it go, fail and they call the guards | Conversation choices (step 8) and guards (phase 4) |
+| Paying them off | Nothing | A chance to pay the person to overlook a trespass or a theft | Money to spend (phase 4) |
+| Sneak slows noticing | Sneak shortens the distance you are seen at while crouched | Sneak also slows how fast you are noticed, and makes a sleeper less likely to wake | Nothing |
+
+**People who are shot (phase 4, with fuller combat).** “Make it so that some people drop down after being shot screaming in pain.” “Keep it that some people try to run away and get help.” Today someone shot and left alive may be knocked down for a moment, then gets up and fights or runs. This adds a third outcome for some of them: they fall and stay down, crying out. It needs a clip of someone hurt on the ground, and screams, which are Matt’s to pick by ear.
+
+**How fire looks (this one mends work already published).** “The fire animation is still just kind of corny and doesn’t match the game environment well. I don’t need photorealistic but it needs to be believable.” He sent a picture of what he wants in four parts: impact and ignition, the spread, fully engulfed, and how it is put together. What it asks for that the game lacks:
+
+- Flame that wraps the body as one skin and follows the limbs, where the game has separate sheets of flame standing near the body.
+- A solid, bright core that is see-through only at the tips.
+- A glow on the body itself where the oil burns.
+- Dark smoke in chunky, faceted puffs.
+- Burning oil on the ground where the lantern broke, with embers rising.
+- Three stages that read at a glance: the hit, the spread, engulfed.
+
+### Fire redrawn to Matt’s picture (Dec 19, D-094)
+
+Built the same day, from his picture, and published as d08ad2b (268 checks passed, none failed). The rules of fire are untouched: only how it is drawn changed. The same build carries the fire-damage table behind its switch, and a fix to step 6: a gunshot fired in front of people who were sitting or at work was sometimes counted as “Nobody saw”.
+
+**What it is now**
+
+- **Tongues of flame.** Each flame is a small solid pointed shape that stands on its foot, twists and throws its tip about. It is painted in four hard-edged colours (a pale heart, yellow, orange, a red edge), solid at the heart and thin at the tip. On the ground they stand in the oil. On a person they stand along the trunk, head, arms and legs, bigger as the fire takes hold, and lean back from the way someone runs.
+- **A skin of fire.** The person’s own body is drawn once more over itself, pushed out a little and drawn up into points, wherever the fire has reached. It follows every limb, and gives someone burning an outline of fire.
+- **Embers under it.** Once most of a body burns it glows a dull red, so what shows through the tears in the fire is not black.
+- **Smoke** in dark lumps with flat sides, rising and thinning away.
+- **Burning oil** on the ground: a pool the shape of a splash, with drops thrown out round it.
+- **A flash** where a fire catches, with sparks thrown out.
+
+**Also mended.** The flames used to stand where the body had been one frame earlier, so someone who threw themselves down left their flames behind for a moment. They now stay on the body.
+
+**What it costs, on the test machine** (the benchmark’s fire scene: three fires, three bodies burning, one person alight, 50 people)
+
+|  | Old fire | New fire |
+| --- | --- | --- |
+| Frames a second | 5.1 | 5.4 to 6.0 |
+| Pieces of fire drawn | 155 | 396 |
+| Draws | 212 | 218 to 234 |
+
+The test machine has no graphics chip, so this says only that the new fire is no heavier there. It says nothing certain about the Chromebook. The benchmark is now v10: its fire step is the same step with the new fire, so its figures are not to be set beside v9’s.
+
+**Readings Claude took, Matt’s to overrule**
+
+- At the last stage the figure is fire all over with tears in it, as in the picture, not a body with flames on it.
+- The body glows only once most of it burns. Glowing from the start made unburned legs look bare.
+- A pack on someone’s back is not covered by the skin of fire and shows as a dark box among the flames.
+
+**Not tested**
+
+- How it moves. Only stills could be looked at.
+- How it looks and runs on the Chromebook.
+
+**For Matt to check by playing**
+
+- [ ] Throw a lantern at the ground: a flash, a pool of burning oil, flames standing in it, smoke above.
+- [ ] Throw one at a person: the flash is where it lands, and the fire climbs over them from there.
+- [ ] Watch them run and roll: the flames stay on the body and trail behind.
+- [ ] Let one burn to the end: fire all over them, and the body burns on where it falls.
+- [ ] Look at a fire at night.
+- [ ] Notice whether the game pauses the first time a fire starts.
+- [ ] Run the benchmark (it will say v10) on the Chromebook and paste it.
+
+## Step 7: save and load
+
+Step 7 turns the game’s single save into named saves, a quicksave and rotating autosaves, with export and import to a file. Matt made these choices on Dec 19 with question cards.
+
+- **Saves kept.** As many named manual saves as the player likes, one quicksave, and the last three autosaves in rotation.
+- **Autosaves.** At doors and on sleeping, behind the loading screen or a fade, as the brief says.
+- **What the world remembers.** Items the player dropped or moved, broken things, who is dead, standing, memories, the clock and the player’s character all stay as they were left. Blood and bodies still clear when the player leaves a place.
+- **Broken things come back over time.** Plates, lanterns, windows and the like are replaced after a few game days, while the player is away from the place, as if their owner had replaced them. Three game days is the first guess, for Matt to tune.
+- **Dying.** Death loads the last save. A knockout in a fistfight still has the player come to where they fell.
+- **When saving is blocked.** While anyone hostile is attacking or hunting the player, and for a few seconds after. It is allowed everywhere else, including in a conversation.
+- **Old saves.** Every save carries a version and is converted on loading, never thrown away. Matt’s current save has to load in the new build.
+- **File backup.** Any save can be exported to a file and imported again.
+
+**Details for the build** (Claude’s recommendations, for Matt to overrule):
+
+- **Quicksave keys.** Not F5, which reloads the page in a browser, and a Chromebook has no labelled F keys. Use keys the Chromebook has, with a controller button too.
+- **Ask the browser to keep the saves.** Chrome can clear a site’s storage when the disk runs low, which a 4 GB Chromebook may do. The game asks for persistent storage, and says so plainly if the browser refuses.
+- **Save when the tab is hidden or closed.** A browser can close without warning, so an autosave is made when the tab loses focus, if saving isn’t blocked.
+- **Saves belong to one browser on one device.** Export and import are how a save moves between the Chromebook and another computer, and how saves survive if the game’s address ever changes.
+- **Settings stay with the device, not the save.** Graphics settings and the sound test room’s choices don’t change when a save is loaded.
+- **New game.** Starting a new game keeps the existing saves. Each save shows its name, the character, the place, the game day and when it was made.
+- **The step’s test.** With no quest until step 8, the check is: save partway through one of step 6’s favors, load, and finish it. It also loads a save from before step 7.
+
+**Later:** the handbook look for the save screen comes with step 8. Bodies that stay, and stolen goods being marked in a save, come with phase 4.
 
 ### Fighting and the wild dog
 
