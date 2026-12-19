@@ -73,7 +73,8 @@ export class Benchmark {
     const fight = (t, cam) => { const a = t * 0.2; cam.position.set(Math.sin(a) * 3.2, 2.7, -12 + Math.cos(a) * 9.5); cam.lookAt(0, 0.7, -12); };
     S.push({ part: 'fight', label: '50 people in a gunfight, steady 30', cap: 30, cam: fight, each: (dt) => ctx.gunfight.tick(dt), blood: () => ctx.gunfight.count(),
       setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); ctx.gunfight.begin(); this.cleanup?.(); this.cleanup = () => ctx.gunfight.end(); } });
-    // A fire (v9, D-091): flames, burned bodies and broken things at their limits (main.js `blaze`), from the same
+    // A fire (v9, D-091; v10, D-094: the same step with fire drawn the new way, so its figures are not to be set
+    // beside v9's): flames, burned bodies and broken things at their limits (main.js `blaze`), from the same
     // close camera as the gunfight: three fires on the ground, three bodies burning, one person after another
     // alight and running, and something breaking three times a second.
     S.push({ part: 'fire', label: '50 people with fire and breakage, steady 30', cap: 30, cam: fight, each: (dt) => ctx.blaze.tick(dt), fire: () => ctx.blaze.count(),
@@ -170,7 +171,7 @@ export class Benchmark {
     if (gf) out.push(`In a gunfight (50 people, steady 30${gf.blood ? `; ${gf.blood.marks} marks of blood, ${gf.blood.parts} parts lying about, ${gf.blood.wounds} marks on bodies` : ''}): work ${f(gf.prof.typical.work)} ms (${f(gf.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(gf.prof.typical.parts.draw || 0)} of 11 and blood ${f(gf.prof.typical.parts.blood || 0)}${gf.prof.typical.gpu != null ? `; graphics chip ${f(gf.prof.typical.gpu)} ms of 22` : ''}; ${gf.prof.beats[1] + gf.prof.beats[0]}% on the beat, ${gf.prof.beats[2]}% late`);
     const fr = R.find((x) => x.part === 'fire' && x.prof);
-    if (fr) out.push(`In a fire (50 people, steady 30${fr.fire ? `; ${fr.fire.fires} fires on the ground, ${fr.fire.alight} people alight, ${fr.fire.cards} sheets of flame and smoke, ${fr.fire.burns} patches of burned flesh, ${fr.fire.shards} broken pieces` : ''}): work ${f(fr.prof.typical.work)} ms (${f(fr.prof.slow.work)}) of 24`
+    if (fr) out.push(`In a fire (50 people, steady 30${fr.fire ? `; ${fr.fire.fires} fires on the ground, ${fr.fire.alight} people alight, ${fr.fire.cards} pieces of fire (tongues of flame, lumps of smoke, sparks), ${fr.fire.skins ?? 0} skins of fire, ${fr.fire.burns} patches of burned flesh, ${fr.fire.shards} broken pieces` : ''}): work ${f(fr.prof.typical.work)} ms (${f(fr.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(fr.prof.typical.parts.draw || 0)} of 11 and fire ${f(fr.prof.typical.parts.fire || 0)}${fr.prof.typical.gpu != null ? `; graphics chip ${f(fr.prof.typical.gpu)} ms of 22` : ''}; ${fr.prof.beats[1] + fr.prof.beats[0]}% on the beat, ${fr.prof.beats[2]}% late`);
     const pub = R.find((x) => x.part === 'clutter' && x.prof);
     if (pub) out.push(`In the pub with its lights (${pub.label}): work ${f(pub.prof.typical.work)} ms (${f(pub.prof.slow.work)})`
@@ -225,7 +226,7 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v9',
+      'WASTELAND BENCHMARK v10',
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),

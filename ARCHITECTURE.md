@@ -57,7 +57,7 @@ src/
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
   shards.js           things that break (D-091): which do and what each is made of (BREAKS), and the pieces, one shape drawn many times
-  fire.js             a lantern's small fire (D-091): the rules' numbers (FIRE), flames and scorch drawn in code, and `char` to darken someone burned;
+  fire.js             a lantern's small fire (D-091): the rules' numbers (FIRE), how fire is drawn (D-094: tongues, a skin of fire, smoke, burning oil), and `char` to darken someone burned;
                       and the fire-damage table (D-093): Matt's numbers, the flag (false), the switch's state, the tuning
   burn.js             the sums of a burn, once, for the game and the tuning alike: what it costs a second, how fast it spreads,
                       how often a roll puts it out, by the old rules or by the table's; and a burn played out on paper
@@ -399,9 +399,15 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   the walking map's places under 0.6 to 1.15 m of water, found once.
   `fireTick` draws every frame and, every `FIRE.every` seconds, takes health from whoever stands in a fire or is
   alight, sets alight people who walk in, darkens the burning (`char`) and lays burned flesh on them (`fire.scar`).
-  The flames are one `Mesh` over an `InstancedBufferGeometry` of cards with a `ShaderMaterial` (kinds: flame, smoke,
-  spark, steam; laid out again each frame by `card()`); a place's programs are all made when it loads
-  (`renderer.compile`), this one and burned flesh's included, so nothing is built the first time something burns.
+  What is drawn (D-094) is four things laid out again each frame, each one `Mesh` over an
+  `InstancedBufferGeometry` with a `ShaderMaterial` of its own (`instanced()`): tongues of flame (a solid pointed
+  shape), lumps of smoke (a twenty-sided shape), pools of burning oil (a flat square whose program cuts the
+  splash), and small cards turned to the eye (sparks, steam, the flash where a fire catches). Someone alight also
+  wears a skin of fire: a `SkinnedMesh` on their own skeleton and a `Mesh` on their head, made by `wrap()` from
+  the far-off body's points (`bareShape`), with one of six `ShaderMaterial`s (`shellMats`) whose `lv` says how
+  far the fire has got on each bone; `unwrap()` takes it off. A place's programs are all made when it loads
+  (`renderer.compile`), these and burned flesh's included, so nothing is built the first time something burns.
+  `fire.tick` updates a burning person's world matrices before it reads their joints.
   Burned flesh is one `SkinnedMesh` for each burned body, bound to the body's own skeleton, its patches written
   into buffers made once (`FIRE.burns` patches of `burnGeometry`'s points, each on one bone).
   The benchmark's fire is `blaze` in `main.js`, beside `gunfight`.

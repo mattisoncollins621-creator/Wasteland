@@ -2292,8 +2292,10 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   townsfolk sixty seconds by the wall clock for four of them to walk home through their doors in the evening; in
   every run before, four had; in this one three had (27 were on their way). The bottle broke first time. Looked
   at together, the hold on E, the stairs and this one are the same failure: a check allowing so many seconds by
-  the wall clock on a machine that draws two to six frames a second, and fewer since the workspace restarted at
-  08:06 on Dec 19, so that the game gets through less in those seconds. The checks written since D-091 count
+  the wall clock on a machine that draws only a few frames a second, so that how much the game gets through in
+  those seconds differs from run to run. (Written at the time: "fewer since the workspace restarted at 08:06".
+  That was a guess and it was wrong: measured later the same morning the machine drew 6 to 8 frames a second in
+  town, which is not slow for it. Why so many of these fell on one day is not known.) The checks written since D-091 count
   their waits on the game's own clock and none of them failed. The nine older ones now have each such wait
   stretched two and a half times by the suite (`window.__slack`, set in `tools/smoke-test.mjs`, 1 when a check
   is run alone); a wait ends the moment the thing happens, so a run that would have passed takes no longer.
@@ -2337,6 +2339,59 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   if the flag is on in the code. 9 new checks in the suite.
 - *Not tested, for Matt:* how it plays and looks with the switch on; whether the rates feel right. The game's
   measured figures are for people set alight where they stand: a thrown lantern's own blow is in the paper sums only.
+
+**D-094. Fire redrawn to Matt's picture (Dec 19).**
+- *Matt (Dec 19, 09:53), of the fire of D-091's third build:* "The fire animation is still just kind of corny and
+  doesn't match the game environment well. I don't need photorealistic but it needs to be believable. If I give
+  you an example of what I want would that help you?" With it, a picture in four parts: impact and ignition, the
+  spread, fully engulfed, and how it is put together ("continuous wrapping meshes instead of detached
+  particles", "varying opacities (opaque core, semi-transparent tips)", "inner glow & oil base", "volumetric
+  flame mesh", "embers & sparks", "shattered oil splash base", "semi-transparent smoke").
+- *What was wrong with the old one.* Every flame was a flat card turned to the eye with a soft pattern on it,
+  standing on a joint: sheets of flame near a body, and soft round smoke. Nothing had a shape of its own.
+- *What it is now* (`src/fire.js`; the rules of fire are untouched):
+  - **Tongues.** A flame is a small solid shape of five flat sides, pointed, fattest a third of the way up
+    (`tongueGeometry`, 50 triangles). It stands on its foot, twists, and waves run up it to throw the tip about.
+    It is painted in four colours with hard edges between them (a pale heart, yellow, orange, a red edge), hottest
+    low down and where it faces the eye, solid at the heart and thin at the tip. All of them are one thing to
+    draw. On the ground 16 stand in the oil, tallest in the middle. On a person they stand at 26 places along the
+    trunk, the head, the arms and the legs (`SITES`), each as big as the fire is on that part, with a second
+    smaller one beside it once the part is well alight; four tall ones over the head and shoulders once most of
+    them burns; small ones break away upwards. They lean back from the way someone runs.
+  - **A skin of fire.** The person's own body is drawn once more over itself (its far-off, simpler shape, 1,374
+    triangles, on the same skeleton; the head's too), pushed out a little from its surface and its upper edges
+    drawn up into points, only where the fire has reached (each bone has its share). A pattern climbing through
+    it says where it is yellow, orange, red, or torn open. Edge-on to the eye it is brighter, so someone burning
+    has an outline of fire, and it follows every limb as they run or roll.
+  - **Embers under it.** Once most of a body burns, its own materials glow a dull red (`ember`), so what shows
+    through the tears is not black. It goes when the fire goes.
+  - **Smoke** in dark lumps with flat sides (a twenty-sided shape, each pushed out of true its own way), lighter
+    on top, rising, swelling, turning and thinning away.
+  - **Burning oil.** Under a fire on the ground, a pool the shape of a splash with drops thrown out round it,
+    burning from its middle, its rim dark and wet.
+  - **A flash** where a fire catches, on the ground or on the part of someone it landed on: a star that opens
+    and is gone in a quarter of a second, and ten sparks thrown out that fall.
+  - Sparks are small hot squares stood on a corner. Steam, the scorch left on the ground, the warm light laid
+    on the ground, burned flesh and `char` are as they were. Still nothing lights anything for real.
+- *Found on the way.* The flames stood where the body's joints had been when the last picture was drawn, one
+  frame behind. Someone who threw themselves down left their flames standing a pace away. `fire.tick` now works
+  out where the joints are before it reads them. (The old cards had the same fault.)
+- *What it costs.* On the test machine, the benchmark's fire scene (three fires, three bodies burning, one
+  person alight, 50 people): 5.1 frames a second with the old fire, 5.4 to 6.0 with the new, twice each. Pieces
+  drawn: 155 before, 396 now (243 tongues, 68 lumps of smoke, 82 small things, 3 pools) and 4 skins of fire.
+  Draws: 212 before, 218 to 234 now. That machine has no graphics chip, so this says only that the new fire is
+  not heavier where filling the screen is what costs; it says nothing certain about the Chromebook. The
+  benchmark is v10: its fire step is the same step with the new fire, so its figures are not to be set beside
+  v9's. Every program is made when a place loads, as before, the skin's two included (a body, a head).
+- *Readings taken, Matt's to overrule:* at the last stage the figure is fire all over with tears in it, as in
+  his picture, and not a body with flames on it; the body glows only once most of it burns (glowing from the
+  start made the unburned legs look bare); a pack on the back is not covered by the skin and shows as a dark
+  box among the flames; a lantern that breaks on a person still leaves no oil on the ground (a rule, not a look).
+- *Checks.* `tools/fire-check.js` now asks for the pool, at least ten tongues, smoke and the flash at a ground
+  fire, and of someone the fire is all over: one skin of fire, at least thirty tongues, the glow, and no glow
+  left afterwards. The benchmark's own check asks for 250 to 720 pieces and at least three skins.
+- *Not tested, for Matt:* how it moves (only stills could be looked at here); how it looks at the Chromebook's
+  size and speed; the fire step of the benchmark there. No sound was changed.
 
 ## Open items
 

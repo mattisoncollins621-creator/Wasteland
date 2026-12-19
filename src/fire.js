@@ -12,13 +12,21 @@
 // BURN). Whoever it engulfs dies, and the body burns on for a while.
 //
 // The rules are FIRE (who is hurt and how much is worked out in src/main.js `fireTick`, by everyone's own sheet;
-// what someone alight does about it is src/npc.js). What a fire looks like is here:
-//  - flames: sheets of flame that lick upwards, each a flat card turned to the eye and drawn by a small program of
-//    its own (a moving pattern shapes the tongue and says how hot each part of it is: pale at the heart, orange,
-//    then a dull red where it thins); smoke that rises and swells above them; sparks. All of it is one thing to draw.
-//    On a person the cards stand on their joints, more and bigger as the fire spreads, and trail behind someone
-//    running. They light nothing (a real light would cost the Chromebook a pause each time one was lit); a warm
-//    glow is laid on the ground under them instead.
+// what someone alight does about it is src/npc.js). What a fire looks like is here (D-094; Matt, Dec 19, of the
+// first version, which was flat sheets of flame turned to the eye: "still just kind of corny and doesn't match the
+// game environment well. I don't need photorealistic but it needs to be believable", with a picture of what he
+// wants: flame that wraps the body and has a shape of its own, a solid heart and thin tips, a glow where the oil
+// burns, dark smoke in lumps, burning oil splashed on the ground, embers):
+//  - tongues: flames with a shape of their own. Each is a small solid thing of a few flat sides that stands on its
+//    foot, twists and throws its tip about, painted in hard bands (a pale heart, yellow, orange, a red edge), solid
+//    at its heart and thin at its tip. On the ground they stand in the oil; on a person they stand all along the
+//    limbs and the trunk, more and bigger as the fire spreads, and trail behind someone running.
+//  - the skin of fire: the person's own body drawn once more over itself, swollen a little, wherever the fire has
+//    reached, so the fire follows every limb as it moves and has their outline; torn, so the body shows through.
+//  - smoke in dark lumps with flat sides, lit from below; sparks; a star of light where it catches.
+//  - burning oil: a pool the shape of a splash on the ground under a fire.
+//    None of it lights anything (a real light would cost the Chromebook a pause each time one was lit); a warm glow
+//    is laid on the ground instead.
 //  - burns: patches of burned flesh on the body's own surface (charred crust, raw meat showing through, blisters),
 //    more of them as the fire spreads, all of one body's in one shape that moves with their skeleton; and their own
 //    skin and clothes darkened towards char.
@@ -144,71 +152,268 @@ function noiseTexture(N = 64) {
   return t;
 }
 
-// The cards. Each has a place (its foot), a size, a number of its own, a kind (0 a flame, 1 smoke, 2 a spark,
-// 3 steam), which way and how far its top leans, how much of it shows, and how far towards the eye it stands (a
-// flame on a body stands in front of the body from wherever it is seen, so the body is in the fire and not round it).
-const VERT = `
+// ---- what is drawn (D-094) ----
+// Four colours, hottest first, and the same in everything that burns: the pale heart of a flame, yellow, orange,
+// and the red of its edge. Each is laid in a band with a hard edge to the next, as a painter would lay it, and not
+// run together.
+const PALE = lin(1.0, 0.95, 0.66), YEL = lin(1.0, 0.8, 0.22), ORA = lin(1.0, 0.52, 0.07), RED = lin(0.93, 0.27, 0.04);
+
+/**
+ * A tongue of flame, a unit tall and a unit across at its widest, standing on its foot at the origin: a pointed
+ * shape of `sides` flat sides, fattest a third of the way up, each ring of it turned a little further round than
+ * the one below. Every triangle faces out.
+ */
+function tongueGeometry(sides = 5) {
+  const T = [0, 0.1, 0.28, 0.5, 0.72, 0.89, 1], R = [0, 0.6, 1, 0.82, 0.5, 0.24, 0], v = [];
+  const at = (i, s) => { const a = (s % sides) / sides * 6.2832 + i * 0.35; return [Math.cos(a) * R[i] * 0.5, T[i], Math.sin(a) * R[i] * 0.5]; };
+  const tri = (a, b, c) => {
+    // (turned to face away from the middle, whichever way round it was given)
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    const nx = uy * wz - uz * wy, nz = ux * wy - uy * wx, mx = (a[0] + b[0] + c[0]) / 3, mz = (a[2] + b[2] + c[2]) / 3;
+    if (nx * mx + nz * mz < 0) v.push(...a, ...c, ...b); else v.push(...a, ...b, ...c);
+  };
+  for (let i = 0; i < T.length - 1; i++) for (let s = 0; s < sides; s++) {
+    const a = at(i, s), b = at(i, s + 1), c = at(i + 1, s), d = at(i + 1, s + 1);
+    if (R[i] > 0) tri(a, b, c);
+    if (R[i + 1] > 0) tri(b, d, c);
+  }
+  return new THREE.Float32BufferAttribute(v, 3);
+}
+
+// Tongues. Each has a foot (where it stands), a width and a height, a number of its own, how hot it is, which way
+// and how far its top leans (someone running trails their flames), how much of it shows, and how far a loose one
+// rises as it shrinks to nothing (0: it stays on its foot).
+const TONGUE_VERT = `
+uniform float time;
+attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
+varying vec3 vN; varying vec3 vV; varying vec4 vP;
+void main() {
+  float t = position.y, seed = iA.z, alpha = iB.z;
+  float ph = time * (4.5 + 3.0 * fract(seed * 7.13)) + seed * 43.0;
+  float w = iA.x, h = iA.y * (0.82 + 0.2 * sin(ph * 0.83) + 0.1 * sin(ph * 2.1 + 1.7));
+  // it turns about its own upright, more towards the tip, and the turning comes and goes
+  float tw = seed * 31.4 + t * (0.9 + sin(ph * 0.5) * 0.7);
+  float c = cos(tw), s = sin(tw);
+  vec3 p = vec3((position.x * c - position.z * s) * w, t * h, (position.x * s + position.z * c) * w);
+  vec3 n = vec3(position.x * c - position.z * s, 0.12, position.x * s + position.z * c);
+  // waves run up it and throw the tip about; the foot stays where it is
+  float sw = t * t;
+  p.x += (sin(ph * 1.3 - t * 4.2) * 0.55 + sin(ph * 2.9 - t * 7.5) * 0.25) * w * 1.15 * sw;
+  p.z += (cos(ph * 1.07 - t * 3.6) * 0.55 + sin(ph * 2.3 - t * 6.3) * 0.25) * w * 1.15 * sw;
+  p.xz += iB.xy * (sw * h);
+  if (iB.w > 0.0) {
+    float u = fract(time * 1.15 * (0.7 + 0.6 * fract(seed * 3.7)) + seed * 5.0);
+    p *= 1.0 - 0.85 * u; p.y += u * iB.w; p.xz += iB.xy * (u * iB.w); alpha *= 1.0 - u * u;
+  }
+  vec4 mv = viewMatrix * vec4(iPos + p, 1.0);
+  vN = mat3(viewMatrix) * n; vV = -mv.xyz;
+  vP = vec4(t, seed, alpha, iA.w);
+  gl_Position = projectionMatrix * mv;
+}`;
+const TONGUE_FRAG = `
+uniform sampler2D noise; uniform float time;
+varying vec3 vN; varying vec3 vV; varying vec4 vP;
+void main() {
+  float t = vP.x, seed = vP.y;
+  // How hot each part of it looks: hottest where it faces the eye and low down (its heart, seen through its
+  // sides), cooler round its edge and up towards its tip. A pattern sliding up through it breaks the bands.
+  float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+  float n = texture2D(noise, vec2(seed * 3.7 + f * 0.35, t * 0.7 - time * 0.9)).r;
+  float h = f * (0.85 - 0.55 * t) + (1.0 - t) * 0.42 + vP.w * 0.16 + (n - 0.5) * 0.36;
+  vec3 c = mix(${RED}, ${ORA}, smoothstep(0.36, 0.4, h));
+  c = mix(c, ${YEL}, smoothstep(0.74, 0.78, h));
+  c = mix(c, ${PALE}, smoothstep(1.12, 1.17, h));
+  // solid at the heart, thinner at the edge, and thin to nothing at the tip
+  float a = vP.z * (0.7 + 0.3 * smoothstep(0.36, 0.6, h)) * (1.0 - 0.8 * smoothstep(0.72, 1.0, t));
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(c, a);
+  #include <colorspace_fragment>
+}`;
+
+// Smoke: dark lumps with flat sides that rise from where they start, swell, turn and thin away, over and over.
+// Each has a place, a size, how far it rises, a number of its own, how much of it shows, which way it drifts, how
+// fast it goes, and how much of the fire's light is on its underside.
+const PUFF_VERT = `
+uniform float time;
+attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
+varying vec3 vW; varying vec3 vP;
+void main() {
+  float seed = iA.z;
+  float u = fract(time * iB.z * (0.75 + 0.5 * fract(seed * 7.13)) + seed);
+  // no two lumps the same shape: each corner pushed out or in by its own amount
+  vec3 p = position * (1.0 + 0.32 * sin(dot(position, vec3(12.9898, 78.233, 37.719)) * 3.0 + seed * 50.0));
+  float a1 = seed * 20.0 + time * (0.3 + 0.5 * fract(seed * 3.3)), c1 = cos(a1), s1 = sin(a1);
+  p = vec3(p.x * c1 - p.z * s1, p.y, p.x * s1 + p.z * c1);
+  float c2 = cos(seed * 9.0), s2 = sin(seed * 9.0);
+  p = vec3(p.x, p.y * c2 - p.z * s2, p.y * s2 + p.z * c2);
+  vec3 world = iPos + vec3(sin(seed * 40.0 + u * 3.0) * 0.18 * u, u * iA.y, cos(seed * 31.0 + u * 2.3) * 0.18 * u)
+    + vec3(iB.x, 0.0, iB.y) * (u * 1.6) + p * (iA.x * (0.3 + 0.95 * u));
+  vW = world; vP = vec3(u, iA.w * smoothstep(0.04, 0.16, u) * (1.0 - smoothstep(0.55, 1.0, u)), iB.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}`;
+const PUFF_FRAG = `
+varying vec3 vW; varying vec3 vP;
+void main() {
+  // each flat side has one shade: lighter the more it faces the sky, and lit from below by the fire while it is low
+  vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+  float up = n.y * 0.5 + 0.5;
+  vec3 c = mix(${lin(0.05, 0.045, 0.042)}, ${lin(0.23, 0.22, 0.21)}, up) * (1.0 + 0.9 * vP.x);
+  c += ${lin(0.7, 0.24, 0.04)} * (vP.z * pow(1.0 - vP.x, 4.0) * (1.0 - up) * 0.16);
+  float a = vP.y * 0.74;
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(c, a);
+  #include <colorspace_fragment>
+}`;
+
+// The skin of fire on someone alight: their own body drawn once more over itself, pushed out from its surface and
+// its upper edges drawn up into points, wherever the fire has reached (each bone of the skeleton has its share,
+// `lv`; the head, which is a shape of its own, has `head`). A pattern climbing through it says where it burns
+// bright, where it is only an orange film, and where it is torn open and the body shows through. Edge-on to the
+// eye it is brighter and more solid, so someone burning has an outline of fire.
+const SHELL_BONES = 96;
+const SHELL_VERT = `
+uniform float time; uniform sampler2D noise; uniform float lv[${SHELL_BONES}]; uniform float head; uniform float sc;
+varying vec3 vW; varying vec3 vWN; varying float vL;
+#include <common>
+#include <skinning_pars_vertex>
+void main() {
+  #include <skinbase_vertex>
+  #include <beginnormal_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  float L = head;
+  #ifdef USE_SKINNING
+    vec4 bi = min(skinIndex, vec4(${SHELL_BONES - 1}.0));
+    L = skinWeight.x * lv[int(bi.x)] + skinWeight.y * lv[int(bi.y)] + skinWeight.z * lv[int(bi.z)] + skinWeight.w * lv[int(bi.w)];
+  #endif
+  vec4 wp = modelMatrix * vec4(transformed, 1.0);
+  vec3 wn = normalize(mat3(modelMatrix) * objectNormal);
+  float n1 = textureLod(noise, vec2(wp.x * 1.3 + wp.z * 1.1, wp.y * 0.9 - time * 0.8), 0.0).r;
+  float n2 = textureLod(noise, vec2(wp.z * 2.1 - wp.x * 0.7, wp.y * 1.7 - time * 1.4), 0.0).g;
+  float g = smoothstep(0.0, 0.3, L);
+  wp.xyz += wn * (sc * g * (0.008 + 0.03 * n1)) + vec3(0.0, sc * g * 0.3 * n2 * n2 * n2 * (0.35 + 0.65 * max(wn.y, 0.0)), 0.0);
+  vW = wp.xyz; vWN = wn; vL = L;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const SHELL_FRAG = `
+uniform float time; uniform sampler2D noise; uniform float k;
+varying vec3 vW; varying vec3 vWN; varying float vL;
+void main() {
+  if (vL < 0.02) discard;
+  float f = 1.0 - clamp(abs(dot(normalize(vWN), normalize(cameraPosition - vW))), 0.0, 1.0);
+  float n1 = texture2D(noise, vec2(vW.x * 1.6 + vW.z * 1.3, vW.y * 1.1 - time * 1.0)).r;
+  float n2 = texture2D(noise, vec2(vW.z * 3.1 - vW.x * 1.2, vW.y * 2.4 - time * 1.9)).g;
+  float h = vL * (0.2 + 1.05 * (n1 * 0.6 + n2 * 0.4)) + f * f * 0.42 * vL;
+  vec3 c = mix(${RED}, ${ORA}, smoothstep(0.6, 0.64, h));
+  c = mix(c, ${YEL}, smoothstep(0.86, 0.9, h));
+  c = mix(c, ${PALE}, smoothstep(1.12, 1.16, h));
+  float a = smoothstep(0.41, 0.45, h) * (0.74 + 0.22 * smoothstep(0.6, 0.86, h)) * k;
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(c, a);
+  #include <colorspace_fragment>
+}`;
+
+// Burning oil on the ground: a pool the shape of a splash, with drops thrown out round it, flat on the floor. It
+// burns from its middle; its rim and the drops are oil, dark and wet. Each has a place, a size, a number of its
+// own, and how well it is alight.
+const POOL_VERT = `
+attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
+varying vec2 vUv; varying vec2 vP;
+void main() {
+  vUv = position.xz; vP = vec2(iA.y, iA.z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(iPos + vec3(position.x * iA.x, 0.0, position.z * iA.x), 1.0);
+}`;
+const POOL_FRAG = `
+uniform sampler2D noise; uniform float time;
+varying vec2 vUv; varying vec2 vP;
+void main() {
+  float seed = vP.x, k = vP.y, r = length(vUv), ang = atan(vUv.y, vUv.x);
+  float edge = 0.6 + 0.14 * sin(ang * 3.0 + seed * 20.0) + 0.1 * sin(ang * 7.0 + seed * 7.0) + 0.07 * sin(ang * 13.0 + seed * 3.0);
+  float inside = 1.0 - smoothstep(edge - 0.03, edge, r);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), a = fi * 1.047 + seed * 9.0 + sin(seed * 31.0 + fi * 2.4) * 0.4, s = 0.03 + 0.04 * fract(seed * 5.1 + fi * 0.61);
+    inside = max(inside, 1.0 - smoothstep(s - 0.012, s, length(vUv - vec2(cos(a), sin(a)) * (0.8 + 0.14 * fract(seed * 13.7 + fi * 0.37)))));
+  }
+  if (inside < 0.02) discard;
+  float n1 = texture2D(noise, vUv * 0.9 + vec2(seed * 3.0, -time * 0.25)).r, n2 = texture2D(noise, vUv * 2.3 - vec2(time * 0.4, seed)).g;
+  float h = (1.0 - r / max(edge, 0.3)) * 0.95 + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.3;
+  vec3 c = mix(${RED}, ${ORA}, smoothstep(0.2, 0.24, h));
+  c = mix(c, ${YEL}, smoothstep(0.5, 0.54, h));
+  c = mix(c, ${PALE}, smoothstep(0.84, 0.88, h));
+  vec3 oil = ${lin(0.16, 0.085, 0.03)} + ${lin(0.5, 0.3, 0.1)} * smoothstep(0.62, 0.7, n2) * 0.35;
+  gl_FragColor = vec4(mix(oil, c, smoothstep(0.02, 0.08, h) * k), inside * min(1.0, 0.15 + k * 3.0) * 0.94);
+  #include <colorspace_fragment>
+}`;
+
+// The small flat things, each a card turned to the eye: a spark (2: a hot square stood on its corner, rising from
+// where it starts, over and over), steam (3), the flash where a fire catches (4: a star), and a spark thrown out by
+// it (5: as 2, but where it is put). Each has a place, a size, a number of its own, a kind, which way it drifts,
+// how much of it shows, and how far towards the eye it stands.
+const CARD_VERT = `
 uniform float time;
 attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
 varying vec2 vUv; varying vec3 vP;
 void main() {
   vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   float kind = iA.w, seed = iA.z, alpha = iB.z;
-  vec3 base = iPos, lean = vec3(iB.x, 0.0, iB.y), right, up;
-  vec2 size = iA.xy, q = position.xy;
-  if (kind < 0.5) {
-    // a flame stands upright on its foot, turned about the upright to the eye (and tipped a little to it from above)
-    right = normalize(vec3(camRight.x, 0.0, camRight.z) + vec3(1e-4, 0.0, 0.0)); up = normalize(vec3(0.0, 1.0, 0.0) + camUp * 0.3);
-    base += lean * (q.y * q.y);
-  } else {
-    // smoke, steam and sparks rise from where they start, over and over, and face the eye
-    float rate = kind > 1.5 && kind < 2.5 ? 0.95 : 0.36;
-    float u = fract(time * rate * (0.75 + 0.5 * fract(seed * 7.13)) + seed);
-    right = camRight; up = camUp; q.y -= 0.5;
-    if (kind > 1.5 && kind < 2.5) {
-      base += vec3(sin(seed * 50.0 + u * 9.0) * 0.16, u * size.y, cos(seed * 37.0 + u * 7.0) * 0.16) + lean * u;
-      size = vec2(size.x); alpha *= 1.0 - u * u;
-    } else {
-      base += vec3(sin(seed * 40.0 + u * 3.0) * 0.14 * u, u * size.y, cos(seed * 31.0 + u * 2.0) * 0.14 * u) + lean * (u * 1.6);
-      size = vec2(size.x * (0.4 + 1.0 * u)); alpha *= smoothstep(0.0, 0.18, u) * (1.0 - u);
-    }
+  vec3 base = iPos, lean = vec3(iB.x, 0.0, iB.y);
+  vec2 size = vec2(iA.x), q = vec2(position.x, position.y - 0.5);
+  if (kind < 2.5) {
+    float u = fract(time * 0.95 * (0.75 + 0.5 * fract(seed * 7.13)) + seed);
+    base += vec3(sin(seed * 50.0 + u * 9.0) * 0.16, u * iA.y, cos(seed * 37.0 + u * 7.0) * 0.16) + lean * u;
+    alpha *= 1.0 - u * u;
+  } else if (kind < 3.5) {
+    float u = fract(time * 0.36 * (0.75 + 0.5 * fract(seed * 7.13)) + seed);
+    base += vec3(sin(seed * 40.0 + u * 3.0) * 0.14 * u, u * iA.y, cos(seed * 31.0 + u * 2.0) * 0.14 * u) + lean * (u * 1.6);
+    size *= 0.4 + 1.0 * u; alpha *= smoothstep(0.0, 0.18, u) * (1.0 - u);
   }
-  vec3 p = base + normalize(cameraPosition - base) * iB.w + right * (q.x * size.x) + up * (q.y * size.y);
+  vec3 p = base + normalize(cameraPosition - base) * iB.w + camRight * (q.x * size.x) + camUp * (q.y * size.y);
   vUv = vec2(position.x + 0.5, position.y); vP = vec3(seed, kind, alpha);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
-const FRAG = `
+const CARD_FRAG = `
 uniform sampler2D noise; uniform float time;
 varying vec2 vUv; varying vec3 vP;
 void main() {
   float seed = vP.x, kind = vP.y;
+  vec2 d = vUv - 0.5;
   vec4 col;
-  if (kind < 0.5) {
-    // How hot each part of the sheet is: hottest low down in its middle, cooler up it and out to its sides, which
-    // are soft, so that sheets standing side by side are one fire and not several. The pattern slides up through
-    // it and tears it, a little at the foot and more and more towards the top, where it is split into tongues.
-    vec2 uv = vUv;
-    float n1 = texture2D(noise, vec2(uv.x * 0.8 + seed * 7.3, uv.y * 0.6 - time * 1.05 - seed * 3.1)).r;
-    float n2 = texture2D(noise, vec2(uv.x * 2.2 - seed * 2.3, uv.y * 1.5 - time * 1.7)).g, n = n1 * 0.55 + n2 * 0.45;
-    float x = abs((uv.x - 0.5) * 2.0 + (n1 - 0.5) * (0.2 + uv.y));
-    float h = (1.0 - smoothstep(0.1, 1.0, x + uv.y * uv.y * 0.7)) * 1.15 + (n - 0.5) * (0.6 + 1.3 * uv.y) - uv.y * 0.3;
-    h *= smoothstep(0.0, 0.1, uv.y);
-    vec3 c = mix(${lin(1.0, 0.25, 0.03)}, ${lin(1.0, 0.47, 0.05)}, smoothstep(0.15, 0.4, h));
-    c = mix(c, ${lin(1.0, 0.74, 0.16)}, smoothstep(0.45, 0.8, h));
-    c = mix(c, ${lin(1.0, 0.93, 0.6)}, smoothstep(0.9, 1.2, h));
-    c = mix(c, ${lin(0.78, 0.13, 0.03)}, smoothstep(0.45, 1.0, uv.y) * (1.0 - smoothstep(0.35, 0.8, h)));      // the tips are a duller red
-    col = vec4(c, smoothstep(0.14, 0.5, h) * vP.z);
-  } else if (kind > 1.5 && kind < 2.5) {
-    col = vec4(${lin(1.0, 0.78, 0.32)}, (1.0 - smoothstep(0.2, 0.5, length(vUv - 0.5))) * vP.z);
-  } else {
+  if (kind < 2.5 || kind > 4.5) {
+    float r = abs(d.x) + abs(d.y);
+    col = vec4(mix(${ORA}, ${PALE}, 1.0 - smoothstep(0.08, 0.36, r)), (1.0 - smoothstep(0.4, 0.5, r)) * vP.z);
+  } else if (kind < 3.5) {
     float n = texture2D(noise, vUv * 0.6 + vec2(seed * 3.0, seed * 5.0 - time * 0.12)).r;
-    float a = 1.0 - smoothstep(0.35, 1.0, length(vUv - 0.5) * 2.0 + (n - 0.5) * 0.6);
-    col = kind < 1.5 ? vec4(${lin(0.13, 0.12, 0.11)} + n * 0.02, a * vP.z * 0.6) : vec4(${lin(0.86, 0.86, 0.84)}, a * vP.z * 0.5);
+    col = vec4(${lin(0.86, 0.86, 0.84)}, (1.0 - smoothstep(0.35, 1.0, length(d) * 2.0 + (n - 0.5) * 0.6)) * vP.z * 0.5);
+  } else {
+    // eight points, four of them long, a pale heart
+    float r = length(d) * 2.0, ang = atan(d.y, d.x);
+    float edge = 0.24 + 0.5 * pow(abs(cos(ang * 4.0 + seed * 6.2832)), 9.0) + 0.26 * pow(abs(cos(ang * 2.0 + seed * 3.1 + 0.6)), 24.0);
+    vec3 c = mix(${ORA}, ${YEL}, 1.0 - smoothstep(edge * 0.55, edge * 0.6, r));
+    c = mix(c, ${PALE}, 1.0 - smoothstep(edge * 0.3, edge * 0.35, r));
+    col = vec4(c, (1.0 - smoothstep(edge - 0.04, edge, r)) * vP.z);
   }
   if (col.a < 0.02) discard;
   gl_FragColor = col;
   #include <colorspace_fragment>
 }`;
+
+/** One kind of thing drawn many times in one go: `put` lays the next one, `flush` hands the frame's lot to be drawn. */
+function instanced(scene, base, most, vertexShader, fragmentShader, uniforms, order, extra = {}) {
+  const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', base);
+  const iPos = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3), iA = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+  for (const a of [iPos, iA, iB]) a.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('iPos', iPos); geo.setAttribute('iA', iA); geo.setAttribute('iB', iB); geo.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, toneMapped: false, ...extra });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; scene.add(mesh);
+  const S = {
+    n: 0, most, mesh,
+    put(x, y, z, a0, a1, a2, a3, b0, b1, b2, b3) { if (S.n >= most) return; iPos.setXYZ(S.n, x, y, z); iA.setXYZW(S.n, a0, a1, a2, a3); iB.setXYZW(S.n, b0, b1, b2, b3); S.n++; },
+    flush() { geo.instanceCount = S.n; mesh.visible = S.n > 0; if (S.n) { iPos.needsUpdate = true; iA.needsUpdate = true; iB.needsUpdate = true; } },
+    dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); },
+  };
+  return S;
+}
 
 /**
  * A patch of burned flesh, a unit across, facing +Z: the skin is gone and the meat under it shows, raw and wet, in
@@ -246,21 +451,55 @@ function burnGeometry(seed) {
 }
 
 export function makeFire(scene) {
-  // ---- the cards: flames, smoke, sparks, steam ----
-  const MOST = 200;
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
-  const iPos = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3), iA = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
-  for (const a of [iPos, iA, iB]) a.setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('iPos', iPos); geo.setAttribute('iA', iA); geo.setAttribute('iB', iB); geo.instanceCount = 0;
   const noise = noiseTexture();
-  const mat = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 }, noise: { value: noise } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 13; mesh.visible = false; scene.add(mesh);
-  let used = 0, time = 0;
-  const card = (x, y, z, w, h, seed, kind, lx, lz, alpha, bias) => {
-    if (used >= MOST) return;
-    iPos.setXYZ(used, x, y, z); iA.setXYZW(used, w, h, seed, kind); iB.setXYZW(used, lx, lz, alpha, bias); used++;
+  const timeU = { value: 0 }, noiseU = { value: noise };
+  let time = 0, drawn = 0;
+  // ---- the pieces of a fire: burning oil, smoke, tongues, and the small flat things ----
+  const pools = instanced(scene, new THREE.Float32BufferAttribute([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1, 0, -1], 3), FIRE.most + 1, POOL_VERT, POOL_FRAG, { time: timeU, noise: noiseU }, 11.5,
+    { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2.5 });
+  const puffs = instanced(scene, new THREE.IcosahedronGeometry(1, 0).attributes.position, 130, PUFF_VERT, PUFF_FRAG, { time: timeU }, 13);
+  const tongues = instanced(scene, tongueGeometry(), 460, TONGUE_VERT, TONGUE_FRAG, { time: timeU, noise: noiseU }, 13.5);
+  const cards = instanced(scene, new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3), 120, CARD_VERT, CARD_FRAG, { time: timeU, noise: noiseU }, 14, { side: THREE.DoubleSide });
+  const sets = [pools, puffs, tongues, cards];
+  // ---- the skin of fire on a body: one material for each person who can be alight at once ----
+  const shellMat = () => new THREE.ShaderMaterial({ uniforms: { time: timeU, noise: noiseU, lv: { value: new Float32Array(SHELL_BONES) }, head: { value: 0 }, sc: { value: 1 }, k: { value: 0 } },
+    vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, transparent: true, depthWrite: false, toneMapped: false });
+  const shellMats = Array.from({ length: FIRE.people + 2 }, shellMat), shellFree = shellMats.slice();
+  // (Its two programs, for a body on a skeleton and for a head, are made when the place loads, with every other, and
+  // not the first time somebody burns: a point of each kept in the scene and never seen.)
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(12, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const b = new THREE.Bone(), w = new THREE.SkinnedMesh(g, shellMats[0]); w.add(b); w.bind(new THREE.Skeleton([b])); w.frustumCulled = false; w.visible = false; scene.add(w);
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); g2.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    const w2 = new THREE.Mesh(g2, shellMats[0]); w2.frustumCulled = false; w2.visible = false; scene.add(w2); }
+  // A body's shape as the skin of fire needs it: its points, which way each faces, and its skeleton's hold on them,
+  // and nothing else (so one program draws every body; the far-off, simpler shape, which is plenty for flames).
+  // They share the body's own numbers, and are kept: they are never thrown away while the body's own shape lives.
+  const bare = new WeakMap();
+  const bareShape = (src, skinned) => {
+    let g = bare.get(src);
+    if (!g) {
+      g = new THREE.BufferGeometry(); g.setAttribute('position', src.attributes.position); g.setAttribute('normal', src.attributes.normal);
+      if (skinned) { g.setAttribute('skinIndex', src.attributes.skinIndex); g.setAttribute('skinWeight', src.attributes.skinWeight); }
+      if (src.index) g.setIndex(src.index);
+      bare.set(src, g);
+    }
+    return g;
   };
+  const wrap = (npc) => {
+    const skin = npc.mesh, mat = shellFree.pop();
+    if (!mat) return null;
+    if (!skin?.isSkinnedMesh || !skin.skeleton || !skin.parent || !skin.geometry.attributes.normal) { shellFree.push(mat); return null; }
+    const body = new THREE.SkinnedMesh(bareShape(skin.userData.lods?.[1] || skin.geometry, true), mat);
+    body.name = 'flames'; body.userData.wound = true; body.frustumCulled = false; body.renderOrder = 12.5; body.visible = false;
+    skin.parent.add(body); body.bind(skin.skeleton, skin.bindMatrix);
+    let head = null; const hm = npc.headMesh;
+    if (hm?.geometry?.attributes.normal) { head = new THREE.Mesh(bareShape(hm.userData.lods?.[1] || hm.geometry, false), mat); head.name = 'flames'; head.userData.wound = true; head.frustumCulled = false; head.renderOrder = 12.5; head.visible = false; hm.add(head); }
+    return { mat, body, head, part: skin.skeleton.bones.map((b) => FIRE_BONES.indexOf(PART_OF(b.name))) };
+  };
+  // (And the body under it, where the skin of fire is torn, glows a dull red while it burns, like embers: its own materials, which `char` has made its own.)
+  const ember = (P, g) => { const C = P.npc._char; if (!C || (P.glow || 0) === g) return; P.glow = g; for (const { m } of C.list) m.emissive?.setRGB(0.2 * g, 0.04 * g, 0.004 * g); };
+  const unwrap = (P) => { ember(P, 0); const S = P.shell; if (!S) return; S.body.removeFromParent(); S.head?.removeFromParent(); S.mat.uniforms.k.value = 0; shellFree.push(S.mat); P.shell = null; };
   // ---- what a fire leaves on the ground, and the warm light under one ----
   const scorch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0907, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 8);
   scorch.frustumCulled = false; scorch.visible = false; scorch.count = 0; scorch.renderOrder = 11; scene.add(scorch);
@@ -279,9 +518,22 @@ export function makeFire(scene) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(12, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
     const b = new THREE.Bone(), w = new THREE.SkinnedMesh(g, burnMat); w.add(b); w.bind(new THREE.Skeleton([b])); w.frustumCulled = false; w.visible = false; scene.add(w); }
   const scarred = [];                                                // the bodies that carry burns, oldest first
-  const fires = [], people = [];
+  const fires = [], people = [], bursts = [];
   const flameSeeds = (n) => Array.from({ length: n }, () => ({ a: rand(0, 6.28), r: Math.sqrt(Math.random()), seed: Math.random(), k: rand(0.75, 1.25) }));
   const ANCHORS = [...FIRE_BONES, 'hand_l', 'hand_r', 'foot_l', 'foot_r'];
+  // Where the tongues stand on a body: each at a share of the way from one joint to the next (or on the joint), on
+  // the part of the body that says how big it is, as far out from the bone as that part is thick. [from, to, share,
+  // part, size, how far up]: the trunk front and back, the head, the arms, the legs.
+  const SITES = [[0, 1, 0.15, 0, 1.1, 0], [0, 1, 0.6, 0, 1.1, 0], [0, 1, 0.9, 1, 1.15, 0], [1, 2, 0.5, 1, 1.15, 0], [1, 2, 0.9, 2, 1.2, 0], [2, 3, 0.3, 2, 1.2, 0], [2, 3, 0.55, 2, 1.15, 0], [1, 2, 0.2, 1, 1.1, 0],
+    [3, -1, 0, 3, 1.05, 0.05], [3, -1, 0, 3, 1.05, 0.1],
+    [4, 5, 0.15, 4, 0.85, 0], [4, 5, 0.65, 4, 0.85, 0], [5, 12, 0.25, 5, 0.8, 0], [5, 12, 0.85, 5, 0.75, 0], [6, 7, 0.15, 6, 0.85, 0], [6, 7, 0.65, 6, 0.85, 0], [7, 13, 0.25, 7, 0.8, 0], [7, 13, 0.85, 7, 0.75, 0],
+    [8, 9, 0.2, 8, 1, 0], [8, 9, 0.7, 8, 1, 0], [9, 14, 0.3, 9, 0.95, 0], [9, 14, 0.85, 9, 0.85, 0], [10, 11, 0.2, 10, 1, 0], [10, 11, 0.7, 10, 1, 0], [11, 15, 0.3, 11, 0.95, 0], [11, 15, 0.85, 11, 0.85, 0]];
+  const sitesFor = () => SITES.map(([a, b, u, part, big, up], i) => ({ a, b, u, part, big, up, girth: GIRTH[FIRE_BONES[part]], ang: (i * 2.4 + rand(-0.5, 0.5)) % 6.2832, seed: Math.random(), k: rand(0.8, 1.25) }));
+  /** The flash where a fire catches, and the sparks it throws out. */
+  const burst = (x, y, z, big = 1) => {
+    if (bursts.length >= 4) bursts.shift();
+    bursts.push({ x, y, z, big, t: 0, seed: Math.random(), sparks: Array.from({ length: 10 }, () => { const a = rand(0, 6.28), up = rand(1.2, 3.6), out = rand(0.8, 2.6); return { vx: Math.cos(a) * out, vy: up, vz: Math.sin(a) * out, seed: Math.random() }; }) });
+  };
   const api = {
     /** The fires on the ground (each { at, floor, t, life, r, by }), and the people alight (each { npc, t }). */
     fires, people,
@@ -289,13 +541,15 @@ export function makeFire(scene) {
     /** True when as many people are alight as may be at once (someone whose flames are sinking does not count). */
     get full() { let n = 0; for (const P of people) if (P.fade == null) n++; return n >= FIRE.people; },
     get marks() { return scorched; },
-    /** How many cards were drawn last frame (flames, smoke and sparks together), and how many bodies carry burns. */
-    get cards() { return used; }, get bodies() { return scarred.length; },
+    /** How many pieces of fire were drawn last frame (tongues, lumps of smoke, sparks and pools together), how many
+     *  people wear a skin of fire, and how many bodies carry burns. */
+    get cards() { return drawn; }, get parts() { return { pools: pools.n, smoke: puffs.n, tongues: tongues.n, small: cards.n, flashes: bursts.length }; }, get skins() { let n = 0; for (const P of people) if (P.shell?.body.visible) n++; return n; }, get bodies() { return scarred.length; },
     /** A fire starts at `at` on the ground at height `floor`, set by `by` (who is to blame for what it does). */
     start(at, floor, by = null, life = FIRE.life) {
       if (fires.length >= FIRE.most) fires.shift();
-      const F = { at: new THREE.Vector3(at.x, floor, at.z), floor, t: 0, life, r: FIRE.radius, by, flames: flameSeeds(12), smoke: flameSeeds(4), sparks: flameSeeds(5) };
+      const F = { at: new THREE.Vector3(at.x, floor, at.z), floor, t: 0, life, r: FIRE.radius, by, seed: Math.random(), flames: flameSeeds(16), bits: flameSeeds(3), smoke: flameSeeds(8), sparks: flameSeeds(7) };
       fires.push(F);
+      burst(at.x, floor + 0.25, at.z, 1);
       // (The scorch is there from the start, under the flames, and stays.)
       const i = scorched % 8; _m.compose(_p.set(at.x, floor + 0.012, at.z), _q.identity(), _s.set(FIRE.radius * rand(0.95, 1.2), 1, FIRE.radius * rand(0.95, 1.2))); scorch.setMatrixAt(i, _m);
       scorched++; scorch.count = Math.min(8, scorched); scorch.instanceMatrix.needsUpdate = true; scorch.visible = true;
@@ -304,56 +558,89 @@ export function makeFire(scene) {
     /** Flames on a person, for as long as `npc.burning` says they are alight, as big on each part of them as it says. */
     ignite(npc) {
       if (people.some((P) => P.npc === npc) || api.full) return false;
-      if (people.length >= FIRE.people + 2) { const i = people.findIndex((P) => P.fade != null); if (i >= 0) people.splice(i, 1); }
+      if (people.length >= FIRE.people + 2) { const i = people.findIndex((P) => P.fade != null); if (i >= 0) { unwrap(people[i]); people.splice(i, 1); } }
       const bones = ANCHORS.map((n) => npc.obj.getObjectByName(n) || null);
-      let pack = 0; npc.obj.traverse((o) => { if (/^addon_.*(pack|satchel|ruck)/.test(o.name)) pack = 0.14; });
-      people.push({ npc, t: 0, bones, pack, part: ANCHORS.map((n) => FIRE_BONES.indexOf(PART_OF(n))), flames: flameSeeds(ANCHORS.length), crown: flameSeeds(3), smoke: flameSeeds(5), sparks: flameSeeds(4), fade: null });
+      const P = { npc, t: 0, bones, sites: sitesFor(), crown: flameSeeds(4), bits: flameSeeds(5), smoke: flameSeeds(11), sparks: flameSeeds(7), fade: null, shell: wrap(npc) };
+      people.push(P);
+      // (The flash is where it caught: on the part of them the oil landed on.)
+      const d = npc.burning?.map?.dist, at = bones[d ? Math.max(0, d.indexOf(0)) : 1] || bones[1];
+      if (at) { npc.obj.updateWorldMatrix(true, true); const e = at.matrixWorld.elements; burst(e[12], e[13], e[14], 0.8); }
       return true;
     },
     /** A burst of steam where someone has gone into the water alight. */
     steam(at) { api.puffs = { x: at.x, y: at.y, z: at.z, t: 1.6, seeds: flameSeeds(6) }; },
-    /** Each frame: every card is laid out again; a fire dies down over its last second and a half. */
+    /** Each frame: every piece is laid out again; a fire dies down over its last second and a half. */
     tick(dt) {
-      time += dt; mat.uniforms.time.value = time % 1000;
-      if (!fires.length && !people.length && !api.puffs) { if (mesh.visible) { mesh.visible = false; glow.visible = false; used = 0; } return; }
-      used = 0; let glows = 0;
+      time += dt; timeU.value = time % 1000;
+      if (!fires.length && !people.length && !api.puffs && !bursts.length) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
+      for (const S of sets) S.n = 0;
+      let glows = 0;
       const lit = (x, y, z, r, k) => { if (glows >= GLOWS || k <= 0.02) return; const f = r * (0.92 + 0.12 * Math.sin(time * 17 + x) + 0.08 * Math.sin(time * 29.3 + z)); _m.compose(_p.set(x, y + 0.02, z), _q.identity(), _s.set(f, 1, f)); glow.setMatrixAt(glows, _m); glow.setColorAt(glows, _c.setRGB(k, k, k)); glows++; };
-      // (Smoke first, so that the flames are drawn over it.)
-      for (const F of fires) { const k = Math.min(1, F.t / 0.5) * Math.min(1, (F.life - F.t) / 1.5); for (const T of F.smoke) card(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.55, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.75 * T.k, 2.3, T.seed, 1, 0.25, 0.1, k, 0); }
-      for (let n = people.length - 1; n >= 0; n--) {
-        const P = people[n], B = P.npc.burning; P.t += dt;
-        // (Out: the flames sink over two thirds of a second; smoke goes on rising from a body that has burned.)
-        if (!B || B.out) { P.fade = (P.fade ?? 1) - dt / 0.65; P.smoulder = (P.smoulder ?? (B?.dead ? FIRE.smoulder : 2.5)) - dt; if ((P.fade <= 0 && P.smoulder <= 0) || !P.npc.obj.parent) { people.splice(n, 1); continue; } }
-        P.k = Math.min(1, P.t / 0.25) * (P.fade != null ? Math.max(0, P.fade) : 1);
-        P.mean = B ? B.mean : P.mean || 0; if (B) P.level = B.level;
-        const e = P.bones[2]?.matrixWorld.elements || P.npc.obj.matrixWorld.elements, v = P.npc.state === 'dead' || !P.npc.agent ? null : P.npc.agent.velocity?.();
-        P.x = e[12]; P.y = e[13]; P.z = e[14]; P.lx = v ? Math.max(-0.5, Math.min(0.5, -v.x * 0.13)) : 0; P.lz = v ? Math.max(-0.5, Math.min(0.5, -v.z * 0.13)) : 0;
-        const sm = P.fade != null ? Math.min(1, Math.max(0, P.smoulder) / 2) * 0.7 * Math.min(1, P.mean * 2) : Math.min(1, P.mean * 1.6);
-        if (sm > 0.03) for (const T of P.smoke) card(P.x + Math.cos(T.a) * T.r * 0.2, P.y + 0.25, P.z + Math.sin(T.a) * T.r * 0.2, (0.45 + 0.4 * P.mean) * T.k, 2.2, T.seed, 1, P.lx + 0.25, P.lz + 0.1, sm, 0);
-      }
-      if (api.puffs) { const S = api.puffs; S.t -= dt; if (S.t <= 0) api.puffs = null; else for (const T of S.seeds) card(S.x + Math.cos(T.a) * T.r * 0.3, S.y, S.z + Math.sin(T.a) * T.r * 0.3, 0.7 * T.k, 1.6, T.seed, 3, 0.1, 0.05, Math.min(1, S.t / 0.8), 0.1); }
+      // ---- a fire on the ground: the pool, the tongues standing in it (tallest in the middle), bits that break
+      // away upwards, smoke, sparks, and its light on the ground ----
       for (let n = fires.length - 1; n >= 0; n--) {
         const F = fires[n]; F.t += dt;
         if (F.t >= F.life) { fires.splice(n, 1); continue; }
         const k = Math.min(1, F.t / 0.35) * Math.min(1, (F.life - F.t) / 1.5);
-        for (const T of F.flames) { const d = T.r * F.r * 0.85, big = 1 - 0.45 * T.r; card(F.at.x + Math.cos(T.a) * d, F.floor + 0.005, F.at.z + Math.sin(T.a) * d, 0.8 * T.k * big, 1.15 * T.k * big * (0.4 + 0.6 * k), T.seed, 0, 0.06, 0.02, k, 0.02); }
-        for (const T of F.sparks) card(F.at.x + Math.cos(T.a) * T.r * 0.4, F.floor + 0.3, F.at.z + Math.sin(T.a) * T.r * 0.4, 0.035, 1.7, T.seed, 2, 0.2, 0.1, k, 0);
+        pools.put(F.at.x, F.floor + 0.016, F.at.z, F.r * 1.3, F.seed, k, F.t, 0, 0, 0, 0);
+        for (const T of F.flames) { const d = T.r * F.r * 0.8, big = 1 - 0.5 * T.r; tongues.put(F.at.x + Math.cos(T.a) * d, F.floor + 0.01, F.at.z + Math.sin(T.a) * d, 0.24 * T.k * big, 0.9 * T.k * big * (0.35 + 0.65 * k), T.seed, 0.7 - 0.5 * T.r, 0.06, 0.02, k, 0); }
+        for (const T of F.bits) tongues.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.5, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.12 * T.k, 0.2 * T.k, T.seed, 0.2, 0.06, 0.02, k * 0.9, 0.9);
+        for (const T of F.smoke) puffs.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.7, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.24 * T.k, 2.1, T.seed, k, 0.25, 0.1, 0.3, 1);
+        for (const T of F.sparks) cards.put(F.at.x + Math.cos(T.a) * T.r * 0.4, F.floor + 0.3, F.at.z + Math.sin(T.a) * T.r * 0.4, 0.055, 1.9, T.seed, 2, 0.2, 0.1, k, 0);
         lit(F.at.x, F.floor, F.at.z, 2.3, k);
       }
-      for (const P of people) {
-        if (!(P.k > 0.01) || !P.level) continue;
-        const sc = P.npc.scale || 1;
-        for (let i = 0; i < P.bones.length; i++) {
-          const b = P.bones[i], lv = P.level[P.part[i]]; if (!b || lv < 0.03 || b.scale.x < 0.01) continue;
-          const e = b.matrixWorld.elements, T = P.flames[i], g = Math.sqrt(lv), small = i >= FIRE_BONES.length ? 0.7 : 1;
-          card(e[12], e[13] - 0.14 * sc, e[14], (0.4 + 0.3 * g) * T.k * sc * small, (0.42 + 0.62 * g) * T.k * sc * small * (0.75 + 0.25 * P.k), T.seed, 0, P.lx, P.lz, P.k * Math.min(1, lv * 4), (GIRTH[FIRE_BONES[P.part[i]]] * 1.5 + 0.1 + (P.part[i] < 3 ? P.pack : 0)) * sc);
+      // ---- someone alight ----
+      for (let n = people.length - 1; n >= 0; n--) {
+        const P = people[n], B = P.npc.burning; P.t += dt;
+        // (Out: the flames sink over two thirds of a second; smoke goes on rising from a body that has burned.)
+        if (!B || B.out) { P.fade = (P.fade ?? 1) - dt / 0.65; P.smoulder = (P.smoulder ?? (B?.dead ? FIRE.smoulder : 2.5)) - dt; if ((P.fade <= 0 && P.smoulder <= 0) || !P.npc.obj.parent) { unwrap(P); people.splice(n, 1); continue; } }
+        P.k = Math.min(1, P.t / 0.25) * (P.fade != null ? Math.max(0, P.fade) : 1);
+        P.mean = B ? B.mean : P.mean || 0; if (B) P.level = B.level;
+        // (Where their joints are now, this frame, and not where they were when the last picture was drawn: someone
+        // who has just thrown themselves down would leave their flames standing where they stood.)
+        P.npc.obj.updateWorldMatrix(true, true);
+        const e = P.bones[2]?.matrixWorld.elements || P.npc.obj.matrixWorld.elements, v = P.npc.state === 'dead' || !P.npc.agent ? null : P.npc.agent.velocity?.();
+        P.x = e[12]; P.y = e[13]; P.z = e[14]; P.lx = v ? Math.max(-0.5, Math.min(0.5, -v.x * 0.13)) : 0; P.lz = v ? Math.max(-0.5, Math.min(0.5, -v.z * 0.13)) : 0;
+        const sc = P.npc.scale || 1, on = P.k > 0.01 && !!P.level, S = P.shell;
+        ember(P, on ? Math.round(P.k * Math.max(0, Math.min(1, (P.mean - 0.55) / 0.4)) * 20) / 20 : 0);     // (only once most of them is burning)
+        // the skin of fire: how far the fire has got on each bone of them
+        if (S) {
+          const show = on && P.mean > 0.004;
+          S.body.visible = show; if (S.head) S.head.visible = show;
+          if (show) { const U = S.mat.uniforms, lv = U.lv.value; for (let i = 0; i < S.part.length && i < SHELL_BONES; i++) lv[i] = S.part[i] >= 0 ? P.level[S.part[i]] : 0; U.head.value = P.level[3]; U.sc.value = sc; U.k.value = P.k; }
         }
-        // (All over them: tall flames stand above the whole body.)
-        if (P.mean > 0.45) { const g = Math.min(1, (P.mean - 0.45) / 0.4); for (let i = 0; i < P.crown.length; i++) { const T = P.crown[i], b = P.bones[[3, 2, 0][i]]; if (!b) continue; const e = b.matrixWorld.elements; card(e[12], e[13] - 0.1 * sc, e[14], 0.78 * T.k * sc, (1.0 + 0.35 * i) * T.k * sc * g, T.seed, 0, P.lx * 1.4, P.lz * 1.4, P.k * g, 0.2 * sc); } }
-        if (P.mean > 0.15) for (const T of P.sparks) card(P.x + Math.cos(T.a) * T.r * 0.2, P.y, P.z + Math.sin(T.a) * T.r * 0.2, 0.03, 1.5, T.seed, 2, P.lx, P.lz, P.k, 0.15);
+        // smoke: thicker as more of them burns, and for a while after from a body that has burned
+        const sm = P.fade != null ? Math.min(1, Math.max(0, P.smoulder) / 2) * 0.7 * Math.min(1, P.mean * 2) : Math.min(1, P.mean * 1.6);
+        if (sm > 0.03) for (const T of P.smoke) puffs.put(P.x + Math.cos(T.a) * T.r * 0.2, P.y + (0.3 + 0.4 * P.mean) * sc, P.z + Math.sin(T.a) * T.r * 0.2, (0.13 + 0.12 * P.mean) * T.k, 2.0, T.seed, sm, P.lx + 0.25, P.lz + 0.1, 0.32, P.fade != null ? 0 : 1);
+        if (!on) continue;
+        // the tongues: on every part the fire has reached, bigger as it takes hold there
+        for (const s of P.sites) {
+          const a = P.bones[s.a], lv = P.level[s.part]; if (!a || lv < 0.04 || a.scale.x < 0.01) continue;
+          const ea = a.matrixWorld.elements, b = s.b >= 0 ? P.bones[s.b] : null; let x = ea[12], y = ea[13], z = ea[14];
+          if (b) { const eb = b.matrixWorld.elements; x += (eb[12] - x) * s.u; y += (eb[13] - y) * s.u; z += (eb[14] - z) * s.u; }
+          const g = Math.sqrt(lv), r = s.girth * 0.8 * sc;
+          const w = (0.09 + 0.08 * g) * s.k * s.big * sc, h = (0.2 + 0.46 * g) * s.k * s.big * sc * (0.7 + 0.3 * P.k), al = P.k * Math.min(1, lv * 4);
+          tongues.put(x + Math.cos(s.ang) * r, y + (s.up - 0.03) * sc, z + Math.sin(s.ang) * r, w, h, s.seed, 0.2 + 0.6 * g, P.lx, P.lz, al, 0);
+          if (lv > 0.4) tongues.put(x + Math.cos(s.ang + 2.2) * r, y + (s.up - 0.03) * sc, z + Math.sin(s.ang + 2.2) * r, w * 0.75, h * 0.62, (s.seed + 0.37) % 1, 0.1 + 0.5 * g, P.lx, P.lz, al * Math.min(1, (lv - 0.4) * 4), 0);
+        }
+        // all over them: tall flames stand over the head and shoulders, and bits break away upwards
+        if (P.mean > 0.45) {
+          const g = Math.min(1, (P.mean - 0.45) / 0.4);
+          for (let i = 0; i < P.crown.length; i++) { const T = P.crown[i], b = P.bones[[3, 2, 4, 6][i]]; if (!b || b.scale.x < 0.01) continue; const eb = b.matrixWorld.elements; tongues.put(eb[12], eb[13] - 0.02 * sc, eb[14], 0.22 * T.k * sc, (0.72 + 0.14 * (3 - i)) * T.k * sc * g, T.seed, 0.9, P.lx * 1.4, P.lz * 1.4, P.k * g, 0); }
+          for (const T of P.bits) tongues.put(P.x + Math.cos(T.a) * T.r * 0.22 * sc, P.y + 0.45 * sc, P.z + Math.sin(T.a) * T.r * 0.22 * sc, 0.11 * T.k * sc, 0.2 * T.k * sc, T.seed, 0.3, P.lx, P.lz, P.k * g * 0.9, 0.85);
+        }
+        if (P.mean > 0.15) for (const T of P.sparks) cards.put(P.x + Math.cos(T.a) * T.r * 0.25, P.y, P.z + Math.sin(T.a) * T.r * 0.25, 0.05, 1.7, T.seed, 2, P.lx, P.lz, P.k, 0.15);
         lit(P.x, P.npc.obj.position.y, P.z, 1.1 + 1.3 * P.mean, P.k * (0.4 + 0.6 * P.mean));
       }
-      geo.instanceCount = used; iPos.needsUpdate = true; iA.needsUpdate = true; iB.needsUpdate = true; mesh.visible = used > 0;
+      if (api.puffs) { const S = api.puffs; S.t -= dt; if (S.t <= 0) api.puffs = null; else for (const T of S.seeds) cards.put(S.x + Math.cos(T.a) * T.r * 0.3, S.y, S.z + Math.sin(T.a) * T.r * 0.3, 0.7 * T.k, 1.6, T.seed, 3, 0.1, 0.05, Math.min(1, S.t / 0.8), 0.1); }
+      // ---- where one has just caught: a star that opens and is gone, and sparks thrown out that fall ----
+      for (let n = bursts.length - 1; n >= 0; n--) {
+        const Bu = bursts[n]; Bu.t += dt;
+        if (Bu.t > 0.6) { bursts.splice(n, 1); continue; }
+        if (Bu.t < 0.26) cards.put(Bu.x, Bu.y, Bu.z, (0.45 + 4.2 * Bu.t) * Bu.big, 0, Bu.seed, 4, 0, 0, 1 - Math.max(0, (Bu.t - 0.12) / 0.14), 0.35);
+        for (const s of Bu.sparks) cards.put(Bu.x + s.vx * Bu.t, Math.max(Bu.y - 1.6, Bu.y + s.vy * Bu.t - 4.9 * Bu.t * Bu.t), Bu.z + s.vz * Bu.t, 0.045 * Bu.big, 0, s.seed, 5, 0, 0, 1 - Bu.t / 0.6, 0.1);
+      }
+      drawn = 0; for (const S of sets) { S.flush(); drawn += S.n; }
       glow.count = glows; glow.visible = glows > 0; if (glows) { glow.instanceMatrix.needsUpdate = true; glow.instanceColor.needsUpdate = true; }
     },
     /** The fire on the ground that a point is in, or null (feet at `y`: a floor above or below is not in it). */
@@ -419,11 +706,13 @@ export function makeFire(scene) {
     },
     /** Nothing burning, no scorch, no burned flesh (leaving a place). */
     clear() {
-      fires.length = 0; people.length = 0; api.puffs = null; scorched = 0; scorch.count = 0; scorch.visible = false; mesh.visible = false; glow.visible = false; glow.count = 0; used = 0; geo.instanceCount = 0;
+      for (const P of people) unwrap(P);
+      fires.length = 0; people.length = 0; bursts.length = 0; api.puffs = null; scorched = 0; scorch.count = 0; scorch.visible = false; glow.visible = false; glow.count = 0; drawn = 0;
+      for (const S of sets) { S.n = 0; S.flush(); }
       for (const n of scarred) if (n._burns) { n._burns.m.removeFromParent(); n._burns.g.dispose(); n._burns = null; }
       scarred.length = 0;
     },
-    dispose() { api.clear(); mesh.removeFromParent(); scorch.removeFromParent(); glow.removeFromParent(); geo.dispose(); mat.dispose(); noise.dispose(); scorch.geometry.dispose(); scorch.material.dispose(); glow.geometry.dispose(); glow.material.dispose(); glowTex.dispose(); burnMat.dispose(); },
+    dispose() { api.clear(); for (const S of sets) S.dispose(); for (const m of shellMats) m.dispose(); scorch.removeFromParent(); glow.removeFromParent(); noise.dispose(); scorch.geometry.dispose(); scorch.material.dispose(); glow.geometry.dispose(); glow.material.dispose(); glowTex.dispose(); burnMat.dispose(); },
   };
   return api;
 }

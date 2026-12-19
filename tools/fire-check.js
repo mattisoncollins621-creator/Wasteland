@@ -53,7 +53,7 @@
       out.noFire = { fires: fire.fires.length, sound: heard(m).find((k) => /^break/.test(k)) || null };
       __wl.fireDice = () => 0; m = S.count || 0; b = a.broken || 0;
       await give('lantern'); P.throwHeld(); await until(() => (a.broken || 0) > b, 5000); await raf(); await raf();
-      out.fire = { fires: fire.fires.length, sound: heard(m).find((k) => /^break/.test(k)) || null, far: fire.fires[0] ? r2(Math.hypot(fire.fires[0].at.x - P.pos.x, fire.fires[0].at.z - P.pos.z)) : 0, cards: fire.cards };
+      out.fire = { fires: fire.fires.length, sound: heard(m).find((k) => /^break/.test(k)) || null, far: fire.fires[0] ? r2(Math.hypot(fire.fires[0].at.x - P.pos.x, fire.fires[0].at.z - P.pos.z)) : 0, cards: fire.cards, parts: fire.parts };
       __wl.sound.on = false;
       // Standing in it hurts; someone who walks into it is alight, from the feet up.
       const F = fire.fires[0];
@@ -93,12 +93,12 @@
       const n = folk[2]; put(n, home.x - 4, home.z + 3, Math.PI); stand(home.x - 4, home.z - 1.5, Math.PI, -0.1); await raf();
       n.sheet.health = 9999; n.burnDice = () => 1; FIRE.corpse = 2.5;
       __wl.setFire(new V(n.obj.position.x, n.obj.position.y + 1.2, n.obj.position.z), n.obj.position.y, P, n);
-      let rolls = 0, runs = 0, last = null, cardsMost = 0, meanAtDeath = 0;
-      const g4 = gt; while (gt - g4 < 22 && n.state !== 'dead') { await raf(); const B = n.burning; if (!B) break; if (B.phase !== last) { if (B.phase === 'roll') rolls++; if (B.phase === 'run') runs++; last = B.phase; } cardsMost = Math.max(cardsMost, fire.cards); meanAtDeath = B.mean; }
+      let rolls = 0, runs = 0, last = null, cardsMost = 0, meanAtDeath = 0, skin = 0, tonguesMost = 0, glow = 0;
+      const g4 = gt; while (gt - g4 < 22 && n.state !== 'dead') { await raf(); const B = n.burning; if (!B) break; if (B.phase !== last) { if (B.phase === 'roll') rolls++; if (B.phase === 'run') runs++; last = B.phase; } cardsMost = Math.max(cardsMost, fire.cards); meanAtDeath = B.mean; skin = Math.max(skin, fire.skins); tonguesMost = Math.max(tonguesMost, fire.parts.tongues); glow = Math.max(glow, fire.people.find((x) => x.npc === n)?.glow || 0); }
       const died = n.state === 'dead', secs = r2(gt - g4), burningOn = !!n.burning && !n.burning.out;
       const g5 = gt; while (gt - g5 < 8 && n.burning) { await raf(); cardsMost = Math.max(cardsMost, fire.cards); }
       await lookAt(n);
-      out.engulfed = { died, secs, engulf: FIRE.engulf, rolls, runs, mean: r2(meanAtDeath), burningOn, cardsMost, outAfter: !n.burning, burns: n._burns?.n || 0, most: FIRE.burns, char: r2(n._char?.k || 0), lying: headUp(n), crime: __wl.witness.last?.kind || null };
+      out.engulfed = { died, secs, engulf: FIRE.engulf, rolls, runs, mean: r2(meanAtDeath), burningOn, cardsMost, skin, tonguesMost, glow: r2(glow), glowAfter: r2(n._char?.list?.[0]?.m.emissive?.r ?? -1), flamesLeft: !!n.obj.getObjectByName('flames'), outAfter: !n.burning, burns: n._burns?.n || 0, most: FIRE.burns, char: r2(n._char?.k || 0), lying: headUp(n), crime: __wl.witness.last?.kind || null };
     }
     // 4b. Someone with almost no health left, set alight, dies of it at once (fire kills: dead, not knocked out), and
     //     the body burns on until the fire is all over it.

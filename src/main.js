@@ -460,7 +460,7 @@ const blaze = {
     for (let k = 0; k < this.live.length; k++) { const n = this.live[this.next++ % this.live.length]; if (n.sheet.alive && !n.burning && n.state !== 'dead') { n.sheet.health = n.sheet.maxHealth; n.burnedAt = 0; if (!fire.full && n.ignite(null, ['body', 'head', 'leftLeg', 'rightArm'][this.lit++ % 4])) { fire.ignite(n); break; } } }
   },
   /** How much is burning and broken now, for the benchmark's report. */
-  count() { return { cards: fire.cards, fires: fire.fires.length, alight: fire.people.length, burns: this.dead ? this.dead.reduce((t, n) => t + (n._burns?.n || 0), 0) : 0, shards: shards.count }; },
+  count() { return { cards: fire.cards, skins: fire.skins, fires: fire.fires.length, alight: fire.people.length, burns: this.dead ? this.dead.reduce((t, n) => t + (n._burns?.n || 0), 0) : 0, shards: shards.count }; },
   end() {
     if (this.place) { for (const n of this.place.npcs) if (n.burning) { n.burning.hold = false; n.burning.out = true; } this.place.onDeath = this.told; }
     this.live = null; this.dead = null; this.place = null; this.told = null; fire.clear(); shards.clear(); gore.clear();
