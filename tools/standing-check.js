@@ -14,6 +14,9 @@
   const menuWas = hud.menuOpen(), memoryWas = JSON.stringify(W.state), packWas = JSON.stringify(P.sheet.toJSON()), gunWas = P.gun.loaded, jobWas = JSON.stringify(J.state);
   const clockWas = { minutes: C.minutes, day: C.day, held: C.held }, ownWas = { ...OWN }, moneyWas = P.sheet.money, dice = Math.random;
   const drifterWas = { ...__wl.drifter }; __wl.drifter.dead = true;       // (the drifter stays out of this: a shot would bring him)
+  // (If the check before this one left the player blacked out, that is over before this one starts: a blackout
+  // loads the town afresh two seconds later, under whatever is running by then. D-093.)
+  for (let t0 = performance.now(); __wl.player.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
   hud.menu(false); __wl.view(null);
   const words = () => Object.fromEntries(ST.rows().map((r) => [r.group, r.word]));
   const vals = () => ({ council: r2(ST.value('council')), cult: r2(ST.value('cult')), town: r2(ST.value('town')) });

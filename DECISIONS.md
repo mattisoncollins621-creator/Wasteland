@@ -2269,6 +2269,13 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   the check throws ten lanterns at hits back, as the game means them to, and over a minute beat the player from 94
   health to none. The player blacked out, the town was loaded afresh, and the check went on talking to people who
   were no longer there. Nothing in the game was wrong. The check now keeps the player mended while it runs.
+  The third run failed one more: the first thing the throw check throws, a bottle, was held, did not break, and
+  was still there six seconds later. The same happened once on Dec 18. A townsperson standing where the bottle
+  comes out of the pack was tried and is not it (the bottle still breaks, on them). The cause is not found. The
+  check now throws a second one when that happens and reports what became of the first (whether it ever left the
+  hand, what the screen said, where it lay), so the next time it will say. One guess is guarded against as
+  well: the check before it has the player beaten on purpose, and a blackout begun there would load the town again
+  two seconds into this one. The four checks that follow it now wait for any blackout to be over before they start.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And

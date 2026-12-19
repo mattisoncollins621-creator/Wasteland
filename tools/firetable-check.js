@@ -7,6 +7,9 @@
   const out = { stage: 'start' }, r2 = (v) => Math.round(v * 100) / 100;
   const P = __wl.player, fire = __wl.fire, FR = __wl.fireRules, T = __wl.FIRE_DAMAGE_TABLE, W = __wl.witness;
   const menuWas = __wl.hud.menuOpen(), memoryWas = JSON.stringify(W.state), drifterWas = { ...__wl.drifter }, onWas = FR.on, paceWas = __wl.pace;
+  // (If the check before this one left the player blacked out, that is over before this one starts: a blackout
+  // loads the town afresh two seconds later, under whatever is running by then. D-093.)
+  for (let t0 = performance.now(); __wl.player.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
   __wl.hud.menu(false); __wl.view(null);
   const queue = (...v) => { const q = [...v]; __wl.fireDice = () => (q.length ? q.shift() : 0.999); return q; };
   const steps = (secs) => { for (let t = 0; t < secs - 1e-6; t += 0.05) __wl.step(0.05); };

@@ -7,6 +7,9 @@
   // not always over in six seconds of the wall's clock. Never longer than ten times that by the wall's.)
   let gt = 0;
   const until = async (ok, ms = 9000) => { const g0 = gt, t0 = performance.now(); while (gt - g0 < ms / 1000 && performance.now() - t0 < ms * 10) { if (ok()) return true; await raf(); } return !!ok(); };
+  // (If the check before this one left the player blacked out, that is over before this one starts: a blackout
+  // loads the town afresh two seconds later, under whatever is running by then. D-093.)
+  for (let t0 = performance.now(); __wl.player.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
   const menuWas = __wl.hud.menuOpen(); __wl.hud.menu(false); __wl.view?.(null);
   await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(8, true); await wait(600);
   const a = __wl.area, p = __wl.player, out = { breaks: {}, blows: {} };
@@ -24,14 +27,25 @@
   for (const kind of ['bottle', 'mug', 'plate', 'jug', 'lantern', 'bowl']) {
     const was = { broken: a.broken || 0, shards: __wl.shards.count, n: a.dynamics.length, log: S.count || 0 };
     p.pitch = -0.35; p.syncCamera();
-    const held = give(kind); await wait(500);
-    const d = p.held, id = d?.id;
-    p.throwHeld();
-    const broke = await until(() => (a.broken || 0) > was.broken, kind === 'bowl' ? 2500 : 6000);
-    await raf();
+    // (A thing that should break and does not is thrown once more, and what became of the first is kept, `why`:
+    // twice in the builds' runs, Dec 18 and Dec 19, the bottle was held, did not break, and was still there, and
+    // nothing in a run alone has shown how. Whether it ever left the hand is the first thing to know. D-093.)
+    let held, d, id, broke, tries = 0, why = null;
+    for (;;) {
+      held = give(kind); await wait(500);
+      d = p.held; id = d?.id;
+      let flew = false; const fly = p.letFly; p.letFly = function (...rest) { flew = true; return fly.apply(this, rest); };
+      const threw = p.throwHeld();
+      broke = await until(() => (a.broken || 0) > was.broken, kind === 'bowl' ? 2500 : 6000);
+      delete p.letFly; await raf();
+      if (broke || !K[kind] || tries++ > 0) break;
+      const t = d?.body && a.dynamics.includes(d) ? d.body.translation() : null, v = t ? d.body.linvel() : null;
+      why = { threw, flew, stillHeld: p.held === d, said: document.getElementById('toast').textContent.slice(0, 50), off: t ? +Math.hypot(t.x - p.pos.x, t.z - p.pos.z).toFixed(1) : null, up: t ? +t.y.toFixed(2) : null, speed: v ? +Math.hypot(v.x, v.y, v.z).toFixed(1) : null, asleep: t ? d.body.isSleeping() : null, down: !!p.down, gone: !!p.gone };
+      if (p.held) p.putDown(); if (d && a.dynamics.includes(d)) a.removeLoose(d); await raf();
+    }
     out.breaks[kind] = { held: held === true, broke, gone: !a.dynamics.some((x) => x.id === id), pieces: __wl.shards.count - was.shards, wanted: K[kind]?.pieces ?? 0,
-      far: broke ? +Math.hypot(a.lastBreak.at.x - p.pos.x, a.lastBreak.at.z - p.pos.z).toFixed(1) : 0, sound: heard(was.log).find((k) => /^break/.test(k)) || null, wantSound: K[kind]?.sound ?? null, inPack: p.sheet.count(kind) };
-    if (!broke && d) a.removeLoose(d);
+      far: broke ? +Math.hypot(a.lastBreak.at.x - p.pos.x, a.lastBreak.at.z - p.pos.z).toFixed(1) : 0, sound: heard(was.log).find((k) => /^break/.test(k)) || null, wantSound: K[kind]?.sound ?? null, inPack: p.sheet.count(kind), tries, why };
+    if (!broke && d && a.dynamics.includes(d)) a.removeLoose(d);
   }
   // The pieces come to rest on the ground.
   await until(() => __wl.shards.flying === 0, 5000);

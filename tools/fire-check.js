@@ -10,6 +10,9 @@
   const P = __wl.player, V = __wl.THREE.Vector3, FIRE = __wl.FIRE, BURN = __wl.BURN, DISTRACT = __wl.DISTRACT, fire = __wl.fire, S = __wl.sound;
   const fallWas = P.fallRnd, lifeWas = FIRE.life, timeWas = DISTRACT.time, corpseWas = FIRE.corpse;
   const drifterWas = { ...__wl.drifter };
+  // (If the check before this one left the player blacked out, that is over before this one starts: a blackout
+  // loads the town afresh two seconds later, under whatever is running by then. D-093.)
+  for (let t0 = performance.now(); __wl.player.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
   __wl.hud.menu(false); __wl.view(null);
   const heard = (mark) => { const n = Math.min(24, (S.count || 0) - mark); return n > 0 ? S.log.slice(-n) : []; };
   try {
