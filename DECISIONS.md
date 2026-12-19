@@ -1940,6 +1940,11 @@ distraction. His card: "All now".
   checks were written for a player who stays on their feet, so in them the dice never floor the player (the first
   whole run failed two of them through exactly that, and two more for reasons of the test's own: a list of sounds
   that had grown, and a quick roll of the dog's seen in too few frames).
+- *A fault found on the way (not this build's):* the second whole run failed the walking check: one townsperson
+  moved 0.62 m in a frame, and 2.46 m when the check was run again alone. Someone walking to a seat who was sent
+  elsewhere before reaching it was put at the seat's side at once, as if getting up from it. It had been there
+  since the seats were made and had not been caught in seven earlier runs. Now only someone who reached the seat
+  steps back from it.
 - *Not tested, for Matt:* how any of it looks in motion (Claude saw stills) and sounds; the Chromebook's frame
   rate with shards flying; whether the chances and the number of taps feel right. Known rough edges: the forward
   fall and the rise are a first pass made from poses; the same back fall is used for a blow from the side; a body

@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 202), after step 5d (throwing) was written into it from Matt's notes and cards of that evening (D-091; not built yet).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 203), after step 5d build 1 (breaking, falls and the ground: D-091) was built and written into it.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -544,6 +544,23 @@ One more round from Matt before step 6, with six Ludo sounds (a plate, glass, gl
 - **Distraction.** “If I throw a bottle or other object it could distract someone for a minute.” The basic kind now: whoever hears it looks, and the drifter and the dog go and look. The fuller kind comes with guards to sneak past.
 - **Falling.** “People should fall in the direction you hit them if they’re knocked down or shot.” There is one backward knockdown and one death fall today: forward and sideways falls have to be made.
 - **Stairs.** Matt: “the stairs are fine now. They must have been fixed in your last work.” They were: before build `492cb0a`, in steps the size a Chromebook takes, walking at the pub stairs stuck on the first step, and the tests (which take bigger steps) did not see it. A stairs test in Chromebook-sized steps goes in with this step. Nothing else about the stairs changes.
+
+### Step 5d, build 1: breaking, falls and the ground (D-091)
+
+Built on Dec 18 after Matt’s “Go”, with one more note of his taken in while it was being made (18:20): the lock should follow someone who is knocked down, you should be able to punch them on the ground and they you, and there should be a small chance you are knocked down yourself, getting up by pressing a button over and over, harder the more exhausted you are.
+
+- **Things break.** A bottle, a mug, a plate, a jug and an oil lantern break when thrown, into pieces of their own colours, each with Matt’s own sound (glass on a person has its own). A wooden bowl does not. Put down, dropped from the pack or knocked off a table, nothing breaks. A round breaks them too.
+- **Mugs and plates are pottery** (Matt’s choice): a stoneware mug and an earthenware plate.
+- **A thrown thing is a small blow** by one rule: a mug about 4 damage, a jug 6, a crate 13 (a punch is 5 to 9). A small chance of a knockdown (a mug 4 in 100, a crate 35), and on the head half of those are a knock-out. On the legs of someone running it trips them. It never kills.
+- **Out of the pack.** A “Hold” button on small things puts one in your hand, ready to throw.
+- **People fall the way they are hit.** From behind they go forward onto their face; otherwise onto their back, turned so the fall goes away from whoever did it. The same for a knockdown, a knock-out and a death. The forward fall and the way up from it are new, made in code.
+- **On the ground.** Locked on, your view follows someone down and you stoop over them; your fists land on them there and keep them down longer; the blow that takes their last health leaves them lying, knocked out.
+- **You can be knocked down.** 3 in 100 for a light blow that lands clean, 16 for a heavy one, more with no stamina. Tap Space (or A on the controller) to get up: about 5 taps fresh, about 10 exhausted. While you are down others swing down at you.
+- **Stairs.** A new test walks the pub stairs at Chromebook-sized steps (up in 2.2 s, down in 1.7 s).
+
+Not tested, for Matt to judge: how the falls, the shards and getting up look in motion, how the five new sounds sit, and the Chromebook’s frame rate when something breaks. Known rough edges: the forward fall and the rise are a first pass; a blow from the side uses the back fall; you do not see your own body while you are down.
+
+Still to come in build 2: the throw animations (a plate like a frisbee, a mug and a bottle overhand), the lantern’s small fire and people set alight, and thrown things as a distraction.
 
 ### Fighting and the wild dog
 

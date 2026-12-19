@@ -525,8 +525,10 @@ export class NPC {
     if (from?.claimedBy === this) from.claimedBy = null;
     if (!to.temp) to.claimedBy = this;
     this.spot = to;
-    // Leaving a chair or bed: step back onto the floor where this person arrived.
-    if (from && from !== to && (from.type === 'sit' || from.type === 'sleep') && this.state !== 'glide') {
+    // Leaving a chair or bed: step back onto the floor where this person arrived. (Only someone who got there: one
+    // still walking to a seat when they are sent elsewhere was put at the seat's side at once, a jump of up to
+    // 2.5 m in one frame, seen by the walking check on this build's first two runs: D-091.)
+    if (from && from !== to && (from.type === 'sit' || from.type === 'sleep') && this.state !== 'glide' && this.state !== 'walk') {
       this.agent.teleport({ x: from.approach.x, y: from.approach.y, z: from.approach.z });
       this.obj.position.copy(from.approach);
     }
