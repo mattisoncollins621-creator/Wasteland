@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 205), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 206), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan

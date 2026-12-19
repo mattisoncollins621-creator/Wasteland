@@ -169,7 +169,7 @@
     { scene(2.6); await wait(200); n.update = realUpdate; loiter(); n.agent.resetMoveTarget(); const h = n.sheet.health;
       const d = a.crate('crate-thrown9', [X, 1.3, Z + 1.9], 0.3); await raf();
       const got = P.pickUp(d); await wait(350); P.yaw = 0; P.pitch = 0.05; P.syncCamera(); let told = null; const was = P.onThrownHit; P.onThrownHit = (res, who, thing) => { told = { hit: res.hit, who: who === n }; was?.(res, who, thing); };
-      const threw = P.throwHeld(); await until(() => told, 2500); P.onThrownHit = was;
+      const threw = P.throwHeld(); await until(() => told, 7000); P.onThrownHit = was;      // (a throw takes a moment to leave the hand now: D-091)
       out.thrown = { got, threw, told, took: r2(h - n.sheet.health), state: n.state, foe: n.foe === P }; a.removeLoose(d); }
 
     // ---- 7. A hanging sign: a punch swings it, and so does a shove ----

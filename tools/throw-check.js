@@ -2,11 +2,16 @@
 // tools/smoke-test.mjs; returns numbers for it to judge.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (ok, ms = 9000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (ok()) return true; await raf(); } return false; };
+  // (Waits are counted on the game's own clock, `ms` thousandths of a second of it: late in a whole run this machine
+  // draws two or three frames a second, and a throw that takes 0.3 s to leave the hand and half a second to land was
+  // not always over in six seconds of the wall's clock. Never longer than ten times that by the wall's.)
+  let gt = 0;
+  const until = async (ok, ms = 9000) => { const g0 = gt, t0 = performance.now(); while (gt - g0 < ms / 1000 && performance.now() - t0 < ms * 10) { if (ok()) return true; await raf(); } return !!ok(); };
   const menuWas = __wl.hud.menuOpen(); __wl.hud.menu(false); __wl.view?.(null);
   await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(8, true); await wait(600);
   const a = __wl.area, p = __wl.player, out = { breaks: {}, blows: {} };
   p.sheet.health = p.sheet.maxHealth;
+  const update = p.update; p.update = function (dt, ...rest) { gt += dt; return update.call(this, dt, ...rest); };
   __wl.fireDice = () => 1;                                  // (no lantern's oil catches here: the fire has its own check)
   const C = __wl.combat, K = __wl.BREAKS, S = __wl.sound;
   // (The sounds played since `mark`: the log keeps the last 24.)
@@ -61,6 +66,7 @@
       n.update = frame;
     }
   }
+  delete p.update;
   p.pos.set(at.x, at.y, at.z); p.body.setTranslation(p.pos, true);
   { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
   __wl.fireDice = null;

@@ -2061,6 +2061,11 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   with the rest of the scene against that budget).
 - *Tests:* the fire check is rewritten (a roll that works, rolls that never do, water, death by the burning
   itself), the benchmark has its fire check: 238 in all.
+  One whole run failed two checks through the tests' own fault, and nothing was published from it. The throwing
+  check waited six seconds of the wall's clock for a bottle to break, and late in a run this machine draws two
+  frames a second: since a throw takes 0.3 s to leave the hand, that was no longer always enough (it waits on the
+  game's clock now). And the lantern thrown in the fire check is a blow too, which one time in eight knocks the
+  person down, so that they roll where they lie and are never seen to run (the dice are held for that throw).
 - *Not tested, for Matt:* all of it in motion; the Chromebook's numbers from benchmark v9. Known rough edges: the
   dog is hurt by fire but does not catch; you are hurt and never alight; nobody helps or fetches water; someone
   alight indoors has no water to run to; a pack or a hat does not burn away.
