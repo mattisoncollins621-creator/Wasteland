@@ -2261,7 +2261,14 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
 - *A check that failed, and why.* The first full run failed one older check and published nothing: "hold E picks
   a mug up". The game counts 0.35 s of holding; the check held the key for 0.7 s; and late in a run this machine
   can take longer than that to count it, so the key came up first and the hold was taken for a tap. The game was
-  right and the check was not: it now holds E until the mug is in your hands.
+  right and the check was not: it now holds E until the mug is in your hands. The second run failed another:
+  "player climbs the stairs to the upper floor", which let go of the key as the feet passed 2.9 m and then asked
+  that they be above 2.9 m. That left the player on the tread below the top, at 2.90 to 3.03 m in every run before,
+  and this once at exactly 2.90. It now waits for the upper floor itself (above 3.1 m). The same run failed two
+  parts of the fire check, and those had one cause, found by logging the player's health through it: a townsperson
+  the check throws ten lanterns at hits back, as the game means them to, and over a minute beat the player from 94
+  health to none. The player blacked out, the town was loaded afresh, and the check went on talking to people who
+  were no longer there. Nothing in the game was wrong. The check now keeps the player mended while it runs.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And

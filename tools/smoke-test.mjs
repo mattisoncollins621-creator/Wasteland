@@ -124,14 +124,16 @@ try {
   // People are solid and use the same stairs, so if someone blocks the way, step back and try again.
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.keyboard.down('KeyW');
-    const up = await page.waitForFunction(() => __wl.player.feet()[1] > 2.9, null, { timeout: 15000 }).then(() => true, () => false);
+    // (Up means on the upper floor, 3.2 m, not on the tread below it: the key used to come up as the feet passed
+    // 2.9 m, which left them on that tread at 2.90 to 3.03 m, and once at exactly 2.90. D-093.)
+    const up = await page.waitForFunction(() => __wl.player.feet()[1] > 3.1, null, { timeout: 15000 }).then(() => true, () => false);
     await page.keyboard.up('KeyW');
     if (up) break;
     await page.evaluate(() => { const p = __wl.player; p.pos.set(-5.2, 0.9, 4.3); p.yaw = 0; });
     await page.waitForTimeout(3000);
   }
   const up = await page.evaluate(() => __wl.player.feet());
-  check(up[1] > 2.9, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
+  check(up[1] > 3.1, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
   await shot('pub-upstairs');
 
   // The same stairs at Chromebook-sized steps (D-091; tools/stairs-check.js): up and down again, each in a few

@@ -16,7 +16,10 @@
     await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(10, true); __wl.setTime(12);
     const a = __wl.area; await wait(600);
     P.fallRnd = () => 1; P.sheet.health = P.sheet.maxHealth; P.sheet.stamina = P.sheet.maxStamina;
-    const update = P.update; P.update = function (dt, ...rest) { gt += dt; return update.call(this, dt, ...rest); };
+    // (The people this check throws lanterns at hit back, as the game means them to, and over the minute or two it
+    // runs they could beat the player to nothing: a blackout, which loads the town afresh under the check's feet. That
+    // happened in two runs of three on Dec 19, D-093. The check keeps the player on their feet: under 60 health, mended.)
+    const update = P.update; P.update = function (dt, ...rest) { gt += dt; if (this.sheet.health < 60) this.sheet.health = this.sheet.maxHealth; return update.call(this, dt, ...rest); };
     const folk = a.npcs.filter((n) => n.agent && n.sheet.alive && !n.gunman && !n.person && !n.untouchable);
     const home = a.onNav(P.pos.x, P.pos.y - 0.9, P.pos.z), start = P.pos.clone(), yaw0 = P.yaw;
     const put = (n, x, z, yaw, y = home.y) => { const to = a.onNav(x, y, z); n.offSpot?.(); n.agent.teleport(to); n.agent.resetMoveTarget(); n.obj.position.set(to.x, to.y, to.z); n.yaw = yaw; n.obj.rotation.y = yaw; n.state = 'hit'; n.timer = 30; n.foe = null; n.floored = null; n.untouchable = false; n.spin = null; n.play('Idle_Loop'); return to; };
