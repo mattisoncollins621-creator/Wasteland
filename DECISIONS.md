@@ -1995,6 +1995,7 @@ distraction. His card: "All now".
   the dog's spring again (0.09 m where the check asked for 0.15): the third time in nine runs, each time with its
   teeth arriving and the bite counted. How far it springs depends on where it stopped; the check now asks that it
   springs and that its teeth arrive.
+- *Published* as `0bbdf36` on the second whole run: 235 checks passed, none failed.
 - *Not tested, for Matt:* the throws, the flames and the roll in motion (Claude saw stills); how the sixth sound
   sits; the Chromebook's frame rate with a fire burning; whether 9 in 10 is too often for a lantern to catch.
   Known rough edges: there is no flailing or running before they drop; the roll is the lying body turned like a
