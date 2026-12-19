@@ -57,9 +57,14 @@ const canvas = document.getElementById('game');
 // and the last benchmark. The one save of the builds before step 7 becomes a named save, the first time.
 const device = loadDevice();
 const convertedOld = convertOld();
-// The game this page starts from: the one chosen before a reload, else the newest save, else a new game.
+// The game this page starts from: the one chosen before a reload, else the game being played, else a new game.
+// "The game being played" is the save last written or loaded on this device (`device.last`), and only if that is
+// gone the newest by the clock: someone who loads an older save and plays on from it has left the later saves
+// behind, and neither opening the game again nor dying should throw them back into those.
 const bootId = takeBoot();
-const first = bootId === 'new' ? null : (bootId && readSave(bootId)) || newestSave();
+const lastUsed = () => (device.last && readSave(device.last)) || newestSave();
+const first = bootId === 'new' ? null : (bootId && readSave(bootId)) || lastUsed();
+if (first) device.last = first.meta.id;
 const save = first ? first.data : blank(), found = !!first;
 const firstSavedAt = first?.meta.at ?? null, firstArea = save.area, firstName = first?.meta.name ?? null;
 device.launches++;
@@ -372,7 +377,7 @@ async function blackOut(by) {
   player.gone = false;
   hud.toast('You come to where you fell, sore all over.', 5000);
 }
-/** Killed: the screen says so, and the last save loads. With no save to load (a game not yet saved once), it is
+/** Killed: the screen says so, and the last save loads: the one last written or loaded (`lastUsed`). With no save to load (a game not yet saved once), it is
  *  as a knockout: you come round outside the pub. */
 let deaths = 0;
 async function die(by, res) {
@@ -380,7 +385,7 @@ async function die(by, res) {
   if (bench.active) { player.sheet.health = player.sheet.maxHealth; return; }        // (nobody dies of the benchmark)
   player.gone = true; body.fists = false; eHold = null; deaths++;
   const how = res?.fire ? 'You burned to death.' : res?.shot ? `${whoIs(by) === 'Townsperson' ? 'Someone' : 'The ' + whoIs(by).toLowerCase()} shot you dead.` : by ? `The ${whoIs(by).toLowerCase()} killed you.` : 'You are dead.';
-  const last = newestSave();
+  const last = lastUsed();
   hud.loading(true, 'You died.', last ? `${how} Loading your last save: ${last.meta.name}.` : how);
   await new Promise((r) => setTimeout(r, SAVES.dead * 1000));
   if (last && await restore(last.meta.id, 'You died. ')) return;
@@ -769,7 +774,7 @@ function doSave(reason, kind = 'auto', opts = {}) {
   if (!area || busy || restoring) return false;
   const r = storeSave(kind, snapshot(), { reason, ...opts });
   doSave.last = r;
-  if (r.ok) { lastSaveAt = r.meta.at; saveNote = `${kind === 'auto' ? 'autosave' : kind === 'quick' ? 'quicksave' : 'saved'} ${kind === 'manual' ? '' : reason || ''}`.trim(); }
+  if (r.ok) { device.last = r.meta.id; lastSaveAt = r.meta.at; saveNote = `${kind === 'auto' ? 'autosave' : kind === 'quick' ? 'quicksave' : 'saved'} ${kind === 'manual' ? '' : reason || ''}`.trim(); }
   else saveNote = r.why === 'full' ? 'FAILED: no room' : 'FAILED';
   writeDevice(device);
   return r.ok;
@@ -832,6 +837,7 @@ async function restore(id, said = '') {
     await goNow(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
     applyLight();
     player.gone = false; passing = false;
+    device.last = id; writeDevice(device);
     lastSaveAt = s.meta.at; saveNote = `loaded ${s.meta.name}`;
     hud.toast(`${said}Loaded “${s.meta.name}”: day ${clock.day}, ${clock.time()}.`, 4200);
     restore.last = { id, at: performance.now() };
@@ -960,7 +966,7 @@ document.addEventListener('pointerlockchange', () => {
 // it is held; a blow that arrives just after it goes up is turned aside (the counter). Q (B): dodge.
 const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held before it counts as a heavy blow; drawn right back; let go by itself
 let attackHeld = 0, wantHeavy = 0;
-const playing = () => !(hud.menuOpen() || soundRoom.open || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
+const playing = () => !(hud.menuOpen() || soundRoom.open || saveScreen.open || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
 function attackDown() {
   if (!playing()) return;
   if (player.throwHeld()) return;
@@ -1226,7 +1232,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

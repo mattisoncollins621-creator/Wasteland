@@ -1497,8 +1497,9 @@ try {
     check(Bl.calm === '' && /someone is after you/.test(Bl.hunted) && Bl.quicksave === false && /someone is after you/.test(Bl.said) && Bl.autosave === false && Bl.wrote === 0 && /someone is after you/.test(Bl.screen) && Bl.disabled && /someone is after you/.test(Bl.justAfter) && Bl.freeAfter > Bl.calmSecs - 0.6 && Bl.freeAfter < Bl.calmSecs + 3 && Bl.then === '',
       `with someone fighting you the game cannot be saved, by the quicksave, an autosave or the save screen ("${Bl.said}"), and nothing is written; ${Bl.freeAfter} s after they stop it can be again`);
     const De = r.death || {};
-    check(De.down && De.gone && /You died\./.test(De.screen) && /wild dog killed you/.test(De.screen) && /check: before dying/.test(De.screen) && De.deaths === 1 && De.loaded && De.same && De.alive && /You died\. Loaded/.test(De.said),
-      `death loads the last save: killed by the dog, the screen says "${De.screen}", and you are back as you were when you saved, alive (${show({ health: De.health, said: De.said })})`);
+    check(De.down && De.gone && /You died\./.test(De.screen) && /wild dog killed you/.test(De.screen) && /check: before dying/.test(De.screen) && De.deaths === 1 && De.loaded && De.same && De.alive && /You died\. Loaded/.test(De.said)
+      && De.wentBack && De.leftBehind && De.playing,
+      `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
     check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 2 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
       && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 2 && Fi.oldWho === 'Bare Old Save' && Fi.oldClean,

@@ -129,13 +129,20 @@
     out.stage = 'death';
     me(1, -10, 0); await pass(200);
     __wl.doSave('', 'manual', { name: 'check: before dying' }); const mD = SV.last?.meta, Dn = state();
+    // (The last save is the one last written or loaded, not the newest by the clock: a later save is made, in a
+    // game that is then left behind by loading the earlier one. Death must go back to the earlier one.)
+    ST.move('town', -9, { quiet: true }); me(8, -6, 0); await pass(200);
+    await new Promise((r) => setTimeout(r, 30)); __wl.doSave('', 'manual', { name: 'check: left behind' }); const mL = SV.last?.meta;
+    const wentBack = await SV.restore(mD.id); [t1, t2] = await stage(); const loadAt = SV.restore.last?.at;
+    const newerIs = SV.newest()?.meta.id, playingIs = SV.playing()?.meta.id;
     ST.move('town', -9, { quiet: true }); me(8, -6, 0); await pass(200);
     a.removeCreatures(); const dog = a.addCreature('dog', [P.pos.x + 1, P.pos.y - 0.9, P.pos.z]);
     P.sheet.health = 1; let bite = null; for (let i = 0; i < 12 && P.sheet.alive; i++) bite = __wl.combat.strike(dog, P, __wl.combat.ATTACKS.bite);
     P.onStruck(bite, dog); await raf();
     const screen = document.getElementById('loadtext').textContent + ' | ' + document.getElementById('loadsub').textContent, goneNow = !!P.gone;
-    await until(() => SV.restore.last?.id === mD?.id && !P.gone && P.sheet.alive, 20000); [t1, t2] = await stage();
-    out.death = { down: !!bite?.down, gone: goneNow, screen, deaths: SV.deaths - deathsWas, loaded: SV.restore.last?.id === mD?.id, same: same(state(), Dn), said: said(), alive: P.sheet.alive, health: Math.round(P.sheet.health) };
+    await until(() => SV.restore.last && SV.restore.last.at !== loadAt && !P.gone && P.sheet.alive, 20000); [t1, t2] = await stage();
+    out.death = { down: !!bite?.down, gone: goneNow, screen, deaths: SV.deaths - deathsWas, loaded: SV.restore.last?.id === mD?.id && SV.restore.last.at !== loadAt,
+      wentBack, leftBehind: !!mL && mL.id !== mD.id && newerIs === mL.id, playing: playingIs === mD.id, same: same(state(), Dn), said: said(), alive: P.sheet.alive, health: Math.round(P.sheet.health) };
 
     // ---- 9. Out to a file and back in: the same game; and what is not a save is refused ----
     out.stage = 'file';

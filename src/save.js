@@ -70,9 +70,10 @@ export function loadDevice() {
     settings: { ...DEFAULT_SETTINGS, ...(d?.settings || old?.settings || {}) },
     launches: d?.launches ?? old?.launches ?? 0,
     lastBench: d?.lastBench ?? old?.lastBench ?? null,
+    last: d?.last ?? null,              // the save last written or loaded here: the game being played (see main.js)
   };
 }
-export function writeDevice(device) { return !write(DEVICE_KEY, { v: 1, settings: device.settings, launches: device.launches, lastBench: device.lastBench }); }
+export function writeDevice(device) { return !write(DEVICE_KEY, { v: 1, settings: device.settings, launches: device.launches, lastBench: device.lastBench, last: device.last ?? null }); }
 
 // ---- the saves ----
 const index = () => { const list = read(INDEX_KEY); return Array.isArray(list) ? list.filter((m) => m && m.id) : []; };
