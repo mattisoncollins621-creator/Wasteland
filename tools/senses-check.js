@@ -58,27 +58,30 @@
     P.crouch(false); const z1 = P.pos.z; await wait(900); const walked = r2(Math.abs(P.pos.z - z1)), stepLoud = Math.max(0, ...loud); P.keys.delete('KeyW'); a.noise = realNoise;
     out.sneak = { crept, walked, drop, quiet, stepLoud };
 
-    // ---- 4. Witnesses: one sees it, runs, knows; one cannot see and does not; then the word gets out; then it is forgotten ----
-    witness.state.word = null; witness.state.knows = {};
+    // ---- 4. Witnesses: one sees it, runs, knows; one cannot see and does not; then it is told, and Goodhaven thinks
+    // less of you (D-092: standing, where the whole town used to know); the town lets it go, the one who saw does not ----
+    witness.state.word = null; witness.state.knows = {}; witness.state.standing = null;
     stand(n, X, Z, 0); stand(n1, X + 3, Z + 4, Math.PI); stand(n2, X + (wallAt || 12) + 2, Z, 0); me(X, Z + 1.1); await raf();
     n1.update = real.get(n1);                                       // the witness is free to run
     Math.random = () => 0.5;
     const res = __wl.combat.strike(P, n, __wl.combat.ATTACKS.light); n.onStruck(res, P); __wl.wronged(n, res);
     const crime = witness.last ? { kind: witness.last.kind, seen: witness.last.seen } : null;
     await until(() => n1.state === 'flee', 2500);
-    const w = { crime, ran: n1.state === 'flee', knows: witness.minds(n1), victimKnows: witness.minds(n), unseenKnows: witness.minds(n2), wordYet: !!witness.state.word };
+    const ST = __wl.standing;
+    const w = { crime, ran: n1.state === 'flee', knows: witness.minds(n1), victimKnows: witness.minds(n), unseenKnows: witness.minds(n2), wordYet: ST.value('town') !== 0 };
     const again = __wl.wronged(n, res); w.oneBeatingOneCrime = witness.last.seen === crime.seen;
-    n1.saw = { kind: 'assault', tell: 0.05 }; await until(() => !!witness.state.word, 3000);
-    w.wordOut = witness.state.word?.kind || null; w.everyoneKnows = witness.minds(n2);
-    const day = __wl.clock.day; __wl.clock.day = day + MEMORY.days.assault; witness.tick(); n2.knows = null; w.letGo = !witness.state.word && !witness.minds(n2); __wl.clock.day = day;
+    n1.saw = { kind: 'assault', tell: 0.05, crime: witness.last.rec }; await until(() => ST.value('town') !== 0, 3000);
+    w.wordOut = ST.value('town'); w.word = ST.word('town'); w.everyoneKnows = witness.minds(n2); w.coldToAll = witness.attitude(n2);
+    witness.told(n, 'assault', { crime: witness.last.rec }); w.toldOnce = ST.value('town') === w.wordOut;      // the victim tells too: the same crime costs nothing more
+    const day = __wl.clock.day; __wl.clock.day = day + 12; witness.tick(); w.letGo = ST.word('town') === 'Neutral' && witness.attitude(n2) === 'neutral'; w.witnessStill = witness.minds(n1); __wl.clock.day = day; witness.tick();
     // Nobody about: nobody saw, and with the victim out cold nobody is told.
-    witness.state.word = null; witness.state.knows = {}; far(); stand(n, X, Z, 0); me(X, Z + 1.1); await raf();
+    witness.state.word = null; witness.state.knows = {}; witness.state.standing = null; far(); stand(n, X, Z, 0); me(X, Z + 1.1); await raf();
     n.sheet.health = 1; const ko = __wl.combat.strike(P, n, __wl.combat.ATTACKS.heavy); n.update = real.get(n); n.onStruck(ko, P); __wl.wronged(n, ko);
-    w.unseen = { seen: witness.last.seen, down: n.state === 'down', kind: witness.last.kind }; await wait(1500); w.unseen.word = !!witness.state.word;
+    w.unseen = { seen: witness.last.seen, down: n.state === 'down', kind: witness.last.kind }; await wait(1500); w.unseen.word = __wl.standing.value('town') !== 0;
     out.witness = w; Math.random = dice;
 
     // ---- 5. The revolver: found, drawn, loaded, fired; where it lands; signs and loose things; killing ----
-    witness.state.word = null; witness.state.knows = {};
+    witness.state.word = null; witness.state.knows = {}; witness.state.standing = null;
     const gunThing = a.dynamics.find((d) => /^revolver/.test(d.id)), boxThing = a.dynamics.find((d) => /^ammo_box/.test(d.id));
     const had = { gun: P.sheet.count('revolver'), rounds: P.sheet.count('rounds') };
     const found = { gun: !!gunThing, box: !!boxThing, tookGun: gunThing ? P.takeIntoPack(gunThing) : '', tookBox: boxThing ? P.takeIntoPack(boxThing) : '' };
@@ -110,7 +113,7 @@
     out.gun = g;
 
     // ---- 6. The drifter ----
-    witness.state.word = null; witness.state.knows = {}; witness.state.dead.fillers = witness.state.dead.fillers.filter((i) => i !== n.index);
+    witness.state.word = null; witness.state.knows = {}; witness.state.standing = null; witness.state.dead.fillers = witness.state.dead.fillers.filter((i) => i !== n.index);
     far(); stand(n, 44, 30, 0); __wl.drifter.dead = false; __wl.drifter.place = 'town'; __wl.drifter.health = null; __wl.drifter.loaded = 6;
     const camp = __wl.DRIFTER_CAMP.pos; me(camp[0] - 30, camp[2] + 30); P.crouch(false); await raf();
     const d = __wl.placeDrifter(); await wait(300);

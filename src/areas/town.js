@@ -59,8 +59,13 @@ export const HOUSES_WITH_INSIDES = [0];
 // do there unless the routine says otherwise. src/routines.js reads this list to know how far apart things are.
 const PIER_X = -6, PIER_L = 16, beachAt = (z) => -(z - QUAY) * 3 / 16;
 const bettyBench = (() => { const t = 315 * Math.PI / 180; return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI]; })();
-const QUAY_BENCH = [10.6, 20.4, -0.55], FAYE_TABLE = [-2.2, -28.2];
+const QUAY_BENCH = [10.6, 20.4, -0.55];
+/** Faye's table in the square [x, z]: where she offers her favor (src/favors.js). */
+export const FAYE_TABLE = [-2.2, -28.2];
 const onBench = ([x, z, rot], side) => { const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot); return { type: 'sit', pos: [sx, 0, sz], yaw: rot, approach: [ax, 0, az], seatH: 0.45 }; };
+/** Amos's stall in the square (step 6, D-092): where it stands [x, z] and how high its counter is. His goods lie
+ *  on it in his hours (src/owners.js). */
+export const AMOS_STALL = { pos: [7.6, -20.4], top: 0.93 };
 export const TOWN_SPOTS = {
   'pier-boats': { type: 'stand', pos: [PIER_X + 0.9, 0, QUAY + 5], yaw: -Math.PI / 2, anim: 'Idle_Talking_Loop' },          // Odessa and her crews
   'quay-bench': onBench(QUAY_BENCH, -0.45),
@@ -324,11 +329,20 @@ export async function buildTown(settings) {
     const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground
   }
 
-  const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], [7.6, -20.4], [-14, 21], [18, 21.5]];
+  const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], AMOS_STALL.pos, [-14, 21], [18, 21.5]];
   // Market stalls from Matt's picture, facing the street; a handcart or a stack of cargo by some of them.
   stalls.forEach(([x, z], i) => {
     const face = Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4;
-    a.place(K.makeStall(), [x, 0, z], { rotY: face, collider: [1.9, 2.2, 1.0] });
+    // Amos's (D-092) is solid as what it is, so his goods can lie on the counter and be reached: the counter, the
+    // four posts and the awning, with the space between left open. The others stay one solid block.
+    const amos = i === 4;
+    a.place(K.makeStall(), [x, 0, z], { rotY: face, collider: amos ? [1.9, AMOS_STALL.top, 1.0] : [1.9, 2.2, 1.0] });
+    if (amos) {
+      // (The awning stays in the walking map, over the counter's own outline: nobody's path changes, and nobody
+      // is found a place to stand on the counter.)
+      a.box([1.9, 0.3, 1.0], [x, 2.08, z], { visible: false });
+      for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) a.box([0.1, 2.15, 0.1], [x + sx * 0.87, 1.075, z + sz * 0.42], { visible: false, nav: false });
+    }
     spotShade(x, z, 1.1, 0.7); gp.circle('dirt', x, z, 1.8, 0.8);
   });
   for (const [x, z, r, make] of [[-5.6, 16.6, 0.4, K.makeCargoStack], [7.2, 14.2, -1.2, K.makeHandcart]]) {

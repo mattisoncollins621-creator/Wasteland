@@ -68,7 +68,7 @@
   }
   delete p.update;
   p.pos.set(at.x, at.y, at.z); p.body.setTranslation(p.pos, true);
-  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
+  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.standing = null; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
   __wl.fireDice = null;
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
   return out;

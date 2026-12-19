@@ -47,7 +47,12 @@ src/
   music.js            music (D-089): which piece for the hour or a fight (a pure rule), a piece then a gap then another,
                       streamed; the list of pieces with the credit each needs
   senses.js           seeing and hearing, one rule for everyone: view, light, crouching, line of sight, noise, noticing over time
-  witness.js          crimes, who saw them, the word getting out, how long it is remembered, who is dead for good
+  witness.js          crimes, who saw them and tells, what each person remembers and for how long, how each treats you
+                      (`attitude`), small offences that count when seen (`offence`), who is dead for good
+  standing.js         standing with the Council, the Cult and Goodhaven (D-092): the numbers, the five words, fading
+  owners.js           whose things are, theft, breaking, private rooms, a gun fired in town, the goods on Amos's stall
+  favors.js           Faye's pamphlets and Odessa's banner, and greetings
+  words.js            what people say in step 6, as the plan doc gives it
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world): a frame and, since
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
@@ -400,6 +405,33 @@ by `earHandle` (a tube along a curve), sized for two fingers.
 - *A crash heard* (`heardCrash` in `src/npc.js`, `Creature.onHeard`). `area.noise(at, loud, null, 'crash')` reaches
   `onHeard(pos, by, 'crash')`: a townsperson gets `crashAt` (read by `lookTick`), the drifter `curious` and a
   `sendTo` the place and later home, the dog a `roam` to it with `curious.stay`.
+
+### Factions and reputation (D-092)
+
+- *Where it is kept.* `save.memory.standing = { v: { council, cult, town }, at, favors, warned, stall }`, beside
+  `save.memory.knows` (what each person remembers, by `keyOf(npc)`: one of the six by id, anyone else `f` + their
+  number). Every part looks `memory.standing` up each time it needs it, because a test may put the whole of the
+  memories back.
+- *The flow of a crime.* `wronged()` in `main.js` calls `witness.crime(kind, victim)`: each witness gets
+  `saw = { kind, tell, crime }` and runs; `NPC.update` counts `tell` down and calls `area.onTold(npc, kind, saw)`;
+  `witness.told` moves standing once for that `crime` record. A small offence goes straight to
+  `witness.offence(what, { group, owner, seen })`, which moves standing if `seen` (or `area.witnesses()`) is not empty.
+- *How someone treats you.* `witness.attitude(npc)` is `'warm' | 'neutral' | 'cold' | 'refuse'`: the worse of
+  `standing.tone(groupOf(npc))` and what `witness.minds(npc)` returns. Greetings, the talk prompts, the favors and
+  Junie's work all read it.
+- *Owners.* Each place sets `area.keeper` (whose its things of value are) and `area.private` (a list of
+  `{ id, owners, inside(x, y, z), open: [from, to] }`). `law.claim(area)` runs when a place is built, before the
+  save moves anything, and sets `d.owner` on each loose thing; `d.free` (kept in `dynamicState`) marks one you made
+  off with. `law.tick` (four times a second) looks at what you hold, the room you are in, and the stall.
+- *The stall.* `AMOS_STALL` in `src/areas/town.js` is where it stands and how high its counter is; `law.stall(area)`
+  puts `STALL.goods` on it in `STALL.hours` as loose things marked `stall` (never saved with the place: the clock
+  puts them back) and takes them in afterwards. The benchmark takes them in before it starts.
+- *Favors.* `favors.promptFor(npc)` and `favors.talk(npc)` come before the job's in `main.js`; `favors.bannerNear()`
+  finds a `banner_hang` swinger in reach and `favors.pull()` takes it off its post.
+- *Looks.* A `Person` with a `look` is made by `makePerson(validLook(look))`; `reserveLook` in `src/assets.js` keeps
+  `lookFor` from giving anyone else that outfit with that head.
+- *Tests.* `__wl.standing`, `__wl.law`, `__wl.favors`, `__wl.witness`, and the numbers `STANDING`, `MEMORY`, `OWN`,
+  `STALL`, `FAVORS`. The older checks set `__wl.OWN.drawn = 0` so nobody they have placed is scared off by a gun.
 
 ### Music (D-089)
 

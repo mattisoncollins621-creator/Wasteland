@@ -7,15 +7,19 @@ import { hud } from './hud.js';
 import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
-import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL } from './areas/town.js';
 import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, BURN, DISTRACT } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
+import { makeStanding, STANDING, GROUPS, MEMBERS } from './standing.js';
+import { makeLaw, OWN, STALL } from './owners.js';
+import { makeFavors, FAVORS } from './favors.js';
+import { DRAWN_GUN } from './words.js';
 import { SENSES, light as senseLight, lightAtHour, sees } from './senses.js';
 import { loadGun, gunInfo } from './gun.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN, STEPS, hairReport, clips } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN, STEPS, hairReport, clips, lookFor, lookKey, headNames, headInfo, headHairs } from './assets.js';
 import { makeCreator } from './creator.js';
 import { PlayerBody, SWAY } from './body.js';
 import { handsInfo } from './hands.js';
@@ -139,8 +143,9 @@ const gore = makeGore(scene);
 // each kind of thing, and another for glass that breaks on a person), and the crash for whoever is listening.
 // (The crash is nobody's: those who hear it look to where it was, not to you.)
 const shards = makeShards(scene);
-const broke = (kind, at, vel, on, by) => {
+const broke = (kind, at, vel, on, by, d = null) => {
   const K = BREAKS[kind]; if (!K) return;
+  law.broke(d, by);                                         // (somebody's, and you broke it: src/owners.js)
   const floor = area.floorAt(at.x, at.y + 0.1, at.z);
   shards.burst(kind, at, vel, floor);
   // A lantern's oil catches more often than not (FIRE.chance): a small fire where it broke; on a person, they are alight.
@@ -254,7 +259,9 @@ player.onGun = (what, arg) => {
       // (What the round struck is heard from where it struck: later and quieter the further off. Nothing, if it met nothing.)
       if (arg.dist < GUNS.revolver.range - 0.5) setTimeout(() => playSound('impact', heardAt(arg.dist)), Math.min(300, arg.dist / 340 * 1000));
     }
-    // (Firing a gun in the street is not a crime here yet, but everyone who hears it runs: src/npc.js onHeard.)
+    // Everyone who hears it runs (src/npc.js onHeard). In Goodhaven a shot is a small offence if someone sees it
+    // fired (D-092, src/owners.js); a round that hits a person is the larger crime above, and is not counted twice.
+    if (!(arg.who && !arg.corpse && arg.who.agent && !arg.who.gunman)) law.shot();
   } else if (what === 'empty') { playSound('click'); if (player.sheet.count(GUNS.revolver.rounds)) hud.toast('Empty. R to reload.', 1500); else hud.toast('Empty, and no rounds left.', 1800); }
   else if (what === 'reload') { const R = GUNS.revolver; body.loading(Math.min(R.chamber - player.gun.loaded, player.sheet.count(R.rounds)), R.reload); playSound('reload'); }
   else if (what === 'norounds') hud.toast('No rounds to load.', 1500);
@@ -458,10 +465,34 @@ clock.load(save.clock);
 { const h = new URLSearchParams(location.search).get('hour'); if (h != null && isFinite(+h)) clock.held = +h * 60; }
 const director = new Director();     // the six people's days (src/routines.js)
 save.job ??= { day: 0, done: 0, owed: 0, on: false };
-const job = makeJob({ state: save.job, director, player, say: (text) => hud.toast(text, 6500), area: () => area, minds: (n) => witness.minds(n), heard: (kind) => playSound(kind) });
-// Witnesses and memory (src/witness.js, D-080): who saw what you did, who has been told, who is dead for good.
-const witness = makeWitness({ save, say: (text, ms) => { if (text) hud.toast(text, ms || 3200); }, area: () => area });
+// (Junie gives no work to someone she saw commit a crime, as in step 5, or to someone the town will not speak to.)
+const job = makeJob({ state: save.job, director, player, say: (text) => hud.toast(text, 6500), area: () => area, heard: (kind) => playSound(kind),
+  minds: (n) => witness.minds(n) || (witness.attitude(n) === 'refuse' ? 'hated' : null),
+  result: (how) => standing.move('town', how === 'full' ? STANDING.moves.job : STANDING.moves.jobFail) });
+// Standing with the Council, the Cult and the townsfolk (src/standing.js, D-092), and beside it witnesses and
+// memory (src/witness.js, D-080): who saw what you did, who has been told, who is dead for good.
+save.memory ??= {};
+const standing = makeStanding({ memory: save.memory, note: (text) => hud.note(text) });
+const narrate = (text, ms) => { if (text) hud.toast(text, ms || 3200); };
+const witness = makeWitness({ save, say: narrate, area: () => area, standing });
 director.dead = new Set(witness.state.dead.named);
+/** Someone says a line (shown as text until there are voices, step 8). */
+const speak = (n, line) => { const who = n.person ? n.person.name.split(' ')[0] : 'Townsperson'; hud.toast(`${who}: “${line}”`, 5200); speak.last = { who: n.person?.id || null, line }; };
+// Owners, theft, private rooms and a gun in town (src/owners.js); the two favors and greetings (src/favors.js).
+const law = makeLaw({ player, area: () => area, witness, memory: save.memory, dead: () => director.dead, say: narrate, speak, worth, crateJob: CRATE_JOB,
+  hostile: () => !!area?.npcs.some((n) => n.gunman && n.state === 'gun' && n.sheet.alive) });
+const favors = makeFavors({ memory: save.memory, player, area: () => area, witness, standing, dead: () => director.dead, table: FAYE_TABLE, say: narrate, speak, note: (text) => hud.note(text), heard: (kind) => playSound(kind) });
+pack.standing = () => standing.rows();
+/** A gun in your hand (D-092): whoever is near and sees it backs away, and someone says so. Not a crime. */
+let gunSaid = 0;
+function gunTick() {
+  if (!player.armed || player.gone) return;
+  for (const n of area.npcs) {
+    if (n.gunman || !n.senses || n.state === 'flee' || !(n.seesHero > 0)) continue;
+    if (Math.hypot(n.obj.position.x - player.pos.x, n.obj.position.z - player.pos.z) > OWN.drawn) continue;
+    if (n.scare(player, OWN.calm) && performance.now() - gunSaid > OWN.complain * 1000) { gunSaid = performance.now(); speak(n, DRAWN_GUN[n.index % DRAWN_GUN.length]); }
+  }
+}
 player.gun.loaded = save.gun?.loaded ?? 0;
 // The drifter (D-080): one hostile gunman. He lives at his camp in the town until he is killed, and while he is
 // after you he follows you through doors: `pursuit` is him on his way to the place you have just gone into.
@@ -618,6 +649,7 @@ async function goNow(id, spawn) {
   director.reserve(area);                                   // the six's spots are kept for them before anyone else sits down
   area.populate = populate; populate();
   const tBuilt = performance.now();
+  law.claim(area);                                          // whose each loose thing is (before the save moves any)
   area.applyDynamicState(save.bodies[id]);
   scene.add(area.group);
   applyEnv(); applyShadows();
@@ -628,6 +660,7 @@ async function goNow(id, spawn) {
   if (spawn.pitch) { player.pitch = spawn.pitch; player.syncCamera(); }
   director.attach(area);                                    // the six who are in this place right now (src/routines.js)
   job.sync(area);
+  favors.sync(area); if (!benchClock) law.stall(area);       // a banner taken down stays down; Amos's goods are out in his hours
   // A creature that is warning you off says so in words too (there is no sound yet), at most every 8 seconds.
   for (const c of area.creatures) c.onWarn = () => { const now = performance.now(); if (now - (c.saidAt || -1e9) > 8000) { c.saidAt = now; hud.toast(`The ${c.name.toLowerCase()} lowers its head and growls. Back away, or put your fists up (F).`, 4200); } };
   const tCompile = performance.now();
@@ -667,6 +700,7 @@ async function startBench(opts) {
   hud.menu(false);
   if (area.id !== 'town') await go('town');
   player.enabled = false;
+  law.stall(area, true);
   benchClock = { ...clock.toJSON(), held: clock.held }; clock.held = 12 * 60; director.setEnabled(false);   // only the counted crowd is measured      // every run is measured at noon; the time is put back after
   bench.start(ctx, opts && !(opts instanceof Event) ? opts : {});
 }
@@ -812,8 +846,12 @@ const padButtons = {
 const HOLD_E = 0.35;
 let eHold = null;
 const takeNow = (d) => {
-  const what = player.takeIntoPack(d);
-  if (what === 'took') { playSound('pickup'); const it = item(player.lastTaken); hud.toast(`Took the ${it.name.toLowerCase()} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`); }
+  const owner = law.owned(d), what = player.takeIntoPack(d);
+  if (what !== 'took') return;
+  playSound('pickup'); const it = item(player.lastTaken);
+  const theft = law.took(d, owner);                         // (somebody's: that was theft, if anyone saw. src/owners.js)
+  hud.toast(theft ? `Stole the ${it.name.toLowerCase()} (${it.lb} lb). ${theft.seen ? 'Someone saw you take it.' : 'Nobody saw.'}`
+    : `Took the ${it.name.toLowerCase()} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`, theft ? 4200 : 2600);
 };
 const eHeld = () => { if (!eHold) return; const d = eHold.d; eHold = null; player.pickUp(d); };
 addEventListener('keyup', (e) => {
@@ -838,11 +876,12 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') { player.reload(); return; }
   if (e.code === 'KeyF') { if (player.armed) player.holster(); body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch, hold for a heavy blow, right click to block, Q to dodge, X to lock on. F lowers them.' : 'Hands down: click to shove.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
-  if (e.code === 'KeyE' && talkTo && job.talk(talkTo)) return;
+  if (e.code === 'KeyE' && talkTo && (favors.talk(talkTo) || job.talk(talkTo))) return;
   if (e.code === 'KeyE') {
     const look = player.lookAtLoose();
     if (look) { eHold = { d: look, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
   }
+  if (e.code === 'KeyE' && favors.pull()) return;
   if (e.code === 'KeyE' && nearDoor) {
     // A hand out to the door, then through it.
     const d = nearDoor; body.play('door'); busyDoor = true; playSound('doorOpen');
@@ -901,7 +940,8 @@ function tick(now) {
   if (frame % 8 === 0) {
     applyLight(); director.update();
     senseLight.now = area.id === 'town' ? lightAtHour(clock.minutes / 60) : SENSES.indoors;      // how far anyone can see (src/senses.js)
-    if (frame % 64 === 0) witness.tick();
+    if (frame % 64 === 0) { witness.tick(); favors.tick(); }
+    if (frame % 16 === 0 && !bench.active) gunTick();
   }
   drifterTick();
   if (puffT > 0) { puffT -= dt; puff.material.opacity = Math.max(0, puffT * 3); puff.scale.setScalar(1 + (0.25 - puffT) * 6); if (puffT <= 0) puff.visible = false; }
@@ -921,6 +961,7 @@ function tick(now) {
   musicTick(Math.min(ms / 1000, 0.1), { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
     hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() });
   job.update(dt);
+  if (!bench.active) law.tick(dt);
   prof.mark('input');
 
   camera.updateMatrixWorld();
@@ -947,17 +988,21 @@ function tick(now) {
     const f = player.feet();
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
     // Someone you can speak to comes before a loose thing behind them.
-    const who = player.held || hud.menuOpen() || player.sitting ? null : player.personNear(), talk = who ? job.promptFor(who) : '';
+    const who = player.held || hud.menuOpen() || player.sitting ? null : player.personNear(), talk = who ? favors.promptFor(who) || job.promptFor(who) : '';
     talkTo = talk ? who : null;
-    mindsMe = !talk && who && who.state !== 'down' && who.state !== 'dead' && witness.minds(who) ? who : null;
+    mindsMe = !talk && who && who.state !== 'down' && who.state !== 'dead' && witness.attitude(who) === 'refuse' ? who : null;
+    if (who && !pack.open && !passing && !body.fists && !player.down) favors.greet(who);     // the first look at someone close by: they say something (D-092)
     const look = talk || player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
+    const theirs = look && law.owned(look) ? 'steal' : 'take';
+    const banner = look || talk || hud.menuOpen() ? null : favors.bannerNear();
     const seat = look || nearDoor || talk ? null : player.seatNear();
     const big = look && item(kindOf(look.id)).handsOnly;
     if (!player.down || hud.menuOpen() || pack.open) downShown = -1;
     if (player.down && !hud.menuOpen() && !pack.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
     else hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
-      : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> take the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
+      : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> ${theirs} the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
       : talk ? `<kbd>E</kbd> ${talk}`
+      : banner ? '<kbd>E</kbd> Pull down the banner'
       : mindsMe ? `${whoIs(mindsMe) === 'Townsperson' ? 'They want' : whoIs(mindsMe) + ' wants'} nothing to do with you.`
       : player.sitting ? '<kbd>E</kbd> Stand up'
       : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? '<kbd>E</kbd> Sit down' : player.bedNear() ? '<kbd>E</kbd> Sleep' : '');
@@ -998,7 +1043,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

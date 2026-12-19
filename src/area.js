@@ -239,7 +239,8 @@ export class Area {
   take(d) {
     const i = this.dynamics.indexOf(d);
     if (i < 0) return false;
-    if (d.dropped) this.dropped = this.dropped.filter((x) => x !== d.id); else (this.taken ??= new Set()).add(d.id);
+    // (A stall's goods are put out afresh by the clock, src/owners.js: taking one is not kept with the place.)
+    if (d.dropped) this.dropped = this.dropped.filter((x) => x !== d.id); else if (!d.stall) (this.taken ??= new Set()).add(d.id);
     this.dynamics.splice(i, 1);
     this.unglow(d);
     this.world.removeRigidBody(d.body);
@@ -347,7 +348,7 @@ export class Area {
     d.onRemove?.();
     this.broken = (this.broken || 0) + 1;
     this.lastBreak = { kind, at, on };
-    this.onBreak?.(kind, at, vel, on, by);
+    this.onBreak?.(kind, at, vel, on, by, d);
   }
 
   /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
@@ -358,15 +359,20 @@ export class Area {
   drop(kind, pos, id = null) {
     if (!id && this.full) return null;
     id ??= `${kind}-d${(this.dropCount = (this.dropCount || 0) + 1)}${Date.now() % 100000}`;
+    const d = this.loose(id, kind, pos);
+    d.dropped = kind;
+    (this.dropped ??= []).push(id);
+    return d;
+  }
+  /** A small loose thing of `kind` at `pos`, as it looks lying about: tableware as itself, the gun and the box of
+   *  rounds as themselves, anything else as a small bundle. (What keeps it, and whose it is, is the caller's.) */
+  loose(id, kind, pos) {
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
     else if (kind === 'revolver') ({ mesh, half } = looseGun());
     else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
-    const d = this._addDynamic(id, mesh, half, pos, { density: 0.6 });
-    d.dropped = kind;
-    (this.dropped ??= []).push(id);
-    return d;
+    return this._addDynamic(id, mesh, half, pos, { density: 0.6 });
   }
 
   /** A small thing that lies here from the start, to be found and taken (a revolver, a box of rounds): as a
@@ -766,9 +772,11 @@ export class Area {
 
   dynamicState() {
     const r = (n) => Math.round(n * 1000) / 1000;
-    return this.dynamics.filter((d) => !d.job && !d.gore).map((d) => {       // a job's crates are the job's to put back (src/job.js); severed parts are not kept
+    // (A job's crates are the job's to put back, src/job.js; a stall's goods the stall's, src/owners.js; severed parts are not kept.)
+    return this.dynamics.filter((d) => !d.job && !d.gore && !d.stall).map((d) => {
       const t = d.body.translation(), q = d.body.rotation();
-      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined };
+      // (free: it was somebody's and you made off with it, D-092: it is not theirs to steal from them twice.)
+      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined };
     }).concat([...(this.taken || [])].map((id) => ({ id, gone: true })));
   }
 
@@ -781,6 +789,7 @@ export class Area {
       if (!d && s.dropped) d = this.drop(s.dropped, s.p, s.id);
       if (!d && s.thrown) { d = this.crate(s.id, s.p, 0.45, { thrown: true, color: s.c }); this.thrown++; }
       if (!d) continue;
+      if (s.free) { d.free = true; d.owner = null; }
       d.body.setTranslation({ x: s.p[0], y: s.p[1], z: s.p[2] }, true);
       d.body.setRotation({ x: s.q[0], y: s.q[1], z: s.q[2], w: s.q[3] }, true);
       d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);

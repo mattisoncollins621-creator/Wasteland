@@ -182,6 +182,15 @@ export async function buildPub() {
   beds.forEach(([x, z], i) => a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6], ...(i === 0 ? { name: 'bed-faye', owner: 'faye' } : i === 2 ? { name: 'bed-lottie', owner: 'lottie' } : {}) }));   // seat = mattress top, yaw = towards the headboard
   for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], ((x * 7.3 + z * 3.1 + y) % 6.28 + 6.28) % 6.28);   // a fixed facing per spot, the same on every load
 
+  // Whose it is (step 6, D-092; src/owners.js). What is of value here is Lottie's. The common room is always open
+  // and so is the free bed upstairs. The upstairs is one open room, so each owned "bedroom" is the space round its
+  // bed: Faye's the corner by the first bed, Lottie's the corner by the third with her chest.
+  a.keeper = 'lottie';
+  a.private = [
+    { id: 'pub-faye', owners: ['faye'], inside: (x, y, z) => y > H - 0.6 && x > -1.5 && x < 0.45 && z < -2.7 },
+    { id: 'pub-lottie', owners: ['lottie'], inside: (x, y, z) => y > H - 0.6 && x > 3.2 && z < -1.9 },
+  ];
+
   // Patrons (D-071): a few through the day, most in the evening, nobody after closing.
   a.fillers = {
     list: (count) => Array.from({ length: count ? Math.min(12, Math.max(5, Math.round(count / 4))) : 0 }, (_, i) => i + 3),

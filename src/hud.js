@@ -109,6 +109,18 @@ export const hud = {
 
   prompt(text) { const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
 
+  /** A short note (standing changed, a favor moved on): shown above the toast, one after another, so that two at
+   *  once are both read (D-092). `notes` keeps the last few, for tests. */
+  note(text, ms = 3200) {
+    (this._notes ??= []).push([text, ms]); (this.notes ??= []).push(text); if (this.notes.length > 40) this.notes.shift();
+    if (!this._noteOn) this._nextNote();
+  },
+  _nextNote() {
+    const n = this._notes.shift(), el = $('note');
+    if (!n) { this._noteOn = false; if (el) el.style.opacity = 0; return; }
+    this._noteOn = true; if (el) { el.textContent = n[0]; el.style.opacity = 1; }
+    setTimeout(() => this._nextNote(), n[1]);
+  },
   toast(text, ms = 2600) {
     const t = $('toast'); t.textContent = text; t.style.opacity = 1;
     clearTimeout(this._tt); this._tt = setTimeout(() => (t.style.opacity = 0), ms);

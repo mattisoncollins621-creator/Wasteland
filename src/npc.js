@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS } from './assets.js';
+import { makeCharacter, makePerson, validLook, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
 import { SENSES } from './senses.js';
@@ -122,7 +122,8 @@ export class NPC {
    *  startSpot: the spot they are already at. */
   constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null, gunman = null } = {}) {
     this.index = index; this.area = area; this.person = person; this.aware = 0;
-    const { obj, body, headMesh, scale, set } = makeCharacter(index);
+    // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
+    const { obj, body, headMesh, scale, set } = person?.look ? makePerson(validLook(person.look)) : makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false;
@@ -198,7 +199,8 @@ export class NPC {
   }
   /** They saw the player attack or kill someone: they run, they know, and unless stopped they tell (area.onTold). */
   witness(kind) {
-    this.knows = kind; this.saw = { kind, tell: WITNESS.tell };
+    if (this.knows !== 'killing') this.knows = kind;
+    this.saw = { kind, tell: WITNESS.tell };
     this.scare(this.area.hero, 16);
   }
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
@@ -1086,7 +1088,7 @@ export class NPC {
       else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' }); }
     }
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
-    if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const k = this.saw.kind; this.saw = null; area.onTold?.(this, k); }
+    if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const s = this.saw; this.saw = null; area.onTold?.(this, s.kind, s); }
     if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down' && this.state !== 'burn') {
       const hero = area.hero;
       if (this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);

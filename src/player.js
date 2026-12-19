@@ -105,7 +105,8 @@ export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the h
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
 const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
-export const thingName = (id) => NAMES[String(id).split('-')[0]] || 'thing';
+// (Anything else that has a name in src/items.js goes by it: a bandage on a stall is not a "thing", D-092.)
+export const thingName = (id) => NAMES[String(id).split('-')[0]] || item(kindOf(id)).name.toLowerCase() || 'thing';
 
 export class Player {
   constructor(camera, dom) {

@@ -907,6 +907,10 @@ export const outfitInfo = (name) => characters[name] && { set: characters[name].
  *     build: 'average'|'slim'|'heavy', hair: a HAIR_COLOURS name or null (the head's own),
  *     extras: [{ kind: 'cap'|'headscarf'|'glasses'|'eyepatch'|'scarf'|'pack', colour }] }
  */
+const reservedLooks = new Set();
+/** One of the six named people's fixed look (step 6, D-092; src/routines.js): nobody whose look is worked out from a
+ *  number is given the same outfit with the same head, so the six are told apart at a glance. */
+export function reserveLook(look) { reservedLooks.add(look.outfit + '|' + look.head); }
 export function lookFor(index, opts = {}) {
   const outfit = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
   const { materials, set } = characters[outfit];
@@ -919,6 +923,8 @@ export function lookFor(index, opts = {}) {
   const colour = Math.floor(rand() * materials.length);
   const fits = heads.filter((h) => h.set === set);
   let head = fits[Math.floor(rand() * fits.length)];
+  // (An outfit and head that belong to one of the six: the next head along instead.)
+  for (let k = 0; k < fits.length && reservedLooks.has(outfit + '|' + head.name); k++) head = fits[(fits.indexOf(head) + 1) % fits.length];
   if (opts.head) head = heads.find((h) => h.name === opts.head) || head;
   const tint = Math.floor(rand() * head.materials.length);
   // Each tweak is the sum of two rolls: mostly near the middle, seldom at an end (D-064).
@@ -944,6 +950,10 @@ export function lookFor(index, opts = {}) {
   if (opts.height) look.height = opts.height;
   return look;
 }
+
+/** What makes two people look the same at a glance: the outfit and its colour, the head, the hair, and what they
+ *  wear on top (step 6, D-092: each of the six has a combination nobody else is given). */
+export const lookKey = (l) => [l.outfit, l.colour, l.head, l.hair || '', (l.extras || []).map((e) => e.kind + ':' + (e.colour || '')).sort().join('+')].join('|');
 
 /** How many turns of a scarf fit between an outfit's collar and a head's chin (0, 1 or 2). */
 export function scarfRoom(head, bodyFit) {

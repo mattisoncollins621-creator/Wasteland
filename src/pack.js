@@ -1,6 +1,7 @@
 // The pack and character sheet screen (Tab, D-063): health and limbs, the five attributes, the ten skills, what you
 // wear and what you carry, with buttons to wear, take off, use and drop. Plain for now: the employee-handbook look
-// comes with the interface later in phase 1.
+// comes with the interface later in phase 1. Since step 6 (D-092) it also shows your standing with the Council,
+// the Cult and Goodhaven, as a word each and never a number (`pack.standing`, set by main.js).
 import { cash } from './job.js';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
@@ -54,6 +55,8 @@ export function makePack({ player, hud, canvas }) {
           <table><tr><th>Attribute</th><th></th></tr>${ATTRS.map((a) => row(NAMES[a], s.attributes[a])).join('')}</table>
           <table><tr><th>Skill</th><th></th></tr>${SKILLS.map((k) => row(NAMES[k], Math.floor(s.skills[k]))).join('')}</table>
         </div>
+        <h3>Standing</h3>
+        <table class="standing">${(pack.standing?.() || []).map((r) => row(esc(r.name), `<b class="${r.word === 'Hated' || r.word === 'Wary' ? 'hurt' : ''}">${r.word}</b>`)).join('')}</table>
         <h3>Wearing</h3>
         <table>${SLOTS.map((slot) => row(NAMES[slot], s.gear[slot] ? esc(item(s.gear[slot]).name) : '<small>nothing</small>')).join('')}</table>
         <h3>Pack</h3>

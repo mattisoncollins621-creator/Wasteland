@@ -2104,6 +2104,92 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   dog is hurt by fire but does not catch; you are hurt and never alight; nobody helps or fetches water; someone
   alight indoors has no water to run to; a pack or a hat does not burn away.
 
+**D-092. Step 6, factions and reputation: the first build (Dec 19).**
+
+- *Where it came from.* Matt settled the design with the planning chat on Dec 19, by question cards, and it is
+  written in the plan doc under "Step 6: factions and reputation" (doc revision 214). His instruction to this
+  chat: "Read the 'Step 6: factions and reputation' section in the plan doc and build what's listed under 'In the
+  first build.' Leave everything under 'Later' alone. Run the Chromebook benchmark after, and tell me what I need
+  to check by playing." Everything under "In the first build" is built; nothing under "Later" is.
+- *Standing* (`src/standing.js`). The Harbor Council, the Cult of the Greater Good and the townsfolk each hold one
+  number from -100 to 100, starting at 0, that the game never shows. The Tab sheet shows a word for each: Trusted
+  (60 and up), Liked (20 and up), Neutral, Wary (-20 and down), Hated (-60 and down). A short note says when it
+  moves ("The Council thinks less of you."), in a line of its own above the other text so that two at once are both
+  read. Odessa is Council, Faye is Cult, and Lottie, Amos, Junie, Eli and every background townsperson are
+  townsfolk. The drifter and the dog keep none.
+- *The step 5 rule became a standing drop* (`src/witness.js`). A crime that a witness has told no longer turns the
+  whole town against you for 3 or 7 days: it lowers standing with the victim's group, and with the townsfolk as
+  well when the victim was not one of them. It is one drop for one crime however many tell. The people who saw it,
+  and whoever it was done to, remember it themselves: a killing for good, a beating for 20 game days, a theft for
+  12, a slight for 3. A person treats you by the worse of the two. Someone who remembers a beating or a killing, or
+  whose group hates you, will not talk at all.
+- *The numbers are first guesses, for Matt to tune by play* (`STANDING.moves`, `MEMORY.days`): a killing 70 with the
+  victim's group and 40 with the townsfolk; a beating (a knockout with fists counts) 30 and 15; a theft seen 12; a
+  thing of someone's broken where it is seen 6; staying in a private room when told to go 6; a gun fired where it
+  is seen 5; a full shift of crates +10; work taken and none done -3; a favor +30, and 8 off with the other side
+  where the favor is marked as taking a side. Standing creeps back towards 0 by 3 a game day.
+- *Owners, theft and breaking* (`src/owners.js`). What lies in someone's place and is more than junk is theirs
+  (the pub's lanterns are Lottie's, the store's Amos's), so is anything at all in a private room, and so are the
+  goods on Amos's stall. Cups, bottles, plates and crates in the open are nobody's. The prompt says "steal" in place
+  of "take" for an owned thing. It is theft when it goes into your pack, or when you have carried it in your hands
+  four metres from where it lay. A theft someone sees lowers standing with the owner's group at once, the owner is
+  told and remembers, and so does whoever saw. A theft nobody sees costs nothing yet. Breaking an owned thing where
+  it is seen is the smaller offence. A crate carried on the job's way is no theft; carried 14 m off the way from
+  Junie's stack to the stall, it is.
+- *Private rooms.* The two-story house at all hours; the store's back room at all hours and its shop outside 7:00
+  to 18:00; and in the pub, the bedsides of Faye's and Lottie's beds. An owner who is awake and sees you there says
+  "This isn't your room. Out." and gives you ten seconds. If you are still there, or are caught there again within
+  three game days, it is "I asked you once." and the drop, once for each time you go in. Owned beds were already
+  not yours to sleep in; the free bed upstairs in the pub still is.
+- *A gun.* In your hand it sends anyone within 7 m who sees it backing away, and one of them says so. That is no
+  crime. Fired where someone sees, it is a small one with the townsfolk, at most once in 20 seconds.
+- *Greetings* (`src/favors.js`, the words in `src/words.js` as the plan doc gives them). The first time you look at
+  someone close by, and at most once a game hour each, they say a line that fits how they treat you: warm, plain or
+  cold, each of the six in their own words. Someone who will not talk says "I've nothing to say to you."
+- *The two favors*, offered and finished with the same talk prompts as the crate job, each once, and never by
+  someone who is Wary of you or worse. Faye, at her table, gives you three pamphlets to hand to three people:
+  townsfolk, Eli, Amos and Lottie take one, Junie will not, Odessa will not and remembers it. Telling Faye raises
+  the Cult and lowers the Council a little. Odessa, anywhere in her day, asks for a Cult banner from the square:
+  the pick-up key pulls it down and it goes in your pack. The Council rises when she has it. The Cult drops only if
+  Faye or a townsperson saw it taken, and Faye, if she saw, takes it personally. If the giver dies part-way the
+  favor ends with a note and nothing changes.
+- *Amos's stall.* A bandage, a box of .38 rounds and an oil lantern lie on its counter from 7:00 to 18:00, set out
+  again each morning. To make that possible his stall is now solid as what it is (the counter, the four posts and
+  the awning) where it was one block; the walking map is unchanged.
+- *The six's looks* (`PEOPLE` in `src/routines.js`). Each has one fixed look from parts the game already had:
+  Odessa the council member's outfit, a silver bun and glasses; Faye the recruiter's outfit and auburn hair; Lottie
+  the barkeep's outfit and black braids; Amos the trader's coat, grey curls and glasses; Junie the harbor hand's
+  outfit and a grey beanie; Eli the fisherman's coat, an older face and a navy cap. Nobody else in town is given
+  the same outfit with the same head (two of the first sixty townsfolk changed heads for it).
+- *Saved* with the memories (`save.memory.standing`): standing, the favors, who has warned you, and what is gone
+  from the stall today. Background townsfolk's memories are kept too now, under their number. An older save loses
+  only the old "the word is out".
+- *Readings this chat took where the design left room, for Matt to overrule:*
+  1. *The pub's bedrooms.* Upstairs in the pub is one open room with three beds, so a "bedroom" is the space round
+     an owned bed.
+  2. *Which banner.* The only two Cult banners both hang at the square's corners, so either one does.
+  3. *Faye cannot see either banner from her chair* (both are outside what she sees, facing the street), so in
+     play it is townsfolk who see it taken, or Faye when she is walking.
+  4. *Small offences count the moment they are seen.* Only a beating or a killing has to be run off and told, as in
+     step 5 (and can still be stopped by stopping the witness, or by leaving the place inside six seconds).
+  5. *A shot back at the drifter while he is shooting at you is no offence,* and a round that hits a person is the
+     beating or the killing, not also a shot fired.
+  6. *Odessa's own favor is asked before you can offer her a pamphlet,* so nobody is made to insult her to get it.
+  7. *Junie gives no work* to someone she remembers anything against, or when Goodhaven hates you.
+  8. *"Failing" the crate job* is taking it and carrying nothing by the time the unloading stops.
+  9. *If you lose Faye's pamphlets* she hands you more when you talk to her.
+- *Faults found on the way.* A background townsperson scared by a drawn gun broke four older checks' staging, so
+  those checks turn that off and the new one tests it. The older witness check expected the whole town to know; it
+  now expects Goodhaven to think less of you and only those who saw to know.
+- *Checks.* `tools/standing-check.js` plays it out in the page: day one, both favors, a seen and an unseen theft
+  from the stall, a thing carried off, a thing broken, a private room, a gun drawn and fired, standing fading over
+  days, the crate job, a killing told, the save, and the looks. 21 new checks in the suite.
+- *Not tested, for Matt:* how any of it feels in play; whether the numbers are right; whether greetings come too
+  often in a crowd; the Chromebook's frame rate, which nothing here should move (the benchmark has no new step).
+  Known rough edges: someone scared by a drawn gun comes back and is scared again while it is out; people say
+  their lines as text only; a theft is seen by anyone in view, so by day in the square it nearly always is; the
+  stall's bandage is a plain bundle until there is art for it.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

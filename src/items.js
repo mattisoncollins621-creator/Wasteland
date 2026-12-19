@@ -19,6 +19,8 @@ export const ITEMS = {
   arm: { name: 'Arm', lb: 4, kind: 'junk', handsOnly: true },
   leg: { name: 'Leg', lb: 9, kind: 'junk', handsOnly: true },
   pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note' },
+  // The Cult's banner from the square, once you have pulled it down for Odessa (step 6, D-092).
+  cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'junk' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon' },
   rounds: { name: '.38 round', lb: 0.03, kind: 'ammo' },

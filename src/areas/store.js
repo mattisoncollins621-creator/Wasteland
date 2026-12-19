@@ -97,6 +97,14 @@ export async function buildStore() {
   a.addSpot('stand', [0.2, 0, 1.4], Math.PI, { name: 'shop-front', anim: 'Interact' });     // a customer at the counter (Lottie fetching stock)
   a.addSpot('stand', [-1.6, 0, 2.8], 2.4);
 
+  // Whose it is (step 6, D-092; src/owners.js): what is of value is Amos's; the back room is private at all hours,
+  // and the shop is open from 7:00 to 18:00 and private outside them.
+  a.keeper = 'amos';
+  a.private = [
+    { id: 'store-back', owners: ['amos', 'junie'], inside: (x, y, z) => z < PZ },
+    { id: 'store-front', owners: ['amos', 'junie'], open: [7, 18], inside: (x, y, z) => z >= PZ },
+  ];
+
   // Customers in shop hours (D-071); the back room is nobody's but the Teagues'.
   a.fillers = {
     list: (count) => Array.from({ length: count ? Math.min(3, Math.max(1, Math.round(count / 20))) : 0 }, (_, i) => i + 20),

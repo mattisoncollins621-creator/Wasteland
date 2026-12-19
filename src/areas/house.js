@@ -96,6 +96,10 @@ export async function buildHouse(index = 0) {
 
   // Nobody lives here but the Pruitts (src/routines.js), so there is nobody else to fill it with.
   a.fillers = { list: () => [], hours: () => [0, 24], door: () => [doorX, 0, D / 2 - 1.1] };
+  // Whose it is (step 6, D-092; src/owners.js): Odessa's house, and her brother Eli's home. Private at all hours,
+  // and everything in it is theirs.
+  a.keeper = 'odessa';
+  a.private = [{ id: a.id, owners: ['odessa', 'eli'], inside: () => true }];
 
   a.spawn = { pos: [doorX, 0, D / 2 - 1.0], yaw: 0 };
   return a;

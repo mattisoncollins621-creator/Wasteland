@@ -32,10 +32,13 @@ function chalkMark() {
 }
 
 /**
- * state: the saved part ({ day, done, owed, on }); director: for where Junie is in her day; player; say(text): a
- * line on screen; area(): the loaded place.
+ * state: the saved part ({ day, done, owed, on, from }); director: for where Junie is in her day; player;
+ * say(text): a line on screen; area(): the loaded place. minds(n): what Junie holds against you, if anything
+ * ('killing', 'hated' when the town will not speak to you, or anything else she saw you do: no work, as in step 5).
+ * result(how): the work came to an end ('full': the whole shift carried; 'none': taken on and not a crate carried),
+ * for what the town makes of it (step 6, D-092).
  */
-export function makeJob({ state, director, player, say, area, minds = null, heard = null }) {
+export function makeJob({ state, director, player, say, area, minds = null, heard = null, result = null }) {
   let mark = null, count = 0, t = 0;
   const giver = () => director.byId[CRATE_JOB.giver];
   /** True while Junie is at her unloading (the steps of her day where she hauls crates). */
@@ -71,13 +74,13 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
     /** E on Junie. */
     talk(n) {
       if (!this.promptFor(n)) return false;
-      if (minds?.(n)) { say(minds(n) === 'killing' ? 'Junie backs away. “Stay away from me.”' : 'Junie: “Not after what you did. Find work somewhere else.”'); return true; }
+      if (minds?.(n)) { const m = minds(n); say(m === 'killing' ? 'Junie backs away. “Stay away from me.”' : m === 'hated' ? 'Junie: “I’ve nothing to say to you.”' : 'Junie: “Not after what you did. Find work somewhere else.”'); return true; }
       const a = area();
       if (state.owed > 0 && !state.on) {
         const pay = state.owed; state.owed = 0; player.sheet.money += pay; heard?.('coins');
         say(`Junie counts out ${cash(pay)}. “${state.done >= CRATE_JOB.shift ? 'A full day. I’ll tell Dad you can carry.' : 'Same again tomorrow, if you want it.'}”`);
       } else if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) {
-        state.on = true;
+        state.on = true; state.from = state.done;
         say(`Junie: “Crates off this stack, up to Dad’s stall in the square. Set them in the chalk square. ${cash(CRATE_JOB.pay)} a crate, ${CRATE_JOB.shift} to do. Don’t drop them in the sea.”`);
         if (a?.id === CRATE_JOB.place) this.sync(a);
       } else if (state.on) say(`Junie: “${this.left} to go. The stall in the square, the chalk square beside it.”`);
@@ -101,6 +104,7 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
       if (!shiftOn()) {                                           // her shift ended (or she broke off to eat)
         state.on = false; clearMark();
         say(`The unloading has stopped. ${state.owed ? `Junie owes you ${cash(state.owed)}.` : ''}`);
+        if (state.done === (state.from ?? -1)) result?.('none');      // (you took the work and carried nothing)
         return;
       }
       if (a.id !== CRATE_JOB.place) return;
@@ -113,7 +117,7 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
         if (inSquare && player.held !== d) {
           d.delivered = true; state.done++; state.owed += CRATE_JOB.pay;
           const old = mine().filter((x) => x.delivered); if (old.length > 5) a.removeLoose(old[0]);     // Amos takes them in as they pile up
-          if (state.done >= CRATE_JOB.shift) { state.on = false; clearMark(); say(`That is the last of them: ${CRATE_JOB.shift} crates. Junie owes you ${cash(state.owed)}.`); return; }
+          if (state.done >= CRATE_JOB.shift) { state.on = false; clearMark(); say(`That is the last of them: ${CRATE_JOB.shift} crates. Junie owes you ${cash(state.owed)}.`); result?.('full'); return; }
           say(`Crate ${state.done} of ${CRATE_JOB.shift}. Junie owes you ${cash(state.owed)}.`);
         }
       }

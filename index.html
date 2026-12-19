@@ -14,7 +14,8 @@
   #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255, 255, 255, .75); pointer-events: none; }
   #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(12, 12, 10, .8); padding: 6px 14px; border-radius: 6px; font-size: 16px; display: none; }
   #prompt kbd, .card kbd { background: #e9e4d8; color: #14110e; border-radius: 4px; padding: 0 6px; font: inherit; font-weight: 700; }
-  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: rgba(12, 12, 10, .85); padding: 8px 16px; border-radius: 6px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #toast, #note { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: rgba(12, 12, 10, .85); padding: 8px 16px; border-radius: 6px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #note { bottom: 76px; font-size: 14px; }
   #help { position: fixed; right: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; text-align: right; }
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 11, 9, .82); z-index: 5; }
   #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; }
@@ -110,6 +111,7 @@
 <div id="cross"></div>
 <div id="prompt"></div>
 <div id="toast"></div>
+<div id="note"></div>
 <div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
 <div id="foe"></div>

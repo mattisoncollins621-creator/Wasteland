@@ -144,7 +144,7 @@
   Math.random = dice; __wl.sound.on = soundWas;
   P.fallRnd = fallWas; P.down = null; P.downSpare = 0; P.unlock(); P.keys.clear(); __wl.body.fists = false;
   P.sheet.health = P.sheet.maxHealth; P.sheet.stamina = P.sheet.maxStamina; P.sheet.mendLimbs(1);
-  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
+  { const S = __wl.witness.state; S.word = null; S.knows = {}; S.standing = null; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
   return out;
 })()

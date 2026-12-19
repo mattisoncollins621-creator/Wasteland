@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { clock, DAY_MINUTES, RATE, hours } from './clock.js';
 import { TOWN_SPOTS, TOWN_DOORS } from './areas/town.js';
 import { NPC } from './npc.js';
+import { reserveLook } from './assets.js';
 
 /** walk: metres a second; bend: how much longer a real path is than the straight line; inside: game minutes to
  *  cross a room between its door and any spot in it; soon: a spot is kept free this many minutes before it is due. */
@@ -22,13 +23,18 @@ export const ROUTINE = { walk: 1.25, bend: 1.3, inside: { pub: 5, store: 3, 'hou
 
 const SIT_TALK = 'Sitting_Talking_Loop', TALK = 'Idle_Talking_Loop';
 /**
- * Each person: who they are, the outfit they wear (index into the character list, src/assets.js) and their day.
+ * Each person: who they are, how they look, and their day. `look` is fixed (step 6, D-092): one outfit, head, hair
+ * and what they wear on top, made from parts the game already has, and nobody else in town is given the same
+ * outfit with the same head (src/assets.js reserveLook), so each is easy to find. `index` is the number their
+ * character sheet is worked out from (and their look, before step 6).
  * A step is [time, 'place:spot', options]: from that time they go there and do it until the next step.
  * options: anim (what they do there), carry (a crate in their arms on the way), haul: 'place:spot' (they go back
  * and forth between that spot and this one, carrying a crate this way, for as long as the step lasts).
  */
 export const PEOPLE = {
-  odessa: { name: 'Odessa Pruitt', index: 104, steps: [
+  odessa: { name: 'Odessa Pruitt', index: 104,
+    look: { outfit: 'council_member', colour: 0, head: 'silver_bun', tint: 0, hair: null, build: 'slim', extras: [{ kind: 'glasses' }], face: [-0.01, 0.06, 0.4, -0.09, 0.39, -0.02] },
+    steps: [
     ['6:00', 'house-0:kitchen-a', { anim: SIT_TALK }],            // breakfast with Eli
     ['7:00', 'town:pier-boats', { anim: TALK }],                  // her boat crews
     ['9:00', 'town:quay-bench'],                                  // the catch tally
@@ -39,7 +45,9 @@ export const PEOPLE = {
     ['20:30', 'house-0:kitchen-a'],
     ['22:00', 'house-0:bed-odessa'],
   ] },
-  faye: { name: 'Faye Calloway', index: 108, steps: [
+  faye: { name: 'Faye Calloway', index: 108,
+    look: { outfit: 'recruiter', colour: 0, head: 'auburn', tint: 0, hair: null, build: 'average', extras: [], face: [0.58, -0.3, -0.25, 0.49, -0.48, 0.37] },
+    steps: [
     ['6:30', 'pub:stool-end'],                                    // breakfast at the end of the bar
     ['7:30', 'town:faye-visitor', { anim: 'Interact', carry: true }],   // the pamphlet box out, the stack set out
     ['8:00', 'town:faye-chair', { anim: SIT_TALK }],
@@ -49,7 +57,9 @@ export const PEOPLE = {
     ['19:30', 'pub:fire-a', { anim: SIT_TALK }],                  // tea
     ['21:30', 'pub:bed-faye'],
   ] },
-  lottie: { name: 'Lottie Guidry', index: 109, steps: [
+  lottie: { name: 'Lottie Guidry', index: 109,
+    look: { outfit: 'barkeep', colour: 0, head: 'braids', tint: 1, hair: 'black', build: 'slim', extras: [], face: [-0.33, -0.26, 0.36, -0.32, -0.58, -0.05] },
+    steps: [
     ['6:00', 'town:chopping-block'],                              // firewood
     ['6:45', 'pub:fire', { carry: true }],                        // feeds the fire
     ['7:00', 'pub:bar'],
@@ -60,7 +70,9 @@ export const PEOPLE = {
     ['23:30', 'town:pub-handcart', { carry: true }],              // the empties out
     ['23:45', 'pub:bed-lottie'],
   ] },
-  amos: { name: 'Amos Teague', index: 101, steps: [
+  amos: { name: 'Amos Teague', index: 101,
+    look: { outfit: 'trader', colour: 0, head: 'curly', tint: 1, hair: 'grey', build: 'slim', extras: [{ kind: 'glasses' }], face: [0.43, -0.22, 0.15, 0.61, 0.54, -0.31] },
+    steps: [
     ['6:00', 'store:back-a', { anim: SIT_TALK }],                 // breakfast with Junie
     ['6:30', 'town:amos-stall', { carry: true }],                 // a crate of goods up to his stall
     ['7:00', 'store:counter'],
@@ -72,7 +84,9 @@ export const PEOPLE = {
     ['21:00', 'store:back-a'],                                    // the accounts
     ['22:00', 'store:bed-amos'],
   ] },
-  junie: { name: 'Junie Teague', index: 111, steps: [
+  junie: { name: 'Junie Teague', index: 111,
+    look: { outfit: 'harbor_hand', colour: 0, head: 'grey_beanie', tint: 2, hair: null, build: 'average', extras: [], face: [0.88, 0.3, -0.65, 0.33, -0.25, 0.07] },
+    steps: [
     ['6:00', 'store:back-b', { anim: SIT_TALK }],
     ['6:45', 'town:quay-stack', { haul: 'town:pier-crates' }],    // crates off the boats onto the stack
     ['11:30', 'town:bollard-seat'],
@@ -82,7 +96,9 @@ export const PEOPLE = {
     ['20:00', 'store:back-b', { anim: SIT_TALK }],
     ['21:30', 'store:bed-junie'],
   ] },
-  eli: { name: 'Eli Pruitt', index: 95, steps: [
+  eli: { name: 'Eli Pruitt', index: 95,
+    look: { outfit: 'fisher', colour: 1, head: 'elder', tint: 2, hair: null, build: 'slim', extras: [{ kind: 'cap', colour: 'navy' }], face: [-0.79, -0.49, 0.29, 0.3, 0.27, -0.26] },
+    steps: [
     ['5:30', 'house-0:kitchen-b'],
     ['7:00', 'town:drying-rack'],                                 // mends nets
     ['11:00', 'town:faye-visitor', { anim: TALK }],               // takes a pamphlet
@@ -95,6 +111,7 @@ export const PEOPLE = {
   ] },
 };
 
+for (const p of Object.values(PEOPLE)) if (p.look) reserveLook(p.look);
 const ref = (r) => { const i = r.indexOf(':'); return { place: r.slice(0, i), spot: r.slice(i + 1) }; };
 const townPos = (name) => { const t = TOWN_SPOTS[name]; return t.approach || t.pos; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -102,7 +119,7 @@ const streetMinutes = (a, b) => dist(a, b) * ROUTINE.bend / ROUTINE.walk * RATE;
 
 class Person {
   constructor(id, data) {
-    this.id = id; this.name = data.name; this.index = data.index;
+    this.id = id; this.name = data.name; this.index = data.index; this.look = data.look || null;
     this.steps = data.steps.map(([t, r, o = {}]) => ({ t: hours(t) * 60, ...ref(r), ...o, haul: o.haul ? ref(o.haul) : null }));
     this.step = -1; this.legs = []; this.leg = 0; this.legStart = 0; this.npc = null;
   }
