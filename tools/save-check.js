@@ -99,7 +99,7 @@
     // ---- 5. The quicksave: P makes it, L asks and L again loads it ----
     out.stage = 'quick';
     C.held = null; me(-3, -12, 1.2); await pass(250);
-    hud.toast(''); const slipsWas = __wl.quests.slips.length; key('KeyP'); await raf(); const qSaid = __wl.quests.slips.slice(slipsWas).map((s) => s.plain).join(' '), q = SV.list().find((m) => m.id === 'quick'), Q = state();
+    hud.toast(''); const slipsWas = __wl.quests.count; key('KeyP'); await raf(); const qSaid = __wl.quests.since(slipsWas).map((s) => s.plain).join(' '), q = SV.list().find((m) => m.id === 'quick'), Q = state();
     me(6, -4, 0); P.sheet.money += 7; await pass(200);
     hud.toast(''); key('KeyL'); await raf(); const askSaid = said(), stillThere = Math.hypot(P.pos.x - 6, P.pos.z + 4) < 0.5;
     key('KeyL'); await until(() => SV.restore.last?.id === 'quick' && !P.gone && !!__wl.area && Math.hypot(P.pos.x + 3, P.pos.z + 12) < 1, 15000); [t1, t2] = await stage();

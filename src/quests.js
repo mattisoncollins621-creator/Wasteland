@@ -32,8 +32,9 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
   const api = {
     data: DATA,
     get state() { return Q(); },
-    /** Every slip shown, newest last (tests). */
-    slips: [],
+    /** The last slips shown, newest last, and how many there have ever been (tests: `since(count before)`). */
+    slips: [], count: 0,
+    since(n) { return api.slips.slice(Math.max(0, api.slips.length - (api.count - n))); },
     get(id) { return Q()[id] || null; },
     isOpen(id) { return Q()[id]?.state === 'open'; },
     knows(id, fact) { return !!Q()[id]?.facts.includes(fact); },
@@ -42,7 +43,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
     slip(kind, vars = {}) {
       const s = DATA.slips[kind]; if (!s) return;
       const one = { kind, plain: fill(s.plain, vars), small: fill(s.small, vars) };
-      api.slips.push(one); if (api.slips.length > 60) api.slips.shift();
+      api.slips.push(one); api.count++; if (api.slips.length > 80) api.slips.shift();
       queue.push(one); while (queue.length > SLIPS.most) queue.shift();
     },
     /** Standing moved with `group`: the slip for it (the same slip as an assignment's, D-096). */

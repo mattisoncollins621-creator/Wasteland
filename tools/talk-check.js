@@ -21,7 +21,7 @@
     const c = __wl.camera.position; P.pitch = Math.atan2(p.y + 0.3 - c.y, Math.hypot(p.x - c.x, p.z - c.z)); P.syncCamera();
   };
   const npc = (id) => D.byId[id].npc;
-  const slipsFrom = (n) => Q.slips.slice(n).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
+  const slipsFrom = (n) => Q.since(n).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
   /** Open a talk with `n` and pick each reply in turn (by the words it begins with; '<' goes back). Returns what was said. */
   const say = (n, ...picks) => {
     if (!T.start(n)) return null;
@@ -111,7 +111,7 @@
 
     // ---- 4. The crate job in conversation ----
     out.stage = 'job';
-    { const n0 = Q.slips.length, townWas = ST.value('town');
+    { const n0 = Q.count, townWas = ST.value('town');
       const opens = say(junie, 'What’s the work?', '<', 'Why not carry them yourself?', '<', 'I’ll take it.'); const on = J.state.on; T.leave();
       const sheet = Q.sheets().find((s) => s.id === 'crates');
       J.state.done = 3; J.state.owed = 6;                        // (three carried, as if)
@@ -130,7 +130,7 @@
 
     // ---- 5. Faye's favor in conversation ----
     out.stage = 'favor';
-    { const n0 = Q.slips.length; delete W.state.met; W.state.standing.favors = null; P.sheet.remove('pamphlet', 99);
+    { const n0 = Q.count; delete W.state.met; W.state.standing.favors = null; P.sheet.remove('pamphlet', 99);
       const first = say(faye); const guide = P.sheet.count('pamphlet'); T.leave();
       T.start(faye); const offer = T.read(); const no = T.choose('I’d rather not.'); T.leave();
       T.start(faye); const sameDay = T.read().text; T.leave();

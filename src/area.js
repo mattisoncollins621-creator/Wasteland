@@ -54,7 +54,8 @@ const glowKit = () => {
 };
 /** Faye's pamphlet box (step 8, D-096; the Story tab: "a small wooden box that holds the rest"): boards, with the
  *  top of the stack showing, so what is in it can be seen. A stand-in made in code, as the plan asked. */
-const boxWood = new THREE.MeshLambertMaterial({ color: 0x7a5a3a }), boxWoodDark = new THREE.MeshLambertMaterial({ color: 0x5e4329 }), paperCream = new THREE.MeshLambertMaterial({ color: 0xe9e0c6 }), paperGreen = new THREE.MeshLambertMaterial({ color: 0x4f7a55 });
+// (Its boards are the town's own worn wood, not a flat colour: the art rule allows no flat brown that size.)
+const paperCream = new THREE.MeshLambertMaterial({ color: 0xe9e0c6 }), paperGreen = new THREE.MeshLambertMaterial({ color: 0x4f7a55 });
 /** The meshes of a small thing made of boxes, merged into one mesh for each material (fewer draws). */
 export const mergedByMaterial = (group, name) => {
   group.updateMatrixWorld(true);
@@ -66,8 +67,10 @@ export const mergedByMaterial = (group, name) => {
 };
 export const pamphletBox = () => {
   const half = [0.19, 0.11, 0.14], mesh = new THREE.Group();
-  mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.28), boxWood));
-  for (const x of [-0.185, 0.185]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.3), boxWoodDark); c.position.x = x; mesh.add(c); }
+  // (The boards at about their real size: a fifth of the picture across each face, not the whole of it.)
+  const small = (g) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.22, uv.getY(i) * 0.22); return g; };
+  mesh.add(new THREE.Mesh(small(new THREE.BoxGeometry(0.38, 0.2, 0.28)), M.barrelWood()));
+  for (const x of [-0.185, 0.185]) { const c = new THREE.Mesh(small(new THREE.BoxGeometry(0.02, 0.22, 0.3)), M.woodTop()); c.position.x = x; mesh.add(c); }
   const stack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.2), paperCream); stack.position.y = 0.1; mesh.add(stack);
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.302, 0.032, 0.05), paperGreen); band.position.set(0, 0.1, 0.05); mesh.add(band);
   return { mesh: mergedByMaterial(mesh, 'pamphlet_box'), half };

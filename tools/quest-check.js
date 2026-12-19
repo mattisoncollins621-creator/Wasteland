@@ -17,7 +17,7 @@
   const aim = (o) => { const c = __wl.camera.position, dx = o.x - c.x, dy = o.y - c.y, dz = o.z - c.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); P.syncCamera(); };
   const npc = (id) => D.byId[id].npc;
   const vals = () => ({ council: r2(ST.value('council')), cult: r2(ST.value('cult')), town: r2(ST.value('town')) });
-  const slipsFrom = (n) => Q.slips.slice(n).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
+  const slipsFrom = (n) => Q.since(n).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
   const sheet = () => Q.sheets().find((s) => s.id === 'pamphlets') || null;
   const say = (n, ...picks) => {
     if (!n || !T.start(n)) return null;
@@ -55,7 +55,7 @@
 
     // ---- 1. The start: the stack and the box; Faye's guide, read; Odessa asks; the sheet ----
     out.stage = 'start';
-    { const n0 = Q.slips.length;
+    { const n0 = Q.count;
       const props = { stack: pq.stack?.visible, box: pq.box?.visible, card: pq.card?.visible, stackAt: pq.stack ? [r2(pq.stack.position.x), r2(pq.stack.position.y), r2(pq.stack.position.z)] : null };
       // a pamphlet off the stack is nobody's loss
       hud.menu(false); me(pq.stack.position.x + 0.1, pq.stack.position.z + 1.1); aim({ x: pq.stack.position.x, y: pq.stack.position.y + 0.05, z: pq.stack.position.z }); await frames(3);
@@ -74,7 +74,7 @@
 
     // ---- 3. Way one: ask Faye (having read her pamphlet, the second way of asking is a word easier) ----
     out.stage = 'ask';
-    { const n0 = Q.slips.length, v0 = vals(), money0 = P.sheet.money;
+    { const n0 = Q.count, v0 = vals(), money0 = P.sheet.money;
       T.start(npc('faye')); const hubHas = T.read().replies.filter((r) => /Some people would rather|Odessa Pruitt asked/.test(r)).length; T.choose('Some people would rather'); const labels = T.read().replies.slice(); T.close();
       T.fixRoll = 0.6;                                          // over an even chance, under a likely one
       const asked = say(npc('faye'), 'Some people would rather', 'Your own guide says'); const res = T.last;
@@ -95,7 +95,7 @@
     let mB = null;
     { const loaded = await load(mQ.id); await at(2, 6);
       const back = { loaded, state: pq.state.state, asked: pq.state.asked, box: pq.state.box, facts: sheet()?.facts.length, closed: sheet()?.closed };
-      const n0 = Q.slips.length, v0 = vals(), money0 = P.sheet.money;
+      const n0 = Q.count, v0 = vals(), money0 = P.sheet.money;
       await beat(); const night = { stack: pq.stack.visible, box: pq.box.visible };
       const took = await takeBox(); await beat();
       const after = { box: pq.state.box, known: pq.state.known, tellers: pq.state.tellers.length, boxShown: pq.box.visible, fact: sheet()?.facts.some((f) => /Taking them is stealing/.test(f)), moved: JSON.stringify(vals()) === JSON.stringify(v0) };
@@ -128,7 +128,7 @@
     out.stage = 'seen';
     { await load(mQ.id); const folk = await at(2, 6, 1);
       const b = pq.box.position; stand(folk[0], b.x + 1.2, b.z + 5.5, Math.PI); await frames(4);
-      const n0 = Q.slips.length, v0 = vals(), money0 = P.sheet.money;
+      const n0 = Q.count, v0 = vals(), money0 = P.sheet.money;
       const took = await takeBox(); await beat();
       const night = { known: pq.state.known, tellers: pq.state.tellers.slice(), moved: JSON.stringify(vals()) === JSON.stringify(v0) };
       await at(11.9, 6); await beat(); const before = pq.state.known;
@@ -189,7 +189,7 @@
       const r3 = { said: warn, end: pq.state.end, moved: { council: r2(vals().council - v2.council), cult: r2(vals().cult - v2.cult) }, sheet: sheet(), dayStack: pq.stack.visible, dayBox: pq.box.visible };
       await at(2, 7); await beat(); r3.night = { box: pq.box.visible, stack: pq.stack.visible };
       // refused at the asking, before it was ever taken on
-      fresh(); D.vary(__wl.habits()); await at(9.2, 6); const n0 = Q.slips.length;
+      fresh(); D.vary(__wl.habits()); await at(9.2, 6); const n0 = Q.count;
       const first = say(npc('odessa'), 'No. I won’t do that.', 'It’s her paper.');
       out.refuse = { round: r1, no: r2_, warn: r3, atOnce: { said: first, end: pq.state.end, sheet: sheet(), slips: slipsFrom(n0), again: opens(npc('odessa'))?.text } };
     }
