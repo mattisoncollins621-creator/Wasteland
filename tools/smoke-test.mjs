@@ -147,6 +147,10 @@ try {
   // Save, close the page, open a new one: the save must come back.
   await page.evaluate(() => __wl.doSave('test'));
   const saved = await page.evaluate(() => __wl.player.feet());
+  // (D-095: the count of visits is the device's now, kept apart from any save and written when a page is left,
+  // so the page that was emptied and loaded again at the top of this test was already a visit. What is asked
+  // is that the next page is one visit more.)
+  const visitWas = await page.evaluate(() => __wl.save.launches);
   await page.close();
   const page2 = await context.newPage();
   page2.on('pageerror', (e) => errors.push(String(e) + (process.env.STACKS ? '\n' + e.stack : '')));
@@ -196,7 +200,7 @@ try {
     check(r.hasMask && r.dark < r.fair * 0.8 && r.darker < r.fair && r.gloved, `bare hands are coloured to match the face (forearm colour under a dark face ${r.dark}, a fair one ${r.fair}, a darker shade ${r.darker}; gloved outfits untouched: ${r.gloved})`);
   }
   const back = await page2.evaluate(() => ({ area: __wl.area.id, feet: __wl.player.feet(), visit: __wl.save.launches, townBodies: __wl.save.bodies.town?.some((b) => b.thrown) }));
-  check(box.includes('visit 2') && back.area === 'pub', `save survives closing the page (visit ${back.visit}, in ${back.area})`);
+  check(box.includes(`visit ${visitWas + 1}`) && /Save found/.test(box) && back.area === 'pub', `save survives closing the page (visit ${back.visit} after visit ${visitWas}, in ${back.area})`);
   check(Math.hypot(back.feet[0] - saved[0], back.feet[1] - saved[1], back.feet[2] - saved[2]) < 0.3, 'player is back where they stopped');
   check(back.townBodies === true, 'the crate thrown in town is still in the save');
   if (shots) await page2.screenshot({ path: '/tmp/shots/reload-menu.jpg', type: 'jpeg', quality: 80 });
