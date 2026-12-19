@@ -2001,6 +2001,20 @@ distraction. His card: "All now".
   Known rough edges: there is no flailing or running before they drop; the roll is the lying body turned like a
   log; nothing but people is scorched (the dog is hurt and not darkened); you are hurt by fire and never set
   alight; townsfolk have no throwing of their own.
+- *Matt's cards after build 3 (Dec 18, late):* next, "Option 1, let me play it tomorrow morning and see what I
+  think. Fable usage is almost maxed so I need to wait until my reset tomorrow": nothing more is built tonight. How
+  deadly fire should be: he typed a table in place of picking, which arrived without its column headings and with
+  its last cell cut short. As it came:
+  "Direct hit (torso/upper body) 90% ignite / 50% engulfed 60% ignite / 25% engulfed.
+  Near miss / splash (legs, puddle) 35% ignite / 10% engulfed 20% ignite / 5% engulfed.
+  Reaches water in time 25% fatal (heavy HP loss) 15% fatal (moderate HP loss).
+  No water (tries to roll) 70% fatal 45".
+  Four cases, each with two sets of numbers. **Open: what the two columns are** (two difficulty settings? someone
+  else and you? now and wanted?), and the last number (45% fatal, presumably). Not built until he says. What it
+  would change from build 3, whichever column: whether someone catches depends on where the lantern lands (today a
+  lantern whose oil catches always sets alight the person it breaks on, and never someone it lands beside);
+  water is no longer a sure rescue; and rolling fails far more often than today's one death in four.
+
 - *Matt's cards after build 2 (Dec 18):* next, "Wait for my notes": nothing more is built until he has played both
   builds; how often a lantern catches (9 in 10), "Decide after I play". Step 6 follows his notes.
 
