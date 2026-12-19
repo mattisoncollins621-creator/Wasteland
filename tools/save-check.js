@@ -55,7 +55,7 @@
     out.stage = 'partway';
     const faye = six('faye'); await until(() => D.where('faye').arrived, 20000);
     const m0 = await meet(faye); const asked = /Talk to Faye/.test(m0.prompt) && F.talk(P.personNear()); await pass(200);
-    stand(t1, 0.5, -6, 0); const m1 = await meet(t1); const gave = /Offer/.test(m1.prompt) && F.talk(P.personNear()); await pass(200);
+    stand(t1, 0.5, -6, 0); const m1 = await meet(t1); const gave = /Offer/.test(F.promptFor(P.personNear())) && F.talk(P.personNear()); await pass(200);
     // and a few other things a save must hold: something of yours put down, a better name with the Council, health lost
     me(4, -8, 0); await pass(200); const put = !!P.dropFromPack('bandage'); await pass(700);
     ST.move('council', 6, { quiet: true }); P.sheet.health = Math.round(P.sheet.maxHealth * 0.8);
@@ -73,7 +73,7 @@
 
     // ---- 3. Everything is changed, then the save is loaded: it is all as it was ----
     out.stage = 'load';
-    stand(t2, 3.5, -6, 0); const m2 = await meet(t2); if (/Offer/.test(m2.prompt)) F.talk(P.personNear()); await pass(150);
+    stand(t2, 3.5, -6, 0); const m2 = await meet(t2); if (/Offer/.test(F.promptFor(P.personNear()))) F.talk(P.personNear()); await pass(150);
     ST.move('town', -30, { quiet: true }); W.state.dead.fillers.push(t2.index); W.state.dead.named.push('eli');
     P.sheet.remove('bandage', 9); P.sheet.money += 40; P.sheet.name = 'Somebody Else'; P.sheet.health = 5; P.gun.loaded = 3;
     for (const d of __wl.area.dynamics.filter((x) => x.dropped === 'bandage')) __wl.area.removeLoose(d);
@@ -89,17 +89,17 @@
     C.held = C.minutes;
     const eli = six('eli'), cult0 = ST.value('cult');
     stand(t1, 0.5, -6, 0); stand(t2, 3.5, -6, 0); if (eli) stand(eli, -2.5, -6, 0);
-    const again = await meet(t1);                            // (they have had theirs: it is not offered twice)
-    const o2 = await meet(t2); const g2 = /Offer/.test(o2.prompt) && F.talk(P.personNear()); await pass(150);
-    const o3 = eli ? await meet(eli) : null; const g3 = !!o3 && /Offer/.test(o3.prompt) && F.talk(P.personNear()); await pass(150);
+    const again = await meet(t1), againDoes = F.promptFor(t1);       // (they have had theirs: it is not offered twice)
+    const o2 = await meet(t2); const g2 = /Offer/.test(F.promptFor(P.personNear())) && F.talk(P.personNear()); await pass(150);
+    const o3 = eli ? await meet(eli) : null; const g3 = !!o3 && /Offer/.test(F.promptFor(P.personNear())) && F.talk(P.personNear()); await pass(150);
     const fy = six('faye'); if (fy) await until(() => D.where('faye').arrived, 20000);
-    const tell = fy ? await meet(fy) : null; const told = !!tell && F.talk(P.personNear()); await pass(250);
-    out.finish = { notTwice: !/Offer/.test(again.prompt), g2: !!g2, g3: !!g3, tell: tell?.prompt, told: !!told, state: F.state.pamphlets.state, placed: F.state.pamphlets.given.length, left: P.sheet.count('pamphlet'), cult: r2(ST.value('cult') - cult0), word: ST.word('cult') };
+    const tell = fy ? await meet(fy) : null; if (tell) tell.prompt = F.promptFor(fy); const told = !!tell && F.talk(P.personNear()); await pass(250);
+    out.finish = { notTwice: !/Offer/.test(againDoes), g2: !!g2, g3: !!g3, tell: tell?.prompt, told: !!told, state: F.state.pamphlets.state, placed: F.state.pamphlets.given.length, left: P.sheet.count('pamphlet'), cult: r2(ST.value('cult') - cult0), word: ST.word('cult') };
 
     // ---- 5. The quicksave: P makes it, L asks and L again loads it ----
     out.stage = 'quick';
     C.held = null; me(-3, -12, 1.2); await pass(250);
-    hud.toast(''); key('KeyP'); await raf(); const qSaid = said(), q = SV.list().find((m) => m.id === 'quick'), Q = state();
+    hud.toast(''); const slipsWas = __wl.quests.slips.length; key('KeyP'); await raf(); const qSaid = __wl.quests.slips.slice(slipsWas).map((s) => s.plain).join(' '), q = SV.list().find((m) => m.id === 'quick'), Q = state();
     me(6, -4, 0); P.sheet.money += 7; await pass(200);
     hud.toast(''); key('KeyL'); await raf(); const askSaid = said(), stillThere = Math.hypot(P.pos.x - 6, P.pos.z + 4) < 0.5;
     key('KeyL'); await until(() => SV.restore.last?.id === 'quick' && !P.gone && !!__wl.area && Math.hypot(P.pos.x + 3, P.pos.z + 12) < 1, 15000); [t1, t2] = await stage();

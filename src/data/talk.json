@@ -1,0 +1,307 @@
+{
+  "about": "Every line people say in the test settlement (phase 1 step 8, D-096). The words are the Story tab's final scripts, signed off by Matt on Dec 19: 'Step 8: everyday conversations (final)' and 'The conversations (final)' under 'Phase 1: the pamphlets quest'. Change wording here, not in code. Text between asterisks is a direction, shown in italics. A reply: you (what the player says), if (every condition must hold; a leading ! means not), say (the answer), check (a skill check: then pass and fail are the answers), do (what the game does), goto (another node), end (the talk is over), topic (one of a person's everyday subjects), cold (the short answer a cold person gives to their first subject). Conditions and actions are named in src/talkrules.js.",
+
+  "greetings": {
+    "odessa": { "warm": ["There you are. Walk with me a minute."], "neutral": ["Morning. Mind the tide."], "cold": ["I’ve nothing for you today."] },
+    "faye": { "warm": ["My favorite associate! Have a Greater Good day."], "neutral": ["Welcome! Have you had your guide?"], "cold": ["I forgive you. I’ve written that down."] },
+    "lottie": { "warm": ["Your stool’s free. I kept it that way."], "neutral": ["If you’re staying, sit."], "cold": ["I count the mugs when you leave."] },
+    "amos": { "warm": ["Good to see a friendly face. Come in, come in."], "neutral": ["Looking’s free."], "cold": ["Hands where I can see them, please."] },
+    "junie": { "warm": ["Here’s trouble. The good kind."], "neutral": ["You working or watching?"], "cold": ["Not today. Not you."] },
+    "eli": { "warm": ["Sit a while. The nets can wait."], "neutral": ["Tide’s on the turn."], "cold": ["I’d sooner be left alone."] },
+    "townsfolk": {
+      "warm": ["Good to have you home.", "Morning to you!", "Heard good things."],
+      "neutral": ["Morning.", "Mind yourself.", "Tide’s coming."],
+      "cold": ["Keep walking.", "We know what you did.", "Not near my door."]
+    }
+  },
+  "refusal": "I’ve nothing to say to you.",
+  "drawnGun": ["Put that away!", "Not in the square, for pity’s sake."],
+  "privateRoom": { "warn": "This isn’t your room. Out.", "again": "I asked you once." },
+  "walkAway": "Walk away.",
+  "back": "Back.",
+
+  "offer": {
+    "you": "Faye asked me to give you this.",
+    "townsperson": { "say": "“From you? Sure, I guess.”", "takes": true },
+    "eli": { "say": "“Same one, is it?” *He takes it anyway.* “I’ll keep it with the other.”", "takes": true },
+    "amos": { "say": "“Very kind. I’ll read it tonight.”", "takes": true },
+    "lottie": { "say": "“The fire thanks you.”", "takes": true },
+    "junie": { "say": "“I’ll wipe my ass with it. Tell her I said so.” *She doesn’t take it.*", "takes": false },
+    "odessa": { "say": "“You’re carrying her paper now? I’ll remember that.” *She doesn’t take it.*", "takes": false, "remembers": true }
+  },
+
+  "gossip": {
+    "odessa": "“Odessa’s been sitting on that bench like she’s guarding it. Twenty years I’ve known her. She only goes still when she’s frightened.”",
+    "faye": "“The recruiter wrote something down when you left. She writes everything down. I’ve seen the book. It’s got tabs.”",
+    "amos": "“Amos says he wants the lights on for the town. Amos has a cold room full of stock. Both can be true.”",
+    "junie": "“Junie had words with her father again. The whole dock heard it. The whole dock took her side.”",
+    "eli": "“Eli orders the soup and reads that pamphlet over it. Same page. I’ve started to wonder if he’s reading it at all.”"
+  },
+
+  "after": {
+    "asked": {
+      "lottie": "“First time I’ve seen that woman lose an argument and say thank you.”",
+      "amos": "“Well, that’s sensible. That’s the way to do it, if you ask me. Nobody robbed, nobody shouting.”",
+      "junie": "“You talked her out of it? I’d have sat on the box till she left.”"
+    },
+    "unseen": {
+      "lottie": "“Somebody did the square a favor. Wasn’t me. I was counting bottles.”",
+      "amos": "“If a box can go missing off the square at night, then so can a crate off my stall. That’s all I’m saying.”",
+      "junie": "“Didn’t see a damn thing. Nobody did. Weird, huh.”",
+      "eli": "“Table was bare this morning. Felt like the mail not coming.”"
+    },
+    "seen": {
+      "lottie": "“Midnight’s a funny time to take up reading.”",
+      "amos": "“I’ll be counting the stock after you go, and I hope you won’t take that the wrong way. I’d do the same with anybody, after something like that.”",
+      "junie": "“Next time bring me. You’re loud.”",
+      "eli": "“She could’ve just... asked me to stop reading.”"
+    },
+    "refused": {
+      "lottie": "“Heard you told Odessa no. Not many do.”",
+      "amos": "“You’ve got more sense than the Council, if you ask me. Don’t tell Odessa I said so.”",
+      "junie": "“You told Odessa no? Huh. I’d have done it for free.”"
+    }
+  },
+
+  "townsfolk": [
+    { "you": "How’s the day?", "say": "“Oh, you know. Same as yesterday. Rain later, they say.”" },
+    { "you": "What’s the catch like?", "say": "“Plenty of it. You just clean ’em careful now, and you don’t look too hard at what you’re cleaning.”" },
+    { "you": "Seen the recruiter?", "say": "“Hard not to. She waved at me. Twice. I waved back the second time and I’ve felt weird about it ever since.”" },
+    { "you": "What do you make of the lights?", "say": "“My mother always said they’d never go out. I used to tell my kids the same. I’ve stopped.”" },
+    { "you": "What’s changed since I left?", "say": "“Not much. Lottie’s still behind the bar. Amos’s girl runs the docks now. And there’s that woman in the square. You’ve probably seen her.”" },
+    { "you": "You’re still here.", "say": "“Where would I go? My whole family’s here. Most of them are buried here.”" },
+    { "you": "Betty’s looking rough.", "say": "“She’s lost more paint. Still holding out that tray. Two hundred years and nobody knows what was on it.”" },
+    { "you": "Anything I should watch for?", "say": "“That damn dog out past the fence. It’s got bolder. And the tide, same as ever.”" }
+  ],
+
+  "everyone": { "entries": [ { "if": ["pq:after"], "node": "pq-after" } ] },
+
+  "people": {
+    "junie": {
+      "entries": [
+        { "if": ["job:minds"], "node": "junie-saw" },
+        { "if": ["job:lastDown"], "node": "junie-paid" },
+        { "if": ["job:owed"], "node": "junie-half" },
+        { "if": ["job:on"], "node": "junie-shift" },
+        { "if": ["job:open", "!tone:cold"], "node": "junie-work" }
+      ],
+      "topics": [
+        { "you": "What comes in on the boats?", "say": "“Fish with too many fins, salvage with company stamps, and now and then a crate nobody’ll say what’s in. I carry all that shit the same.”", "cold": "“Fish with too many fins, salvage with company stamps, and now and then a crate nobody’ll say what’s in.”" },
+        { "you": "You and your father don’t agree.", "say": "“He thinks you can buy your way around anything. Me, I’d just pick it up and move it.”" },
+        { "you": "What would you do about the Cult?", "say": "“Carry her table to the end of the pier and let her preach to the gulls.” *A grin.* “She’d probably thank me.”" },
+        { "you": "And when the lights go for good?", "say": "“Then it’s dark. We’ve got lamps. We’ve got boats. People here fished before anyone plugged anything in.”" },
+        { "you": "Ever think of leaving?", "say": "“Every winter. Then it’s spring and there’s boats to unload.” *She looks the player over.* “You went. You came back. Can’t be that much better out there.”" }
+      ]
+    },
+    "faye": {
+      "entries": [
+        { "if": ["pq:fayeKnows"], "node": "faye-knows" },
+        { "if": ["fav:b:fayeSaw"], "node": "faye-banner" },
+        { "if": ["fav:p:ready"], "node": "faye-star" },
+        { "if": ["first", "!tone:cold"], "node": "faye-first" },
+        { "if": ["fav:p:offer", "at:table", "!tone:cold", "!pq:on", "pq:hasPaper"], "node": "faye-favor" }
+      ],
+      "open": [
+        { "if": ["!tone:cold", "at:table"], "say": "“Good morning! How are we doing today?”" }
+      ],
+      "leave": { "you": "Not today.", "say": "“Every day is a good day to start! Have a Greater Good day.”" },
+      "replies": [
+        { "you": "What is this?", "if": ["at:table"], "say": "“‘So You’ve Survived!’ It’s the Greater Good guide to your new tomorrow. There’s a quiz on the back. Nobody’s failed it yet!”" },
+        { "you": "What do you want with this town?", "if": ["at:table"], "say": "“Want? Oh, nothing at all. We’d simply like to help, wherever help is needed. Lights, pumps, anything that came with a manual.”" },
+        { "you": "Some people would rather the pamphlets weren’t in the square. Would you put them away?", "if": ["pq:canAsk"], "goto": "faye-ask" },
+        { "you": "Odessa Pruitt asked me to get rid of your pamphlets.", "if": ["pq:canWarn"], "say": "“Odessa did? Oh, bless her, she must be so tired. Thank you for your honesty. I’ll take the box up to my room at night from now on, so nobody’s tempted into something they’d regret.”", "do": ["pq:warn"], "end": true }
+      ],
+      "topics": [
+        { "you": "Where are you from?", "say": "“Head Office! Well. A Head Office. It’s a lovely campus. You’d be amazed what still works when everyone follows the manual.”", "cold": "“Head Office! Well. A Head Office.”" },
+        { "you": "What does the Cult believe?", "say": "“We prefer ‘the Company.’ We believe the Greater Good never stopped. It just lost touch with its customers.”" },
+        { "you": "Greater Good Growers ended the world.", "say": "“There was a service interruption, yes. A long one. But you don’t throw out the whole handbook over one bad quarter.”" },
+        { "you": "Can your people really fix the plant?", "say": "“We have Volume Six! ‘Tidal Generation: Care and Feeding.’ Our technicians can recite it start to finish. Every valve, every page number. It’s beautiful to hear.”" },
+        { "you": "Why Goodhaven?", "say": "“Because it’s the brochure! The Company built Goodhaven to show people how good life could be. Have you looked at it? Really looked? Somebody drew every one of these porches and thought, a family will be happy here.” *Her smile holds a moment too long.* “We’d just like to look after it.”" },
+        { "you": "What happens to towns that say no to you?", "check": { "skill": "speech", "hard": 25 }, "pass": "“...They stay on the list. We check in. Every season, we check in.” *She straightens the stack.* “Nobody’s ever said no twice.”", "fail": "“Oh, nobody says no! They say ‘not yet.’”" }
+      ]
+    },
+    "odessa": {
+      "entries": [
+        { "if": ["pq:blood"], "node": "odessa-blood" },
+        { "if": ["pq:fayeGone"], "node": "odessa-handles" },
+        { "if": ["fav:b:have"], "node": "odessa-banner-done" },
+        { "if": ["pq:offer"], "node": "odessa-asks" },
+        { "if": ["fav:b:offer", "!tone:cold", "!pq:on", "!pq:report:back"], "node": "odessa-banner" }
+      ],
+      "replies": [
+        { "you": "She’s put them away. I asked.", "if": ["pq:report:asked"], "say": "“You asked. And she just did it?” *A pause.* “Twenty years on the Council and I never once tried asking.” *She pays in full.* “Forty, like I said. Watch her, though. She gave that up too easy.”", "do": ["pq:end:asked"], "end": true },
+        { "you": "Here’s all of it.", "if": ["pq:report:handed"], "say": "“All of them? Good. They go in the stove with the kindling.” *She pays in full.* “She’ll send for more. But that takes time. Maybe Eli walks past that table tomorrow.”", "do": ["pq:end:unseen"], "end": true },
+        { "you": "They’re gone for good.", "if": ["pq:report:gone"], "say": "“I didn’t ask where. Good.” *She pays in full.*", "do": ["pq:end:unseen"], "end": true },
+        { "you": "It’s done.", "if": ["pq:report:seen"], "say": "“So I hear. Lottie had it all over the bar before noon. I said no scene.” *She pays half.* “Twenty. I was paying for quiet, and I didn’t get it. Still. They’re gone.”", "do": ["pq:end:seen"], "end": true },
+        { "you": "I gave them back.", "if": ["pq:report:back"], "say": "“Then you carried a box across the square twice for nothing. And I wasted my breath sending you.”", "do": ["pq:toldBack"], "end": true },
+        { "you": "I’ll take care of it.", "if": ["pq:thinking"], "say": "“How is up to you. Ask her, or wait till she’s gone to bed. Either one’s fine by me. I don’t want her hurt and I don’t want a scene.”", "do": ["pq:start"], "end": true },
+        { "you": "No. I won’t do that.", "if": ["pq:canRefuse"], "goto": "odessa-refused" }
+      ],
+      "topics": [
+        { "you": "How are the boats doing?", "say": "“Two boats. Nine hands, down from fourteen when you left. We bring in enough. Takes twice the work it used to.”", "cold": "“Two boats. Nine hands, down from fourteen when you left.”" },
+        { "you": "Is the Council still the same?", "say": "“Same chairs, same arguing. It’s slow, and half of it’s spite.” *A pause.* “But it’s ours. Nobody sold it to us.”" },
+        { "you": "What do you make of the Cult?", "say": "“They want something. I don’t know how much yet, and that’s what keeps me up. Nobody’s that kind for free.”" },
+        { "you": "The lights keep failing.", "say": "“The plant’s two hundred years old. The last person who understood it died before my grandmother was born. We keep it going with grease and guesswork.”" },
+        { "you": "How’s Eli?", "if": ["!dead:eli"], "say": "“Quiet. He was always quiet, but it used to be the comfortable kind.” *A pause.* “Ask him yourself. He’d like that more than he’ll say.”" }
+      ]
+    },
+    "lottie": {
+      "topics": [
+        { "you": "How’s business?", "say": "“Up. People drink when the lights are on, and they drink more when they’re off.” *She shrugs.* “I’d still rather they were on.”", "cold": "“Up. People drink when the lights are on, and they drink more when they’re off.”" },
+        { "you": "Heard anything lately?", "say": "“I hear everything. Half of it’s true and the other half’s better.” {gossip}" },
+        { "you": "You rent a room to the Cult.", "say": "“I rent a room to a woman who pays on time, drinks tea and folds her own sheets. If the devil kept a room that tidy I’d take his money too.”" },
+        { "you": "What do you think of them, though?", "say": "“I think she means every word, and that’s the part I’d worry about. A liar you can bargain with.”" },
+        { "you": "And the plant?", "say": "“When it goes, the cellar goes warm and the beer with it. So I want the damn thing fixed.” *She wipes the same spot twice.* “I’d just like it fixed by somebody I could say no to afterwards.”" }
+      ]
+    },
+    "amos": {
+      "topics": [
+        { "you": "What have you got?", "say": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say. What Junie’s crew brings up goes on the stall and it’s gone by noon. And the rest, the flour, the lamp oil, the canned goods, well. I’m holding onto that till I see which way the winter goes. I hope you understand. You understand.”", "cold": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say.”" },
+        { "you": "You’d take the Cult’s deal?", "say": "“I’d take the lights, yes. I don’t love the rest of it, I want to be clear about that. But, well. It’s one small office. One desk. And against that you’ve got a whole winter in the dark, the cold room gone, the fish spoiling on the dock. I’ve run the numbers. I run them every night, and I keep getting the same answer.”" },
+        { "you": "Odessa thinks it won’t stop at an office.", "say": "“She’s probably right. She usually is.” *He sighs.* “And if they ask for more, we talk again. They’ve been reasonable so far.” *He doesn’t sound sure.* “I have to think that’ll hold. I don’t know what else to think.”" },
+        { "you": "How’s Junie?", "if": ["!dead:junie"], "say": "“Stronger than me, louder than me, and she thinks I’m a coward.” *He straightens something on the counter.* “She might be right. But she’s never gone hungry, so.”" },
+        { "you": "What’s the stall really bring in?", "check": { "skill": "barter", "hard": 18 }, "pass": "“Less every month. The boats that used to stop here pass by now. They’ve heard about the lights.”", "fail": "“Enough. It brings in enough.”" }
+      ]
+    },
+    "eli": {
+      "entries": [
+        { "if": ["pq:eliTakes"], "node": "eli-takes" },
+        { "if": ["pq:eliSaw"], "node": "eli-saw" }
+      ],
+      "topics": [
+        { "you": "How’s the mending?", "say": "“Slow. Nets come back torn worse than they used to. Something out there’s got... well. More teeth than it had.”", "cold": "“Slow. Nets come back torn worse than they used to.”" },
+        { "you": "You fished here a long time.", "say": "“Forty years. I knew where the fish would be before the fish did.” *He looks at the water.* “I wouldn’t know now. It’s a different sea. Same damn color, is all.”" },
+        { "you": "What do you see in that pamphlet?", "say": "“Not much. The quiz is a joke.” *He turns it over.* “But it says someone’s glad I’m here. Nobody’s put that in writing before.”", "do": ["pq:fact:eliOwns"] },
+        { "you": "Odessa worries about you.", "if": ["!dead:odessa"], "say": "“She does. She worries at me, more than about me.” *A small smile.* “She means well. She always means well. It’s just... a lot, some days.”" },
+        { "you": "You miss her. Your wife.", "check": { "skill": "speech", "hard": 20 }, "pass": "“Every tide. Marta read to me while I mended. Tide tables, mostly. She did all the voices.” *He folds the pamphlet away.* “This isn’t her. I know it isn’t.”", "fail": "“That’s mine to carry. Watch the net, you’re standing on it.”" }
+      ]
+    }
+  },
+
+  "nodes": {
+    "junie-saw": { "say": "“I saw what you did. No work for you here.”" },
+    "junie-paid": { "say": "“All of them, and none in the harbor. Here.” *She pays.* “Same time tomorrow. If you can still stand up straight.”", "do": ["job:pay"], "then": "hub" },
+    "junie-half": { "say": "“Half a job, half the pay. Here.”", "do": ["job:pay"], "then": "hub" },
+    "junie-shift": {
+      "say": "“{left} to go. They don’t get lighter if you look at them.”",
+      "replies": [
+        { "you": "I’m done for today.", "say": "“Half a job, half the pay. Here.”", "do": ["job:quit"], "end": true },
+        { "you": "Back to it.", "say": "“Go on. Hill’s still there.”", "end": true }
+      ]
+    },
+    "junie-work": {
+      "say": "“You’ve got two arms and nothing in them. That’s a waste I can fix.”",
+      "replies": [
+        { "you": "What’s the work?", "say": "“Crates. Off this stack, up the hill to Dad’s stall. Put ’em on the chalk mark. Paid by the crate. Do the whole stack and it’s a day’s pay.”" },
+        { "you": "I’ll take it.", "say": "“Lift with your legs. I’m not carrying you up there too.”", "do": ["job:start"], "end": true },
+        { "you": "Why not carry them yourself?", "say": "“I just carried them off the boat. You want me to do the damn hill too? Go on, grab one.”" },
+        { "you": "Not today.", "say": "“Then move. You’re in my way.”", "end": true }
+      ],
+      "then": "hub"
+    },
+
+    "faye-first": {
+      "say": "“Good morning, and welcome home to Goodhaven! I’m Faye, Onboarding Associate. Have you had a chance to look at your guide?” *She holds one out.*",
+      "do": ["met", "pq:guide"], "then": "hub"
+    },
+    "faye-favor": {
+      "say": "“Oh, perfect timing! Could you do me the tiniest favor? Three guides, three neighbors. People take them so much better from one of their own.”",
+      "do": ["fav:p:asked"],
+      "replies": [
+        { "you": "Why don’t they take them from you?", "say": "“They do! Just slowly. And sometimes they put them straight in the harbor. But when it comes from a neighbor, people open it.”" },
+        { "you": "What do I get out of it?", "say": "“A star by your name, and my sincere thanks! We don’t pay associates for kindness. It wouldn’t be kindness then, would it?”" },
+        { "you": "All right. Give them here.", "say": "“Wonderful! Anyone at all. Though perhaps not Ms. Pruitt. She’s still deciding how she feels.”", "do": ["fav:p:start"], "end": true },
+        { "you": "I’d rather not.", "say": "“That’s all right! The offer stands.”", "end": true }
+      ]
+    },
+    "faye-star": { "say": "“Three guides placed! I’ve put a star by your name. Between us, you’re the first star I’ve given out here.”", "do": ["fav:p:done"], "then": "hub" },
+    "faye-banner": { "say": "“That banner was hand-stitched. I’m not angry.” *She looks at where it hung.* “I’ll make another.”", "do": ["fav:b:fayeSaid"], "then": "hub" },
+    "faye-ask": {
+      "say": "“Put them away? But they’re free! Has someone been upset by a pamphlet?”",
+      "replies": [
+        { "you": "Nobody’s upset. But this square is where the town holds its funerals and its votes. You can keep the table. Just let people come to you.", "check": { "skill": "speech", "hard": 15, "harder": ["fav:b:taken"] }, "pass": "{fayePass}", "fail": "{fayeFail}", "passDo": ["pq:askPass"], "failDo": ["pq:askFail"], "end": true },
+        { "you": "Your own guide says a good associate ‘meets the community where it is comfortable.’ This community isn’t comfortable.", "check": { "skill": "speech", "hard": 15, "easier": ["pq:read"], "harder": ["fav:b:taken"] }, "pass": "{fayePass}", "fail": "{fayeFail}", "passDo": ["pq:askPass"], "failDo": ["pq:askFail"], "end": true },
+        { "you": "Never mind.", "say": "“Of course! My table’s always open.”", "end": true }
+      ]
+    },
+    "faye-knows": {
+      "say": "“Good morning! I understand you borrowed my guides. I’m not angry. Curiosity is the first step of orientation.”",
+      "replies": [
+        { "you": "I’m not giving them back.", "say": "“Then I hope every one finds a reader! I’ve written to my supervisor for more. And I’ve put you down as ‘interested.’”", "do": ["pq:fayeSettled"], "end": true },
+        { "you": "Here. Take them.", "if": ["has:pamphlet_box"], "say": "“Thank you. That took character. We notice character.”", "do": ["pq:giveBack"], "end": true },
+        { "you": "Odessa put me up to it.", "say": "“Oh, I know. Bless her.”" }
+      ],
+      "leave": { "you": "Walk away.", "say": "“Have a Greater Good day!”" }
+    },
+
+    "odessa-asks": {
+      "say": [
+        { "if": ["dead:eli"], "say": "“You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. I want the pamphlets gone from the square. I don’t want her touched.”" },
+        { "if": ["fav:p:handed"], "say": "“You carried her paper. Now carry it the other way.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. My brother walks up there every morning for his. I want the pamphlets gone from the square. I don’t want her touched.”" },
+        { "if": ["fav:b:done"], "say": "“{warm}” “You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. My brother walks up there every morning for his. I want the pamphlets gone from the square. I don’t want her touched.”" },
+        { "say": "“You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. My brother walks up there every morning for his. I want the pamphlets gone from the square. I don’t want her touched.”" }
+      ],
+      "do": ["pq:heard"],
+      "replies": [
+        { "you": "Why not tell her yourself?", "say": "“I’m on the Council. If I tell her to pack up, that’s the Council throwing out a guest, and half this town wants what she’s selling. You don’t sit on anything. You’re just somebody who came home.”" },
+        { "you": "What’s the harm in a few pamphlets?", "if": ["!dead:eli"], "say": "“Eli’s had the same one eleven days. He reads it over his soup. He used to read the tide tables.” *A pause.* “That’s the harm.”" },
+        { "you": "What’s the harm in a few pamphlets?", "if": ["dead:eli"], "say": "“Eli read that pamphlet till the day he died.” *A pause.* “That’s the harm.”" },
+        { "you": "What’s in it for me?", "say": "“Forty Betties, out of my own pocket. A day’s pay. And I’ll remember it.”", "do": ["pq:fact:pay"] },
+        { "you": "I’ll take care of it.", "say": "“How is up to you. Ask her, or wait till she’s gone to bed. Either one’s fine by me. I don’t want her hurt and I don’t want a scene.”", "do": ["pq:start"], "end": true },
+        { "you": "No. I won’t do that.", "goto": "odessa-refused" },
+        { "you": "Let me think about it.", "say": "“Don’t take long. He’s up there every morning.”", "do": ["pq:think"], "end": true }
+      ]
+    },
+    "odessa-refused": {
+      "say": "“Won’t. Not can’t.”",
+      "left": ["pq:refuse"],
+      "replies": [
+        { "you": "If the Council starts taking things at night, she’s already won. If you want her gone, say so in front of everybody.", "check": { "skill": "speech", "hard": 22 }, "pass": "*A long look.* “...That’s what I’d tell anyone else.” *She breathes out.* “All right. The paper stays. I’ll just have to be better company for my brother than a pamphlet is.”", "fail": "“Easy to say when you’ve been gone. Go on.”", "passDo": ["pq:round"], "failDo": ["pq:refuse"], "end": true },
+        { "you": "It’s her paper. Taking it is stealing.", "say": "“It is. And I’d have paid you for it. Go on.”", "do": ["pq:refuse"], "end": true },
+        { "you": "I’m not picking a side my first week home.", "say": "“Nobody asked you to pick a side. I asked you to move a box. But go on.”", "do": ["pq:refuse"], "end": true }
+      ]
+    },
+    "odessa-blood": { "say": "“I asked for paper. Not blood. Get the hell away from my door.”", "do": ["pq:end:blood"] },
+    "odessa-handles": { "say": "“Not how I wanted it. I’ll handle the box.”", "do": ["pq:end:fayeGone"] },
+    "odessa-banner": {
+      "say": "“See that rag by the square? It went up in the night and nobody voted for it.”",
+      "do": ["fav:b:asked"],
+      "replies": [
+        { "you": "What do you want done?", "say": "“I want it down. Bring it to me when it’s done, so I know it’s not going back up. If I pull it down myself, that’s the Council. If you do, that’s weather.”" },
+        { "you": "Who put it up?", "say": "“She did. Or somebody she’s been talking to. Same thing.”" },
+        { "you": "What’s in it for me?", "say": "“Nothing I can hand you. I’ll remember it, and so will the Council.”", "do": ["fav:b:fact:pay"] },
+        { "you": "I’ll bring it to you.", "say": "“Wait till her back’s turned.”", "do": ["fav:b:start"], "end": true },
+        { "you": "It’s only cloth.", "say": "“So’s a flag. Fine. I’ll ask someone else.”", "end": true }
+      ]
+    },
+    "odessa-banner-done": { "say": "“Good.” *She folds it small.* “It goes in the stove tonight. If anyone asks, the wind had it.”", "do": ["fav:b:done"], "then": "hub" },
+
+    "eli-saw": {
+      "say": "“Saw you last night. By Betty. You still walk like you’re from here. Even carrying something you shouldn’t.”",
+      "do": ["pq:eliSaid"],
+      "replies": [
+        { "you": "Odessa asked me to.", "say": "“Course she did. She thinks I can’t tell when I’m being sold something. I can tell. I just... don’t mind it as much as she does.”" },
+        { "you": "Are you going to tell anyone?", "say": "“Who’d I tell? My sister sent you. And Faye... well. She’d only forgive you.” *A pause.* “No. I liked having somewhere to walk to in the morning, though.”" },
+        { "you": "You shouldn’t be reading that stuff.", "say": "“Probably not. It’s the only thing in this town that asks how I’m doing.”" }
+      ]
+    },
+    "eli-takes": { "say": "“She’d have wanted them burned. I’ll ... I’ll do that. It’s the least I can do for her now.”", "do": ["pq:end:eli"] },
+    "pq-after": { "say": "{after}", "do": ["pq:afterSaid"], "then": "hub" }
+  },
+
+  "vars": {
+    "fayePass": "“...Feedback is a gift.” *She looks at the stack a moment.* “All right. The guides go back in the box, and the box goes up to my room. Anyone who wants one can ask me.” *She packs the stack and carries the box to the pub.* “And thank you. Most people here just stop talking when I walk up.”",
+    "fayeFail": "“I do hear you, and I’ve written it down. But the guide belongs where people can reach it. Here, take two. One for a friend.”"
+  },
+
+  "pamphlet": {
+    "title": "SO YOU’VE SURVIVED!",
+    "sub": "A Greater Good Guide to Your New Tomorrow.",
+    "pages": [
+      ["Page one.", "Smile! Someone is always glad you’re here. A good associate meets the community where it is comfortable. Unsure? Ask a supervisor."],
+      ["Page two.", "CHECKING IN. How are YOU doing today? (Good / Great!) Come by the table and tell us. We’d love to hear it."],
+      ["Back page.", "Quiz: are YOU ready for orientation? (Yes / Yes!)"]
+    ]
+  },
+  "card": "Guides coming soon!"
+}

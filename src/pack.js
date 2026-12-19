@@ -43,7 +43,7 @@ export function makePack({ player, hud, canvas }) {
       const worn = new Set(Object.values(s.gear).filter(Boolean));
       const items = [...s.pack].sort((a, b) => item(a[0]).name.localeCompare(item(b[0]).name)).map(([k, n]) => {
         const it = item(k), btn = (act, label) => `<button class="quiet small" data-act="${act}" data-kind="${k}">${label}</button>`;
-        const acts = (it.slot ? (worn.has(k) ? btn('off', 'Take off') : btn('wear', 'Wear')) : '') + (it.heals ? btn('use', 'Use') : '') + (it.hold ? btn('hold', 'Hold') : '') + btn('drop', 'Drop');
+        const acts = (it.slot ? (worn.has(k) ? btn('off', 'Take off') : btn('wear', 'Wear')) : '') + (it.heals ? btn('use', 'Use') : '') + (it.reads ? btn('read', 'Read') : '') + (it.hold ? btn('hold', 'Hold') : '') + btn('drop', 'Drop');
         return `<tr><td>${esc(it.name)}${n > 1 ? ` × ${n}` : ''}${worn.has(k) ? ' <small>(worn)</small>' : ''}</td><td>${Math.round(it.lb * n * 10) / 10} lb</td><td class="acts">${acts}</td></tr>`;
       }).join('');
       body.innerHTML = `
@@ -71,6 +71,7 @@ export function makePack({ player, hud, canvas }) {
     if (b.dataset.act === 'wear') s.equip(k);
     if (b.dataset.act === 'off') for (const slot of SLOTS) if (s.gear[slot] === k) s.unequip(slot);
     if (b.dataset.act === 'use') pack.use(k);
+    if (b.dataset.act === 'read' && pack.read?.(item(k).reads)) { pack.toggle(false); document.exitPointerLock?.(); return; }
     if (b.dataset.act === 'hold') {
       // Into your hand, ready to throw (D-091): the pack shuts so you can.
       const r = player.holdFromPack(k);

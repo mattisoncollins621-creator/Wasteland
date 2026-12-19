@@ -33,7 +33,7 @@
     const c = __wl.camera.position; P.pitch = Math.atan2(p.y - c.y, Math.hypot(p.x - c.x, p.z - c.z)); P.syncCamera();
   };
   /** Look at someone and let the game see it (the prompt, and their greeting). */
-  const meet = async (f, d = 1.5) => { F.forgetGreetings(); face(f, d); await pass(250); face(f, d); await pass(350); return { who: P.personNear()?.person?.id ?? (P.personNear() ? 'townsperson' : null), prompt: prompt(), said: said(), tone: W.attitude(f) }; };
+  const meet = async (f, d = 1.5) => { F.forgetGreetings(); face(f, d); await pass(250); face(f, d); await pass(350); return { who: P.personNear()?.person?.id ?? (P.personNear() ? 'townsperson' : null), prompt: prompt(), does: F.promptFor(f) || J.promptFor(f), said: said(), tone: W.attitude(f) }; };
   try {
     // ---- the stage: a morning in the square with the six at their day and four townsfolk the check places ----
     W.state.knows = {}; W.state.standing = null;
@@ -59,13 +59,13 @@
     // ---- 1. Day one: Neutral with all three, on the sheet, in words and never numbers ----
     out.stage = 'day one';
     const sh = sheet();
-    out.dayOne = { words: words(), vals: vals(), sheet: /Standing/.test(sh) && /Harbor Council\s*Neutral/.test(sh) && /Cult of the Greater Good\s*Neutral/.test(sh) && /Goodhaven\s*Neutral/.test(sh), numbers: /Neutral\s*-?\d/.test(sh) };
+    out.dayOne = { words: words(), vals: vals(), sheet: /Standing/.test(sh) && /The Council\s*Neutral/.test(sh) && /The Cult\s*Neutral/.test(sh) && /The townsfolk\s*Neutral/.test(sh), numbers: /Neutral\s*-?\d/.test(sh) };
 
     // ---- 2. Faye's favor: offered at her table; three guides to three neighbors; the Cult up, the Council a little down ----
     out.stage = 'pamphlets';
     const faye = six('faye'), eli = six('eli'), junie = six('junie'), odessa = six('odessa');
     out.here = { faye: !!faye, eli: !!eli, junie: !!junie, odessa: !!odessa, fayeSpot: faye?.spot?.name || null };
-    const n0 = hud.notes?.length || 0;
+    hud.notes ??= []; const n0 = hud.notes.length;
     const m1 = await meet(faye);
     // (once a game hour each: looked at again at once she says nothing; an hour on, she greets you again)
     hud.toast(''); face(faye); await pass(400); const quiet = said() === '';
@@ -74,10 +74,10 @@
     await pass(200); fav.ask = said(); fav.state = F.state.pamphlets.state; fav.given = P.sheet.count('pamphlet');
     const [t1, t2] = folk();
     stand(t1, 0.5, -6, 0); stand(t2, 3.5, -6, 0); stand(eli, -2.5, -6, 0); stand(junie, 0.5, -11, 0); stand(odessa, 3.5, -11, 0);
-    const offer = async (n) => { const m = await meet(n); const ok = /Offer/.test(m.prompt) && F.talk(P.personNear()); await pass(150); return { prompt: m.prompt, ok: !!ok, said: said(), left: P.sheet.count('pamphlet'), placed: F.state.pamphlets.given.length }; };
+    const offer = async (n) => { const m = await meet(n); const ok = /Offer/.test(m.does) && F.talk(P.personNear()); await pass(150); return { prompt: m.prompt, ok: !!ok, said: said(), left: P.sheet.count('pamphlet'), placed: F.state.pamphlets.given.length }; };
     fav.townsperson = await offer(t1);
     fav.eli = await offer(eli);
-    fav.junie = await offer(junie); fav.junieAfter = (await meet(junie)).prompt;
+    fav.junie = await offer(junie); fav.junieAfter = (await meet(junie)).does;
     // (Her own favor would be asked first. The check holds it back, to see what a pamphlet does to her.)
     fav.herFavorFirst = (await meet(odessa)).prompt; F.state.banner.state = 'held';
     fav.odessa = await offer(odessa); fav.odessaMinds = W.minds(odessa); F.state.banner.state = 'none';
@@ -85,10 +85,10 @@
     fav.second = await offer(t2);
     fav.notes = notes(n0);
     // (If Faye died now the favor would end with a note and nothing would change. The check lets her die and live again.)
-    { const nd = hud.notes.length, v = JSON.stringify(vals()); D.dead.add('faye'); F.tick(); fav.giverDied = { state: F.state.pamphlets.state, note: notes(nd).join(' '), unchanged: JSON.stringify(vals()) === v }; D.dead.delete('faye'); F.state.pamphlets.state = 'on'; }
+    { const nd = hud.notes.length, v = JSON.stringify(vals()); D.dead.add('faye'); F.tick(); const sh2 = __wl.quests.sheets().find((s) => s.id === 'favor-pamphlets'); fav.giverDied = { state: F.state.pamphlets.state, note: sh2?.closed ? sh2.end : '', unchanged: JSON.stringify(vals()) === v }; D.dead.delete('faye'); F.state.pamphlets.state = 'on'; W.state.quests['favor-pamphlets'].state = 'open'; }
     const n1 = hud.notes.length, m2 = await meet(faye);
-    fav.tell = m2.prompt; fav.told = F.talk(P.personNear()); await pass(200);
-    fav.done = { said: said(), state: F.state.pamphlets.state, words: words(), vals: vals(), notes: notes(n1), sheet: /Cult of the Greater Good\s*Liked/.test(sheet()) };
+    fav.tell = m2.does; fav.told = F.talk(P.personNear()); await pass(200);
+    fav.done = { said: said(), state: F.state.pamphlets.state, words: words(), vals: vals(), notes: notes(n1), sheet: /The Cult\s*Liked/.test(sheet()) };
     fav.warm = (await meet(faye)).said; fav.onceOnly = F.promptFor(faye);
     out.pamphlets = fav;
 
@@ -120,7 +120,7 @@
     key('KeyE'); await pass(200);
     ban.unseen = { pull: F.lastPull || null, has: P.sheet.count('cult_banner'), hung: hung().length, said: said(), cult: r2(ST.value('cult') - cultWas), taken: F.state.banner.taken };
     const m4 = await meet(odessa), n3 = hud.notes.length;
-    ban.give = m4.prompt; ban.gave = F.talk(P.personNear()); await pass(200);
+    ban.give = m4.does; ban.gave = F.talk(P.personNear()); await pass(200);
     ban.done = { said: said(), state: F.state.banner.state, has: P.sheet.count('cult_banner'), words: words(), vals: vals(), notes: notes(n3) };
     ban.warm = (await meet(odessa)).said; ban.onceOnly = F.promptFor(odessa);
     // the same again with Faye watching (the check hands the favor back for this): the Cult thinks less, and she takes it personally
@@ -132,6 +132,8 @@
     key('KeyE'); await pass(200);
     ban.seen = { pull: F.lastPull || null, said: said(), cult: r2(ST.value('cult') - cult1), fayeMinds: W.minds(faye), flagged: F.state.banner.seen, notes: notes(n4), hung: hung().length };
     const fy = await meet(faye); ban.fayeCold = { tone: fy.tone, said: fy.said };
+    // (She says so the next time you speak to her, once: step 8, the Story tab's final script.)
+    __wl.talk.start(faye); ban.fayeLine = __wl.talk.read()?.text; __wl.talk.close(); await pass(300); __wl.talk.start(faye); ban.fayeOnce = __wl.talk.read()?.text; __wl.talk.close(); await pass(400); hud.menu(false); await pass(100);
     P.sheet.remove('cult_banner'); F.state.banner.state = 'done';
     out.banner = ban;
 
@@ -237,7 +239,7 @@
     const hate = {}; W.state.knows = {}; ST.state.v = { council: 0, cult: 0, town: 0 };
     const n6 = hud.notes.length, od2 = six('odessa');
     W.told(null, 'killing', { crime: { kind: 'killing', group: 'council', told: false } });
-    hate.vals = vals(); hate.words = words(); hate.notes = notes(n6); hate.sheet = /Harbor Council\s*Hated/.test(sheet());
+    hate.vals = vals(); hate.words = words(); hate.notes = notes(n6); hate.sheet = /The Council\s*Hated/.test(sheet());
     if (od2) { stand(od2, 3.5, -11, 0); od2.knows = null; const mo = await meet(od2); hate.odessa = { tone: mo.tone, said: mo.said, prompt: mo.prompt, offers: F.promptFor(od2) }; }
     out.hated = hate;
 

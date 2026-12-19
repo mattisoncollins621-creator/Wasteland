@@ -779,6 +779,10 @@ function bodyFit(root, mesh) {
  * put so it always sits inside the collar. Head space: +y up, +z forward.
  */
 const MORPHS = ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'];
+/** The mouth open (step 8, D-096): one more shape on every head, after the six a face is made of. It is the first
+ *  of the mouth shapes real lip sync will need (the plan, "Talking mouths"), made the same way from the same marks:
+ *  the jaw and lower lip drop from the mouth line down, and nothing above it moves. open: metres the chin drops. */
+export const MOUTH = { index: 6, open: 0.012, back: 0.003 };
 function addHeadMorphs(g, m) {
   if (g.morphAttributes.position) return;
   const P = g.attributes.position, n = P.count, E = m.eye - m.chin;
@@ -787,8 +791,8 @@ function addHeadMorphs(g, m) {
   let noseZ = -Infinity;                                            // the front of the face: tip of the nose
   for (let i = 0; i < n; i++) if (Math.abs(P.getY(i) - m.nose) < 0.012 && Math.abs(P.getX(i)) < 0.02) noseZ = Math.max(noseZ, P.getZ(i));
   const vNose = vOf(m.nose);
-  const targets = MORPHS.map(() => new Float32Array(n * 3));
-  const [wide, tall, jaw, chin, nose, brow] = targets;
+  const targets = [...MORPHS, 'open'].map(() => new Float32Array(n * 3));
+  const [wide, tall, jaw, chin, nose, brow, open] = targets, vMouth = vOf(m.mouth);
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const v = vOf(y), front = ss(noseZ - 0.09, noseZ - 0.02, z);
@@ -801,6 +805,10 @@ function addHeadMorphs(g, m) {
     chin[i * 3 + 1] = -0.004 * low;
     nose[i * 3 + 2] = 0.011 * Math.exp(-((x / 0.025) ** 2) - (((v - vNose) / 0.22) ** 2)) * front;
     brow[i * 3 + 2] = 0.006 * Math.exp(-(((v - 1.28) / 0.16) ** 2)) * front * (1 - Math.exp(-((x / 0.02) ** 2)) * 0.5);
+    // (From just under the mouth line down, on the front of the face; fading out to the sides and at the neck.)
+    const drop = (1 - ss(vMouth - 0.07, vMouth + 0.005, v)) * front * keep * (1 - ss(0.035, 0.075, Math.abs(x)));
+    open[i * 3 + 1] = -MOUTH.open * drop;
+    open[i * 3 + 2] = -MOUTH.back * drop;
   }
   g.morphAttributes.position = targets.map((t) => new THREE.Float32BufferAttribute(t, 3));
   g.morphTargetsRelative = true;
@@ -1055,7 +1063,7 @@ export function makePerson(look, opts = {}) {
   const head = new THREE.Mesh(pickHead.geometry, headMat);
   head.name = 'head'; head.userData.headName = pickHead.name;
   head.userData.lods = [pickHead.geometry, pickHead.lod];
-  head.morphTargetInfluences = look.face.slice();
+  head.morphTargetInfluences = [...look.face, 0];              // (the six of the face, and the mouth shut)
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();

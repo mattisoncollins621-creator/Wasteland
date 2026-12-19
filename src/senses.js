@@ -12,14 +12,15 @@ import * as THREE from 'three';
  * view: half the angle a person sees, each side of where they face. beside: metres within which they notice you
  * whichever way they face. far: metres at which someone standing in the open is seen, by day; night and indoors
  * are shares of it. crouch, still, run: how much nearer or further you are seen sneaking, standing still, running.
- * notice: seconds to be fully noticed at point-blank in plain view (longer further off). forget: seconds for a
+ * notice: seconds to be fully noticed at point-blank in plain view (longer further off). sneakSlow: how much longer
+ * that takes someone creeping with a Sneak of 100 (1.5: two and a half times as long; step 8, D-096). forget: seconds for a
  * watcher who has lost you to forget you. sneakSkill: how much a Sneak of 100 shortens the distance you are seen at.
  * noise: metres each sound carries. heard: how aware a noise alone makes someone (they look, they are not sure).
  */
 export const SENSES = {
   view: 1.05, beside: 1.5, far: 32, night: 0.4, dusk: 0.7, indoors: 0.8,
-  crouch: 0.45, still: 0.85, run: 1.2, notice: 0.7, forget: 5, sneakSkill: 0.35,
-  noise: { sneak: 1.2, step: 4, run: 9, blow: 11, shot: 70, shout: 18 }, heard: 0.5,
+  crouch: 0.45, still: 0.85, run: 1.2, notice: 0.7, sneakSlow: 1.5, forget: 5, sneakSkill: 0.35,
+  noise: { sneak: 1.2, step: 4, run: 9, blow: 11, shot: 70, shout: 18, bump: 7 }, heard: 0.5,
 };
 /** How much of the day's seeing distance there is now (set by the game a few times a second). */
 export const light = { now: 1 };
@@ -53,8 +54,10 @@ export function sees(watcher, target, area) {
   return Math.max(0.12, 1 - d / range);
 }
 /** One step of a watcher's noticing: `seen` from sees(), over `dt` seconds. Returns the new awareness (0..1). */
-export function notice(aware, seen, dt) {
-  return seen > 0 ? Math.min(1, aware + dt * seen / SENSES.notice) : Math.max(0, aware - dt / SENSES.forget);
+export function notice(aware, seen, dt, target = null) {
+  // (The higher their Sneak, the longer someone creeping takes to go from being noticed to being seen: Matt, Dec 19.)
+  const slow = target?.crouched ? 1 + SENSES.sneakSlow * (target.sheet?.skills.sneak ?? 0) / 100 : 1;
+  return seen > 0 ? Math.min(1, aware + dt * seen / (SENSES.notice * slow)) : Math.max(0, aware - dt / SENSES.forget);
 }
 /** Whether a noise of `loud` metres made at `from` reaches `listener` (half as far with a wall between). */
 export function hears(listener, from, loud, area) {

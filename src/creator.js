@@ -85,7 +85,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     if (clip) st.mixer.clipAction(clip).play();
   }
   /** Face sliders change only the head's shape: no need to make the figure again. */
-  function reshapeFace() { if (st.person) st.person.headMesh.morphTargetInfluences = st.look.face.slice(); }
+  function reshapeFace() { if (st.person) st.person.headMesh.morphTargetInfluences = [...st.look.face, 0]; }
 
   // ---- the panel ----
   const pointsLeft = () => TOTAL - ATTRS.reduce((t, a) => t + st.attrs[a], 0);

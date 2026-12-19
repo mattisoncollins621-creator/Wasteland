@@ -105,6 +105,39 @@
   .sctl button.yes { background: #4f7a45; color: #fff; } .sctl button.no { background: #96463a; color: #fff; }
   #soundwarn { color: #e0a060; }
   pre#soundtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: 12px; user-select: all; }
+
+  /* The handbook look (step 8, D-096): cream paper, the company's green and red, old friendly lettering, stamps and
+     ruled lines, all made of type, colour and layout. Conversations, the Assignments page, notice slips and
+     anything read (a pamphlet) are on it now; the older screens move onto it in the step's second build. */
+  .paper { --paper: #efe6cc; --ink: #2b2a24; --green: #3f6b47; --red: #a8402f; --rule: #cfc3a0; background: var(--paper); color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif; border: 1px solid #b9ad88; border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule); }
+  .paper h2, .paper h3, .paper h4, .paper .who { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); margin: 0; }
+  .paper .company { color: var(--green); font-size: .82em; margin: 2px 0 10px; } .paper .company i { color: #6b6a5c; }
+  .paper kbd { background: var(--green); color: var(--paper); border-radius: 3px; padding: 0 6px; font: inherit; font-weight: 700; }
+  #talk { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(860px, 94vw); z-index: 4; padding: 16px 22px 14px; box-sizing: border-box; font-size: 19px; line-height: 1.38; }
+  #talk .who { display: inline-block; background: var(--green); color: var(--paper); padding: 1px 12px 2px; margin: -16px 0 8px -22px; border-radius: 4px 0 4px 0; font-size: .9em; letter-spacing: .04em; }
+  #talktext p { margin: 0 0 8px; } #talktext i { color: #5d5b4f; }
+  #talkreplies { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); max-height: 42vh; overflow-y: auto; font-size: .93em; }
+  #talkreplies li { padding: 3px 8px 3px 6px; cursor: pointer; border-left: 4px solid transparent; }
+  #talkreplies li.sel { border-left-color: var(--green); background: rgba(63, 107, 71, .12); }
+  #talkreplies li.asked { color: #8a8570; }
+  #talkreplies li kbd { margin-right: 9px; font-size: .82em; } #talkreplies li b { color: var(--red); font-weight: 700; }
+  #slips { position: fixed; right: 14px; top: 64px; z-index: 6; width: min(330px, 46vw); padding: 9px 14px 10px; box-sizing: border-box; transform: translateX(118%); transition: transform .32s ease-out; pointer-events: none; }
+  #slips.on { transform: translateX(0); }
+  #slips b { display: block; font-size: 17px; } #slips small { display: block; color: var(--green); font-size: 12.5px; font-style: italic; margin-top: 2px; }
+  #quests .paper, #reader .paper { width: min(700px, calc(100% - 40px)); max-height: calc(100% - 44px); overflow: auto; padding: 24px 30px; box-sizing: border-box; font-size: 18px; line-height: 1.42; }
+  #quests header small, .paper .foot small { color: #7d7860; letter-spacing: .06em; }
+  #quests header { border-bottom: 2px solid var(--green); margin-bottom: 12px; }
+  #quests .sheet { position: relative; border-bottom: 1px solid var(--rule); padding: 8px 0 10px; }
+  #quests .sheet h3 { font-size: 1.15em; } #quests .sheet h4 { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; }
+  #quests .sheet ul { margin: 4px 0 0; padding-left: 22px; } #quests .sheet .goal { margin: 0; }
+  #quests .sheet .stamp { position: absolute; right: 2px; top: 10px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; }
+  #quests .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #quests .sheet.closed h3, #quests .sheet.closed .goal { color: #6f6b58; }
+  #quests .sheet .ended { margin: 8px 0 0; padding: 6px 10px; background: rgba(63, 107, 71, .1); border-left: 4px solid var(--green); }
+  #reader .paper { width: min(520px, calc(100% - 40px)); } #reader h2 { font-size: 1.5em; }
+  #prompt .steal { color: #ef6a52; }
+  body.creating #talk, body.creating #slips { display: none; }
+  body.talking #cross, body.talking #rose, body.talking #help, body.talking #toast { display: none !important; }
 </style>
 </head>
 <body>
@@ -116,7 +149,11 @@
 <div id="prompt"></div>
 <div id="toast"></div>
 <div id="note"></div>
-<div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
+<div id="slips" class="paper"></div>
+<div id="talk" class="paper hidden"><div class="who" id="talkwho"></div><div id="talktext"></div><ol id="talkreplies"></ol></div>
+<div id="quests" class="overlay hidden"><div class="paper" id="questsbody"></div></div>
+<div id="reader" class="overlay hidden"><div class="paper" id="readerbody"></div></div>
+<div id="help"><kbd>Tab</kbd> pack · <kbd>J</kbd> assignments · <kbd>M</kbd> menu and settings</div>
 <div id="vitals"></div>
 <div id="foe"></div>
 <div id="eye"><div class="lid"></div><span id="eyeNote"></span></div>
@@ -148,6 +185,7 @@
      Sneaking: <kbd>C</kbd> crouch (quieter, harder to see; the eye at the top shows who has noticed you). What people see you do to someone, they remember<br>
      The revolver (one lies outside the pub door): <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
      Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack, left crouch, right the revolver (then RT fire, LT aim, RB reload) · Start menu<br>
+     <kbd>E</kbd> talk to someone: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away · <kbd>J</kbd> assignments ·
      <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave (on a controller, the View button quicksaves) · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>

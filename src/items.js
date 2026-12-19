@@ -18,7 +18,9 @@ export const ITEMS = {
   head: { name: 'Head', lb: 10, kind: 'junk', handsOnly: true },
   arm: { name: 'Arm', lb: 4, kind: 'junk', handsOnly: true },
   leg: { name: 'Leg', lb: 9, kind: 'junk', handsOnly: true },
-  pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note' },
+  pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note', reads: 'pamphlet' },
+  // Faye's box of them (step 8, D-096): hers, so taking it is theft; it can be carried, dropped, sunk or burned.
+  pamphlet_box: { name: 'Pamphlet box', lb: 6, kind: 'junk', hold: true },
   // The Cult's banner from the square, once you have pulled it down for Odessa (step 6, D-092).
   cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'junk' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).

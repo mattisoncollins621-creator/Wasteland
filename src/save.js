@@ -48,6 +48,10 @@ export function migrate(s) {
   // 1 -> 2 (step 7): the settings, the count of visits and the last benchmark were in the save. They are the
   // device's now, and are taken out (`loadDevice` has already copied them from the old save, the first time).
   if (s.v < 2) { for (const k of DEVICE_FIELDS) delete s[k]; delete s.savedAt; s.v = 2; }
+  // 3 (step 8, D-096): conversations, the handbook's sheets and the pamphlets quest keep their state in the
+  // memories (memory.pq, memory.quests, memory.met, memory.likes). An older save has none of it, and none is needed:
+  // each part starts from nothing, and a favor or a shift that was under way has its sheet opened when the game runs.
+  if (s.v < 3) s.v = 3;
   const b = blank();
   for (const k of Object.keys(b)) if (!(k in s)) s[k] = b[k];
   s.bodies = s.bodies || {};

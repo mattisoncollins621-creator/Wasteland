@@ -17,22 +17,27 @@ import { STANDING, groupOf, groupOfId, worseTone } from './standing.js';
  *  one crime). */
 export const MEMORY = { days: { killing: Infinity, assault: 20, theft: 12, slight: 3 }, rank: { slight: 1, theft: 2, assault: 3, killing: 4 }, again: 25 };
 /** What each small offence is remembered as. */
-const REMEMBERED = { theft: 'theft', broke: 'slight', trespass: 'slight', gunfire: 'slight', pamphlet: 'slight', banner: 'slight' };
+const REMEMBERED = { theft: 'theft', broke: 'slight', trespass: 'slight', gunfire: 'slight', pamphlet: 'slight', banner: 'slight', refused: 'slight', scene: 'slight' };
 const rank = (k) => MEMORY.rank[k] || 0;
 const worse = (a, b) => (rank(a) >= rank(b) ? a || b || null : b);
 /** The name a person's memories are kept under: one of the six by who they are, anyone else by their number. */
 export const keyOf = (n) => (n.person ? n.person.id : 'f' + n.index);
 
-export function makeWitness({ save, say, area, standing }) {
+export function makeWitness({ save, say, area, standing, seen: seenSlip = null }) {
   const M = save.memory ??= {};
   M.word = null;                       // (until step 6: whether the whole town knew. Standing has taken its place.)
   M.knows ??= {}; M.dead ??= { named: [], fillers: [] }; M.drifter ??= { dead: false, health: null, loaded: 6 };
+  // (Step 8, D-096.) likes: which of the six think well of the player themselves, whatever their group does.
+  // lastWith: the one of the six the player last changed standing or memory with (Lottie's gossip is about them).
+  const more = () => { M.likes ??= {}; M.dead.byPlayer ??= []; return M; };
+  const SIX = new Set(['odessa', 'faye', 'lottie', 'amos', 'junie', 'eli']), FACE = { council: 'odessa', cult: 'faye' };
+  const touched = (id) => { if (SIX.has(id) && id !== 'lottie') M.lastWith = id; };
   const fresh = (m) => !!m && clock.day - m.day < (MEMORY.days[m.kind] ?? 0);
   /** `key` remembers a thing of `kind` (what exactly: `what`), unless they already hold something worse. */
   const remember = (key, kind, what = kind) => {
     const had = M.knows[key];
     if (fresh(had) && rank(had.kind) > rank(kind)) return;
-    M.knows[key] = { kind, day: clock.day, what };
+    M.knows[key] = { kind, day: clock.day, what }; touched(key);
   };
   const api = {
     state: M,
@@ -42,6 +47,7 @@ export function makeWitness({ save, say, area, standing }) {
       const now = performance.now();
       if (kind === 'assault' && victim && now - (victim.wrongedAt || -1e9) < MEMORY.again * 1000) return null;
       if (victim) victim.wrongedAt = now;
+      if (kind === 'killing' && victim?.person && !more().dead.byPlayer.includes(victim.person.id)) M.dead.byPlayer.push(victim.person.id);
       // (One crime, however many saw it: the first of them to tell is the one that costs you.)
       // (`saw`: who was looking when a shot was fired, taken before its noise sent them running.)
       const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false };
@@ -49,7 +55,8 @@ export function makeWitness({ save, say, area, standing }) {
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }
       api.last = { kind, seen: seen.length, victim, rec };
-      say(seen.length ? `${seen.length === 1 ? 'Someone' : seen.length + ' people'} saw that.` : 'Nobody saw that.');
+      // (Seen: the handbook's slip, "Someone saw that." Step 8, D-096; the words are the Story tab's.)
+      if (seen.length) { if (seenSlip) seenSlip(); else say(`${seen.length === 1 ? 'Someone' : seen.length + ' people'} saw that.`); } else say('Nobody saw that.');
       return api.last;
     },
     /** A witness has reached someone and told them: it costs you with the victim's group, and with the townsfolk. */
@@ -72,7 +79,7 @@ export function makeWitness({ save, say, area, standing }) {
       const A = area(); if (!A) return null;
       const who = seen || A.witnesses(), kind = REMEMBERED[what] || 'slight';
       api.last = { kind: what, seen: who.length, group, moved: 0 };
-      if (lines) say(who.length ? lines[0] : lines[1]);
+      if (who.length && seenSlip) seenSlip(); else if (lines) say(who.length ? lines[0] : lines[1]);
       if (!who.length) return api.last;
       for (const n of who) { n.knows = worse(kind, n.knows); remember(keyOf(n), kind, what); }
       if (owner) remember(owner, kind, what);
@@ -81,6 +88,16 @@ export function makeWitness({ save, say, area, standing }) {
     },
     /** One of the six takes something personally ('pamphlet', 'banner': a slight, forgotten in a few days). */
     note(id, what) { remember(id, REMEMBERED[what] || 'slight', what); },
+    /** One of the six thinks well of the player from now on (or no longer does). */
+    like(id, on = true) { if (on) more().likes[id] = clock.day; else delete more().likes[id]; touched(id); },
+    likes(id) { return !!more().likes[id]; },
+    /** Whether the player killed this one of the six themselves. */
+    killed(id) { return more().dead.byPlayer.includes(id); },
+    /** Standing moved with `group`: its face among the six is who was last changed things with. */
+    moved(group) { if (FACE[group]) touched(FACE[group]); },
+    get lastWith() { return M.lastWith || null; },
+    /** What `n` holds for or against the player themselves, apart from their group: 'minds', 'likes' or null. */
+    regard(n) { return api.minds(n) ? 'minds' : n.person && api.likes(n.person.id) ? 'likes' : null; },
     /** What `n` remembers of the player themselves, the worst of it: 'killing', 'assault', 'theft', 'slight' or null. */
     minds(n) {
       if (!n || n.gunman || !n.sheet) return null;
@@ -91,13 +108,13 @@ export function makeWitness({ save, say, area, standing }) {
      *  their group's standing and what they remember: a beating or a killing, and they will not talk at all. */
     attitude(n) {
       const g = groupOf(n); if (!g) return null;
-      const m = api.minds(n);
-      return worseTone(standing.tone(g), rank(m) >= MEMORY.rank.assault ? 'refuse' : m ? 'cold' : null);
+      const m = api.minds(n), base = worseTone(standing.tone(g), rank(m) >= MEMORY.rank.assault ? 'refuse' : m ? 'cold' : null);
+      return base === 'neutral' && n.person && api.likes(n.person.id) ? 'warm' : base;
     },
     /** The same for one of the six by name, whether or not they are in the place you are in. */
     attitudeOf(id) {
-      const k = M.knows[id], m = fresh(k) ? k.kind : null;
-      return worseTone(standing.tone(groupOfId(id)), rank(m) >= MEMORY.rank.assault ? 'refuse' : m ? 'cold' : null);
+      const k = M.knows[id], m = fresh(k) ? k.kind : null, base = worseTone(standing.tone(groupOfId(id)), rank(m) >= MEMORY.rank.assault ? 'refuse' : m ? 'cold' : null);
+      return base === 'neutral' && api.likes(id) ? 'warm' : base;
     },
     /** Someone has died for good. */
     death(n) {

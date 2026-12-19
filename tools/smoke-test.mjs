@@ -1024,7 +1024,7 @@ try {
     const r = await page2.evaluate(fs.readFileSync(new URL('./job-check.js', import.meta.url), 'utf8'));
     const show = (o) => JSON.stringify(o);
     check(!r.error, `the crate job check ran to its end${r.error ? ': ' + r.error : ''}`);
-    check(!r.shiftEarly && r.shift && r.who === 'junie' && /Ask Junie for work/.test(r.promptAsk) && r.asked && r.on && r.mark && r.crate && r.crateRests,
+    check(!r.shiftEarly && r.shift && r.who === 'junie' && /Talk to Junie/.test(r.promptAsk) && /Ask Junie for work/.test(r.does) && r.asked && r.on && r.mark && r.crate && r.crateRests,
       `during her shift, looking at Junie offers work; taking it chalks the square by the stall and puts a crate by her stack (${show({ early: r.shiftEarly, prompt: r.promptAsk, on: r.on, mark: r.mark, crateAt: r.crateAt })})`);
     check(r.done === 3 && r.owed === 6 && r.moneyBefore === 0 && r.saved?.done === 3 && r.notSaved && /Talk to Junie/.test(r.promptOn) && r.kept === 1 && r.restocked,
       `three crates set down in the chalk square are three crates' pay owed, kept in the save (${show({ done: r.done, owed: r.owed, saved: r.saved })})`);
@@ -1415,12 +1415,12 @@ try {
     check(!r.error && r.stage === 'done', `the standing check ran to its end${r.error ? ': ' + r.error : ''} (${r.stage})`);
     const D1 = r.dayOne || {};
     check(allNeutral(D1.words) && D1.sheet && !D1.numbers,
-      `day one: you are Neutral with the Harbor Council, the Cult of the Greater Good and Goodhaven, and the Tab sheet says so in words, with no numbers (${show(D1.words)})`);
+      `day one: you are Neutral with the Council, the Cult and the townsfolk, and the Tab sheet says so in words, with no numbers (${show(D1.words)})`);
     const Pm = r.pamphlets || {};
     check(Pm.offer?.who === 'faye' && /Talk to Faye/.test(Pm.offer.prompt) && /Welcome! Have you had your guide\?/.test(Pm.offer.said) && Pm.offer.tone === 'neutral' && Pm.onceAnHour && Pm.asked && /tiniest favor/.test(Pm.ask) && Pm.state === 'on' && Pm.given === 3,
       `Faye, at her table, greets you the plain way when you first look at her (once a game hour, not every time), and asks her favor: three guides in your pack (${show({ prompt: Pm.offer?.prompt, said: Pm.offer?.said, given: Pm.given })})`);
-    check(Pm.townsperson?.ok && /From you\? All right, then\./.test(Pm.townsperson.said) && Pm.townsperson.left === 2 && Pm.eli?.ok && /keep it with the first/.test(Pm.eli.said) && Pm.eli.left === 1
-      && Pm.junie?.ok && /wearing it/.test(Pm.junie.said) && Pm.junie.left === 1 && Pm.junie.placed === 2 && /Ask Junie for work/.test(Pm.junieAfter)
+    check(Pm.townsperson?.ok && /From you\? Sure, I guess\./.test(Pm.townsperson.said) && Pm.townsperson.left === 2 && Pm.eli?.ok && /Same one, is it\? I’ll keep it with the other/.test(Pm.eli.said) && Pm.eli.left === 1
+      && Pm.junie?.ok && /wipe my ass with it/.test(Pm.junie.said) && Pm.junie.left === 1 && Pm.junie.placed === 2 && /Ask Junie for work/.test(Pm.junieAfter)
       && /Talk to Odessa/.test(Pm.herFavorFirst) && Pm.odessa?.ok && /carrying her paper/.test(Pm.odessa.said) && Pm.odessa.left === 1 && Pm.odessaMinds === 'slight' && Pm.odessaCold?.tone === 'cold' && /nothing for you today/.test(Pm.odessaCold.said) && Pm.odessaCold.offers === ''
       && Pm.second?.ok && Pm.second.left === 0 && Pm.second.placed === 3,
       `handing them out: a townsperson and Eli take one; Junie will not (and is not asked twice); Odessa will not, remembers it, turns cold and has no favor to ask of you; a third taker makes three (${show({ notes: Pm.notes, odessa: Pm.odessaCold })})`);
@@ -1437,16 +1437,16 @@ try {
     check(Bn.hungBefore === 2 && Bn.noPromptYet && /Talk to Odessa/.test(Bn.offer?.prompt) && Bn.asked && /rag by the square/.test(Bn.ask) && Bn.state === 'on' && /Pull down the banner/.test(Bn.near?.prompt) && Bn.near.witnesses === 0
       && Bn.unseen?.pull?.seen === 0 && Bn.unseen.has === 1 && Bn.unseen.hung === 1 && Bn.unseen.cult === 0 && /Nobody who minds saw/.test(Bn.unseen.said),
       `Odessa's favor: asked, you can take hold of a Cult banner at the square (not before) and pull it down; the cloth is gone from its post and in your pack; with nobody watching the Cult thinks no less of you (${show(Bn.unseen)})`);
-    check(/Give Odessa the banner/.test(Bn.give) && Bn.gave && /fine net patch/.test(Bn.done?.said) && Bn.done.state === 'done' && Bn.done.has === 0 && Bn.done.words.council === 'Liked' && Bn.done.vals.council === 30 && Bn.done.notes.join('|') === 'The Council thinks better of you.' && /Walk with me a minute/.test(Bn.warm) && Bn.onceOnly === '',
+    check(/Give Odessa the banner/.test(Bn.give) && Bn.gave && /It goes in the stove tonight\. If anyone asks, the wind had it/.test(Bn.done?.said) && Bn.done.state === 'done' && Bn.done.has === 0 && Bn.done.words.council === 'Liked' && Bn.done.vals.council === 30 && Bn.done.notes.join('|') === 'The Council thinks better of you.' && /Walk with me a minute/.test(Bn.warm) && Bn.onceOnly === '',
       `brought to Odessa, the banner is hers: the Council thinks better of you (Liked), she greets you warmly, and the favor is not offered twice (${show(Bn.done?.vals)})`);
-    check(Bn.seenBy?.includes('faye') && Bn.seen?.pull?.faye && Bn.seen.cult === -8 && Bn.seen.fayeMinds === 'slight' && Bn.seen.flagged && /hand-stitched/.test(Bn.seen.said) && Bn.seen.notes.join('|') === 'The Cult thinks less of you.' && Bn.fayeCold?.tone === 'cold' && /I forgive you/.test(Bn.fayeCold.said),
+    check(Bn.seenBy?.includes('faye') && Bn.seen?.pull?.faye && Bn.seen.cult === -8 && Bn.seen.fayeMinds === 'slight' && Bn.seen.flagged && /That banner was hand-stitched\. I’m not angry\./.test(Bn.fayeLine) && /I’ll make another/.test(Bn.fayeLine) && !/hand-stitched/.test(Bn.fayeOnce) && Bn.seen.notes.join('|') === 'The Cult thinks less of you.' && Bn.fayeCold?.tone === 'cold' && /I forgive you/.test(Bn.fayeCold.said),
       `the same with Faye watching: the Cult thinks a little less of you, and she takes it personally ("${Bn.seen?.said}"), cold to you afterwards ("${Bn.fayeCold?.said}")`);
     const Sl = r.stall || {};
     check(Sl.out?.join(',') === 'ammo_box-stall,bandage-stall,lantern-stall' && Sl.owner === 'amos,amos,amos' && Sl.rest && Sl.nextDay?.length === 3 && Sl.evening === 0,
       `Amos's stall: three things of value lie on its counter in his hours (${Sl.out}), all his; what was taken is set out again the next morning, and after six in the evening the counter is bare`);
     check(/steal the bandage/.test(Sl.unseen?.prompt) && Sl.unseen.witnesses === 0 && /Stole the bandage.*Nobody saw/.test(Sl.unseen.said) && Sl.unseen.has > 0 && Sl.unseen.town === Sl.unseen.town0 && Sl.unseen.amos === 'neutral' && Sl.unseen.last === 'theft:0' && Sl.unseen.gone.includes('bandage'),
       `a theft nobody sees: the prompt says "steal", the bandage is yours, Goodhaven thinks no less of you and Amos is none the wiser (${show(Sl.unseen)})`);
-    check(Sl.seenBy >= 1 && /Stole the box of \.38 rounds.*Someone saw/.test(Sl.seen?.said) && Sl.seen.rounds === 12 && Sl.seen.town === -12 && Sl.seen.amos === 'cold' && Sl.seen.watcher === 'theft' && Sl.seen.notes.join('|') === 'Goodhaven thinks less of you.' && Sl.cold?.tone === 'cold' && /Keep walking|We know what you did|Not near my door/.test(Sl.cold.said),
+    check(Sl.seenBy >= 1 && /Stole the box of \.38 rounds/.test(Sl.seen?.said) && Sl.seen.rounds === 12 && Sl.seen.town === -12 && Sl.seen.amos === 'cold' && Sl.seen.watcher === 'theft' && Sl.seen.notes.join('|') === 'The townsfolk think less of you.' && Sl.cold?.tone === 'cold' && /Keep walking|We know what you did|Not near my door/.test(Sl.cold.said),
       `a theft that is seen: Goodhaven thinks less of you (${Sl.seen?.town}), Amos is told and is cold to you, and so is the townsperson who saw it ("${Sl.cold?.said}")`);
     check(Sl.held?.owner === 'amos' && Sl.held.town === Sl.dayTown && !Sl.carried?.owner && Sl.carried.free && Sl.carried.dropped === 'bandage' && Sl.carried.renamed && Sl.carried.gone.includes('bandage')
       && Sl.breakSeenBy >= 1 && Sl.broke?.town === -6 && Sl.broke.last === 'broke' && Sl.broke.gone && !Sl.broke.back,
@@ -1455,10 +1455,10 @@ try {
     check(Gn.drawn?.ran && /Put that away|Not in the square/.test(Gn.drawn.said) && Gn.drawn.town === 0 && Gn.drawn.farStays && Gn.seenBy >= 1 && Gn.fired?.town === -5 && Gn.fired.last === 'gunfire' && Gn.fired.farMinds === 'slight' && Gn.again === -5 && Gn.unseenBy === 0 && Gn.unseen === -5,
       `a gun in town: in your hand it sends whoever is near and sees it backing off, with a word about it ("${Gn.drawn?.said}"), and is no crime; fired where someone sees, Goodhaven thinks less of you (${Gn.fired?.town}, seen by ${Gn.fired?.lastNow?.seen} of ${Gn.seenBy}), once for a burst of shots (${Gn.again}), and not at all unseen (${Gn.unseen}, ${Gn.unseenBy} looking${Gn.lookers?.length ? ', after ' + Gn.lookers.join(' and ') + ' had been turned away' : ''})`);
     const Jb = r.job || {};
-    check(Jb.full?.done === 20 && Jb.full.town === 10 && Jb.onTheWay?.held && Jb.onTheWay.cost === 0 && Jb.walkedOff?.walked && Jb.walkedOff.cost === -12 && Jb.none?.town === 7 && /Talk to Junie/.test(Jb.refused?.prompt) && Jb.refused.talked && /Not after what you did/.test(Jb.refused.said),
+    check(Jb.full?.done === 20 && Jb.full.town === 10 && Jb.onTheWay?.held && Jb.onTheWay.cost === 0 && Jb.walkedOff?.walked && Jb.walkedOff.cost === -12 && Jb.none?.town === 7 && /Talk to Junie/.test(Jb.refused?.prompt) && Jb.refused.talked && /I saw what you did\. No work for you here/.test(Jb.refused.said),
       `the crate job: a full shift and Goodhaven thinks better of you (+${Jb.full?.town}); work taken and none done costs a little; a crate carried on the job's way is no theft and one walked off with (${Jb.walkedOff?.at} m west of the stall) is; and Junie has no work for someone she saw steal (${show(Jb.refused)})`);
     const Ht = r.hated || {};
-    check(Ht.vals?.council === -70 && Ht.vals.town === -40 && Ht.words.council === 'Hated' && Ht.words.town === 'Wary' && Ht.notes.join('|') === 'The Council thinks less of you.|Goodhaven thinks less of you.' && Ht.sheet
+    check(Ht.vals?.council === -70 && Ht.vals.town === -40 && Ht.words.council === 'Hated' && Ht.words.town === 'Wary' && Ht.notes.join('|') === 'The Council thinks less of you.|The townsfolk think less of you.' && Ht.sheet
       && Ht.odessa?.tone === 'refuse' && /nothing to say to you/.test(Ht.odessa.said) && /wants nothing to do with you/.test(Ht.odessa.prompt) && Ht.odessa.offers === '',
       `a killing of one of the Council's that is told: the largest drop with the Council (Hated), and Goodhaven's as well (Wary); someone who hates you will not talk ("${Ht.odessa?.said}")`);
     check(r.saved?.v?.council === 22 && r.saved.v.cult === -8 && r.saved.v.town === 10 && r.saved.favors?.join(',') === 'done,done' && r.saved.stall && r.saved.warned,
@@ -1482,15 +1482,15 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 2 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 3 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
     check(Fn.notTwice && Fn.g2 && Fn.g3 && /Tell Faye/.test(Fn.tell || '') && Fn.told && Fn.state === 'done' && Fn.placed === 3 && Fn.left === 0 && Fn.cult === 30 && Fn.word === 'Liked',
       `and the favor is finished from there: whoever had a pamphlet is not offered another, two more are placed, Faye is told, and the Cult thinks better of you (${show(Fn)})`);
     const Qk = r.quick || {}, Au = r.auto || {};
-    check(/Quicksaved/.test(Qk.said) && Qk.kind === 'quick' && /Press L again/.test(Qk.asked) && Qk.waited && Qk.same && /Loaded .Quicksave./.test(Qk.loadedSaid) && Qk.one === 1,
-      `P quicksaves; L asks first ("${Qk.asked}") and L again loads it: you are back where you quicksaved, and there is one quicksave`);
+    check(/^Saved\.$/.test(Qk.said) && Qk.kind === 'quick' && /Press L again/.test(Qk.asked) && Qk.waited && Qk.same && /Loaded .Quicksave./.test(Qk.loadedSaid) && Qk.one === 1,
+      `P quicksaves (the handbook's slip says "Saved."); L asks first ("${Qk.asked}") and L again loads it: you are back where you quicksaved, and there is one quicksave`);
     check(Au.ids === 'auto-1 auto-2 auto-3 auto-1' && Au.kept === 3 && Au.fourthOverFirst && Au.leavingOnce && Au.stillThree === 3 && Au.quickKept && Au.namedKept,
       `autosaves: three are kept and the fourth is written over the oldest (${Au.ids}); leaving the tab twice in a row writes one autosave, not two; the quicksave and the named saves are never touched by it`);
     const Bl = r.blocked || {};
@@ -1501,8 +1501,8 @@ try {
       && De.wentBack && De.leftBehind && De.playing,
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
-    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 2 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
-      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 2 && Fi.oldWho === 'Bare Old Save' && Fi.oldClean,
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 3 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 3 && Fi.oldWho === 'Bare Old Save' && Fi.oldClean,
       `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and a bare save of the old kind is converted on the way in`);
     const Se = r.settings || {}, Br = r.broken || {};
     check(Se.loaded && Se.bob && Se.characters === 25 && Se.sameObject && Se.benchKept && Se.visits,
@@ -1514,6 +1514,124 @@ try {
       && Sc.btns === 'Load|Save over|Export|Delete' && Sc.autoBtns === 'Load|Export|Delete' && /Delete it for good/.test(Sc.askedDel || '') && Sc.stillListed && Sc.deleted && (Sc.keeps === true || Sc.keeps === false || Sc.keeps === null)
       && (Sc.keeps === true ? /has promised to keep/ : Sc.keeps === false ? /has not promised to keep/ : /cannot be asked/).test(Sc.keepText) && /Export and Import/.test(Sc.keepText) && Sc.closed && r.left?.checkSaves === 0,
       `the save screen opens from the menu with every save (${Sc.rows}), each with its name, whose game, the place, the game day and when it was made ("${Sc.row}"); a save is made by name; deleting asks twice; and it says plainly what the browser promised (${Sc.keeps === true ? 'to keep them' : Sc.keeps === false ? 'nothing: export the ones that matter' : 'it cannot be asked'})`);
+  }
+  // Step 8, conversations (D-096; the choices are Matt's, Dec 19; the words the Story tab's final scripts).
+  // tools/talk-check.js plays them out: the panel, checks, cold people, the crate job, Faye's favor, Lottie's gossip.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./talk-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  talk check error:', r.error || r.cleanup, 'at', r.stage);
+    const show = (o) => JSON.stringify(o);
+    check(!r.error && !r.cleanup && r.stage === 'done', `the conversation check ran to its end (${r.stage})`);
+    const Pn = r.panel || {};
+    check(/Talk to Faye/.test(Pn.prompt) && Pn.open && Pn.first?.who === 'Faye' && /welcome home to Goodhaven/.test(Pn.first.text) && Pn.first.replies[0] === 'What is this?' && Pn.first.replies.at(-1) === 'Not today.'
+      && Pn.stopped?.clock === 0 && Pn.stopped.walker === 0 && Pn.mouth > 0.3 && Pn.cross === 'none' && Pn.turned?.off < 0.05 && Pn.turned.from > 0.3 && Math.abs(Pn.turned.fov - 60) < 0.5 && Math.abs(Pn.fovWas - 70) < 0.5,
+      `E on someone opens a conversation: Faye says her first line and the replies are listed; while it is open the clock stands still (${Pn.stopped?.clock} minutes in 26 frames) and nobody moves (${Pn.stopped?.walker} m), her mouth moves (opened ${Pn.mouth} of the way), and the view comes round to her face (${Pn.turned?.from} to ${Pn.turned?.off} radians off) and narrows from ${Pn.fovWas} to ${Pn.turned?.fov} degrees`);
+    check(Pn.one?.view === 'answer' && /So You’ve Survived/.test(Pn.one.text) && Pn.one.replies.join() === 'Back.' && Pn.back?.view === 'list' && /How are we doing today/.test(Pn.back.text) && Pn.back.asked.join() === 'What is this?'
+      && /Head Office/.test(Pn.third) && Pn.lastLine === 'Not today.' && Pn.closed && /Faye: “Every day is a good day to start! Have a Greater Good day.”/.test(Pn.bye) && Pn.runsAgain && Math.abs(Pn.fovAfter - 70) < 1,
+      `a reply is picked by its number, or with the arrows and E; Q goes back to the list, where what was asked is marked; walking away is always the last line, Faye says her parting line ("${Pn.bye}"), and the clock runs again with the view back at ${Pn.fovAfter} degrees`);
+    const Ck = r.checks || {};
+    check(/^\[Speech: Unlikely\]/.test(Ck.even) && /^\[Speech: Likely\]/.test(Ck.likely) && /^\[Speech: Slim\]/.test(Ck.slim) && /^\[Speech: Even\]/.test(Ck.charm)
+      && Ck.passed?.pass && /Marta read to me/.test(Ck.pass) && Ck.trained && Ck.failed && !Ck.failed.pass && /That’s mine to carry/.test(Ck.fail) && Ck.nobody === null,
+      `a skill check shows its skill and its odds as a word (Speech 15: Unlikely; 60: Likely; 2: Slim; 15 with Charm 10: Even); the roll is the conversation's own, so under the chance Eli answers ("${(Ck.pass || '').slice(0, 30)}…") and over it he does not ("${Ck.fail}"); trying trains the skill`);
+    const Cd = r.cold || {};
+    check(/I’d sooner be left alone/.test(Cd.eliOpens) && Cd.eliReplies?.join('|') === 'How’s the mending?|Walk away.' && Cd.eliSays === '“Slow. Nets come back torn worse than they used to.”' && Cd.over && Cd.only?.join() === 'Walk away.'
+      && Cd.folk?.length === 3 && Cd.folk.every((f) => f.same && f.n === 2 && f.an) && new Set(Cd.folk.map((f) => f.q)).size === 3 && /Keep walking|We know what you did|Not near my door/.test(Cd.wary?.text) && Cd.wary.replies.join() === 'Walk away.',
+      `someone cold answers their first subject shortly and the talk is over (Eli: ${Cd.eliSays}); a townsperson has their greeting and one exchange, the same each time and not the same as their neighbor's (${(Cd.folk || []).map((f) => f.q).join(' / ')}), and none when the townsfolk are Wary of you`);
+    const Jb = r.job || {};
+    check(/two arms and nothing in them/.test(Jb.opens?.[0]) && /Paid by the crate/.test(Jb.opens[1]) && /the damn hill/.test(Jb.opens[2]) && /Lift with your legs/.test(Jb.opens[3]) && Jb.on
+      && Jb.sheet?.plain === 'Crates for Junie' && Jb.sheet.facts.join('|') === '2 Betties a crate. 20 crates is a full shift.|Junie has work from 6:45 to 11:30 and from 12:15 to 16:00.|Find Junie any time to collect your pay.|20 crates left today.'
+      && /^“17 to go\./.test(Jb.shift) && Jb.shiftReplies.join('|') === 'I’m done for today.|Back to it.|Walk away.' && /Half a job, half the pay/.test(Jb.quit) && !Jb.afterQuit?.on && Jb.afterQuit.paid === 6 && Jb.afterQuit.town === -3
+      && Jb.afterQuit.sheet?.closed && Jb.afterQuit.sheet.company === 'SHIFT COMPLETE! Rest is unpaid.' && Jb.afterQuit.sheet.end === 'Junie paid you 6 Betties.'
+      && /All of them, and none in the harbor/.test(Jb.full) && Jb.paidFull === 40 && Jb.saw?.text === '“I saw what you did. No work for you here.”' && Jb.saw.replies.join() === 'Walk away.',
+      `the crate job is a conversation: Junie offers it, answers, and "I'll take it" starts the shift with its sheet in the handbook (${Jb.sheet?.plain}: ${Jb.sheet?.facts.length} facts); in a shift she says how many are left; "I'm done for today" pays for what was carried (${Jb.afterQuit?.paid}) and costs a little with the townsfolk (${Jb.afterQuit?.town}); the whole stack is 40; and she has no work for someone she saw commit a crime`);
+    const Fv = r.favor || {};
+    check(/welcome home to Goodhaven/.test(Fv.first) && Fv.guide === 1 && /tiniest favor/.test(Fv.offer) && /The offer stands/.test(Fv.no) && /How are we doing today/.test(Fv.sameDay)
+      && /Ms\. Pruitt/.test(Fv.take?.[3]) && Fv.have === 4 && Fv.facts?.[0] === '3 pamphlets left to hand out.'
+      && /wipe my ass with it/.test(Fv.gJ?.an) && Fv.gJ.left === 4 && !Fv.gJ.again && /See that rag/.test(Fv.herOwn) && /I’ll remember that/.test(Fv.gO?.an) && Fv.gO.left === 4 && Fv.odessaMinds === 'slight'
+      && /Same one, is it\?/.test(Fv.gE?.an) && Fv.gE.left === 3 && Fv.g1?.an === '“From you? Sure, I guess.”' && Fv.g2?.left === 1 && Fv.left2?.[0] === '0 pamphlets left to hand out.'
+      && /first star I’ve given out here/.test(Fv.star) && Fv.state === 'done' && Fv.cult === 30 && Fv.council === -8 && Fv.closed?.company === 'ASSIGNMENT COMPLETE! A star has been placed by your name.',
+      `Faye's favor is a conversation: she holds out a guide the first time, asks once a day at her table until it is taken, and gives three; "Faye asked me to give you this" is a reply with everyone, once each (Junie: ${Fv.gJ?.an}; Odessa, after her own asking, remembers it; Eli and two townsfolk take one); then Faye's star, the Cult ${Fv.cult} and the Council ${Fv.council}`);
+    check(JSON.stringify(Jb.slips) === JSON.stringify(['New: Crates for Junie / “You’ve been chosen!”', 'The townsfolk think less of you. / “A concern has been raised.”', 'Closed: Crates for Junie / “Rest is unpaid.”', 'New: Crates for Junie / “You’ve been chosen!”', 'Closed: Crates for Junie / “Rest is unpaid.”', 'Someone saw that. / “Someone will be along to help you improve.”', 'The townsfolk think less of you. / “A concern has been raised.”'])
+      && JSON.stringify(Fv.slips) === JSON.stringify(['New: Pamphlets for Faye / “You’ve been chosen!”', 'The Cult thinks better of you. / “A kind word has been said about you.”', 'The Council thinks less of you. / “A concern has been raised.”', 'Closed: Pamphlets for Faye / “A star has been placed by your name.”']),
+      `the handbook's slips say it in the Story tab's words: a new assignment, a finish with the second half of its company line, standing up or down by its plain name, and a crime seen with the standing slip after it (${show(Fv.slips)})`);
+    const Gs = r.gossip || {};
+    check(Gs.here && /Junie had words with her father/.test(Gs.lines?.[0]) && /Eli orders the soup/.test(Gs.lines[1]) && /The recruiter wrote something down/.test(Gs.lines[2]) && Gs.lines.every((l) => /^“I hear everything\./.test(l)),
+      `Lottie's gossip is about whichever of the six you last changed things with (Junie, then Eli, then Faye)`);
+  }
+  // Step 8, the pamphlets quest (D-096). tools/quest-check.js: the step's own test (save partway, load, and finish
+  // it each of the three ways), and round them every other ending the Story tab wrote.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./quest-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  quest check error:', r.error || r.cleanup, 'at', r.stage);
+    const show = (o) => JSON.stringify(o);
+    check(!r.error && !r.cleanup && r.stage === 'done' && r.left?.checkSaves === 0, `the quest check ran to its end (${r.stage})`);
+    const St = r.start || {};
+    check(St.props?.stack && St.props.box && !St.props.card && /Take a pamphlet/.test(St.tookOne?.prompt) && St.tookOne.has === 1 && St.tookOne.standing && St.tookOne.stackStill && St.guides === 1
+      && St.read?.open && St.read.closed && St.read.known && /I’m on the Council/.test(St.ask?.[1]) && /eleven days/.test(St.ask[2]) && /Forty Betties/.test(St.ask[3]) && /How is up to you/.test(St.ask[4]) && St.state === 'on'
+      && St.sheet?.title === 'ASSIGNMENT: LITERATURE MANAGEMENT' && St.sheet.plain === 'Odessa’s job' && /gone from the square, with Faye unhurt and no scene/.test(St.sheet.goal)
+      && St.sheet.facts.join('|') === 'Odessa is paying 40 Betties out of her own pocket.|Faye’s pamphlet tells her to meet people “where it is comfortable.”|By day the pamphlets sit on Faye’s table in the square.'
+      && St.slips[0] === 'New: Odessa’s job / “You’ve been chosen!”' && St.slips[1] === 'Updated: Odessa’s job' && r.saved?.ok,
+      `the pamphlets quest starts: by day the stack is on Faye's table and the box under it; a pamphlet off the stack is free to take and can be read; Odessa asks, answers and is told yes; its sheet is in the handbook under its plain name with what you know so far (${St.sheet?.facts.length} facts), and it is saved partway`);
+    const Ak = r.ask || {}, Ae = Ak.end || {};
+    check(Ak.hubHas === 2 && /^\[Speech: Even\] Nobody’s upset/.test(Ak.labels?.[0]) && /^\[Speech: Likely\] Your own guide says/.test(Ak.labels[1]) && Ak.res?.pass && Ak.res.word === 'Likely' && /Feedback is a gift/.test(Ak.asked?.[2])
+      && Ak.after?.asked === 'pass' && Ak.after.box === 'room' && !Ak.after.stack && !Ak.after.boxShown && Ak.after.faye.some((s) => /pub:bed-faye/.test(s) && !/^21:30/.test(s)) && !Ak.after.canAskAgain
+      && /Twenty years on the Council and I never once tried asking/.test(Ak.told?.[1]) && Ae.end === 'asked' && Ae.paid === 40 && Ae.moved.council === 30 && Ae.moved.cult === 10 && Ae.moved.town === 0
+      && Ae.sheet?.closed && Ae.sheet.company === 'ASSIGNMENT COMPLETE! Feedback was given and received.' && Ae.sheet.end === 'Faye put the pamphlets away. Odessa paid you 40 Betties.' && Ae.likes.join() === 'true,true',
+      `way one, asking: having read her pamphlet, quoting it back is a word easier (${(Ak.labels || []).slice(0, 2).map((l) => l.slice(0, 16)).join(' / ')}); she agrees, the stack and the box leave the square and she carries the box to her room; Odessa pays 40, the Council ${Ae.moved?.council} and the Cult ${Ae.moved?.cult}; the sheet closes ("${Ae.sheet?.company}")`);
+    check(/You talked her out of it/.test(Ak.junie) && /two arms and nothing in them/.test(Ak.junieAgain) && /lose an argument and say thank you/.test(Ak.lottie) && /Nobody robbed, nobody shouting/.test(Ak.amos) && Ak.eli?.[0] === '12:15 town:betty-bench-b',
+      `and afterwards each of them has a line for it, once (Junie: ${Ak.junie}), and Eli talks at Faye's table longer and reads less (his bench at ${Ak.eli?.[0]?.split(' ')[0]}, not 11:30)`);
+    const Tk = r.take || {}, Te = Tk.end || {};
+    check(Tk.back?.loaded && Tk.back.state === 'on' && Tk.back.asked === 'no' && Tk.back.box === 'table' && Tk.back.facts === 3 && !Tk.back.closed
+      && !Tk.night?.stack && Tk.night.box && /Steal.*the pamphlet box/.test(Tk.took?.prompt) && Tk.took.has === 1 && Tk.took.taking?.seen === 0 && Tk.after?.box === 'pack' && !Tk.after.known && Tk.after.tellers === 0 && !Tk.after.boxShown && Tk.after.fact && Tk.after.moved
+      && Tk.morning?.card && !Tk.morning.stack && /How are we doing today/.test(Tk.morning.faye) && /They go in the stove with the kindling/.test(Tk.told?.[1]) && Te.end === 'unseen' && Te.paid === 40 && Te.box === 'odessa' && Te.has === 0
+      && Te.moved.council === 30 && Te.moved.cult === 0 && Te.moved.town === 0 && Te.sheet?.end === 'The pamphlets are gone and nobody knows who took them. Odessa paid you 40 Betties.' && Te.likesJunie,
+      `the save is loaded and the quest is as it was; way two, taking: at 2:00 the stack is in the box and nobody is about; the prompt says Steal; the box goes into the pack unseen and nothing is known; in the morning Faye's "Guides coming soon!" card is on the table; Odessa takes the box and pays 40, the Council ${Te.moved?.council}, the Cult unchanged`);
+    check(Tk.habits?.odessa === '15:00 town:stall-talk' && Tk.habits.amos.includes('17:30 town:amos-stall') && Tk.habits.amos.includes('17:42 store:counter') && /Didn’t see a damn thing/.test(Tk.junie) && /Felt like the mail not coming/.test(Tk.eli),
+      `and afterwards Odessa no longer watches the table at 15:00 (${Tk.habits?.odessa}), Amos fetches his crate home at 17:30, and Junie and Eli have their lines (${Tk.eli})`);
+    const Gn = r.gone || {};
+    check(Gn.burned?.box === 'burned' && /I didn’t ask where\. Good\./.test(Gn.burned.told?.[1]) && Gn.burned.end === 'unseen' && Gn.burned.paid === 40 && Gn.sunk?.box === 'sunk' && Gn.sunk.report,
+      `the box can be put on the pub fire (it burns: "They're gone for good", ${Gn.burned?.paid} paid) or thrown in the sea off the pier (it sinks, and can be reported the same)`);
+    const Sn = r.seen || {}, Se = Sn.end || {}, Bk = Sn.back || {};
+    check(Sn.took?.taking?.tell?.length === 1 && !Sn.night?.known && Sn.night.moved && !Sn.noon?.before && Sn.noon.known && Sn.noon.fayeKnows && Sn.noon.moved.cult === -15 && Sn.noon.moved.town === -8 && Sn.noon.moved.council === 0 && Sn.noon.amos === 'theft'
+      && /I understand you borrowed my guides/.test(Sn.faye?.[0]) && /Oh, I know\. Bless her\./.test(Sn.faye[1]) && /put you down as ‘interested\.’/.test(Sn.faye[2]) && /How are we doing today/.test(Sn.fayeAfter)
+      && /Lottie had it all over the bar before noon\. I said no scene/.test(Sn.told?.[1]) && Se.end === 'seen' && Se.paid === 20 && Se.council === 10 && /the town knows it was you\. Odessa paid you 20 Betties/.test(Se.sheet?.end) && /Next time bring me/.test(Sn.junie)
+      && Sn.slips.includes('Someone saw that. / “Someone will be along to help you improve.”'),
+      `taken with a townsperson looking: nothing is known that night; by noon the town knows (the Cult ${Sn.noon?.moved?.cult}, the townsfolk ${Sn.noon?.moved?.town}, Amos counts his stock); Faye knows and forgives ("${(Sn.faye?.[0] || '').slice(0, 44)}…"); Odessa pays half, 20, and the Council thinks only a little better (${Se.council})`);
+    check(/That took character/.test(Bk.gave?.[1]) && Bk.end === 'back' && Bk.box === 'table' && Bk.has === 0 && Bk.stack && Bk.boxShown && !Bk.card && Bk.sheet?.company === 'ASSIGNMENT WITHDRAWN. Honesty is its own reward!'
+      && /carried a box across the square twice for nothing/.test(Bk.told?.[1]) && Bk.paid === 0 && Bk.toldOnce,
+      `or the box is given back to Faye: the pamphlets are on the table again, the quest ends with no pay, and Odessa has her say once ("${(Bk.told?.[1] || '').slice(0, 60)}…")`);
+    const El = r.eli || {};
+    check(El.seated?.spot === 'betty-bench-b' && El.took?.taking?.eli && El.took.taking.tell.length === 0 && El.night?.saw === 6 && !El.night.known && El.night.tellers === 0 && El.night.moved && /Tide’s on the turn/.test(El.night.sameDay)
+      && /Saw you last night\. By Betty\./.test(El.next?.[0]) && /My sister sent you/.test(El.next[2]) && /asks how I’m doing/.test(El.next[3]) && /Tide’s on the turn/.test(El.once) && El.stillUnknown && El.moved && El.fact,
+      `Eli on the bench by Betty sees it taken at 20:00 and tells nobody: nothing is known and no standing moves; the next morning he speaks of it ("${(El.next?.[0] || '').slice(0, 40)}…"), once`);
+    const Fl = r.fail || {};
+    check(/I do hear you, and I’ve written it down/.test(Fl.asked?.[2]) && Fl.pass === false && Fl.got === 2 && Fl.state === 'fail' && Fl.gone && Fl.goneAfterLoad && Fl.stillOn === 'on' && Fl.stack,
+      `asking and failing: Faye declines, hands over two pamphlets, and the asking replies are gone for good, through a save and a load too; the quest is still open`);
+    const Rf = r.refuse || {}, R1 = Rf.round || {}, R2 = Rf.no || {}, R3 = Rf.warn || {}, R4 = Rf.atOnce || {};
+    check(/Won’t\. Not can’t\./.test(R1.said?.[1]) && /That’s what I’d tell anyone else/.test(R1.said[2]) && R1.end === 'round' && R1.moved && R1.likes && R1.supper === '18:30 house-0:kitchen-a' && R1.sheet?.company === 'ASSIGNMENT RECONSIDERED. No further action is required.' && R1.stack && /Heard you told Odessa no/.test(R1.lottie),
+      `way three, refusing: talked round, Odessa drops it ("${(R1.said?.[2] || '').slice(0, 50)}…"), the pamphlets stay, no standing moves, and she has supper with Eli at 18:30 instead of the argument at Lottie's`);
+    check(/Easy to say when you’ve been gone/.test(R2.said?.[2]) && R2.end === 'refused' && R2.council === -8 && R2.cold === 'cold' && R2.sheet?.end === 'You told Odessa no.' && R2.due === null
+      && R2.evening?.due === 'today' && R2.evening.step === '19:15 town:faye-visitor' && R2.evening.box === 'table' && R2.took?.box === 'odessa' && R2.took.odessaTook && R2.took.eliWatched && !R2.took.boxShown && R2.took.eli === '5:30 pub:stool-far' && R2.morning?.card && !R2.morning.stack,
+      `not talked round, she is cold and the Council thinks a little less (${R2.council}); two evenings later she walks up to the table at 19:15 and takes the box herself, Eli watches from the bench and eats his breakfast at the bar from then on, and Faye's card is out in the morning`);
+    check(/I’ll take the box up to my room at night from now on/.test(R3.said?.[1]) && R3.end === 'warned' && R3.moved?.council === -8 && R3.moved.cult === 30 && /Faye takes the box to her room at night now/.test(R3.sheet?.end) && R3.dayStack && R3.dayBox && !R3.night?.box && !R3.night.stack
+      && /It is\. And I’d have paid you for it/.test(R4.said?.[2]) && R4.end === 'refused' && R4.sheet?.company === 'ASSIGNMENT DECLINED. That’s allowed!' && R4.slips.at(-1) === 'Closed: Odessa’s job / “That’s allowed!”' && /I’ve nothing for you today/.test(R4.again),
+      `or Faye is warned: the Cult thinks better of you (${R3.moved?.cult}) and the Council a little less, and the box is no longer under the table at night; and a plain no when Odessa first asks closes it at once ("${R4.sheet?.company}")`);
+    const Dg = r.deaths?.gone || {}, Db = r.deaths?.blood || {}, Da = r.deaths?.amos || {};
+    check(Dg.fact && Dg.took?.has === 1 && /She’d have wanted them burned/.test(Dg.eli) && Dg.end === 'eli' && Dg.paid === 0 && Dg.has === 0
+      && /I asked for paper\. Not blood\./.test(Db.odessa) && Db.end === 'blood' && Db.paid === 0 && Db.moved?.council === -15 && Db.moved.cult === -45 && !Db.stack
+      && Da.junie?.[1] === '6:45 store:counter' && Da.job === false && Da.where === 'store:counter',
+      `if someone dies: with Odessa gone the sheet says the pamphlets are your call and Eli takes the box from you for no pay; with Faye killed by you Odessa will not pay ("${Db.odessa}"); with Amos gone Junie serves at the store counter and the crate job stops`);
+  }
+  // Step 8's two sneaking additions (D-096; Matt, Dec 19). tools/sneak-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./sneak-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  sneak check error:', r.error || r.cleanup, 'at', r.stage);
+    const N = r.notice || {}, B = r.bump || {}, K = r.wake || {};
+    check(!r.error && !r.cleanup && r.stage === 'done' && N.stand0 > 0.3 && Math.abs(N.stand0 - N.stand100) < 0.45 && N.creep0 > 0.3 && N.creep100 > N.creep0 * 2 && N.creep100 > N.stand100 * 2,
+      `Sneak slows how fast you are noticed while creeping: 4.5 m in front of someone at noon, Sneak 0 is seen in ${N.creep0} s of the game and Sneak 100 in ${N.creep100} s; standing, it is ${N.stand0} s and ${N.stand100} s whatever your Sneak`);
+    check(B.standing?.noise === null && !B.standing.head && B.creeping?.noise === 'bump' && B.creeping.loud === B.of && B.creeping.head
+      && K.was?.asleep && !K.was.senses && K.stillAsleep && K.noise === 'bump' && K.woken && K.senses && K.stillInBed && /You woke someone/.test(K.said),
+      `knocking a loose thing while creeping makes a noise (heard to ${B.of} m): someone with their back to you turns their head, and a sleeper wakes where they lie and can see you ("${K.said}"); the same knock standing is no noise of its own`);
   }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)
@@ -1665,14 +1783,22 @@ try {
     const o = await pg.evaluate(() => {
       const L = __wl.saves.list(), P = __wl.player, blob = L[0] ? JSON.parse(localStorage.getItem('wasteland.save.' + L[0].id)) : {};
       return { box: document.getElementById('savebox').textContent, saves: L.length, name: L[0]?.name, kind: L[0]?.kind, v: L[0]?.v, who: L[0]?.who, day: L[0]?.day, minutes: L[0]?.minutes,
-        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 2,
+        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 3,
         area: __wl.area.id, feet: P.feet().map((n) => Math.round(n * 10) / 10), sheet: P.sheet.name, pamphlets: P.sheet.count('pamphlet'), bandages: P.sheet.count('bandage'),
         favor: __wl.favors.state.pamphlets.state, given: __wl.favors.state.pamphlets.given.length, council: __wl.standing.value('council'), clock: [__wl.clock.day, Math.round(__wl.clock.minutes)],
         dropped: __wl.area.dynamics.some((d) => d.dropped === 'bandage'), visits: __wl.save.launches, device: !!localStorage.getItem('wasteland.device'), characters: __wl.settings.characters };
     });
-    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 2 && o.who === 'Old Save Sam' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
+    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 3 && o.who === 'Old Save Sam' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
       && o.area === 'town' && Math.hypot(o.feet[0] - 2.5, o.feet[2] + 9.5) < 0.4 && o.sheet === 'Old Save Sam' && o.pamphlets === 2 && o.favor === 'on' && o.given === 1 && o.council === 6 && o.clock[0] === 5 && o.dropped && o.device && errs.length === 0,
       `a save from before step 7 loads in this build: it is converted and kept as "${o.name}", the old one is left where it was, and the game is as it was (${o.sheet}, in ${o.area}, day ${o.clock[0]}, Faye's favor ${o.favor} with ${o.given} placed and ${o.pamphlets} pamphlets in the pack, the bandage still on the ground)${errs.length ? ' ' + errs[0] : ''}`);
+    // (Step 8, D-096: that save has Faye's favor under way, from before favors had sheets. Played on, its sheet is in
+    // the handbook; and the pamphlets quest, which the save has never heard of, is there to be asked.)
+    await pg.evaluate(() => { __wl.hud.menu(false); });
+    await pg.waitForFunction(() => !!__wl.quests.get('favor-pamphlets'), null, { timeout: 60000 }).catch(() => {});
+    const o8 = await pg.evaluate(() => { const s = __wl.quests.sheets().find((x) => x.id === 'favor-pamphlets'); return { sheet: s?.plain, facts: s?.facts, pq: __wl.pq.state.state, stack: !!__wl.pq.stack }; });
+    check(o8.sheet === 'Pamphlets for Faye' && o8.facts?.includes('2 pamphlets left to hand out.') && o8.pq === 'none' && o8.stack,
+      `and played on in this build, the favor that save had under way has its sheet in the handbook (${o8.sheet}: ${(o8.facts || [])[0] || ''}) and the pamphlets quest is there to be asked`);
+    await pg.evaluate(() => { __wl.hud.menu(true); });
     await pg.click('#btnReset'); const asks = await pg.textContent('#btnReset'); await pg.click('#btnReset');
     await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
     const n = await pg.evaluate(() => ({ saves: __wl.saves.list().length, look: __wl.save.look, creator: __wl.creator.isOpen, area: __wl.area.id, box: document.getElementById('savebox').textContent, pamphlets: __wl.player.sheet.count('pamphlet') }));

@@ -9,9 +9,9 @@ import { clock, DAY_MINUTES } from './clock.js';
 
 /** The three groups: the name the sheet shows, and the name a note on screen uses. */
 export const GROUPS = {
-  council: { name: 'Harbor Council', says: 'The Council' },
-  cult: { name: 'Cult of the Greater Good', says: 'The Cult' },
-  town: { name: 'Goodhaven', says: 'Goodhaven' },
+  council: { name: 'The Council', says: 'The Council' },
+  cult: { name: 'The Cult', says: 'The Cult' },
+  town: { name: 'The townsfolk', says: 'The townsfolk', plural: true },
 };
 /** Who belongs where (the Story tab): Odessa is Council and Faye is Cult; everyone else in town is townsfolk. */
 export const MEMBERS = { odessa: 'council', faye: 'cult', lottie: 'town', amos: 'town', junie: 'town', eli: 'town' };
@@ -46,10 +46,11 @@ export const worseTone = (a, b) => TONES[Math.max(TONES.indexOf(a), TONES.indexO
  * memory: the saved memories (src/witness.js keeps them; this adds `standing` to them).
  * note(text): a short line on screen when standing changes.
  */
-export function makeStanding({ memory, note }) {
+export function makeStanding({ memory, note, slip = null, changed = null }) {
   // (Looked up every time: a test may put the whole of the memories back, and this with them.)
   const S = () => { const s = (memory.standing ??= {}); s.v ??= { council: 0, cult: 0, town: 0 }; s.at ??= clock.total; return s; };
-  const tell = (g, up) => note(`${GROUPS[g].says} thinks ${up ? 'better' : 'less'} of you.`);
+  /** (step 8, D-096: told by the handbook's slip when there is one; the words are the Story tab's.) */
+  const tell = (g, up) => { api.told = { group: g, up }; if (slip) slip(g, up); else note(`${GROUPS[g].says} ${GROUPS[g].plural ? 'think' : 'thinks'} ${up ? 'better' : 'less'} of you.`); };
   const api = {
     get state() { return S(); },
     value: (g) => S().v[g] ?? 0,
@@ -58,8 +59,10 @@ export function makeStanding({ memory, note }) {
     /** Move standing with group `g` by `by` points. Returns how far it moved. */
     move(g, by, { quiet = false } = {}) {
       if (!GROUPS[g] || !by) return 0;
+      api.tick();                                              // (what has faded since it was last looked at fades first, not out of this)
       const s = S(), was = s.v[g] ?? 0, now = Math.max(-STANDING.most, Math.min(STANDING.most, was + by));
       s.v[g] = now;
+      if (now !== was) changed?.(g);
       if (now !== was && !quiet) tell(g, now > was);
       return now - was;
     },

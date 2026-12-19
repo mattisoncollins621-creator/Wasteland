@@ -120,7 +120,8 @@ const streetMinutes = (a, b) => dist(a, b) * ROUTINE.bend / ROUTINE.walk * RATE;
 class Person {
   constructor(id, data) {
     this.id = id; this.name = data.name; this.index = data.index; this.look = data.look || null;
-    this.steps = data.steps.map(([t, r, o = {}]) => ({ t: hours(t) * 60, ...ref(r), ...o, haul: o.haul ? ref(o.haul) : null }));
+    this.base = data.steps.map(([t, r, o = {}]) => ({ t: hours(t) * 60, ...ref(r), ...o, haul: o.haul ? ref(o.haul) : null }));
+    this.steps = this.base.map((s) => ({ ...s }));
     this.step = -1; this.legs = []; this.leg = 0; this.legStart = 0; this.npc = null;
   }
   /** The step whose time has come at `m` minutes past midnight (the last one runs on past midnight). */
@@ -169,6 +170,34 @@ export class Director {
     }
     this.synced = true;
     if (this.area) { const a = this.area; this.detach(); this.attach(a); }
+  }
+
+  /**
+   * Habits that have changed (step 8, D-096: what a quest's ending or a death does to someone's day). `list` is
+   * every change that holds now; each names `who` and the step that starts `at` a time of the day as the Story tab
+   * wrote it ('15:00'), and gives it a new place (`to`: 'place:spot', with `anim`, `carry`), a new time (`time`),
+   * or drops it (`drop`); `add: [time, 'place:spot', options]` is a step of its own. Everyone's day is put back
+   * as written first, so the list can be worked out afresh from what the save says. Returns whether anything is
+   * different from before.
+   */
+  vary(list = []) {
+    const key = JSON.stringify(list);
+    if (key === this.varied) return false;
+    this.varied = key;
+    for (const p of this.people) p.steps = p.base.map((s) => ({ ...s }));
+    for (const c of list) {
+      const p = this.byId[c.who]; if (!p) continue;
+      if (c.add) { const [t, r, o = {}] = c.add; p.steps.push({ t: hours(t) * 60, ...ref(r), ...o, haul: o.haul ? ref(o.haul) : null }); continue; }
+      const at = hours(c.at) * 60, i = p.steps.findIndex((s) => Math.abs(s.t - at) < 0.01); if (i < 0) continue;
+      if (c.drop) { p.steps.splice(i, 1); continue; }
+      const s = p.steps[i];
+      if (c.to) { Object.assign(s, ref(c.to)); s.anim = c.anim; s.carry = !!c.carry; s.haul = null; }
+      if (c.time) s.t = hours(c.time) * 60;
+    }
+    for (const p of this.people) { p.steps.sort((a, b) => a.t - b.t); p.step = -1; }
+    this.synced = false;
+    if (this.area && this.enabled) this.resync();
+    return true;
   }
 
   /** Where a person is, in words a test can check. */

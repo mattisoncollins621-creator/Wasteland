@@ -1,0 +1,92 @@
+{
+  "about": "The handbook's assignment sheets and notice slips (phase 1 step 8, D-096). The words are the Story tab's 'Step 8: the handbook's words (final)', signed off by Matt on Dec 19. Its four rules hold for anything added here: plain words are the label; the company never knows it is being funny; one joke about records per screen; slips that fire often stay plain. Times are written as the game's clock shows them (19:00, not 7 pm), as the plan asks. A sheet: title and tagline (the company's), plain (the name slips and lists use), goal, facts (each shown once the player has learned it; {n} is a number the game fills in), ends (company line, and the plain line under it). An ending marked standIn has no words from the Story tab yet.",
+
+  "cover": { "title": "GREATER GOOD GROWERS: ASSOCIATE HANDBOOK", "owner": "Property of: {name}. If found, please return to your nearest supervisor." },
+  "page": { "tab": "Assignments", "heading": "Today’s Opportunities!", "aside": "“There are no problems. Only assignments.”", "none": "No assignments yet.", "open": "Open", "closed": "Closed", "know": "What you know" },
+
+  "slips": {
+    "start": { "plain": "New: {name}", "small": "“You’ve been chosen!”" },
+    "fact": { "plain": "Updated: {name}", "small": "" },
+    "end": { "plain": "Closed: {name}", "small": "{small}" },
+    "up": { "plain": "{group} {thinks} better of you.", "small": "“A kind word has been said about you.”" },
+    "down": { "plain": "{group} {thinks} less of you.", "small": "“A concern has been raised.”" },
+    "crime": { "plain": "Someone saw that.", "small": "“Someone will be along to help you improve.”" },
+    "skill": { "plain": "{skill} went up.", "small": "“You are now slightly more valuable.”" },
+    "saved": { "plain": "Saved.", "small": "" },
+    "found": { "plain": "Found: {place}", "small": "“Add it to your tour!”" }
+  },
+  "groups": { "council": "The Council", "cult": "The Cult", "town": "The townsfolk" },
+
+  "sizes": { "up": 30, "upLittle": 10, "down": -15, "downLittle": -8, "downSharp": -45 },
+
+  "sheets": {
+    "pamphlets": {
+      "title": "ASSIGNMENT: LITERATURE MANAGEMENT",
+      "tagline": "“Out-of-date literature must never reach a guest!”",
+      "plain": "Odessa’s job",
+      "goal": "Odessa wants the Cult’s pamphlets gone from the square, with Faye unhurt and no scene.",
+      "pay": { "full": 40, "half": 20 },
+      "facts": {
+        "pay": "Odessa is paying 40 Betties out of her own pocket.",
+        "table": "By day the pamphlets sit on Faye’s table in the square.",
+        "packs": "Faye packs up at 19:00. The stack goes in a box under the table.",
+        "evenings": "Faye spends her evenings at Lottie’s. The box stays under the table.",
+        "box": "The box and the pamphlets are Faye’s. Taking them is stealing if anyone sees you.",
+        "eli": "Eli sits on the bench by Betty in the evenings.",
+        "lottie": "At 23:30 Lottie brings the empties out to the handcart by her door.",
+        "eliOwns": "Eli already owns a pamphlet. He goes to the table so someone will ask how he is.",
+        "read": "Faye’s pamphlet tells her to meet people “where it is comfortable.”",
+        "odessaGone": "Odessa is gone. The pamphlets are your call."
+      },
+      "ends": {
+        "asked": { "company": "ASSIGNMENT COMPLETE! Feedback was given and received.", "plain": "Faye put the pamphlets away. Odessa paid you 40 Betties.", "stand": { "council": "up", "cult": "upLittle" } },
+        "unseen": { "company": "ASSIGNMENT COMPLETE! Inventory has been adjusted.", "plain": "The pamphlets are gone and nobody knows who took them. Odessa paid you 40 Betties.", "stand": { "council": "up" } },
+        "seen": { "company": "ASSIGNMENT COMPLETE! Please see a supervisor.", "plain": "The pamphlets are gone, and the town knows it was you. Odessa paid you 20 Betties.", "stand": { "council": "upLittle" } },
+        "back": { "company": "ASSIGNMENT WITHDRAWN. Honesty is its own reward!", "plain": "You gave the box back to Faye. Odessa paid you nothing." },
+        "refused": { "company": "ASSIGNMENT DECLINED. That’s allowed!", "plain": "You told Odessa no.", "stand": { "council": "downLittle" } },
+        "round": { "company": "ASSIGNMENT RECONSIDERED. No further action is required.", "plain": "Odessa dropped it. She says she’ll sit with Eli herself." },
+        "warned": { "company": "ASSIGNMENT REPORTED. Thank you for speaking up!", "plain": "You told Faye what Odessa asked. Faye takes the box to her room at night now.", "stand": { "council": "downLittle", "cult": "up" } },
+        "blood": { "standIn": true, "company": "", "plain": "Faye is dead. Odessa would not pay for that.", "stand": { "council": "down", "cult": "downSharp" } },
+        "fayeGone": { "standIn": true, "company": "", "plain": "Faye is dead. Odessa says she will handle the box herself." },
+        "eli": { "standIn": true, "company": "", "plain": "Odessa is gone. Eli took the box to burn it for her." }
+      },
+      "known": { "cult": "down", "town": "downLittle" }
+    },
+    "crates": {
+      "title": "ASSIGNMENT: MATERIALS HANDLING",
+      "tagline": "“Lift with your legs and your heart!”",
+      "plain": "Crates for Junie",
+      "goal": "Carry crates from Junie’s stack on the docks to the chalk square at the stalls.",
+      "facts": {
+        "rate": "2 Betties a crate. 20 crates is a full shift.",
+        "left": "{n} crates left today.",
+        "hours": "Junie has work from 6:45 to 11:30 and from 12:15 to 16:00.",
+        "collect": "Find Junie any time to collect your pay."
+      },
+      "ends": { "paid": { "company": "SHIFT COMPLETE! Rest is unpaid.", "plain": "Junie paid you {n} Betties." } }
+    },
+    "favor-pamphlets": {
+      "title": "ASSIGNMENT: COMMUNITY OUTREACH",
+      "tagline": "“Nobody leaves empty-handed!”",
+      "plain": "Pamphlets for Faye",
+      "goal": "Give Faye’s three pamphlets to any three people in town, then tell her it’s done.",
+      "facts": {
+        "left": "{n} pamphlets left to hand out.",
+        "no": "If someone says no, you keep the pamphlet and can try someone else.",
+        "odessa": "Faye suggested not offering one to Odessa."
+      },
+      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! A star has been placed by your name.", "plain": "Faye is pleased with you. The Council is not." }, "over": { "standIn": true, "company": "", "plain": "Faye is dead. Her favor is over." } }
+    },
+    "favor-banner": {
+      "title": "ASSIGNMENT: SIGNAGE REVIEW",
+      "tagline": "“Unapproved signage confuses our guests.”",
+      "plain": "Odessa’s banner",
+      "goal": "Pull down the Cult banner at the corner of the square and bring it to Odessa.",
+      "facts": {
+        "pay": "Odessa can’t pay for this. She says the Council will remember it.",
+        "theirs": "The banner belongs to the Cult. Taking it is stealing if anyone sees you."
+      },
+      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! Weather damage has been reported.", "plain": "Odessa burned the banner. The Council thinks better of you." }, "over": { "standIn": true, "company": "", "plain": "Odessa is dead. Her favor is over." } }
+    }
+  }
+}

@@ -96,5 +96,56 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
     if (Math.abs(got - want) > 0.03) fail(`the fire-damage table: ${source}, ${water ? 'within reach of water' : 'no water'}: ${(100 * got).toFixed(1)}% die on paper where the table asks ${(100 * want).toFixed(0)}% (run node tools/fire-tune.mjs and set FIRE_TUNING in src/fire.js)`);
   }
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
+// Conversations and the handbook (step 8, D-096): the data files only name things that exist. Every node a line
+// goes to is there; every condition and action is one src/talkrules.js or the quest knows; every person is one of
+// the six; every fact and ending the quest's code speaks of is on its sheet. (The phase 1 standard: quests only
+// point at people and things that are placed.)
+let talkLines = 0;
+{
+  const talk = JSON.parse(fs.readFileSync('src/data/talk.json', 'utf8')), quests = JSON.parse(fs.readFileSync('src/data/quests.json', 'utf8'));
+  const rules = fs.readFileSync('src/talkrules.js', 'utf8'), quest = fs.readFileSync('src/pamphlets.js', 'utf8'), routines = fs.readFileSync('src/routines.js', 'utf8');
+  const names = new Function(`return ${/export const TALK_NAMES = (\{[\s\S]*?\n\});/.exec(rules)[1]}`)();
+  const six = [...routines.matchAll(/^  (\w+): \{ name: '/gm)].map((m) => m[1]);
+  const cases = (from, to) => new Set([...quest.slice(quest.indexOf(from), quest.indexOf(to)).matchAll(/case '([^']+)'/g)].map((m) => m[1]));
+  const pqCond = cases('    cond(name, c) {', '    act(name, c) {'), pqAct = cases('    act(name, c) {', '    /** The line `id` has for you');
+  const known = (kind, token, where) => {
+    const t = token.replace(/^!/, '');
+    if (t.startsWith('pq:')) { if (!(kind === 'cond' ? pqCond : pqAct).has(t.slice(3))) fail(`src/data/talk.json, ${where}: the pamphlets quest has no ${kind === 'cond' ? 'condition' : 'action'} "${t}" (src/pamphlets.js)`); return; }
+    if (!names[kind].some((n) => (n.endsWith(':') ? t.startsWith(n) : t === n))) fail(`src/data/talk.json, ${where}: no ${kind === 'cond' ? 'condition' : 'action'} called "${t}" (src/talkrules.js TALK_NAMES)`);
+  };
+  const reply = (r, where) => {
+    talkLines++;
+    for (const t of r.if || []) known('cond', t, where);
+    for (const t of [...(r.do || []), ...(r.passDo || []), ...(r.failDo || []), ...(r.left || [])]) known('act', t, where);
+    for (const t of [...(r.check?.easier || []), ...(r.check?.harder || [])]) known('cond', t, where);
+    if (r.goto && !talk.nodes[r.goto]) fail(`src/data/talk.json, ${where}: goes to a node "${r.goto}" that is not there`);
+    if (r.check && !(r.pass && r.fail)) fail(`src/data/talk.json, ${where}: a check needs both a pass and a fail`);
+    if (r.you != null && !r.check && !r.goto && !r.say && !r.offer) fail(`src/data/talk.json, ${where}: the reply "${r.you}" has no answer`);
+  };
+  const node = (n, where) => {
+    for (const t of [...(n.do || []), ...(n.left || [])]) known('act', t, where);
+    for (const o of Array.isArray(n.say) ? n.say : []) for (const t of o.if || []) known('cond', t, where);
+    (n.replies || []).forEach((r, i) => reply(r, `${where}, reply ${i + 1}`));
+  };
+  for (const [id, n] of Object.entries(talk.nodes)) node(n, `node ${id}`);
+  for (const [id, p] of [...Object.entries(talk.people), ['everyone', talk.everyone]]) {
+    if (id !== 'everyone' && !six.includes(id)) fail(`src/data/talk.json: "${id}" is not one of the six (src/routines.js PEOPLE)`);
+    for (const e of p.entries || []) { for (const t of e.if || []) known('cond', t, `${id}'s entries`); if (!talk.nodes[e.node]) fail(`src/data/talk.json: ${id} opens with a node "${e.node}" that is not there`); }
+    for (const o of p.open || []) for (const t of o.if || []) known('cond', t, `${id}'s opening`);
+    [...(p.replies || []), ...(p.topics || [])].forEach((r, i) => reply(r, `${id}, reply ${i + 1}`));
+  }
+  for (const set of [talk.gossip, ...Object.values(talk.after)]) for (const id of Object.keys(set)) if (!six.includes(id)) fail(`src/data/talk.json: a line is given to "${id}", who is not one of the six`);
+  for (const id of Object.keys(talk.offer)) if (id !== 'you' && id !== 'townsperson' && !six.includes(id)) fail(`src/data/talk.json: a pamphlet is offered to "${id}", who is not one of the six`);
+  for (const id of six) if (!talk.greetings[id]) fail(`src/data/talk.json: ${id} has no greetings`);
+  // the sheets: whole, and what the code says of them is on them
+  for (const [id, sh] of Object.entries(quests.sheets)) {
+    for (const k of ['title', 'tagline', 'plain', 'goal']) if (!sh[k]) fail(`src/data/quests.json: the sheet "${id}" has no ${k}`);
+    for (const [e, end] of Object.entries(sh.ends || {})) { if (!end.plain) fail(`src/data/quests.json: ${id}'s ending "${e}" has no plain line`); if (!end.company && !end.standIn) fail(`src/data/quests.json: ${id}'s ending "${e}" has no company line and is not marked standIn`); for (const size of Object.values(end.stand || {})) if (!(size in quests.sizes)) fail(`src/data/quests.json: ${id}'s ending "${e}" moves standing by "${size}", which is not a size`); }
+  }
+  const P = quests.sheets.pamphlets;
+  for (const m of quest.matchAll(/\bfact\('(\w+)'\)/g)) if (!(m[1] in P.facts)) fail(`src/pamphlets.js speaks of a fact "${m[1]}" that is not on the sheet (src/data/quests.json)`);
+  for (const m of quest.matchAll(/finish\('(\w+)'\)/g)) if (!(m[1] in P.ends)) fail(`src/pamphlets.js ends the quest as "${m[1]}", which the sheet has no ending for (src/data/quests.json)`);
+  for (const k of Object.keys(P.known || {})) if (!quests.groups[k]) fail(`src/data/quests.json: the quest's "known" names a group "${k}" that is not one of the three`);
+}
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${talkLines} replies in the conversations name only what exists; ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);

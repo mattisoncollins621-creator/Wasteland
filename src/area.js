@@ -52,6 +52,33 @@ const glowKit = () => {
     spark: new THREE.SpriteMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }) };
   return glowParts;
 };
+/** Faye's pamphlet box (step 8, D-096; the Story tab: "a small wooden box that holds the rest"): boards, with the
+ *  top of the stack showing, so what is in it can be seen. A stand-in made in code, as the plan asked. */
+const boxWood = new THREE.MeshLambertMaterial({ color: 0x7a5a3a }), boxWoodDark = new THREE.MeshLambertMaterial({ color: 0x5e4329 }), paperCream = new THREE.MeshLambertMaterial({ color: 0xe9e0c6 }), paperGreen = new THREE.MeshLambertMaterial({ color: 0x4f7a55 });
+/** The meshes of a small thing made of boxes, merged into one mesh for each material (fewer draws). */
+export const mergedByMaterial = (group, name) => {
+  group.updateMatrixWorld(true);
+  const by = new Map();
+  group.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); } });
+  const out = new THREE.Group(); out.name = name;
+  for (const [mat, list] of by) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = true; out.add(m); }
+  return out;
+};
+export const pamphletBox = () => {
+  const half = [0.19, 0.11, 0.14], mesh = new THREE.Group();
+  mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.28), boxWood));
+  for (const x of [-0.185, 0.185]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.3), boxWoodDark); c.position.x = x; mesh.add(c); }
+  const stack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.2), paperCream); stack.position.y = 0.1; mesh.add(stack);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.302, 0.032, 0.05), paperGreen); band.position.set(0, 0.1, 0.05); mesh.add(band);
+  return { mesh: mergedByMaterial(mesh, 'pamphlet_box'), half };
+};
+/** One pamphlet, folded: cream paper with the company's green band. */
+export const pamphletPaper = () => {
+  const half = [0.055, 0.006, 0.085], mesh = new THREE.Group();
+  mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.17), paperCream));
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.013, 0.035), paperGreen); band.position.z = 0.045; mesh.add(band);
+  return { mesh: mergedByMaterial(mesh, 'pamphlet'), half };
+};
 /** A revolver lying loose: its own shape, on its side. */
 const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; return { mesh, half: [0.07, 0.02, 0.13] }; };
 let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
@@ -373,6 +400,8 @@ export class Area {
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
     else if (kind === 'revolver') ({ mesh, half } = looseGun());
     else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
+    else if (kind === 'pamphlet_box') ({ mesh, half } = pamphletBox());
+    else if (kind === 'pamphlet') ({ mesh, half } = pamphletPaper());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
     return this._addDynamic(id, mesh, half, pos, { density: 0.6 });
   }
@@ -466,12 +495,14 @@ export class Area {
   noise(pos, loud, by, kind) {
     this.lastNoise = { kind, loud, t: this.time, by };
     for (const f of this.watchers()) if (f !== by && f.onHeard && hears(f, pos, loud, this)) f.onHeard(pos, by, kind);
+    // (A bump, a crash or a shot within hearing wakes a sleeper: step 8, D-096. Footsteps and blows do not.)
+    if (kind === 'bump' || kind === 'crash' || kind === 'shot') for (const n of this.npcs) if (n.asleep && !(n.woken > 0) && hears(n, pos, loud, this) && n.wake(pos)) this.onWoke?.(n, by);
   }
   /** A few of the watchers each frame (all of them about four times a second): how aware each is of the player. */
   senseTick(dt, frame) {
     const hero = this.hero, W = this._watch = (frame % 8 === 0 || !this._watch) ? this.watchers() : this._watch;
     if (!hero?.sheet?.alive || hero.gone) { for (const f of W) f.aware = 0; return; }
-    for (let i = frame % 8; i < W.length; i += 8) { const f = W[i]; f.seesHero = sees(f, hero, this); f.aware = notice(f.aware || 0, f.seesHero, dt * 8); }
+    for (let i = frame % 8; i < W.length; i += 8) { const f = W[i]; f.seesHero = sees(f, hero, this); f.aware = notice(f.aware || 0, f.seesHero, dt * 8, hero); }
   }
   /** What the eye mark shows: how aware the most aware watcher is (0..1), how many have fully noticed the player,
    *  and whether one of those means them harm. */

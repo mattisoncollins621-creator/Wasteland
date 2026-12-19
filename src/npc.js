@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, makePerson, validLook, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS } from './assets.js';
+import { makeCharacter, makePerson, validLook, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS, MOUTH } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { ATTACKS, FIGHT, GUNS, strike, shoot, shotChance, tire, inReach, inFront, gap } from './combat.js';
 import { SENSES } from './senses.js';
@@ -96,6 +96,8 @@ export const LIMP = 0.11;
 // Witnesses (step 5b, D-080). tell: seconds after seeing a crime before a witness who is still on their feet has
 // told someone, and the word is out. scare: seconds someone who only heard a shot keeps away.
 export const WITNESS = { tell: 6, scare: 9 };
+/** awake: seconds someone woken by a noise lies awake before they sleep again (step 8, D-096). */
+export const WOKEN = { awake: 25 };
 // The gunman at the edge of town (D-080; Matt's card: "a hostile drifter with a gun"). range: metres he shoots
 // from. aim: seconds he holds his aim on you before each shot (the warning you get). between: seconds between
 // the shots of one burst; burst: shots before he goes for cover; cover: seconds he stays behind it. giveUp:
@@ -156,13 +158,40 @@ export class NPC {
   /** The way they face, as src/senses.js wants it. */
   get facing() { return this.yaw; }
   /** Whether they can notice anything right now: alive, on their feet, awake, and not one of the two who spar for show. */
-  get senses() { return this.sheet.alive && !this.gone && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.state === 'act' && this.spot?.type === 'sleep'); }
+  get senses() { return this.sheet.alive && !this.gone && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.asleep && !(this.woken > 0)); }
+  /** In bed and asleep (someone woken by a noise lies awake a while: WOKEN). */
+  get asleep() { return this.state === 'act' && this.spot?.type === 'sleep'; }
+  /** A noise woke them: for a while they are awake where they lie, and see and hear as anyone does. */
+  wake(pos) { if (!this.asleep || !this.sheet.alive) return false; const was = this.woken > 0; this.woken = WOKEN.awake; this.crashAt = { x: pos.x, y: pos.y, z: pos.z, t: 3 }; return !was; }
+  /** Their mouth moves for `secs` seconds (a line is being said; step 8, D-096: a loose rhythm until there are voices). */
+  say(secs) { this.speaking = Math.max(this.speaking || 0, secs); this.speakT = this.speakT || Math.random() * 9; }
+  mouthTick(dt) {
+    const h = this.headMesh, inf = h?.morphTargetInfluences; if (!inf || inf.length <= MOUTH.index) return;
+    if (!(this.speaking > 0)) { if (inf[MOUTH.index]) inf[MOUTH.index] = Math.max(0, inf[MOUTH.index] - dt * 8); return; }
+    this.speaking -= dt; const t = (this.speakT += dt);
+    // (Syllables at about five a second, with short breaths between phrases.)
+    const beat = 0.5 + 0.5 * Math.sin(t * 31), phrase = Math.sin(t * 2.7) > -0.55 ? 1 : 0, want = beat * beat * phrase * (0.55 + 0.45 * Math.sin(t * 7.3) ** 2);
+    inf[MOUTH.index] += (want - inf[MOUTH.index]) * Math.min(1, dt * 22);
+  }
+  /**
+   * While the player is talking with them and the world stands still (src/talk.js): they stop where they are, turn
+   * to the player unless they are seated, look at them, and go on breathing and moving their mouth.
+   */
+  talkTick(dt, hero) {
+    const o = this.obj, seated = this.state === 'act' && (this.spot?.type === 'sit' || this.spot?.type === 'sleep');
+    if (!this.talkWas) { this.talkWas = { name: this.currentName, moving: this.state === 'walk' || this.state === 'stroll' }; if (this.talkWas.moving) this.play('Idle_Loop'); }
+    if (!seated) { const e = hero.camera.position; this.yaw = turnBy(this.yaw, Math.atan2(e.x - o.position.x, e.z - o.position.z), dt, 6); o.rotation.y = this.yaw; }
+    this.looking = true; this.lookT = 2; this.lookTick(dt);
+    this.mouthTick(dt);
+    this.mixer.update(dt); this.applyLook();
+  }
+  talkEnd() { const w = this.talkWas; this.talkWas = null; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
   /** Whether they mean the player harm without being given a reason (the gunman). */
   get hostile() { return !!this.gunman && this.sheet.alive; }
   /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
   onHeard(pos, by, kind) {
     if (by === this.area.hero) this.aware = Math.max(this.aware, SENSES.heard);
-    if (kind === 'crash') { this.heardCrash(pos); return; }
+    if (kind === 'crash' || kind === 'bump') { this.heardCrash(pos); return; }
     if (this.gunman) { if (this.state !== 'gun') { this.heardAt = { x: pos.x, z: pos.z, t: 4 }; if (kind === 'shot' && by === this.area.hero) this.aware = 1; } }
     else if (kind === 'shot') this.scare(by, WITNESS.scare);
   }
@@ -1200,7 +1229,8 @@ export class NPC {
       const every = runs ? (d2 > GAIT.runNear ** 2 ? 2 : 1) : d2 > 45 * 45 ? 4 : d2 > 22 * 22 ? 2 : 1;
       shown = frustum.intersectsSphere(_sphere) && !((frame + this.index) % every);       // off screen: not animated at all
     }
-    if (shown) { this.mixer.update(this.animAcc); this.animAcc = 0; this.applyLook(); }
+    if (this.woken > 0) this.woken -= dt;
+    if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.mixer.update(this.animAcc); this.animAcc = 0; this.applyLook(); }
     this.stepTick(dt, dd, shown);
     return shown;
   }

@@ -16,7 +16,8 @@ import { clock } from './clock.js';
 import { sees } from './senses.js';
 import { kindOf } from './items.js';
 import { groupOfId } from './standing.js';
-import { PRIVATE_ROOM } from './words.js';
+import { LINES } from './talk.js';
+const PRIVATE_ROOM = LINES.privateRoom;
 import { AMOS_STALL } from './areas/town.js';
 
 /**

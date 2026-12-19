@@ -22,7 +22,7 @@
       const c = __wl.camera.position; P.pitch = Math.atan2(p.y - c.y, Math.hypot(p.x - c.x, p.z - c.z)); P.syncCamera();
     };
     face(); await wait(500); face(); await wait(300);
-    out.who = P.personNear()?.person?.id ?? null; out.promptAsk = prompt();
+    out.who = P.personNear()?.person?.id ?? null; out.promptAsk = prompt(); out.does = J.promptFor(P.personNear());
     out.asked = J.talk(P.personNear()); await wait(700);
     out.on = J.state.on; out.mark = !!__wl.area.group.getObjectByName('crate job chalk mark');
     await until(() => __wl.area.dynamics.some((d) => d.job), 3000);
