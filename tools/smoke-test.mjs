@@ -535,7 +535,10 @@ try {
       }
       return { looking: null };
     });
-    await page2.keyboard.down('KeyE'); await page2.waitForTimeout(700); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(200);
+    // (E is held until the mug is in your hands, as a person holds it, and no longer than four seconds: the game
+    // counts 0.35 s of holding, and on this machine a slow frame once made that longer than the 0.7 s this used to
+    // hold for, so that the key came up first and the hold was taken for a tap. D-093.)
+    await page2.keyboard.down('KeyE'); await page2.waitForFunction(() => !!__wl.player.held, null, { timeout: 4000 }).catch(() => {}); await page2.keyboard.up('KeyE'); await page2.waitForTimeout(200);
     const b = await page2.evaluate(async (id) => {
       const P = __wl.player, inHands = !!P.held; P.putDown(); await new Promise((r) => setTimeout(r, 600));
       __wl.doSave('test'); await __wl.go('town'); await new Promise((r) => setTimeout(r, 800)); await __wl.go('pub'); await new Promise((r) => setTimeout(r, 800));
