@@ -147,43 +147,40 @@ const broke = (kind, at, vel, on, by) => {
   const lit = !!K.fire && (fireDice || Math.random)() < FIRE.chance;
   soundAt(lit ? K.fireSound : on && K.onBody ? K.onBody : K.sound, at, 1, 45);
   area.noise(at, K.loud, null, 'crash');
-  if (lit) setFire(at, on ? on.obj?.position.y ?? floor : floor, by, on);
+  if (lit) setFire(at, floor, by, on);
 };
-// Fire (D-091; src/fire.js). A fire on the ground hurts whoever stands in it and sets people who walk into it alight;
-// someone alight is burned until they have rolled it out (src/npc.js `ignite`), and scorched for good. People near
-// a new fire run from it. Fire kills: whoever it takes the last health from is dead, not knocked out.
+// Fire (D-091; src/fire.js). A fire on the ground hurts whoever stands in it and sets alight people who walk into it,
+// from the feet up. On a person the fire spreads until it is all over them, unless they get it out in water or by
+// rolling (src/npc.js `ignite`); it burns them as it goes, more the more of them is alight, and what it has burned
+// shows: darkened, with patches of burned flesh. People near a new fire, or near someone alight, run from it. Fire
+// kills: whoever it takes the last health from, or gets all over, is dead, not knocked out.
 const fire = makeFire(scene);
 let fireDice = null, fireAcc = 0, fireTold = 0;
 const firePlace = (at) => ({ sheet: { alive: true }, fightPos: (o) => o.set(at.x, at.y + 0.9, at.z) });       // (somewhere to run from, as a person is)
 function setFire(at, floor, by, on = null) {
-  // (On a person the oil is on them: they burn, and the ground under them does not, or they would roll in it.)
-  const caught = !!on?.ignite && on.ignite(by);
+  // (On a person the oil is on them, where it landed: they burn, and the ground under them does not.)
+  const caught = !!on?.ignite && !fire.full && on.ignite(by, partAt(at.y - on.obj.position.y, 1.75 * (on.scale || 1)));
   if (caught) { fire.ignite(on); if (by === player) wronged(on, { hit: true }); }
   const F = caught ? { at: new THREE.Vector3(at.x, floor, at.z) } : fire.start(at, floor, by);
   // (Whoever is near and awake wants no part of it.)
   for (const n of area.npcs) if (n !== on && n.senses && !n.gunman && n.sheet?.alive && Math.hypot(n.obj.position.x - at.x, n.obj.position.z - at.z) < FIRE.scare) n.scare(firePlace(F.at), FIRE.calm);
   return F;
 }
-/** A few times a second: who is standing in a fire, and who is alight. */
+/** Every frame the flames are drawn; a few times a second: who is standing in a fire, and what burning does to who is alight. */
 function fireTick(dt) {
   fire.tick(dt);
   if (!fire.burning || (fireAcc += dt) < FIRE.every) return;
   const step = fireAcc; fireAcc = 0;
-  const burn = (f, amount, by) => {
-    f.sheet.hurt(amount);
-    if (f === player) return;
-    if (!f.sheet.alive) { if (f.die) f.die(by); else f.onStruck?.({ hit: true, damage: amount, lethal: true, down: true, attack: 'fire', push: 0, stagger: 0 }, by || player); if (by === player) wronged(f, { hit: true, down: true, lethal: true }); }
-  };
   for (const F of fire.fires) {
     if (F.t < 0.2 || F.t > F.life - 0.8) continue;
     const feet = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
-    if (!player.gone && player.sheet.alive && Math.hypot(player.pos.x - F.at.x, player.pos.z - F.at.z) < F.r && Math.abs(feet - F.floor) < 1.2) {
+    if (!player.gone && player.sheet.alive && !bench.active && Math.hypot(player.pos.x - F.at.x, player.pos.z - F.at.z) < F.r && Math.abs(feet - F.floor) < 1.2) {
       player.sheet.hurt(FIRE.hurt * step); hud.hurt(); playSound('hurt', 0.4);
       if (performance.now() - fireTold > 6000) { fireTold = performance.now(); hud.toast('You are standing in fire.', 1800); }
     }
     for (const n of area.npcs) {
       if (!n.sheet?.alive || n.burning || n.left || (n.burnedAt && performance.now() - n.burnedAt < FIRE.spare * 1000) || Math.abs(n.obj.position.y - F.floor) > 1.2 || Math.hypot(n.obj.position.x - F.at.x, n.obj.position.z - F.at.z) > F.r) continue;
-      if (n.ignite?.(F.by)) fire.ignite(n);
+      if (!fire.full && n.ignite?.(F.by, 'feet')) fire.ignite(n);
     }
     for (const c of area.creatures) {
       if (!c.sheet.alive || Math.hypot(c.obj.position.x - F.at.x, c.obj.position.z - F.at.z) > F.r) continue;
@@ -192,9 +189,12 @@ function fireTick(dt) {
   }
   for (const P of fire.people) {
     const n = P.npc, B = n.burning;
-    if (!B || B.out || !n.sheet?.alive) continue;
-    char(n, Math.min(1, B.t / FIRE.alight));
-    burn(n, FIRE.burn * step, B.by);
+    if (!B || B.out) continue;
+    // What the fire has done shows, on the living and on a body that burns on: darker, and burned flesh where it is well alight.
+    char(n, B.mean * 0.95); fire.scar(n, B.level);
+    if (!n.sheet?.alive) continue;
+    n.sheet.hurt(FIRE.burn * (FIRE.small + (1 - FIRE.small) * B.spread) * step);
+    if (!n.sheet.alive) { n.die(B.by); if (B.by === player) wronged(n, { hit: true, down: true, lethal: true }); }
   }
 }
 // What glows when you are near it: what goes in a pack and is more than junk (a weapon, rounds, a note, gear, aid).
@@ -380,7 +380,51 @@ const gunfight = {
   count() { return { marks: gore.marks, parts: gore.lying, wounds: gore.wounds, flying: gore.flying }; },
   end() { this.live = null; this.dead = null; for (const d of [...area.dynamics]) if (d.gore) area.removeLoose(d); gore.clear(); },
 };
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
+// The benchmark's fire (v9, D-091): fire and breakage at their limits, in the middle of the street. Three fires on
+// the ground that do not burn out; three bodies the fire is all over, held burning, with all their burned flesh;
+// one after another of the living set alight, who run, roll and are put out or are not; and something breaking a
+// few times a second, so that the pieces are at their limit too.
+const blaze = {
+  begin() {
+    gore.clear(); shards.clear(); fire.clear(); this.t = 0; this.next = 0; this.breakT = 0; this.broken = 0; this.lit = 0;
+    const mid = { x: 0, z: -12 }, near = area.npcs.filter((n) => !n.person && !n.gunman && n.mesh).sort((a, b) => Math.hypot(a.obj.position.x - mid.x, a.obj.position.z - mid.z) - Math.hypot(b.obj.position.x - mid.x, b.obj.position.z - mid.z));
+    const up = near.filter((n) => n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot && n.spot.type !== 'sit' && n.spot.type !== 'sleep')).slice(0, 13);
+    const ring = (n, i, count, r) => {
+      const a = i / count * 6.283, q = area.onNav(mid.x + Math.sin(a) * r, 0, mid.z + Math.cos(a) * r * 1.6), yaw = Math.atan2(mid.x - q.x, mid.z - q.z);
+      if (n.spot && !n.spot.temp) n.spot.claimedBy = null;
+      n.agent.teleport({ x: q.x, y: q.y, z: q.z }); n.agent.resetMoveTarget(); n.obj.position.set(q.x, q.y, q.z); n.yaw = yaw; n.obj.rotation.y = yaw; n.target = null; n.going = null;
+      n.spot = n.constructor.point(q, 'stand', yaw); n.state = 'act'; n.timer = 60; n.play('Idle_Loop', { fade: 0 });
+    };
+    this.dead = up.slice(0, 3); this.live = up.slice(3);
+    this.dead.forEach((n, i) => ring(n, i, this.dead.length, 1.5)); this.live.forEach((n, i) => ring(n, i + 0.5, this.live.length, 3.1));
+    // (Nobody who dies in it is told to the town: `end` puts that back.)
+    this.told = area.onDeath; this.place = area; area.onDeath = null;
+    // (The three bodies have all their burned flesh from the start, and the broken pieces are at their limit.)
+    for (const n of this.dead) { n.ignite(null, 'body'); n.burning.spread = 1; n.burning.hold = true; n.burning.level.fill(1); n.burning.mean = 1; fire.ignite(n); n.sheet.health = 0; n.die(); char(n, 0.95); for (let k = 0; k < 14; k++) fire.scar(n, n.burning.level); }
+    for (let i = 0; i < 13; i++) { const a = i * 2.4, at = { x: Math.sin(a) * 2.4, y: 0.6, z: -12 + Math.cos(a) * 3.4 }; shards.burst(['bottle', 'plate', 'mug', 'jug'][i % 4], at, { x: Math.sin(a) * 2, y: -1, z: Math.cos(a) * 2 }, area.floorAt(at.x, at.y, at.z)); }
+    for (let i = 0; i < FIRE.most; i++) { const a = i / FIRE.most * 6.283 + 0.5, x = mid.x + Math.sin(a) * 2.2, z = mid.z + Math.cos(a) * 3.4; fire.start({ x, y: 0, z }, area.floorAt(x, 0.5, z), null, 1e9); }
+  },
+  tick(dt) {
+    if (!this.live) return;
+    // something breaks in the middle of it, by turns a bottle, a plate, a mug and a lantern
+    if ((this.breakT -= dt) <= 0) {
+      this.breakT = 0.3; const kind = ['bottle', 'plate', 'mug', 'lantern'][this.broken++ % 4], a = Math.random() * 6.283, at = { x: Math.sin(a) * 2.6, y: 0.9, z: -12 + Math.cos(a) * 3.6 };
+      shards.burst(kind, at, { x: Math.sin(a) * 3, y: -2, z: Math.cos(a) * 3 }, area.floorAt(at.x, at.y, at.z)); playSound(BREAKS[kind].sound, 0.3);
+    }
+    // one of the living alight at a time: when nobody is, the next catches
+    if ((this.t -= dt) > 0 || !this.live.length) return;
+    this.t = 0.5;
+    if (this.live.some((n) => n.burning && !n.burning.out && n.sheet.alive)) return;
+    for (let k = 0; k < this.live.length; k++) { const n = this.live[this.next++ % this.live.length]; if (n.sheet.alive && !n.burning && n.state !== 'dead') { n.sheet.health = n.sheet.maxHealth; n.burnedAt = 0; if (!fire.full && n.ignite(null, ['body', 'head', 'leftLeg', 'rightArm'][this.lit++ % 4])) { fire.ignite(n); break; } } }
+  },
+  /** How much is burning and broken now, for the benchmark's report. */
+  count() { return { cards: fire.cards, fires: fire.fires.length, alight: fire.people.length, burns: this.dead ? this.dead.reduce((t, n) => t + (n._burns?.n || 0), 0) : 0, shards: shards.count }; },
+  end() {
+    if (this.place) { for (const n of this.place.npcs) if (n.burning) { n.burning.hold = false; n.burning.out = true; } this.place.onDeath = this.told; }
+    this.live = null; this.dead = null; this.place = null; this.told = null; fire.clear(); shards.clear(); gore.clear();
+  },
+};
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, blaze, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
   setHour: (h) => { clock.held = h * 60; clock.advance(0); applyLight(); } };
 
 function resize() {
@@ -554,6 +598,10 @@ async function goNow(id, spawn) {
   };
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z);
+  area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
+  // (Into the water alight: a hiss of steam and a splash.)
+  area.onBurnedOut = (n, how) => { if (how !== 'water') return; const q = n.obj.position; fire.steam({ x: q.x, y: (area.water?.surface(q.x, q.z) ?? q.y) + 0.2, z: q.z }); soundAt('splash', q, 0.9, 35); };
+  area.wetSpots?.();                                      // (where someone alight can run to: found now, not when it is first needed)
   area.onBreak = broke; shards.ground = gore.ground; shards.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
@@ -859,7 +907,8 @@ function tick(now) {
     ambience(airMix({ town, pub: area.id === 'pub', indoors: !town, hour: clock.minutes / 60,
       shore: town && S.shore != null ? 1 - (S.shore - p.z) / AIR_SHORE : 0,
       pubDoor: S.pubDoor ? Math.hypot(p.x - S.pubDoor[0], p.z - S.pubDoor[1]) : null,
-      fire: S.fire ? Math.hypot(p.x - S.fire[0], p.z - S.fire[2]) : null,
+      // (a hearth, or anything burning: that is heard from twice as far)
+      fire: ((d) => (d < 1e8 ? d : null))(Math.min(S.fire ? Math.hypot(p.x - S.fire[0], p.z - S.fire[2]) : Infinity, fire.nearest(p) * 0.5)),
       crowd: town ? 0 : area.npcs.reduce((n, m) => n + (m.dead ? 0 : 1), 0) })); }
   ambienceTick(dt);
   // Music (src/music.js, D-089): a piece for the hour now and then; a fight's own while someone is fighting you.
@@ -874,7 +923,7 @@ function tick(now) {
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
-  gore.tick(dt); shards.tick(dt); fireTick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
+  gore.tick(dt); prof.mark('blood'); shards.tick(dt); fireTick(dt); prof.mark('fire'); area.glowTick(dt, frame, worth);
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);
@@ -944,7 +993,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

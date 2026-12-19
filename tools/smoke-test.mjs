@@ -1324,12 +1324,21 @@ try {
     check(!r.error && over(T.bottle) && over(T.mug) && T.plate?.style === 'flick' && T.plate.began && T.plate.heldStill && T.plate.side < -0.15 && T.plate.flat > 15 && T.plate.tumble < 4 && T.plate.speed > 8 && T.plate.took > T.plate.wind - 0.06 && T.plate.took < T.plate.wind + 0.2,
       `a throw is drawn back and let go a moment later: a bottle and a mug go overhand (up ${T.bottle?.up} m beside your head, away after ${T.bottle?.took} s, tumbling end over end at ${T.bottle?.tumble} radians a second); a plate is flicked from across your body (${T.plate?.side} m to the left first, away after ${T.plate?.took} s, spinning flat at ${T.plate?.flat})${r.error ? ' ' + r.error : ''} (${JSON.stringify(T)})`);
     const F = r.fire || {};
-    check(r.noFire?.fires === 0 && r.noFire.sound === 'breakLantern' && F.fires === 1 && F.sound === 'breakLanternFire' && F.far > 1.5 && F.hurtYou > 3 && F.hurtYou < 12 && r.walkedIn?.alight && r.walkedIn.flames && r.burnedOut?.fires === 0 && r.burnedOut.marks >= 1,
-      `a thrown oil lantern that breaks starts a small fire when its oil catches (${F.far} m off, with its own sound) and none when it does not; standing in it costs ${F.hurtYou} health a second; someone who walks into it is alight; it burns out and leaves a scorch (${JSON.stringify({ noFire: r.noFire, fire: F, walkedIn: r.walkedIn, burnedOut: r.burnedOut })})`);
+    check(r.noFire?.fires === 0 && r.noFire.sound === 'breakLantern' && F.fires === 1 && F.sound === 'breakLanternFire' && F.far > 1.5 && F.cards >= 15 && F.hurtYou > 3 && F.hurtYou < 12 && r.walkedIn?.alight && r.walkedIn.flames && r.walkedIn.legsFirst && r.burnedOut?.fires === 0 && r.burnedOut.marks >= 1,
+      `a thrown oil lantern that breaks starts a small fire when its oil catches (${F.far} m off, with its own sound, drawn as ${F.cards} sheets of flame, smoke and sparks) and none when it does not; standing in it costs ${F.hurtYou} health a second; someone who walks into it is alight from the feet up; it burns out and leaves a scorch (${JSON.stringify({ noFire: r.noFire, fire: F, walkedIn: r.walkedIn, burnedOut: r.burnedOut })})`);
     const A = r.alight || {};
-    check(A.alight && A.state === 'hit' && A.clip === 'Fall_Front' && A.flames && A.fires === 0 && A.roll > 9 && A.untouchable && A.bystanderRan && A.hurt > 8 && A.hurt < 35 && A.char > 0.5 && A.alive && A.up && !A.stillAlight && A.tilt < 0.05,
-      `a lantern thrown at someone sets them alight: they drop, roll over and over until it is out (${A.hurt} health off in all), and get up scorched (${A.char} of the way to black); no fire is left under them, nothing else lands on them meanwhile, and whoever stood near runs (${JSON.stringify(A)})`);
-    check(r.killed?.dead && r.killed.lying < 0.5, `fire kills: someone with almost no health left, set alight, is dead where they lie, not knocked out (${JSON.stringify(r.killed)})`);
+    check(A.alight && A.state === 'burn' && A.phase === 'run' && !A.water && A.spread0 < 0.1 && A.clip === 'Panic_Run' && A.ranFar > 1 && A.flames && A.fires === 0 && A.roll > 9 && A.untouchable && A.bystanderRan && A.how === 'rolled'
+      && A.spread > 0.12 && A.spread < 0.6 && A.hurt > 5 && A.hurt < 40 && A.burns >= 1 && A.char > 0.03 && A.alive && A.up && !A.stillAlight && A.tilt < 0.05,
+      `a lantern thrown at someone sets them alight where it lands: the fire starts small (${A.spread0} of the way over them), they run about in panic (${A.ranFar} m), throw themselves down and roll over and over; the roll puts it out with the fire ${A.spread} of the way over them, ${A.hurt} health gone, and they get up with ${A.burns} patches of burned flesh; no fire is left under them, nothing else lands on them as they roll, and whoever stood near runs (${JSON.stringify(A)})`);
+    const E = r.engulfed || {};
+    check(E.died && E.rolls >= 2 && E.runs >= 2 && E.secs > E.engulf && E.mean > 0.95 && E.burningOn && E.outAfter && E.burns >= E.most - 2 && E.char > 0.85 && E.lying < 0.5 && E.crime === 'killing' && E.cardsMost >= 24,
+      `someone whose rolls do not put it out is up and running again and down again (${E.rolls} rolls), the fire spreading all the while; after ${E.secs} s it is all over them and they die of it; the body burns on and is left with ${E.burns} patches of burned flesh, ${E.char} of the way to black, and it is a killing (${JSON.stringify(E)})`);
+    const K = r.killed || {};
+    check(K.dead && K.secs < 3 && K.spreadAtDeath < 0.9 && K.burning && K.spreadAfter >= 1 && K.outAfter && K.burns >= 10 && K.lying < 0.5,
+      `fire kills: someone with almost no health left, set alight, is dead in ${K.secs} s, not knocked out, and the body burns on until the fire is all over it (${JSON.stringify(K)})`);
+    const Wt = r.water || {};
+    check(Wt.spots > 3 && Wt.goal && Wt.phases === 'run' && Wt.out && Wt.how === 'water' && Wt.deep >= 0.35 && Wt.alive && Wt.steam,
+      `someone set alight near the water runs for it and is put out the moment they are ${Wt.deep} m deep in it, ${Wt.secs} s later, with a burst of steam (${JSON.stringify(Wt)})`);
     const G = r.drifter || {}, Dg = r.dog || {};
     check(r.glance?.heard && r.glance.turned > 0.3 && r.glance.stayed && G.stateWas === 'act' && G.went && G.nearest < 2.5 && G.back && !G.alarmed && Dg.went && Dg.there && Dg.nearest < 1.5,
       `a crash draws them: a townsperson turns their head to it (${r.glance?.turned} radians) and stays put; the drifter leaves his camp, walks to within ${G.nearest} m of where it was ${G.from} m off, and goes back without having seen you; the dog trots over and noses about (${JSON.stringify({ drifter: G, dog: Dg })})`);
@@ -1447,20 +1456,24 @@ try {
   const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
-    fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
+    fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
     text: document.getElementById('benchtext').textContent }));
-  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight)/.test(l));
+  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms/g) || []).length === 18,
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms/g) || []).length === 19,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
-  // (18 steps since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (19 steps since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
   // (v7, D-086: a gunfight step, with blood. Nobody it kills is kept dead and none of its blood is left behind.)
   check(bench.fight && !bench.fight.failed && bench.fight.people === 50 && bench.fight.blood?.marks > 20 && bench.fight.blood.parts > 0 && bench.fight.blood.wounds > 0 && /In a gunfight \(50 people, steady 30; \d+ marks of blood/.test(bench.text) && bench.goreLeft === 0 && bench.deadSame,
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
-  check(bench.steps === 18 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
+  { const B = bench.blaze, F = B?.fire || {};
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 100 && F.cards <= 200 && F.burns >= 60 && F.shards >= 140 && /WASTELAND BENCHMARK v9/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+      `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} sheets of flame and smoke, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
+  check(bench.steps === 19 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }

@@ -12,6 +12,7 @@ import { SENSES } from './senses.js';
 import { gunMesh, gunTurn, gunTick } from './gun.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
+import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
@@ -50,13 +51,20 @@ const BLOWS = {
  * trip: metres someone tripped while running goes on forward as they fall.
  */
 /**
- * Alight (D-091; Matt: "it lights them on fire and they try to put it out"). Someone set alight drops to the ground
- * and rolls until the flames are out, then gets up. roll: seconds of rolling, least and most; turns: how many times
- * right over in that; thick: how far above the ground the middle of a lying body is (metres at scale 1: they roll
- * about that line, not about the ground). What it costs them in health is src/fire.js FIRE.burn, taken by
- * src/main.js for as long as `npc.burning` is not `out`.
+ * Alight (D-091; Matt: "it lights them on fire and they try to put it out"; and after playing it: "I would like it to
+ * engulf them or slowly start to engulf them if they can't get the fire out. People should run towards the water if
+ * they can or try to get it out in other ways"). The fire catches on one part of them and spreads over the rest in
+ * FIRE.engulf seconds (src/fire.js) unless it is put out. Someone alight who can run makes for water if there is any
+ * within `water` metres of running, and is put out the moment they are `douse` deep in it. With no water near they
+ * run about in panic for `panic` seconds, throw themselves down and roll for `roll` seconds (`turns` times right
+ * over), which puts it out by chance: `out` is that chance when the fire has only just caught and when it is all
+ * over them (in between, in between). While they roll the fire spreads `smother` times as fast. A roll that fails
+ * has them up and running again, and down again. Whoever the fire gets all over dies of it, and the body burns on.
+ * pace: how fast they run alight (m/s at scale 1); veer: seconds between changes of direction when they have
+ * nowhere to run to; thick: how far above the ground the middle of a lying body is (metres at scale 1: they roll
+ * about that line, not about the ground). What burning costs in health is FIRE.burn, taken by src/main.js.
  */
-export const BURN = { roll: [2.0, 2.8], turns: 2, thick: 0.12 };
+export const BURN = { panic: [1.0, 1.8], water: 34, douse: 0.4, roll: [2.0, 2.8], turns: 2, thick: 0.12, out: [0.72, 0.15], smother: 0.3, pace: 4.4, veer: 0.55 };
 /**
  * A crash heard (D-091; Matt: "if I throw a bottle or other object it could distract someone for a minute").
  * glance: seconds a townsperson looks towards it. time: seconds the drifter is away from his camp to look (the walk
@@ -181,6 +189,7 @@ export class NPC {
   }
   /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
   scare(by, calm) {
+    if (this.burning && !this.burning.out) return false;        // (they have troubles of their own)
     if (!this.senses || !by?.fightPos || this.gunman || this.state === 'hit' || this.state === 'fight' || this.state === 'rise' || this.state === 'glide') { if (this.state === 'flee') this.calm = Math.max(this.calm, calm); return false; }
     if (this.state === 'flee') { this.calm = Math.max(this.calm, calm); return true; }
     this.offSpot(); this.foe = by; this.calm = calm; this.onlyShoved = false;
@@ -195,15 +204,18 @@ export class NPC {
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
   die(by = null) {
     if (this.state === 'dead') return;
-    const wasLying = this.lying;
-    if (this.burning) { this.burning.out = true; this.burning.dead = true; }      // (the flames sink on a body; it does not roll)
+    // (Someone who dies as they are getting up goes down again: they were left standing dead, D-091.)
+    const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
+    // (Dying does not put a fire out: the body burns on. One that was rolling comes to rest flat.)
+    if (this.burning) { this.burning.dead = true; this.burning.phase = 'dead'; }
+    if (this.rolledOver && this.agent) { const q = this.agent.position(), a = this.obj.rotation.z; this.settleRoll = { from: a, to: Math.round(a / Math.PI) * Math.PI, t: 0, x: q.x, y: q.y, z: q.z }; this.rolledOver = false; }
     this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null;
     this.fightMode(false);
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
     this.agent?.resetMoveTarget();
     // (They fall the way the blow or the round goes; someone already on the ground dies where they lie.)
-    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
-    this.floored = null;
+    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01'); else if (rising) this.lieDown(0.3);
+    this.floored = null; this.rising = 0;
     this.body.setEnabled(false);
     this.area.onDeath?.(this);
   }
@@ -312,7 +324,7 @@ export class NPC {
    *  there; carry: walk with a crate in your arms. A sitter stands up and steps out from the chair first. */
   sendTo(spot, { anim = null, carry = false } = {}) {
     this.dest = spot; this.actAnim = anim; this.setCarry(carry);
-    if (this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') return;   // goes on from there when that is over
+    if (this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn') return;   // goes on from there when that is over
     if (this.state === 'act' && this.spot?.type === 'sit' && !this.spot.noGlide && this.spot !== spot) this.leave(this.area);
     else this.next(this.area);
   }
@@ -668,38 +680,106 @@ export class NPC {
     this.area.onFall?.(this, res, by);
   }
   /**
-   * Set alight (BURN): they drop where they are and roll on the ground until the flames are out, then get up, with
-   * whoever did it to answer to. Someone already on the ground rolls where they lie. While they burn nothing else
-   * lands on them. Returns true if they caught (not the dead, and not someone already alight).
+   * Set alight (BURN). The fire catches on `part` of them ('head', 'body', an arm or a leg, or 'feet' for someone who
+   * walked into a fire) and spreads from there. Someone on their feet runs for water or about in panic; someone
+   * already on the ground rolls where they lie; someone knocked out burns where they lie. Whoever did it (`by`) has
+   * them to answer to afterwards. Returns true if they caught (not the dead, and not someone already alight).
    */
-  ignite(by = null) {
-    if (!this.agent || this.state === 'dead' || this.burning || this.left) return false;
-    const knocked = this.state === 'down';
-    this.burning = { t: 0, roll: rand(...BURN.roll), rolled: 0, out: false, by };
-    if (knocked) return true;                                   // (out cold: they burn where they lie, and do not roll)
+  ignite(by = null, part = 'body') {
+    if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone) return false;
+    const B = this.burning = { t: 0, spread: 0.03, map: burnMap(part), level: new Float32Array(FIRE_BONES.length), mean: 0, out: false, by, phase: 'lie', rolls: 0, roll: 0, rolled: 0, side: 1 };
+    B.mean = burnLevels(B.map, B.spread, B.level);
+    this.burnedAt = 0;
+    if (this.state === 'down') return true;                     // (out cold: they burn where they lie)
     if (by?.sheet) { this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false; }
-    this.offSpot(); this.curious = null;
-    if (this.state === 'gun') { this.fightMode(false); }
-    if (!this.floored) this.floor({ hit: true, push: 0, alight: true }, by);
-    else { this.lieDown(0.15); this.floored.rise = false; this.floored.t = this.floored.fall; }
-    this.timer = this.hitStop + (this.floored.fall - this.floored.t) + this.burning.roll + 0.3 + clips[this.floored.up].duration;
-    this.untouchable = true;
+    this.offSpot(); this.curious = null; this.blow = null; this.lunge = null; this.guardUp = 0;
+    if (this.floored) { this.lieDown(0.15); this.floored.rise = false; this.floored.t = this.floored.fall; this.burnRoll(); }
+    else this.burnGo(this.area);
     return true;
   }
-  /** Each frame while they are alight and on the ground: over and over, about the line their body lies along. Returns
-   *  how far over they are (radians), for the frame to draw. */
-  burnTick(dt) {
+  /** On their feet and alight: for the water if there is any near enough, otherwise anywhere, fast. */
+  burnGo(area) {
+    const B = this.burning, p = this.obj.position;
+    this.state = 'burn'; this.fightMode(false); this.gait = null; this.floored = null; this.prone = false; this.untouchable = false;
+    this.agent.maxSpeed = BURN.pace * this.scale * Math.max(0.6, this.sheet.moveFactor);
+    B.phase = 'run'; B.runT = 0; B.veerT = 0; B.still = 0; B.panic = rand(...BURN.panic);
+    B.goal = area.waterNear?.(p, BURN.water) || null;
+    if (B.goal) this.agent.requestMoveTarget(B.goal); else this.agent.resetMoveTarget();
+  }
+  /** One frame of running alight. In water deep enough they are out; with none to run to they throw themselves down. */
+  burnRun(dt, area) {
+    const B = this.burning, o = this.obj, p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z);
+    o.position.set(p.x, p.y, p.z);
+    if (!B || B.out) { this.state = 'hit'; this.timer = 0.4; return; }
+    if (speed > 0.3) { const d = Math.atan2(Math.sin(Math.atan2(v.x, v.z) - this.yaw), Math.cos(Math.atan2(v.x, v.z) - this.yaw)); this.yaw += d * Math.min(1, dt * 11); }
+    this.play('Panic_Run', { fade: 0.12 }); this.current.setEffectiveTimeScale(Math.max(0.7, Math.min(1.25, speed / (RUN.sprint * this.scale))));
+    B.runT += dt;
+    const W = area.water;
+    if (W && W.surface(p.x, p.z) - p.y >= BURN.douse) { this.douse(area); return; }
+    if (B.goal) {
+      // (Not getting there, or too long about it: down they go where they are.)
+      B.still = speed < 0.5 ? B.still + dt : 0;
+      if (B.still > 0.8 || B.runT > BURN.water / BURN.pace + 3) this.burnDrop();
+    } else {
+      if ((B.veerT -= dt) <= 0) {
+        B.veerT = BURN.veer * rand(0.7, 1.5);
+        const a = this.yaw + rand(-1.4, 1.4), d = rand(4, 7), to = area.onNav(p.x + Math.sin(a) * d, p.y, p.z + Math.cos(a) * d);
+        if (Math.abs(to.y - p.y) < 1) this.agent.requestMoveTarget(to);
+      }
+      if (B.runT >= B.panic) this.burnDrop();
+    }
+    if (this.slide.lengthSq() > 1e-6) { this.slide.multiplyScalar(Math.max(0, 1 - dt * 11)); o.position.x += this.slide.x; o.position.z += this.slide.z; }
+  }
+  /** They throw themselves down the way they are running, and roll. */
+  burnDrop() {
+    this.agent.resetMoveTarget();
+    if (this.roomAlong(Math.sin(this.yaw), Math.cos(this.yaw), 0.6 + MELEE.fall)) this.slideAlong(Math.sin(this.yaw), Math.cos(this.yaw), 0.6);
+    this.floor({ hit: true, push: 0, alight: true }, this.burning.by);
+    this.burnRoll();
+  }
+  /** Rolling begins (they are down, or on their way down). */
+  burnRoll() {
     const B = this.burning, F = this.floored;
-    if (!B) return 0;
+    B.phase = 'roll'; B.roll = rand(...BURN.roll); B.rolled = 0; B.rolls++; B.side = Math.random() < 0.5 ? -1 : 1;
+    this.state = 'hit'; this.timer = Math.max(0, F.fall - F.t) + B.roll + 0.3 + clips[F.up].duration; this.untouchable = true;
+  }
+  /** In the water: out. They stand a moment, then it is whoever did it they think of. */
+  douse(area) {
+    this.agent.resetMoveTarget(); this.gait = null;
+    this.burnOut('water');
+    this.play('Hit_Chest', { once: true, fade: 0.1 });
+    this.state = 'hit'; this.timer = 1.6;
+  }
+  /** The fire on them is out (`how`: 'rolled' or 'water'). */
+  burnOut(how) {
+    const B = this.burning; if (!B || B.out) return;
+    B.out = true; B.how = how; this.untouchable = false; this.burnedAt = performance.now();
+    this.area.onBurnedOut?.(this, how);
+  }
+  /**
+   * Every frame while they are alight, on their feet, on the ground or dead: the fire spreads; a roll that has run
+   * its time puts it out or does not; the fire all over someone alive kills them; and a body it is all over burns
+   * for FIRE.corpse seconds more. Returns how far over a rolling body is (radians), for the frame to draw.
+   */
+  burnStep(dt) {
+    const B = this.burning; if (!B) return 0;
     B.t += dt;
-    if (B.out) { if ((B.outT = (B.outT || 0) + dt) > 1) this.burning = null; return 0; }
-    // (Out cold, they cannot roll: it burns itself out on them a little later.)
-    if (!F) { if (B.t >= B.roll + 1) { B.out = true; this.burnedAt = performance.now(); this.area.onBurnedOut?.(this); } return 0; }
-    if (F.t < F.fall) return 0;                                  // still falling
+    if (B.out) { if ((B.outT = (B.outT || 0) + dt) > 1.2) this.burning = null; return 0; }
+    const F = this.floored, rolling = B.phase === 'roll' && !!F && F.t >= F.fall && this.state !== 'dead';
+    if (!B.hold) B.spread = Math.min(1, B.spread + dt / FIRE.engulf * (rolling ? BURN.smother : 1));
+    B.mean = burnLevels(B.map, B.spread, B.level);
+    if (this.state === 'dead') { if (B.spread >= 1 && !B.hold && (B.corpse = (B.corpse ?? FIRE.corpse) - dt) <= 0) B.out = true; return 0; }
+    if (B.spread >= 1) { this.sheet.health = 0; this.area.onBurnDeath?.(this, B.by); this.die(B.by); return 0; }
+    if (!rolling) return 0;
     B.rolled = Math.min(B.roll, B.rolled + dt);
     const u = B.rolled / B.roll;
-    if (u >= 1) { B.out = true; this.untouchable = false; this.burnedAt = performance.now(); this.area.onBurnedOut?.(this); return 0; }
-    return Math.PI * 2 * BURN.turns * (u * u * (3 - 2 * u)) * (B.side ??= Math.random() < 0.5 ? -1 : 1);
+    if (u >= 1) {
+      // The roll is done: it has put the fire out, or it has not and they will be up and running again.
+      B.phase = 'up';
+      if ((this.burnDice || Math.random)() < BURN.out[0] + (BURN.out[1] - BURN.out[0]) * B.spread) this.burnOut('rolled'); else { B.failed = (B.failed || 0) + 1; this.untouchable = false; }
+      return 0;
+    }
+    return Math.PI * 2 * BURN.turns * (u * u * (3 - 2 * u)) * B.side;
   }
   /** A blow that lands on them while they are on the ground or getting up: flat again, and that much longer before
    *  they start to get up. One that takes the last of their health leaves them where they lie, out or dead. */
@@ -876,7 +956,7 @@ export class NPC {
         this.play(up, { once: true, fade: 0.5 }); this.rising = clips[up].duration;
       } else if (this.rising && (this.rising -= dt) <= 0) {
         this.rising = 0; this.untouchable = false; this.prone = false; this.body.setEnabled(true);
-        this.settle(area);
+        if (this.burning && !this.burning.out) this.burnGo(area); else this.settle(area);
       }
       return;
     }
@@ -894,7 +974,8 @@ export class NPC {
       if (this.floored) { const F = this.floored; F.t += dt; if (this.untouchable && F.t >= F.fall && !(this.burning && !this.burning.out)) this.untouchable = false; if (!F.rise && this.timer <= clips[F.up].duration) { F.rise = true; this.play(F.up, { once: true, fade: 0.25 }); } }
       if ((this.timer -= dt) <= 0) {
         if (this.floored) { this.floored = null; this.untouchable = false; this.prone = false; }
-        if (this.gunman && fp && !this.onlyShoved) this.alarm(foe, 'cover');
+        if (this.burning && !this.burning.out && this.sheet.alive) this.burnGo(area);      // (still alight: up and running again)
+        else if (this.gunman && fp && !this.onlyShoved) this.alarm(foe, 'cover');
         else if (!fp || this.onlyShoved) this.settle(area);
         else if (this.brave && !hurt) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
         else this.runFrom(area);
@@ -984,23 +1065,32 @@ export class NPC {
 
     // (Turned as they fall, so the fall goes the way the blow did: FALLS.)
     if (this.spin) { const S = this.spin, d = Math.atan2(Math.sin(S.to - this.yaw), Math.cos(S.to - this.yaw)); this.yaw += d * Math.min(1, dt * FALLS.turn); o.rotation.y = this.yaw; if ((S.t -= dt) <= 0) this.spin = null; }
+    // (Alight: the fire spreads, alive or dead; a body that died rolling comes to rest flat.)
+    const rollNow = this.burning ? this.burnStep(dt) : 0;
+    if (this.settleRoll) {
+      const S = this.settleRoll, h = BURN.thick * this.scale; S.t = Math.min(1, S.t + dt / 0.35);
+      const a = S.from + (S.to - S.from) * ease(S.t);
+      o.rotation.set(0, this.yaw, a); o.position.set(S.x + Math.cos(this.yaw) * h * Math.sin(a), S.y + h * (1 - Math.cos(a)), S.z - Math.sin(this.yaw) * h * Math.sin(a));
+      if (S.t >= 1) this.settleRoll = null;
+    }
     if (this.state === 'dead') return;
     // The drifter away from his camp to look at a crash (DISTRACT): when his time is up, or the moment he has
     // something worse to think about, that is over; left in peace he walks back.
     if (this.curious) {
       const C = this.curious; C.t -= dt;
-      if (this.state === 'gun' || this.state === 'hit' || this.state === 'down' || this.state === 'flee' || this.state === 'fight') this.curious = null;
+      if (this.state === 'gun' || this.state === 'hit' || this.state === 'down' || this.state === 'flee' || this.state === 'fight' || this.state === 'burn') this.curious = null;
       else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' }); }
     }
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
     if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const k = this.saw.kind; this.saw = null; area.onTold?.(this, k); }
-    if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down') {
+    if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down' && this.state !== 'burn') {
       const hero = area.hero;
       if (this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);
       else if (this.heardAt && this.state === 'act' && this.spot) { this.spot.yaw = Math.atan2(this.heardAt.x - o.position.x, this.heardAt.z - o.position.z); if ((this.heardAt.t -= dt) <= 0) { this.heardAt = null; this.spot.yaw = this.gunman.homeYaw; } }
     }
     if (this.state === 'gun') { this.gunfight(dt, area); return; }
-    if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
+    if (this.state === 'burn') this.burnRun(dt, area);
+    else if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
     else if (this.state === 'script') {
       if ((this.timer -= dt) <= 0) {
         const [name, dur] = this.script[this.scriptIndex++ % this.script.length];
@@ -1060,12 +1150,12 @@ export class NPC {
     } else if (this.state === 'glide') this.stepGlide(dt, area);
     o.rotation.y = this.yaw;
     // (Alight and rolling: turned about the line the body lies along, kept at its own height above the ground.)
-    // (The limp in animate() leans a body too, and eases any lean away: it leaves a rolling body alone. The first
+    // (The limp in animate() leans a body too, and eases any lean away: it leaves a burning body alone. The first
     // version let the two fight: at six frames a second the roll was undone every frame, and the fire check saw it.)
-    if (this.burning) {
-      const roll = this.burnTick(dt), h = BURN.thick * this.scale;
-      o.rotation.set(0, this.yaw, roll); this.rolledOver = true;
-      if (roll) { o.position.x += Math.cos(this.yaw) * h * Math.sin(roll); o.position.z -= Math.sin(this.yaw) * h * Math.sin(roll); o.position.y += h * (1 - Math.cos(roll)); }
+    if (rollNow) {
+      const h = BURN.thick * this.scale;
+      o.rotation.set(0, this.yaw, rollNow); this.rolledOver = true;
+      o.position.x += Math.cos(this.yaw) * h * Math.sin(rollNow); o.position.z -= Math.sin(this.yaw) * h * Math.sin(rollNow); o.position.y += h * (1 - Math.cos(rollNow));
     } else if (this.rolledOver) { this.rolledOver = false; o.rotation.set(0, this.yaw, 0); }
     this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
   }

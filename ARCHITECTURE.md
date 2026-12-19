@@ -375,13 +375,24 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   fore), `carry` counts the wind and calls `letFly`, which is the old throw with the style's lift and spin.
   `PlayerBody.play('throw', …, { windup, swing: style })` covers the wind and the follow-through; until the thing
   leaves, the hand is on it by the ordinary carrying rule.
-- *Fire* (`src/fire.js`; `setFire`, `fireTick` in `src/main.js`). `broke()` in `main.js` rolls `FIRE.chance` for a
-  kind with `fire: true` in `BREAKS` and calls `setFire(at, floor, by, on)`: on a person, `on.ignite(by)` and
-  flames on them (`fire.ignite`); otherwise `fire.start`. `fireTick` draws the flames every frame and, every
-  `FIRE.every` seconds, takes health from whoever stands in a fire and from whoever is alight, sets alight people
-  who walk in, and darkens the burning with `char(npc, k)`. `NPC.ignite(by)` uses the knockdown's own machinery
-  (`floor` with `alight`), with `npc.burning = { t, roll, rolled, out, by }`; `burnTick` returns how far over they
-  are, which `update` draws by turning the whole person about their own forward line, lifted by `BURN.thick`.
+- *Fire* (`src/fire.js`; `setFire`, `fireTick` in `src/main.js`; `ignite`, `burnGo`, `burnRun`, `burnDrop`,
+  `burnStep` in `src/npc.js`). `broke()` in `main.js` rolls `FIRE.chance` for a kind with `fire: true` in `BREAKS`
+  and calls `setFire(at, floor, by, on)`: on a person, `on.ignite(by, part)` and `fire.ignite(on)`; otherwise
+  `fire.start`. `npc.burning` is `{ spread, map, level, mean, phase, out, by, ... }`: `burnMap(part)` says how many
+  joins each of the twelve `FIRE_BONES` is from where it caught, and `burnLevels(map, spread, level)` how much of
+  each is alight. `burnStep(dt)` runs every frame for anyone alight, dead or alive: it spreads the fire, settles a
+  finished roll by `BURN.out` (a test sets `npc.burnDice`), kills whoever it is all over, and puts a body out after
+  `FIRE.corpse`. On their feet they are in state `'burn'` (`burnRun`: to `area.waterNear(p, BURN.water)`, or about
+  in panic, then `burnDrop`), which uses the knockdown's own machinery to fall and get up. `area.wetSpots()` is
+  the walking map's places under 0.6 to 1.15 m of water, found once.
+  `fireTick` draws every frame and, every `FIRE.every` seconds, takes health from whoever stands in a fire or is
+  alight, sets alight people who walk in, darkens the burning (`char`) and lays burned flesh on them (`fire.scar`).
+  The flames are one `Mesh` over an `InstancedBufferGeometry` of cards with a `ShaderMaterial` (kinds: flame, smoke,
+  spark, steam; laid out again each frame by `card()`); a place's programs are all made when it loads
+  (`renderer.compile`), this one and burned flesh's included, so nothing is built the first time something burns.
+  Burned flesh is one `SkinnedMesh` for each burned body, bound to the body's own skeleton, its patches written
+  into buffers made once (`FIRE.burns` patches of `burnGeometry`'s points, each on one bone).
+  The benchmark's fire is `blaze` in `main.js`, beside `gunfight`.
 - *A crash heard* (`heardCrash` in `src/npc.js`, `Creature.onHeard`). `area.noise(at, loud, null, 'crash')` reaches
   `onHeard(pos, by, 'crash')`: a townsperson gets `crashAt` (read by `lookTick`), the drifter `curious` and a
   `sendTo` the place and later home, the dog a `roam` to it with `curious.stay`.

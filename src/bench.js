@@ -20,7 +20,7 @@ const SYSTEMS = [
   ['Physics and movement (the player and loose things)', ['physics', 'input'], 1.5],
   ["People's decisions (clock and schedules)", ['people'], 1.5],
   ['Interface and compass', ['hud'], 0.7],
-  ['Sea, sky, ground details, lights, blood and the rest of the scene', ['scene', 'blood'], 0.3],
+  ['Sea, sky, ground details, lights, blood, fire and the rest of the scene', ['scene', 'blood', 'fire'], 0.3],
 ];
 const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'factions and reputation', 'quests and dialogue'];
 
@@ -73,6 +73,11 @@ export class Benchmark {
     const fight = (t, cam) => { const a = t * 0.2; cam.position.set(Math.sin(a) * 3.2, 2.7, -12 + Math.cos(a) * 9.5); cam.lookAt(0, 0.7, -12); };
     S.push({ part: 'fight', label: '50 people in a gunfight, steady 30', cap: 30, cam: fight, each: (dt) => ctx.gunfight.tick(dt), blood: () => ctx.gunfight.count(),
       setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); ctx.gunfight.begin(); this.cleanup?.(); this.cleanup = () => ctx.gunfight.end(); } });
+    // A fire (v9, D-091): flames, burned bodies and broken things at their limits (main.js `blaze`), from the same
+    // close camera as the gunfight: three fires on the ground, three bodies burning, one person after another
+    // alight and running, and something breaking three times a second.
+    S.push({ part: 'fire', label: '50 people with fire and breakage, steady 30', cap: 30, cam: fight, each: (dt) => ctx.blaze.tick(dt), fire: () => ctx.blaze.count(),
+      setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.blaze.begin(); this.cleanup = () => ctx.blaze.end(); } });
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
         this.detail(this.restore.detail); ctx.area.populate(50);
@@ -136,7 +141,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown, blood: s.blood?.() || null, yard: yardstick(),
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, yard: yardstick(),
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -164,6 +169,9 @@ export class Benchmark {
     const gf = R.find((x) => x.part === 'fight' && x.prof);
     if (gf) out.push(`In a gunfight (50 people, steady 30${gf.blood ? `; ${gf.blood.marks} marks of blood, ${gf.blood.parts} parts lying about, ${gf.blood.wounds} marks on bodies` : ''}): work ${f(gf.prof.typical.work)} ms (${f(gf.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(gf.prof.typical.parts.draw || 0)} of 11 and blood ${f(gf.prof.typical.parts.blood || 0)}${gf.prof.typical.gpu != null ? `; graphics chip ${f(gf.prof.typical.gpu)} ms of 22` : ''}; ${gf.prof.beats[1] + gf.prof.beats[0]}% on the beat, ${gf.prof.beats[2]}% late`);
+    const fr = R.find((x) => x.part === 'fire' && x.prof);
+    if (fr) out.push(`In a fire (50 people, steady 30${fr.fire ? `; ${fr.fire.fires} fires on the ground, ${fr.fire.alight} people alight, ${fr.fire.cards} sheets of flame and smoke, ${fr.fire.burns} patches of burned flesh, ${fr.fire.shards} broken pieces` : ''}): work ${f(fr.prof.typical.work)} ms (${f(fr.prof.slow.work)}) of 24`
+      + `, of it sending the picture ${f(fr.prof.typical.parts.draw || 0)} of 11 and fire ${f(fr.prof.typical.parts.fire || 0)}${fr.prof.typical.gpu != null ? `; graphics chip ${f(fr.prof.typical.gpu)} ms of 22` : ''}; ${fr.prof.beats[1] + fr.prof.beats[0]}% on the beat, ${fr.prof.beats[2]}% late`);
     const pub = R.find((x) => x.part === 'clutter' && x.prof);
     if (pub) out.push(`In the pub with its lights (${pub.label}): work ${f(pub.prof.typical.work)} ms (${f(pub.prof.slow.work)})`
       + `${pub.prof.typical.gpu != null ? `, graphics chip ${f(pub.prof.typical.gpu)} ms` : ''}, ${pub.prof.beats[0]}% of frames at 17 ms (uncapped)`);
@@ -203,7 +211,7 @@ export class Benchmark {
     ];
     const table = (p, title, extra = '') => `<h3>${title}</h3><table><tr><th></th><th>Average FPS</th><th>Slowest 1%</th><th>Worst frame</th><th>Draw calls</th><th>Triangles</th>${extra ? '<th>Awake</th>' : ''}</tr>${
       part(p).map((r) => `<tr><td>${r.label}</td><td>${r.fps.toFixed(1)}</td><td>${r.low.toFixed(1)}</td><td>${r.worst.toFixed(0)} ms</td><td>${r.calls}</td><td>${(r.tris / 1000).toFixed(0)}k</td>${extra ? `<td>${r.awake}</td>` : ''}</tr>`).join('')}</table>`;
-    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('town', 'Town size, whole town in view') + table('clutter', 'Cluttered room (the pub)', 1);
+    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('fire', 'A fire (flames and breakage at their limits)') + table('town', 'Town size, whole town in view') + table('clutter', 'Cluttered room (the pub)', 1);
     const at50 = R.find((r) => r.label === '50 people') || { fps: 0 };
     const pass = at50.fps >= 30;
     hud.$('benchverdict').innerHTML = (pass
@@ -217,9 +225,10 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v8',
+      'WASTELAND BENCHMARK v9',
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
+      'A fire (flames and breakage at their limits):', ...part('fire').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),
       ...summary,

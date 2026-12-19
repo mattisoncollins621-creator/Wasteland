@@ -448,6 +448,18 @@ function townsfolkClips(fisher) {
     { t: 1.7, hip: [H * 0.97, 0.02], w: { pelvis: 6, spine_02: 10, Head: 4, ...legs(-8, 8, 2, 12), ...hang } },
     { t: 1.9, hip: [H, 0], w: { ...hang } },
   ]);
+  // Running alight (D-091; Matt: someone on fire should "run towards the water if they can or try to get it out in
+  // other ways"): the sprint's own legs and back, with the arms thrown up and beating at the flames, one at their
+  // chest while the other is over their head, turn about, once every two steps.
+  if (clips.Sprint_Loop) {
+    const D = clips.Sprint_Loop.duration;
+    const high = [P3(0.42, 0.86, 0.22), P3(0.12, 0.95, 0.28)], beat = [P3(0.45, -0.15, 0.85), P3(-0.62, 0.38, 0.68)], wide = [P3(0.72, 0.55, 0.38), P3(0.25, 0.86, 0.42)], mir = (v) => P3(-v.x, v.y, v.z);
+    const pose = (L, Rt) => ({ upperarm_l: L[0], lowerarm_l: L[1], upperarm_r: mir(Rt[0]), lowerarm_r: mir(Rt[1]) });
+    const flail = made('flail', [{ t: 0, hip: [H, 0], w: pose(high, beat) }, { t: D * 0.25, hip: [H, 0], w: pose(wide, wide) }, { t: D * 0.5, hip: [H, 0], w: pose(beat, high) }, { t: D * 0.75, hip: [H, 0], w: pose(wide, high) }, { t: D, hip: [H, 0], w: pose(high, beat) }]);
+    const run = clips.Sprint_Loop.clone(), arm = (t) => ARM.test(t.name.split('.')[0]) && t.name.endsWith('.quaternion');
+    run.name = 'Panic_Run'; run.tracks = run.tracks.filter((t) => !arm(t)).concat(flail.tracks.filter(arm));
+    clips.Panic_Run = run;
+  }
   // When each foot comes down in the walks and runs (the share of the clip gone by), for the sound of other
   // people's steps (src/npc.js stepTick, D-088).
   for (const name of ['Walk_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {
@@ -458,6 +470,7 @@ function townsfolkClips(fisher) {
     STEPS[name] = at.sort((x, y) => x - y);
   }
   STEPS.Walk_F_Loop = STEPS.Walk_Loop;             // (the women's walk is made from the ordinary one: the same moments)
+  STEPS.Panic_Run = STEPS.Sprint_Loop;             // (and running alight is the sprint's own legs)
   for (const [name, r] of Object.entries(rest)) { bones[name].quaternion.copy(r.q); bones[name].position.copy(r.p); }
   fisher.updateMatrixWorld(true);
 }

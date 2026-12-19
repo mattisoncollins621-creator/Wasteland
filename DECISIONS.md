@@ -2004,6 +2004,65 @@ distraction. His card: "All now".
 - *Matt's cards after build 2 (Dec 18):* next, "Wait for my notes": nothing more is built until he has played both
   builds; how often a lantern catches (9 in 10), "Decide after I play". Step 6 follows his notes.
 
+*Build 3: fire again, and the benchmark (Matt's notes of Dec 18, 21:10, after playing build 2).*
+
+Matt: "After playing for a little bit, I think the only thing that I noticed needing fixed is the fire on people.
+This game isn't meant to be photorealistic, in fact I like the fact that it's kind of a fun art style, however, I
+think the fire needs to be a little more realistic. Right now it shows up as multiple little fireballs on a
+person's body. I would like it to engulf them or slowly start to engulf them if they can't get the fire out. People
+should run towards the water if they can or try to get it out in other ways. The fire also needs to look more
+realistic too. If they're unable to get it put out then they need to engulf and the body should show fleshy,
+gross, burn damage." And, with two benchmark runs of build 2 (sound on and off: every steady-30 step 100% on the
+beat in both): "Let's add them to the benchmark just to be safe since these systems will effect later ones."
+Claude's reading, told to him before starting: the fire spreads over a person in about ten seconds; near water
+they run for it, otherwise they panic, drop and roll, and a roll can fail; whoever it engulfs dies and the body
+shows raw burned flesh; the flames are redrawn for fires on the ground too.
+
+- *The flames* (`src/fire.js`). Sheets of flame, each a flat card turned to the eye and drawn by a small program of
+  its own: a pattern slid upwards shapes it and says how hot each part is (pale at the heart, yellow, orange, a
+  duller red at the tips), with soft sides, so that sheets standing together are one fire. Smoke rises and swells
+  above, sparks go up, and a warm glow lies on the ground under it (flames still cast no real light). All of it is
+  one thing to draw, at most 200 cards. The first try at this had each flame a hard-edged teardrop with a dark
+  outline, which was the "fireballs" again, bigger.
+- *On a person the fire spreads* (`burnMap`, `burnLevels`). It catches on the part of them the oil landed on (the
+  feet, for someone who walked into a fire) and climbs from part to part, twelve of them, until it is all over
+  them `FIRE.engulf` = 11 s later. A flame stands on each joint of a part that is alight, bigger as that part
+  burns more, drawn towards the eye by the part's own thickness so the body is in the fire and not round it; tall
+  flames stand over someone it is nearly all over; flames trail behind someone running.
+- *What they do about it* (`BURN` in `src/npc.js`). With water within 34 m of running (the beach, where the walking
+  map goes under the sea) they run for it, arms flailing (a new clip, `Panic_Run`: the sprint's legs with the arms
+  thrown up and beating at the flames), and are out the moment they are 0.4 m deep, with a burst of steam and a
+  splash. With none near they run about for 1 to 1.8 s, throw themselves down and roll for 2 to 2.8 s. The roll
+  puts it out 72 times in 100 when the fire has only just caught, falling to 15 in 100 when it is all over them;
+  while they roll it spreads at three tenths of its pace. A roll that fails has them up, running and down again.
+  Someone knocked out cannot do any of it.
+- *Engulfed.* Whoever the fire gets all over dies of it, on their feet or on the ground, and the body burns for
+  9 s more and smokes for 14 after that. Burning costs health as well: 5.5 a second when it is all over them, a
+  third of that when it has just caught (about 15 for someone who rolls it out the first time), and whoever that
+  kills burns on as a body until the fire is all over it. With the dice as they are, roughly one in four people set
+  alight away from water dies of it. Found on the way: someone who died while getting up was left standing dead
+  (any death, not only this one); they go down again now.
+- *Burned flesh* (`scar`, `burnGeometry`). As each part burns, patches of burned flesh are laid on the body's own
+  surface there, up to 22 on one body: the skin gone and the meat showing, raw and wet, in lumps of different
+  reds with fat and blisters, inside a rim of black crust; bent round the limb they are on. All of one body's are
+  one shape fixed to their skeleton (one more thing to draw for each burned body, whatever the number of
+  patches). None is put under a pack or a hat. Their skin and clothes are darkened as before, by how much of them
+  burned. The first version was mostly crust with flakes of skin standing up, which on a body already dark read
+  as black spikes.
+- *The crackle:* Matt's fire loop (the pub's hearth) is heard near anything burning, from twice as far.
+- *No more than four people alight at once:* a fifth does not catch (a lantern that breaks on them makes a fire
+  on the ground instead).
+- *The benchmark is v9.* A new step, "50 people with fire and breakage, steady 30", from the gunfight's close
+  camera: three fires on the ground that do not burn out, three bodies burning with all their burned flesh, one
+  person after another set alight and running, and something breaking three times a second with the pieces at
+  their limit of 150. Its own line in the report, and fire's own time in every step's breakdown (`fire`, counted
+  with the rest of the scene against that budget).
+- *Tests:* the fire check is rewritten (a roll that works, rolls that never do, water, death by the burning
+  itself), the benchmark has its fire check: 238 in all.
+- *Not tested, for Matt:* all of it in motion; the Chromebook's numbers from benchmark v9. Known rough edges: the
+  dog is hurt by fire but does not catch; you are hurt and never alight; nobody helps or fetches water; someone
+  alight indoors has no water to run to; a pack or a hat does not burn away.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

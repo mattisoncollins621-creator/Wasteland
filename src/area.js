@@ -424,6 +424,34 @@ export class Area {
   }
 
   // ---- Senses, noise and shots (step 5b, D-080; the rules are src/senses.js and src/combat.js) ----
+  /** Places on the walking map that are under water deep enough to put out someone alight, and not over their head
+   *  (D-091): found once for the place. */
+  wetSpots() {
+    if (this._wet) return this._wet;
+    const out = this._wet = [], W = this.water;
+    if (!W?.bounds || !this.query) return out;
+    const [x0, z0, x1, z1] = W.bounds;
+    for (let x = x0; x <= x1; x += 2.5) for (let z = z0; z <= z1; z += 2.5) {
+      const level = W.surface(x, z), r = this.query.findClosestPoint({ x, y: level - 0.8, z }, { halfExtents: { x: 0.5, y: 1.3, z: 0.5 } });
+      if (!r.success || Math.hypot(r.point.x - x, r.point.z - z) > 0.6) continue;
+      const deep = level - r.point.y;
+      if (deep >= 0.6 && deep <= 1.15) out.push({ x: r.point.x, y: r.point.y, z: r.point.z });
+    }
+    return out;
+  }
+  /** The nearest of them to `p` that is no more than `far` metres of running away, or null. */
+  waterNear(p, far) {
+    const spots = this.wetSpots(); if (!spots.length) return null;
+    const near = spots.map((s) => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter((e) => e[0] < far).sort((a, b) => a[0] - b[0]).slice(0, 3);
+    for (const [, s] of near) {
+      const way = this.query.computePath({ x: p.x, y: p.y, z: p.z }, s);
+      if (!way?.success || !(way.path?.length > 1)) continue;
+      let len = 0; for (let k = 1; k < way.path.length; k++) len += Math.hypot(way.path[k].x - way.path[k - 1].x, way.path[k].z - way.path[k - 1].z);
+      const end = way.path[way.path.length - 1];
+      if (len <= far && Math.hypot(end.x - s.x, end.z - s.z) < 1) return s;
+    }
+    return null;
+  }
   /** Everyone here who can notice things: living townsfolk and creatures that are awake and on their feet. */
   watchers() { const out = []; for (const n of this.npcs) if (n.senses) out.push(n); for (const c of this.creatures) if (c.sheet.alive) out.push(c); return out; }
   /** A noise of `loud` metres at `pos`, made by `by`: whoever hears it is told (onHeard). kind: 'step', 'blow', 'shot'. */
