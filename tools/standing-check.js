@@ -3,7 +3,7 @@
 // standing fading over game days, the crate job, and the six's fixed looks.
 // Run in the page by tools/smoke-test.mjs (and alone by tools/view-shots.mjs with "evalFile"); returns what it found.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   // (Waits are counted on the game's own clock, since late in a whole run this machine draws two or three frames a
   // second; and never longer than ten times that by the wall clock.)
   let gt = 0;
@@ -199,7 +199,9 @@
     P.gun.cool = 0; P.pitch = 1.2; P.syncCamera(); const shot = P.fire(); const lastNow = W.last ? { ...W.last } : null; await pass(150);
     gun.fired = { town: ST.value('town') - townG, said: said(), last: W.last?.kind, farMinds: W.minds(far), shot: shot === false ? false : (shot?.who ? 'hit someone' : 'fired'), can, lastNow, farState: far.state };
     P.gun.cool = 0; P.fire(); await pass(150); gun.again = ST.value('town') - townG;
-    OWN.gun = 0; stand(far, 0.5, -13, Math.PI); await pass(300); gun.unseenBy = a.witnesses().length;
+    // (Unseen means unseen by anyone: whoever else happens to be looking, one of the six on their rounds as likely
+    // as not, is stood out of the way with their back turned, like the one who was put there to watch.)
+    OWN.gun = 0; stand(far, 0.5, -13, Math.PI); gun.lookers = a.witnesses().map((w) => w.person?.id || 'folk'); a.witnesses().forEach((w, i) => away(w, 4 + i)); await pass(300); gun.unseenBy = a.witnesses().length;
     P.gun.cool = 0; P.fire(); await pass(150); gun.unseen = ST.value('town') - townG;
     OWN.gun = ownWas.gun; P.holster();
     out.gun = gun;
@@ -282,8 +284,12 @@
         host2.update = () => { host2.mixer.update(1 / 60); }; if (other2) other2.update = () => { other2.mixer.update(1 / 60); };
         me(a.spawn.pos[0], a.spawn.pos[2], 0); await raf(); host2.yaw = Math.atan2(P.pos.x - host2.obj.position.x, P.pos.z - host2.obj.position.z);
         if (other2) other2.yaw = Math.atan2(other2.obj.position.x - P.pos.x, other2.obj.position.z - P.pos.z);
-        await until(() => !!L.lastTrespass, 4000);
-        rooms.back = { ...L.lastTrespass, said: said(), cost: cost() };
+        // (Whoever is to catch you is awake and keeps facing you, as on the first visit; and if nobody does catch
+        // you, what they were doing is written down.)
+        const woke = !host2.senses; if (woke) { host2.offSpot?.(); host2.state = 'hit'; host2.timer = 99; }
+        const why = { state: host2.state, woke, spot: host2.spot?.type || null, seen: a.witnesses().includes(host2), room: L.roomAt(a)?.id || null };
+        await until(() => { host2.yaw = Math.atan2(P.pos.x - host2.obj.position.x, P.pos.z - host2.obj.position.z); return !!L.lastTrespass; }, 6000);
+        rooms.back = { ...L.lastTrespass, said: said(), cost: cost(), why: L.lastTrespass ? null : { ...why, later: { state: host2.state, senses: !!host2.senses, seen: a.witnesses().includes(host2), room: L.roomAt(a)?.id || null } } };
       }
     }
     out.rooms = rooms;

@@ -3,7 +3,7 @@
 // and down, and marked right or not; the choices are kept in the browser and written out for Claude; ambience can
 // be heard at any hour. And the two new sounds of rounds: what yours hits, and theirs passing you.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await wait(60); } return !!fn(); };
   const s = __wl.sound, R = __wl.soundRoom, P = __wl.player, V = __wl.THREE.Vector3, KEY = 'wasteland-sound-choices-v1', $ = (q) => document.querySelector(q);
   const out = {}, soundWas = s.on, menuWas = __wl.hud.menuOpen(), choicesWas = localStorage.getItem(KEY), packWas = JSON.stringify(P.sheet.toJSON()), gunWas = P.gun.loaded;
@@ -72,7 +72,7 @@
       P.holster(); const A2 = __wl.area; A2.onStep = null;      // (other people's steps are for part 10: here only what you do is listened for)
       const put = (x, z, yaw = 0) => { P.pos.set(x, 0.95, z); P.body.setTranslation(P.pos, true); P.yaw = yaw; P.pitch = 0; P.vy = 0; };
       const kinds = (n0) => [...new Set(sinceAll(n0))].sort().join(' ');
-      const walk = async (x, z, yaw, ms = 2600) => { put(x, z, yaw); await wait(1200); const n0 = logFrom(); P.keys.add('KeyW'); await wait(ms); P.keys.delete('KeyW'); await wait(250); return kinds(n0).replace(/ ?signCreak/, '').trim(); };
+      const walk = async (x, z, yaw, ms = 2600) => { put(x, z, yaw); await wait(1200); await until(() => P.grounded, 3000); await wait(300); const n0 = logFrom(); P.keys.add('KeyW'); await wait(ms); P.keys.delete('KeyW'); await wait(250); return kinds(n0).replace(/ ?signCreak/, '').trim(); };
       out.under = { street: A2.surfaceAt(0, 0, 0), quay: A2.surfaceAt(5, 23.5, 0), beach: A2.surfaceAt(-28, 28, -0.75), earth: A2.surfaceAt(-30, 23, 0), boards: A2.surfaceAt(0, 0, 0.5) };
       out.steps = { street: await walk(0, 12, 0), earth: await walk(-26, 23.2, Math.PI / 2) };
       // Onto the beach from above: the landing is heard, then the shingle.

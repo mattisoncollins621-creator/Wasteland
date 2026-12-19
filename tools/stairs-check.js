@@ -5,7 +5,7 @@
 // of the game, and the player walks up the stairs and down again. Returns the game's own seconds for each, and
 // the longest time spent stopped on the way.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   const P = __wl.player, out = {};
   let gdt = 0; const update = P.update; P.update = function (dt, ...rest) { gdt += dt; return update.call(this, dt, ...rest); };
   const paceWas = __wl.pace; __wl.pace = 0.33;

@@ -3,7 +3,7 @@
 // (on, quiet, off); the menu's list with a button for each piece; and the credit the licence asks for, for every
 // piece the game can play. (Nothing here can say how any of it sounds, or whether a piece suits its hour.)
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms)));
   const { PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic } = __wl;
   const out = {}, was = { ...music }, soundWas = __wl.sound.on, menuWas = __wl.hud.menuOpen();
   try {

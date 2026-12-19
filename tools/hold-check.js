@@ -3,7 +3,7 @@
 // candle on the open hand; a lantern hung from the fist by its wire; a bottle round its body. And for all of them:
 // no joint or fingertip of the hand is inside the thing. (Nothing here can say how any of it looks.)
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   const P = __wl.player, a = __wl.area, B = __wl.body, T = __wl.THREE, V = T.Vector3, out = {};
   const menuWas = __wl.hud.menuOpen(); __wl.hud.menu(false);
   const was = { pitch: P.pitch, fists: B.fists }, mine = B.look;

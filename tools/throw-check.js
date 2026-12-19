@@ -1,7 +1,7 @@
 // Things that break, thrown things as blows, and Hold from the pack (step 5d, D-091). Run in the town by
 // tools/smoke-test.mjs; returns numbers for it to judge.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   // (Waits are counted on the game's own clock, `ms` thousandths of a second of it: late in a whole run this machine
   // draws two or three frames a second, and a throw that takes 0.3 s to leave the hand and half a second to land was
   // not always over in six seconds of the wall's clock. Never longer than ten times that by the wall's.)

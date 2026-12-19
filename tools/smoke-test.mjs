@@ -163,6 +163,15 @@ try {
   // a wait ends the moment the thing happens, so a run that would have passed takes no longer.)
   const SLACK = 2.5;
   await page2.evaluate((s) => { window.__slack = s; }, SLACK);
+  // (And a plain wait in a check, "give it 1.2 seconds", is given at least that long by the clock and at least
+  // four frames for each second of it: at two frames a second the game had done half of what the check was
+  // written to wait for. Short waits, under a quarter of a second, are left as they are: some time a key press.)
+  await page2.evaluate(() => {
+    window.__wait = (ms) => (ms < 250 ? new Promise((r) => setTimeout(r, ms)) : (async () => {
+      const t0 = performance.now(), need = ms * 0.004; let f = 0;
+      while (performance.now() - t0 < ms || (f < need && performance.now() - t0 < ms * 4)) { await new Promise((r) => requestAnimationFrame(r)); f++; }
+    })());
+  });
   const box = await page2.textContent('#savebox');
   // The creator from the menu (test scene): it opens with the saved look and name, and Cancel changes nothing.
   {
@@ -349,6 +358,9 @@ try {
   const flickPub = newFlicker('pub', await flicker());
   check(flickPub.length === 0, `no new flicker in the pub (two surfaces in the same place)${flickPub.length ? ': ' + JSON.stringify(flickPub.slice(0, 4)) : ''}`);
   await page2.evaluate(() => __wl.go('town')); await page2.waitForTimeout(3000);
+  // (For the record, since how fast this machine draws decides how much the game gets done in a check's waits.)
+  { const fps = await page2.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(), f = () => { if (++n > 12) res(12000 / (performance.now() - t0)); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    console.log(`note the test machine is drawing ${fps.toFixed(1)} frames a second in town today`); }
   const flatTown = await flatFaces();
   const overlapsTown = await page2.evaluate(() => __wl.area.overlaps());
   check(overlapsTown.length === 0, `nothing solid overlaps in the town${overlapsTown.length ? ': ' + overlapsTown.slice(0, 3).join('; ') : ''}`);
@@ -1437,7 +1449,7 @@ try {
       `in your hands an owned thing is still its owner's until you have carried it off (four metres: then it is taken, seen or not); and breaking what is someone's where it is seen is a smaller offence (${Sl.broke?.town}; in hand ${show(Sl.held)}; carried off ${show(Sl.carried)}; broken ${show(Sl.broke)}, seen by ${Sl.breakSeenBy})`);
     const Gn = r.gun || {};
     check(Gn.drawn?.ran && /Put that away|Not in the square/.test(Gn.drawn.said) && Gn.drawn.town === 0 && Gn.drawn.farStays && Gn.seenBy >= 1 && Gn.fired?.town === -5 && Gn.fired.last === 'gunfire' && Gn.fired.farMinds === 'slight' && Gn.again === -5 && Gn.unseenBy === 0 && Gn.unseen === -5,
-      `a gun in town: in your hand it sends whoever is near and sees it backing off, with a word about it ("${Gn.drawn?.said}"), and is no crime; fired where someone sees, Goodhaven thinks less of you (${Gn.fired?.town}, seen by ${Gn.fired?.lastNow?.seen} of ${Gn.seenBy}), once for a burst of shots, and not at all unseen`);
+      `a gun in town: in your hand it sends whoever is near and sees it backing off, with a word about it ("${Gn.drawn?.said}"), and is no crime; fired where someone sees, Goodhaven thinks less of you (${Gn.fired?.town}, seen by ${Gn.fired?.lastNow?.seen} of ${Gn.seenBy}), once for a burst of shots (${Gn.again}), and not at all unseen (${Gn.unseen}, ${Gn.unseenBy} looking${Gn.lookers?.length ? ', after ' + Gn.lookers.join(' and ') + ' had been turned away' : ''})`);
     const Jb = r.job || {};
     check(Jb.full?.done === 20 && Jb.full.town === 10 && Jb.onTheWay?.held && Jb.onTheWay.cost === 0 && Jb.walkedOff?.walked && Jb.walkedOff.cost === -12 && Jb.none?.town === 7 && /Talk to Junie/.test(Jb.refused?.prompt) && Jb.refused.talked && /Not after what you did/.test(Jb.refused.said),
       `the crate job: a full shift and Goodhaven thinks better of you (+${Jb.full?.town}); work taken and none done costs a little; a crate carried on the job's way is no theft and one walked off with (${Jb.walkedOff?.at} m west of the stall) is; and Junie has no work for someone she saw steal (${show(Jb.refused)})`);
@@ -1453,7 +1465,7 @@ try {
       `private rooms: the pub's common room and its free bed are open (you can sleep in it) and the bedsides of Faye's and Lottie's beds are theirs; the pub's lanterns are Lottie's and its mugs and bottles nobody's; the store's shop is open by day and shut at night, its back room private always; everything in the house is its owners'`);
     check(Rm.warned?.warned && /This isn.t your room\. Out\./.test(Rm.warned.said) && Rm.warned.cost === 0 && Rm.stayed && !Rm.stayed.warned && /I asked you once\./.test(Rm.stayed.said) && Rm.stayed.cost === -6 && Rm.stayed.minds === 'cold' && Rm.onceAVisit === -6
       && Rm.back && !Rm.back.warned && Rm.back.cost === -12,
-      `caught in the house: ${Rm.warned?.by} tells you to leave first, at no cost; you stay, and it costs with their group (${Rm.stayed?.group} ${Rm.stayed?.cost}), once for the visit; come back and there is no second warning (${Rm.back?.cost} in all)`);
+      `caught in the house: ${Rm.warned?.by} tells you to leave first, at no cost; you stay, and it costs with their group (${Rm.stayed?.group} ${Rm.stayed?.cost}), once for the visit; come back and there is no second warning (${Rm.back?.cost} in all${Rm.back?.why ? '; nobody caught you the second time: ' + show(Rm.back.why) : ''})`);
     const Lk = r.looks || {};
     check(Lk.fixed && Lk.distinct === 6 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'council_member,recruiter,barkeep,trader,harbor_hand,fisher',
       `the six have fixed looks of their own (${Lk.outfits}), and none of the first 200 townsfolk is given the same outfit with the same head`);

@@ -2194,6 +2194,18 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   Known rough edges: someone scared by a drawn gun comes back and is scared again while it is out; people say
   their lines as text only; a theft is seen by anyone in view, so by day in the square it nearly always is; the
   stall's bandage is a plain bundle until there is art for it.
+- *Checked by Matt (Dec 19, 09:10):* "I checked all 9 of your points and they seem to be in working order." His
+  benchmark v9 on the Chromebook, on `323aeb8`: every steady-30 step 100% on the beat (50 people, 100 people,
+  night, the gunfight, fire and breakage). With 50 people at a steady 30: work 12.3 ms of 24, graphics chip 12.4
+  of 22. In the fire: work 11.0, graphics chip 14.6. In the gunfight: work 15.1, graphics chip 13.2. Sending the
+  picture 9.5 ms (11.5 at its slowest) of 11, which is the line with least room. Loading: pub 272 ms, store 117,
+  house 82, town 751. The processor slowed to 43% during the run. Step 6 cost nothing that can be measured.
+- *Found afterwards (Dec 19, D-093):* a shot fired in front of people who were sitting or at work was sometimes
+  "Nobody saw", because the noise sent them off before the law asked who was looking. Mended in `player.fire`.
+- *Matt's notes for later (Dec 19, 09:53), in the plan under "Matt's notes, Dec 19":* sneaking (shadow and light,
+  bumping into things and waking people, talking or paying a way out, Sneak slowing how fast you are noticed)
+  and people who drop screaming when shot, both filed under phase 4 and not built; and the look of fire, which
+  is D-094.
 
 **D-093. The fire-damage table: built, tuned and measured, and still off (Dec 19).**
 
@@ -2306,6 +2318,18 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   the check read whatever stood after the place in the list of loose things where the list had ended before the
   shot, and one older thing leaving the list in that same frame moves everything up by one. It now knows each
   thing by itself.
+- **A seventh run: the step-sound check.** Set down on the lane, the player is given 1.2 seconds to settle before
+  their steps are listened to; in this run they were still coming down when the listening began, so a landing
+  was heard among the steps on earth. The same failure again: a wait by the clock that at two frames a second is
+  two or three frames of the game. This time it is mended at the root: in the suite a check's plain wait of a
+  quarter of a second or more is at least that long by the clock and at least four frames for each second of it
+  (`window.__wait`, set in `tools/smoke-test.mjs`; shorter waits, which time key presses, are untouched). The
+  step check also waits for feet on the ground before it listens. And the suite now prints how many frames a
+  second the machine drew in town, which no log before today recorded.
+  The same run failed "caught in the house" in step 6's check: back in the house a second time, nobody caught
+  you in four seconds. Its line did not say why. Now whoever is to catch you is woken if they are asleep and
+  kept facing you (as on the first visit, where that was already done), has six seconds, and the line says what
+  they were doing if they still do not.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And

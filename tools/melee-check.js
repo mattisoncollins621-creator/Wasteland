@@ -3,7 +3,7 @@
 // is counted), the moves (light, heavy, block, counter, dodge), and things and people reacting to punches, shoves
 // and thrown objects. Returns what it found, for the test to judge.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await raf(); } return !!fn(); };
   const T = __wl.THREE, V = T.Vector3, { strike, ATTACKS, FIGHT } = __wl.combat, C = __wl.Character;
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on;

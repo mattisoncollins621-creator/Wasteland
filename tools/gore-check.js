@@ -2,7 +2,7 @@
 // The glow on things worth picking up, the gun staying in the hand, arms as a place a round can land, limbs put out
 // of use by a shot, and blood: drops, marks, pools, and what a killing round takes off. Returns what it found.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   const until = async (fn, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms * (window.__slack || 1)) { if (fn()) return true; await raf(); } return !!fn(); };
   const frames = async (n) => { for (let i = 0; i < n; i++) await raf(); };
   const T = __wl.THREE, V = T.Vector3, { GUNS, shoot, shotChance, GORE, GLOW, gore, witness } = __wl, { partAt, strike, ATTACKS } = __wl.combat, C = __wl.Character;

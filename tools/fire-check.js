@@ -1,7 +1,7 @@
 // How things are thrown, the lantern's fire, people alight, and a crash as a distraction (step 5d, D-091).
 // Run in the town by tools/smoke-test.mjs (and alone by tools/view-shots.mjs with "evalFile"); returns numbers.
 (async () => {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms))), raf = () => new Promise((r) => requestAnimationFrame(r));
   // (Waits are counted on the game's own clock, `ms` thousandths of a second of it, since late in a whole run this
   // machine draws only two or three frames a second; and never longer than ten times that by the wall clock.)
   let gt = 0;
