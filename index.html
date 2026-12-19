@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wasteland - test scene</title>
+<style>html,body{color:#e9e4d8;background:#14110e;height:100%;margin:0;font:14px/1.35 system-ui,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block}#stats{white-space:pre;pointer-events:none;background:#0c0c0ab8;border-radius:6px;min-width:230px;padding:8px 10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;position:fixed;top:8px;left:8px}#stats b{font-size:22px}#stats .good{color:#8fdc7c}#stats .ok{color:#e8cf6a}#stats .bad{color:#ff7a66}#cross{pointer-events:none;background:#ffffffbf;border-radius:50%;width:6px;height:6px;margin:-3px;position:fixed;top:50%;left:50%}#prompt{background:#0c0c0acc;border-radius:6px;padding:6px 14px;font-size:16px;display:none;position:fixed;top:58%;left:50%;transform:translate(-50%)}#prompt kbd,.card kbd{color:#14110e;font:inherit;background:#e9e4d8;border-radius:4px;padding:0 6px;font-weight:700}#toast,#note{opacity:0;pointer-events:none;background:#0c0c0ad9;border-radius:6px;padding:8px 16px;transition:opacity .3s;position:fixed;bottom:28px;left:50%;transform:translate(-50%)}#note{font-size:14px;bottom:76px}#help{pointer-events:none;text-align:right;background:#0c0c0a99;border-radius:6px;padding:6px 10px;font-size:12px;position:fixed;bottom:8px;right:8px}.overlay{z-index:5;background:#0c0b09d1;justify-content:center;align-items:center;display:flex;position:fixed;inset:0}#loading{z-index:6;background:#14110e;flex-direction:column;gap:10px;font-size:22px}#loading small{color:#a59d8c;font-size:14px}#failbox{z-index:7;background:#14110ef5}#failbox pre{white-space:pre-wrap;color:#d9a48c;text-align:left;background:#0d0b09;max-height:30vh;padding:8px;font-size:12px;overflow:auto}.card{box-sizing:border-box;background:#24201a;border:1px solid #4b4336;border-radius:10px;width:calc(100% - 40px);max-width:560px;max-height:calc(100% - 40px);padding:22px 26px;overflow:auto}.card h1{margin:0 0 4px;font-size:24px}.card h2{margin:0 0 10px;font-size:19px}.card p{color:#cfc8b8;margin:8px 0}.card h3{margin:14px 0 0;font-size:14px}#bench .card{max-height:92vh;overflow-y:auto}.card table{border-collapse:collapse;width:100%;margin:10px 0;font:13px ui-monospace,Menlo,Consolas,monospace}.card td,.card th{text-align:right;border-bottom:1px solid #3c352b;padding:4px 8px}.card td:first-child,.card th:first-child{text-align:left}button,select{font:inherit;color:#14110e;cursor:pointer;background:#e9e4d8;border:0;border-radius:6px;margin:4px 6px 4px 0;padding:8px 14px}button.quiet{color:#e9e4d8;background:#3c352b}label.row{justify-content:space-between;align-items:center;gap:12px;margin:6px 0;display:flex}#musicbox{margin:8px 0}#musicbox summary{cursor:pointer}#musicbox .row{justify-content:space-between;gap:12px;margin:4px 0;font-size:13px;display:flex}#musiccredit{opacity:.85;font-size:12px}#savebox{background:#1b1813;border-radius:6px;margin:10px 0;padding:8px 12px}.hidden{display:none!important}#saves .card{max-width:640px}#saves input[type=text]{box-sizing:border-box;color:#e9e4d8;width:250px;max-width:100%;font:inherit;background:#1b1813;border:1px solid #4b4336;border-radius:5px;padding:7px 9px}.saverow{border-bottom:1px solid #3c352b;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;display:flex}.saverow small,#saves small{color:#a79f8f}.saverow .acts{text-align:right;flex:none}.saverow button.small{margin:2px 0 2px 4px}#vignette{pointer-events:none;background:radial-gradient(75% 70%,#0000 58%,#1c120857 100%);position:fixed;inset:0}#vitals,#foe{pointer-events:none;background:#0c0c0a99;border-radius:6px;min-width:170px;padding:6px 10px;font-size:12px;position:fixed;bottom:8px;left:8px}#vitals .clock{float:right;opacity:.85}#foe{text-align:center;display:none;top:10px;bottom:auto;left:50%;transform:translate(-50%)}#hurt{pointer-events:none;opacity:0;background:radial-gradient(70% 65%,#0000 45%,#96140a8c 100%);position:fixed;inset:0}#vitals .bar.stam,#foe .bar.stam{height:4px;margin-top:-1px}#vitals .bar.stam i,#foe .bar.stam i{background:#c9a544}#rose{pointer-events:none;width:54px;height:54px;margin:-27px;display:none;position:fixed;top:50%;left:50%}#rose i{background:#ffffff47;border-radius:50%;width:9px;height:9px;margin:-4.5px;position:absolute;box-shadow:0 0 2px #0009}#rose i.on{background:#f0c35a;width:13px;height:13px;margin:-6.5px}#rose i[data-side=head]{top:0;left:50%}#rose i[data-side=body]{top:100%;left:50%}#rose i[data-side=left]{top:50%;left:0}#rose i[data-side=right]{top:50%;left:100%}#chain{white-space:nowrap;color:#f0c35a;text-shadow:0 0 3px #000;margin-top:12px;font-size:15px;position:absolute;top:100%;left:50%;transform:translate(-50%)}#eye{text-align:center;pointer-events:none;color:#e8e2d4;text-shadow:0 0 3px #000;--open:.12;font-size:11px;display:none;position:fixed;top:92px;left:50%;transform:translate(-50%)}#eye .lid{width:46px;height:calc(24px * var(--open));background:#0c0c0a73;border:2px solid #e8e2d4;border-radius:50%;min-height:3px;margin:0 auto 3px;transition:height .15s;position:relative}#eye .lid:after{content:"";width:10px;height:10px;transform:scale(var(--open));background:#e8e2d4;border-radius:50%;margin:-5px;position:absolute;top:50%;left:50%}#eye.seen .lid{border-color:#f0c35a}#eye.seen .lid:after{background:#f0c35a}#eye.seen{color:#f0c35a}#eye.hostile .lid{border-color:#d8553f}#eye.hostile .lid:after{background:#d8553f}#eye.hostile{color:#e8705a}#ammo{pointer-events:none;background:#0c0c0a99;border-radius:6px;padding:5px 10px;font-size:13px;display:none;position:fixed;bottom:44px;right:10px}#vitals .bar,#foe .bar,#pack .bar{background:#3c352b;border-radius:3px;height:6px;margin:3px 0;overflow:hidden}#vitals .bar i,#foe .bar i,#pack .bar i{background:#b8553f;height:100%;display:block}.hurt{color:#ff9a80}#pack .card{max-width:640px}#pack .cols{gap:16px;display:flex}#pack .cols table{flex:1}#pack td.acts{text-align:right;white-space:nowrap}button.small{margin:0 0 0 4px;padding:3px 8px;font-size:12px}body.creating #stats,body.creating #cross,body.creating #help,body.creating #vitals,body.creating #foe,body.creating #rose,body.creating #eye,body.creating #ammo,body.creating #hurt,body.creating #prompt,body.creating #vignette{display:none!important}#creator{z-index:4;pointer-events:none;position:fixed;inset:0}#creator .cpanel{pointer-events:auto;box-sizing:border-box;background:#1c1813f0;border-right:1px solid #4b4336;width:400px;padding:18px 20px 0;position:absolute;top:0;bottom:0;left:0;overflow-y:auto}#creator h1{margin:0 0 4px;font-size:24px}#creator h3{text-transform:uppercase;letter-spacing:.06em;color:#c9b99a;margin:16px 0 6px;font-size:13px}#creator h3 small{text-transform:none;letter-spacing:0;color:#a59d8c;margin-left:6px;font-weight:400}#creator .clead{color:#cfc8b8;margin:4px 0 6px}#creator .cnote{color:#a59d8c;margin:6px 0;font-size:12px}#creator .cwarn{color:#e8b46a!important}#creator input#cName{box-sizing:border-box;width:100%;font:inherit;color:#e9e4d8;background:#14110e;border:1px solid #5a5042;border-radius:6px;padding:8px 10px;font-size:16px}#creator .crow{justify-content:space-between;align-items:center;gap:10px;min-height:30px;margin:4px 0;display:flex}#creator .crow>span{flex:none}#creator .crow>span small{color:#8f887a;font-size:11px;display:block}#creator .crow>div{flex:1;justify-content:flex-end;align-items:center;gap:4px;display:flex}#creator .crow input[type=range]{accent-color:#c9a46a;width:190px}#creator .cval{text-align:center;min-width:26px;display:inline-block}#creator .crow .cval{min-width:30px}#creator .crow:not(.cattr) .cval{min-width:150px;font-weight:600}#creator .crow button.small{margin:0;padding:4px 9px}#creator button:disabled{opacity:.35;cursor:default}#creator .swatches{flex-wrap:wrap;gap:6px;display:flex}#creator .swatch{border:2px solid #3c352b;border-radius:50%;width:30px;height:30px;margin:0;padding:0}#creator .swatch.on{border-color:#e9e4d8;box-shadow:0 0 0 2px #c9a46a}#creator .cfoot{background:#1c1813fa;border-top:1px solid #3c352b;margin-top:12px;padding:8px 0 14px;position:sticky;bottom:0}#creator .chint{color:#a59d8c;background:#0c0c0a80;border-radius:6px;padding:4px 10px;font-size:12px;position:absolute;bottom:14px;right:16px}@media (max-width:760px){#creator .cpanel{background:#1c1813db;width:100%}}pre#benchtext{white-space:pre-wrap;-webkit-user-select:all;user-select:all;background:#1b1813;border-radius:6px;padding:10px;font-size:12px}#soundroom .card{max-width:760px;max-height:94vh}#soundroom h3{color:#e9e4d8;margin:16px 0 2px;font-size:15px}.srow{border-top:1px solid #3c352b;padding:9px 0 7px}.srow small{color:#a79f8f;margin-left:6px}.stakes{flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0;display:flex}.stakes button,.sctl button{margin:0;padding:4px 10px;font-size:13px}.stake{background:#1b1813;border-radius:6px;align-items:center;gap:4px;padding:2px 6px 2px 2px;display:inline-flex}.stake label{color:#cfc8b8;cursor:pointer;align-items:center;gap:3px;font-size:12px;display:inline-flex}.sfrom{color:#a79f8f;font-size:12px}.sctl{color:#cfc8b8;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;display:flex}.sctl label{align-items:center;gap:6px;display:inline-flex}.sctl input[type=range]{width:130px}.sctl input[type=text]{color:#e9e4d8;min-width:150px;font:inherit;background:#1b1813;border:1px solid #4b4336;border-radius:5px;flex:1;padding:4px 7px}.sctl button.yes{color:#fff;background:#4f7a45}.sctl button.no{color:#fff;background:#96463a}#soundwarn{color:#e0a060}pre#soundtext{white-space:pre-wrap;word-break:break-word;-webkit-user-select:all;user-select:all;background:#1b1813;border-radius:6px;padding:10px;font-size:12px}</style>
+  <script type="module" crossorigin src="./assets/index-Bt5H8gMt.js"></script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<!-- The colour filter's dark edges (src/grade.js): drawn by the browser over the picture, so it costs the graphics chip nothing. -->
+<div id="vignette" class="hidden"></div>
+<div id="stats"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="toast"></div>
+<div id="note"></div>
+<div id="help"><kbd>Tab</kbd> pack · <kbd>M</kbd> menu and settings</div>
+<div id="vitals"></div>
+<div id="foe"></div>
+<div id="eye"><div class="lid"></div><span id="eyeNote"></span></div>
+<div id="ammo"></div>
+<div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
+<div id="hurt"></div>
+<div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
+<div id="creator" class="hidden"><div class="cpanel" id="cpanel"></div><div class="chint">Drag the figure to turn it</div></div>
+
+<div id="loading" class="overlay"><div id="loadtext">Loading…</div><small id="loadsub"></small></div>
+<div id="failbox" class="overlay hidden"><div class="card">
+  <h1 id="failtitle">Something went wrong</h1>
+  <p id="failtext">The game hit a problem it couldn't get past.</p>
+  <pre id="faildetail"></pre>
+  <p><small>Take a photo of this screen for Claude. Your save is safe: it was written before this place started loading.</small></p>
+  <button id="btnRetry">Try again</button> <button id="btnReload">Reload the page</button>
+</div></div>
+
+<div id="menu" class="overlay hidden"><div class="card">
+  <h1>Wasteland — test scene</h1>
+  <p>Phase 0. This is not the game. It checks that the Chromebook can run what the game needs.</p>
+  <div id="savebox"></div>
+  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
+     <kbd>E</kbd> take, pick up or put down, sit, use a door, ask Junie on the quay for work · click to shove, or throw what you carry · <kbd>T</kbd> wait · <kbd>E</kbd> at a free bed to sleep<br>
+     Fighting: <kbd>F</kbd> fists up · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>
+     Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): your view stays on them and the mouse aims the blow: left or right a hook, down the body, the middle a straight one<br>
+     Combinations (blows landed in a row): straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+     Blows, blocks and dodges use stamina (the yellow bar): tired, you hit softer, cannot dodge, and your guard gives way<br>
+     Sneaking: <kbd>C</kbd> crouch (quieter, harder to see; the eye at the top shows who has noticed you). What people see you do to someone, they remember<br>
+     The revolver (one lies outside the pub door): <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
+     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack, left crouch, right the revolver (then RT fire, LT aim, RB reload) · Start menu<br>
+     <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave (on a controller, the View button quicksaves) · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
+  <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
+  <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
+  <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
+  <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+  <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>
+  <label class="row">Colour filter <select id="setFilter"><option value="1">Goodhaven</option><option value="0">Off</option></select></label>
+  <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
+  <label class="row">View moves with your steps <select id="setBob"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Fire damage table (testing) <select id="setFireTable"><option value="off">Off</option><option value="on">On</option></select></label>
+  <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Sound (everything you hear) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
+  <label class="row">Music <select id="setMusic"><option value="on">On</option><option value="quiet">Quiet</option><option value="off">Off</option></select></label>
+  <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
+  <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
+  <details id="musicbox"><summary>Music and credits</summary>
+    <p>Each piece the game plays, and when. Press &#9654; to hear one by itself.</p>
+    <div id="musicrows"></div>
+    <p id="musiccredit"></p>
+  </details>
+  <p>
+    <button id="btnPlay">Play</button>
+    <button id="btnBench">Run the benchmark</button>
+    <button id="btnSave" class="quiet">Save and load</button>
+    <button id="btnReset" class="quiet">New game</button>
+    <button id="btnCreator" class="quiet">Change character</button>
+    <button id="btnSounds" class="quiet">Sound test room</button>
+  </p>
+</div></div>
+
+<div id="soundroom" class="overlay hidden"><div class="card">
+  <h2>Sound test room</h2>
+  <p>Every sound the game can play. Press &#9654; to hear a take exactly as it was recorded. Tick <b>in game</b> on the takes the game should use, set how loud, and mark each sound <b>Right</b> or <b>Not right</b>. Your choices are used in your own game straight away. <b>Copy my choices</b> gives you a note to paste to Claude, who makes them the game's own.</p>
+  <p id="soundwarn"></p>
+  <div id="soundrows"></div>
+  <pre id="soundtext" class="hidden"></pre>
+  <p><button id="btnSoundCopy">Copy my choices</button> <button id="btnSoundReset" class="quiet">Back to the game's own</button> <button id="btnSoundClose" class="quiet">Close</button></p>
+</div></div>
+
+<div id="saves" class="overlay hidden"><div class="card">
+  <h2>Save and load</h2>
+  <p id="savesnow"></p>
+  <p><input id="saveName" type="text" maxlength="60" placeholder="A name for this save"> <button id="btnSaveNew">Save</button> <small id="saveWhy"></small></p>
+  <div id="saverows"></div>
+  <p id="savesnote"></p>
+  <p><button id="btnImport" class="quiet">Import a save file</button><input id="importFile" type="file" accept=".json,application/json" class="hidden">
+     <button id="btnSavesClose" class="quiet">Close</button></p>
+  <p><small id="saveskeep"></small></p>
+</div></div>
+
+<div id="wait" class="overlay hidden"><div class="card">
+  <h2 id="waitTitle">Wait</h2>
+  <p id="waitNow"></p>
+  <p id="waitBtns"></p>
+</div></div>
+
+<div id="bench" class="overlay hidden"><div class="card">
+  <h2>Benchmark results</h2>
+  <div id="benchtable"></div>
+  <p id="benchverdict"></p>
+  <p>Send these to Claude — select the box below, copy it, and paste it into the chat (or take a screenshot).</p>
+  <pre id="benchtext"></pre>
+  <button id="btnCopy">Copy results</button><button id="btnBenchClose" class="quiet">Close</button>
+</div></div>
+
+</body>
+</html>
