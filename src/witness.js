@@ -35,7 +35,7 @@ export function makeWitness({ save, say, area, standing }) {
     M.knows[key] = { kind, day: clock.day, what };
   };
   const api = {
-    state: M, told: 0,
+    state: M,
     /** The player has attacked ('assault') or killed ('killing') `victim`, who had done them no harm. */
     crime(kind, victim) {
       const A = area(); if (!A) return null;
@@ -55,7 +55,7 @@ export function makeWitness({ save, say, area, standing }) {
     told(n, kind, saw = null) {
       const rec = saw?.crime || { kind, group: 'town', told: false };
       if (rec.told) return;
-      rec.told = true; api.told++;
+      rec.told = true;
       const [own, town] = STANDING.moves[rec.kind] || STANDING.moves.assault;
       say(rec.kind === 'killing' ? 'Word is going round Goodhaven that you killed someone.' : 'Word is going round Goodhaven that you beat someone.', 6000);
       standing.move(rec.group, own);
