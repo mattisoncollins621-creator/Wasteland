@@ -914,8 +914,8 @@ try {
       `at no health a townsperson is knocked out, and gets up later with some health back (${show(r.knockOut)})`);
     check(r.dogAndPerson?.dogTook > 2 && r.dogAndPerson.dogFoe && r.dogAndPerson.personTook > 3 && r.dogDies?.down && r.dogDies.state === 'dead' && !r.dogDies.solid,
       `the dog and a townsperson fight each other by the same sum, and the dog dies at no health (${show(r.dogAndPerson)} ${show(r.dogDies)})`);
-    check(r.blackOut?.down && r.blackOut.gone && r.blackOut.place === 'town' && r.blackOut.back && r.blackOut.health === Math.round(r.blackOut.of * 0.3) && r.blackOut.atPub < 1.5 && r.blackOut.newDog,
-      `at no health you black out and come to outside the pub with 30% of your health (${show(r.blackOut)})`);
+    check(r.blackOut?.down && !r.blackOut.lethal && r.blackOut.gone && /black out/.test(r.blackOut.screen) && r.blackOut.samePlace && r.blackOut.back && r.blackOut.health === Math.round(r.blackOut.of * 0.3) && r.blackOut.moved < 1 && r.blackOut.noSaveLoaded && r.blackOut.newDog,
+      `knocked out in a fistfight you black out and come to where you fell with 30% of your health, and no save is loaded (${show(r.blackOut)})`);
   }
   // The clock, the light and the lamps (phase 1 step 4, D-071 and D-072): one real hour is one day, the light follows
   // the hour, the night is dim but never black, and the street lamps burn from dusk to dawn.
@@ -980,7 +980,7 @@ try {
       const h0 = P.sheet.health;
       await __wl.passTime(c.until(6), true); await wait(300);
       out.afterSleep = { time: c.time(), day: c.day, health: Math.round(P.sheet.health), healed: P.sheet.health > h0, limb: P.sheet.limbs.leftLeg > limb0 };
-      out.saved = JSON.parse(localStorage.getItem('wasteland.testscene.save')).clock;
+      out.saved = __wl.saves.newest()?.data.clock; out.savedAs = __wl.saves.newest()?.meta.reason;
       out.lottie = __wl.director.where('lottie').target;
       out.sleepers = __wl.area.npcs.filter((n) => n.person && n.currentName === 'Lie_Idle').map((n) => n.person.id).sort();
       P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
@@ -992,8 +992,8 @@ try {
       `waiting (T): three hours pass at once and you mend a little (${show(r.afterWait)}; choices ${r.choices.join(', ')})`);
     check(r.beds.filter((b) => b === 'free').length === 1 && !r.owned.bed && !/Sleep/.test(r.owned.prompt) && r.free.bed && /Sleep/.test(r.free.prompt),
       `somebody's own bed is not offered to you; the pub's spare bed is, with its prompt (beds ${r.beds.join(', ')}; owned ${show(r.owned)}; free ${show(r.free)})`);
-    check(/^6:0\d$/.test(r.afterSleep.time) && r.afterSleep.day === 2 && r.afterSleep.healed && r.afterSleep.limb && r.saved && r.saved.day === 2 && r.sleepers.join() === 'faye' && r.lottie === 'town:chopping-block',
-      `sleeping until 6:00 brings the next morning, heals you and mends a hurt leg, is saved, and at 6:00 Faye is still asleep in her bed while Lottie is up and on her way to chop wood (${show(r.afterSleep)}, saved ${show(r.saved)}, asleep ${r.sleepers}, Lottie bound for ${r.lottie})`);
+    check(/^6:0\d$/.test(r.afterSleep.time) && r.afterSleep.day === 2 && r.afterSleep.healed && r.afterSleep.limb && r.saved && r.saved.day === 2 && r.savedAs === 'on sleeping' && r.sleepers.join() === 'faye' && r.lottie === 'town:chopping-block',
+      `sleeping until 6:00 brings the next morning, heals you and mends a hurt leg, is kept as an autosave, and at 6:00 Faye is still asleep in her bed while Lottie is up and on her way to chop wood (${show(r.afterSleep)}, saved ${show(r.saved)}, asleep ${r.sleepers}, Lottie bound for ${r.lottie})`);
   }
   // The six people's days (step 4; the design brief's check: "a test follows each of the six through a full day").
   // Played out in the page by tools/day-check.js.
@@ -1470,6 +1470,46 @@ try {
     check(Lk.fixed && Lk.distinct === 6 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'council_member,recruiter,barkeep,trader,harbor_hand,fisher',
       `the six have fixed looks of their own (${Lk.outfits}), and none of the first 200 townsfolk is given the same outfit with the same head`);
   }
+  // Step 7, save and load (D-095; the choices are Matt's, Dec 19). tools/save-check.js: the step's own test (save
+  // partway through one of step 6's favors, load, finish it), and round it every rule of the step.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./save-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  save check error:', r.error || r.cleanup, 'at', r.stage);
+    const show = (o) => JSON.stringify(o);
+    const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
+    check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 2 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+      `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
+    check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
+      `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
+    check(Fn.notTwice && Fn.g2 && Fn.g3 && /Tell Faye/.test(Fn.tell || '') && Fn.told && Fn.state === 'done' && Fn.placed === 3 && Fn.left === 0 && Fn.cult === 30 && Fn.word === 'Liked',
+      `and the favor is finished from there: whoever had a pamphlet is not offered another, two more are placed, Faye is told, and the Cult thinks better of you (${show(Fn)})`);
+    const Qk = r.quick || {}, Au = r.auto || {};
+    check(/Quicksaved/.test(Qk.said) && Qk.kind === 'quick' && /Press L again/.test(Qk.asked) && Qk.waited && Qk.same && /Loaded .Quicksave./.test(Qk.loadedSaid) && Qk.one === 1,
+      `P quicksaves; L asks first ("${Qk.asked}") and L again loads it: you are back where you quicksaved, and there is one quicksave`);
+    check(Au.ids === 'auto-1 auto-2 auto-3 auto-1' && Au.kept === 3 && Au.fourthOverFirst && Au.leavingOnce && Au.stillThree === 3 && Au.quickKept && Au.namedKept,
+      `autosaves: three are kept and the fourth is written over the oldest (${Au.ids}); leaving the tab twice in a row writes one autosave, not two; the quicksave and the named saves are never touched by it`);
+    const Bl = r.blocked || {};
+    check(Bl.calm === '' && /someone is after you/.test(Bl.hunted) && Bl.quicksave === false && /someone is after you/.test(Bl.said) && Bl.autosave === false && Bl.wrote === 0 && /someone is after you/.test(Bl.screen) && Bl.disabled && /someone is after you/.test(Bl.justAfter) && Bl.freeAfter > Bl.calmSecs - 0.6 && Bl.freeAfter < Bl.calmSecs + 3 && Bl.then === '',
+      `with someone fighting you the game cannot be saved, by the quicksave, an autosave or the save screen ("${Bl.said}"), and nothing is written; ${Bl.freeAfter} s after they stop it can be again`);
+    const De = r.death || {};
+    check(De.down && De.gone && /You died\./.test(De.screen) && /wild dog killed you/.test(De.screen) && /check: before dying/.test(De.screen) && De.deaths === 1 && De.loaded && De.same && De.alive && /You died\. Loaded/.test(De.said),
+      `death loads the last save: killed by the dog, the screen says "${De.screen}", and you are back as you were when you saved, alive (${show({ health: De.health, said: De.said })})`);
+    const Fi = r.file || {};
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 2 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 2 && Fi.oldWho === 'Bare Old Save' && Fi.oldClean,
+      `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and a bare save of the old kind is converted on the way in`);
+    const Se = r.settings || {}, Br = r.broken || {};
+    check(Se.loaded && Se.bob && Se.characters === 25 && Se.sameObject && Se.benchKept && Se.visits,
+      `loading a save leaves the device's settings as they are (a setting changed after the save was made is still changed), and the last benchmark and the count of visits with them`);
+    check(Br.bid && Br.tid && Br.goneNow && Br.stamped && !Br.sameDay?.broken && !Br.sameDay.taken && !Br.twoDays?.broken && Br.threeDays?.broken && !Br.threeDays.taken && Br.threeDays.replaced === 1 && !Br.listedStill && Br.days === 3,
+      `broken things come back: a mug broken in the pub is still gone the same day and two days later, and has been replaced when you come in after ${Br.days} game days; one you took is not (${show({ sameDay: Br.sameDay, twoDays: Br.twoDays, threeDays: Br.threeDays })})`);
+    const Sc = r.screen || {};
+    check(Sc.open && Sc.menuHidden && /Goodhaven, day \d+, \d+:\d\d/.test(Sc.suggested) && Sc.rows === Sc.listed && Sc.rows >= 4 && Sc.made && /check: by hand.*Goodhaven.*day \d+, \d+:\d\d.*made \d+ s ago/.test(Sc.row) && /Saved as/.test(Sc.note)
+      && Sc.btns === 'Load|Save over|Export|Delete' && Sc.autoBtns === 'Load|Export|Delete' && /Delete it for good/.test(Sc.askedDel || '') && Sc.stillListed && Sc.deleted && (Sc.keeps === true || Sc.keeps === false || Sc.keeps === null)
+      && (Sc.keeps === true ? /has promised to keep/ : Sc.keeps === false ? /has not promised to keep/ : /cannot be asked/).test(Sc.keepText) && /Export and Import/.test(Sc.keepText) && Sc.closed && r.left?.checkSaves === 0,
+      `the save screen opens from the menu with every save (${Sc.rows}), each with its name, whose game, the place, the game day and when it was made ("${Sc.row}"); a save is made by name; deleting asks twice; and it says plainly what the browser promised (${Sc.keeps === true ? 'to keep them' : Sc.keeps === false ? 'nothing: export the ones that matter' : 'it cannot be asked'})`);
+  }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)
   {
@@ -1602,6 +1642,39 @@ try {
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   check(bench.steps === 19 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
+  // (D-095: death now loads the last save, which would throw a check that did not mean to die into another game.)
+  { const deaths = await page2.evaluate(() => __wl.saves.deaths);
+    check(deaths === 1, `in the whole run the player died ${deaths} time${deaths === 1 ? '' : 's'}: once, where the save check has the dog kill them`); }
+  // An old save (D-095, Matt: "Matt's current save has to load in the new build"). tools/fixtures/save-v1.json is a
+  // real save written by the build before step 7 (d08ad2b), partway through Faye's favor. A browser that holds only
+  // that starts this build: the save is converted and kept under a name, the old one is left where it was, and the
+  // game is as it was. Then a new game is started: every save is kept.
+  {
+    const old = fs.readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8');
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await ctx.addInitScript((text) => { try { if (!localStorage.getItem('wasteland.saves') && !localStorage.getItem('wasteland.testscene.save')) localStorage.setItem('wasteland.testscene.save', text); } catch { /* the check will say so */ } }, old);
+    const pg = await ctx.newPage(); const errs = [];
+    pg.on('pageerror', (e) => errs.push(String(e)));
+    await pg.goto('http://localhost:4173/');
+    await pg.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
+    const o = await pg.evaluate(() => {
+      const L = __wl.saves.list(), P = __wl.player, blob = L[0] ? JSON.parse(localStorage.getItem('wasteland.save.' + L[0].id)) : {};
+      return { box: document.getElementById('savebox').textContent, saves: L.length, name: L[0]?.name, kind: L[0]?.kind, v: L[0]?.v, who: L[0]?.who, day: L[0]?.day, minutes: L[0]?.minutes,
+        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 2,
+        area: __wl.area.id, feet: P.feet().map((n) => Math.round(n * 10) / 10), sheet: P.sheet.name, pamphlets: P.sheet.count('pamphlet'), bandages: P.sheet.count('bandage'),
+        favor: __wl.favors.state.pamphlets.state, given: __wl.favors.state.pamphlets.given.length, council: __wl.standing.value('council'), clock: [__wl.clock.day, Math.round(__wl.clock.minutes)],
+        dropped: __wl.area.dynamics.some((d) => d.dropped === 'bandage'), visits: __wl.save.launches, device: !!localStorage.getItem('wasteland.device'), characters: __wl.settings.characters };
+    });
+    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 2 && o.who === 'Old Save Sam' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
+      && o.area === 'town' && Math.hypot(o.feet[0] - 2.5, o.feet[2] + 9.5) < 0.4 && o.sheet === 'Old Save Sam' && o.pamphlets === 2 && o.favor === 'on' && o.given === 1 && o.council === 6 && o.clock[0] === 5 && o.dropped && o.device && errs.length === 0,
+      `a save from before step 7 loads in this build: it is converted and kept as "${o.name}", the old one is left where it was, and the game is as it was (${o.sheet}, in ${o.area}, day ${o.clock[0]}, Faye's favor ${o.favor} with ${o.given} placed and ${o.pamphlets} pamphlets in the pack, the bandage still on the ground)${errs.length ? ' ' + errs[0] : ''}`);
+    await pg.click('#btnReset'); const asks = await pg.textContent('#btnReset'); await pg.click('#btnReset');
+    await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
+    const n = await pg.evaluate(() => ({ saves: __wl.saves.list().length, look: __wl.save.look, creator: __wl.creator.isOpen, area: __wl.area.id, box: document.getElementById('savebox').textContent, pamphlets: __wl.player.sheet.count('pamphlet') }));
+    check(/Click again/.test(asks) && n.saves === 1 && n.look === null && n.creator && /New game/.test(n.box) && n.pamphlets === 0,
+      `a new game is asked for twice, starts with the character creator, and keeps every save (${n.saves} kept; the menu says "${n.box.slice(0, 60)}…")`);
+    await ctx.close();
+  }
   check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }
 await browser.close();

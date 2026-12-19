@@ -6,7 +6,8 @@ import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
 import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle } from './player.js';
 import { Benchmark } from './bench.js';
-import { loadSave, writeSave, clearSave, ago } from './save.js';
+import { SAVES, blank, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
+import { makeSaveScreen } from './savescreen.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL } from './areas/town.js';
 import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, BURN, DISTRACT } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
@@ -47,14 +48,24 @@ import { makeFire, FIRE, char, fireRules, FIRE_SOURCES, FIRE_TUNING, FIRE_DAMAGE
 import { burnRules, burnRate, burnOdds, BURN_MODEL } from './burn.js';
 import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt, THROWN, thrownStrike, thrownHard } from './combat.js';
 import { creatureInfo } from './creature.js';
-import { GRAPHICS_PRESETS, LIMITS, PLAYER } from './config.js';
+import { GRAPHICS_PRESETS, LIMITS, PLAYER, REPLACED } from './config.js';
 
 const builders = { town: buildTown, pub: buildPub, store: buildStore };
 for (const i of HOUSES_WITH_INSIDES) builders[`house-${i}`] = () => buildHouse(i);
 const canvas = document.getElementById('game');
-const { save, found } = loadSave();
-const firstSavedAt = save.savedAt, firstArea = save.area;
-save.launches++;
+// Saves (src/save.js, D-095). What this device keeps whatever game is loaded: the settings, the count of visits
+// and the last benchmark. The one save of the builds before step 7 becomes a named save, the first time.
+const device = loadDevice();
+const convertedOld = convertOld();
+// The game this page starts from: the one chosen before a reload, else the newest save, else a new game.
+const bootId = takeBoot();
+const first = bootId === 'new' ? null : (bootId && readSave(bootId)) || newestSave();
+const save = first ? first.data : blank(), found = !!first;
+const firstSavedAt = first?.meta.at ?? null, firstArea = save.area, firstName = first?.meta.name ?? null;
+device.launches++;
+// (The game's parts were written when these three were in the save, and still find them there while it runs. They
+// are the device's: `snapshot` leaves them out of every save that is written, and a save that is loaded brings none.)
+save.settings = device.settings; save.launches = device.launches; save.lastBench = device.lastBench;
 const settings = save.settings;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -207,6 +218,7 @@ function fireTick(dt) {
     const feet = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     if (!player.gone && player.sheet.alive && !bench.active && Math.hypot(player.pos.x - F.at.x, player.pos.z - F.at.z) < F.r && Math.abs(feet - F.floor) < 1.2) {
       player.sheet.hurt(FIRE.hurt * step); hud.hurt(); playSound('hurt', 0.4);
+      if (!player.sheet.alive) die(null, { fire: true });
       if (performance.now() - fireTold > 6000) { fireTold = performance.now(); hud.toast('You are standing in fire.', 1800); }
     }
     for (const n of area.npcs) {
@@ -343,18 +355,39 @@ player.onHurt = (res, by) => {
   if (res.broke) hud.toast('Too tired to hold your guard.', 1400);
   // (A round through a limb puts it out of use: D-081.)
   if (res.shot && res.hit && res.limb && player.sheet.alive) hud.toast(res.limb.endsWith('Leg') ? 'Shot in the leg: you limp until it mends, or you bandage it.' : 'Shot in the arm: your aim shakes until it mends, or you bandage it.', 3600);
-  if (!player.sheet.alive) blackOut(by);
+  // Matt's choices (Dec 19, D-095): "Death loads the last save. A knockout in a fistfight still has the player
+  // come to where they fell." Someone's fists knock you out; a round, an animal's teeth or fire kill you.
+  if (!player.sheet.alive) { if (!res.lethal && !res.shot && by?.agent && !by.kindName && !by.gunman) blackOut(by); else die(by, res); }
 };
+/** Knocked out in a fistfight: you come round where you fell, sore, with the fight over (the place is as it is
+ *  when you wake: whoever was in it has gone back to their day, and blood has been cleared as on leaving). */
 async function blackOut(by) {
   if (player.gone) return;
   player.gone = true; body.fists = false; eHold = null;
   hud.loading(true, 'You black out.', `The ${whoIs(by).toLowerCase()} got the better of you.`);
   await new Promise((r) => setTimeout(r, 2000));
   player.sheet.health = Math.round(player.sheet.maxHealth * 0.3);       // you come round sore, not mended
+  const f = player.feet();
+  await go(area?.id || 'town', area ? { pos: [f[0], f[1], f[2]], yaw: player.yaw } : PUB_EXIT);
+  player.gone = false;
+  hud.toast('You come to where you fell, sore all over.', 5000);
+}
+/** Killed: the screen says so, and the last save loads. With no save to load (a game not yet saved once), it is
+ *  as a knockout: you come round outside the pub. */
+let deaths = 0;
+async function die(by, res) {
+  if (player.gone) return;
+  if (bench.active) { player.sheet.health = player.sheet.maxHealth; return; }        // (nobody dies of the benchmark)
+  player.gone = true; body.fists = false; eHold = null; deaths++;
+  const how = res?.fire ? 'You burned to death.' : res?.shot ? `${whoIs(by) === 'Townsperson' ? 'Someone' : 'The ' + whoIs(by).toLowerCase()} shot you dead.` : by ? `The ${whoIs(by).toLowerCase()} killed you.` : 'You are dead.';
+  const last = newestSave();
+  hud.loading(true, 'You died.', last ? `${how} Loading your last save: ${last.meta.name}.` : how);
+  await new Promise((r) => setTimeout(r, SAVES.dead * 1000));
+  if (last && await restore(last.meta.id, 'You died. ')) return;
+  player.sheet.health = Math.round(player.sheet.maxHealth * 0.3);
   await go('town', PUB_EXIT);
   player.gone = false;
-  hud.toast('You come to outside the pub, sore all over.', 5000);
-  doSave('autosave after blacking out');
+  hud.toast('There was no save to go back to. You come to outside the pub, sore all over.', 6000);
 }
 // The player's look (the character creator, D-065). Saves from before the creator have none: the creator opens.
 const playerLook = () => validLook(save.look || DEFAULT_PLAYER_LOOK);       // once the people have loaded
@@ -374,7 +407,7 @@ const creator = makeCreator({ hud, canvas, onDone: (r) => {
     }
     player.setLook(lookHeight(r.look));
     makeBody();
-    doSave(r.mode === 'new' ? 'character made' : 'character changed');
+    doSave(r.mode === 'new' ? 'at the start' : 'on changing your character');
     hud.toast(r.mode === 'new' ? `Welcome home, ${r.name}.` : 'Character changed.');
   }
   resize();
@@ -383,7 +416,7 @@ const creator = makeCreator({ hud, canvas, onDone: (r) => {
 player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
-let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = save.savedAt, saveNote = found ? 'loaded' : 'none yet';
+let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = firstSavedAt, saveNote = found ? 'loaded' : 'none yet', restoring = false;
 // The benchmark's gunfight (v7, D-086): the game's own setting with blood at its limits. Six of the crowd nearest the
 // middle of the street are shot dead (nobody is told: nothing of it reaches the save or anyone's memory), and come
 // apart until as many parts lie about as may; while it is measured a round lands three times a second in one of the
@@ -623,7 +656,7 @@ async function passTime(mins, asleep = false) {
   await nextFrame(); await nextFrame();
   hud.loading(false);
   player.gone = false; passing = false;
-  doSave(asleep ? 'autosave on sleeping' : 'autosave after waiting');
+  if (asleep) autosave('on sleeping');                    // (Matt's choice, D-095: autosaves at doors and on sleeping)
   hud.toast(`${asleep ? 'You slept' : 'You waited'}. It is ${clock.time()} on day ${clock.day}.`, 4000);
   return true;
 }
@@ -645,7 +678,7 @@ async function goNow(id, spawn) {
   const t0 = performance.now();
   if (area) {
     gore.clear(); shards.clear(); fire.clear();
-    save.bodies[area.id] = area.dynamicState();
+    if (!restoring) save.bodies[area.id] = area.dynamicState();      // (a save being loaded already says how this place was left)
     director.detach();
     scene.remove(area.group);
     player.leave();
@@ -654,6 +687,7 @@ async function goNow(id, spawn) {
   if (!builders[id]) throw new Error(`There is no place called "${id}".`);
   const tBuild = performance.now();
   area = await builders[id](settings);
+  area.now = () => clock.total;                             // (when a thing broke, and how long ago: src/area.js, REPLACED)
   witness.sync(area);                                       // who is dead stays dead; what it sees is remembered
   area.onDeath = (n) => {
     witness.death(n); if (n.person) director.dead.add(n.person.id);
@@ -703,25 +737,117 @@ async function goNow(id, spawn) {
   busy = false;
 }
 
-function doSave(reason) {
-  if (!area || busy) return false;
+// ---------- saving and loading (src/save.js, D-095) ----------
+/** The game as it stands, as a save holds it: where you are, the place as you leave it, your character, the clock,
+ *  and everything the game keeps in `save` as it goes (memories, standing, the favors, the job, other places). */
+function snapshot() {
   save.area = area.id;
   save.bodies[area.id] = area.dynamicState();
   save.player = { p: player.feet().map((n) => Math.round(n * 100) / 100), yaw: player.yaw, pitch: player.pitch };
   save.character = player.sheet.toJSON();
   save.clock = clock.toJSON();
   save.gun = { loaded: player.gun.loaded };
-  const ok = writeSave(save);
-  lastSaveAt = save.savedAt;
-  saveNote = ok ? reason : 'FAILED';
+  const { settings: _s, launches: _l, lastBench: _b, ...game } = save;
+  return JSON.parse(JSON.stringify(game));
+}
+/** Whether anyone hostile is attacking or hunting you: someone fighting you, an animal at you, the drifter with
+ *  his gun out or coming through a door after you. */
+const hunted = () => !!pursuit || (!!area && (area.fighters().some((f) => f.foe === player && (f.state === 'attack' || f.state === 'fight' || f.state === 'gun'))
+  || area.npcs.some((n) => n.gunman && n.sheet.alive && n.state === 'gun')));
+let dangerAt = -1e9;
+/** Why the game cannot be saved just now, or '' (Matt's choice: not while anyone hostile is attacking or hunting
+ *  you, nor for a few seconds after; anywhere else, always). */
+function saveBlocked() {
+  if (!area || busy || restoring || passing || bench.active || creator.isOpen || player.gone || !player.sheet.alive) return 'Not just now.';
+  if (hunted()) dangerAt = performance.now();
+  return performance.now() - dangerAt < SAVES.calm * 1000 ? 'You can\'t save while someone is after you.' : '';
+}
+const FULL = 'The browser has no room left for saves. Delete or export some (Save and load, in the menu).';
+/** Keep the game as a save: an autosave unless `kind` says 'quick' or 'manual' (then `opts.name`, and `opts.id`
+ *  to write over one). It does not ask whether saving is blocked: `autosave`, `quicksave` and the save screen do. */
+function doSave(reason, kind = 'auto', opts = {}) {
+  if (!area || busy || restoring) return false;
+  const r = storeSave(kind, snapshot(), { reason, ...opts });
+  doSave.last = r;
+  if (r.ok) { lastSaveAt = r.meta.at; saveNote = `${kind === 'auto' ? 'autosave' : kind === 'quick' ? 'quicksave' : 'saved'} ${kind === 'manual' ? '' : reason || ''}`.trim(); }
+  else saveNote = r.why === 'full' ? 'FAILED: no room' : 'FAILED';
+  writeDevice(device);
+  return r.ok;
+}
+/** An autosave, unless saving is blocked. */
+const autosave = (reason) => !saveBlocked() && doSave(reason, 'auto');
+function quicksave() {
+  const why = saveBlocked();
+  if (why) { hud.toast(why, 2400); return false; }
+  const ok = doSave('', 'quick');
+  hud.toast(ok ? 'Quicksaved.' : doSave.last?.why === 'full' ? FULL : 'The quicksave failed.', ok ? 1600 : 5000);
   return ok;
+}
+let loadAsked = -1e9;
+/** L, twice within three seconds: the quicksave is loaded. */
+function quickload() {
+  if (!listSaves().some((m) => m.id === 'quick')) { hud.toast('There is no quicksave yet. P makes one.', 2600); return false; }
+  if (performance.now() - loadAsked > 3000) { loadAsked = performance.now(); hud.toast('Press L again to load your quicksave. What you have done since is lost.', 3000); return false; }
+  loadAsked = -1e9; restore('quick');
+  return true;
+}
+/** What a save holds takes the place of what `into` holds, part by part, so that every part of the game that was
+ *  handed a piece of the save when the page started (the job's state, people's memories, the drifter) still holds
+ *  the same piece, now with the loaded game in it. */
+function replaceInto(into, from) {
+  for (const k of Object.keys(into)) if (!(k in from)) delete into[k];
+  for (const [k, v] of Object.entries(from)) {
+    const t = into[k];
+    if (v && t && v !== t && typeof v === 'object' && typeof t === 'object' && !Array.isArray(v) && !Array.isArray(t)) replaceInto(t, v); else into[k] = v;
+  }
+  return into;
+}
+/**
+ * Load a save where the game stands: the game becomes what the save says, behind the loading screen, and you are
+ * standing where you saved. Returns whether it did. Should anything go wrong on the way, the page is started
+ * again from that save instead, which always works (it is how the game starts).
+ */
+async function restore(id, said = '') {
+  const s = readSave(id);
+  if (!s) { hud.toast('That save could not be read.', 4000); return false; }
+  if (busy || restoring || bench.active) return false;
+  restoring = true;
+  try {
+    hud.menu(false); if (pack.open) pack.toggle(false); wait.hide(); eHold = null; pursuit = null; loadAsked = -1e9; dangerAt = -1e9;
+    hud.loading(true, `Loading ${s.meta.name}…`);
+    await nextFrame();
+    // The pieces of a save that the game's parts expect to find, as a new game has them.
+    const d = s.data; d.bodies ??= {}; d.job ??= { day: 0, done: 0, owed: 0, on: false };
+    const M = (d.memory ??= {}); M.word = null; M.knows ??= {}; M.dead ??= { named: [], fillers: [] }; M.drifter ??= { dead: false, health: null, loaded: 6 }; M.drifter.place ??= 'town';
+    d.settings = save.settings; d.launches = save.launches; d.lastBench = save.lastBench;       // the device's own, untouched
+    replaceInto(save, d);
+    player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
+    player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK)); makeBody();
+    if (player.armed) player.holster(); body.fists = false; if (player.crouched) player.crouch();
+    player.gun.loaded = save.gun?.loaded ?? 0;
+    clock.load(save.clock);
+    director.dead = new Set(witness.state.dead.named);
+    director.resync(); favors.forgetGreetings();
+    const p = save.player;
+    await goNow(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
+    applyLight();
+    player.gone = false; passing = false;
+    lastSaveAt = s.meta.at; saveNote = `loaded ${s.meta.name}`;
+    hud.toast(`${said}Loaded “${s.meta.name}”: day ${clock.day}, ${clock.time()}.`, 4200);
+    restore.last = { id, at: performance.now() };
+    return true;
+  } catch (e) {
+    console.warn('Loading in place failed: the page starts again from the save', e);
+    setBoot(id); location.reload();
+    return false;
+  } finally { restoring = false; }
 }
 
 function onBenchDone(results, text) {
-  save.lastBench = { at: Date.now(), results, text };
+  save.lastBench = device.lastBench = { at: Date.now(), results, text };
   player.enabled = true; player.syncCamera();
   if (benchClock) { clock.held = benchClock.held; clock.load(benchClock); benchClock = null; director.setEnabled(true); director.resync(); populate(); }
-  doSave('after benchmark');
+  writeDevice(device);                                      // (the benchmark is the device's: no save is written for it)
 }
 
 let benchClock = null;
@@ -745,9 +871,12 @@ function presetName() {
 }
 function fillMenu() {
   const where = firstArea === 'pub' ? 'inside the pub' : firstArea === 'store' ? 'inside the store' : firstArea?.startsWith('house') ? 'inside a house' : 'in the town';
+  const kept = listSaves().length, name = String(firstName ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   hud.$('savebox').innerHTML = found
-    ? `<b>Save found.</b> This is visit ${save.launches}. Last saved ${ago(firstSavedAt)}, ${where}. You start where you left off, and crates stay where you left them.`
-    : `<b>No save yet.</b> This is visit 1. Move some crates, walk somewhere, then close the browser and come back: this box should say visit 2 and you should be standing where you stopped.`;
+    ? `<b>Save found.</b> This is visit ${save.launches}. You are playing “${name}”, saved ${ago(firstSavedAt)}, ${where}. ${kept} save${kept === 1 ? '' : 's'} kept: Save and load, below.`
+      + (convertedOld ? ' Your game from before named saves is in the list under that name.' : '')
+    : kept ? `<b>New game.</b> This is visit ${save.launches}. Your ${kept} save${kept === 1 ? ' is' : 's are'} kept: Save and load, below.`
+      : `<b>No save yet.</b> This is visit ${save.launches}. The game saves itself at doors and when you sleep, <kbd>P</kbd> quicksaves, and the menu keeps as many named saves as you like.`;
   hud.$('setChars').value = settings.characters;
   hud.$('setRes').value = settings.resolution;
   hud.$('setShadows').value = settings.shadows ? 1 : 0;
@@ -770,9 +899,24 @@ hud.$('btnBench').onclick = startBench;
 // The sound test room (D-082): from the menu, and back to it.
 const soundRoom = makeSoundRoom({ $: hud.$, onClose: () => hud.menu(true) });
 hud.$('btnSounds').onclick = () => { hud.menu(false); warmSound(); soundRoom.show(); };
-hud.$('btnSave').onclick = () => hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
+// The save screen (src/savescreen.js): from the menu, and back to it.
+let keeps = null;
+const placeName = (id) => (id === 'town' ? 'Goodhaven' : id === 'pub' ? 'The pub' : id === 'store' ? 'The store' : String(id).startsWith('house') ? 'A house' : id);
+const saveScreen = makeSaveScreen({ $: hud.$, list: listSaves, blocked: saveBlocked, placeName,
+  suggest: () => `${placeName(area?.id || 'town')}, day ${clock.day}, ${clock.time()}`,
+  save: (name, id) => (saveBlocked() || (doSave('', 'manual', { name, id }) ? '' : doSave.last?.why === 'full' ? FULL : 'The save failed.')),
+  load: (id) => restore(id).then((ok) => { if (ok) play(); else if (!restoring) hud.menu(true); }),
+  remove: deleteSave, out: exportSave, read: importSave, keeps: () => keeps, room: roomUsed, onClose: () => hud.menu(true) });
+hud.$('btnSave').onclick = () => { hud.menu(false); saveScreen.show(); };
 hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: save.look, name: player.sheet.name, attributes: player.sheet.attributes }); };
-hud.$('btnReset').onclick = () => { clearSave(); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); location.reload(); };
+// A new game: the page starts again with no game loaded. Every save is kept. Asked twice.
+{ let asked = 0; const b = hud.$('btnReset');
+  b.onclick = () => {
+    if (performance.now() - asked > 4000) { asked = performance.now(); b.textContent = 'Start a new game? Click again'; setTimeout(() => { b.textContent = 'New game'; }, 4000); return; }
+    removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); writeDevice(device); setBoot('new'); location.reload();
+  }; }
+// (Settings are the device's: kept the moment one is changed, whatever save is loaded or made.)
+hud.$('menu').addEventListener('change', () => writeDevice(device));
 hud.$('setChars').onchange = (e) => { settings.characters = +e.target.value; area.populate(settings.characters); hud.reset(); };
 hud.$('setRes').onchange = (e) => { settings.resolution = +e.target.value; resize(); hud.reset(); };
 hud.$('setDetail').onchange = (e) => { settings.detail = e.target.value; area.setDetail?.(settings.detail); hud.reset(); };
@@ -808,7 +952,7 @@ hud.$('btnCopy').onclick = async () => {
   catch { hud.toast('Could not copy - select the text in the box instead.'); }
 };
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && !soundRoom.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && !soundRoom.open && !saveScreen.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
 // Melee controls (step 5a, D-075). The attack button (left mouse; RB on a controller): with something in your hands
 // it throws it; with hands down it shoves; with fists up a press is a light blow at once, and holding it on draws
@@ -863,7 +1007,7 @@ addEventListener('blur', () => { guardUp(); attackHeld = 0; wantHeavy = 0; playe
 // A controller's buttons are the game's own actions: most by sending the key they stand for, so every rule about
 // when a key works holds for the button too.
 const padKey = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
-const PAD_KEYS = { X: 'KeyE', Y: 'KeyF', B: 'KeyQ', UP: 'KeyT', DOWN: 'Tab', START: 'KeyM', RS: 'KeyX', LEFT: 'KeyC', RIGHT: 'Digit2' };
+const PAD_KEYS = { X: 'KeyE', Y: 'KeyF', B: 'KeyQ', UP: 'KeyT', DOWN: 'Tab', START: 'KeyM', RS: 'KeyX', LEFT: 'KeyC', RIGHT: 'Digit2', BACK: 'KeyP' };      // (BACK, the View button: quicksave, D-095)
 const padButtons = {
   down(b) {
     if (b === 'A' && hud.menuOpen()) { padKey('Enter', 'keydown'); return; }
@@ -891,6 +1035,7 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (soundRoom.open) { if (e.code === 'Escape') soundRoom.hide(); return; }      // (its note boxes take every other key)
+  if (saveScreen.open) { if (e.code === 'Escape') { saveScreen.hide(); hud.menu(true); } return; }      // (and so does its name box)
   if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
   if (e.repeat || busy || busyDoor || bench.active || creator.isOpen) return;
   if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
@@ -918,24 +1063,27 @@ addEventListener('keydown', (e) => {
     // A hand out to the door, then through it.
     const d = nearDoor; body.play('door'); busyDoor = true; playSound('doorOpen');
     notePursuit(d.to);
-    setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => { playSound('doorClose'); doSave('autosave at door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms. Autosaved.`); }); }, 230);
+    setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => { playSound('doorClose'); const kept = autosave('at a door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms.${kept ? ' Autosaved.' : ''}`); }); }, 230);
     return;
   }
   if (e.code === 'KeyE') { const seat = player.seatNear(); if (seat && player.sit(seat)) return; }
   if (e.code === 'KeyE' && !player.sitting && player.bedNear()) { if (!wait.show('sleep')) hud.toast(wait.why); return; }
   if (e.code === 'KeyT') { if (!wait.show('wait')) hud.toast(wait.why); return; }
-  if (e.code === 'KeyP') hud.toast(doSave('saved by hand') ? 'Saved.' : 'Save failed.');
+  // Quicksave and quickload (D-095): keys a Chromebook has (F5 would reload the page, and it has no F keys).
+  if (e.code === 'KeyP') { quicksave(); return; }
+  if (e.code === 'KeyL') { quickload(); return; }
   if (e.code === 'KeyB') startBench();
   if (e.code === 'KeyK' && !player.throwCrate()) hud.toast(area.full ? 'Too many loose things here already.' : 'Crate limit reached for this place.');
 });
-const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') doSave('autosave on closing'); };
+// A browser can close without warning: an autosave when the tab is hidden or closed, if saving is not blocked.
+const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') { autosave('on leaving'); writeDevice(device); } };
 document.addEventListener('visibilitychange', onHide);
 addEventListener('pagehide', onHide);
 
 // ---------- main loop ----------
 let padOn = false;
 let mindsMe = null;
-let last = performance.now(), nearDoor = null, talkTo = null, awake = 0, sinceSave = 0, busyDoor = false;
+let last = performance.now(), nearDoor = null, talkTo = null, awake = 0, busyDoor = false;
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
@@ -961,7 +1109,7 @@ function tick(now) {
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
   // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
-  else { player.safe = hud.menuOpen() || soundRoom.open || pack.open || wait.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.safe = hud.menuOpen() || soundRoom.open || saveScreen.open || pack.open || wait.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down });
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
@@ -1040,8 +1188,8 @@ function tick(now) {
       : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? '<kbd>E</kbd> Sit down' : player.bedNear() ? '<kbd>E</kbd> Sleep' : '');
   }
 
-  save.playSeconds += dt; sinceSave += dt;
-  if (sinceSave > 30 && !bench.active) { sinceSave = 0; doSave('autosave'); }
+  save.playSeconds += dt;
+  if (frame % 8 === 0 && hunted()) dangerAt = performance.now();      // (saving stays blocked for a few seconds after: saveBlocked)
 
   if (frame % 15 === 0) { awake = 0; for (const d of area.dynamics) if (!d.body.isSleeping()) awake++; }
   info.people = area.npcs.length; info.animated = area.animated;
@@ -1069,13 +1217,16 @@ function tick(now) {
     await loadCharacters();
     makeBody();
     if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else hud.menu(true);
-    writeSave(save); lastSaveAt = save.savedAt;       // records the visit count straight away
+    writeDevice(device);                             // records the visit count straight away
+    // (Chrome can clear a site's storage when the disk runs low, as a 4 GB Chromebook's may: it is asked to keep
+    // the saves, and the save screen says plainly what it answered.)
+    keepSaves().then((k) => { keeps = k; });
     // The player's own body (arms and legs in view) comes next in step 3, made from playerLook() with makePerson().
     // Tests hold the clock at a time: 'day' (noon), 'dusk', 'night', an hour as a number, or null to let it run.
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

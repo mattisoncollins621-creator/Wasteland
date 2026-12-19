@@ -1,53 +1,181 @@
-// Versioned save stored in the browser. The real game moves to IndexedDB plus file export;
-// the test scene only has to prove a save survives closing the browser.
-import { SAVE_KEY, SAVE_VERSION, DEFAULT_SETTINGS } from './config.js';
+// Saves (phase 1 step 7, D-095; the choices are Matt's, Dec 19, in the plan under "Step 7: save and load").
+//
+// What is kept, in this browser's own storage (localStorage: a save is a few thousand characters):
+//  - any number of saves the player makes and names ('manual'),
+//  - one quicksave ('quick'), written over each time,
+//  - the last three autosaves ('auto'), in rotation: at doors, on sleeping, and when the tab is hidden or closed.
+// Each save is one piece of text under its own key, with a line about it in an index (its name, whose game it is,
+// where and when in the game, when it was made), so the list can be shown without reading every save.
+// Every save carries a version and is converted when it is read (`migrate`), never thrown away. The one save of the
+// builds before step 7 is copied into a named save the first time this build starts, and left where it was.
+// Any save can be written out as a file and read back in: that is how one moves to another browser or computer,
+// since a browser's storage belongs to that browser on that device alone.
+// What belongs to the device and not to a game is kept apart (`device`): the graphics and sound settings, the
+// count of visits, and the last benchmark. Loading a save changes none of it.
+import { SAVE_VERSION, DEFAULT_SETTINGS } from './config.js';
 
-function blank() {
+/**
+ * autos      autosaves kept
+ * calm       seconds after anyone has stopped attacking or hunting you before the game can be saved again
+ * hideAgain  seconds within which a second autosave made on leaving the tab is written over the first, so that
+ *            flicking between tabs does not push the autosaves made at doors out of the rotation
+ * dead       seconds the screen says you died before the last save is loaded
+ */
+export const SAVES = { autos: 3, calm: 5, hideAgain: 120, dead: 2.5 };
+
+const OLD_KEY = 'wasteland.testscene.save';
+const INDEX_KEY = 'wasteland.saves', DEVICE_KEY = 'wasteland.device', BOOT_KEY = 'wasteland.boot';
+const blobKey = (id) => 'wasteland.save.' + id;
+const DEVICE_FIELDS = ['settings', 'launches', 'lastBench'];
+
+/** A game not yet begun. */
+export function blank() {
   return {
-    v: SAVE_VERSION, launches: 0, playSeconds: 0, savedAt: null,
-    area: 'town', player: null, bodies: {}, settings: { ...DEFAULT_SETTINGS }, lastBench: null,
-    look: null,     // the player's look (assets.js lookFor/validLook); null until the character creator sets one
+    v: SAVE_VERSION, playSeconds: 0,
+    area: 'town', player: null, bodies: {},
+    look: null,      // the player's look (assets.js lookFor/validLook); null until the character creator sets one
     character: null, // the player's character sheet (src/character.js); null until the first save
     clock: null,     // the time of day and the day count (src/clock.js); null until the first save
     job: null,       // the crate job: the day it counts, crates done, pay owed, whether it is on (src/job.js)
+    memory: null,    // what people remember, standing, the favors, who is dead, the drifter (src/witness.js)
+    gun: null,       // rounds in the revolver
   };
 }
 
-// Each future version adds one step here so old saves are converted, never thrown away.
-function migrate(s) {
+/** A save of any version, made into one of this version. Each new version adds one step here. */
+export function migrate(s) {
   if (!s.v) s.v = 1;
-  s.settings = { ...DEFAULT_SETTINGS, ...(s.settings || {}) };
+  // 1 -> 2 (step 7): the settings, the count of visits and the last benchmark were in the save. They are the
+  // device's now, and are taken out (`loadDevice` has already copied them from the old save, the first time).
+  if (s.v < 2) { for (const k of DEVICE_FIELDS) delete s[k]; delete s.savedAt; s.v = 2; }
+  const b = blank();
+  for (const k of Object.keys(b)) if (!(k in s)) s[k] = b[k];
   s.bodies = s.bodies || {};
-  if (!('look' in s)) s.look = null;
-  if (!('character' in s)) s.character = null;
-  if (!('clock' in s)) s.clock = null;
-  if (!('job' in s)) s.job = null;
   return s;
 }
 
-export function loadSave() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { save: blank(), found: false };
-    return { save: migrate(JSON.parse(raw)), found: true };
-  } catch (e) {
-    console.warn('Save could not be read', e);
-    return { save: blank(), found: false, error: String(e) };
-  }
+const read = (key) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { console.warn('Could not read ' + key, e); return null; } };
+/** Write, and say whether it went in: 'full' when the browser has no room left for it. */
+const write = (key, value) => {
+  try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); return null; }
+  catch (e) { console.warn('Could not write ' + key, e); return /quota|exceed|full/i.test(String(e?.name) + String(e?.message)) ? 'full' : 'refused'; }
+};
+
+// ---- the device's own: settings, visits, the last benchmark ----
+/** The device's settings and counts. The first time, they are taken from the old save if there is one. */
+export function loadDevice() {
+  const d = read(DEVICE_KEY), old = d ? null : read(OLD_KEY);
+  return {
+    v: 1,
+    settings: { ...DEFAULT_SETTINGS, ...(d?.settings || old?.settings || {}) },
+    launches: d?.launches ?? old?.launches ?? 0,
+    lastBench: d?.lastBench ?? old?.lastBench ?? null,
+  };
+}
+export function writeDevice(device) { return !write(DEVICE_KEY, { v: 1, settings: device.settings, launches: device.launches, lastBench: device.lastBench }); }
+
+// ---- the saves ----
+const index = () => { const list = read(INDEX_KEY); return Array.isArray(list) ? list.filter((m) => m && m.id) : []; };
+/** What the list says of a save: taken from the save itself, so it cannot disagree with it. */
+function metaOf(id, kind, name, data, reason, at = Date.now()) {
+  return { id, kind, name, at, v: data.v, reason: reason || null, who: data.character?.name || '', place: data.area || 'town',
+    day: data.clock?.day ?? 1, minutes: Math.round(data.clock?.minutes ?? 480), played: Math.round(data.playSeconds || 0) };
+}
+/** Every save there is, newest first. */
+export function listSaves() { return index().sort((a, b) => b.at - a.at); }
+/** One save, converted to this version: { meta, data }, or null if it is not there or cannot be read. */
+export function readSave(id) {
+  const meta = index().find((m) => m.id === id), raw = meta ? read(blobKey(id)) : null;
+  if (!raw || typeof raw !== 'object') return null;
+  try { return { meta, data: migrate(raw) }; } catch (e) { console.warn('Could not convert save ' + id, e); return null; }
+}
+/** The newest save that can be read, or null. */
+export function newestSave() { for (const m of listSaves()) { const s = readSave(m.id); if (s) return s; } return null; }
+
+/**
+ * Keep `data` (a game, as `blank` lays one out) as a save of `kind`. A 'manual' save is new unless `id` names one
+ * to write over; 'quick' is always the one quicksave; 'auto' takes the place of the oldest autosave.
+ * Returns { ok, meta } or { ok: false, why: 'full' | 'refused' }.
+ */
+export function storeSave(kind, data, { name = null, id = null, reason = null } = {}) {
+  const list = index(), now = Date.now();
+  if (kind === 'quick') id = 'quick';
+  else if (kind === 'auto') {
+    const autos = list.filter((m) => m.kind === 'auto').sort((a, b) => b.at - a.at);
+    if (reason === 'on leaving' && autos[0]?.reason === 'on leaving' && now - autos[0].at < SAVES.hideAgain * 1000) id = autos[0].id;
+    else { const free = Array.from({ length: SAVES.autos }, (_, i) => 'auto-' + (i + 1)).find((x) => !autos.some((m) => m.id === x)); id = free || autos[autos.length - 1].id; }
+  } else if (!id || !list.some((m) => m.id === id && m.kind === 'manual')) id = 'm' + now.toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  const was = list.find((m) => m.id === id);
+  name = (name ?? was?.name ?? (kind === 'quick' ? 'Quicksave' : kind === 'auto' ? 'Autosave' : 'Save')).toString().trim().slice(0, 60) || 'Save';
+  const meta = metaOf(id, kind, name, data, reason, now);
+  const why = write(blobKey(id), data) || write(INDEX_KEY, [...list.filter((m) => m.id !== id), meta]);
+  if (why) { if (!was) { try { localStorage.removeItem(blobKey(id)); } catch { /* nothing to undo */ } } return { ok: false, why }; }
+  return { ok: true, meta };
+}
+export function deleteSave(id) {
+  const list = index(); if (!list.some((m) => m.id === id)) return false;
+  try { localStorage.removeItem(blobKey(id)); } catch { /* it is out of the list all the same */ }
+  return !write(INDEX_KEY, list.filter((m) => m.id !== id));
+}
+export function renameSave(id, name) {
+  const list = index(), m = list.find((x) => x.id === id); name = String(name || '').trim().slice(0, 60);
+  if (!m || !name) return false;
+  m.name = name; return !write(INDEX_KEY, list);
 }
 
-export function writeSave(save) {
-  save.savedAt = Date.now();
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-    return true;
-  } catch (e) {
-    console.warn('Save failed', e);
-    return false;
-  }
+// ---- out to a file, and back ----
+/** A save as the text of a file: { file, text }, or null. */
+export function exportSave(id) {
+  const s = readSave(id); if (!s) return null;
+  const slug = (s.meta.name || 'save').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'save';
+  return { file: `wasteland-${slug}.json`, text: JSON.stringify({ wasteland: 'save', v: s.data.v, name: s.meta.name, kind: s.meta.kind, made: s.meta.at, exported: Date.now(), data: s.data }) };
+}
+/** The text of a file read back in as a new named save. It takes a file this game wrote out, or the bare text of
+ *  one of its saves (the old single save included). Returns { ok, meta } or { ok: false, why }. */
+export function importSave(text, fileName = '') {
+  let o; try { o = JSON.parse(text); } catch { return { ok: false, why: 'That file is not a Wasteland save: it could not be read.' }; }
+  const data = o && o.wasteland === 'save' ? o.data : o;
+  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.area !== 'string' || !(data.character || data.player || data.look)) return { ok: false, why: 'That file is not a Wasteland save.' };
+  if ((data.v || 1) > SAVE_VERSION) return { ok: false, why: 'That save was made by a newer build of the game than this one.' };
+  let made; try { made = migrate(JSON.parse(JSON.stringify(data))); } catch { return { ok: false, why: 'That save could not be converted.' }; }
+  const name = (o.wasteland === 'save' && o.name) || fileName.replace(/\.[a-z]+$/i, '') || 'Imported save';
+  const r = storeSave('manual', made, { name: `${name} (imported)`, reason: 'imported' });
+  return r.ok ? r : { ok: false, why: r.why === 'full' ? 'The browser has no room left for saves. Delete or export some first.' : 'The browser would not keep it.' };
 }
 
-export function clearSave() { localStorage.removeItem(SAVE_KEY); }
+/** The first start of a build with named saves: the old single save, if there is one, becomes a named save. The
+ *  old one is left where it was. Returns what the list says of the new save, or null if there was nothing to do. */
+export function convertOld() {
+  if (localStorage.getItem(INDEX_KEY) != null) return null;
+  const old = read(OLD_KEY);
+  if (!old || typeof old !== 'object') { write(INDEX_KEY, []); return null; }
+  const at = old.savedAt || Date.now(), data = migrate(JSON.parse(JSON.stringify(old)));
+  const r = storeSave('manual', data, { name: 'Your game before named saves', reason: 'converted' });
+  if (r.ok) { const list = index(), m = list.find((x) => x.id === r.meta.id); if (m) { m.at = at; write(INDEX_KEY, list); r.meta.at = at; } }
+  return r.ok ? r.meta : null;
+}
+
+// ---- which save a page starts from ----
+/** Before a reload: start from this save ('new': a new game). Kept for this tab only. */
+export function setBoot(id) { try { if (id) sessionStorage.setItem(BOOT_KEY, id); else sessionStorage.removeItem(BOOT_KEY); } catch { /* the newest save is used */ } }
+/** At the start of a page: what `setBoot` left, once. */
+export function takeBoot() { try { const id = sessionStorage.getItem(BOOT_KEY); sessionStorage.removeItem(BOOT_KEY); return id; } catch { return null; } }
+
+// ---- will the browser keep them? ----
+/** Ask the browser to keep this site's storage when the disk runs low. true: it will; false: it has not promised
+ *  (it may clear the saves, as Chrome can on a full disk); null: this browser cannot be asked. */
+export async function keepSaves() {
+  try {
+    if (!navigator.storage?.persist) return null;
+    return (await navigator.storage.persisted?.()) || await navigator.storage.persist();
+  } catch { return null; }
+}
+/** How much of the browser's room the saves take: { used, saves } in thousands of characters. */
+export function roomUsed() {
+  let used = 0; const list = index();
+  for (const m of list) used += (localStorage.getItem(blobKey(m.id)) || '').length;
+  return { used: Math.round(used / 100) / 10, saves: list.length };
+}
 
 export function ago(ms) {
   if (!ms) return 'never';

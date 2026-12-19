@@ -117,14 +117,17 @@
     dog2.sheet.health = 1; const kill = strike(P, dog2, ATTACKS.punch); dog2.onStruck(kill, P); await wait(300);
     out.dogDies = { down: kill.down, state: dog2.state, solid: dog2.collider.isEnabled(), left: a.creatures.includes(dog2) };
 
-    // 6. You, at no health: you black out and come to outside the pub with some of it back.
-    a.removeCreatures(); const dog3 = a.addCreature('dog', [P.pos.x + 1, P.pos.y - 0.9, P.pos.z]);
-    P.sheet.health = 1; const last = strike(dog3, P, ATTACKS.bite); P.onStruck(last, dog3);
-    out.blackOut = { down: last.down, gone: !!P.gone };
+    // 6. You, at no health in a fistfight: you black out and come to where you fell with some of your health back
+    // (D-095: a knockout is not a death, and loads no save; what kills you is tools/save-check.js).
+    a.removeCreatures();
+    const hitter = a.npcs.find((n) => n.agent && n.sheet.alive && !n.person && !n.gunman), fell = P.feet(), placeWas = a.id, deathsWas = __wl.saves.deaths, loadWas = __wl.saves.restore.last;
+    P.sheet.health = 1; let last = null; for (let i = 0; i < 12 && P.sheet.alive; i++) last = strike(hitter, P, ATTACKS.punch); P.onStruck(last, hitter);
+    out.blackOut = { down: !!last?.down, lethal: !!last?.lethal, gone: !!P.gone, screen: document.getElementById('loadtext').textContent };
     await until(() => !P.gone && __wl.area && __wl.area !== a, 15000);
     a = __wl.area;
-    out.blackOut.place = a.id; out.blackOut.health = Math.round(P.sheet.health); out.blackOut.of = P.sheet.maxHealth; out.blackOut.back = !P.gone;
-    out.blackOut.atPub = +Math.hypot(P.pos.x - __wl.pubExit.pos[0], P.pos.z - __wl.pubExit.pos[2]).toFixed(1);
+    out.blackOut.place = a.id; out.blackOut.samePlace = a.id === placeWas; out.blackOut.health = Math.round(P.sheet.health); out.blackOut.of = P.sheet.maxHealth; out.blackOut.back = !P.gone;
+    out.blackOut.moved = +Math.hypot(P.feet()[0] - fell[0], P.feet()[2] - fell[2]).toFixed(1);
+    out.blackOut.noSaveLoaded = __wl.saves.deaths === deathsWas && __wl.saves.restore.last === loadWas;
     out.blackOut.newDog = a.creatures.length === 1 && a.creatures[0].sheet.alive;
   } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }
   Math.random = dice; __wl.hud.menu(menuWas);

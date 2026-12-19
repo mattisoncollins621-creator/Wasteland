@@ -35,6 +35,10 @@
   #musicbox { margin: 8px 0; } #musicbox summary { cursor: pointer; } #musicbox .row { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; font-size: 13px; } #musiccredit { font-size: 12px; opacity: .85; }
   #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
   .hidden { display: none !important; }
+  #saves .card { max-width: 640px; }
+  #saves input[type=text] { width: 250px; max-width: 100%; box-sizing: border-box; background: #1b1813; color: #e9e4d8; border: 1px solid #4b4336; border-radius: 5px; padding: 7px 9px; font: inherit; }
+  .saverow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #3c352b; }
+  .saverow small, #saves small { color: #a79f8f; } .saverow .acts { flex: 0 0 auto; text-align: right; } .saverow button.small { margin: 2px 0 2px 4px; }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
   #vitals, #foe { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
   #vitals .clock { float: right; opacity: .85; }
@@ -144,7 +148,7 @@
      Sneaking: <kbd>C</kbd> crouch (quieter, harder to see; the eye at the top shows who has noticed you). What people see you do to someone, they remember<br>
      The revolver (one lies outside the pub door): <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
      Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack, left crouch, right the revolver (then RT fire, LT aim, RB reload) · Start menu<br>
-     <kbd>P</kbd> save now · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
+     <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave (on a controller, the View button quicksaves) · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
   <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
   <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
   <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
@@ -168,8 +172,8 @@
   <p>
     <button id="btnPlay">Play</button>
     <button id="btnBench">Run the benchmark</button>
-    <button id="btnSave" class="quiet">Save now</button>
-    <button id="btnReset" class="quiet">Delete save</button>
+    <button id="btnSave" class="quiet">Save and load</button>
+    <button id="btnReset" class="quiet">New game</button>
     <button id="btnCreator" class="quiet">Change character</button>
     <button id="btnSounds" class="quiet">Sound test room</button>
   </p>
@@ -182,6 +186,17 @@
   <div id="soundrows"></div>
   <pre id="soundtext" class="hidden"></pre>
   <p><button id="btnSoundCopy">Copy my choices</button> <button id="btnSoundReset" class="quiet">Back to the game's own</button> <button id="btnSoundClose" class="quiet">Close</button></p>
+</div></div>
+
+<div id="saves" class="overlay hidden"><div class="card">
+  <h2>Save and load</h2>
+  <p id="savesnow"></p>
+  <p><input id="saveName" type="text" maxlength="60" placeholder="A name for this save"> <button id="btnSaveNew">Save</button> <small id="saveWhy"></small></p>
+  <div id="saverows"></div>
+  <p id="savesnote"></p>
+  <p><button id="btnImport" class="quiet">Import a save file</button><input id="importFile" type="file" accept=".json,application/json" class="hidden">
+     <button id="btnSavesClose" class="quiet">Close</button></p>
+  <p><small id="saveskeep"></small></p>
 </div></div>
 
 <div id="wait" class="overlay hidden"><div class="card">

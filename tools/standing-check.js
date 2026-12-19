@@ -245,7 +245,7 @@
     out.stage = 'save';
     ST.state.v = { council: 22, cult: -8, town: 10 };
     __wl.doSave('standing check');
-    const raw = Object.keys(localStorage).map((k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }).find((s) => s && s.memory && s.memory.standing);
+    const raw = __wl.saves.newest()?.data;      // (D-095: several saves are kept now; the one just written is the newest)
     out.saved = raw ? { v: raw.memory.standing.v, favors: [raw.memory.standing.favors?.pamphlets?.state, raw.memory.standing.favors?.banner?.state], stall: !!raw.memory.standing.stall, warned: !!raw.memory.standing.warned } : null;
 
     // ---- 10. Private rooms ----

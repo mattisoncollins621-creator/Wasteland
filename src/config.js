@@ -1,6 +1,7 @@
 // Tunables for the phase 0 test scene. The defaults are the "Chromebook default settings".
-export const SAVE_VERSION = 1;
-export const SAVE_KEY = 'wasteland.testscene.save';
+// The version every save carries (src/save.js `migrate` converts older ones): 1 was the single save of the test
+// scene up to step 6; 2 (step 7, D-095) is a named save without the device's settings in it.
+export const SAVE_VERSION = 2;
 
 export const DEFAULT_SETTINGS = {
   characters: 50,       // animated characters in the town
@@ -32,5 +33,8 @@ export const GRAPHICS_PRESETS = {
 // down in 0.62 s instead of 0.77 (it was 4.6 and 12: floaty. D-083).
 export const PLAYER = { radius: 0.3, halfHeight: 0.6, eye: 0.765, eyeShare: 0.925, walk: 3.2, run: 5.6, jump: 5.6, gravity: 18 };
 export const NPC = { radius: 0.3, height: 1.75, walkSpeed: 1.25 };
+// days: game days after which a broken thing that belonged to a place (a plate, a lantern) has been replaced, as
+// if by its owner, the next time you come into the place (Matt's first guess, Dec 19, his to tune: D-095).
+export const REPLACED = { days: 3 };
 // loose: the most loose things (crates, tableware, things put down) one place may hold: Matt, Dec 17 (D-068).
 export const LIMITS = { thrownCrates: 30, loose: 100 };

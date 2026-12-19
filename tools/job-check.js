@@ -40,7 +40,7 @@
     }
     await until(() => crate(), 3000); out.restocked = !!crate();   // and the next one is by the stack again
     out.done = J.state.done; out.owed = J.state.owed; out.moneyBefore = P.sheet.money;
-    out.saved = (() => { __wl.doSave('test'); return JSON.parse(localStorage.getItem('wasteland.testscene.save')).job; })();
+    out.saved = (() => { __wl.doSave('test'); return __wl.saves.newest().data.job; })();
     out.notSaved = !__wl.area.dynamicState().some((s) => /crate-job/.test(s.id));
     face(); await wait(400); out.promptOn = prompt(); J.talk(P.personNear()); await wait(200);
     // The shift ends at 16:00 with pay owed: the job stops, and she pays when asked.

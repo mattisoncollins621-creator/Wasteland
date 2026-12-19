@@ -7,7 +7,7 @@ import { threeToSoloNavMesh } from '@recast-navigation/three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, texture } from './models/kit.js';
 import { Swinger, updateSwingers } from './swing.js';
-import { NPC as NPC_CFG, LIMITS } from './config.js';
+import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
@@ -345,6 +345,8 @@ export class Area {
   shatter(d, vel, on = null) {
     const kind = kindOf(d.id), t = d.body.translation(), at = new THREE.Vector3(t.x, t.y, t.z), by = d.flying?.by || d.thrownBy || null;
     if (!this.take(d)) return;
+    // (A thing that belongs to the place is remembered as broken, and when: its owner replaces it in time. D-095.)
+    if (this.taken?.has(d.id)) (this.brokenAt ??= new Map()).set(d.id, Math.round(this.now?.() ?? 0));
     d.onRemove?.();
     this.broken = (this.broken || 0) + 1;
     this.lastBreak = { kind, at, on };
@@ -777,14 +779,17 @@ export class Area {
       const t = d.body.translation(), q = d.body.rotation();
       // (free: it was somebody's and you made off with it, D-092: it is not theirs to steal from them twice.)
       return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined };
-    }).concat([...(this.taken || [])].map((id) => ({ id, gone: true })));
+    }).concat([...(this.taken || [])].map((id) => (this.brokenAt?.has(id) ? { id, gone: true, broke: this.brokenAt.get(id) } : { id, gone: true })));
   }
 
+  /** `list`: what `dynamicState` wrote. A thing that was broken REPLACED.days game days ago or more is not taken
+   *  away again: it has been replaced while you were elsewhere (this is only ever done as a place is built). */
   applyDynamicState(list) {
     if (!list) return;
-    const byId = new Map(this.dynamics.map((d) => [d.id, d]));
+    const byId = new Map(this.dynamics.map((d) => [d.id, d])), now = this.now?.() ?? 0;
     for (const s of list) {
       let d = byId.get(s.id);
+      if (s.gone && s.broke != null) { if (now - s.broke >= REPLACED.days * 1440) { this.replaced = (this.replaced || 0) + 1; continue; } (this.brokenAt ??= new Map()).set(s.id, s.broke); }
       if (s.gone) { if (d) this.take(d); else (this.taken ??= new Set()).add(s.id); continue; }
       if (!d && s.dropped) d = this.drop(s.dropped, s.p, s.id);
       if (!d && s.thrown) { d = this.crate(s.id, s.p, 0.45, { thrown: true, color: s.c }); this.thrown++; }
