@@ -1,5 +1,5 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 206), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
-> The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 207), after step 5d build 3 (fire that engulfs, and benchmark v9: D-091) was built and written into it.
+> It follows the fire-damage table being stored switched off (commit 8dedbfc; the published build is still 93fd321).
 
 # New game build plan
 
@@ -589,6 +589,24 @@ Built on Dec 18 from Matt’s notes after playing build 2: the fire on people lo
 - **Benchmark v9.** A new step with three fires, three burning bodies, people set alight one after another and things breaking, all at their limits, with its own line in the report.
 
 Not tested, for Matt to judge: all of it in motion, and the Chromebook’s numbers from benchmark v9. Known rough edges: the dog is hurt by fire but does not catch; you are hurt and never set alight; nobody helps someone who is burning; indoors there is no water to run to.
+
+### Fire-damage table: stored, switched off
+
+Matt’s table of fire chances (Dec 18) is in the game’s code but switched off. Nothing reads it, so fire behaves exactly as in build 3. It is turned on only when Matt says so.
+
+| What starts the fire | Direct hit (body, head) | Splash (legs, beside them, burning oil) | Reaches water | No water, rolls |
+| --- | --- | --- | --- | --- |
+| Molotov cocktail | 0.90 ignite, 0.50 engulfed | 0.35 ignite, 0.10 engulfed | 0.25 die (heavy health loss) | 0.70 die |
+| Oil lantern | 0.60 ignite, 0.25 engulfed | 0.20 ignite, 0.05 engulfed | 0.15 die (moderate health loss) | 0.45 die |
+
+Matt’s intent for when it is on: direct hits reliably set alight, to reward accuracy. “Engulfed” is a worse burn: more health lost each second, and rolling is slower to put it out. The two death rates are targets to tune toward through health lost each second and the time it takes to put the fire out, not a coin toss.
+
+To settle when it is turned on:
+
+- There is no molotov in the game yet; its row waits for the item.
+- What “engulfed” means beside today’s rule, where the fire is all over anyone who does not get it out in 11 seconds.
+- Whether a lantern that fails to set someone alight still leaves a fire on the ground.
+- The tuning: many burns run and counted on the test machine until the death rates match the table.
 
 ### Fighting and the wild dog
 
