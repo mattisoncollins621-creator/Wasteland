@@ -1060,11 +1060,13 @@ export class NPC {
     } else if (this.state === 'glide') this.stepGlide(dt, area);
     o.rotation.y = this.yaw;
     // (Alight and rolling: turned about the line the body lies along, kept at its own height above the ground.)
-    if (this.burning || o.rotation.z) {
+    // (The limp in animate() leans a body too, and eases any lean away: it leaves a rolling body alone. The first
+    // version let the two fight: at six frames a second the roll was undone every frame, and the fire check saw it.)
+    if (this.burning) {
       const roll = this.burnTick(dt), h = BURN.thick * this.scale;
-      o.rotation.set(0, this.yaw, roll);
+      o.rotation.set(0, this.yaw, roll); this.rolledOver = true;
       if (roll) { o.position.x += Math.cos(this.yaw) * h * Math.sin(roll); o.position.z -= Math.sin(this.yaw) * h * Math.sin(roll); o.position.y += h * (1 - Math.cos(roll)); }
-    }
+    } else if (this.rolledOver) { this.rolledOver = false; o.rotation.set(0, this.yaw, 0); }
     this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
   }
 
@@ -1076,7 +1078,7 @@ export class NPC {
     this.lookTick(dt);
     // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
     const lame = this.sheet.hurtLegs > 0 && this.agent && this.state !== 'down' && this.state !== 'dead';
-    if (lame || this.obj.rotation.z) {
+    if ((lame || this.obj.rotation.z) && !this.burning) {
       const v = lame ? this.agent.velocity() : null, sp = v ? Math.hypot(v.x, v.z) : 0;
       this.limpT = (this.limpT || 0) + dt * (4 + sp * 2.4);
       const want = sp > 0.25 ? Math.max(0, Math.sin(this.limpT)) * LIMP * (this.sheet.isHurt('rightLeg') ? -1 : 1) : 0;

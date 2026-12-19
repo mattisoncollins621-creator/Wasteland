@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 203), after step 5d build 1 (breaking, falls and the ground: D-091) was built and written into it.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 204), after step 5d build 2 (throws, the lantern's fire and distraction: D-091) was built and written into it.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -561,6 +561,20 @@ Built on Dec 18 after Matt’s “Go”, with one more note of his taken in whil
 Not tested, for Matt to judge: how the falls, the shards and getting up look in motion, how the five new sounds sit, and the Chromebook’s frame rate when something breaks. Known rough edges: the forward fall and the rise are a first pass; a blow from the side uses the back fall; you do not see your own body while you are down.
 
 Still to come in build 2: the throw animations (a plate like a frisbee, a mug and a bottle overhand), the lantern’s small fire and people set alight, and thrown things as a distraction.
+
+### Step 5d, build 2: throws, the lantern’s fire and distraction (D-091)
+
+Built on Dec 18 after Matt’s cards on build 1: “Start build 2 now”, and getting up stays on Space and A.
+
+- **Throws look like throws.** A click draws the thing back and lets it go a moment later (about 0.3 s). A bottle or a mug goes overhand, up beside your head, and tumbles end over end. A plate or a bowl is flicked like a frisbee from across your body and spins flat. A crate is heaved as before.
+- **The lantern’s fire.** A lantern that breaks catches 9 times in 10, with Matt’s sixth sound. The fire is small (0.75 m across), burns for 9 s and goes out, leaving a scorch. It does not spread. Standing in it costs 7 health a second.
+- **People alight.** A lantern that breaks on someone, or walking into the fire, sets them alight. They drop, roll over and over until it is out, and get up. Burning costs about 14 health and can kill. People near a new fire run from it.
+- **Burns shown.** Someone who has burned stays darkened towards black.
+- **A crash as a distraction.** Whoever hears something break learns where it was, not where you are. A townsperson turns their head. The drifter leaves his camp to look and goes back after about 45 s. The dog trots over, noses about and wanders back.
+
+Not tested, for Matt to judge: the throws, the flames and the roll in motion; how the sixth sound sits; the Chromebook’s frame rate with a fire burning; whether 9 in 10 is too often. Known rough edges: nobody flails or runs before they drop; the roll is the lying body turned like a log; only people are scorched; you are hurt by fire but never set alight.
+
+Left for later, as agreed: fire that spreads, and the fuller kind of distraction once there are guards to sneak past. Next is step 6, factions and reputation.
 
 ### Fighting and the wild dog
 

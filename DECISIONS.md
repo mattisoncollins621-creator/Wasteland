@@ -1988,6 +1988,13 @@ distraction. His card: "All now".
   The dog, at peace, trots over, noses about for 9 to 16 s and wanders back. The fuller kind (guards who search,
   how long each stays fooled) waits for guards.
 - *Tests:* 5 more checks (`tools/fire-check.js`), 235 in all.
+  The first whole run failed one of them, rightly: the roll was not there. An older piece of code that leans a
+  limping person, and eases any lean away, was undoing the roll: wholly at the test machine's six frames a second,
+  and by about four tenths a frame at a Chromebook's thirty, which Claude's stills (taken at a higher rate) had not
+  shown. The limp now leaves a burning body alone, and the check asks for both whole turns. The same run failed
+  the dog's spring again (0.09 m where the check asked for 0.15): the third time in nine runs, each time with its
+  teeth arriving and the bite counted. How far it springs depends on where it stopped; the check now asks that it
+  springs and that its teeth arrive.
 - *Not tested, for Matt:* the throws, the flames and the roll in motion (Claude saw stills); how the sixth sound
   sits; the Chromebook's frame rate with a fire burning; whether 9 in 10 is too often for a lantern to catch.
   Known rough edges: there is no flailing or running before they drop; the roll is the lying body turned like a

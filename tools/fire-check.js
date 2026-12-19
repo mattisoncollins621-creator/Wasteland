@@ -2,7 +2,10 @@
 // Run in the town by tools/smoke-test.mjs (and alone by tools/view-shots.mjs with "evalFile"); returns numbers.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), raf = () => new Promise((r) => requestAnimationFrame(r));
-  const until = async (ok, ms = 9000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (ok()) return true; await raf(); } return !!ok(); };
+  // (Waits are counted on the game's own clock, `ms` thousandths of a second of it, since late in a whole run this
+  // machine draws only two or three frames a second; and never longer than ten times that by the wall clock.)
+  let gt = 0;
+  const until = async (ok, ms = 9000) => { const g0 = gt, t0 = performance.now(); while (gt - g0 < ms / 1000 && performance.now() - t0 < ms * 10) { if (ok()) return true; await raf(); } return !!ok(); };
   const out = {}, dice = Math.random, menuWas = __wl.hud.menuOpen(), soundWas = __wl.sound.on, r2 = (v) => Math.round(v * 100) / 100;
   const P = __wl.player, V = __wl.THREE.Vector3, FIRE = __wl.FIRE, DISTRACT = __wl.DISTRACT, fire = __wl.fire, S = __wl.sound;
   const fallWas = P.fallRnd, lifeWas = FIRE.life, timeWas = DISTRACT.time;
@@ -13,7 +16,7 @@
     await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(8, true); __wl.setTime(12);
     const a = __wl.area; await wait(600);
     P.fallRnd = () => 1; P.sheet.health = P.sheet.maxHealth; P.sheet.stamina = P.sheet.maxStamina;
-    let gt = 0; const update = P.update; P.update = function (dt, ...rest) { gt += dt; return update.call(this, dt, ...rest); };
+    const update = P.update; P.update = function (dt, ...rest) { gt += dt; return update.call(this, dt, ...rest); };
     const folk = a.npcs.filter((n) => n.agent && n.sheet.alive && !n.gunman && !n.person && !n.untouchable);
     const home = a.onNav(P.pos.x, P.pos.y - 0.9, P.pos.z), start = P.pos.clone(), yaw0 = P.yaw;
     const put = (n, x, z, yaw) => { const to = a.onNav(x, home.y, z); n.offSpot?.(); n.agent.teleport(to); n.agent.resetMoveTarget(); n.obj.position.set(to.x, to.y, to.z); n.yaw = yaw; n.obj.rotation.y = yaw; n.state = 'hit'; n.timer = 30; n.foe = null; n.floored = null; n.untouchable = false; n.spin = null; n.play('Idle_Loop'); return to; };
@@ -25,11 +28,11 @@
     stand(home.x, home.z, Math.PI, -0.3);
     for (const kind of ['bottle', 'plate', 'mug']) {
       await give(kind); const d = P.held, style = __wl.throwStyle(d), W = __wl.THROW[style];
-      gt = 0; const began = P.throwHeld(), act = __wl.body.act?.kind, heldStill = P.held === d && !!P.throwing;
+      const g0 = gt, began = P.throwHeld(), act = __wl.body.act?.kind, heldStill = P.held === d && !!P.throwing;
       let back = 0; const p0 = d.body.translation(), f = { x: -Math.sin(P.yaw), z: -Math.cos(P.yaw) }, r = { x: Math.cos(P.yaw), z: -Math.sin(P.yaw) }, s0 = { x: p0.x, y: p0.y, z: p0.z };
       let side = 0, up = 0;
-      while (P.held === d && gt < 2) { await raf(); const t = d.body.translation(); back = Math.min(back, (t.x - s0.x) * f.x + (t.z - s0.z) * f.z); const sd = (t.x - s0.x) * r.x + (t.z - s0.z) * r.z; if (Math.abs(sd) > Math.abs(side)) side = sd; up = Math.max(up, t.y - s0.y); }
-      const took = gt, w = d.body.angvel(), v = d.body.linvel();
+      while (P.held === d && gt - g0 < 2) { await raf(); const t = d.body.translation(); back = Math.min(back, (t.x - s0.x) * f.x + (t.z - s0.z) * f.z); const sd = (t.x - s0.x) * r.x + (t.z - s0.z) * r.z; if (Math.abs(sd) > Math.abs(side)) side = sd; up = Math.max(up, t.y - s0.y); }
+      const took = gt - g0, w = d.body.angvel(), v = d.body.linvel();
       out.throws[kind] = { style, began, act, heldStill, wind: W.wind, took: r2(took), back: r2(back), side: r2(side), up: r2(up), speed: r2(Math.hypot(v.x, v.y, v.z)), flat: r2(Math.abs(w.y)), tumble: r2(Math.hypot(w.x, w.z)), flying: !!d.flying };
       await until(() => !a.dynamics.includes(d), 4000);
     }
@@ -46,7 +49,7 @@
       // Standing in it hurts; someone who walks into it is alight.
       const F = fire.fires[0];
       if (F) {
-        await wait(400); const hp = P.sheet.health; stand(F.at.x, F.at.z, Math.PI, -0.8); gt = 0; while (gt < 1) await raf(); out.fire.hurtYou = r2(hp - P.sheet.health);
+        await wait(400); const hp = P.sheet.health; stand(F.at.x, F.at.z, Math.PI, -0.8); { const g1 = gt; while (gt - g1 < 1) await raf(); } out.fire.hurtYou = r2(hp - P.sheet.health);
         stand(home.x, home.z, Math.PI, -0.3);
         const n = folk[3]; put(n, F.at.x, F.at.z, 0); await until(() => !!n.burning, 2500);
         out.walkedIn = { alight: !!n.burning, flames: fire.people.some((x) => x.npc === n) };
@@ -64,9 +67,10 @@
       await give('lantern'); P.throwHeld(); await until(() => (a.broken || 0) > b, 5000); await raf();
       const first = { alight: !!n.burning, state: n.state, clip: n.currentName, flames: fire.people.some((x) => x.npc === n), fires: fire.fires.length - firesWas };
       let roll = 0, untouchable = true, ran = false;
-      await until(() => { roll = Math.max(roll, Math.abs(n.obj.rotation.z)); if (n.burning && !n.burning.out && n.floored && !n.untouchable) untouchable = false; if (m.state === 'flee') ran = true; return !n.burning || n.burning.out; }, 12000);
+      // (Waited for by the game's own clock: late in a whole run this machine draws two or three frames a second.)
+      const g2 = gt; while (gt - g2 < 9 && n.burning && !n.burning.out) { await raf(); roll = Math.max(roll, Math.abs(n.obj.rotation.z)); if (n.burning && !n.burning.out && n.floored && !n.untouchable) untouchable = false; if (m.state === 'flee') ran = true; }
       const outAt = { hurt: r2(hp - n.sheet.health), char: r2(n._char?.k || 0), alive: n.sheet.alive };
-      const up = await until(() => !n.floored, 9000); await wait(300);
+      const g3 = gt; while (gt - g3 < 6 && n.floored) await raf(); const up = !n.floored; await wait(300);
       out.alight = { ...first, roll: r2(roll), untouchable, bystanderRan: ran, ...outAt, up, after: n.state, stillAlight: !!n.burning && !n.burning.out, tilt: r2(Math.abs(n.obj.rotation.z)) };
       n.foe = null; n.calm = 0; n.settle?.(a);
     }
