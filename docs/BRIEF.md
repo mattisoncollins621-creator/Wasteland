@@ -79,8 +79,8 @@ The other townsfolk stay as background walkers, so the time budget below is test
 | 4. Clock and schedules | Day and night, about an hour. Six full routines made of real actions at spots one person can claim, in place of the test scene’s standing spots. Waiting by sitting, sleeping or the wait menu. A cheap version for people off screen | A test follows each of the six through a full day |
 | 5. Senses and memory | Sight and hearing for people and the creature, witnesses, and people remembering the player | Take the pamphlets at night, once seen and once unseen |
 | 6. Factions and reputation | Who owns each item and bed, standing with the Council and the Cult, and greetings and prices that follow standing | Steal something and the owner treats you differently |
-| 7. Quests and dialogue | Quests and conversations as data files, full written replies, skill checks with the roll set at the start of a conversation, permanent results, and quests that survive a named person’s death | Finish the pamphlets quest two ways |
-| 8. Save and load | Save anywhere outside combat, autosaves at doors and on sleeping, versioned saves, and export to a file | Save mid-quest, load, and carry on |
+| 7. Save and load | Save anywhere outside combat, autosaves at doors and on sleeping, versioned saves, and export to a file | Save mid-quest, load, and carry on |
+| 8. Quests and dialogue | Quests and conversations as data files, full written replies, skill checks with the roll set at the start of a conversation, permanent results, and quests that survive a named person’s death | Finish the pamphlets quest two ways |
 
 **Built alongside the eight systems:**
 
