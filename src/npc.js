@@ -40,6 +40,16 @@ const BLOWS = {
 // onGround: seconds a person knocked down lies there before getting up. rest: how much longer than the blow's own
 // time they wait before the next (lowest, highest). sprint: metres a second running flat out; near: within this
 // many metres of whoever they fear they sprint, further off they jog.
+/**
+ * Falling the way the blow goes (D-091; Matt: "people should fall in the direction you hit them if they're knocked
+ * down or shot"), and being hit on the ground (Matt: "I want to be able to punch the person while they are on the
+ * ground"). front: a blow going within this many radians of the way they face (it came from behind) throws them
+ * forward onto their face; any other throws them onto their back, turned as they fall so their back is to the way
+ * it goes. turn: how fast they are turned (per second, as the yaw eases). ground: seconds a blow taken on the
+ * ground adds before they start to get up. again: the share of the fall they are thrown back into by it.
+ * trip: metres someone tripped while running goes on forward as they fall.
+ */
+export const FALLS = { front: 1.3, turn: 12, ground: 0.7, again: 0.68, trip: 0.9 };
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
 // Running away (D-083). away: how many metres further off a place must be to be worth running at the one they fear
@@ -102,7 +112,7 @@ export class NPC {
     this.script = script; this.scriptIndex = 0; this.queued = null;
     // Who stands and fights when hit, and who runs: from their own sheet (about half do each).
     this.brave = this.sheet.attributes.strength + this.sheet.attributes.endurance >= 10;
-    this.foe = null; this.calm = 0; this.cool = 0; this.blow = null; this.fightRadius = CFG.radius; this.fightTall = 0.85;
+    this.foe = null; this.calm = 0; this.cool = 0; this.blow = null;
     this.lunge = null; this.slide = new THREE.Vector3(); this.guardUp = 0; this.openT = 0; this.shoves = []; this.onlyShoved = false;
     area.group.add(obj);
 
@@ -158,13 +168,16 @@ export class NPC {
     this.scare(this.area.hero, 16);
   }
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
-  die() {
+  die(by = null) {
     if (this.state === 'dead') return;
+    const wasLying = this.lying;
     this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null;
     this.fightMode(false);
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
     this.agent?.resetMoveTarget();
-    this.play('Death01', { once: true, fade: 0.1 });
+    // (They fall the way the blow or the round goes; someone already on the ground dies where they lie.)
+    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
+    this.floored = null;
     this.body.setEnabled(false);
     this.area.onDeath?.(this);
   }
@@ -522,7 +535,25 @@ export class NPC {
   }
 
   // --- a fighter (src/combat.js): hit by the same sum as everyone, and hitting back with it ---
-  fightPos(out) { const p = this.obj.position; return out.set(p.x, p.y + 0.95 * this.scale, p.z); }
+  /** The middle of their body: their chest while they stand; where their hips really are while they lie (knocked
+   *  down, knocked out or dead), so that whoever looks at them, aims at them or hits them finds them on the ground. */
+  fightPos(out) {
+    const p = this.obj.position;
+    if (this.lying) {
+      const h = (this.hips ??= this.obj.getObjectByName('pelvis'));
+      if (h) { h.getWorldPosition(out); this.low = out.y - p.y < 0.6 * this.scale; out.y = Math.max(out.y, p.y + 0.12); return out; }
+    }
+    this.low = false;
+    return out.set(p.x, p.y + 0.95 * this.scale, p.z);
+  }
+  /** True from the moment they are knocked off their feet until they are up again (and for good once they are dead). */
+  get lying() { return !!this.floored || this.state === 'down' || this.state === 'dead'; }
+  get fightRadius() { return this.lying && this.low ? 0.5 : CFG.radius; }
+  get fightTall() { return this.lying && this.low ? 0.3 : 0.85; }
+  /** On the ground they cannot get out of the way of a blow (src/combat.js: it lands). */
+  get helpless() { return this.lying; }
+  /** How fast they are going over the ground (m/s). */
+  get speed() { if (!this.agent || this.lying) return 0; const v = this.agent.velocity(); return Math.hypot(v.x, v.z); }
 
   /** A blow was thrown at this person: they give up what they were doing, reel if it landed, then fight or run.
    *  A shove is not a blow: they stagger, look at whoever did it, and go back to their day, unless it keeps happening. */
@@ -530,6 +561,7 @@ export class NPC {
     if (!this.agent || this.state === 'down' || this.state === 'dead') return;
     this.area.onWound?.(this, res, by);                       // blood, and what a killing round takes off (src/gore.js)
     const now = performance.now() / 1000;
+    if (this.floored) { this.groundHit(res, by); return; }
     if (res.attack === 'shove') {
       this.shoves = this.shoves.filter((t) => now - t < MELEE.shoveMemory); this.shoves.push(now);
       const fed = this.shoves.length >= MELEE.shoves, fighting = this.state === 'fight' || this.state === 'flee' || (this.state === 'hit' && !this.onlyShoved);
@@ -540,7 +572,8 @@ export class NPC {
     }
     this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
     this.offSpot();
-    if (!this.sheet.alive) { this.lunge = null; if (res.lethal) this.die(); else this.goDown(); return; }
+    if (!this.sheet.alive) { this.lunge = null; if (res.lethal) this.die(by); else this.goDown(by); return; }
+    if (res.out) { this.lunge = null; this.goDown(by); return; }          // (a thrown thing on the head: knocked out cold)
     // (The round took an arm or a leg off and left them alive: src/gore.js said so on the way in.)
     if (res.maimed) { this.maim(res.maimed, by); if (this.state === 'down' || this.state === 'dead') return; }
     if (res.blocked && !res.stagger) {
@@ -550,7 +583,8 @@ export class NPC {
       return;
     }
     // (Knocked down only where there is room to fall: against a wall or a drop they are thrown back onto it and stay up.)
-    if (res.floored && this.roomBehind(by, (res.push || 0) + MELEE.fall)) this.floor(res, by);
+    if (res.tripped && this.roomAlong(Math.sin(this.yaw), Math.cos(this.yaw), FALLS.trip + MELEE.fall)) this.floor(res, by);
+    else if (res.floored && !res.tripped && this.roomBehind(by, (res.push || 0) + MELEE.fall)) this.floor(res, by);
     else if (res.hit) { res.floored = false; this.knock(res, by, res.side ? (res.side === 'body' ? 'Hit_Chest' : 'Hit_Head') : res.heavy || Math.random() < 0.5 ? 'Hit_Head' : 'Hit_Chest'); }
     else if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.25; this.blow = null; this.agent.resetMoveTarget(); }
   }
@@ -563,22 +597,67 @@ export class NPC {
     this.hitStop = res.heavy ? 0.11 : 0.07;                       // the flinch holds for a beat as the blow lands: weight
     this.state = 'hit'; this.timer = Math.max(0.25, res.stagger || 0) + after; this.blow = null; this.lunge = null; this.guardUp = 0;
   }
-  /** Knocked off their feet by a heavy blow that landed clean: thrown back, down on the ground for a moment, then up
-   *  again and on with the fight (or away). Nobody hits a person while they are down from this. */
+  /** Which way a blow from `by` takes them down: forward onto their face (`front`) when it came from behind them,
+   *  otherwise onto their back; and the way they are turned to as they fall, so the fall goes the way the blow does. */
+  fallWay(by) {
+    const b = by?.fightPos?.(_fv), p = this.obj.position;
+    if (!b || Math.hypot(p.x - b.x, p.z - b.z) < 0.05) return { front: false, yaw: this.yaw };
+    const go = Math.atan2(p.x - b.x, p.z - b.z);              // the way the blow is going
+    const front = Math.abs(Math.atan2(Math.sin(go - this.yaw), Math.cos(go - this.yaw))) < FALLS.front;
+    return { front, yaw: front ? go : go + Math.PI };
+  }
+  /** Start falling: the clip for that way (the library's backward fall `back`, or the made forward one), and the turn. */
+  fallClip(way, back) {
+    const name = way.front ? 'Fall_Front' : back;
+    this.prone = way.front; this.lieClip = name; this.spin = { to: way.yaw, t: 0.35 };
+    this.play(name, { once: true, fade: way.front ? 0.08 : 0.05 });
+    return name;
+  }
+  /** Flat on the ground again in the pose their fall ended in (from `from`, a share of the fall: a little bounce). */
+  lieDown(fade = 0.12, from = 1) {
+    const name = this.lieClip || (this.prone ? 'Fall_Front' : 'Hit_Knockback');
+    this.play(name, { once: true, fade }); this.current.time = clips[name].duration * from;
+  }
+  /** Knocked off their feet by a heavy blow that landed clean, or tripped as they ran by a thing thrown at their
+   *  legs: down the way the blow goes (a trip: forward, the way they were running), on the ground for a moment, then
+   *  up again and on with the fight (or away). While they fall nothing more lands on them; once they are down, and
+   *  as they get up, they can be hit (groundHit). */
   floor(res, by) {
-    this.slideBack(by, res.push);
-    this.play('Hit_Knockback', { once: true, fade: 0.05 });
-    this.floored = { rise: false };
-    this.hitStop = 0.11;                                          // (the held beat is added on, so getting up is not cut short by it)
-    this.state = 'hit'; this.timer = this.hitStop + clips.Hit_Knockback.duration + MELEE.onGround + clips.LayToIdle.duration;
+    const way = res.tripped ? { front: true, yaw: this.yaw } : this.fallWay(by);
+    if (res.tripped) this.slideAlong(Math.sin(this.yaw), Math.cos(this.yaw), FALLS.trip); else this.slideBack(by, res.push);
+    const fall = this.fallClip(way, 'Hit_Knockback'), up = way.front ? 'Rise_Front' : 'LayToIdle';
+    this.floored = { rise: false, t: 0, fall: clips[fall].duration, up, tripped: !!res.tripped };
+    this.hitStop = res.tripped ? 0 : 0.11;                        // (the held beat is added on, so getting up is not cut short by it)
+    this.state = 'hit'; this.timer = this.hitStop + clips[fall].duration + MELEE.onGround + clips[up].duration;
     this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true;
+    this.area.onFall?.(this, res, by);
+  }
+  /** A blow that lands on them while they are on the ground or getting up: flat again, and that much longer before
+   *  they start to get up. One that takes the last of their health leaves them where they lie, out or dead. */
+  groundHit(res, by) {
+    if (!res.hit || this.state === 'dead') return;
+    const F = this.floored;
+    this.foe = by; this.calm = BRAWL.calm;
+    if (!this.sheet.alive) {
+      this.lieDown(0.15);
+      if (res.lethal) this.die(by); else this.goDown(by);        // (both leave someone already lying where they lie)
+      return;
+    }
+    this.lieDown(0.1, FALLS.again); F.rise = false; F.t = F.fall; F.hits = (F.hits || 0) + 1;
+    this.hitStop = res.heavy ? 0.11 : 0.07;
+    this.timer = this.hitStop + FALLS.ground + clips[F.up].duration;
   }
   /** True when the ground carries on level for `far` metres behind them, away from `by`: room to be laid out flat
    *  without their head and shoulders going into a wall, off a pier or through a porch. */
   roomBehind(by, far) {
     const b = by.fightPos(_fv), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
+    return this.roomAlong((p.x - b.x) / d, (p.z - b.z) / d, far);
+  }
+  /** The same along any line over the ground (ux, uz: a unit vector). */
+  roomAlong(ux, uz, far) {
+    const p = this.obj.position;
     for (const k of [0.5, 1]) {                                   // half way and all the way: nothing thin in between
-      const x = p.x + (p.x - b.x) / d * far * k, z = p.z + (p.z - b.z) / d * far * k;
+      const x = p.x + ux * far * k, z = p.z + uz * far * k;
       const r = this.area.query.findClosestPoint({ x, y: p.y, z }, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
       if (!r.success || Math.hypot(r.point.x - x, r.point.z - z) > 0.25 || Math.abs(r.point.y - p.y) > 0.2) return false;
     }
@@ -591,6 +670,11 @@ export class NPC {
     // (turn: a hook knocks them to the side it was going, not straight back.)
     let ux = (p.x - b.x) / d, uz = (p.z - b.z) / d;
     if (turn) { const c = Math.cos(turn), sn = Math.sin(turn), x = ux * c + uz * sn; uz = -ux * sn + uz * c; ux = x; }
+    this.slideAlong(ux, uz, push);
+  }
+  /** Moved `push` metres along a line over the ground at once, and drawn sliding there over a moment. */
+  slideAlong(ux, uz, push) {
+    const p = this.obj.position;
     const to = this.area.onNav(p.x + ux * push, p.y, p.z + uz * push);
     if (Math.abs(to.y - p.y) > 0.6) return;                        // never off a pier or up a floor
     this.slide.set(p.x - to.x, 0, p.z - to.z);
@@ -653,11 +737,13 @@ export class NPC {
   }
 
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
-  goDown() {
+  goDown(by = null) {
+    const wasLying = this.lying;
     this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
     this.fightMode(false);
     this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace * this.sheet.moveFactor;
-    this.play('Death01', { once: true, fade: 0.1 });
+    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
+    this.floored = null;
     this.body.setEnabled(false);                             // stepped over, not walked round
   }
 
@@ -717,9 +803,10 @@ export class NPC {
       if ((this.timer -= dt) <= 0 && !this.rising) {
         // Coming round: up off the ground, with a third of their health back.
         this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * BRAWL.upWith); this.sheet.mendLimbs(0.2);
-        this.play('LayToIdle', { once: true, fade: 0.5 }); this.rising = clips.LayToIdle.duration;
+        const up = this.prone ? 'Rise_Front' : 'LayToIdle';
+        this.play(up, { once: true, fade: 0.5 }); this.rising = clips[up].duration;
       } else if (this.rising && (this.rising -= dt) <= 0) {
-        this.rising = 0; this.untouchable = false; this.body.setEnabled(true);
+        this.rising = 0; this.untouchable = false; this.prone = false; this.body.setEnabled(true);
         this.settle(area);
       }
       return;
@@ -734,9 +821,10 @@ export class NPC {
     if (this.state === 'hit') {
       if (fp && !this.floored) face = Math.atan2(fp.x - p.x, fp.z - p.z);
       // Knocked down: when the time on the ground is up they get to their feet, and can be hit again once they are up.
-      if (this.floored && !this.floored.rise && this.timer <= clips.LayToIdle.duration) { this.floored.rise = true; this.play('LayToIdle', { once: true, fade: 0.25 }); }
+      // (While they fall nothing more lands on them; from the moment they are down they can be hit again.)
+      if (this.floored) { const F = this.floored; F.t += dt; if (this.untouchable && F.t >= F.fall) this.untouchable = false; if (!F.rise && this.timer <= clips[F.up].duration) { F.rise = true; this.play(F.up, { once: true, fade: 0.25 }); } }
       if ((this.timer -= dt) <= 0) {
-        if (this.floored) { this.floored = null; this.untouchable = false; }
+        if (this.floored) { this.floored = null; this.untouchable = false; this.prone = false; }
         if (this.gunman && fp && !this.onlyShoved) this.alarm(foe, 'cover');
         else if (!fp || this.onlyShoved) this.settle(area);
         else if (this.brave && !hurt) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
@@ -825,6 +913,8 @@ export class NPC {
     this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
 
+    // (Turned as they fall, so the fall goes the way the blow did: FALLS.)
+    if (this.spin) { const S = this.spin, d = Math.atan2(Math.sin(S.to - this.yaw), Math.cos(S.to - this.yaw)); this.yaw += d * Math.min(1, dt * FALLS.turn); o.rotation.y = this.yaw; if ((S.t -= dt) <= 0) this.spin = null; }
     if (this.state === 'dead') return;
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
     if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const k = this.saw.kind; this.saw = null; area.onTold?.(this, k); }

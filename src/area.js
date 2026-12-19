@@ -14,7 +14,9 @@ import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC } from './npc.js';
 import { clock } from './clock.js';
-import { ATTACKS, strike, partAt } from './combat.js';
+import { ATTACKS, strike, partAt, thrownStrike } from './combat.js';
+import { kindOf, item } from './items.js';
+import { breaks, SHARDS } from './shards.js';
 import { sees, hears, notice } from './senses.js';
 import { gunMesh } from './gun.js';
 
@@ -295,28 +297,57 @@ export class Area {
   }
 
   /** Things thrown a moment ago (player.throwHeld marks them `flying`): one that reaches a person or a creature
-   *  while still moving fast is a blow by the shared rules, as hard as it is heavy and fast, and bounces off. */
+   *  while still moving fast is a blow by the shared rules (thrownStrike, src/combat.js), as hard as it is heavy
+   *  and fast. A thing that breaks (src/shards.js) breaks on them; anything else bounces off. */
   flyingTick(dt) {
+    let broke = null;
     for (const d of this.dynamics) {
       const F = d.flying; if (!F) continue;
       F.t += dt;
       const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
       if (F.t > 2.5 || sp < 2.2) { d.flying = null; continue; }
-      const p = d.body.translation(), size = Math.max(...d.half);
-      for (const f of this.fighters()) {
-        if (f === F.by || !f.sheet?.alive || f.untouchable) continue;
-        // (Their solid body turns it away a moment before this looks: the margin is for that moment's bounce.)
-        const c = f.fightPos(_fp), r = (f.fightRadius ?? 0.35) + size + 0.3, tall = (f.fightTall ?? 0.85) + size + 0.15;
-        if (Math.hypot(p.x - c.x, p.z - c.z) > r || Math.abs(p.y - c.y) > tall) continue;
-        const kg = d.body.mass(), hard = Math.min(16, 1 + kg * sp * 0.22);
-        const res = strike(F.by, f, { ...ATTACKS.thrown, damage: [hard * 0.7, hard], stagger: 0.25 + Math.min(0.5, hard * 0.04), push: Math.min(0.9, 0.1 + hard * 0.05) });
-        f.onStruck?.(res, F.by);
-        F.by.onThrownHit?.(res, f, d);
-        d.body.setLinvel({ x: -v.x * 0.25, y: Math.abs(v.y) * 0.2 + 1, z: -v.z * 0.25 }, true);
-        d.flying = null;
-        break;
-      }
+      const p = d.body.translation(), f = this.flyingOn(d, p);
+      if (!f) continue;
+      this.thrownBlow(d, f, p, sp);
+      if (this.breakOf(d)) (broke ??= []).push([d, { x: -v.x * 0.2, y: Math.abs(v.y) * 0.2, z: -v.z * 0.2 }, f]);
+      else d.body.setLinvel({ x: -v.x * 0.25, y: Math.abs(v.y) * 0.2 + 1, z: -v.z * 0.25 }, true);
+      d.flying = null;
     }
+    if (broke) for (const [d, v, f] of broke) this.shatter(d, v, f);
+  }
+  /** The fighter a flying thing at `p` has reached (not whoever threw it), or null. */
+  flyingOn(d, p) {
+    const F = d.flying, size = Math.max(...d.half);
+    for (const f of this.fighters()) {
+      if (f === F.by || !f.sheet?.alive || f.untouchable) continue;
+      // (Their solid body turns it away a moment before this looks: the margin is for that moment's bounce.)
+      const c = f.fightPos(_fp), r = (f.fightRadius ?? 0.35) + size + 0.3, tall = (f.fightTall ?? 0.85) + size + 0.15;
+      if (Math.hypot(p.x - c.x, p.z - c.z) <= r && Math.abs(p.y - c.y) <= tall) return f;
+    }
+    return null;
+  }
+  /** A thrown thing lands on someone at `p`, going at `sp` m/s: the blow, on the part of them it reached. */
+  thrownBlow(d, f, p, sp) {
+    const F = d.flying, c = f.fightPos(_fp), tall = (f.fightTall ?? 0.85) * 2;
+    const part = tall > 1.2 ? partAt(p.y - (c.y - tall / 2), tall) : 'body';
+    const res = thrownStrike(F.by, f, item(kindOf(d.id)).lb, sp, part);
+    f.onStruck?.(res, F.by);
+    F.by.onThrownHit?.(res, f, d);
+    this.lastThrown = { res, who: f, kind: kindOf(d.id), part, speed: sp };
+    return res;
+  }
+  /** What breaking does to this loose thing (BREAKS, src/shards.js), or null: it does not break. */
+  breakOf(d) { return d.breaks === undefined ? (d.breaks = d.job || d.gore ? null : breaks(kindOf(d.id))) : d.breaks; }
+  /** A thing breaks (D-091): it is gone from the place for good, and whoever owns the place is told (onBreak: the
+   *  shards, the sound, and the crash for those who listen). vel: how it was moving just after what broke it;
+   *  on: whoever it broke on, if it was a person. */
+  shatter(d, vel, on = null) {
+    const kind = kindOf(d.id), t = d.body.translation(), at = new THREE.Vector3(t.x, t.y, t.z), by = d.flying?.by || d.thrownBy || null;
+    if (!this.take(d)) return;
+    d.onRemove?.();
+    this.broken = (this.broken || 0) + 1;
+    this.lastBreak = { kind, at, on };
+    this.onBreak?.(kind, at, vel, on, by);
   }
 
   /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
@@ -441,7 +472,10 @@ export class Area {
     if (lying) { out.who = lying.who; out.part = lying.part; out.corpse = true; out.dist = lying.dist; out.point.set(from.x + dir.x * lying.dist, from.y + dir.y * lying.dist, from.z + dir.z * lying.dist); return out; }
     const body = hit?.collider.parent();
     if (!body) return out;
-    if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
+    // (A round breaks what breaks: a bottle, a mug, a lantern. Anything else is knocked by it.)
+    const loose = body.isDynamic() ? this.dynamics.find((d) => d.body.handle === body.handle) : null;
+    if (loose && this.breakOf(loose)) { this.shatter(loose, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; return out; }
+    else if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
     const h = body.handle;
     for (const n of this.npcs) if (n.body.handle === h && n !== by) {
       // (How far to their own right of their middle it landed says body or arm, and which leg.)
@@ -650,6 +684,7 @@ export class Area {
 
     this.acc = Math.min(this.acc + dt, STEP * 3);   // never more than 3 physics steps in one frame
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
+    let broke = null;
     for (const d of this.dynamics) {
       if (d.body.isSleeping()) continue;
       const t = d.body.translation(), r = d.body.rotation();
@@ -659,8 +694,22 @@ export class Area {
       if (this.water) this.inWater(d, t, dt);
       // The knock of a crate coming down, and the wet slap of a severed part (D-085): heard when a thing loses most of
       // its speed between two frames. Not what is in your hands, which is moved by them.
+      const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z), was = d.spWas ?? sp, lost = was - sp; d.spWas = sp;
+      // A thing that breaks, jolted hard enough, breaks (D-091): on whoever it reached, if it was thrown at them
+      // (their solid body stops it a moment before flyingTick would look).
+      const B = d.breaks === undefined ? this.breakOf(d) : d.breaks;
+      if (B) {
+        // (How much its movement changed in this one frame, whichever way: a thrown thing that lands at a shallow
+        // angle loses little speed but is stopped falling all at once.)
+        const jolt = Math.hypot(v.x - (d.vx ?? v.x), v.y - (d.vy ?? v.y), v.z - (d.vz ?? v.z)); d.vx = v.x; d.vy = v.y; d.vz = v.z;
+        if (jolt > B.lose * (d.flying ? 1 : SHARDS.unthrown) && d !== this.hero?.held) {
+          const f = d.flying ? this.flyingOn(d, t) : null;
+          if (f) this.thrownBlow(d, f, t, was);
+          (broke ??= []).push([d, { x: v.x, y: v.y, z: v.z }, f]);
+          continue;
+        }
+      }
       if (this.onSound) {
-        const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z), lost = (d.spWas ?? sp) - sp; d.spWas = sp;
         if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown)/.test(d.id)))) {
           d.thudAt = this.time;
           if (d.gore) this.onSound('splat', t, Math.min(1, 0.35 + lost / 8), 20);
@@ -668,6 +717,7 @@ export class Area {
         }
       }
     }
+    if (broke) for (const [d, v, f] of broke) this.shatter(d, v, f);
     updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics, heard: this.onSound ? (k, at, v) => this.onSound(k, at, v, 18) : null });
     prof.mark('physics');
   }

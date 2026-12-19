@@ -134,6 +134,14 @@ try {
   check(up[1] > 2.9, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
   await shot('pub-upstairs');
 
+  // The same stairs at Chromebook-sized steps (D-091; tools/stairs-check.js): up and down again, each in a few
+  // seconds of the game and never stopped for long on the way. (The build before D-090 never got up them like this.)
+  {
+    const r = await page.evaluate(fs.readFileSync(new URL('./stairs-check.js', import.meta.url), 'utf8'));
+    const ok = (g) => g && g.done && g.secs < 5 && g.stall < 0.8;
+    check(ok(r.up) && ok(r.down) && r.up.step < 0.05, `at Chromebook-sized steps (${r.up?.step} s of the game a frame) the player walks up the pub stairs in ${r.up?.secs} s and down in ${r.down?.secs} s, never stopped for more than ${Math.max(r.up?.stall ?? 9, r.down?.stall ?? 9)} s (${JSON.stringify(r)})`);
+  }
+
   // Save, close the page, open a new one: the save must come back.
   await page.evaluate(() => __wl.doSave('test'));
   const saved = await page.evaluate(() => __wl.player.feet());
@@ -142,6 +150,9 @@ try {
   page2.on('pageerror', (e) => errors.push(String(e) + (process.env.STACKS ? '\n' + e.stack : '')));
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
+  // (D-091: a blow that lands can knock the player down, by chance. The checks that follow were written for a
+  // player who stays up, so here the dice never floor them; tools/ground-check.js sets its own.)
+  await page2.evaluate(() => { __wl.player.fallRnd = () => 1; });
   const box = await page2.textContent('#savebox');
   // The creator from the menu (test scene): it opens with the saved look and name, and Cancel changes nothing.
   {
@@ -869,7 +880,8 @@ try {
     check(r.punchDog?.threw && r.punchDog.who && r.punchDog.hit && r.punchDog.took > 2 && r.punchDog.foe && r.dogFlees?.state === 'flee' && r.dogFlees.ran > 3,
       `with fists up your punch lands on the dog in front of you, and badly hurt it runs (${show(r.punchDog)} ${show(r.dogFlees)})`);
     const Kn = r.punchDog?.knocked || {}, Bw = r.punchDog?.bowled || {};
-    check(Kn.roll > 0.3 && Kn.roll < 0.8 && Kn.slid > 0.3 && Bw.over && Bw.beat > 0.1 && Bw.roll > 1.1 && Bw.lying >= 2 && Bw.slid > 1.2 && Bw.up && Bw.alive,
+    // (The roll is a quick there-and-back seen in two or three of the test machine's frames: any of it counts.)
+    check(Kn.roll > 0.15 && Kn.roll < 0.8 && Kn.slid > 0.3 && Bw.over && Bw.beat > 0.1 && Bw.roll > 1.1 && Bw.lying >= 2 && Bw.slid > 1.2 && Bw.up && Bw.alive,
       `a blow is seen to land on the dog: a light one knocks it ${Kn.roll} radians sideways and ${Kn.slid} m back; a heavy one holds it for a beat (${Bw.beat} s) and bowls it over onto its side (${Bw.roll} radians, ${Bw.slid} m), where it lies a moment and gets up`);
     check(r.person?.who && r.person.took > 2 && r.person.first === 'hit' && r.person.then === 'fight' && r.person.hitBack > 2 && r.runner?.state === 'flee' && r.runner.ran > 1.5,
       `a townsperson you hit flinches, then one hits you back and another runs (${show(r.person)} ${show(r.runner)})`);
@@ -1227,7 +1239,7 @@ try {
     check(r.list?.same && r.list.ambience.split(' ').sort().join(' ') === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + r.list.ambience.split(' ').length,
       `every sound the game can play has a row in the sound test room, and it opens from the menu (${r.opened?.rows} rows: ${r.list?.listed}; the air: ${r.list?.ambience})`);
     const T = r.takes || {};
-    check(r.ready && T.notReady === '' && T.yours === 'block boxFall boxThud click coins dogBark dogBite dogGrowl dogYelp doorClose doorOpen fall heavy hit impact land miss pickup reload shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
+    check(r.ready && T.notReady === '' && T.yours === 'block boxFall boxThud breakGlass breakGlassBody breakLantern breakMug breakPlate click coins dogBark dogBite dogGrowl dogYelp doorClose doorOpen fall heavy hit impact land miss pickup reload shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
       `every recording opens: Matt's Ludo sounds are what the game plays for ${T.yours}; Kenney's for ${T.kenney}; ${T.spare} spare takes wait in the room; the reload (${T.reload} s) fits inside the ${T.reloadTime} s it takes (${show({ none: T.none, notReady: T.notReady })})`);
     check(r.asInGame?.nothing === '' && r.asInGame.made === 'dodge' && r.take?.file === 'ludo_punch_light.ogg' && r.take.was === 'recorded' && r.madeUp?.was === 'made' && r.spare?.file?.startsWith('impactPunch_medium') && r.spare.used === false,
       `each row's buttons play what they say: a take as recorded, the made-up sound, a spare take, and what the game would play (made-up only for: ${r.asInGame?.made}) (${show({ take: r.take, spare: r.spare })})`);
@@ -1271,6 +1283,36 @@ try {
     const lib = Object.entries(r).filter(([n]) => n !== 'fisher'), dyed = lib.filter(([, h]) => h.dye);
     check(lib.length >= 11 && lib.every(([, h]) => h.inOwnViews >= 400) && dyed.length >= 6 && dyed.every(([, h]) => h.dye.scalp >= 0.8 && h.dye.sides >= 0.4 && h.dye.lowerFace <= 0.08),
       `the ${lib.length} library heads have views of their own for the sides and the crown (${Math.min(...lib.map(([, h]) => h.inOwnViews))} to ${Math.max(...lib.map(([, h]) => h.inOwnViews))} of a head's points are drawn from them), and dye takes all over the hair and not on the lower face (share of the scalp, the sides, the lower face: ${dyed.map(([n, h]) => `${n} ${h.dye.scalp} ${h.dye.sides} ${h.dye.lowerFace}`).join('; ')})`);
+  }
+  // Falls and fighting on the ground (D-091). Played out in the page by tools/ground-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./ground-check.js', import.meta.url), 'utf8'));
+    const F = r.falls || {}, D = r.deaths || {}, T = r.trip || {}, G = r.ground || {}, O = r.groundOut || {}, A = r.fresh || {}, B = r.tired || {}, S = r.struckDown || {};
+    check(!r.error && F.front?.clip === 'Hit_Knockback' && !F.front.prone && F.front.away > 0.4 && F.front.headUp < 0.4 && F.behind?.clip === 'Fall_Front' && F.behind.prone && F.behind.away > 0.5 && F.behind.headUp < 0.45 && F.side?.away > 0.4 && F.side.headUp < 0.4
+      && D.behind?.clip === 'Fall_Front' && D.behind.away > 0.5 && D.front?.clip === 'Death01' && D.front.away > 0.5 && D.behind.state === 'dead',
+      `people fall the way the blow goes: knocked down from in front they land on their back with their head ${F.front?.away} m beyond their feet away from it, from the side ${F.side?.away} m, and from behind forward onto their face, ${F.behind?.away} m; killed from behind they fall forward (${D.behind?.away} m), from in front back (${D.front?.away} m)${r.error ? ' ' + r.error : ''}`);
+    check(r.rise?.up && r.rise.headUp > 1.3 && !r.rise.prone && F.behind?.up === 'Rise_Front' && F.front?.up === 'LayToIdle', `someone lying face down gets up again from there (head ${r.rise?.headUp} m up afterwards)`);
+    check(T.ran && T.tripped && T.clip === 'Fall_Front' && T.on > 0.5 && T.headUp < 0.45 && T.hurt > 1 && T.hurt < 6 && T.up,
+      `a mug thrown at the legs of someone running trips them: forward onto their face ${T.on} m further on, ${T.hurt} health off, and they get up again (${JSON.stringify(T)})`);
+    check(F.front?.touchable && F.front.low && G.locked && G.pitch < -0.6 && G.stoop && G.drop >= 0.5 && G.tall === 0.3 && G.midUp < 0.4 && G.landed && G.damage > 2 && G.hits >= 1 && G.stillDown,
+      `locked on to someone knocked down, your view goes down to them (${G.pitch} radians) and you stoop over them (eyes ${G.drop} m lower); your fist lands on them on the ground (${G.damage} health off) and they stay down longer`);
+    check(O.state === 'down' && !O.dead && !O.alive && O.clip === G.clip, `the blow that takes the last health of someone on the ground leaves them lying where they are, knocked out and not dead (${JSON.stringify(O)})`);
+    check(A.down && A.drop > 1.1 && A.roll > 0.4 && !A.canFight && A.low && A.helpless && A.moved < 0.1 && !A.attack && A.rose && A.dropAfter < 0.1 && A.spare && r.spared && r.guarded,
+      `knocked down, your eyes go ${A.drop} m down and your view lies over; you cannot walk or strike; you get up, and for a moment after nothing floors you again; a blow taken on your guard never does (${JSON.stringify(A)})`);
+    check(A.count >= 3 && A.count <= 8 && B.down && B.rose && B.count >= A.count * 1.6, `getting up takes ${A.count} taps of Space fresh and ${B.count} with no stamina left`);
+    check(S.clip === 'Melee_Hook' && S.landed && S.hurt > 0 && S.stillDown, `while you are down, someone fighting you swings down at you and it lands (${JSON.stringify(S)})`);
+  }
+  // Things that break, thrown things as blows, and Hold from the pack (D-091). Played out by tools/throw-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./throw-check.js', import.meta.url), 'utf8'));
+    const K = r.breaks || {}, kinds = ['bottle', 'mug', 'plate', 'jug', 'lantern'], Bl = r.blows || {}, H = r.hard || {}, N = r.onBody || {};
+    const bad = kinds.filter((k) => !(K[k]?.held && K[k].broke && K[k].gone && K[k].pieces === K[k].wanted && K[k].far > 1.5 && K[k].sound === K[k].wantSound && K[k].inPack === 0));
+    check(!r.error && bad.length === 0 && K.bowl?.held && !K.bowl.broke && r.flying === 0 && r.shards >= 50,
+      `a bottle, a mug, a plate, a jug and a lantern taken from the pack into the hand and thrown each break where they land (${kinds.map((k) => `${k} ${K[k]?.far} m off in ${K[k]?.pieces} pieces, "${K[k]?.sound}"`).join('; ')}); a wooden bowl does not; the pieces come to rest${bad.length ? ' NOT: ' + bad.join(', ') + ' ' + JSON.stringify(K) : ''}${r.error ? ' ' + r.error : ''}`);
+    check(r.dropped?.r === true && !r.dropped.broke, 'a plate dropped from the pack does not break');
+    check(H.mug > 3 && H.mug < 5 && H.jug > H.mug && H.crate > 10 && Bl.trip?.tripped && Bl.trip.floored && Bl.trip.limb === 'leftLeg' && Bl.trip.damage > 2 && Bl.trip.damage < 5 && !Bl.legStanding?.tripped && !Bl.legStanding.floored && Bl.out?.out && !Bl.out.floored && Bl.floor?.floored && !Bl.floor.out && Bl.crate?.floored && Bl.crate.damage > 7,
+      `a thrown thing is a small blow by one rule: a mug lands as hard as ${H.mug?.toFixed(1)}, a jug ${H.jug?.toFixed(1)}, a crate ${H.crate?.toFixed(1)}; on the leg of someone running it trips them and of someone standing it does not; with the dice low it knocks them down, or out if it was on the head (${JSON.stringify(Bl)})`);
+    check(N.broke && N.on && N.hurt > 1 && N.hurt < 6 && N.sound === 'breakGlassBody', `a bottle thrown at someone ${N.far} m off breaks on them (${N.hurt} health off, on the ${N.part}) with the sound of glass on a body`);
   }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)

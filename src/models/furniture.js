@@ -292,8 +292,8 @@ function earHandle(pts, r, mat) {
 }
 function mugMesh() {
   const g = new THREE.Group();
-  g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.pewter(), 10));
-  g.add(earHandle([[0.042, 0.087], [0.066, 0.088], [0.079, 0.077], [0.079, 0.033], [0.066, 0.022], [0.041, 0.023]], 0.006, M.pewter()));
+  g.add(lathe([[0, 0], [0.042, 0], [0.045, 0.1], [0.04, 0.1], [0.038, 0.012], [0, 0.012]], M.stoneware(), 10));
+  g.add(earHandle([[0.042, 0.087], [0.066, 0.088], [0.079, 0.077], [0.079, 0.033], [0.066, 0.022], [0.041, 0.023]], 0.006, M.stoneware()));
   return g;
 }
 function bottleMesh(mat) {
@@ -312,7 +312,7 @@ function lanternMesh() {
 const KINDS = {
   mug: mugMesh,
   bowl: () => lathe([[0, 0], [0.045, 0], [0.075, 0.055], [0.069, 0.06], [0.042, 0.012], [0, 0.012]], M.bowlWood()),
-  plate: () => lathe([[0, 0], [0.075, 0], [0.11, 0.018], [0.105, 0.022], [0.072, 0.006], [0, 0.006]], M.enamel(), 14),
+  plate: () => lathe([[0, 0], [0.075, 0], [0.11, 0.018], [0.105, 0.022], [0.072, 0.006], [0, 0.006]], M.earthenware(), 14),
   bottle: () => bottleMesh(M.glassGreen()),
   jug: () => {
     const g = new THREE.Group();

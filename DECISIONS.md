@@ -1858,7 +1858,7 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   "Keep own colour" (as built); next, "Wait for my notes": nothing more is built until he has played this build.
   Step 6 follows his notes.
 
-**D-091. Step 5d, throwing: Matt's notes and choices (Dec 18, evening). Not built yet.**
+**D-091. Step 5d, throwing and the ground: Matt's notes and choices (Dec 18, evening), and build 1.**
 
 Matt, Dec 18 at 17:57 and 18:00, "one more round of notes before moving on", with six sounds he made with Ludo.ai
 (a plate, glass, glass on a body, a mug, an oil lantern breaking, a lantern breaking with fire; 1.1 to 5.0 s; not
@@ -1886,6 +1886,67 @@ distraction. His card: "All now".
   three times as long and climbs either way. Owed: a stairs test in Chromebook-sized steps. Also measured on
   `492cb0a`: the view moves up to 13 cm in one frame at a step; Matt finds the stairs fine, so that is left alone.
 - *Before starting* he asked which model and effort level to use; nothing is built until he says go.
+- *"Go"* at 18:14. Two builds: this one (breaking, the thrown blow and tripping, out of the pack, falls by
+  direction, five of his six sounds, the stairs test), then the throw animations, the fire and the distraction.
+- *One more note while it was being built (18:20):* "When focusing on a target, if I knock them down it doesn't
+  adjust to look at them on the ground. Right now it just looks straight forward. I want to be able to punch the
+  person while they are on the ground and vice versa, there should be a small chance I get knocked to the ground
+  too with a timer to get up. The more exhausted you are the harder it is to get up. Maybe a button would need to
+  be pressed over and over to stand up?" Taken into this build, since it is the same work as the falls. His idea
+  of tapping is used, with Space and the controller's A; Claude told him so and that fists still only knock out.
+
+*Build 1, as made.*
+
+- *Breaking* (`src/shards.js`). A bottle, a mug, a plate, a jug and an oil lantern break; a wooden bowl, a candle
+  and a crate do not. The rule is how much a thing's movement changes between two frames: 3.0 to 3.8 m/s for a
+  thing that was thrown (a throw is 10 m/s), 2.2 times that for one that was not, so a thing put down, dropped
+  from the pack or knocked off a table stays whole. It was first written as speed lost, which a throw that lands
+  flat hardly loses; and the first version broke the thing in the hand the moment it was thrown, because being
+  thrown is also a change of 10 m/s (the thing is now told the speed it is sent off at). The pieces are flat
+  three-sided shards in the thing's colours, 10 to 16 of them, at most 150 in a place, the oldest going first;
+  they fly, bounce once and lie flat. A round breaks what breaks. A broken thing is gone for good. Each kind has
+  Matt's sound, and glass on a person has its own; the crash is told to whoever listens as nobody's, so the
+  drifter turns to where it was, not to you. The lantern only breaks in this build: its fire is build 2.
+- *Mugs and plates are pottery:* a stoneware mug and an earthenware plate (two materials, 65 in all).
+- *A thrown thing as a blow* (`thrownStrike`, `THROWN`). How hard is 1.5 + the root of its weight in pounds x its
+  speed x 0.3, up to 16: a mug 4.2, a jug 6.2, a crate 13 (a punch is 5 to 9). Damage is six tenths of that to
+  all of it. The chance of a knockdown is (hard - 3) x 0.035, never under 3 in 100 nor over half: a mug 4 in 100,
+  a jug 11, a crate 35. Half of those that land on the head knock them out instead. On a leg of someone going
+  faster than 2.2 m/s it trips them 85 times in 100. It never kills. It was 1 to 3 damage for everything, because
+  the weight used was the physics body's (a mug's is a fraction of a gram): the item's own weight is used now.
+- *Out of the pack:* a "Hold" button on the seven small things puts one in your hand and shuts the pack.
+- *Falls* (`FALLS`). A blow that comes from within 1.3 radians of straight behind throws them forward onto their
+  face; any other throws them onto their back, turned as they fall so that it goes away from whoever did it. The
+  same for a knockdown, a knock-out and a death. The library has one fall, backwards, so the forward fall (0.85 s)
+  and the way up from lying face down (1.9 s: push up, hands and knees, one foot under, up) are made in code from
+  seven and eight poses. Someone tripped goes on 0.9 m the way they were running.
+- *On the ground.* While they lie, the middle of their body is where their hips are, which is all it took for the
+  lock to look down at them and a fist to reach them. They cannot be hit while they fall, and can from the moment
+  they are down until they are up (it was: not until they were up). A blow there cannot be dodged, throws them
+  flat again and adds 0.7 s before they start to get up; the one that takes their last health leaves them lying,
+  knocked out by fists, dead by a round. Locked on to someone lying within 1.9 m you go down over them as a crouch
+  does (0.55 m).
+- *You, knocked down* (`FALL`). A blow that lands clean, not on your guard, floors you 3 times in 100 if it is
+  light, 16 if heavy, 7 for the dog's bite, 20 for a round; up to 2.6 times as often with no stamina left. Your
+  eyes go 1.25 m down and your view lies over, away from the side it came from; you cannot walk, strike, guard or
+  dodge, what you held is put down, and a drawn gun is put away. Others swing down at you as they do at the dog,
+  and it lands. Getting up fills by itself (about 7 s fresh) and by each press of Space or A (about 6 presses
+  fresh, measured 4 to 5 with what fills by itself meanwhile); with no stamina both are worth four tenths (10 to
+  11 presses, or 18 s). Then 0.75 s to rise, and for 3 s nothing floors you again. Your own drawn body is hidden
+  while you are down (it has no lying pose yet).
+- *The stairs test* (`tools/stairs-check.js`): up the pub stairs and down at a thirtieth of a second a frame.
+  Measured in the run: up in 2.16 s, down in 1.73 s, never stopped.
+- *Tests:* 13 new checks (`tools/throw-check.js`, `tools/ground-check.js`, the stairs), 230 in all. The older
+  checks were written for a player who stays on their feet, so in them the dice never floor the player (the first
+  whole run failed two of them through exactly that, and two more for reasons of the test's own: a list of sounds
+  that had grown, and a quick roll of the dog's seen in too few frames).
+- *Not tested, for Matt:* how any of it looks in motion (Claude saw stills) and sounds; the Chromebook's frame
+  rate with shards flying; whether the chances and the number of taps feel right. Known rough edges: the forward
+  fall and the rise are a first pass made from poses; the same back fall is used for a blow from the side; a body
+  can fall with its head through a wall when killed (a knockdown checks for room, a death does not); you do not
+  see your own body or arms while down.
+- *Left for build 2:* the throw animations (plate, mug, bottle), the lantern's fire and people alight, the sixth
+  sound, and the distraction (today only the drifter turns to a crash).
 
 ## Open items
 

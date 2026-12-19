@@ -2,15 +2,16 @@
 // for gear which slot it goes in and what it gives. Loose things in the world are looked up by the start of their
 // id (a "mug-3" is a mug). Crates are too big for a pack: they can only be carried in your hands.
 // Weights are rough real ones (a full crate is about 30 lb).
+// hold: it can be taken out of the pack into your hand (and thrown): D-091.
 
 export const ITEMS = {
-  mug: { name: 'Tin mug', lb: 0.5, kind: 'junk' },
-  bottle: { name: 'Bottle', lb: 1, kind: 'junk' },
-  bowl: { name: 'Wooden bowl', lb: 0.5, kind: 'junk' },
-  plate: { name: 'Enamel plate', lb: 0.6, kind: 'junk' },
-  candle: { name: 'Candle', lb: 0.3, kind: 'junk' },
-  jug: { name: 'Jug', lb: 2.5, kind: 'junk' },
-  lantern: { name: 'Oil lantern', lb: 3, kind: 'tool' },
+  mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true },
+  bottle: { name: 'Bottle', lb: 1, kind: 'junk', hold: true },
+  bowl: { name: 'Wooden bowl', lb: 0.5, kind: 'junk', hold: true },
+  plate: { name: 'Plate', lb: 0.9, kind: 'junk', hold: true },
+  candle: { name: 'Candle', lb: 0.3, kind: 'junk', hold: true },
+  jug: { name: 'Jug', lb: 2.5, kind: 'junk', hold: true },
+  lantern: { name: 'Oil lantern', lb: 3, kind: 'tool', hold: true },
   crate: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
   thrown: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true },
   // What a killing round can take off someone (src/gore.js): carried in the hands, never packed.

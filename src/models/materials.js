@@ -70,6 +70,9 @@ export const M = {
   bowlWood: () => flat('bowlWood', 0x8d6a44),
   enamel: () => flat('enamel', 0xd8d3c1),
   clay: () => flat('clay', 0xa65f3c),
+  // Pottery (D-091: mugs and plates are pottery so that they break; they were tin and enamelled metal)
+  stoneware: () => shared('stoneware', () => phong({ color: 0x8b7a62, specular: 0x4a4238, shininess: 26 })),   // salt-glazed mugs
+  earthenware: () => shared('earthenware', () => phong({ color: 0xd6cbb0, specular: 0x5a554a, shininess: 34 })),   // cream-glazed plates
   ember: () => shared('ember', () => new THREE.MeshBasicMaterial({ color: 0xd8662a })),
   lampGlass: () => shared('lampGlass', () => new THREE.MeshBasicMaterial({ color: 0xeedcae })),
   // Electric bulbs on the tidal plant's power (D-058): their glass and glow follow the power level (src/power.js).

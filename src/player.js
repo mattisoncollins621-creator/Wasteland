@@ -60,6 +60,21 @@ export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 
 // right; a crate in both arms at the chest (it was 0.9 to 1.5 m out, floating).
 /** Whether a carried thing takes both hands: anything over 30 cm, unless it is made to be held in one (a lantern by
  *  its handle, D-090). */
+/**
+ * Knocked down (D-091; Matt, Dec 18: "a small chance I get knocked to the ground too with a timer to get up. The more
+ * exhausted you are the harder it is to get up. Maybe a button would need to be pressed over and over").
+ *   light, heavy, bite, shot   the chance a blow of that kind that lands clean puts you on the ground, fresh;
+ *   tired     how much more likely with no stamina left (1.6: more than two and a half times), rising evenly
+ *   least     seconds you are down at the very least
+ *   own       how much of getting up happens by itself each second, fresh (about seven seconds without a tap)
+ *   tap       how much each press of Space (or A) adds, fresh (six presses); weak: the share of `own` and `tap` you
+ *             have with no stamina left (fifteen presses, or eighteen seconds)
+ *   rise      seconds getting to your feet once you can; spare: seconds after that in which nothing floors you again
+ *   drop      metres your eyes go down; roll: how far your view lies over (radians)
+ */
+export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.6, least: 0.6, own: 0.14, tap: 0.17, weak: 0.4, rise: 0.75, spare: 3, drop: 1.25, roll: 0.5 };
+/** stoop: how near (m, flat) someone lying on the ground you are locked to must be for you to go down over them. */
+export const GROUND = { stoop: 1.9 };
 export const twoHanded = (d) => Math.max(...d.half) > 0.15 && !d.mesh?.userData.hold;
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
@@ -84,7 +99,7 @@ export class Player {
     this.yaw = 0; this.pitch = 0; this.vy = 0; this.grounded = false;
     this.keys = new Set(); this.enabled = true; this.area = null;
     this.pos = new THREE.Vector3();
-    this.fightRadius = PLAYER.radius; this.fightTall = 0.85; this.punchCool = 0; this.blow = null; this.punchSide = 1;
+    this.fightRadius = PLAYER.radius; this.punchCool = 0; this.blow = null; this.punchSide = 1;
     // Melee (step 5a, D-075): the guard and when it went up, a dodge under way, the step into a blow, the shove of
     // a blow taken, and what the view does with all of it (kick: springs on the camera, see syncCamera).
     this.guarding = false; this.guardT = 0; this.dodge = null; this.dodgeCool = 0; this.step = null; this.charging = false;
@@ -93,6 +108,7 @@ export class Player {
     this.stick = { x: 0, z: 0, lookX: 0, lookY: 0, run: false, jump: false };     // a controller's sticks (src/gamepad.js)
     // Lock-on, where the next blow is aimed, and the blows landed in a row (D-077).
     this.lock = null; this.lockHold = 0; this.ranFor = 0; this.aim = { x: 0, y: 0 }; this.fistsUp = false;
+    this.down = null; this.downSpare = 0; this.lieRoll = 0; this.stoop = false;
     this.chain = []; this.chainT = 0;
     // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
     // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
@@ -134,7 +150,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -187,6 +203,7 @@ export class Player {
       if (k.has('KeyD')) fx += 1;
       if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
+    if (this.down) fx = fz = 0;                                  // on the ground you go nowhere
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
     if (this.sitting) {
       if (this.enabled && (fx || fz || k.has('Space') || pad.jump)) { this.stand(); this.spaceWas = true; }
@@ -240,6 +257,7 @@ export class Player {
 
     const space = this.enabled && (k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
     this.spaceWas = space;
+    this.downTick(dt, pressed);
     if (this.vaulting) { this.vaultStep(dt); return; }
     const W = this.area.water;
     if (W) {
@@ -255,8 +273,8 @@ export class Player {
     }
     if (this.grounded) {
       this.vy = -1;
-      if (pressed && this.tryVault()) { this.vaultStep(0); return; }
-      if (space && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
+      if (pressed && !this.down && this.tryVault()) { this.vaultStep(0); return; }
+      if (space && !this.down && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
     } else this.vy -= PLAYER.gravity * dt;
 
     const heldCol = this.held?.body.collider(0), notHeld = heldCol ? (c) => c.handle !== heldCol.handle : undefined, C = this.controller;
@@ -361,6 +379,19 @@ export class Player {
     this.area.take(d);
     this.lastTaken = kind;
     return 'took';
+  }
+
+  /** Take one of `kind` out of the pack into your hand (D-091: so a bottle or a mug you picked up can be thrown).
+   *  Returns true, or why not: 'hands' (they are full), 'full' (the place holds all the loose things it may), false. */
+  holdFromPack(kind) {
+    if (!this.sheet?.count(kind) || !this.area || this.down || this.sitting || this.swimming || this.vaulting) return false;
+    if (this.held) return 'hands';
+    this.forward(_dir);
+    const p = this.camera.position, d = this.area.drop(kind, [p.x + _dir.x * 0.45, p.y - 0.3, p.z + _dir.z * 0.45]);
+    if (!d) return 'full';
+    this.sheet.remove(kind);
+    this.pickUp(d);
+    return true;
   }
 
   /** Drop one of `kind` from the pack in front of you. */
@@ -556,7 +587,8 @@ export class Player {
     const b = d.body;
     b.setGravityScale(1, true); b.lockRotations(false, true);
     b.collider(0).setCollisionGroups(ALL_GROUPS);
-    if (v) b.setLinvel(v, true);
+    // (Sent off at `v`: told to the thing too, so the place does not take being thrown for being stopped: src/area.js.)
+    if (v) { b.setLinvel(v, true); d.vx = v.x; d.vy = v.y; d.vz = v.z; }
     this.held = null;
     return d;
   }
@@ -588,7 +620,7 @@ export class Player {
     const a = B.on && !this.sitting && !this.swimming ? B.amp * (this.armed && this.gun.aiming ? BOB.aiming : 1) : 0;
     const down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * Math.sin(B.t * Math.PI);
     this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down, this.pos.z - Math.cos(this.yaw) * K.fwd - Math.sin(this.yaw) * across);
-    this.camera.rotation.set(this.pitch + K.pitch, this.yaw + K.yaw, K.roll);
+    this.camera.rotation.set(this.pitch + K.pitch, this.yaw + K.yaw, K.roll + this.lieRoll);
   }
 
   /** What the view does in a fight (it never moves your aim): it leans into your own blows and dips to a low
@@ -612,7 +644,13 @@ export class Player {
     K.fwd += (fwd - K.fwd) * Math.min(1, dt * 30); K.down += (down - K.down) * Math.min(1, dt * 22);
     // (The dip of a landing: down quickly and back more slowly, the same at any frame rate.)
     { const B = this.bob; if (B.landD) { B.landT += dt; const u = B.landT / BOB.landIn; B.land = B.landD * u * Math.exp(1 - u); if (u > 9) { B.landD = 0; B.land = 0; } } }
-    this.viewDrop += ((this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : 0) - this.viewDrop) * Math.min(1, dt * 9);
+    // (Down on the ground your eyes are near it and your view lies over; locked on to someone who is lying near
+    // you, you go down over them as if crouched, so your fists reach.)
+    const D = this.down, lying = D && !D.rising, L = this.lock;
+    this.stoop = !!L && !D && (L.fightTall ?? 1) < 0.6 && !!L.sheet && !L.kindName && Math.hypot(L.fightPos(_c).x - this.pos.x, _c.z - this.pos.z) < GROUND.stoop;
+    const drop = lying ? FALL.drop : (this.crouched || this.stoop) && !this.sitting && !this.swimming ? SNEAK.drop : 0;
+    this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
+    this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
   }
   /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */
   jolt(fromX, fromZ, power) {
@@ -641,7 +679,37 @@ export class Player {
   }
 
   // --- a fighter (src/combat.js): the same sheet and the same sum as a townsperson or a creature ---
-  fightPos(out) { return out.copy(this.pos); }
+  fightPos(out) { out.copy(this.pos); if (this.down && !this.down.rising) out.y -= 0.6; return out; }
+  /** Down on the ground you are low (others swing down at you, as at an animal) and cannot get out of the way. */
+  get fightTall() { return this.down && !this.down.rising ? 0.3 : 0.85; }
+  get helpless() { return !!this.down; }
+  /**
+   * Knocked off your feet (FALL): your eyes go to the ground and you can do nothing but look about until you are
+   * up. Getting up comes by itself, slowly, and faster with each press of Space (or A); both are slower the less
+   * stamina you have. Whatever was in your hands is dropped. by: whoever did it (your view lies over away from them).
+   */
+  knockDown(by = null) {
+    if (this.down || !this.area || this.gone || this.sitting || this.swimming || this.vaulting || !this.sheet?.alive) return false;
+    const b = by?.fightPos?.(_c);
+    // (Which way you go over: away from the side the blow came from.)
+    const side = b ? ((b.x - this.pos.x) * Math.cos(this.yaw) - (b.z - this.pos.z) * Math.sin(this.yaw) > 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
+    this.down = { t: 0, up: 0, taps: 0, rising: 0, side };
+    this.blow = null; this.step = null; this.charging = false; this.guarding = false; this.dodge = null; this.chain.length = 0; this.vel.set(0, 0);
+    if (this.held) this.putDown();
+    this.onDown?.(true, by);
+    return true;
+  }
+  /** Each frame while you are down: getting up, by itself and by `pressed` (Space or A went down this frame). */
+  downTick(dt, pressed) {
+    if (this.downSpare > 0) this.downSpare -= dt;
+    const D = this.down; if (!D) return;
+    D.t += dt;
+    if (D.rising) { if ((D.rising -= dt) <= 0) { this.down = null; this.downSpare = FALL.spare; this.onDown?.(false, null); } return; }
+    const k = FALL.weak + (1 - FALL.weak) * (this.sheet?.fresh ?? 1);
+    if (pressed) { D.taps++; D.up += FALL.tap * k; this.onAct?.('struggle'); }
+    D.up = Math.min(1, D.up + FALL.own * k * dt);
+    if (D.up >= 1 && D.t >= FALL.least) { D.rising = FALL.rise; this.onAct?.('getUp'); }
+  }
   /** A blow was thrown at you (it has already been taken off your health if it landed). */
   onStruck(res, by) {
     if (res.shot && res.hit) { this.kick.vp -= 3; this.blow = null; this.charging = false; }      // a round knocks the breath out of whatever you were doing
@@ -655,6 +723,12 @@ export class Player {
       if (!res.blocked && (by.fightTall ?? 1) < 0.6) this.kick.vp -= 2.4;
       if (res.stagger > 0.4) { this.blow = null; this.step = null; this.charging = false; }
       if (!res.blocked) this.chain.length = 0;                   // a blow that lands on you ends your run of blows
+    }
+    // Now and then a blow that lands clean puts you on the ground (FALL): more often a heavy one, and more often
+    // the less breath you have left.
+    if (b && res.hit && !res.blocked && !this.down && this.downSpare <= 0 && this.grounded && this.sheet?.alive) {
+      const base = res.shot ? FALL.shot : res.attack === 'bite' ? FALL.bite : res.heavy ? FALL.heavy : FALL.light;
+      if ((this.fallRnd || Math.random)() < base * (1 + FALL.tired * (1 - this.sheet.fresh)) && this.knockDown(by)) res.flooredYou = true;
     }
     // Someone has come at you while your fists are up: your eyes go to them.
     if (b && by.sheet && !this.lock && this.fistsUp && this.lockHold <= 0) this.lockOn(by);
@@ -716,7 +790,7 @@ export class Player {
   onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
-  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.held && !!this.sheet?.alive; }
+  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.held && !this.down && !!this.sheet?.alive; }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
   punch() { return this.attack('light'); }
@@ -765,7 +839,7 @@ export class Player {
     if (this.lockHold > 0) this.lockHold -= dt;
     const who = this.lock; if (!who) return;
     const c = who.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, flat = Math.hypot(dx, dz);
-    if (!who.sheet?.alive || who.gone || flat > LOCK.far || !this.fistsUp || !this.canFight || !(this.area.npcs.includes(who) || this.area.creatures.includes(who))) { this.unlock(); return; }
+    if (!who.sheet?.alive || who.gone || flat > LOCK.far || !(this.fistsUp || this.down) || !(this.canFight || this.down) || !(this.area.npcs.includes(who) || this.area.creatures.includes(who))) { this.unlock(); return; }
     if (flat < 0.05) return;
     const k = Math.min(1, dt * LOCK.turn), wantYaw = Math.atan2(-dx, -dz);
     this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
@@ -847,6 +921,7 @@ export class Player {
   }
   /** What you are doing about a blow arriving now (src/combat.js). */
   defence(by) {
+    if (this.down) return null;                                 // on the ground there is no guard and no getting out of the way
     if (this.dodge && this.dodge.t < FIGHT.dodge) return 'dodge';
     if (this.guarding && inFront(this, this.yaw + Math.PI, by)) return this.guardT <= FIGHT.parry ? 'parry' : 'block';
     return null;

@@ -51,6 +51,7 @@ src/
   gun.js              the revolver's shape (loaded once, shared by every revolver in the world): a frame and, since
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
+  shards.js           things that break (D-091): which do and what each is made of (BREAKS), and the pieces, one shape drawn many times
   soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
@@ -331,6 +332,42 @@ along, turn, lift }` in the thing's own centred space. The body puts the right p
 (it is kept upright and turned to your facing plus `turn`), with that hand pose (`handle`, `hook`, `cup`, `tray` in
 `src/hands.js`). `twoHanded(d)` in `src/player.js` is the one rule for what takes both hands. Handles are made
 by `earHandle` (a tube along a curve), sized for two fingers.
+
+**Throwing, breaking, falls and the ground (D-091).**
+
+- *Breaking* (`src/shards.js`, `Area.shatter` in `src/area.js`). `BREAKS` says which kinds of thing break and what
+  each is made of; `Area.breakOf(d)` is the one question asked of a loose thing. In the place's loop over its loose
+  things, a thing that breaks and whose movement changed by more than `BREAKS[kind].lose` between two frames is
+  taken out of the place for good (`Area.take`), and `area.onBreak(kind, at, vel, on, by)` tells `main.js`, which
+  asks `makeShards` for the pieces, plays the kind's own sound and calls `area.noise(at, loud, null, 'crash')`. A
+  thing that was not thrown needs `SHARDS.unthrown` times the jolt, so dropping one from the pack does not break
+  it. `Player.release(v)` tells the thing the speed it is sent off at, so being thrown is not taken for being
+  stopped. A round breaks what breaks (`Area.shotAlong`). The pieces are one `InstancedMesh`, not drawn until
+  something has broken, at most `SHARDS.most` at once.
+- *A thrown thing as a blow* (`thrownStrike`, `THROWN` in `src/combat.js`). `Area.flyingTick` finds who a flying
+  thing has reached (`flyingOn`) and `thrownBlow` asks the one rule: how hard by the item's weight and its speed,
+  on the part of them it reached (`partAt`), with `tripped`, `floored` or `out` on what comes back. A thing that
+  breaks does so on them; the place's own loop does the same when their solid body stopped it first.
+- *Out of the pack* (`Player.holdFromPack`, the pack's "Hold" button for items with `hold: true` in
+  `src/items.js`): the thing is put down at the hand and picked up.
+- *Falls* (`FALLS`, `fallWay`, `fallClip`, `floor`, `die`, `goDown` in `src/npc.js`). `fallWay(by)` says whether a
+  blow from `by` throws them forward onto their face or onto their back, and the way they are turned to as they
+  fall (`npc.spin`, eased at the top of `update`, for the dead too). The forward fall and the way up from it
+  (`Fall_Front`, `Rise_Front`) are made in `townsfolkClips` (`src/assets.js`) by `made(name, poses)`: a pose
+  names how far each bone is turned from rest in the world's axes, and bones not named turn with their parent.
+  `npc.prone` says which way up they lie, so the right clip gets them up.
+- *On the ground* (`lying`, `fightPos`, `fightTall`, `helpless`, `groundHit` in `src/npc.js`). While someone lies,
+  `fightPos` is where their hips really are and `fightTall` is low, so the lock, the reach of a blow and where a
+  fist goes all find them there with no rule of their own. They cannot be hit while they fall (`untouchable`), and
+  can from the moment they are down until they are up; a blow there lands for certain (`helpless` in `strike`),
+  throws them flat again and adds `FALLS.ground` seconds. `Player.stoop` (set in `viewTick`) brings your eyes and
+  your drawn body down as a crouch does while you are locked on to someone lying within `GROUND.stoop`.
+- *The player knocked down* (`FALL`, `knockDown`, `downTick` in `src/player.js`). `onStruck` rolls for it on a
+  blow that lands clean; `player.down` is `{ t, up, taps, rising, side }`. While it is set there is no walking,
+  striking, guard or dodge (`canFight`, `defence`), `fightPos` and `fightTall` are low (others swing down, as at an
+  animal), the view is `FALL.drop` lower and lies over, and the drawn body is hidden. `downTick` fills `up` by
+  itself and by each press of Space or A, both scaled by stamina; at 1 you rise for `FALL.rise` seconds.
+  `main.js` draws the prompt and its bar (`downPrompt`).
 
 ### Music (D-089)
 

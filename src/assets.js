@@ -216,6 +216,7 @@ function townsfolkClips(fisher) {
   fisher.updateMatrixWorld(true);
   const bone = (n) => fisher.getObjectByName(n), at = (n) => bone(n).getWorldPosition(new THREE.Vector3());
   const CHILD = {}; for (const s of 'lr') Object.assign(CHILD, { ['upperarm_' + s]: 'lowerarm_' + s, ['lowerarm_' + s]: 'hand_' + s });
+  const REST_DIR = {}; for (const n of Object.keys(CHILD)) REST_DIR[n] = at(CHILD[n]).sub(at(n)).normalize();     // which way each arm bone points at rest
   // The relaxed arms: which way each part points (x out to the person's left, y up, z forward).
   const aim = {};
   for (const [s, sg] of [['l', 1], ['r', -1]]) { aim['upperarm_' + s] = new THREE.Vector3(sg * 0.27, -0.96, -0.02); aim['lowerarm_' + s] = new THREE.Vector3(sg * 0.14, -0.95, 0.27); }
@@ -392,6 +393,61 @@ function townsfolkClips(fisher) {
   };
   if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 }, RUN.jogMake);
   if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 }, RUN.sprintMake);
+  // Falling forward, and getting up from lying face down (D-091: "people should fall in the direction you hit them";
+  // a thing thrown at a runner's legs trips them). The library has one fall, backwards, so these two are made here
+  // from a few poses each. A pose says how far each named bone is turned from rest, in the world's own axes (bones
+  // rest with the world's axes): a number is degrees tipped forward about the side-to-side axis (a leg swung
+  // forward is negative), an array is [forward, then degrees rolled about the line the body lies along], a vector
+  // is the way an arm bone points. A bone that is not named turns with its parent. hip: the hips' height and how
+  // far forward of where they stood, in the body's own units (the hips stand H up).
+  const H = hipRest.y, Zax = new THREE.Vector3(0, 0, 1), P3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const made = (name, keys) => {
+    const names = [], vals = {}, pos = [], times = keys.map((k) => k.t);
+    fisher.traverse((o) => { if (o.isBone) { names.push(o.name); vals[o.name] = []; } });
+    for (const k of keys) {
+      const W = {};
+      fisher.traverse((o) => {
+        if (!o.isBone) return;
+        const pw = W[o.parent?.name] || ID; let w = k.w[o.name];
+        if (w === undefined) w = pw;
+        else if (typeof w === 'number') w = new THREE.Quaternion().setFromAxisAngle(X, w * Math.PI / 180);
+        else if (Array.isArray(w)) w = new THREE.Quaternion().setFromAxisAngle(Zax, w[1] * Math.PI / 180).multiply(new THREE.Quaternion().setFromAxisAngle(X, w[0] * Math.PI / 180));
+        else w = new THREE.Quaternion().setFromUnitVectors(REST_DIR[o.name], w.clone().normalize());
+        W[o.name] = w; pw.clone().invert().multiply(w).toArray(vals[o.name], vals[o.name].length);
+      });
+      pos.push(hipRest.x, k.hip[0], k.hip[1]);
+    }
+    const tracks = names.map((n) => new THREE.QuaternionKeyframeTrack(`${n}.quaternion`, times, vals[n]));
+    tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, pos));
+    return new THREE.AnimationClip(name, times[times.length - 1], tracks);
+  };
+  const arms = (ul, ll, ur = P3(-ul.x, ul.y, ul.z), lr = P3(-ll.x, ll.y, ll.z)) => ({ upperarm_l: ul, lowerarm_l: ll, upperarm_r: ur, lowerarm_r: lr });
+  const hang = arms(aim.upperarm_l, aim.lowerarm_l);
+  const legs = (tl, cl, tr = tl, cr = cl, foot = null) => ({ thigh_l: tl, calf_l: cl, thigh_r: tr, calf_r: cr, ...(foot == null ? {} : { foot_l: foot, foot_r: foot }) });
+  const prone = { pelvis: 90, spine_02: 88, neck_01: 80, Head: [78, 62], ...legs(90, 94, 90, 96, 168), ...arms(P3(0.8, 0, 0.6), P3(-0.25, 0.02, 0.97), P3(-0.72, 0, 0.7), P3(0.3, 0.02, 0.95)) };
+  clips.Fall_Front = made('Fall_Front', [
+    { t: 0, hip: [H, 0], w: { ...hang } },
+    { t: 0.16, hip: [H * 0.95, 0.16], w: { pelvis: 16, spine_02: 30, Head: 8, ...legs(2, 26, 12, 20), ...arms(P3(0.3, -0.45, 0.84), P3(0.12, 0.1, 0.99)) } },
+    { t: 0.34, hip: [H * 0.62, 0.36], w: { pelvis: 50, spine_02: 60, Head: 38, ...legs(36, 66, 52, 60, 100), ...arms(P3(0.35, -0.62, 0.7), P3(0.02, -0.5, 0.86)) } },
+    { t: 0.48, hip: [0.2, 0.46], w: { pelvis: 82, spine_02: 80, neck_01: 66, Head: 56, ...legs(80, 98, 86, 92, 150), ...arms(P3(0.7, -0.2, 0.68), P3(-0.2, -0.12, 0.97)) } },
+    { t: 0.56, hip: [0.112, 0.48], w: { ...prone, Head: [70, 30] } },
+    { t: 0.66, hip: [0.132, 0.47], w: { ...prone, spine_02: 84, Head: [72, 48], ...legs(88, 86, 90, 90, 160) } },
+    { t: 0.85, hip: [0.115, 0.46], w: prone },
+  ]);
+  clips.Rise_Front = made('Rise_Front', [
+    { t: 0, hip: [0.115, 0.46], w: prone },
+    // the hands come back under the shoulders and push
+    { t: 0.3, hip: [0.125, 0.46], w: { ...prone, Head: [70, 20], ...arms(P3(0.62, -0.1, 0.2), P3(-0.1, -0.35, 0.93)) } },
+    { t: 0.55, hip: [0.2, 0.44], w: { pelvis: 84, spine_02: 66, neck_01: 50, Head: 40, ...legs(84, 92, 86, 92, 150), ...arms(P3(0.28, -0.9, 0.3), P3(0.02, -0.98, 0.2)) } },
+    // onto hands and knees
+    { t: 0.85, hip: [0.47, 0.3], w: { pelvis: 80, spine_02: 74, neck_01: 52, Head: 40, ...legs(8, 92, 12, 92, 150), ...arms(P3(0.14, -0.98, 0.1), P3(0, -1, 0.06)) } },
+    // one foot is brought up under them
+    { t: 1.15, hip: [0.5, 0.2], w: { pelvis: 42, spine_02: 44, Head: 26, thigh_l: -72, calf_l: 6, foot_l: 0, thigh_r: 8, calf_r: 88, foot_r: 140, ...arms(P3(0.22, -0.9, 0.36), P3(0.02, -0.92, 0.38)) } },
+    // and they push up off it
+    { t: 1.45, hip: [0.72, 0.1], w: { pelvis: 24, spine_02: 30, Head: 14, thigh_l: -48, calf_l: 22, foot_l: 0, thigh_r: -4, calf_r: 52, foot_r: 40, ...arms(P3(0.26, -0.93, 0.25), P3(0.1, -0.9, 0.42)) } },
+    { t: 1.7, hip: [H * 0.97, 0.02], w: { pelvis: 6, spine_02: 10, Head: 4, ...legs(-8, 8, 2, 12), ...hang } },
+    { t: 1.9, hip: [H, 0], w: { ...hang } },
+  ]);
   // When each foot comes down in the walks and runs (the share of the clip gone by), for the sound of other
   // people's steps (src/npc.js stepTick, D-088).
   for (const name of ['Walk_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {

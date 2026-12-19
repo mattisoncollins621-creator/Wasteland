@@ -188,7 +188,8 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   if (!attack.certain) A.use('melee', 1);
   if (def === 'dodge') { out.dodged = true; return out; }
   if (def === 'parry') { out.parried = true; attacker.onParried?.(target); return out; }
-  if (!attack.certain && !open && rnd() > hitChance(attacker, target)) return out;
+  // (Someone on the ground cannot get out of the way: `helpless`.)
+  if (!attack.certain && !open && !target.helpless && rnd() > hitChance(attacker, target)) return out;
   // A guard is held up with stamina: each blow it takes costs some, and with none left it gives way.
   if (def === 'block' && !attack.harmless && T.spend) {
     if (T.stamina <= 0) { def = null; out.broke = true; } else T.spend(STAMINA.blockCost[attack.heavy ? 1 : 0]);
@@ -198,7 +199,8 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   out.blocked = def === 'block';
   // (A guard is two forearms: what gets through it lands on an arm more often than not. An aimed blow goes where
   // it was aimed: one to the body never lands on a limb, one to the head now and then on an arm thrown up.)
-  out.limb = out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
+  out.limb = how?.limb !== undefined && !out.blocked ? how.limb
+    : out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : S ? (how.side !== 'body' && rnd() < 0.25 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
   let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker)) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
@@ -214,6 +216,36 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   // (How bloody: what the attack says, and the last blow of a combination draws blood whatever it was.)
   out.gore = out.blocked || attack.harmless ? 0 : Math.max(attack.gore || 0, how?.power > 1 ? 0.35 : 0);
   return out;
+}
+
+/**
+ * Things thrown (D-091; Matt: "a small amount of damage or a small chance of knocking people down or out. If I throw
+ * an object at someone's legs while they're running away they should fall and trip").
+ *   base, hard, most   how hard a thing of `lb` pounds lands at `speed` m/s: base + sqrt(lb) x speed x hard, up to
+ *                      most. A mug at a throw's 10 m/s is about 4, a jug 6, a crate at 7 m/s 13 (a punch is 5 to 9).
+ *   floors             [from, each, most]: the chance it knocks them off their feet is (hard - from) x each, never
+ *                      under 0.03 nor over most. out: the share of those, on the head, that knock them out instead.
+ *   trip               the chance a thing on the legs of someone running brings them down (running: faster than
+ *                      tripSpeed m/s).
+ */
+export const THROWN = { base: 1.5, hard: 0.3, most: 16, floors: [3, 0.035, 0.5], out: 0.5, trip: 0.85, tripSpeed: 2.2 };
+/** How hard a thrown thing lands (the top of its damage). */
+export const thrownHard = (lb, speed) => clamp(THROWN.base + Math.sqrt(lb) * speed * THROWN.hard, 2, THROWN.most);
+/**
+ * A thrown thing of `lb` pounds arrives on `target` at `speed` m/s, on `part` of them ('head', 'body' or a limb),
+ * thrown by `attacker`. It always lands (what is counted is what was seen) and never kills: whoever it takes the
+ * last health from is knocked out. Returns what strike returns, with thrown: true, part, and: tripped (it took the
+ * legs from under someone running: they fall forward), floored (knocked off their feet), out (knocked out).
+ */
+export function thrownStrike(attacker, target, lb, speed, part = 'body', rnd = Math.random) {
+  const hard = thrownHard(lb, speed), T = target.sheet ?? target;
+  const res = strike(attacker, target, { ...ATTACKS.thrown, damage: [hard * 0.6, hard], stagger: 0.25 + Math.min(0.5, hard * 0.04), push: Math.min(0.9, 0.1 + hard * 0.05) }, rnd, { limb: LIMBS.includes(part) ? part : null });
+  res.thrown = true; res.part = part; res.hard = hard;
+  if (!res.hit || res.down || !T.alive) return res;
+  const leg = part === 'leftLeg' || part === 'rightLeg', chance = clamp((hard - THROWN.floors[0]) * THROWN.floors[1], 0.03, THROWN.floors[2]);
+  if (leg && (target.speed ?? 0) > THROWN.tripSpeed && rnd() < THROWN.trip) res.tripped = res.floored = true;
+  else if (rnd() < chance) { if (part === 'head' && rnd() < THROWN.out) res.out = true; else res.floored = true; }
+  return res;
 }
 
 /** True when a blow from `by` comes at `target` from in front of where it faces (`yaw`, the way three.js turns:

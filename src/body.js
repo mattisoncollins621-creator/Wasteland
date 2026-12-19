@@ -268,7 +268,7 @@ export class PlayerBody {
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, climb = !!player.vaulting;
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     if (sit) want.sit = 1;
-    else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080)
+    else if ((player.crouched || player.stoop) && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
     else if (climb) { want.walk = player.vaulting.ladder ? 1 : 0; want.idle = 1 - want.walk; }
     else if (sp < 0.15) want.idle = 1;

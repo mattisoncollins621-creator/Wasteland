@@ -4,18 +4,18 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP } from './areas/town.js';
-import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL } from './npc.js';
+import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { SENSES, light as senseLight, lightAtHour, sees } from './senses.js';
 import { loadGun, gunInfo } from './gun.js';
 import { buildPub } from './areas/pub.js';
 import { buildStore } from './areas/store.js';
 import { buildHouse } from './areas/house.js';
-import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN, STEPS, hairReport } from './assets.js';
+import { validLook, DEFAULT_PLAYER_LOOK, warmPeople, holeReport, lookHeight, loadCharacters, makePerson, PACE, RUN, STEPS, hairReport, clips } from './assets.js';
 import { makeCreator } from './creator.js';
 import { PlayerBody, SWAY } from './body.js';
 import { handsInfo } from './hands.js';
@@ -38,7 +38,8 @@ import { prof } from './prof.js';
 import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
-import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt } from './combat.js';
+import { makeShards, BREAKS } from './shards.js';
+import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt, THROWN, thrownStrike, thrownHard } from './combat.js';
 import { creatureInfo } from './creature.js';
 import { GRAPHICS_PRESETS, LIMITS, PLAYER } from './config.js';
 
@@ -130,6 +131,16 @@ let gunTold = false;
 // attack or the gun); a person or a dog that dies of it lies in a pool; a killing round to the head, an arm or a
 // leg of a person can take it off. Never the player, never the dog's limbs.
 const gore = makeGore(scene);
+// Things that break (D-091; src/shards.js): the pieces, the sound of it (Matt's own, made with Ludo.ai: one for
+// each kind of thing, and another for glass that breaks on a person), and the crash for whoever is listening.
+// (The crash is nobody's: those who hear it look to where it was, not to you.)
+const shards = makeShards(scene);
+const broke = (kind, at, vel, on) => {
+  const K = BREAKS[kind]; if (!K) return;
+  shards.burst(kind, at, vel, area.floorAt(at.x, at.y + 0.1, at.z));
+  soundAt(on && K.onBody ? K.onBody : K.sound, at, 1, 45);
+  area.noise(at, K.loud, null, 'crash');
+};
 // What glows when you are near it: what goes in a pack and is more than junk (a weapon, rounds, a note, gear, aid).
 const worth = (d) => { const it = item(kindOf(d.id)); return !it.handsOnly && it.kind !== 'junk' && !d.job; };
 function wound(who, res, by) {
@@ -195,7 +206,28 @@ player.onLock = (who) => {
   if (who && !lockTold) { lockTold = true; hud.toast('Locked on. Move the mouse (or the right stick) left, right or down for a hook or a body blow. X or a middle click lets go.', 5200); }
 };
 player.onTired = (what) => hud.toast(what === 'dodge' ? 'Too tired to dodge.' : 'Too tired for a heavy blow.', 1400);
-player.onThrownHit = (res, who, d) => { wronged(who, res); hud.foe(who, whoIs(who), res.hit ? `your ${thingName(d.id)} hit for ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : ': knocked out') : ''}` : `your ${thingName(d.id)} missed`); playSound('hit'); };
+player.onThrownHit = (res, who, d) => {
+  wronged(who, res);
+  const then = res.down || res.out ? (who.kindName ? ': it is dead' : ': knocked out') : res.tripped ? ': tripped' : res.floored ? ': down they go' : '';
+  hud.foe(who, whoIs(who), res.hit ? `your ${thingName(d.id)} hit for ${Math.round(res.damage)}${then}` : `your ${thingName(d.id)} missed`);
+  playSound('hit');
+  if (res.floored || res.out) setTimeout(() => soundAt('fall', who.obj?.position || player.pos, 1, 30), 380);
+};
+// Knocked down (D-091): the thud of it, what to do about it (said once), and the bar that fills as you get up.
+let downTold = false, downShown = -1;
+player.onDown = (down) => {
+  downShown = -1;
+  if (!down) return;
+  setTimeout(() => playSound('fall'), 120); rumble('hurtHeavy');
+  if (!downTold) { downTold = true; hud.toast('Knocked down. Tap Space (or A on a controller) to get up. It takes more the more tired you are.', 5200); }
+};
+/** What the prompt says while you are down: the key to tap and how far up you are (redrawn only when that changes). */
+const downPrompt = () => {
+  const D = player.down, pct = D.rising ? 100 : Math.round(D.up * 20) * 5;
+  if (pct === downShown) return null;
+  downShown = pct;
+  return D.rising ? 'Getting up…' : `Tap <kbd>Space</kbd> to get up<span style="display:block;width:11em;height:.4em;margin:.45em auto 0;background:#0009;border-radius:.2em"><i style="display:block;width:${pct}%;height:100%;background:#d8c9a0;border-radius:.2em"></i></span>`;
+};
 // Fighting (src/combat.js, D-070): who you hit and what it did shows at the top of the screen; a blow that lands on
 // you jolts your view and flashes red; at no health you black out and come to outside the pub.
 const whoIs = (f) => f?.name || f?.sheet?.name || 'Townsperson';
@@ -446,7 +478,7 @@ async function goNow(id, spawn) {
   await nextFrame(); await nextFrame();
   const t0 = performance.now();
   if (area) {
-    gore.clear();
+    gore.clear(); shards.clear();
     save.bodies[area.id] = area.dynamicState();
     director.detach();
     scene.remove(area.group);
@@ -466,6 +498,7 @@ async function goNow(id, spawn) {
   };
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z);
+  area.onBreak = broke; shards.ground = gore.ground; shards.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onShot = (by, foe, res) => {
@@ -750,7 +783,7 @@ function tick(now) {
   // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
   else { player.safe = hud.menuOpen() || soundRoom.open || pack.open || wait.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
-  body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active });
+  body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down });
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
   player.sheet.tick(dt);
   if (!area || busy) return;   // the benchmark may have just finished
@@ -785,7 +818,7 @@ function tick(now) {
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
-  gore.tick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
+  gore.tick(dt); shards.tick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);
@@ -810,7 +843,9 @@ function tick(now) {
     const look = talk || player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
     const seat = look || nearDoor || talk ? null : player.seatNear();
     const big = look && item(kindOf(look.id)).handsOnly;
-    hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
+    if (!player.down || hud.menuOpen() || pack.open) downShown = -1;
+    if (player.down && !hud.menuOpen() && !pack.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
+    else hud.prompt(hud.menuOpen() || pack.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
       : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> take the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
       : talk ? `<kbd>E</kbd> ${talk}`
       : mindsMe ? `${whoIs(mindsMe) === 'Townsperson' ? 'They want' : whoIs(mindsMe) + ' wants'} nothing to do with you.`
@@ -853,7 +888,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);
