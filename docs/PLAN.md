@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 201), after Matt's notes before step 6 were built (D-090) and his cards on that build.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-18 (doc revision 202), after step 5d (throwing) was written into it from Matt's notes and cards of that evening (D-091; not built yet).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -531,6 +531,19 @@ Matt sent ten notes on Dec 18 (“I think after this we can move on”), nine pi
 Not tested by Claude, for Matt to check on the Chromebook: whether the stutter is gone there; the gore, the loading and the dog in motion; the drums and their level; the frame rate (the heads’ pictures are a fifth bigger, and a benchmark run would say what that costs).
 
 Matt’s choices after this build (Dec 18): fights keep both pieces, turn about (“Both, turn about”); beards keep their own colour under dyed hair (“Keep own colour”); and next, “Wait for my notes”: nothing more is built until he has played this build. Step 6 follows his notes.
+
+## Step 5d: throwing (Matt’s notes of Dec 18, evening; D-091)
+
+One more round from Matt before step 6, with six Ludo sounds (a plate, glass, glass on a body, a mug, an oil lantern breaking, and one breaking with fire). His card: “All now”, as the last part of step 5. Not built yet.
+
+- **Things break.** “Glass objects shatter when thrown at someone or something, same goes for plates and mugs.” Mugs and plates become pottery so that they can (his card: “Let’s make them pottery”); they were tin and enamelled metal.
+- **The oil lantern.** “Oil lanterns can be thrown and possibly cause a fire if they break.” His card: a small fire that burns out where it breaks; thrown at a person it sets them alight and they try to put it out; burns may need showing on the body as wounds are. Fire that spreads to buildings is left for later.
+- **What a thrown thing does.** “A small amount of damage or a small chance of knocking people down or out. If I throw an object at someone’s legs while they’re running away they should fall and trip.”
+- **How it is thrown.** “If I throw a plate it can be like a frisbee toss. If I throw a mug it’s over hand, a bottle is overhand too.”
+- **Out of the pack.** “I would need to be able to equip bottles and mugs I pick up.” They go into the pack already; taking one back out into the hand is new.
+- **Distraction.** “If I throw a bottle or other object it could distract someone for a minute.” The basic kind now: whoever hears it looks, and the drifter and the dog go and look. The fuller kind comes with guards to sneak past.
+- **Falling.** “People should fall in the direction you hit them if they’re knocked down or shot.” There is one backward knockdown and one death fall today: forward and sideways falls have to be made.
+- **Stairs.** Matt: “the stairs are fine now. They must have been fixed in your last work.” They were: before build `492cb0a`, in steps the size a Chromebook takes, walking at the pub stairs stuck on the first step, and the tests (which take bigger steps) did not see it. A stairs test in Chromebook-sized steps goes in with this step. Nothing else about the stairs changes.
 
 ### Fighting and the wild dog
 

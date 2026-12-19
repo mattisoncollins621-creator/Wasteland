@@ -1858,6 +1858,35 @@ Matt, Dec 18, ten notes ("I think after this we can move on"), with nine picture
   "Keep own colour" (as built); next, "Wait for my notes": nothing more is built until he has played this build.
   Step 6 follows his notes.
 
+**D-091. Step 5d, throwing: Matt's notes and choices (Dec 18, evening). Not built yet.**
+
+Matt, Dec 18 at 17:57 and 18:00, "one more round of notes before moving on", with six sounds he made with Ludo.ai
+(a plate, glass, glass on a body, a mug, an oil lantern breaking, a lantern breaking with fire; 1.1 to 5.0 s; not
+cut or committed yet). He asked whether it belongs before step 6. Claude's view: yes, as the last part of step 5,
+since reputation in step 6 has to judge exactly these acts; except fire that spreads and the fuller kind of
+distraction. His card: "All now".
+
+- *Things break:* glass, plates and mugs shatter when thrown at someone or something. Mugs were tin and plates
+  enamelled metal, which dent; his card: "Let's make them pottery."
+- *The oil lantern:* thrown, it can break and start a fire. His card: a small fire (it burns out where it breaks,
+  hurts and scares, does not spread), and "if thrown at a person it lights them on fire and they try to put it
+  out. May need gore for being burned too."
+- *What a thrown thing does:* a small amount of damage, or a small chance of knocking someone down or out; at the
+  legs of someone running away, they trip and fall. (Today: 1 to 3 damage and a short stagger, nothing more.)
+- *How it is thrown:* a plate like a frisbee, a mug and a bottle overhand.
+- *Out of the pack:* bottles and mugs go into the pack already; taking one back out into the hand is new.
+- *Distraction:* a thrown thing can draw someone off "for a minute". The basic kind now (whoever hears it looks;
+  the drifter and the dog go and look); the fuller kind when there are guards to sneak past.
+- *Falling:* people fall the way they were hit, knocked down or shot. There is one backward knockdown and one
+  death fall today; forward and sideways falls have to be made.
+- *Stairs:* his note said they were not working; his card, after Claude's report: "the stairs are fine now. They
+  must have been fixed in your last work." They were, by D-090's stutter fix, and by luck. Measured in steps the
+  size a Chromebook takes: the build before (`6396fb9`) never got up the pub stairs in 14 s of walking at them,
+  stuck on the first step; `492cb0a` is up in about 2 s. No test saw it, because the test machine takes steps
+  three times as long and climbs either way. Owed: a stairs test in Chromebook-sized steps. Also measured on
+  `492cb0a`: the view moves up to 13 cm in one frame at a step; Matt finds the stairs fine, so that is left alone.
+- *Before starting* he asked which model and effort level to use; nothing is built until he says go.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
