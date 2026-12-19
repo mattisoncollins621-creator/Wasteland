@@ -78,10 +78,10 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
       return witness.offence('broke', { group: groupOfId(owner), owner, lines: ['Someone saw you break that.', ''] });
     },
     /** You fired a gun. In Goodhaven that is a small offence if someone sees, unless someone was shooting at you. */
-    shot() {
+    shot(saw = null) {
       const now = performance.now();
       if (now - shotAt < OWN.gun * 1000 || hostile()) return null;
-      const r = witness.offence('gunfire', { group: 'town' });
+      const r = witness.offence('gunfire', { group: 'town', seen: saw });
       if (r?.seen) { shotAt = now; say('Someone saw you fire a gun in town.'); }
       return r;
     },

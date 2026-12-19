@@ -156,14 +156,24 @@
     stl.seen = { said: said(), rounds: P.sheet.count('rounds') - roundsWas, town: ST.value('town'), words: words().town, amos: W.attitudeOf('amos'), watcher: W.minds(watcher), notes: notes(n5) };
     const wm = await meet(watcher); stl.cold = { tone: wm.tone, said: wm.said };
     // the next morning the stall is set out again
-    C.day += 1; L.stall(a); stl.nextDay = goods().map((d) => d.id).sort();
+    // (The new day is told to the town here and now: a day lets a little of a bad name go, and left to the game's
+    // own look at the calendar that landed wherever it fell in what follows, once before the thing was in hand.)
+    C.day += 1; W.tick(); L.stall(a); stl.nextDay = goods().map((d) => d.id).sort(); stl.dayTown = ST.value('town');
     // carried off in the hands: it is yours to look at until you have gone four metres with it
     const pick = good('bandage'), lt = { ...pick.body.translation() }; away(watcher, 0); await reach(pick);
     P.pickUp(pick); await pass(500);
-    stl.held = { owner: L.owned(pick), town: ST.value('town') };
-    for (let dz = 1.5; dz <= 7; dz += 0.35) { me(lt.x, lt.z + dz, 0); await pass(120); }       // (walked off with, a step at a time)
+    stl.held = { owner: L.owned(pick), town: ST.value('town'), inHand: P.held === pick };
+    // (Walked off with, a step at a time. What this part is about is whose the thing is, not how well it is carried:
+    // if it catches on something and is put down before the four metres are up, that is counted, it is picked up
+    // again where it lies, and the walk goes on.)
+    let snags = 0, lag = 0;
+    for (let dz = 1.5; dz <= 7; dz += 0.35) {
+      me(lt.x, lt.z + dz, 0); await pass(120);
+      if (P.held === pick) { const t = pick.body.translation(); lag = Math.max(lag, Math.hypot(t.x - P.pos.x, t.z - P.pos.z)); }
+      else if (L.owned(pick) && snags < 4) { snags++; const t = pick.body.translation(); me(t.x, t.z + 1.0, 0); await raf(); const cam = P.camera.position; P.pitch = Math.atan2(t.y - cam.y, Math.hypot(t.x - cam.x, t.z - cam.z)); P.syncCamera(); await pass(200); P.pickUp(pick); await pass(400); dz -= 0.35; }
+    }
     await until(() => !L.owned(pick), 4000);
-    stl.carried = { owner: L.owned(pick), free: !!pick.free, dropped: pick.dropped || null, renamed: pick.id !== 'bandage-stall', said: said(), town: ST.value('town'), gone: [...ST.state.stall.gone].sort() };
+    stl.carried = { owner: L.owned(pick), free: !!pick.free, dropped: pick.dropped || null, renamed: pick.id !== 'bandage-stall', said: said(), town: ST.value('town'), gone: [...ST.state.stall.gone].sort(), snags, lag: r2(lag), inHand: P.held === pick };
     P.putDown(); await pass(300);
     // breaking what is his, seen, is a smaller offence
     const lamp2 = good('lantern'); stand(watcher, P.pos.x - 2.5, P.pos.z + 2.5, Math.atan2(2.5, -2.5)); await pass(300);
@@ -185,8 +195,9 @@
     gun.drawn = { ran: near.state === 'flee', said: said(), town: ST.value('town') - townG, farStays: far.state !== 'flee' };
     OWN.drawn = 0; away(near, 1); stand(far, 0.5, -13, 0); await pass(300);
     gun.seenBy = a.witnesses().length;
-    P.gun.cool = 0; P.pitch = 1.2; P.syncCamera(); P.fire(); await pass(150);
-    gun.fired = { town: ST.value('town') - townG, said: said(), last: W.last?.kind, farMinds: W.minds(far) };
+    const can = { armed: P.armed, canFight: P.canFight, held: !!P.held, down: !!P.down, reloading: P.gun.reloading, loaded: P.gun.loaded, light: r2(__wl.senses?.light?.now ?? -1), sees: a.witnesses().map((n) => n.person?.id || n.person?.name || 'folk') };
+    P.gun.cool = 0; P.pitch = 1.2; P.syncCamera(); const shot = P.fire(); const lastNow = W.last ? { ...W.last } : null; await pass(150);
+    gun.fired = { town: ST.value('town') - townG, said: said(), last: W.last?.kind, farMinds: W.minds(far), shot: shot === false ? false : (shot?.who ? 'hit someone' : 'fired'), can, lastNow, farState: far.state };
     P.gun.cool = 0; P.fire(); await pass(150); gun.again = ST.value('town') - townG;
     OWN.gun = 0; stand(far, 0.5, -13, Math.PI); await pass(300); gun.unseenBy = a.witnesses().length;
     P.gun.cool = 0; P.fire(); await pass(150); gun.unseen = ST.value('town') - townG;
@@ -209,7 +220,9 @@
       for (let x = 3; x >= -9; x -= 0.3) { me(x, -23.6, 0, 0.95, -0.5); await pass(110); if (c2.walked) break; }
       job.walkedOff = { walked: !!c2.walked, at: r2(P.pos.x), held: P.held === c2, cost: ST.value('town') - t0, last: W.last?.kind + ':' + W.last?.seen, said: said() };
       P.putDown(); await pass(200); a.removeLoose(c2); ST.state.v.town = 10; W.state.knows = {}; away(w, 0); }
-    Object.assign(J.state, { done: 3, on: true, from: 3 }); C.held = 12 * 60; C.minutes = C.held; D.resync?.(); await until(() => !J.state.on, 5000);
+    // (The clock is put on to noon first and the town told of it, and only then is its standing set: the hours
+    // between let a third of a point of a good name go, whenever the game next looked at the calendar.)
+    Object.assign(J.state, { done: 3, on: true, from: 3 }); C.held = 12 * 60; C.minutes = C.held; W.tick(); ST.state.v.town = 10; D.resync?.(); await until(() => !J.state.on, 5000);
     job.none = { town: ST.value('town'), on: J.state.on };
     C.held = 9.2 * 60; C.minutes = C.held; D.resync?.(); await pass(600); a = __wl.area;
     const junie2 = six('junie');

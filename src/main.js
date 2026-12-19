@@ -119,9 +119,9 @@ const stepOf = (who) => {
 // A blow of yours has arrived on someone or something: the arm holds for a beat and it is heard.
 // (And felt: a controller shakes with it, D-077.)
 /** What you just did to `who` was a crime if they meant you no harm: an attack, or a killing (src/witness.js). */
-function wronged(who, res) {
+function wronged(who, res, saw = null) {
   if (!who?.agent || !who.sheet || who.gunman || who.kindName || !res?.hit || res.attack === 'shove') return;
-  witness.crime(res.down && res.lethal ? 'killing' : 'assault', who);
+  witness.crime(res.down && res.lethal ? 'killing' : 'assault', who, saw);
 }
 player.onImpact = (res, who, kind) => {
   wronged(who, res);
@@ -283,7 +283,7 @@ player.onGun = (what, arg) => {
     if (arg.who && !arg.corpse) {
       const res = arg.res, part = arg.part === 'head' ? 'in the head' : arg.part === 'body' ? '' : arg.part.endsWith('Arm') ? 'in the arm' : 'in the leg';
       hud.foe(arg.who, whoIs(arg.who), `shot ${part}: ${Math.round(res.damage)}${res.down ? (arg.who.kindName ? ': it is dead' : ': dead') : arg.who.kindName ? '' : res.maimed ? (arg.part.endsWith('Leg') ? ': their leg is off' : ': their arm is off') : arg.part.endsWith('Leg') ? ': they limp' : arg.part.endsWith('Arm') ? ': their arm is useless' : ''}`.replace('shot :', 'shot:'));
-      wronged(arg.who, res);
+      wronged(arg.who, res, arg.saw);
     } else {
       puff.position.copy(arg.point); puff.visible = true; puffT = 0.25;
       // (What the round struck is heard from where it struck: later and quieter the further off. Nothing, if it met nothing.)
@@ -291,7 +291,7 @@ player.onGun = (what, arg) => {
     }
     // Everyone who hears it runs (src/npc.js onHeard). In Goodhaven a shot is a small offence if someone sees it
     // fired (D-092, src/owners.js); a round that hits a person is the larger crime above, and is not counted twice.
-    if (!(arg.who && !arg.corpse && arg.who.agent && !arg.who.gunman)) law.shot();
+    if (!(arg.who && !arg.corpse && arg.who.agent && !arg.who.gunman)) law.shot(arg.saw);
   } else if (what === 'empty') { playSound('click'); if (player.sheet.count(GUNS.revolver.rounds)) hud.toast('Empty. R to reload.', 1500); else hud.toast('Empty, and no rounds left.', 1800); }
   else if (what === 'reload') { const R = GUNS.revolver; body.loading(Math.min(R.chamber - player.gun.loaded, player.sheet.count(R.rounds)), R.reload); playSound('reload'); }
   else if (what === 'norounds') hud.toast('No rounds to load.', 1500);

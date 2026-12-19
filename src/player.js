@@ -800,7 +800,11 @@ export class Player {
     this.forward(_dir);
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
+    // (Who sees it fired is asked now, before the round lands and the noise goes out: a shot sends whoever hears
+    // it running, and someone already up off their bench and turning is no longer looking at you. D-093.)
+    const saw = this.area.witnesses ? this.area.witnesses() : null;
     const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
+    met.saw = saw;
     // (A dead body takes no more harm, but it bleeds and can come apart: src/gore.js through the area's onWound.)
     if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
     else if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; met.who.onStruck?.(met.res, this); }

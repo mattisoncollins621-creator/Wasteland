@@ -37,13 +37,14 @@ export function makeWitness({ save, say, area, standing }) {
   const api = {
     state: M,
     /** The player has attacked ('assault') or killed ('killing') `victim`, who had done them no harm. */
-    crime(kind, victim) {
+    crime(kind, victim, saw = null) {
       const A = area(); if (!A) return null;
       const now = performance.now();
       if (kind === 'assault' && victim && now - (victim.wrongedAt || -1e9) < MEMORY.again * 1000) return null;
       if (victim) victim.wrongedAt = now;
       // (One crime, however many saw it: the first of them to tell is the one that costs you.)
-      const seen = A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false };
+      // (`saw`: who was looking when a shot was fired, taken before its noise sent them running.)
+      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false };
       for (const n of seen) { n.witness(kind); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }

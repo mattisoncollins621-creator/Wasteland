@@ -2285,6 +2285,22 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
   their waits on the game's own clock and none of them failed. The nine older ones now have each such wait
   stretched two and a half times by the suite (`window.__slack`, set in `tools/smoke-test.mjs`, 1 when a check
   is run alone); a wait ends the moment the thing happens, so a run that would have passed takes no longer.
+- **A fifth run passed all of those and failed one of step 6's own checks.** "In your hands an owned thing is
+  still its owner's" asked that Goodhaven think the same of you with the bandage in hand as just after the theft
+  before it. Between the two the check moves the calendar on a day, and a day lets three points of a bad name
+  go (-12 to -9) the next time the game looks at the calendar, a few times a second. In every earlier run that
+  fell after the thing was in hand; in this one, before. The check now tells the town of the new day itself, at
+  once, and compares with the figure after it. Its line in the suite also prints what it found, which it did not.
+  The crate-job part had the same race (noon set, then "work taken and none done" expected to leave exactly 7 of
+  10: 6.65 when the calendar was looked at in between) and is mended the same way.
+- **Run alone to find that, the step 6 check showed a fault in the game itself.** "Fired where someone sees,
+  Goodhaven thinks less of you" came out counted in one run and not in the next: two people were looking as the
+  trigger was pulled, and one or none by the time the law asked. `player.fire` sent the noise out first, a shot
+  sends whoever hears it running, and someone already up off their bench and turning away is no longer a witness;
+  only then did `law.shot` and `witness.crime` ask who was looking. So a shot fired in front of people who were
+  sitting or at work was sometimes "Nobody saw". Now `fire` asks who is looking before the round lands and hands
+  the answer on (`met.saw`), to the gunfire offence and to the crime when the round hits someone. Three runs
+  after: seen by both, each time. The senses, gore and standing checks pass with it, each run alone.
 - *Checks.* `tools/firetable-check.js`, with the dice held: off by default; off, the old rules; on, each chance at
   its threshold for both entries; one chance each with each fire; what two seconds alight cost against the sums;
   full spread no longer killing by itself; the paper rates; the lengths of the fall and the getting up. And
