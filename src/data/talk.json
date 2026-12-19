@@ -236,6 +236,8 @@
 
     "odessa-asks": {
       "say": [
+        { "if": ["dead:eli", "fav:p:handed"], "say": "“You carried her paper. Now carry it the other way.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. I want the pamphlets gone from the square. I don’t want her touched.”" },
+        { "if": ["dead:eli", "fav:b:done"], "say": "“{warm}” “You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. I want the pamphlets gone from the square. I don’t want her touched.”" },
         { "if": ["dead:eli"], "say": "“You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. I want the pamphlets gone from the square. I don’t want her touched.”" },
         { "if": ["fav:p:handed"], "say": "“You carried her paper. Now carry it the other way.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. My brother walks up there every morning for his. I want the pamphlets gone from the square. I don’t want her touched.”" },
         { "if": ["fav:b:done"], "say": "“{warm}” “You’re back. Good. You’ve seen the square? Under Betty.” “There’s a table there now. That recruiter sits at it all day handing out paper, and it ends up in every hand in town. My brother walks up there every morning for his. I want the pamphlets gone from the square. I don’t want her touched.”" },
@@ -249,7 +251,8 @@
         { "you": "What’s in it for me?", "say": "“Forty Betties, out of my own pocket. A day’s pay. And I’ll remember it.”", "do": ["pq:fact:pay"] },
         { "you": "I’ll take care of it.", "say": "“How is up to you. Ask her, or wait till she’s gone to bed. Either one’s fine by me. I don’t want her hurt and I don’t want a scene.”", "do": ["pq:start"], "end": true },
         { "you": "No. I won’t do that.", "goto": "odessa-refused" },
-        { "you": "Let me think about it.", "say": "“Don’t take long. He’s up there every morning.”", "do": ["pq:think"], "end": true }
+        { "you": "Let me think about it.", "if": ["!dead:eli"], "say": "“Don’t take long. He’s up there every morning.”", "do": ["pq:think"], "end": true },
+        { "you": "Let me think about it.", "if": ["dead:eli"], "say": "“Don’t take long.”", "do": ["pq:think"], "end": true }
       ]
     },
     "odessa-refused": {
