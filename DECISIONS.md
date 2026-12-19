@@ -1945,6 +1945,7 @@ distraction. His card: "All now".
   elsewhere before reaching it was put at the seat's side at once, as if getting up from it. It had been there
   since the seats were made and had not been caught in seven earlier runs. Now only someone who reached the seat
   steps back from it.
+- *Published* as `f0e14dd` on the third whole run: 230 checks passed, none failed.
 - *Not tested, for Matt:* how any of it looks in motion (Claude saw stills) and sounds; the Chromebook's frame
   rate with shards flying; whether the chances and the number of taps feel right. Known rough edges: the forward
   fall and the rise are a first pass made from poses; the same back fall is used for a blow from the side; a body
