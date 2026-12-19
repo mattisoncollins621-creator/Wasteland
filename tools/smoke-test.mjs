@@ -133,7 +133,9 @@ try {
     await page.waitForTimeout(3000);
   }
   const up = await page.evaluate(() => __wl.player.feet());
-  check(up[1] > 3.1, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
+  // (Read again once the key is up, the feet may have settled a hair under the 3.1 m they were seen to pass: one run
+  // read 3.098 m and failed, D-096. The tread below is at 2.90 to 3.03 m, so over 3.05 m is still the upper floor.)
+  check(up[1] > 3.05, `player climbs the stairs to the upper floor (height ${up[1].toFixed(2)} m)`);
   await shot('pub-upstairs');
 
   // The same stairs at Chromebook-sized steps (D-091; tools/stairs-check.js): up and down again, each in a few
