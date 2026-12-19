@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 224), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19 on sneaking and on people who are shot.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 228), after the fire-damage table (D-093, still off) and the new look of fire (D-094) were built, published as d08ad2b and written into it, with Matt's notes of Dec 19 on sneaking and on people who are shot and his cards after the build.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -864,7 +864,7 @@ Sent after he checked step 6, with: “If there is a phase in the plan to improv
 - “When in the shadows it’s harder to spot you.”
 - “If walking under a light it’s easier to spot you.”
 - “If you bump into things in someone’s house they are more likely to notice you and wake up, which can give you a skill check. If you have high enough speech you may be able to talk them out of calling a guard. If you fail the check they call the guards”
-- “There is also a chance you can the person off and they’ll ignore that you trespassed or stole.” A word is missing before “the person off”. It is read as “pay” until he says.
+- “There is also a chance you can the person off and they’ll ignore that you trespassed or stole.” A word is missing before “the person off”. Matt’s card (Dec 19): “Pay them off”.
 - “The higher your sneak skill the slower it is for people to notice that you’re there. You still have to watch out in people’s houses and stuff but it decreases the likelihood that they notice you or wake up.”
 
 | Note | What the game does today | What the note adds | What it waits for |
@@ -932,6 +932,13 @@ The test machine has no graphics chip, so this says only that the new fire is no
 - [ ] Notice whether the game pauses the first time a fire starts.
 - [ ] Run the benchmark (it will say v10) on the Chromebook and paste it.
 
+**Matt’s cards after the build (Dec 19)**
+
+- **Next:** “Wait for my fire notes”. Nothing more is built until he has played the new fire and sent notes.
+- **The fire-damage table:** “I’ll try it from the menu first”. It stays off. He turns on “Fire damage table (testing)” himself and says what he thinks.
+- **A molotov:** “Later, with crafting”. Its row in the table waits until there is a way to make or buy one.
+- **The missing word in his sneak note:** “Pay them off”.
+
 ## Step 7: save and load
 
 Step 7 turns the game’s single save into named saves, a quicksave and rotating autosaves, with export and import to a file. Matt made these choices on Dec 19 with question cards.
@@ -956,6 +963,43 @@ Step 7 turns the game’s single save into named saves, a quicksave and rotating
 - **The step’s test.** With no quest until step 8, the check is: save partway through one of step 6’s favors, load, and finish it. It also loads a save from before step 7.
 
 **Later:** the handbook look for the save screen comes with step 8. Bodies that stay, and stolen goods being marked in a save, come with phase 4.
+
+## Notes for step 8
+
+Small additions to build with step 8, quests and dialogue, because the pamphlets quest uses them.
+
+- **Sneak slows how fast the player is noticed (Matt, Dec 19).** The higher the Sneak skill, the longer someone takes to go from Noticing to Seen. Taking the pamphlet box at night is the first place it matters.
+- **Bumping into things makes noise (Matt, Dec 19).** Knocking a chair, a bottle or a crate while sneaking makes a sound that the senses system hears, and it can wake a sleeper or turn a head.
+
+The rest of Matt’s sneaking notes wait for phase 4: shadow and light, and talking or paying a way out.
+
+## Parked for phase 4
+
+Ideas for combat and physics that wait for phase 4, so the foundation can be finished first. Nothing here is built before then.
+
+- **Ragdolls.** Limp bodies that react to the shot, the stairs or whatever they land on. A thrown crate that knocks someone flat is the goal (Matt, Dec 18: throwing things at people is the most fun part so far).
+- **Wounded people who panic (Matt, Dec 19).** People drop when shot, and scream and panic when they lose a limb or are on fire, in the spirit of The Last of Us.
+  - Wounded states, each with its own behavior: down but alive, a lost arm or leg, and on fire. They fall, clutch the wound, crawl or flail, then bleed out or burn.
+  - Check what the free animation library already has for writhing and crawling before anything new is made.
+  - Screams and panic lines are per person and tie into the voice work. A few pain sounds per voice type do until full voices in phase 8.
+  - Friends and bystanders react to seeing it.
+  - A limit on how many people can be wounded at once, for the Chromebook.
+  - To decide then: how long someone suffers, whether the player can help or finish them, and how the town judges each.
+
+* **Loose ends from phase 1, placed here on Dec 19.** Each was noted as “later” or “not built” during steps 3 to 5 without a phase.
+  - Townsfolk who aim their blows, use combinations, circle and back away in a fight.
+  - Bullet holes, blood on bodies, clothes and walls, the player bleeding when hit, and the dog losing limbs.
+  - The molotov as an item to throw. Its fire rules are already built and measured.
+  - Stamina costs for running and jumping.
+
+## Parked for phase 5
+
+Loose ends that fit the town build and its art pass, placed here on Dec 19.
+
+- Side pictures for heads, so the sides stop looking smeared, and proper packs in place of the plain boxes.
+- A second walk, so not everyone moves the same way.
+- The signs still to make, listed under “Signs still to make”.
+- Background sound that knows where in town the player is, so the quay doesn’t sound like the square.
 
 ### Fighting and the wild dog
 

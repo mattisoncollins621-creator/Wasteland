@@ -2398,6 +2398,11 @@ shows raw burned flesh; the flames are redrawn for fires on the ground too.
 - *Published* as `d08ad2b`: 268 checks passed, none failed. In the suite's own run of the benchmark's fire step:
   359 pieces of fire and 4 skins of fire, with 84 patches of burned flesh and 150 broken pieces. A picture of
   the stages was sent to Matt before it was published ("Wasteland-fire-new-look.jpg").
+- *Matt's cards after the build (Dec 19):* next, "Wait for my fire notes (Recommended)": nothing more is built
+  until he has played the new fire and sent notes. The fire-damage table (D-093): "I'll try it from the menu
+  first (Recommended)", so it stays off and he turns on the menu's switch himself. A molotov: "Later, with
+  crafting (Recommended)", so its row waits. The word missing from his sneak note ("a chance you can ___ the
+  person off"): "Pay them off (Recommended)".
 
 ## Open items
 
