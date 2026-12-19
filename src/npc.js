@@ -49,6 +49,20 @@ const BLOWS = {
  * ground adds before they start to get up. again: the share of the fall they are thrown back into by it.
  * trip: metres someone tripped while running goes on forward as they fall.
  */
+/**
+ * Alight (D-091; Matt: "it lights them on fire and they try to put it out"). Someone set alight drops to the ground
+ * and rolls until the flames are out, then gets up. roll: seconds of rolling, least and most; turns: how many times
+ * right over in that; thick: how far above the ground the middle of a lying body is (metres at scale 1: they roll
+ * about that line, not about the ground). What it costs them in health is src/fire.js FIRE.burn, taken by
+ * src/main.js for as long as `npc.burning` is not `out`.
+ */
+export const BURN = { roll: [2.0, 2.8], turns: 2, thick: 0.12 };
+/**
+ * A crash heard (D-091; Matt: "if I throw a bottle or other object it could distract someone for a minute").
+ * glance: seconds a townsperson looks towards it. time: seconds the drifter is away from his camp to look (the walk
+ * there and standing over it), before he goes back. far: he does not go further than this from his camp (metres).
+ */
+export const DISTRACT = { glance: 4, time: 45, far: 40 };
 export const FALLS = { front: 1.3, turn: 12, ground: 0.7, again: 0.68, trip: 0.9 };
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
@@ -151,8 +165,19 @@ export class NPC {
   /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
   onHeard(pos, by, kind) {
     if (by === this.area.hero) this.aware = Math.max(this.aware, SENSES.heard);
+    if (kind === 'crash') { this.heardCrash(pos); return; }
     if (this.gunman) { if (this.state !== 'gun') { this.heardAt = { x: pos.x, z: pos.z, t: 4 }; if (kind === 'shot' && by === this.area.hero) this.aware = 1; } }
     else if (kind === 'shot') this.scare(by, WITNESS.scare);
+  }
+  /** Something broke within hearing (DISTRACT): a townsperson looks that way for a moment; the drifter, if he is at
+   *  his camp with nothing else on his mind, walks over to see, stands there, and goes back. */
+  heardCrash(pos) {
+    const G = this.gunman;
+    if (!G) { this.crashAt = { x: pos.x, y: pos.y, z: pos.z, t: DISTRACT.glance }; return; }
+    if (this.state !== 'act' || this.aware >= 1 || G.disarmed || this.curious || Math.hypot(pos.x - G.home.x, pos.z - G.home.z) > DISTRACT.far) { if (this.state !== 'gun') this.heardAt = { x: pos.x, z: pos.z, t: 4 }; return; }
+    const to = this.area.onNav(pos.x, pos.y, pos.z), p = this.obj.position;
+    this.curious = { t: DISTRACT.time, x: to.x, z: to.z };
+    this.sendTo(NPC.point(to, 'stand', Math.atan2(to.x - p.x, to.z - p.z)), { anim: 'Pistol_Idle_Loop' });
   }
   /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
   scare(by, calm) {
@@ -171,6 +196,7 @@ export class NPC {
   die(by = null) {
     if (this.state === 'dead') return;
     const wasLying = this.lying;
+    if (this.burning) { this.burning.out = true; this.burning.dead = true; }      // (the flames sink on a body; it does not roll)
     this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null;
     this.fightMode(false);
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
@@ -467,6 +493,13 @@ export class NPC {
         }
       } else { this.looking = false; this.lookT = undefined; }
     }
+    // (A crash a moment ago: their head goes that way, as far as a neck turns, unless they are already looking at you.)
+    const H = this.crashAt;
+    if (H && (H.t -= dt) <= 0) this.crashAt = null;
+    else if (H && !yaw && !pitch && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll') && this.spot?.type !== 'sleep') {
+      const want = Math.atan2(H.x - p.x, H.z - p.z), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+      yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel));
+    }
     const k = Math.min(1, dt * LOOK.ease);
     this.lookYaw = (this.lookYaw || 0) + (yaw - (this.lookYaw || 0)) * k; this.lookPitch = (this.lookPitch || 0) + (pitch - (this.lookPitch || 0)) * k;
   }
@@ -625,14 +658,48 @@ export class NPC {
    *  up again and on with the fight (or away). While they fall nothing more lands on them; once they are down, and
    *  as they get up, they can be hit (groundHit). */
   floor(res, by) {
-    const way = res.tripped ? { front: true, yaw: this.yaw } : this.fallWay(by);
-    if (res.tripped) this.slideAlong(Math.sin(this.yaw), Math.cos(this.yaw), FALLS.trip); else this.slideBack(by, res.push);
+    const way = res.tripped || res.alight ? { front: true, yaw: this.yaw } : this.fallWay(by);
+    if (res.alight) { /* they drop where they stand */ } else if (res.tripped) this.slideAlong(Math.sin(this.yaw), Math.cos(this.yaw), FALLS.trip); else this.slideBack(by, res.push);
     const fall = this.fallClip(way, 'Hit_Knockback'), up = way.front ? 'Rise_Front' : 'LayToIdle';
     this.floored = { rise: false, t: 0, fall: clips[fall].duration, up, tripped: !!res.tripped };
-    this.hitStop = res.tripped ? 0 : 0.11;                        // (the held beat is added on, so getting up is not cut short by it)
+    this.hitStop = res.tripped || res.alight ? 0 : 0.11;          // (the held beat is added on, so getting up is not cut short by it)
     this.state = 'hit'; this.timer = this.hitStop + clips[fall].duration + MELEE.onGround + clips[up].duration;
     this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true;
     this.area.onFall?.(this, res, by);
+  }
+  /**
+   * Set alight (BURN): they drop where they are and roll on the ground until the flames are out, then get up, with
+   * whoever did it to answer to. Someone already on the ground rolls where they lie. While they burn nothing else
+   * lands on them. Returns true if they caught (not the dead, and not someone already alight).
+   */
+  ignite(by = null) {
+    if (!this.agent || this.state === 'dead' || this.burning || this.left) return false;
+    const knocked = this.state === 'down';
+    this.burning = { t: 0, roll: rand(...BURN.roll), rolled: 0, out: false, by };
+    if (knocked) return true;                                   // (out cold: they burn where they lie, and do not roll)
+    if (by?.sheet) { this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false; }
+    this.offSpot(); this.curious = null;
+    if (this.state === 'gun') { this.fightMode(false); }
+    if (!this.floored) this.floor({ hit: true, push: 0, alight: true }, by);
+    else { this.lieDown(0.15); this.floored.rise = false; this.floored.t = this.floored.fall; }
+    this.timer = this.hitStop + (this.floored.fall - this.floored.t) + this.burning.roll + 0.3 + clips[this.floored.up].duration;
+    this.untouchable = true;
+    return true;
+  }
+  /** Each frame while they are alight and on the ground: over and over, about the line their body lies along. Returns
+   *  how far over they are (radians), for the frame to draw. */
+  burnTick(dt) {
+    const B = this.burning, F = this.floored;
+    if (!B) return 0;
+    B.t += dt;
+    if (B.out) { if ((B.outT = (B.outT || 0) + dt) > 1) this.burning = null; return 0; }
+    // (Out cold, they cannot roll: it burns itself out on them a little later.)
+    if (!F) { if (B.t >= B.roll + 1) { B.out = true; this.burnedAt = performance.now(); this.area.onBurnedOut?.(this); } return 0; }
+    if (F.t < F.fall) return 0;                                  // still falling
+    B.rolled = Math.min(B.roll, B.rolled + dt);
+    const u = B.rolled / B.roll;
+    if (u >= 1) { B.out = true; this.untouchable = false; this.burnedAt = performance.now(); this.area.onBurnedOut?.(this); return 0; }
+    return Math.PI * 2 * BURN.turns * (u * u * (3 - 2 * u)) * (B.side ??= Math.random() < 0.5 ? -1 : 1);
   }
   /** A blow that lands on them while they are on the ground or getting up: flat again, and that much longer before
    *  they start to get up. One that takes the last of their health leaves them where they lie, out or dead. */
@@ -824,7 +891,7 @@ export class NPC {
       if (fp && !this.floored) face = Math.atan2(fp.x - p.x, fp.z - p.z);
       // Knocked down: when the time on the ground is up they get to their feet, and can be hit again once they are up.
       // (While they fall nothing more lands on them; from the moment they are down they can be hit again.)
-      if (this.floored) { const F = this.floored; F.t += dt; if (this.untouchable && F.t >= F.fall) this.untouchable = false; if (!F.rise && this.timer <= clips[F.up].duration) { F.rise = true; this.play(F.up, { once: true, fade: 0.25 }); } }
+      if (this.floored) { const F = this.floored; F.t += dt; if (this.untouchable && F.t >= F.fall && !(this.burning && !this.burning.out)) this.untouchable = false; if (!F.rise && this.timer <= clips[F.up].duration) { F.rise = true; this.play(F.up, { once: true, fade: 0.25 }); } }
       if ((this.timer -= dt) <= 0) {
         if (this.floored) { this.floored = null; this.untouchable = false; this.prone = false; }
         if (this.gunman && fp && !this.onlyShoved) this.alarm(foe, 'cover');
@@ -918,6 +985,13 @@ export class NPC {
     // (Turned as they fall, so the fall goes the way the blow did: FALLS.)
     if (this.spin) { const S = this.spin, d = Math.atan2(Math.sin(S.to - this.yaw), Math.cos(S.to - this.yaw)); this.yaw += d * Math.min(1, dt * FALLS.turn); o.rotation.y = this.yaw; if ((S.t -= dt) <= 0) this.spin = null; }
     if (this.state === 'dead') return;
+    // The drifter away from his camp to look at a crash (DISTRACT): when his time is up, or the moment he has
+    // something worse to think about, that is over; left in peace he walks back.
+    if (this.curious) {
+      const C = this.curious; C.t -= dt;
+      if (this.state === 'gun' || this.state === 'hit' || this.state === 'down' || this.state === 'flee' || this.state === 'fight') this.curious = null;
+      else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' }); }
+    }
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
     if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const k = this.saw.kind; this.saw = null; area.onTold?.(this, k); }
     if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down') {
@@ -985,6 +1059,12 @@ export class NPC {
       }
     } else if (this.state === 'glide') this.stepGlide(dt, area);
     o.rotation.y = this.yaw;
+    // (Alight and rolling: turned about the line the body lies along, kept at its own height above the ground.)
+    if (this.burning || o.rotation.z) {
+      const roll = this.burnTick(dt), h = BURN.thick * this.scale;
+      o.rotation.set(0, this.yaw, roll);
+      if (roll) { o.position.x += Math.cos(this.yaw) * h * Math.sin(roll); o.position.z -= Math.sin(this.yaw) * h * Math.sin(roll); o.position.y += h * (1 - Math.cos(roll)); }
+    }
     this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
   }
 

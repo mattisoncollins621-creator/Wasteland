@@ -61,6 +61,7 @@ export const SOUND_LIST = [
   { kind: 'breakMug', group: 'The world', name: 'Mug shattering', when: 'A stoneware mug or a jug breaks' },
   { kind: 'breakPlate', group: 'The world', name: 'Dinner plate shattering', when: 'A plate breaks' },
   { kind: 'breakLantern', group: 'The world', name: 'Oil lantern breaking', when: 'An oil lantern breaks' },
+  { kind: 'breakLanternFire', group: 'The world', name: 'Oil lantern breaking, causing a fire', when: 'An oil lantern breaks and its oil catches' },
   { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },

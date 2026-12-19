@@ -73,6 +73,9 @@ const ease = (u) => u * u * (3 - 2 * u);
  * metres). A heavy blow, or the last of a combination, bowls it over: onto its side (`over`, radians) for as long
  * as its stagger, at least `down` seconds, then up. stop: the beat it is held for as the blow lands (light, heavy).
  */
+/** A crash heard (D-091): far: it does not go to one further than this from its patch (metres); walk: seconds it
+ *  gives itself to get there; stay: seconds it noses about there, least and most. */
+export const CURIOUS = { far: 45, walk: 25, stay: [9, 16] };
 export const KNOCK = { push: 1.6, flinch: 0.36, roll: 0.55, twist: 0.5, dip: 0.1, over: 1.35, down: 0.8, stop: [0.07, 0.12] };
 const turnTo = (yaw, want, by) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); return yaw + Math.max(-by, Math.min(by, d)); };
 
@@ -208,7 +211,15 @@ export class Creature {
   /** A blow landed on it (or missed): it turns on whoever threw it, or runs if it is badly hurt. */
   // Senses (step 5b, D-080, src/senses.js): it notices the player by sight and by sound like anyone else.
   get facing() { return this.yaw; }
-  onHeard(pos, by) { if (by === this.area?.hero) this.aware = Math.max(this.aware || 0, 0.6); }
+  onHeard(pos, by, kind) {
+    if (by === this.area?.hero) this.aware = Math.max(this.aware || 0, 0.6);
+    // A crash (D-091: a thrown thing as a distraction): at peace, it trots over to see, noses about there for a
+    // while (`CURIOUS.stay` seconds), and wanders back to its patch.
+    if (kind === 'crash' && this.sheet.alive && !this.foe && !this.reel && (this.state === 'idle' || this.state === 'roam' || this.state === 'return') && this.area && Math.hypot(pos.x - this.home.x, pos.z - this.home.z) < CURIOUS.far) {
+      this.target = this.area.onNav(pos.x, pos.y, pos.z); this.agent.requestMoveTarget(this.target); this.returning = false;
+      this.setState('roam'); this.timer = CURIOUS.walk; this.curious = { stay: rand(...CURIOUS.stay) };
+    }
+  }
   onStruck(res, by) {
     if (this.state === 'dead') return;
     this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
@@ -247,6 +258,7 @@ export class Creature {
   setState(s) {
     if (this.state === s) return;
     this.state = s; this.blow = null; this.returning = false;
+    if (s !== 'roam' && s !== 'idle') this.curious = null;       // (something more pressing than a crash)
     if (s === 'attack') { this.voice('bark'); this.voiceT = 0.9; }          // it comes for you with a bark
     const fast = s === 'attack' || s === 'flee';
     // (Closing with someone to bite them, it does not walk round them as it would round a stranger.)
@@ -372,7 +384,11 @@ export class Creature {
         if (fromHome < K.patch * 0.6) { this.returning = false; this.setState('idle'); }
       } else if (this.state === 'roam') {
         B.play(moving ? 'walk' : 'idle', { speed: moving ? Math.max(0.5, speed / K.walk) : 1 });
-        if ((this.timer -= dt) <= 0 || (this.target && Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.5)) this.setState('idle');
+        if ((this.timer -= dt) <= 0 || (this.target && Math.hypot(p.x - this.target.x, p.z - this.target.z) < 0.5)) {
+          this.setState('idle');
+          // (Come to see what the crash was: nose down over it for a while before going back.)
+          if (this.curious) { this.timer = this.curious.stay; this.pose = 'sniff'; this.poseT = this.curious.stay; B.play(B.has('sniff') ? 'sniff' : 'idle'); this.curious = null; this.looked = (this.looked || 0) + 1; }
+        }
       } else {
         // idle: stand a while (sometimes nose down, now and then a howl), then pick somewhere else in the patch
         if ((this.timer -= dt) <= 0) {

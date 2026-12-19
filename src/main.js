@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle } from './player.js';
 import { Benchmark } from './bench.js';
 import { loadSave, writeSave, clearSave, ago } from './save.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP } from './areas/town.js';
-import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS } from './npc.js';
+import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, BURN, DISTRACT } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { SENSES, light as senseLight, lightAtHour, sees } from './senses.js';
 import { loadGun, gunInfo } from './gun.js';
@@ -39,6 +39,7 @@ import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
 import { makeShards, BREAKS } from './shards.js';
+import { makeFire, FIRE, char } from './fire.js';
 import { GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt, THROWN, thrownStrike, thrownHard } from './combat.js';
 import { creatureInfo } from './creature.js';
 import { GRAPHICS_PRESETS, LIMITS, PLAYER } from './config.js';
@@ -83,6 +84,9 @@ player.onAct = (kind, arg) => {
   else if (kind === 'splash') playSound('splash', 0.5 + 0.5 * arg);
   else if (kind === 'stroke') playSound('swim', arg);
   else if (kind === 'pick') playSound('pickup', 0.7);
+  else if (kind === 'throw') body.play('throw', null, 1, { windup: arg.wind, swing: arg.style });     // (drawn back, brought forward, let go: D-091)
+  else if (kind === 'threw') playSound('miss', arg.style === 'heave' ? 0.7 : 0.45);                 // the swish of it leaving the hand
+  else if (kind === 'struggle' || kind === 'getUp') { /* (no sound of their own yet) */ }
   else body.play(kind, arg);
 };
 const AIR_SHORE = 70;     // metres back from the water over which the waves fall to their quietest
@@ -135,12 +139,64 @@ const gore = makeGore(scene);
 // each kind of thing, and another for glass that breaks on a person), and the crash for whoever is listening.
 // (The crash is nobody's: those who hear it look to where it was, not to you.)
 const shards = makeShards(scene);
-const broke = (kind, at, vel, on) => {
+const broke = (kind, at, vel, on, by) => {
   const K = BREAKS[kind]; if (!K) return;
-  shards.burst(kind, at, vel, area.floorAt(at.x, at.y + 0.1, at.z));
-  soundAt(on && K.onBody ? K.onBody : K.sound, at, 1, 45);
+  const floor = area.floorAt(at.x, at.y + 0.1, at.z);
+  shards.burst(kind, at, vel, floor);
+  // A lantern's oil catches more often than not (FIRE.chance): a small fire where it broke; on a person, they are alight.
+  const lit = !!K.fire && (fireDice || Math.random)() < FIRE.chance;
+  soundAt(lit ? K.fireSound : on && K.onBody ? K.onBody : K.sound, at, 1, 45);
   area.noise(at, K.loud, null, 'crash');
+  if (lit) setFire(at, on ? on.obj?.position.y ?? floor : floor, by, on);
 };
+// Fire (D-091; src/fire.js). A fire on the ground hurts whoever stands in it and sets people who walk into it alight;
+// someone alight is burned until they have rolled it out (src/npc.js `ignite`), and scorched for good. People near
+// a new fire run from it. Fire kills: whoever it takes the last health from is dead, not knocked out.
+const fire = makeFire(scene);
+let fireDice = null, fireAcc = 0, fireTold = 0;
+const firePlace = (at) => ({ sheet: { alive: true }, fightPos: (o) => o.set(at.x, at.y + 0.9, at.z) });       // (somewhere to run from, as a person is)
+function setFire(at, floor, by, on = null) {
+  // (On a person the oil is on them: they burn, and the ground under them does not, or they would roll in it.)
+  const caught = !!on?.ignite && on.ignite(by);
+  if (caught) { fire.ignite(on); if (by === player) wronged(on, { hit: true }); }
+  const F = caught ? { at: new THREE.Vector3(at.x, floor, at.z) } : fire.start(at, floor, by);
+  // (Whoever is near and awake wants no part of it.)
+  for (const n of area.npcs) if (n !== on && n.senses && !n.gunman && n.sheet?.alive && Math.hypot(n.obj.position.x - at.x, n.obj.position.z - at.z) < FIRE.scare) n.scare(firePlace(F.at), FIRE.calm);
+  return F;
+}
+/** A few times a second: who is standing in a fire, and who is alight. */
+function fireTick(dt) {
+  fire.tick(dt);
+  if (!fire.burning || (fireAcc += dt) < FIRE.every) return;
+  const step = fireAcc; fireAcc = 0;
+  const burn = (f, amount, by) => {
+    f.sheet.hurt(amount);
+    if (f === player) return;
+    if (!f.sheet.alive) { if (f.die) f.die(by); else f.onStruck?.({ hit: true, damage: amount, lethal: true, down: true, attack: 'fire', push: 0, stagger: 0 }, by || player); if (by === player) wronged(f, { hit: true, down: true, lethal: true }); }
+  };
+  for (const F of fire.fires) {
+    if (F.t < 0.2 || F.t > F.life - 0.8) continue;
+    const feet = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
+    if (!player.gone && player.sheet.alive && Math.hypot(player.pos.x - F.at.x, player.pos.z - F.at.z) < F.r && Math.abs(feet - F.floor) < 1.2) {
+      player.sheet.hurt(FIRE.hurt * step); hud.hurt(); playSound('hurt', 0.4);
+      if (performance.now() - fireTold > 6000) { fireTold = performance.now(); hud.toast('You are standing in fire.', 1800); }
+    }
+    for (const n of area.npcs) {
+      if (!n.sheet?.alive || n.burning || n.left || (n.burnedAt && performance.now() - n.burnedAt < FIRE.spare * 1000) || Math.abs(n.obj.position.y - F.floor) > 1.2 || Math.hypot(n.obj.position.x - F.at.x, n.obj.position.z - F.at.z) > F.r) continue;
+      if (n.ignite?.(F.by)) fire.ignite(n);
+    }
+    for (const c of area.creatures) {
+      if (!c.sheet.alive || Math.hypot(c.obj.position.x - F.at.x, c.obj.position.z - F.at.z) > F.r) continue;
+      const dmg = FIRE.hurt * step; c.sheet.hurt(dmg); c.onStruck?.({ hit: true, damage: dmg, lethal: true, down: !c.sheet.alive, attack: 'fire', push: 0, stagger: 0.2 }, F.by || player);
+    }
+  }
+  for (const P of fire.people) {
+    const n = P.npc, B = n.burning;
+    if (!B || B.out || !n.sheet?.alive) continue;
+    char(n, Math.min(1, B.t / FIRE.alight));
+    burn(n, FIRE.burn * step, B.by);
+  }
+}
 // What glows when you are near it: what goes in a pack and is more than junk (a weapon, rounds, a note, gear, aid).
 const worth = (d) => { const it = item(kindOf(d.id)); return !it.handsOnly && it.kind !== 'junk' && !d.job; };
 function wound(who, res, by) {
@@ -478,7 +534,7 @@ async function goNow(id, spawn) {
   await nextFrame(); await nextFrame();
   const t0 = performance.now();
   if (area) {
-    gore.clear(); shards.clear();
+    gore.clear(); shards.clear(); fire.clear();
     save.bodies[area.id] = area.dynamicState();
     director.detach();
     scene.remove(area.group);
@@ -818,7 +874,7 @@ function tick(now) {
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   powerTick(dt); applyPower(area);
   area.update(dt, camera, frustum, frame, settings.animLod);
-  gore.tick(dt); shards.tick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
+  gore.tick(dt); shards.tick(dt); fireTick(dt); prof.mark('blood'); area.glowTick(dt, frame, worth);
 
   if (settings.shadows) {
     sun.target.position.set(camera.position.x, 0, camera.position.z);
@@ -888,7 +944,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

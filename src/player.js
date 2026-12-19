@@ -76,6 +76,21 @@ export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.
 /** stoop: how near (m, flat) someone lying on the ground you are locked to must be for you to go down over them. */
 export const GROUND = { stoop: 1.9 };
 export const twoHanded = (d) => Math.max(...d.half) > 0.15 && !d.mesh?.userData.hold;
+/**
+ * How things are thrown (D-091; Matt, Dec 18: "If I throw a plate it can be like a frisbee toss. If I throw a mug
+ * it's overhand, a bottle is overhand too"). A throw is drawn back, brought forward and let go: `wind` seconds from
+ * the click to letting go. back: where the hand takes the thing first, from where it is carried (metres to your
+ * right, up, forward); fore: where it is when it leaves the hand. The last `whip` share of the wind is the hand
+ * coming forward. up: the lift it leaves with (m/s, on top of where you look). spin: how fast it turns in the air
+ * (radians a second): an overhand throw tumbles end over end, a flicked plate spins flat, a crate barely turns.
+ */
+export const THROW = {
+  overhand: { wind: 0.3, back: [0.13, 0.4, -0.16], fore: [0.03, 0.3, 0.16], whip: 0.4, up: 1.3, spin: 11 },
+  flick: { wind: 0.26, back: [-0.36, 0.08, -0.04], fore: [0.1, 0.1, 0.14], whip: 0.42, up: 0.7, spin: 26 },
+  heave: { wind: 0.18, back: [0, -0.06, -0.14], fore: [0, 0.06, 0.1], whip: 0.45, up: 1.2, spin: 3 },
+};
+/** Which way a thing is thrown: a plate or a bowl is flicked from across the body, anything else small goes overhand, and what takes both hands is heaved. */
+export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(kindOf(d.id)) ? 'flick' : 'overhand');
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -108,7 +123,7 @@ export class Player {
     this.stick = { x: 0, z: 0, lookX: 0, lookY: 0, run: false, jump: false };     // a controller's sticks (src/gamepad.js)
     // Lock-on, where the next blow is aimed, and the blows landed in a row (D-077).
     this.lock = null; this.lockHold = 0; this.ranFor = 0; this.aim = { x: 0, y: 0 }; this.fistsUp = false;
-    this.down = null; this.downSpare = 0; this.lieRoll = 0; this.stoop = false;
+    this.down = null; this.downSpare = 0; this.lieRoll = 0; this.stoop = false; this.throwing = null;
     this.chain = []; this.chainT = 0;
     // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
     // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
@@ -150,7 +165,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -563,17 +578,26 @@ export class Player {
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
     out.y += this.held?.mesh?.userData.hold?.lift || 0;          // (a lantern, hung from the hand, is carried higher)
+    // A throw under way (THROW): drawn back, then brought forward to where it leaves the hand.
+    const T = this.throwing;
+    if (T) {
+      const W = T.W, w = Math.min(1, T.t / W.wind), a = ease(Math.min(1, w / (1 - W.whip))), b = w > 1 - W.whip ? ((w - (1 - W.whip)) / W.whip) ** 2 : 0;
+      const o = [0, 1, 2].map((i) => W.back[i] * a * (1 - b) + W.fore[i] * b), sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+      out.x += cos * o[0] - sin * o[2]; out.y += o[1]; out.z += -sin * o[0] - cos * o[2];
+    }
     out.y = Math.max(out.y, this.pos.y - PLAYER.halfHeight + 0.1);
     return out;
   }
 
   carry(dt) {
+    // (A throw under way: when its wind is up, the thing leaves the hand.)
+    if (this.throwing && (this.throwing.t += dt) >= this.throwing.W.wind) { this.letFly(); return; }
     const b = this.held.body, t = b.translation();
     this.holdTarget(_dir);
     const dx = _dir.x - t.x, dy = _dir.y - t.y, dz = _dir.z - t.z, dist = Math.hypot(dx, dy, dz);
     // Caught behind something (a counter between you and it, a wall as you turn): let go after a moment.
     this.stuck = dist > 0.35 ? (this.stuck || 0) + dt : 0;
-    if (dist > CARRY.snag || this.stuck > 0.6) { this.putDown(); this.onSnag?.(); return; }
+    if (dist > CARRY.snag || this.stuck > 0.6) { this.throwing = null; this.putDown(); this.onSnag?.(); return; }
     const k = Math.min(CARRY.pull, CARRY.maxSpeed / Math.max(dist, 1e-3));
     b.setLinvel({ x: dx * k, y: dy * k, z: dz * k }, true);
     // (A thing with a handle is turned so the handle comes to your hand: `turn` on its hold, src/models/furniture.js.)
@@ -594,17 +618,30 @@ export class Player {
   }
 
   /** Put it down gently where it is (it drops the last few centimetres). */
-  putDown() { const b = this.held?.body; if (!b) return false; const v = b.linvel(); this.release({ x: v.x * 0.2, y: Math.min(v.y, 0) * 0.2, z: v.z * 0.2 }); return true; }
+  putDown() { this.throwing = null; const b = this.held?.body; if (!b) return false; const v = b.linvel(); this.release({ x: v.x * 0.2, y: Math.min(v.y, 0) * 0.2, z: v.z * 0.2 }); return true; }
 
-  /** Throw it where you are looking: small things fly faster than crates. */
+  /** Throw what you hold where you are looking (a click): it is drawn back and brought forward first (THROW, by
+   *  the kind of thing: throwStyle), and leaves the hand `wind` seconds later (letFly). Returns true if a throw began. */
   throwHeld() {
+    if (!this.held || this.throwing) return false;
+    const style = throwStyle(this.held), W = THROW[style];
+    this.throwing = { t: 0, style, W };
+    this.onAct?.('throw', { style, wind: W.wind });
+    return true;
+  }
+  /** The thing leaves the hand: small things fly faster than crates; each turns in the air as its throw turns it. */
+  letFly() {
+    const T = this.throwing; this.throwing = null;
     if (!this.held) return false;
-    const big = twoHanded(this.held), s = big ? CARRY.throwBig : CARRY.throwSmall;
+    const W = T?.W || THROW.overhand, big = twoHanded(this.held), s = big ? CARRY.throwBig : CARRY.throwSmall;
     this.forward(_dir);
-    this.onAct?.('throw', this.held);
-    const d = this.release({ x: _dir.x * s, y: _dir.y * s + 1.2, z: _dir.z * s });
+    const d = this.release({ x: _dir.x * s, y: _dir.y * s + W.up, z: _dir.z * s });
     d.flying = { by: this, t: 0 };                           // whoever it hits on the way takes it as a blow (Area.update)
-    d.body.setAngvel({ x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
+    const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw), j = () => (Math.random() - 0.5) * 2;
+    // (Overhand: end over end, about the line across you. A flick: flat, about its own upright. A heave: hardly.)
+    d.body.setAngvel(T?.style === 'flick' ? { x: j(), y: W.spin, z: j() } : { x: -cos * W.spin + j(), y: j(), z: sin * W.spin + j() }, true);
+    if (T?.style === 'overhand') this.kick.vp -= 0.9; else if (T?.style === 'flick') { this.kick.vy -= 0.8; this.kick.vr += 0.5; }
+    this.onAct?.('threw', { style: T?.style || 'overhand' });
     return true;
   }
 

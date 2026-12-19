@@ -1239,7 +1239,7 @@ try {
     check(r.list?.same && r.list.ambience.split(' ').sort().join(' ') === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + r.list.ambience.split(' ').length,
       `every sound the game can play has a row in the sound test room, and it opens from the menu (${r.opened?.rows} rows: ${r.list?.listed}; the air: ${r.list?.ambience})`);
     const T = r.takes || {};
-    check(r.ready && T.notReady === '' && T.yours === 'block boxFall boxThud breakGlass breakGlassBody breakLantern breakMug breakPlate click coins dogBark dogBite dogGrowl dogYelp doorClose doorOpen fall heavy hit impact land miss pickup reload shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
+    check(r.ready && T.notReady === '' && T.yours === 'block boxFall boxThud breakGlass breakGlassBody breakLantern breakLanternFire breakMug breakPlate click coins dogBark dogBite dogGrowl dogYelp doorClose doorOpen fall heavy hit impact land miss pickup reload shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim whiz' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3,
       `every recording opens: Matt's Ludo sounds are what the game plays for ${T.yours}; Kenney's for ${T.kenney}; ${T.spare} spare takes wait in the room; the reload (${T.reload} s) fits inside the ${T.reloadTime} s it takes (${show({ none: T.none, notReady: T.notReady })})`);
     check(r.asInGame?.nothing === '' && r.asInGame.made === 'dodge' && r.take?.file === 'ludo_punch_light.ogg' && r.take.was === 'recorded' && r.madeUp?.was === 'made' && r.spare?.file?.startsWith('impactPunch_medium') && r.spare.used === false,
       `each row's buttons play what they say: a take as recorded, the made-up sound, a spare take, and what the game would play (made-up only for: ${r.asInGame?.made}) (${show({ take: r.take, spare: r.spare })})`);
@@ -1313,6 +1313,24 @@ try {
     check(H.mug > 3 && H.mug < 5 && H.jug > H.mug && H.crate > 10 && Bl.trip?.tripped && Bl.trip.floored && Bl.trip.limb === 'leftLeg' && Bl.trip.damage > 2 && Bl.trip.damage < 5 && !Bl.legStanding?.tripped && !Bl.legStanding.floored && Bl.out?.out && !Bl.out.floored && Bl.floor?.floored && !Bl.floor.out && Bl.crate?.floored && Bl.crate.damage > 7,
       `a thrown thing is a small blow by one rule: a mug lands as hard as ${H.mug?.toFixed(1)}, a jug ${H.jug?.toFixed(1)}, a crate ${H.crate?.toFixed(1)}; on the leg of someone running it trips them and of someone standing it does not; with the dice low it knocks them down, or out if it was on the head (${JSON.stringify(Bl)})`);
     check(N.broke && N.on && N.hurt > 1 && N.hurt < 6 && N.sound === 'breakGlassBody', `a bottle thrown at someone ${N.far} m off breaks on them (${N.hurt} health off, on the ${N.part}) with the sound of glass on a body`);
+  }
+  // How things are thrown, the lantern's fire, people alight, and a crash as a distraction (D-091 build 2).
+  // Played out in the page by tools/fire-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./fire-check.js', import.meta.url), 'utf8'));
+    const T = r.throws || {}, over = (t) => t && t.style === 'overhand' && t.began && t.act === 'throw' && t.heldStill && t.took > t.wind - 0.06 && t.took < t.wind + 0.2 && t.up > 0.2 && t.tumble > 6 && t.flat < 4 && t.speed > 8 && t.flying;
+    check(!r.error && over(T.bottle) && over(T.mug) && T.plate?.style === 'flick' && T.plate.began && T.plate.heldStill && T.plate.side < -0.15 && T.plate.flat > 15 && T.plate.tumble < 4 && T.plate.speed > 8 && T.plate.took > T.plate.wind - 0.06 && T.plate.took < T.plate.wind + 0.2,
+      `a throw is drawn back and let go a moment later: a bottle and a mug go overhand (up ${T.bottle?.up} m beside your head, away after ${T.bottle?.took} s, tumbling end over end at ${T.bottle?.tumble} radians a second); a plate is flicked from across your body (${T.plate?.side} m to the left first, away after ${T.plate?.took} s, spinning flat at ${T.plate?.flat})${r.error ? ' ' + r.error : ''} (${JSON.stringify(T)})`);
+    const F = r.fire || {};
+    check(r.noFire?.fires === 0 && r.noFire.sound === 'breakLantern' && F.fires === 1 && F.sound === 'breakLanternFire' && F.far > 1.5 && F.hurtYou > 3 && F.hurtYou < 12 && r.walkedIn?.alight && r.walkedIn.flames && r.burnedOut?.fires === 0 && r.burnedOut.marks >= 1,
+      `a thrown oil lantern that breaks starts a small fire when its oil catches (${F.far} m off, with its own sound) and none when it does not; standing in it costs ${F.hurtYou} health a second; someone who walks into it is alight; it burns out and leaves a scorch (${JSON.stringify({ noFire: r.noFire, fire: F, walkedIn: r.walkedIn, burnedOut: r.burnedOut })})`);
+    const A = r.alight || {};
+    check(A.alight && A.state === 'hit' && A.clip === 'Fall_Front' && A.flames && A.fires === 0 && A.roll > 2 && A.untouchable && A.bystanderRan && A.hurt > 8 && A.hurt < 35 && A.char > 0.5 && A.alive && A.up && !A.stillAlight && A.tilt < 0.05,
+      `a lantern thrown at someone sets them alight: they drop, roll over and over until it is out (${A.hurt} health off in all), and get up scorched (${A.char} of the way to black); no fire is left under them, nothing else lands on them meanwhile, and whoever stood near runs (${JSON.stringify(A)})`);
+    check(r.killed?.dead && r.killed.lying < 0.5, `fire kills: someone with almost no health left, set alight, is dead where they lie, not knocked out (${JSON.stringify(r.killed)})`);
+    const G = r.drifter || {}, Dg = r.dog || {};
+    check(r.glance?.heard && r.glance.turned > 0.3 && r.glance.stayed && G.stateWas === 'act' && G.went && G.nearest < 2.5 && G.back && !G.alarmed && Dg.went && Dg.there && Dg.nearest < 1.5,
+      `a crash draws them: a townsperson turns their head to it (${r.glance?.turned} radians) and stays put; the drifter leaves his camp, walks to within ${G.nearest} m of where it was ${G.from} m off, and goes back without having seen you; the dog trots over and noses about (${JSON.stringify({ drifter: G, dog: Dg })})`);
   }
   // Music (D-089): seven pieces by Kevin MacLeod, CC BY 4.0. Played out in the page by tools/music-check.js.
   // (Nothing here can say how it sounds, or whether a piece suits its hour: that is Matt's to correct.)

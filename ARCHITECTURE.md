@@ -52,6 +52,7 @@ src/
                       D-090, a cylinder that turns with each shot and swings out to load, with six round heads in it
   gore.js             blood made in code: drops, marks on the ground, pools under bodies, and limbs cut from a person's own shape
   shards.js           things that break (D-091): which do and what each is made of (BREAKS), and the pieces, one shape drawn many times
+  fire.js             a lantern's small fire (D-091): the rules' numbers (FIRE), flames and scorch drawn in code, and `char` to darken someone burned
   soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
@@ -368,6 +369,22 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   animal), the view is `FALL.drop` lower and lies over, and the drawn body is hidden. `downTick` fills `up` by
   itself and by each press of Space or A, both scaled by stamina; at 1 you rise for `FALL.rise` seconds.
   `main.js` draws the prompt and its bar (`downPrompt`).
+
+- *How a throw goes* (`THROW`, `throwStyle`, `throwHeld`, `letFly` in `src/player.js`). `throwHeld` only starts
+  it (`player.throwing = { t, style, W }`); `holdTarget` moves the carried thing along the style's path (back, then
+  fore), `carry` counts the wind and calls `letFly`, which is the old throw with the style's lift and spin.
+  `PlayerBody.play('throw', …, { windup, swing: style })` covers the wind and the follow-through; until the thing
+  leaves, the hand is on it by the ordinary carrying rule.
+- *Fire* (`src/fire.js`; `setFire`, `fireTick` in `src/main.js`). `broke()` in `main.js` rolls `FIRE.chance` for a
+  kind with `fire: true` in `BREAKS` and calls `setFire(at, floor, by, on)`: on a person, `on.ignite(by)` and
+  flames on them (`fire.ignite`); otherwise `fire.start`. `fireTick` draws the flames every frame and, every
+  `FIRE.every` seconds, takes health from whoever stands in a fire and from whoever is alight, sets alight people
+  who walk in, and darkens the burning with `char(npc, k)`. `NPC.ignite(by)` uses the knockdown's own machinery
+  (`floor` with `alight`), with `npc.burning = { t, roll, rolled, out, by }`; `burnTick` returns how far over they
+  are, which `update` draws by turning the whole person about their own forward line, lifted by `BURN.thick`.
+- *A crash heard* (`heardCrash` in `src/npc.js`, `Creature.onHeard`). `area.noise(at, loud, null, 'crash')` reaches
+  `onHeard(pos, by, 'crash')`: a townsperson gets `crashAt` (read by `lookTick`), the drifter `curious` and a
+  `sendTo` the place and later home, the dog a `roam` to it with `curious.stay`.
 
 ### Music (D-089)
 

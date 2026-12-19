@@ -474,7 +474,7 @@ export class Area {
     if (!body) return out;
     // (A round breaks what breaks: a bottle, a mug, a lantern. Anything else is knocked by it.)
     const loose = body.isDynamic() ? this.dynamics.find((d) => d.body.handle === body.handle) : null;
-    if (loose && this.breakOf(loose)) { this.shatter(loose, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; return out; }
+    if (loose && this.breakOf(loose)) { loose.thrownBy = by; this.shatter(loose, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; return out; }
     else if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
     const h = body.handle;
     for (const n of this.npcs) if (n.body.handle === h && n !== by) {

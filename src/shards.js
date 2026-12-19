@@ -16,13 +16,14 @@ import * as THREE from 'three';
  * colours: what the shards are (each is one of these, a little lighter or darker). sound: the kind of sound
  *   (public/assets/sounds/sounds.json), and onBody: the kind when it breaks on a person, if that is different.
  * loud: how far the crash carries for those who listen (src/senses.js: a blow is 11, a shout 18).
+ * fire: it holds oil, and may start a fire where it breaks (src/fire.js); fireSound: the kind of sound when it does.
  */
 export const BREAKS = {
   bottle: { lose: 3.4, pieces: 16, size: [0.026, 0.085], colours: [[0.32, 0.55, 0.4], [0.22, 0.42, 0.3], [0.45, 0.68, 0.52]], sound: 'breakGlass', onBody: 'breakGlassBody', loud: 16 },
   mug: { lose: 3.6, pieces: 10, size: [0.026, 0.08], colours: [[0.5, 0.43, 0.33], [0.42, 0.36, 0.28], [0.66, 0.6, 0.5]], sound: 'breakMug', loud: 13 },
   plate: { lose: 3.2, pieces: 12, size: [0.03, 0.1], colours: [[0.82, 0.78, 0.66], [0.74, 0.7, 0.58], [0.6, 0.55, 0.45]], sound: 'breakPlate', loud: 14 },
   jug: { lose: 3.8, pieces: 16, size: [0.03, 0.11], colours: [[0.62, 0.34, 0.2], [0.52, 0.28, 0.17], [0.72, 0.45, 0.3]], sound: 'breakMug', loud: 14 },
-  lantern: { lose: 3.0, pieces: 14, size: [0.026, 0.08], colours: [[0.75, 0.8, 0.74], [0.6, 0.68, 0.62], [0.33, 0.45, 0.38], [0.3, 0.2, 0.14]], sound: 'breakLantern', loud: 15 },
+  lantern: { lose: 3.0, pieces: 14, size: [0.026, 0.08], colours: [[0.75, 0.8, 0.74], [0.6, 0.68, 0.62], [0.33, 0.45, 0.38], [0.3, 0.2, 0.14]], sound: 'breakLantern', fire: true, fireSound: 'breakLanternFire', loud: 15 },
 };
 /** What breaking does to a kind of thing, or null: it does not break (a wooden bowl, a candle, a crate). */
 export const breaks = (kind) => BREAKS[kind] || null;

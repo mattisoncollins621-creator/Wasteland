@@ -7,6 +7,7 @@
   await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(8, true); await wait(600);
   const a = __wl.area, p = __wl.player, out = { breaks: {}, blows: {} };
   p.sheet.health = p.sheet.maxHealth;
+  __wl.fireDice = () => 1;                                  // (no lantern's oil catches here: the fire has its own check)
   const C = __wl.combat, K = __wl.BREAKS, S = __wl.sound;
   // (The sounds played since `mark`: the log keeps the last 24.)
   const heard = (mark) => { const n = Math.min(24, (S.count || 0) - mark); return n > 0 ? S.log.slice(-n) : []; };
@@ -62,6 +63,7 @@
   }
   p.pos.set(at.x, at.y, at.z); p.body.setTranslation(p.pos, true);
   { const S = __wl.witness.state; S.word = null; S.knows = {}; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }
+  __wl.fireDice = null;
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
   return out;
 })()

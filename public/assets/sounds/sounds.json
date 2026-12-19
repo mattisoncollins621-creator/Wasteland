@@ -584,6 +584,15 @@
    }
   ]
  },
+ "breakLanternFire": {
+  "gain": 0.8,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_break_lantern_fire.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

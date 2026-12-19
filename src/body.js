@@ -197,6 +197,8 @@ export class PlayerBody {
   play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null } = {}) {
     let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
     if (kind === 'punch') dur = windup + (heavy ? 0.4 : 0.2);
+    // (A throw: the wind of it, when the hand is on the thing, then the follow-through. swing: how it is thrown.)
+    if (kind === 'throw') dur = windup + 0.34;
     // (swing: where an aimed blow goes: 'left' or 'right' comes round in a hook, 'body' comes up from below.)
     this.act = { kind, t: 0, dur, side, heavy, swing, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
     if (kind === 'punch') this.charge = 0;
@@ -507,10 +509,13 @@ export class PlayerBody {
     if (act) {
       const u = act.t;
       if (act.kind === 'throw') {
-        // The follow-through after letting go: out along the throw and up, then away.
-        const V = frame(1), reach = Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5), w = u < 0.55 ? 1 : 0;
+        // The follow-through after letting go (until then the hand is on the thing, which the throw moves: THROW in
+        // src/player.js). Overhand: the hand goes on forward and down. A flicked plate: out across to the right,
+        // palm down. A heave: both hands out along the throw and up.
+        const V = frame(1), v = Math.max(0, Math.min(1, (u - act.peak) / (1 - act.peak))), reach = Math.sin(Math.min(1, v * 1.9) * Math.PI * 0.5), w = v < 0.7 ? 1 : 0;
         if (this.lastBig) both((sg) => ({ p: at(V, sg * 0.24, -0.2 + 0.1 * reach, 0.32 + 0.3 * reach), f: dirn(V, 0, 0.25, 1), n: dirn(V, -sg * 0.4, -0.5, 1), w, hand: 'flat' }));
-        else out.r = { p: at(V, 0.2, -0.2 + 0.16 * reach, 0.3 + 0.34 * reach), f: dirn(V, -0.1, 0.1, 1), n: dirn(V, -0.4, -1, 0.2), w, hand: u < 0.15 ? 'grip' : 'flat' };
+        else if (act.swing === 'flick') out.r = { p: at(V, 0.12 + 0.3 * reach, -0.2 + 0.03 * reach, 0.42 + 0.1 * reach), f: dirn(V, 0.7 + 0.5 * reach, 0.05, 0.7), n: dirn(V, 0, -1, 0.1), w, hand: 'flat' };
+        else out.r = { p: at(V, 0.2 - 0.05 * reach, -0.02 - 0.3 * reach, 0.46 + 0.16 * reach), f: dirn(V, -0.1, -0.25 - 0.5 * reach, 1), n: dirn(V, -0.2, -1, -0.3 * reach), w, hand: v < 0.2 ? 'grip' : 'flat' };
       } else if (act.kind === 'shove') {
         const V = frame(1), reach = u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7) * 0.6, w = u < 0.8 ? 1 : 0;
         both((sg) => ({ p: at(V, sg * 0.15, -0.2, 0.28 + 0.3 * reach), f: dirn(V, -sg * 0.1, 1, 0.25), n: dirn(V, 0, 0, 1), w, hand: 'press' }));

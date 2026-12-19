@@ -1953,6 +1953,46 @@ distraction. His card: "All now".
   see your own body or arms while down.
 - *Left for build 2:* the throw animations (plate, mug, bottle), the lantern's fire and people alight, the sixth
   sound, and the distraction (today only the drifter turns to a crash).
+- *Matt's cards after build 1 (Dec 18):* "Start build 2 now"; getting up, "Keep Space and A".
+
+*Build 2, as made.*
+
+- *How things are thrown* (`THROW`, `throwStyle` in `src/player.js`). A click no longer lets go at once: the thing
+  is drawn back, brought forward and leaves the hand 0.3 s later (0.26 for a plate, 0.18 for a crate). A bottle, a
+  mug and every other small thing go overhand: up 0.4 m beside your head, then forward, tumbling end over end at
+  11 radians a second. A plate or a bowl is flicked like a frisbee: 0.36 m across your body to the left, then out,
+  spinning flat at 26. A crate is heaved as before. The hand is on the thing until it leaves (the throw moves the
+  thing; the hand follows it), then follows through: down and forward overhand, out to the right for a flick. Your
+  view dips or turns a little as it goes, and there is a swish. Speeds are unchanged (10 m/s small, 7 a crate).
+- *The lantern's fire* (`src/fire.js`, `FIRE`). A lantern that breaks catches 9 times in 10, with Matt's sixth
+  sound (the first 1.7 s of it; the rest of the 5 s he uploaded is silence). A small fire: 0.75 m across, 9 s, then
+  out, leaving a scorch. It does not spread. Standing in it costs 7 health a second, you and the dog alike; a
+  person who walks into it is alight. People within 7 m who are awake run from it for 9 s. Flames are one shape
+  drawn many times in yellow, orange and red; they light nothing, since a real light would cost the Chromebook a
+  pause each time one was lit. They were first drawn as light added to what was behind them, which on a sunlit
+  street came out as white spikes.
+- *Alight* (`ignite`, `BURN` in `src/npc.js`). A lantern that breaks on someone sets them alight (and leaves no
+  fire under them, or they would roll in it: the first version did, and caught again the moment they were out).
+  They drop where they stand and roll over and over, twice right over in 2.0 to 2.8 s, then get up, and fight you
+  or run as after any blow. Burning costs 4.5 health a second, about 14 in all on top of the lantern's own blow;
+  it kills, as a weapon does, whoever it takes the last health from. Nothing else lands on them while they burn.
+  Someone knocked out burns where they lie. For 8 s after putting themselves out a fire on the ground does not
+  catch them again.
+- *Burns shown:* their own skin and clothes are darkened towards black as they burn, up to about 0.85 of the way,
+  and stay so (`char` in `src/fire.js`: their materials are made their own first, so nobody who shares them
+  changes). It is a darkening of the whole body, not marks placed on it as a round's wounds are.
+- *A crash as a distraction* (`DISTRACT` in `src/npc.js`, `CURIOUS` in `src/creature.js`). A crash is nobody's
+  noise: whoever hears it learns where it was, not where you are. A townsperson turns their head to it for 4 s
+  and stays where they are. The drifter, if he is at his camp with nothing else on his mind and it is within 40 m
+  of it, walks over, stands there, and after 45 s in all goes back; seeing you on the way is still seeing you.
+  The dog, at peace, trots over, noses about for 9 to 16 s and wanders back. The fuller kind (guards who search,
+  how long each stays fooled) waits for guards.
+- *Tests:* 5 more checks (`tools/fire-check.js`), 235 in all.
+- *Not tested, for Matt:* the throws, the flames and the roll in motion (Claude saw stills); how the sixth sound
+  sits; the Chromebook's frame rate with a fire burning; whether 9 in 10 is too often for a lantern to catch.
+  Known rough edges: there is no flailing or running before they drop; the roll is the lying body turned like a
+  log; nothing but people is scorched (the dog is hurt and not darkened); you are hurt by fire and never set
+  alight; townsfolk have no throwing of their own.
 
 ## Open items
 
