@@ -7,7 +7,7 @@
   const P = __wl.player, W = __wl.witness, ST = __wl.standing, F = __wl.favors, C = __wl.clock, D = __wl.director, hud = __wl.hud, T = __wl.talk, Q = __wl.quests, pq = __wl.pq, SV = __wl.saves;
   const out = { stage: 'start' };
   for (let t0 = performance.now(); P.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
-  const menuWas = hud.menuOpen(), memoryWas = JSON.stringify(W.state), favorsWas = JSON.stringify(F.state), standWas = JSON.stringify(ST.state.v), clockWas = { minutes: C.minutes, day: C.day, held: C.held }, nameWas = P.sheet.name, dice = Math.random, paceWas = __wl.pace;
+  const menuWas = hud.menuOpen(), memoryWas = JSON.stringify(W.state), favorsWas = JSON.stringify(F.state), standWas = JSON.stringify(ST.state.v), clockWas = { minutes: C.minutes, day: C.day, held: C.held }, nameWas = P.sheet.name, dice = Math.random, paceWas = __wl.pace, toastWas = hud.toast;
   const deadWas = [...D.dead];
   let gt = 0; const update = P.update; P.update = function (dt, ...rest) { gt += dt; return update.call(this, dt, ...rest); };
   const until = async (ok, ms = 6000) => { const g0 = gt, t0 = performance.now(); while (gt - g0 < ms / 1000 && performance.now() - t0 < ms * 10) { if (ok()) return true; await raf(); } return !!ok(); };
@@ -118,7 +118,7 @@
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- everything put back ----
   try {
-    T.close(); Math.random = dice; __wl.pace = paceWas || 1; hud.menu(false); delete hud.toast;
+    T.close(); Math.random = dice; __wl.pace = paceWas || 1; hud.menu(false); hud.toast = toastWas;
     for (const k of Object.keys(pq.state)) delete pq.state[k]; delete Q.state.pamphlets;
     for (const k of Object.keys(W.state)) delete W.state[k]; Object.assign(W.state, JSON.parse(memoryWas));
     D.dead.clear(); for (const id of deadWas) D.dead.add(id);
