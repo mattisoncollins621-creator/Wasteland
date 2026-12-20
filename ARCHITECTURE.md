@@ -102,7 +102,8 @@ src/
   swing.js            things that hang and swing (signs, banners, lanterns, bulbs): damped pendulums, wind, bumps
   power.js            the tidal plant's power level: every electric bulb follows it (dips, the story's blackout)
   grade.js            the colour filter (Goodhaven grade) and the dark screen edges; a menu switch
-  prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark
+  prof.js             per-frame timing by part (and the graphics chip where the browser allows), for the benchmark;
+                      a part for each row of the brief's time budget, and play timed all the while for its report (D-100)
   npc.js              a person: animation, claimable-spot routine, crowd agent, collider, far-away switch; one of
                       the six is sent from step to step (sendTo), ordinary people keep simple days (goHome);
                       hit, they flinch, then fight back or run, and are knocked out at no health (D-070)
@@ -112,7 +113,7 @@ src/
                       ones converted; files out and in; the device's own data (D-095)
   savescreen.js       the handbook's Saves page
   hud.js              the play screen: compass and clock, health and stamina, the pointing line, frame counter, loading and error screens
-  bench.js            benchmark v8: people, town size, a gunfight and a cluttered room in one run (press B); one line per
+  bench.js            benchmark v11: people, town size, a gunfight, a fire and a cluttered room in one run; one line per
                       system against the design brief's time budget, every place's loading time, and how fast the
                       processor was going at each step (a yardstick sum)
   preview.js          the model preview page (preview.html, dev only)

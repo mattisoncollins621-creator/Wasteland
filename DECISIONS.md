@@ -2797,6 +2797,80 @@ first name only."
   words are held by the lint and by lines already there, which now ask for the Story tab's words and the whole
   name).
 
+**D-099. The view no longer jumps when the game takes the mouse back (Dec 19).**
+
+Matt, Dec 19, 21:32, after playing build `cee68af`: "The menu feels good the only thing I noticed is that when I
+unpause the game will either spin around or my player will look down or up, so that needs fixed."
+
+- *Why it happened.* Shutting the handbook (or a conversation, a page being read, waiting) the game asks the
+  browser for the mouse again. The browser's first report of movement after that is not the hand's: it is the jump
+  of the hidden cursor from where it was to where the browser now holds it. A cursor left off to one side gives a
+  turn; one left high or low gives a look up or down. That is as far across as half the screen, which at the
+  game's turning rate is most of a quarter turn. On some machines it comes at once, on others only with the first
+  real movement.
+- *The fix* (`src/player.js`, `LOOK_GUARD = { first: 2, settle: 0.15, spike: 900 }`). The first two reports of
+  movement after the mouse is taken are let go by, with everything in the 0.15 s after it, and one report of more
+  than 900 pixels at once is never believed (no hand does that). Two reports are a sixtieth of a second of a
+  hand's movement at most.
+- *Found by its own check.* The browser tells the page that it has taken the mouse some time after it has (here
+  more than a frame later), and movement is reported in between. A guard set off by the browser's word alone let
+  those reports through. So the taking is also known from the reports themselves: the first one that comes with
+  the mouse held, after one without.
+- *Checked* by `tools/look-check.js`, one line in the suite: reports sent as a browser sends them. A jump of 430
+  across and 260 up as the first report turns the view by nothing, the next by nothing, the hand's own movement
+  after them as always; six reports in the moment of taking by nothing; one of 2,400 across by nothing.
+- *Not verified:* on the Chromebook. The test browser makes no jump of its own, so the check sends the reports a
+  browser would. If the view still moves there, it is a different cause and Matt's note of which way he shut the
+  handbook (Tab, Esc, the button, B on a controller) is what finds it.
+
+**D-100. Step 9, the phase 1 check: what the build proves itself, and benchmark v11 (Dec 19).**
+
+Matt, the same message: "Could we start with that and then move on to step 9? Check the plan doc for step 9
+because I made a lot of choices on how to move forward with that with the plan chat."
+
+- *What the plan held.* No section for step 9: the Plan tab (revisions 294 to 296), the Story tab and the design
+  brief were read whole, and the planning chat searched. There is the row in the status table ("A Chromebook run in
+  the test settlement against the time budget, the three standards, and the done list in the design brief"),
+  Matt's choice that phase 2 is a short pass and not several nights (Build phases), and the fixes under "Parked
+  for phase 2". Step 9 was run by those. Matt was told and asked.
+- *The design brief's three lines* (`docs/BRIEF.md`, "Phase 1 is done when"), and what answers each:
+  1. "You can walk the settlement, enter buildings, sit down, talk, fight, finish the quest two ways, save and
+     load": every one is played by the suite on each build (the walk and the stairs; the pub, the store and the
+     house loaded at their doors; sitting; conversations with each of the six; blows given and taken, the gun; the
+     pamphlets quest ended by asking, by taking the box unseen and seen, by giving it back, and seven other ways;
+     saving partway through the quest and loading). Matt's own play of it on the Chromebook is his part.
+  2. "The three standards pass": no group of more than three idle people (largest: 1); each of the six
+     followed through a full day, all 53 steps reached in time at a real, named spot and no two of them at one
+     spot; and the lint refuses a conversation, a sheet or a scene that names a person, a place, a thing, a fact or
+     an ending the game does not have.
+  3. "A Chromebook benchmark run holds a steady 30 with every part inside its time budget": Matt's to run. It
+     could not be answered by benchmark v10, which is what this decision changes.
+- *Benchmark v11: a figure for every row of the brief's time budget.* v10 had seven lines and said factions and
+  quests were "not built yet"; senses were counted with people's decisions, and a gunfight's shooting with the
+  player's movement. Now senses, combat, standing and quests are timed as parts of their own (`PARTS` in
+  `src/prof.js`; the marks are in `src/main.js` and `src/area.js`), and the report has the brief's eleven rows.
+  Figures for people's decisions and for movement are smaller than v10's by what moved out of them, so they are
+  not set beside v10's.
+- *Play is timed too.* The benchmark flies a camera over a counted crowd with nobody playing: nobody is watched
+  for theft, no assignment is followed, nothing is pointed at and the compass does not turn. Standing, quests and
+  the play screen do next to nothing in it, so a benchmark alone cannot say they are inside their budgets. The
+  same timer now runs all the while the game is played (the newest 2,400 frames; a paused frame is not kept, nor
+  one longer than a second, which is a place loading or the browser away), and the report sets the play before the
+  run against the same budget, under "Per system in play". The graphics chip is timed only in the benchmark, so
+  that play asks nothing extra of it. With fewer than 300 frames of play the report says so and asks for a minute
+  or two of play first.
+- *The brief's line, answered.* The report ends "Phase 1 check": whether 50 people held a steady 30, and whether
+  every part was inside its budget in the benchmark and in play, naming any that was over. "Held" is taken to mean
+  98% or more of frames on the 33 ms beat (`STEADY` in `src/bench.js`): the brief gives no figure, and every run
+  of Matt's so far has been 100%. A reading, his to overrule.
+- *Not built, and said so in the report:* loading what is near in small slices, which waits until the map reaches
+  past what can be seen (Matt, Dec 16, D-059).
+- *Published* as `b83a10f`: 331 checks passed, none failed (the 329 of D-098, the view check of D-099 and the
+  benchmark's new line).
+- *Not verified:* any figure on the Chromebook. On the test machine every frame is late and the graphics chip is
+  drawn by the processor, so its report says "NOT HELD" and "over"; only that the report is made, and is right
+  about what it is given, was checked. Step 9 is not done until Matt's run is in.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

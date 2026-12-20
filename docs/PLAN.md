@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 293), after step 8 was built and published in two builds (D-096, D-097) and the Story chat's rewritten words and the family name Marlowe went in as `cee68af` (D-098). Matt's notes from playing are next.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 303), after the view jump on unpausing was fixed and step 9, the phase 1 check, was started: published as `b83a10f` with 331 checks (D-099, D-100). Matt's Chromebook run of benchmark v11 is what is left of step 9.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -16,10 +16,10 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 3. One shared character model | Health, inventory by weight, gear and armour, attributes and skills. The player’s own arms and legs, the character creator’s screen and the CC0 animal stand-in. Once the arms are in: swimming strokes, with ripples spreading ahead of you from each stroke as you swim forward, timed to the arms (Matt, Dec 16) | Done Dec 17. Matt made the decisions on Dec 16 (Step 3 decisions, below). Done Dec 16: one character sheet for the player and every townsperson, a tap of E to take things into the pack and holding E to carry them, the pack and sheet screen on Tab, and health and weight on screen. Also done Dec 16, before the creator: every body, head, hat, pair of glasses, scarf, eyepatch and pack was checked and refitted, hands were added to the outfits drawn without them, standing and walking were straightened, and the solid rule was built and checked in every place (People’s bodies and the solid rule, below). Also done Dec 16: the character creator (The character creator, below). Also done Dec 16: your own arms and legs, and every head set over its collar (Your arms and legs, below). Done Dec 17: hands with fingers that bend (Your hands, below). Done Dec 17: fighting by one set of rules for you, townsfolk and the creature, and a wild dog at the edge of town (Fighting and the wild dog, below). Later on Dec 17 the dog got its own shape and moves from Meshy, which finishes the step |
 | 4. Clock and schedules | The hour-long day, six full routines, waiting and sleeping, people off screen, people watching and the crate job at the harbor | Built and published Dec 17 (Step 4 as built, below). Waiting on Matt’s Chromebook check |
 | 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
-| 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
+| 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Built and published Dec 19 (Step 6, the first build, below). Matt checked its nine points the same day: “they seem to be in working order” |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Matt played it the same day: “Everything seems to work as it should.” |
-| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Built and published Dec 19 in two builds (Step 8, build 1 as built and Step 8, build 2 as built, below). Matt’s Chromebook check is next |
-| 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
+| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Built and published Dec 19 in two builds (Step 8, build 1 as built and Step 8, build 2 as built, below). Matt played it the same day: “The menu feels good”. The one thing he found, the view jumping when the game is unpaused, is fixed (Step 9, below) |
+| 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Started Dec 19 (Step 9: the phase 1 check, below). The build’s own part passes. Matt’s Chromebook play and his run of benchmark v11 are what is left |
 
 Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
 
@@ -1310,7 +1310,7 @@ Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of t
 
 **Matt’s cards after build 2 (Dec 19).**
 
-- **Next:** wait for Matt’s notes from playing. Step 9 does not start until he says.
+- **Next:** Matt played it on Dec 19 and found one thing, the view jumping when the game is unpaused. That is fixed, and step 9 started the same evening on his word (Step 9: the phase 1 check, below).
 - **The handbook pauses the game:** keep it paused.
 - **North:** yes, the sea is west. The compass and the map stay as built.
 - **Stand-in words:** the Story chat rewrites three of them: the item descriptions on the Pack page, the two favors’ closing lines for when their giver dies, and the names the character creator suggests. They are in `src/items.js` (each item’s `about`), `src/data/quests.json` (the `over` ending of the two favor sheets) and `src/creator.js` (`SUGGESTED`). The build chat puts the new words in when they are final in the Story tab.
@@ -1330,6 +1330,58 @@ Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of t
 - [ ] Suggest a name offers one of the new names
 - [ ] The cover says “Property of:” with your first name and Marlowe
 - [ ] On Pack, the descriptions read the way the Story tab has them
+
+## Step 9: the phase 1 check
+
+Started Dec 19 on Matt’s word: “Could we start with that and then move on to step 9?” Nothing new is built in this step. It proves phase 1 is done, by the design brief’s three lines.
+
+**What the plan held for it.** Matt asked the build chat to check the plan for the choices he made with the planning chat. There was no section for step 9: only its row in the table at the top, Matt’s choice that phase 2 is a short pass (Build phases), and the fixes under Parked for phase 2. The build chat went by those, and asked Matt whether anything is missing.
+
+### First, Matt’s note from playing step 8 (D-099)
+
+“The menu feels good the only thing I noticed is that when I unpause the game will either spin around or my player will look down or up, so that needs fixed.”
+
+- **Why.** When the game takes the mouse back, the browser’s first report of movement is the hidden cursor jumping from where it was to the middle of the screen, not the hand. A cursor left to one side turned the view; one left high or low tipped it up or down.
+- **The fix.** The first two reports after the game takes the mouse back are let go by, with anything in the moment after, and one report no hand could make is never believed.
+- **Not seen on the Chromebook.** The test browser makes no jump of its own, so the check sends the reports a browser would. If the view still moves, which way the handbook was shut (Tab, Esc, the button, B on the controller) is what finds the cause.
+
+### The brief’s three lines
+
+| The design brief says phase 1 is done when | Where it stands |
+| --- | --- |
+| You can walk the settlement, enter buildings, sit down, talk, fight, finish the quest two ways, save and load | The build plays every one of these on each run, and they pass (build `b83a10f`, 331 checks, none failed). Matt’s own play on the Chromebook is in the list below |
+| The three standards pass | They pass. The largest group of idle people is 1 (the limit is three). Each of the six was followed through a full day: all 53 steps reached in time at a real, named spot, and no two of them at one spot. The build refuses any conversation, assignment sheet or scene that names a person, place, thing, fact or ending the game does not have |
+| A Chromebook benchmark run holds a steady 30 with every part inside its time budget | Matt’s to run. The benchmark could not answer this before (below) |
+
+### Benchmark v11 (D-100)
+
+- **A figure for every row of the time budget.** The old report had seven lines and said factions and quests were “not built yet”. Senses, combat, standing and quests are now timed on their own, so the report has every row of the brief’s table.
+- **Play is timed too.** In the benchmark nobody is playing: nobody is watched for theft, no assignment is followed, nothing is pointed at and the compass does not turn. So the game now times itself all the while it is played, and the report sets the play before the run (up to the last minute or two) against the same budget, under “Per system in play”. Paused time is not counted.
+- **It answers the brief’s line itself.** The report ends with “Phase 1 check”: whether 50 people held a steady 30, and whether every part was inside its budget in the benchmark and in play, naming any that was over.
+- **A reading, Matt’s to overrule.** “Held” is taken as 98% or more of frames on the beat. The brief gives no figure, and every run of Matt’s so far has been 100%.
+- **Still not built:** loading what is near in small slices, which waits until the map grows (Matt, Dec 16).
+- **Not verified:** any figure on the Chromebook. On the build chat’s test machine every frame is late, so its own report says “NOT HELD”; only that the report is made correctly was checked.
+
+### Matt’s part, on the Chromebook
+
+- [ ] Reload once, and see that the cover’s small print says build b83a10f.
+- [ ] Shut the handbook with the cursor left far to one side, then with it left high and low: with Tab, with Esc, with the button, and with B on the controller. The view stays where it was.
+- [ ] Finish the pamphlets quest one way, then load a save from before and finish it another way.
+- [ ] Play for two minutes or more in the square with an assignment open, then run the benchmark from Settings and pause, and paste it in the build chat. Its last lines are the “Phase 1 check”.
+- [ ] Anything on the step 8 list (Step 8, build 2 as built) not looked at yet: large text on every page, the controller’s ring, the 18:30 argument.
+
+### When it passes
+
+- **The art hold ends.** Matt’s menu art (Menu art ready, above) can go in once he adds the files to the repo, and the six can get art of their own.
+- **Phase 2 starts:** the short pass, with the fixes under Parked for phase 2.
+
+### For the next build chat
+
+By Matt’s new-chat rule (Build phases, “When to start a new chat”), what lived only in the build chat is now written down. This chat had been summarized several times because it ran long.
+
+- **How the repo is worked on** is in the repo, in `docs/HANDOFF.md`: how to publish, what the test machine can and cannot show, the limits still in force (Meshy credits, the network, sound files, art, the fire-damage switch, the mouths), how to write to this doc, and where things stand. A new build chat reads it first.
+- **The build chat’s helper scripts** are in the repo too, under `tools/dev/`.
+- **Step 9 goes on in a new chat,** on Opus at high thinking (the model table in Build phases). It needs Matt’s benchmark paste and his notes from the list above.
 
 ## Notes for step 8
 
@@ -1390,6 +1442,8 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
 This does not conflict with “Survival meters for hunger and thirst” on the Not in this game list. That line rules out bars that drain toward death. The player’s condition never kills.
 
 **Being drunk (Matt, Dec 19; part of the player’s condition).** “We will have to add some kind of drunk mechanic to the game to add to the immersion.” Drinking makes the player drunk by degrees: the view sways and blurs a little, walking weaves, and aim and sneaking get worse, while talk in a bar gets easier. Enough of it brings a hangover the next morning. Act one’s first quest uses it: an optional drink with an old friend the night before the funeral, and waking hungover (Story tab, “Act one, main quest 1: Home”). The details are settled in the phase 4 design session on the player’s condition.
+
+**Counting a terrible player, and talking your way out of it (Matt, Dec 19; for the crime and law design session).** The endings (Story tab, “The endings”) need the game to know when a player has been terrible throughout: people leave for good, some endings close, and the town hunts, exiles or prices the player mid-game. Matt’s rule: a player with high enough Speech can stand up in the square and convince Goodhaven it was all done for the town’s good, the way some politicians do, and be let off; a player without it is hunted. So the session has to settle what is counted (killings, thefts, betrayals, broken promises), how it differs from ordinary standing, where the thresholds are, and how the Speech defense works and how often it can be used.
 
 **Pushing people into the water (Matt, Dec 19; his cards: phase 4, with ragdolls).** “I want the ability to push people into the water. Right now if I push them to the edge of the dock they don’t fall in. There’s an invisible wall behind them, even though I can freely jump in.” Why, from the code: a push or a knock moves someone only over ground people can walk on (src/npc.js `slideAlong`: “never off a pier”), and a knockdown is refused at a drop. That was on purpose while nobody but the player could swim. Matt’s choices:
 
@@ -1465,6 +1519,7 @@ Loose ends that fit the town build and its art pass, placed here on Dec 19.
 - Background sound that knows where in town the player is, so the quay doesn’t sound like the square.
 - **Rowing a boat (Matt, Dec 19; his cards: rowboats only, phase 5).** “Eventually we will want the ability to row a boat.” Get into a rowboat, take the oars and row it around the harbor, with the boat built with the harbor and fishing. Only rowboats: the plan’s “no vehicles” still rules out anything with an engine. Climbing into a boat from the water comes earlier, in phase 2.
 - **Trading ships that specialize (Matt, Dec 19).** Ships that call at the harbor, each dealing in its own trade, with their cargo on board as real things you can see: crates, barrels, nets, sacks and the like. They are the sea’s version of the plan’s traders who restock by really travelling: a ship arrives, trades for a few days and sails, and what it carries changes the store’s stock. Which ships there are and what each deals in is decided in phase 3; trading itself comes in phase 4.
+- **A look of their own for every named person (Matt, Dec 19).** About 25 people: the seven Council members, the six from phase 1, Beau, Verna, Wendell Price, the found parent, and the minor named people such as Tully Broom and Nell Hebert. Each should be recognizable by outline alone (Royce’s bulk, Hester’s cane, Price’s neat coat). Background townsfolk keep sharing parts. This extends the plan’s “the six get looks of their own,” and the art waits until the art hold ends at step 9; the Story chat writes a one-line look for each person when their quest is written. The build chat benchmarks 25 unique models on the Chromebook before committing.
 
 ### Fighting and the wild dog
 
@@ -1753,6 +1808,40 @@ Ten phases run in order, and each one ends with something playable or a locked d
 | 8. Polish | Full voices, music, the sound mix, weather effects, menus, a tutorial and difficulty settings | A new player can start with no help |
 | 9. Final test and release | Full playthrough from a fresh save, bug sweep, Chromebook check and install check | It is live on the website and installs on the Chromebook |
 
+**Which model to use for each part (Matt, Dec 19).** Fable is saved for the core systems, where a subtle mistake spreads into everything built after it. Opus does the rest. These are starting points: step up one level, or to Fable, when a task has failed twice on the recommended setting, and step down for routine work such as adding finished lines or small fixes. A fresh chat for each phase also saves usage, because a long chat is re-read with every message.
+
+| Part | Model and thinking | Why |
+| --- | --- | --- |
+| Phase 1, step 9: the phase check | Opus, high (the run in progress on Fable, extra, can finish) | Mostly running the Chromebook check, reading the time budget and ticking the done list. Little new code |
+| Phase 2: slice fixes | Opus, medium. Opus, high for the body-fall stopgap, climbing out of the water and the ladder animation | Small, separate fixes with causes already found in the code. The three named ones touch bodies and movement, which later systems build on |
+| Phase 3: story and map lock (the Story chat) | Opus, medium. Opus, high for hole checks and marking each act final | Planning, question cards, scripts and doc updates |
+| Phase 4: core gameplay | Fable, high for crime and law with suspicion, stealth, ragdolls and trading. Opus, high for skills, perks, backgrounds, gear, lockpicking and the player’s condition | The first four are connected systems that everything later relies on. The rest is mostly data and rules on top of them |
+| Phase 5: town and surroundings | Opus, high. Fable, high for anything that affects frame rate (loading areas, weather, travelers on the roads) | Mostly filling in places and people on patterns already built. Holding 30 fps on the Chromebook is the hard part |
+| Phase 6: main story | Opus, high. Fable, high for tracking choices across the whole game and the endings | The scripts are final before building. Choices that must carry across 30 hours and nine endings are easy to break |
+| Phase 7: second-layer systems | Opus, high. Fable, high for base building | One release each, built on finished systems. Base building touches physics, saves and frame rate at once |
+| Phase 8: polish | Opus, medium. Opus, high for the sound mix, the tutorial and difficulty settings | Mostly adding finished work and tuning |
+| Phase 9: final test and release | Fable, high for the full bug sweep. Opus, medium for the install check and publishing | A bug missed here ships to players |
+
+**When to start a new chat (Matt, Dec 19).** Claude, in the Story chat or the build chat, tells Matt at the end of a reply when it is time for a fresh chat, and gives him a starter message to paste in. Fresh chats save usage and keep Claude from working from a shortened memory of a long chat.
+
+Claude recommends a new chat:
+
+- when a phase ends, or a step of phase 1 ends in the build chat;
+- when a story act is marked final in the Story chat;
+- when the chat has been summarized because it ran long (Claude can tell, and says so);
+- before switching models for a different kind of work, such as moving to Fable for a core system.
+
+Before recommending one, Claude writes everything decided in the old chat into this doc, so nothing lives only in the old chat. The starter message then carries:
+
+- which chat it is (the Story chat or the build chat) and its standing jobs;
+- the link to this doc, which tabs and sections to read first, and for the Story chat, the Storyflow project;
+- for the build chat, the repo and the last published commit with its check count;
+- where things stand: the phase and step, what was just finished, and what comes next;
+- the standing rules that apply (the script rule, the quest rule, reviewers give notes only, and anything Matt has told that chat not to touch);
+- the recommended model and thinking level for the next piece of work, from the table above.
+
+**To do after step 9 is published: reorganize this doc by phase (Matt, Dec 19).** The Story chat splits this Plan tab into tabs, without condensing anything: a Plan tab (the brief, the phases table, the rules, the model table and this new-chat rule), a Phase 0–1 log tab (the finished build records, in order), and one tab each for Phase 2, Phase 4 and Phase 5 holding their parked notes. Each later phase gets a tab once it has notes. The Story tab stays as it is. It waits until step 9 is done so nothing the build chat is writing gets cut or lost; after it, the build chat re-reads the doc before its next write.
+
 Phases 5 to 7 are the long stretch, roughly three quarters of the work.
 
 ### The eight foundation systems
@@ -2035,5 +2124,19 @@ Every piece of dialogue goes through the same steps before the build chat uses i
 4. **Revise.** The Story chat revises from the notes Matt agrees with. Notes that more than one reviewer raises count most.
 5. **Read aloud.** Matt reads it aloud and flags any line that is awkward to say.
 6. **Mark it final.** The script is marked final in the Story tab. The build chat only uses scripts marked final.
+
+### The quest rule
+
+Matt set this on Dec 19, after planning act one’s first quest this way. Every quest is planned in this order, in the Story chat, before the build chat builds it. Steps 6 to 8 are the script rule above, applied to the quest’s words.
+
+1. **Background.** The stakes, factions and motives this quest needs, and nothing it doesn’t.
+2. **Outcomes.** How the quest can end, and what each ending changes afterwards. The game’s own endings are sketched once, before the quests that lead to them.
+3. **Beats and gameplay.** Each beat set beside what the player is actually doing in it (walking somewhere new, searching, sneaking, a fight, a choice). The minutes are added up against the quest’s budget, and the optional parts are marked (Story tab, “The pacing budget”).
+4. **Hole check.** The timeline, who knows what, and anything a player could skip or break by accident, checked before any dialogue is written.
+5. **Lore and continuity.** What has to be planted now so later payoffs feel earned, and what this quest must stay consistent with.
+6. **Dialogue and barks.** The conversations, scene by scene, plus barks: the short lines people say in fights and while the player is passing, which carry lore without stopping play.
+7. **Review.** The Story chat’s own check against the plan, then two outside reviewers who give notes only, then a revision.
+8. **Read-aloud and trim.** Matt reads it aloud. Long speeches are cut hard, toward a third shorter, because players skip what runs long; short lines are left alone. Then it is marked final.
+9. **Hand-off.** The assignment sheet, new names for the visitor map, what the quest needs from the game and the map, and what it leaves open for the next quest. The Storyflow map is brought up to date.
 
 The voice rules that every script follows are at the top of the Story tab’s “Step 8: everyday conversations” section: how each person sounds, the accent, and the swearing.
