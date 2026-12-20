@@ -11,6 +11,7 @@ import { SENSES } from './senses.js';
  *  less than `moved` metres each way. */
 export const STILL = { ask: 6, moved: 1e-4, none: Object.freeze({ x: 0, y: 0, z: 0 }) };
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
+const _hp = new THREE.Vector3();          // (where a small thing is held this frame, D-108)
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const VIEW_STEP = 1 / 120;     // the longest step the view's springs are worked in
 // Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
@@ -644,6 +645,21 @@ export class Player {
     if (this.throwing && (this.throwing.t += dt) >= this.throwing.W.wind) { this.letFly(); return; }
     const b = this.held.body, t = b.translation();
     this.holdTarget(_dir);
+    // A small thing is in your hand (D-108; Matt, Dec 19, the lantern): it is where the hand holds it this very frame,
+    // stopped short of a wall, not pulled along after it. Pulled, it was a step behind the view as you turned, and
+    // the hand, which reaches for where it is, was drawn apart from it on a quick turn.
+    if (!twoHanded(this.held)) {
+      const cam = this.camera.position, ox = _dir.x - cam.x, oy = _dir.y - cam.y, oz = _dir.z - cam.z, len = Math.hypot(ox, oy, oz) || 1;
+      const ray = new RAPIER.Ray(cam, { x: ox / len, y: oy / len, z: oz / len });
+      const wall = this.area.world.castRay(ray, len, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
+      const r = Math.max(...this.held.half), go = wall ? Math.max(0.12, wall.timeOfImpact - r - 0.02) / len : 1;
+      _hp.set(cam.x + ox * go, cam.y + oy * go, cam.z + oz * go);
+      b.setTranslation(_hp, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); this.stuck = 0;
+      _q.setFromAxisAngle(_up, this.yaw + (this.held.mesh?.userData.hold?.turn || 0));
+      b.setRotation(_q, true);
+      this.held.mesh.position.copy(_hp); this.held.mesh.quaternion.copy(_q);
+      return;
+    }
     const dx = _dir.x - t.x, dy = _dir.y - t.y, dz = _dir.z - t.z, dist = Math.hypot(dx, dy, dz);
     // Caught behind something (a counter between you and it, a wall as you turn): let go after a moment.
     this.stuck = dist > 0.35 ? (this.stuck || 0) + dt : 0;
@@ -756,6 +772,7 @@ export class Player {
     const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, ATTACKS.shove.reach);
     if (who) { const res = strike(this, who, ATTACKS.shove); who.onStruck?.(res, this); this.lastShove = { who, res }; this.onImpact?.(res, who, 'shove'); return true; }
     if (this.area.pokeSwinger?.(this.camera.position, _dir, 1.5, 2.6)) return true;
+    if (this.area.pokeGood?.(this.camera.position, _dir, 1.5, 2.2)) return true;          // (a bottle off a shelf, D-108)
     const ray = new RAPIER.Ray(this.camera.position, _dir);
     const hit = this.area.world.castRay(ray, 3.5, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();
@@ -1081,7 +1098,8 @@ export class Player {
     }
     const force = A.heavy ? 2 : 1;
     this.lastPunch = { who: null, res: null, kind: b.kind, swung: !!this.area.pokeSwinger?.(cam, _dir, MELEE.arm + 0.45, 2.2 * force) };
-    if (!this.lastPunch.swung) {
+    if (!this.lastPunch.swung && this.area.pokeGood?.(cam, _dir, MELEE.arm + 0.45, 1.6 * force)) this.lastPunch.knocked = true;      // (off a shelf, D-108)
+    if (!this.lastPunch.swung && !this.lastPunch.knocked) {
       const ray = new RAPIER.Ray(cam, _dir);
       const hit = this.area.world.castRay(ray, 1.6, true, undefined, undefined, this.collider);
       const body = hit?.collider.parent();

@@ -9,7 +9,7 @@
 // as every townsperson (assets.js makePerson), so what you see is what the town sees.
 import * as THREE from 'three';
 import { makePerson, clips, CREATOR, validLook, lookHeight, outfitColours, headHairs, DEFAULT_PLAYER_LOOK } from './assets.js';
-import { ATTRS, SKILLS, SKILL_ATTR, RULES, validAttributes, Character, firstName, fullName } from './character.js';
+import { ATTRS, SKILLS, SKILL_ATTR, RULES, validAttributes, Character, fullName, nameFor } from './character.js';
 import { HAIR_COLOURS } from './people.js';
 
 const OUTFIT_NAMES = {
@@ -24,9 +24,6 @@ const ATTR_TEXT = {
   endurance: ['Endurance', 'Health and stamina'], wits: ['Wits', 'Noticing things, learning faster'], charm: ['Charm', 'Talking, and prices'],
 };
 const SKILL_NAMES = { guns: 'Guns', melee: 'Melee', sneak: 'Sneak', lockpick: 'Lockpick', speech: 'Speech', barter: 'Barter', medicine: 'Medicine', repair: 'Repair', survival: 'Survival', athletics: 'Athletics' };
-// Names the creator can suggest (the Story tab, "Step 8 build 2: stand-in words rewritten (final)": plain American
-// coastal names, none of them anyone's in the story).
-const SUGGESTED = { m: ['Wade', 'Hollis', 'Clay', 'Silas', 'Remy', 'Jonah'], f: ['Opal', 'Josie', 'Cora', 'Wren', 'Della', 'Ruth'] };
 const PANEL = 400;                              // the panel's width in CSS pixels (index.html #creator .cpanel)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TOTAL = ATTRS.length * RULES.attr.base + RULES.creatorPoints;
@@ -108,9 +105,8 @@ export function makeCreator({ hud, canvas, onDone }) {
       <h1>${st.mode === 'new' ? 'Coming home' : 'Change your character'}</h1>
       <p class="clead">${st.mode === 'new' ? 'You were born in Goodhaven and left years ago. Now you’re back, for a funeral. Who comes home?' : 'Test scene only: change how you look and your attributes. What you carry stays.'}</p>
       <section data-focus="body">
-        <h3>First name</h3>
-        <input id="cName" type="text" maxlength="16" placeholder="Your first name" value="${esc(st.name)}" autocomplete="off" spellcheck="false">
-        ${row(`<b id="cFull">${esc(fullName(st.name))}</b>`, '<button class="quiet small" data-act="name">Suggest a name</button>')}
+        <h3>Name</h3>
+        <p class="cname"><b id="cFull">${esc(fullName(nameFor(L.set)))}</b></p>
         <h3>Body</h3>
         ${row('', choice('set', [['m', 'Man'], ['f', 'Woman']], set))}
         ${row('Build', choice('build', CREATOR.builds.map((b) => [b, b[0].toUpperCase() + b.slice(1)]), L.build))}
@@ -147,8 +143,9 @@ export function makeCreator({ hud, canvas, onDone }) {
   }
   function why() {
     const left = pointsLeft(), el = hud.$('cWhy');
-    const full = hud.$('cFull'); if (full) full.textContent = fullName(st.name);        // (the family's name is fixed: you are a Marlowe)
-    const msg = !firstName(st.name) ? 'Give your character a first name.' : left > 0 ? `Spend your ${left} attribute point${left > 1 ? 's' : ''}.` : '';
+    st.name = nameFor(st.look.set);                                   // (the name follows the body: D-108)
+    const full = hud.$('cFull'); if (full) full.textContent = fullName(st.name);
+    const msg = left > 0 ? `Spend your ${left} attribute point${left > 1 ? 's' : ''}.` : '';
     if (el) el.textContent = msg;
     const done = hud.$('cDone'); if (done) done.disabled = !!msg;
   }
@@ -156,7 +153,6 @@ export function makeCreator({ hud, canvas, onDone }) {
   // ---- what the panel does ----
   panel.addEventListener('input', (e) => {
     const t = e.target;
-    if (t.id === 'cName') { st.name = t.value; why(); return; }
     if (t.dataset.morph != null) { st.look.face[+t.dataset.morph] = +t.value; reshapeFace(); return; }
     if (t.dataset.range === 'height') {
       // Height while dragging: the figure is scaled straight away (it is made again when the slider is let go).
@@ -197,8 +193,6 @@ export function makeCreator({ hud, canvas, onDone }) {
     }
     if (b.dataset.act === 'faceReset') { L.face = CREATOR.morphs.map(() => 0); reshapeFace(); render(); return; }
     if (b.dataset.act === 'random') { st.look = randomLook(L.set); rebuild(); render(); return; }
-    // (A name without a keyboard, for someone holding a controller: D-097.)
-    if (b.dataset.act === 'name') { const list = SUGGESTED[L.set] || SUGGESTED.m, at = list.indexOf(st.name); st.name = list[(at + 1 + (at < 0 ? Math.floor(Math.random() * list.length) : 0)) % list.length]; render(); return; }
     if (b.dataset.act === 'cancel') { close(); onDone(null); return; }
     if (b.dataset.act === 'done') finish();
   });
@@ -209,8 +203,8 @@ export function makeCreator({ hud, canvas, onDone }) {
   addEventListener('pointerup', () => { drag = null; });
 
   function finish() {
-    const name = firstName(st.name);
-    if (!name || !validAttributes(st.attrs)) { why(); return false; }
+    const name = nameFor(st.look.set);
+    if (!validAttributes(st.attrs)) { why(); return false; }
     const out = { look: validLook(st.look), name, attributes: { ...st.attrs }, mode: st.mode };
     close();
     onDone(out);
@@ -233,7 +227,7 @@ export function makeCreator({ hud, canvas, onDone }) {
       // A look from before the creator (a hatted head, a uniform) is moved to the nearest the creator offers.
       if (!CREATOR.faces[st.look.set].includes(st.look.head)) st.look.head = CREATOR.faces[st.look.set][0];
       if (!CREATOR.outfits[st.look.set].includes(st.look.outfit)) st.look.outfit = CREATOR.outfits[st.look.set][0];
-      st.name = firstName(start.name);
+      st.name = nameFor(st.look.set);
       st.attrs = Object.fromEntries(ATTRS.map((a) => [a, start.attributes?.[a] ?? RULES.attr.base]));
       if (ATTRS.reduce((t, a) => t + st.attrs[a], 0) > TOTAL) st.attrs = Object.fromEntries(ATTRS.map((a) => [a, RULES.attr.base]));
       st.yaw = 0.35; st.focus = 'body';

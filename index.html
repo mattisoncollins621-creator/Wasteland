@@ -11,7 +11,7 @@
      old friendly lettering, stamps and ruled lines, all made of type, colour and layout (no pictures until the art
      hold ends). The play screen is plain and quiet in the world's own worn brass, cream and sea green.
      --ui is the size of the handbook's words: small, medium or large (Settings; large unless changed). */
-  :root { --paper: #efe6cc; --ink: #2b2a24; --green: #3f6b47; --red: #a8402f; --rule: #cfc3a0; --brass: #b08d4a; --cream: #efe6cc; --sea: #7fb5a8; --dark: rgba(18, 16, 12, .62); --ui: 19px; }
+  :root { --paper: #ceb992; --ink: #2b2a24; --green: #3f6b47; --red: #a8402f; --rule: #b29d72; --brass: #b08d4a; --cream: #efe6cc; --sea: #7fb5a8; --dark: rgba(18, 16, 12, .62); --ui: 19px; }
   body.ui-small { --ui: 15px; } body.ui-medium { --ui: 17px; } body.ui-large { --ui: 19px; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #14110e; color: #e9e4d8; font: 14px/1.35 system-ui, sans-serif; }
   canvas#game { display: block; width: 100%; height: 100%; }
@@ -49,12 +49,17 @@
   #compass i.quest::before { content: ''; position: absolute; left: 1px; bottom: 9px; border-left: 9px solid #d8553f; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; filter: drop-shadow(0 0 1px #000); }
   #compassmid { position: fixed; left: 50%; top: 35px; margin-left: -4px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 5px solid var(--brass); pointer-events: none; }
   #clock { position: fixed; left: 50%; top: 42px; transform: translateX(-50%); font-size: calc(var(--ui) * .66); pointer-events: none; opacity: .92; }
-  /* Health and stamina, bottom left: thin bars that fade away when both are full and nothing is happening. */
-  #vitals { position: fixed; left: 12px; bottom: 12px; width: 190px; pointer-events: none; font-size: calc(var(--ui) * .64); transition: opacity .7s; }
+  /* Health and stamina, bottom left (D-107; Matt's choice "B: Brass plate"): red health over green stamina, each bar
+     framed, on one dark plate with a worn-brass edge, as most games have them and in the manner of KCD 2. The plate
+     fades away when both are full and nothing is happening. */
+  #vitals { position: fixed; left: 12px; bottom: 12px; width: 236px; box-sizing: border-box; padding: 7px 9px 6px; pointer-events: none; font-size: calc(var(--ui) * .64); transition: opacity .7s;
+    background: linear-gradient(rgba(30, 25, 18, .82), rgba(18, 15, 11, .82)); border: 1px solid #a8843f; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65), inset 0 0 0 2px rgba(0, 0, 0, .35); }
   #vitals.idle { opacity: 0; }
   .bar { height: 5px; background: rgba(18, 16, 12, .6); border: 1px solid rgba(176, 141, 74, .8); border-radius: 2px; overflow: hidden; margin: 3px 0; }
   .bar i { display: block; height: 100%; background: var(--cream); } .bar.low i { background: #c9553f; }
-  .bar.stam { height: 3px; margin-top: -1px; } .bar.stam i { background: var(--sea); }
+  #vitals .bar { height: 8px; border: 1px solid #6e5a35; border-radius: 1px; background: #0d0b08; margin: 3px 0; }
+  #vitals .bar i { background: linear-gradient(#cf4a3a, #8f2219); } #vitals .bar.low i { background: linear-gradient(#ff5a44, #b3261a); }
+  #vitals .bar.stam { height: 6px; margin-top: 5px; } #vitals .bar.stam i { background: linear-gradient(#78b84f, #3c7428); }
   .hurt { color: #ff9a80; }
   /* Who you are fighting, under the compass (D-070). */
   #foe { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: none; text-align: center; min-width: 190px; pointer-events: none; font-size: calc(var(--ui) * .68); }
@@ -82,12 +87,12 @@
 
   /* ---------- the handbook's paper ---------- */
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 11, 9, .8); z-index: 5; }
-  .paper, .card { background: var(--paper); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; font-size: var(--ui); line-height: 1.4; border: 1px solid #b9ad88; border-radius: 4px;
+  .paper, .card { background: var(--paper); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; font-size: var(--ui); line-height: 1.4; border: 1px solid #9f8b61; border-radius: 4px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule); }
   .paper h1, .paper h2, .paper h3, .paper h4, .paper .who, .card h1, .card h2, .card h3 { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); margin: 0; }
   .paper h2, .card h2, .card h1 { font-size: 1.36em; } .paper h3, .card h3 { font-size: 1.02em; margin-top: .8em; }
-  .paper .company { color: var(--green); font-size: .82em; margin: 2px 0 10px; } .paper .company i, .paper .aside { color: #6b6a5c; font-style: italic; }
-  .paper small, .card small { color: #6f6b58; }
+  .paper .company { color: var(--green); font-size: .82em; margin: 2px 0 10px; } .paper .company i, .paper .aside { color: #5c5542; font-style: italic; }
+  .paper small, .card small { color: #5f563f; }
   .paper kbd, .card kbd { background: var(--green); color: var(--paper); border-radius: 3px; padding: 0 6px; font: inherit; font-size: .86em; font-weight: 700; }
   .paper p, .card p { margin: .5em 0; }
   .card { padding: 22px 28px; max-width: 600px; width: calc(100% - 40px); max-height: calc(100% - 40px); overflow: auto; box-sizing: border-box; }
@@ -96,15 +101,15 @@
   .paper button.small, .card button.small { padding: .12em .55em; font-size: .78em; margin: 0 0 0 4px; }
   .paper button:disabled, .card button:disabled { opacity: .4; cursor: default; }
   .paper button.warn { background: var(--red); border-color: var(--red); color: var(--paper); }
-  .paper input[type=text], .card input[type=text], #creator input#cName { font: inherit; background: #f8f1dc; color: var(--ink); border: 1px solid #b9ad88; border-radius: 4px; padding: .3em .5em; box-sizing: border-box; }
+  .paper input[type=text], .card input[type=text], #creator input#cName { font: inherit; background: #d5c29d; color: var(--ink); border: 1px solid #9f8b61; border-radius: 4px; padding: .3em .5em; box-sizing: border-box; }
   .paper input[type=range], .card input[type=range] { accent-color: var(--green); }
   /* Where a controller or the arrow keys are: a red ring. */
   .navon { outline: 3px solid var(--red) !important; outline-offset: 2px; }
   .paper table, .card table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: .9em; }
   .paper td, .paper th, .card td, .card th { padding: 3px 8px; border-bottom: 1px solid var(--rule); text-align: right; } .paper td:first-child, .paper th:first-child, .card td:first-child, .card th:first-child { text-align: left; }
-  .paper th, .card th { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; color: #6f6b58; font-weight: 400; }
+  .paper th, .card th { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; color: #5f563f; font-weight: 400; }
   label.row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; gap: 12px; padding: 1px 4px; border-bottom: 1px dotted var(--rule); } label.row select { margin: 2px 0; }
-  .card pre { white-space: pre-wrap; background: #f8f1dc; border: 1px solid var(--rule); padding: 8px; border-radius: 4px; font-size: 12px; color: var(--ink); }
+  .card pre { white-space: pre-wrap; background: #d5c29d; border: 1px solid var(--rule); padding: 8px; border-radius: 4px; font-size: 12px; color: var(--ink); }
   #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; font-family: Georgia, serif; color: var(--cream); }
   #loading small { color: #a59d8c; font-size: 14px; }
   #failbox { background: rgba(20,17,14,0.96); z-index: 7; }
@@ -112,17 +117,17 @@
 
   /* The handbook itself: page tabs down the left edge, the page beside them. */
   .book { display: flex; width: min(1060px, 97vw); height: min(690px, 95vh); box-sizing: border-box; padding: 0; position: relative; }
-  #booktabs { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 18px 0 14px 10px; background: #e3d8b8; border-right: 2px solid var(--green); border-radius: 4px 0 0 4px; }
-  #booktabs button { margin: 0; text-align: left; background: #d6caa6; color: #4a4838; border: 1px solid #b9ad88; border-right: 0; border-radius: 6px 0 0 6px; padding: .42em .9em .42em .7em; font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; font-size: .88em; white-space: nowrap; position: relative; }
+  #booktabs { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 18px 0 14px 10px; background: #c3ae83; border-right: 2px solid var(--green); border-radius: 4px 0 0 4px; }
+  #booktabs button { margin: 0; text-align: left; background: #b8a277; color: #403a28; border: 1px solid #9f8b61; border-right: 0; border-radius: 6px 0 0 6px; padding: .42em .9em .42em .7em; font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; font-size: .88em; white-space: nowrap; position: relative; }
   #booktabs button.on { background: var(--paper); color: var(--green); font-weight: 700; margin-right: -2px; border-color: var(--green); border-width: 2px 0 2px 2px; z-index: 1; }
-  #booktabs button .n { display: inline-block; width: 1.2em; color: #8a8570; font-size: .8em; }
+  #booktabs button .n { display: inline-block; width: 1.2em; color: #776b50; font-size: .8em; }
   #booktabs .gap { flex: 1; }
   .bookmain { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 24px 10px 22px; }
   #bookhead { border-bottom: 2px solid var(--green); padding-bottom: 4px; margin-bottom: 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
   #bookhead h2 { font-size: 1.4em; } #bookhead .aside { font-size: .8em; }
   #bookpages { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
   #bookfoot span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #bookfoot span + span { flex: 0 0 auto; white-space: nowrap; }
-  #bookfoot { border-top: 1px solid var(--rule); padding-top: 5px; margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; font-size: .68em; color: #7d7860; letter-spacing: .03em; }
+  #bookfoot { border-top: 1px solid var(--rule); padding-top: 5px; margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; font-size: .68em; color: #6c6045; letter-spacing: .03em; }
   .book.oncover .bookmain { padding: 0; } .book.oncover #bookhead, .book.oncover #bookfoot { display: none; }
   /* The cover (phase 2, D-106): Matt's picture of the handbook's cover, the book shut, so it stands upright beside
      its tabs. The title sits in the clear band above Betty's emblem; the owner's line and Play in the band below. */
@@ -150,10 +155,10 @@
   #packbody .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
   #packbody .cols { display: flex; gap: 18px; align-items: flex-start; }
   #packbody .list { flex: 1.35; min-width: 0; } #packbody .about { flex: 1; min-width: 0; position: sticky; top: 0; border: 1px solid var(--rule); border-left: 4px solid var(--green); padding: 8px 12px 10px; background: rgba(63, 107, 71, .06); }
-  #packbody h3 { margin-top: .55em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } #packbody h3 small { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .72em; color: #6b6a5c; }
+  #packbody h3 { margin-top: .55em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } #packbody h3 small { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .72em; color: #5c5542; }
   #packbody .it { display: flex; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; } #packbody .it span:first-child { flex: 1; min-width: 0; }
-  #packbody .it span + span { flex: 0 0 4.6em; text-align: right; color: #5d5b4f; font-size: .88em; } #packbody .it.on { background: rgba(63, 107, 71, .16); box-shadow: inset 4px 0 0 var(--green); }
-  #packbody .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #6f6b58; } #packbody .head span:first-child { flex: 1; } #packbody .head span + span { flex: 0 0 5.9em; text-align: right; }
+  #packbody .it span + span { flex: 0 0 4.6em; text-align: right; color: #504938; font-size: .88em; } #packbody .it.on { background: rgba(63, 107, 71, .16); box-shadow: inset 4px 0 0 var(--green); }
+  #packbody .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #5f563f; } #packbody .head span:first-child { flex: 1; } #packbody .head span + span { flex: 0 0 5.9em; text-align: right; }
   #packbody .about h4 { font-size: 1.05em; } #packbody .about .acts { margin-top: 8px; } #packbody .about .acts button { margin: 3px 6px 3px 0; }
   #packbody .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
   #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
@@ -165,7 +170,7 @@
   #questsbody .sheet ul { margin: 4px 0 0; padding-left: 22px; } #questsbody .sheet .goal { margin: 0; }
   #questsbody .sheet .seal { position: absolute; right: 0; top: 2px; width: 3.2em; height: 3.2em; transform: rotate(-6deg); opacity: .9; }
   #questsbody .sheet .stamp { position: absolute; right: 72px; top: 14px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; opacity: .85; }
-  #questsbody .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #questsbody .sheet.closed h3, #questsbody .sheet.closed .goal { color: #6f6b58; }
+  #questsbody .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #questsbody .sheet.closed h3, #questsbody .sheet.closed .goal { color: #5f563f; }
   #questsbody .sheet .ended { margin: 8px 0 0; padding: 6px 10px; background: rgba(63, 107, 71, .1); border-left: 4px solid var(--green); }
   /* Saves. */
   #saves input[type=text] { width: 270px; max-width: 100%; }
@@ -179,18 +184,18 @@
   /* Conversations, slips and things read. */
   #talk { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(860px, 94vw); z-index: 4; padding: 16px 22px 14px; box-sizing: border-box; line-height: 1.38; }
   #talk .who { display: inline-block; background: var(--green); color: var(--paper); padding: 1px 12px 2px; margin: -16px 0 8px -22px; border-radius: 4px 0 4px 0; font-size: .9em; letter-spacing: .04em; }
-  #talktext p { margin: 0 0 8px; } #talktext i { color: #5d5b4f; }
+  #talktext p { margin: 0 0 8px; } #talktext i { color: #504938; }
   #talkreplies { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); max-height: 42vh; overflow-y: auto; font-size: .93em; }
   #talkreplies li { padding: 3px 8px 3px 6px; cursor: pointer; border-left: 4px solid transparent; }
   #talkreplies li.sel { border-left-color: var(--green); background: rgba(63, 107, 71, .12); }
-  #talkreplies li.asked { color: #8a8570; }
+  #talkreplies li.asked { color: #776b50; }
   #talkreplies li kbd { margin-right: 9px; font-size: .82em; } #talkreplies li b { color: var(--red); font-weight: 700; }
   #slips { position: fixed; right: 14px; top: 64px; z-index: 6; width: min(330px, 46vw); padding: 9px 14px 10px; box-sizing: border-box; transform: translateX(118%); transition: transform .32s ease-out; pointer-events: none; }
   #slips.on { transform: translateX(0); }
   #slips .seal { float: left; width: 2.2em; height: 2.2em; margin: 0 10px 0 -4px; }
   #slips b { display: block; font-size: .9em; } #slips small { display: block; color: var(--green); font-size: .66em; font-style: italic; margin-top: 2px; }
   #reader { z-index: 6; } #reader .paper { width: min(520px, calc(100% - 40px)); max-height: calc(100% - 44px); overflow: auto; padding: 24px 30px; box-sizing: border-box; line-height: 1.42; } #reader h2 { font-size: 1.5em; }
-  .paper .foot small { color: #7d7860; letter-spacing: .06em; }
+  .paper .foot small { color: #6c6045; letter-spacing: .06em; }
   #bench .card { max-height: 92vh; max-width: 680px; } #bench table { font: 12px ui-monospace, Menlo, Consolas, monospace; }
   pre#benchtext { user-select: all; }
 
@@ -198,17 +203,16 @@
   #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
   #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto; border-radius: 0; border-width: 0 2px 0 0; border-color: var(--green); padding: 18px 20px 0; font-size: calc(var(--ui) * .84); box-shadow: 4px 0 18px rgba(0, 0, 0, .4); }
   #creator h1 { font-size: 1.5em; margin: 0 0 4px; } #creator h3 { margin: 14px 0 5px; font-size: .86em; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--green); }
-  #creator h3 small { text-transform: none; letter-spacing: 0; color: #6f6b58; font-weight: 400; margin-left: 6px; font-family: Georgia, serif; }
-  #creator .clead { margin: 4px 0 6px; } #creator .cnote { color: #6f6b58; font-size: .8em; margin: 6px 0; } #creator .cwarn { color: var(--red) !important; }
-  #creator input#cName { width: 100%; font-size: 1.05em; padding: 7px 10px; }
+  #creator h3 small { text-transform: none; letter-spacing: 0; color: #5f563f; font-weight: 400; margin-left: 6px; font-family: Georgia, serif; }
+  #creator .clead { margin: 4px 0 6px; } #creator .cnote { color: #5f563f; font-size: .8em; margin: 6px 0; } #creator .cwarn { color: var(--red) !important; }
   #creator .crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 3px 0; min-height: 30px; }
-  #creator .crow > span { flex: 0 0 auto; } #creator .crow > span small { display: block; color: #6f6b58; font-size: .72em; }
+  #creator .crow > span { flex: 0 0 auto; } #creator .crow > span small { display: block; color: #5f563f; font-size: .72em; }
   #creator .crow > div { display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex: 1; }
   #creator .crow input[type=range] { width: 180px; }
   #creator .cval { display: inline-block; min-width: 26px; text-align: center; } #creator .crow .cval { min-width: 30px; }
   #creator .crow:not(.cattr) .cval { min-width: 140px; font-weight: 600; }
   #creator .crow button.small { margin: 0; padding: 3px 9px; }
-  #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #b9ad88; }
+  #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #9f8b61; }
   #creator .swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--green); }
   /* (Scrolled into view by the ring, a line stops above the pinned foot, not behind it: D-106.) */
   #creator .cpanel { scroll-padding-bottom: 130px; }
@@ -218,21 +222,21 @@
 
   /* The on-screen keyboard (src/padkeys.js, D-106): under the name box, over everything else. */
   #padkeys { position: fixed; z-index: 9; width: auto; max-width: none; padding: 12px 14px 10px; font-size: calc(var(--ui) * .86); }
-  #padkeys .pkshow { border: 1px solid #b9ad88; background: #f8f1dc; border-radius: 4px; padding: .25em .5em; min-height: 1.4em; margin-bottom: 8px; font-weight: 600; }
+  #padkeys .pkshow { border: 1px solid #9f8b61; background: #d5c29d; border-radius: 4px; padding: .25em .5em; min-height: 1.4em; margin-bottom: 8px; font-weight: 600; }
   #padkeys .pkcaret { display: inline-block; width: 2px; height: 1.05em; background: var(--ink); vertical-align: -0.15em; margin-left: 1px; }
   #padkeys .pkrow { display: flex; gap: 4px; margin: 4px 0; justify-content: center; }
   #padkeys .pkrow button { width: 2.3em; margin: 0; padding: .28em 0; text-align: center; }
   #padkeys .pkrow button.wide { width: auto; padding: .28em .9em; } #padkeys .pkrow button.space { flex: 1; }
-  #padkeys .pkhint { text-align: center; font-size: .72em; color: #6f6b58; margin-top: 6px; }
+  #padkeys .pkhint { text-align: center; font-size: .72em; color: #5f563f; margin-top: 6px; }
   /* The sound test room (D-082, src/soundroom.js) */
   #soundroom .card { max-width: 780px; max-height: 94vh; font-size: 15px; }
   .srow { border-top: 1px solid var(--rule); padding: 9px 0 7px; }
   .srow small { margin-left: 6px; }
   .stakes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
   .stakes button, .sctl button { padding: 3px 10px; font-size: 13px; margin: 0; }
-  .stake { display: inline-flex; align-items: center; gap: 4px; background: #f8f1dc; border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px 2px 2px; }
+  .stake { display: inline-flex; align-items: center; gap: 4px; background: #d5c29d; border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px 2px 2px; }
   .stake label { font-size: 12px; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
-  .sfrom { font-size: 12px; color: #6f6b58; }
+  .sfrom { font-size: 12px; color: #5f563f; }
   .sctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
   .sctl label { display: inline-flex; align-items: center; gap: 6px; } .sctl input[type=range] { width: 130px; }
   .sctl input[type=text] { flex: 1; min-width: 150px; padding: 4px 7px; }
@@ -329,7 +333,8 @@
           <label class="row">Frame counter <select id="setStats"><option value="small">Number only</option><option value="full">Everything</option><option value="off">Off</option></select></label>
           <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
           <label class="row">Fire damage table (testing) <select id="setFireTable"><option value="off">Off</option><option value="on">On</option></select></label>
-          <p><button id="btnBench" class="quiet">Run the benchmark</button> <button id="btnSounds" class="quiet">Sound test room</button></p>
+          <p><button id="btnBench" class="quiet">Run the benchmark</button> <button id="btnSounds" class="quiet">Sound test room</button> <button id="btnTimer" class="quiet">Copy playtest log</button></p>
+          <pre id="timerText" class="hidden" style="white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;user-select:all"></pre>
         </div></div>
         <details id="keysbox"><summary>Keys and controller</summary>
           <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch<br>

@@ -34,8 +34,9 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
 
   const api = {
     data: DATA,
-    /** Told when a sheet is taken on, and when a fact is learned (main.js: the places they name go on the map). */
-    onStart: null, onFact: null,
+    /** Told when a sheet is taken on, when a fact is learned (main.js: the places they name go on the map) and when
+     *  the work is over (the quest timer, D-108). */
+    onStart: null, onFact: null, onEnd: null,
     get state() { return Q(); },
     /** The last slips shown, newest last, and how many there have ever been (tests: `since(count before)`). */
     slips: [], count: 0,
@@ -95,7 +96,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       const sheet = DATA.sheets[id], q = Q()[id];
       if (!sheet || !q || q.state !== 'open') return false;
       const e = sheet.ends[end]; if (!e) throw new Error(`Assignment "${id}" has no ending called "${end}".`);
-      q.state = 'closed'; q.end = end; q.endN = n;
+      q.state = 'closed'; q.end = end; q.endN = n; api.onEnd?.(id, end);
       const half = secondHalf(e.company);
       api.slip('end', { name: sheet.plain, small: half ? `“${half}”` : '' }); heard?.('page');
       if (api.open) api.render();

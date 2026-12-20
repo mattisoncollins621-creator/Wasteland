@@ -14,7 +14,7 @@ import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
-import { makeRowboat, makeWorkBoat, makeBuoy } from '../models/boats.js';
+import { makeRowboat, makeWorkBoat, makeBuoy, ROWBOAT } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
@@ -272,11 +272,11 @@ export async function buildTown(settings) {
     a.group.add(obj);
     a.tickers.push((dt, t) => { obj.position.y = y + Math.sin(t * 0.9 + ph) * 0.05; obj.rotation.z = Math.sin(t * 0.7 + ph) * 0.035; obj.rotation.x = Math.sin(t * 0.55 + ph * 2) * 0.02; });
   };
-  float(bake(makeRowboat()), PX - 3.2, QUAY + 5, 0.1); float(bake(makeRowboat()), PX + 3.4, QUAY + 9, -0.15);   // merged: one draw per material
+  float(bake(makeRowboat()), PX - 3.2, QUAY + 5, 0.1, -ROWBOAT.lift); float(bake(makeRowboat()), PX + 3.4, QUAY + 9, -0.15, -ROWBOAT.lift);   // merged: one draw per material; floating, not swamped (D-108)
   float(bake(makeWorkBoat()), PX + 7.5, QUAY + 14, 0.35);
   // Their hulls are solid to a swimmer (D-061), up to the floor of a rowboat and the work boat's deck, so someone who
   // jumps down into one stands in it; the work boat's cabin too.
-  for (const [x, z, rot] of [[PX - 3.2, QUAY + 5, 0.1], [PX + 3.4, QUAY + 9, -0.15]]) a.box([1.3, 0.7, 3.9], [x, WATER - 0.3, z], { visible: false, rotY: rot, nav: false });
+  for (const [x, z, rot] of [[PX - 3.2, QUAY + 5, 0.1], [PX + 3.4, QUAY + 9, -0.15]]) a.box([1.3, 0.7, 3.9], [x, WATER + ROWBOAT.floorAt - 0.35, z], { visible: false, rotY: rot, nav: false });
   {
     const x = PX + 7.5, z = QUAY + 14, r = 0.35;
     a.box([5.0, 1.05, 7.8], [x, WATER + 0.03, z], { visible: false, rotY: r, nav: false });

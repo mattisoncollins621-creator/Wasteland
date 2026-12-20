@@ -43,10 +43,8 @@ try {
     await page.click('button[data-choose="build"][data-v="heavy"]');
     await page.evaluate(() => { const r = document.querySelector('input[data-range="height"]'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.evaluate(() => { const r = document.querySelector('input[data-morph="2"]'); r.value = 0.6; r.dispatchEvent(new Event('input', { bubbles: true })); });
-    // (The family's name is fixed, D-098: the creator asks for a first name and shows the whole one. Someone who
-    // types the family's name as well is not made a Marlowe twice.)
-    await page.fill('#cName', 'Mara Marlowe');
-    const whole = await page.evaluate(() => ({ label: document.querySelector('#cpanel h3').textContent, shown: document.getElementById('cFull').textContent }));
+    // (The whole name is fixed, D-108: it follows the body, Jonah for a man and Wren for a woman; nothing is typed.)
+    const whole = await page.evaluate(() => ({ label: document.querySelector('#cpanel h3').textContent, shown: document.getElementById('cFull').textContent, box: !!document.getElementById('cName') }));
     const stillBlocked = await page.evaluate(() => document.getElementById('cDone').disabled);
     await page.click('button[data-attr="strength"][data-d="-1"]');
     for (const a of ['agility', 'agility', 'wits', 'charm', 'charm', 'endurance']) await page.click(`button[data-attr="${a}"][data-d="1"]`);
@@ -57,10 +55,10 @@ try {
     const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3), bodyEye: +__wl.body.eyeHeight.toFixed(3),
       stored: JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k).includes('"look"')) || '{}')).look?.set }));
     const a = made.a;
-    check(blocked && stillBlocked && full && !made.open && made.name === 'Mara' && whole.label === 'First name' && whole.shown === 'Mara Marlowe' && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
+    check(blocked && stillBlocked && full && !made.open && made.name === 'Wren' && whole.label === 'Name' && whole.shown === 'Wren Marlowe' && !whole.box && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
       && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
       && made.look.outfit !== 'net_mender' && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',
-    `a new game opens the character creator: a first name (you are a Marlowe: "${whole.shown}") and all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
+    `a new game opens the character creator: the name follows the body, with nothing to type (a woman: "${whole.shown}"), all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
   }
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
   // Graphics presets (D-050): a new save starts on the Chromebook settings, and the menu switches both ways.
@@ -189,12 +187,12 @@ try {
     const r = await page2.evaluate(async () => {
       const before = JSON.stringify(__wl.save.look);
       document.getElementById('btnCreator').click(); await new Promise((res) => setTimeout(res, 600));
-      const o = { open: __wl.creator.isOpen, name: document.getElementById('cName').value, head: __wl.creator.state.look.head };
+      const o = { open: __wl.creator.isOpen, name: document.getElementById('cFull').textContent, head: __wl.creator.state.look.head };
       document.querySelector('button[data-step="face"][data-d="1"]').click();
       document.querySelector('button[data-act="cancel"]').click(); await new Promise((res) => setTimeout(res, 300));
       return { ...o, closed: !__wl.creator.isOpen, menu: !document.getElementById('menu').classList.contains('hidden'), same: JSON.stringify(__wl.save.look) === before, savedHead: __wl.save.look.head };
     });
-    check(r.open && r.name === 'Mara' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
+    check(r.open && r.name === 'Wren Marlowe' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
   }
   // Bare hands take the colour of the face above them (D-065): the farmhand's forearms under a dark face and a fair one.
   {
@@ -1667,8 +1665,8 @@ try {
       `picking a thing shows what it is and what can be done with it (a bandage: ${Pk.band?.acts}; used, ${Pk.used?.left} are left; a coat worn says so and offers ${Pk.worn?.acts}); a pamphlet is read over the open book and E comes back to it; carrying too much says so in the company's words and plainly; You and Standing are pages of their own`);
     const Ct = r.controller || {};
     check(Ct.opened?.open && Ct.opened.tab === 'pack' && Ct.opened.ring && Ct.right?.inAbout && Ct.left && Ct.rb === 'you' && Ct.lb === 'settings' && Ct.start === 'btnPlay' && Ct.onText && Ct.medium?.value === 'medium' && Ct.small?.value === 'small' && Ct.stepped === 'medium' && Ct.closed
-      && Ct.wait?.opened && Ct.wait.w1 && Ct.wait.w2 && Ct.wait.w1 !== Ct.wait.w2 && Ct.wait.shut && Ct.creator?.open && Ct.creator.onName && ['Wade', 'Hollis', 'Clay', 'Silas', 'Remy', 'Jonah', 'Opal', 'Josie', 'Cora', 'Wren', 'Della', 'Ruth'].includes(Ct.creator.named) && Ct.creator.whole === Ct.creator.named + ' Marlowe' && Ct.creator.shut,
-      `a controller works the menus: D-pad down opens the handbook, the D-pad moves a ring from line to line and across to a thing's buttons (${Ct.right?.ring}), LB and RB turn pages, left and right change a setting and A steps it on, B shuts the book; the same ring works waiting (${Ct.wait?.w1} to ${Ct.wait?.w2}) and the creator, which can suggest a first name ("${Ct.creator?.whole}")`);
+      && Ct.wait?.opened && Ct.wait.w1 && Ct.wait.w2 && Ct.wait.w1 !== Ct.wait.w2 && Ct.wait.shut && Ct.creator?.open && Ct.creator.onName && Ct.creator.whole === (Ct.creator.named === 'f' ? 'Wren Marlowe' : 'Jonah Marlowe') && Ct.creator.before !== Ct.creator.whole && Ct.creator.shut,
+      `a controller works the menus: D-pad down opens the handbook, the D-pad moves a ring from line to line and across to a thing's buttons (${Ct.right?.ring}), LB and RB turn pages, left and right change a setting and A steps it on, B shuts the book; the same ring works waiting (${Ct.wait?.w1} to ${Ct.wait?.w2}) and the creator, where picking the other body changes the whole name ("${Ct.creator?.before}" to "${Ct.creator?.whole}")`);
     check(Ct.big === 19 && Ct.medium?.px === 17 && Ct.small?.px === 15 && Ct.medium.kept === 'medium' && /ui-medium/.test(Ct.medium.cls) && Ct.sizeNow === 'large' && Ct.pxNow === 19,
       `text is large unless changed (${Ct.big} px), with medium (${Ct.medium?.px}) and small (${Ct.small?.px}) in Settings, kept on the device`);
     const Mp = r.map || {};
@@ -1703,11 +1701,34 @@ try {
       `with a controller in use the prompts name its buttons ("${Md.padPrompt}", X in blue), the handbook's foot and the corner help say what the buttons do; the keyboard or the mouse used for real puts the keys back ("${Md.keyPrompt}")`);
     const Kb = r.keyboard || {};
     check(Kb.kb?.open && Kb.kb.start === 'Q' && !Kb.kb.walk?.unreachable?.length && !Kb.kb.walk?.skipped?.length && Kb.kb.typed === 'Ae' && Kb.kb.shut && Kb.kb.ringBack === 'saveName' && Kb.kb.bookStill
-      && Kb.creator?.open && Kb.creator.typed === 'Ruth' && Kb.creator.shut && Kb.creator.creatorHas === 'Ruth Marlowe',
-      `a name box chosen with a controller opens an on-screen keyboard: the D-pad moves across its keys, A types (a capital first), B rubs out, Menu finishes and the ring goes back to the box (a save named "${Kb.kb?.typed}"; in the creator, "${Kb.creator?.creatorHas}")`);
+      && Kb.creator && !Kb.creator.box && /^(Jonah|Wren) Marlowe$/.test(Kb.creator.whole),
+      `a name box chosen with a controller opens an on-screen keyboard: the D-pad moves across its keys, A types (a capital first), B rubs out, Menu finishes and the ring goes back to the box (a save named "${Kb.kb?.typed}"); the creator has nothing to type: the name follows the body ("${Kb.creator?.whole}")`);
     const Jp = r.jump || {};
     check(Jp.started && Jp.shut && Jp.held === 0 && Jp.again > 0.5 && Jp.spaceShut && Jp.spaceHeld === 0 && Jp.bookShut && Jp.bookHeld === 0,
       `the A that shuts a conversation does not jump while it is held (rose ${Jp.held} m), and let go and pressed again it jumps (${Jp.again} m); the same for Space shutting one (${Jp.spaceHeld} m) and A shutting the handbook (${Jp.bookHeld} m)`);
+  }
+  // Phase 2, build 2 (D-108): boats, blood and glass off an edge, shelf goods, the quest timer, the lantern, the look. tools/build2-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./build2-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  build 2 check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-build2-check.json'), JSON.stringify(r, null, 1));
+    check(!r.error && !r.cleanup && r.stage === 'done', `the build 2 check ran to its end (${r.stage})`);
+    const Bo = r.boats || {}, Ed = r.edge || {};
+    check(Bo.n === 2 && Bo.clear > 0.03,
+      `the rowboats float: their floorboards stay ${Bo.clear} m clear of the sea at the top of the swell and the bottom of the boat's bob, so no water shows inside them (${Bo.n} boats)`);
+    check(Ed.sank > 0 && Ed.inAir === 0 && Ed.glassSank > 0,
+      `blood thrown off the pier's side goes into the water (${Ed.sank} drops), none of it left lying in the air at the pier's height (${Ed.inAir}); broken glass thrown off it sinks too (${Ed.glassSank} pieces)`);
+    const Sh = r.shelves || {};
+    check(Sh.goods > 40 && Sh.inst === 3 && Sh.looks?.length === 3 && Sh.shot?.broke && Sh.shot.gone && Sh.shove?.fell > 0.4 && Sh.crate >= 1 && Sh.whenFull && Sh.saved >= 2 && Sh.same && Sh.brokenBack,
+      `the ${Sh.goods} bottles and mugs on the pub's shelves are drawn in ${Sh.inst} draws; one shot breaks; one struck falls off its shelf (${Sh.shove?.fell} m) without breaking; a crate thrown at them knocks ${Sh.crate} off; in a full place nothing comes off; leaving and coming back keeps which came off and which broke (${Sh.woke})`);
+    const Ti = r.timer || {};
+    check(Ti.done && Ti.minutes > 0.02 && Ti.skipped === 45 && Ti.steps === 1 && Ti.step >= 0 && Ti.paused && /Odessa/.test(Ti.line) && /finished/.test(Ti.log),
+      `the quest timer writes down each assignment's minutes of play (${Ti.minutes}), each thing learned on it and when (${Ti.step} min), the game minutes waited or slept through (${Ti.skipped}), and stops while the handbook is open; it shows on the frame counter ("${Ti.line}") and copies as a playtest log ("${Ti.log}")`);
+    const Ln = r.lantern || {}, Lk = r.look || {};
+    check(Ln.held && Math.abs(Ln.turning - Ln.still) < 0.02,
+      `a carried lantern stays in the hand on a quick turn: the hand is ${Ln.still} m from its middle standing still and at most ${Ln.turning} m turning (it was left behind by a step)`);
+    check(Lk.paper === '#ceb992' && /207, 74, 58/.test(Lk.health || '') && /120, 184, 79/.test(Lk.stamina || '') && Lk.edge === 'rgb(168, 132, 63)',
+      `the handbook's paper is the older paper Matt chose (${Lk.paper}); health is red and stamina green, on a dark plate with a worn brass edge (${Lk.edge})`);
   }
   // The view when the game takes the mouse back (D-099). tools/look-check.js.
   {

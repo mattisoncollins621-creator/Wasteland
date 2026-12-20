@@ -63,7 +63,7 @@ export const hud = {
       `draw calls ${info.calls}  triangles ${(info.tris / 1000).toFixed(0)}k\n` +
       `loose objects ${info.dynamics}  awake ${info.awake}\n` +
       `place: ${info.place}  (loaded in ${info.loadMs} ms)\n` +
-      `save: ${info.save}`;
+      `save: ${info.save}` + (this.questLine ? `\nquests: ${this.questLine()}` : '');
   },
 
   /**

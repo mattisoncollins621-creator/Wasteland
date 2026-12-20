@@ -10,9 +10,12 @@
 // water. North is where the compass on the play screen says (src/hud.js COMPASS): to the left of the page.
 // The map has its own canvas, drawn at the screen's full sharpness whatever the 3D view's resolution is.
 
-const C = { paper: '#efe6cc', land: '#dfe2bd', landEdge: '#b9bf93', sea: '#9fc7bf', seaDeep: '#8ab8b0', wave: '#e8f2ec', sand: '#ead9a6', sandDot: '#c9b782',
+const C0 = { paper: '#efe6cc', land: '#dfe2bd', landEdge: '#b9bf93', sea: '#9fc7bf', seaDeep: '#8ab8b0', wave: '#e8f2ec', sand: '#ead9a6', sandDot: '#c9b782',
   paving: '#eee4c6', cobble: '#d8cdae', dirt: '#d3c39a', ink: '#2b2a24', green: '#3f6b47', red: '#a8402f', brass: '#b08d4a', roof: '#a8402f', roof2: '#3f6b47',
   home: '#c9b891', wood: '#9a7a52', concrete: '#c9c8bd', hand: '#27365c' };
+// Printed on the handbook's old paper (D-107, tone C): every colour of the map aged as the paper is.
+const AGE = [0.86, 0.86 * (1 - 0.13 * 0.5), 0.86 * (1 - 0.13 * 1.3)];
+const C = Object.fromEntries(Object.entries(C0).map(([k, h]) => [k, '#' + [1, 3, 5].map((i, j) => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * AGE[j])).toString(16).padStart(2, '0')).join('')]));
 const PRINT = "Rockwell, 'Rockwell Nova', 'Roboto Slab', Georgia, serif";
 const HAND = "'Segoe Print', 'Bradley Hand', 'Comic Neue', 'Comic Sans MS', cursive";
 

@@ -78,13 +78,9 @@
     kb.typed = $('saveName').value;
     press('START'); await raf(); kb.shut = !__wl.padKeys.isOpen; kb.ringBack = nav.current?.id || null; kb.bookStill = B.open;
     B.hide(); await frames(2);
+    // (The creator has no name box now, D-108: the name follows the body. Nothing there to type.)
     hud.menu(true); await raf(); $('btnCreator').click(); await frames(4);
-    const name = $('cName'); name.value = ''; name.dispatchEvent(new Event('input', { bubbles: true }));
-    nav.enter($('cpanel')); nav.put(name); press('A'); await raf();
-    const ckb = { open: __wl.padKeys.isOpen };
-    for (const k of ['R', 'U', 'T', 'H']) { nav.put(__wl.padKeys.el.querySelector(`button[data-k="${k}"]`)); press('A'); }
-    await raf(); ckb.typed = name.value; press('START'); await raf(); ckb.shut = !__wl.padKeys.isOpen;
-    ckb.creatorHas = $('cFull')?.textContent || '';
+    const ckb = { box: !!$('cName'), whole: $('cFull')?.textContent || '' };
     document.querySelector('#cpanel [data-act="cancel"]')?.click(); await frames(3); hud.menu(false); await frames(2);
     __wl.useController(false);
     out.keyboard = { kb, creator: ckb };

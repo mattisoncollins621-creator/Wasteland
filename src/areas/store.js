@@ -65,8 +65,8 @@ export async function buildStore() {
   const cz = 0.1;
   a.place(F.makeBar(3.4), [-0.3, 0, cz]);
   seat(F.makeStool(), [-1.6, 0, -0.65]);
-  a.place(F.makeShelves(2.0, 2.1, 5), [-W / 2 + 0.2, 0, 1.9], { rotY: Math.PI / 2, pad: -0.05 });
-  a.place(F.makeShelves(2.0, 2.1, 3), [W / 2 - 0.2, 0, 1.9], { rotY: -Math.PI / 2, pad: -0.05 });
+  a.place(F.makeShelves(2.0, 2.1, 5), [-W / 2 + 0.2, 0, 1.9], { collider: 'parts', rotY: Math.PI / 2, pad: -0.05 });
+  a.place(F.makeShelves(2.0, 2.1, 3), [W / 2 - 0.2, 0, 1.9], { collider: 'parts', rotY: -Math.PI / 2, pad: -0.05 });
   for (const [x, z] of [[3.3, 3.95], [3.3, 3.35]]) a.place(F.makeBarrel(), [x, 0, z]);
   look(makeRug(1.5), [-0.3, 0, 2.3]);
   { const m = wearMark('water_ring', 1.0); m.rotation.x = -Math.PI / 2; m.position.set(0.9, 0.004, 3.0); look(m, [0, 0, 0]); }

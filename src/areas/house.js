@@ -48,7 +48,7 @@ export async function buildHouse(index = 0) {
     seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
   }
   a.place(F.makeDrawers(), [-s * 0.7, 0, -D / 2 + 0.25]);   // past the stove, clear of the stairs
-  a.place(F.makeShelves(1.1, 1.9, 7), [s * (W / 2 - 0.2), 0, 2.55], { rotY: -s * Math.PI / 2, pad: -0.05 });   // between the side window and the front wall
+  a.place(F.makeShelves(1.1, 1.9, 7), [s * (W / 2 - 0.2), 0, 2.55], { collider: 'parts', rotY: -s * Math.PI / 2, pad: -0.05 });   // between the side window and the front wall
   // Eli sleeps downstairs (the Story tab: his sister Odessa has the upstairs): a bed in the back corner.
   const ex = s * (W / 2 - 0.6), ez = -D / 2 + 1.1;
   a.place(F.makeBed(), [ex, 0, ez]);

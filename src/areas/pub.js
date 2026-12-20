@@ -105,7 +105,7 @@ export async function buildPub() {
   // --- Ground floor: the bar along the north wall, shelves behind it, the fireplace on the east wall ---
   const seats = [];
   a.place(F.makeBar(4.6), [1.65, 0, -2.9]);
-  a.place(F.makeShelves(2.6, 2.1, 1), [0.65, 0, -4.8], { pad: -0.05 });     // its back clear of the wainscot (no flicker)
+  a.place(F.makeShelves(2.6, 2.1, 1), [0.65, 0, -4.8], { collider: 'parts', pad: -0.05 });     // its back clear of the wainscot (no flicker)
   for (const x of [0.2, 1.65, 3.1]) {
     seat(F.makeStool(), [x, 0, -1.95]);
     seats.push([[x, 0, -1.95], Math.PI, [x, 0, -1.2], 0.72]);

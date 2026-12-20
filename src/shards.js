@@ -49,7 +49,7 @@ export function makeShards(scene) {
   wipe(); scene.add(mesh);
   const put = (i) => { const s = S[i]; _m.compose(s.p, s.q, s.sz); mesh.setMatrixAt(i, _m); };
   const api = {
-    ground: null, wall: null,
+    ground: null, wall: null, land: null, sank: 0,
     /** How many shards are lying or flying, how many are still moving, and how many things have broken here. */
     get count() { return S.filter(Boolean).length; }, get flying() { return moving; }, get broken() { return broken; },
     /**
@@ -84,8 +84,10 @@ export function makeShards(scene) {
         s.v.y -= G * dt; const sx = s.v.x * dt, sz = s.v.z * dt; s.p.x += sx; s.p.y += s.v.y * dt; s.p.z += sz; s.q.premultiply(s.spin);
         if (s.wall != null && (s.gone += Math.hypot(sx, sz)) >= s.wall) { s.v.x = s.v.z = 0; s.wall = null; }          // at a wall: it drops from there
         if (s.p.y <= s.floor + 0.012 && s.v.y < 0) {
-          if (!s.sure && api.ground) { s.sure = true; s.floor = api.ground(s.p.x, s.floor + 0.3, s.p.z); }
-          if (s.p.y <= s.floor + 0.012) {
+          // (Off an edge it falls on to what is below; into the water it sinks out of sight, D-108.)
+          if (!s.sure && (api.land || api.ground)) { s.sure = true; const L = api.land ? api.land(s.p.x, s.floor + 0.3, s.p.z) : { y: api.ground(s.p.x, s.floor + 0.3, s.p.z) }; s.floor = L.y; s.wet = L.wet; }
+          if (s.wet && s.p.y <= s.floor) { api.sank++; s.rest = true; s.sz.setScalar(0); }
+          else if (s.p.y <= s.floor + 0.012) {
             s.p.y = s.floor + 0.012;
             if (!s.bounced && s.v.y < -1.2) { s.bounced = true; s.v.y *= -0.3; s.v.x *= 0.5; s.v.z *= 0.5; }
             else {                                                    // it lies flat where it stopped

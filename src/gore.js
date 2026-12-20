@@ -218,6 +218,12 @@ export function makeGore(scene) {
     get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; }, get bits() { return B.filter(Boolean).length; }, get bitsFlying() { return B.filter((b) => b && !b.rest).length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
     /** How to find the ground under a point: (x, y, z) => its height. Set by the game for each place. */
     ground: null,
+    /** Where a falling drop comes down: (x, y, z) => { y, wet } (D-108: the water's surface off an edge). */
+    land: null,
+    /** (tests) How many drops and bits went into the water. */
+    sank: 0,
+    /** (tests) Where the marks on the ground and walls are: [{ x, y, z, wall }]. */
+    markList: () => S.filter(Boolean).map((o) => ({ x: o.x, y: o.y, z: o.z, wall: !!o.wall })),
     /** How to find a wall or a still thing along a line: (from, dir, reach) => { point, normal, dist } or null. Set by the game for each place. */
     wall: null,
     /** A sound made by blood: (kind, at, loudness, reach). Set by the game. */
@@ -480,7 +486,9 @@ export function makeGore(scene) {
           const d = D[i]; d.v.y -= G * dt; d.p.addScaledVector(d.v, dt);
           if (d.p.y <= d.floor + 0.02 && d.v.y < 0) {
             // (Where it comes down, the ground may be a little higher or lower than under the one who bled.)
-            if (!d.sure && api.ground) { d.sure = true; d.floor = api.ground(d.p.x, d.floor + 0.3, d.p.z); if (d.p.y > d.floor + 0.02) continue; }
+            // (Off an edge it falls on to whatever is below, D-108; into the water it is gone, leaving no mark in mid-air.)
+            if (!d.sure && (api.land || api.ground)) { d.sure = true; const L = api.land ? api.land(d.p.x, d.floor + 0.3, d.p.z) : { y: api.ground(d.p.x, d.floor + 0.3, d.p.z) }; d.floor = L.y; d.wet = L.wet; if (d.p.y > d.floor + 0.02) continue; }
+            if (d.wet) { api.sank++; D[i] = D[D.length - 1]; D.pop(); continue; }
             api.streak(d.p.x, d.floor, d.p.z, rand(...GORE.stain) * (0.6 + d.r * 22), d.v.x, d.v.z, Math.hypot(d.v.x, d.v.z) / Math.max(0.6, -d.v.y)); D[i] = D[D.length - 1]; D.pop();
           }
         }
@@ -498,8 +506,9 @@ export function makeGore(scene) {
           b.v.y -= G * dt; const sx = b.v.x * dt, sz = b.v.z * dt; b.p.x += sx; b.p.y += b.v.y * dt; b.p.z += sz; b.q.premultiply(b.spin);
           if (b.wall != null && (b.gone += Math.hypot(sx, sz)) >= b.wall) { b.v.x = b.v.z = 0; b.wall = null; }       // at a wall: it drops from there
           if (b.p.y <= b.floor + b.sz.y && b.v.y < 0) {
-            if (!b.sure && api.ground) { b.sure = true; b.floor = api.ground(b.p.x, b.floor + 0.3, b.p.z); }
-            if (b.p.y <= b.floor + b.sz.y) {
+            if (!b.sure && (api.land || api.ground)) { b.sure = true; const L = api.land ? api.land(b.p.x, b.floor + 0.3, b.p.z) : { y: api.ground(b.p.x, b.floor + 0.3, b.p.z) }; b.floor = L.y; b.wet = L.wet; }
+            if (b.wet && b.p.y <= b.floor) { api.sank++; b.rest = true; b.sz.setScalar(0); }       // (into the water: gone from sight)
+            else if (b.p.y <= b.floor + b.sz.y) {
               b.p.y = b.floor + b.sz.y * 0.8;
               if (!b.bounced && b.v.y < -1.4) { b.bounced = true; b.v.y *= -0.28; b.v.x *= 0.45; b.v.z *= 0.45; api.stain(b.p.x, b.floor, b.p.z, rand(...GORE.stain) * 0.8); }
               else { b.rest = true; api.stain(b.p.x, b.floor, b.p.z, rand(...GORE.stain)); }

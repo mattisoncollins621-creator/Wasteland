@@ -112,6 +112,7 @@ const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) =>
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _fp = new THREE.Vector3();
+const _gp = new THREE.Vector3(), _gs = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);     // (shelf goods)
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
@@ -200,6 +201,9 @@ export class Area {
     holder.rotation.y = rotY;
     holder.scale.setScalar(scale);
     holder.updateMatrixWorld(true);
+    // What stands on shelves comes off them here, to be drawn all together and woken one by one (D-108).
+    const goods = []; obj.traverse((o) => { if (o.userData.shelfGood) goods.push(o); });
+    for (const o of goods) { this._shelfGood(o); o.removeFromParent(); }
     this._statics.add(holder);
     obj.traverse((o) => { if (o.name.startsWith('picture:sign_')) this.signs.add(o.name.slice(8)); });
     const box = new THREE.Box3().setFromObject(holder);
@@ -324,6 +328,99 @@ export class Area {
 
   /** A push at a hanging thing (a sign, a lantern, a banner, a bulb) from a fist, a shove or a shot: the nearest one
    *  the line from `from` along `dir` passes through within `reach` swings as if pushed that way. Returns it, or null. */
+  // ---- What stands on shelves (D-108) ----
+  // Each bottle and mug on a shelf is kept as where it stands and what it is: { id, kind, look, m: its place and turn,
+  // c: its middle, r: how far it reaches, awake }. They are drawn together, one draw for each look (green glass, brown
+  // glass, stoneware), and cost nothing else. Reached by a shot, a blow, a shove or something flying, one is taken
+  // off the drawing and becomes a loose thing like the bottles on the bar: it falls, it breaks, it can be picked up.
+  // Its name ("bottle-s4") is the same every time the place is built, so the save keeps it as it keeps the rest.
+  _shelfGood(o) {
+    const sg = o.userData.shelfGood, n = (this.goods ??= []).length;
+    o.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    // (Its shape, once for each look, in its own space: the first one met is the pattern for the rest.)
+    const P = (this._goodShapes ??= {});
+    if (!P[sg.look]) { const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), geos = [], mats = new Set();
+      o.traverse((m) => { if (m.isMesh) { const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); geos.push(g); mats.add(m.material); } });
+      P[sg.look] = { geo: mergeGeometries(geos, false), mat: [...mats][0] }; }
+    // (out: the way off the front of its shelf, along the ground: what knocks it sends it that way, not into the back board.)
+    const out = new THREE.Vector3(0, 0, 1).transformDirection(o.parent.matrixWorld); out.y = 0; out.normalize();
+    this.goods.push({ id: `${sg.kind}-s${n}`, kind: sg.kind, look: sg.look, m: o.matrixWorld.clone(), c, r: Math.max(s.x, s.z) / 2 + 0.01, h: s.y / 2, out, awake: false, at: -1 });
+  }
+  _buildGoods() {
+    if (!this.goods?.length || this.goodMeshes) return;
+    this.goodMeshes = {};
+    for (const [look, P] of Object.entries(this._goodShapes)) {
+      const mine = this.goods.filter((g) => g.look === look);
+      const im = new THREE.InstancedMesh(P.geo, P.mat, mine.length); im.name = `shelf-goods-${look}`;
+      mine.forEach((g, i) => { g.at = i; g.mesh = im; im.setMatrixAt(i, g.m); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true;
+      this.group.add(im); this.goodMeshes[look] = im;
+    }
+    // (One box round them all, so a thing flying elsewhere in the room is let by without a look at each.)
+    this.goodsBox = new THREE.Box3(); for (const g of this.goods) this.goodsBox.expandByPoint(g.c); this.goodsBox.expandByScalar(0.6);
+  }
+  /** Take one off the drawing (woken, or broken and gone). */
+  _hideGood(g) { if (g.mesh && g.at >= 0) { g.mesh.setMatrixAt(g.at, _zero); g.mesh.instanceMatrix.needsUpdate = true; } }
+  /** The shelf thing `g` becomes a loose thing going at `vel`, if the place has room for one more (LIMITS.loose).
+   *  Returns the loose thing, or null (already woken, or the place is full: it stays where it stands). */
+  wakeGood(g, vel = null) {
+    if (!g || g.awake || this.full) return null;
+    g.awake = true; this._hideGood(g);
+    const { mesh, half } = tableware(g.kind);
+    if (g.look === 'brown') mesh.traverse((m) => { if (m.isMesh) m.material = M.glassBrown(); });
+    const q = new THREE.Quaternion(); g.m.decompose(_gp, q, _gs);
+    const d = this._addDynamic(g.id, mesh, half, [g.c.x, g.c.y, g.c.z], { density: 0.6 });
+    d.body.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true); mesh.quaternion.copy(q);
+    d.shelf = g.look;
+    if (vel) d.body.setLinvel(vel, true);
+    this.lastGood = g.id;
+    return d;
+  }
+  /** The first shelf thing a line from `from` along `dir` passes within `slack` of, inside `reach`: the thing, with
+   *  `along` (how far), or null. */
+  goodAlong(from, dir, reach, slack = 0.03) {
+    if (!this.goods) return null;
+    let best = null, at = reach;
+    for (const g of this.goods) {
+      if (g.awake) continue;
+      const dx = g.c.x - from.x, dy = g.c.y - from.y, dz = g.c.z - from.z, along = dx * dir.x + dy * dir.y + dz * dir.z;
+      if (along < 0 || along > at + g.r) continue;
+      const ox = dx - dir.x * along, oy = dy - dir.y * along, oz = dz - dir.z * along;
+      if (Math.hypot(ox, oz) < g.r + slack && Math.abs(oy) < g.h + slack) { best = g; at = along; }
+    }
+    if (best) best.along = Math.max(0, at - best.r);
+    return best;
+  }
+  /** A fist or a shove from `from` along `dir`: the shelf thing it reaches is knocked off at `speed`. */
+  pokeGood(from, dir, reach, speed = 2) {
+    const g = this.goodAlong(from, dir, reach, 0.08);
+    return g ? this.wakeGood(g, this._offShelf(g, dir, speed)) : null;
+  }
+  /** How a shelf thing struck going along `dir` at `speed` comes off: out over the shelf's edge, a little sideways
+   *  the way the blow went, and up. */
+  _offShelf(g, dir, speed) {
+    const side = dir.x * g.out.z - dir.z * g.out.x;              // (how far across the shelf the blow was going)
+    return { x: g.out.x * speed * 0.8 + g.out.z * side * speed * 0.5, y: 0.6, z: g.out.z * speed * 0.8 - g.out.x * side * speed * 0.5 };
+  }
+  /** Each frame: something moving fast that comes to a shelf thing knocks it off (a thrown bottle, a crate, a
+   *  woken bottle falling on the one below). Only what moves is looked at, and only near the shelves. */
+  goodsTick() {
+    if (!this.goodsBox || !this.dynamics.length) return;
+    for (let i = 0; i < this.dynamics.length; i++) {
+      const d = this.dynamics[i]; if (d.body.isSleeping()) { d._sp = 0; continue; }
+      // (The speed it came in at: the frame it meets the shelf's edge it has already been stopped by it.)
+      const v = d.body.linvel(), now = Math.hypot(v.x, v.y, v.z), sp = Math.max(now, d._sp || 0); d._sp = now;
+      if (sp < 1.2 || d === this.hero?.held) continue;
+      const t = d.body.translation(); if (!this.goodsBox.containsPoint(_gp.set(t.x, t.y, t.z))) continue;
+      const reach = 0.12 + Math.max(d.half[0], d.half[2]);
+      for (const g of this.goods) {
+        if (g.awake || Math.abs(g.c.y - t.y) > g.h + d.half[1] + 0.03 || Math.hypot(g.c.x - t.x, g.c.z - t.z) > reach + g.r) continue;
+        this.wakeGood(g, this._offShelf(g, _gs.set(v.x, 0, v.z).normalize(), Math.min(4, sp * 0.5)));
+      }
+    }
+  }
+
   pokeSwinger(from, dir, reach, force = 2) {
     let best = null, bestAt = Infinity;
     for (const s of this.swingers) {
@@ -448,6 +545,21 @@ export class Area {
     return hit ? y + 0.5 - hit.timeOfImpact : y;
   }
 
+  /**
+   * Where something falling at (x, z) from about `y` comes to rest (D-108: blood and glass): the ground or floor under
+   * it, looked for as far as 8 m down, or the water's surface where that is higher (or there is no ground in reach,
+   * as off the end of the pier). Returns { y, wet } (wet: it is the water); y itself if there is neither.
+   */
+  landAt(x, y, z) {
+    const hit = this.world.castRay(new RAPIER.Ray({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }), 8.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    const g = hit ? y + 0.5 - hit.timeOfImpact : null, W = this.water;
+    if (W && x > W.bounds[0] && x < W.bounds[2] && z > W.bounds[1] && z < W.bounds[3]) {
+      const s = W.surface(x, z);
+      if ((g == null || s > g) && s < y + 0.5) return { y: s, wet: true };
+    }
+    return { y: g ?? y, wet: false };
+  }
+
   /** Each frame: the glow on what is worth picking up near you (`worth(d)` says which loose things are). */
   glowTick(dt, frame, worth) {
     const hero = this.hero; if (!hero) return;
@@ -563,6 +675,14 @@ export class Area {
     const lying = this.corpseAt(from, dir, reach);
     if (lying && lying.dist > dist) { const f = gun.push * Math.min(4, first.mass()); first.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; }
     if (lying) { out.who = lying.who; out.part = lying.part; out.corpse = true; out.dist = lying.dist; out.point.set(from.x + dir.x * lying.dist, from.y + dir.y * lying.dist, from.z + dir.z * lying.dist); return out; }
+    // (A bottle or a mug on a shelf in the way: it comes off the shelf and the round breaks it, D-108.)
+    const good = this.goodAlong(from, dir, out.dist, 0.06);
+    if (good) {
+      const d = this.wakeGood(good, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 });
+      out.dist = good.along; out.point.set(from.x + dir.x * good.along, from.y + dir.y * good.along, from.z + dir.z * good.along);
+      if (d && this.breakOf(d)) { d.thrownBy = by; this.shatter(d, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; } else if (d) out.knocked = true;
+      return out;
+    }
     const body = hit?.collider.parent();
     if (!body) return out;
     // (A round breaks what breaks: a bottle, a mug, a lantern. Anything else is knocked by it.)
@@ -626,6 +746,7 @@ export class Area {
       this.group.add(this.staticMesh);
       this._visual.forEach((g) => g.dispose());
     }
+    this._buildGoods();
     if (this._statics.children.length) {
       this.baked = bake(this._statics);
       this.baked.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; } });
@@ -816,6 +937,7 @@ export class Area {
       }
     }
     if (broke) for (const [d, v, f] of broke) this.shatter(d, v, f);
+    this.goodsTick();
     updateSwingers(this.swingers, dt, this.time, { outside: !!this.env?.daylight, player: this.swingPlayer, dynamics: this.dynamics, heard: this.onSound ? (k, at, v) => this.onSound(k, at, v, 18) : null });
     prof.mark('physics');
   }
@@ -849,8 +971,15 @@ export class Area {
   applyDynamicState(list) {
     if (!list) return;
     const byId = new Map(this.dynamics.map((d) => [d.id, d])), now = this.now?.() ?? 0;
+    const goods = new Map((this.goods || []).map((g) => [g.id, g]));
     for (const s of list) {
       let d = byId.get(s.id);
+      // (A shelf thing that was knocked off: off its shelf again, where it lay; broken: gone, until it is replaced.)
+      const g = goods.get(s.id);
+      if (g && !d) {
+        if (s.gone) { if (s.broke != null && now - s.broke >= REPLACED.days * 1440) { this.replaced = (this.replaced || 0) + 1; continue; } g.awake = true; this._hideGood(g); (this.taken ??= new Set()).add(s.id); if (s.broke != null) (this.brokenAt ??= new Map()).set(s.id, s.broke); continue; }
+        d = this.wakeGood(g); if (!d) continue;
+      }
       if (s.gone && s.broke != null) { if (now - s.broke >= REPLACED.days * 1440) { this.replaced = (this.replaced || 0) + 1; continue; } (this.brokenAt ??= new Map()).set(s.id, s.broke); }
       if (s.gone) { if (d) this.take(d); else (this.taken ??= new Set()).add(s.id); continue; }
       if (!d && s.dropped) d = this.drop(s.dropped, s.p, s.id);

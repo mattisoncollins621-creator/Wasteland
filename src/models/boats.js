@@ -32,6 +32,10 @@ const rubber = () => shared('rubber', () => lambert({ color: 0x262422 }));
 const motorGrey = () => shared('motorGrey', () => { const m = lambert({ map: texture('steel_green_rust.jpg') }); m.color.setRGB(1.05, 1.0, 1.1); m.userData.grain = [0.8, 0.8]; return m; });
 
 /** Rowboat, 4.2 m long, 1.45 m across. */
+/** floor: the floorboards' height over the keel. lift: how far above its middle the rowboat floats (its keel 7 cm in
+ *  the water), so the floorboards stay clear of the swell and the boat's own bob. floorAt: their height above the
+ *  water at the middle, for the box a swimmer stands on in it. */
+export const ROWBOAT = { floor: 0.24, lift: 0.13, floorAt: 0.186 };
 export function makeRowboat() {
   const g = new THREE.Group(); g.name = 'rowboat';
   const L = 4.2, B = 1.45, N = 16, S = 6;
@@ -63,7 +67,9 @@ export function makeRowboat() {
     return g.add(new THREE.Mesh(geo, mat)), geo;
   };
   surface(hullPaint(), 0, 0, false);
-  surface(M.woodTop(), 0.045, 0.07, true);
+  // (The floorboards sit 24 cm above the keel, D-108: at 7 cm the boat had to sit low to float, and the sea showed
+  // inside it between the seats, so it looked swamped. Matt, Dec 19.)
+  surface(M.woodTop(), 0.045, ROWBOAT.floor, true);
   // Gunwale: a sage rail along the top edge on both sides; the transom across the stern.
   for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
     const u0 = i / N, u1 = (i + 1) / N, z0 = -L / 2 + u0 * L, z1 = -L / 2 + u1 * L;
@@ -90,7 +96,7 @@ export function makeRowboat() {
     g.add(oar);
   }
   const bucket = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.11, 0], [0.13, 0.22], [0.12, 0.22], [0.1, 0.01], [0, 0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 10), M.tin());
-  bucket.position.set(0.25, bottom(0.42) + 0.08, -L / 2 + 0.42 * L); g.add(bucket);
+  bucket.position.set(0.25, bottom(0.42) + ROWBOAT.floor + 0.01, -L / 2 + 0.42 * L); g.add(bucket);
   const coil = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 5, 12), rope());
   coil.rotation.x = Math.PI / 2; coil.position.set(0, top(0.86) - 0.12, -L / 2 + 0.86 * L); g.add(coil);
   for (const side of [-1, 1]) {

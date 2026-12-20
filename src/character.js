@@ -9,6 +9,13 @@ import { ITEMS, SLOTS, item } from './items.js';
  * holds; the whole name is that and the family's.
  */
 export const FAMILY = 'Marlowe';
+/**
+ * The player's first name is fixed (Matt, Dec 20, D-108): Jonah for a man, Wren for a woman, so every voice can say
+ * it, as Henry is Henry in Kingdom Come. It follows the body chosen; nothing is typed. A save from before this takes
+ * the name that fits its body.
+ */
+export const PLAYER_NAMES = { m: 'Jonah', f: 'Wren' };
+export const nameFor = (set) => PLAYER_NAMES[set] || PLAYER_NAMES.m;
 /** The first name in a name as given or saved (the family's name taken off the end, if someone typed it too). */
 export const firstName = (name) => String(name || '').trim().replace(new RegExp(`\\s+${FAMILY}$`, 'i'), '');
 /** The whole name: "Wade Marlowe". Empty for no name. */

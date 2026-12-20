@@ -93,8 +93,16 @@ export function makeBar(len) {
 }
 
 /** Wall shelves w wide, h high: bottles and mugs on them. Against a wall at -z, faces +z. */
+/**
+ * Shelves w wide and h tall against a wall at -z, with bottles and mugs on them. What stands on them is marked
+ * `userData.shelfGood` (D-108; Matt, Dec 19: "The bottles on the bar's shelf and in people's houses can't be knocked
+ * down or shot"): the place takes each one off the shelf and draws them all together, a draw for each kind, until
+ * something reaches one; then that one alone becomes a loose thing that falls and breaks (src/area.js shelfGoods).
+ * So the shelves are solid only where they are drawn (userData.solids: back, sides, shelf boards), not as one box.
+ */
 export function makeShelves(w, h, seed = 1) {
   const g = new THREE.Group(); g.name = 'shelves';
+  g.userData.solids = [[w - 0.1, h, 0.03, 0, h / 2, -0.14], [0.05, h, 0.3, -(w / 2 - 0.025), h / 2, 0], [0.05, h, 0.3, w / 2 - 0.025, h / 2, 0]];
   let r = seed * 48271 % 2147483647; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   add(g, box(w - 0.1, h, 0.03, M.boards(), { tile: 1.6, pos: [0, h / 2, -0.14] }));      // between the sides, not through them
   for (const s of [-1, 1]) add(g, box(0.05, h, 0.3, sage(), { tile: T, swap: true, pos: [s * (w / 2 - 0.025), h / 2, 0] }));
@@ -102,9 +110,12 @@ export function makeShelves(w, h, seed = 1) {
   for (let i = 0; i < levels; i++) {
     const y = 0.3 + i * (h - 0.4) / (levels - 1 || 1);
     add(g, box(w - 0.1, 0.03, 0.28, wood(), { tile: T, pos: [0, y, 0] }));
+    g.userData.solids.push([w - 0.1, 0.03, 0.28, 0, y, 0]);
     for (let x = -w / 2 + 0.15; x < w / 2 - 0.12; x += 0.12 + rnd() * 0.1) {
-      const item = rnd() < 0.55 ? bottleMesh(rnd() < 0.5 ? M.glassGreen() : M.glassBrown()) : mugMesh();
+      const bottle = rnd() < 0.55, green = bottle && rnd() < 0.5;
+      const item = bottle ? bottleMesh(green ? M.glassGreen() : M.glassBrown()) : mugMesh();
       item.position.set(x, y + 0.015, -0.03 + rnd() * 0.06); item.rotation.y = rnd() * 6;
+      item.userData.shelfGood = { kind: bottle ? 'bottle' : 'mug', look: bottle ? (green ? 'green' : 'brown') : 'mug' };
       g.add(item);
     }
   }

@@ -100,7 +100,7 @@ export function makePack({ player, hud }) {
       you.innerHTML = `
         <i class="youpic" style="--i:${pack.lookSet?.() === 'f' ? 1 : 0}"></i>
         <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
-        <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;max-width:420px;background:#d9cfae"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
+        <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;max-width:420px;background:#bba67c"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
         <p>Health ${hp} of ${max} · Armour ${s.armour}<br><small>${limbs}</small></p>
         <div class="cols">
           <div><table><tr><th>Attribute</th><th></th></tr>${ATTRS.map((a) => row(NAMES[a], s.attributes[a])).join('')}</table>
