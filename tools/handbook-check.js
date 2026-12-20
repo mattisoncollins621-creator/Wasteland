@@ -100,8 +100,9 @@
       const cOpen = __wl.creator.isOpen; let seen = [];
       // (The name follows the body, D-108: the ring goes to the other body and A picks it; the whole name changes.)
       const setWas = __wl.creator.state.look.set, other = setWas === 'f' ? 'm' : 'f', wholeWas = $('cFull')?.textContent || '';
-      for (let i = 0; i < 6 && nav.current?.dataset?.choose !== 'set'; i++) { press('DOWN'); await raf(); seen.push(nav.current?.textContent?.trim().slice(0, 16) || nav.current?.id || '?'); }
-      if (nav.current?.dataset?.v !== other) { press(other === 'f' ? 'RIGHT' : 'LEFT'); await raf(); }
+      // (From the top of the page the D-pad goes down to the body's buttons, then across to the other.)
+      press('DOWN'); await raf(); nav.put(document.querySelector('#cpanel [data-choose="set"]')); seen.push(nav.current?.textContent?.trim() || '?');
+      for (let i = 0; i < 2 && nav.current?.dataset?.v !== other; i++) { press(other === 'f' ? 'RIGHT' : 'LEFT'); await raf(); seen.push(nav.current?.textContent?.trim() || '?'); }
       const onName = nav.current?.dataset?.choose === 'set' && nav.current.dataset.v === other; press('A'); await frames(4);
       const named = __wl.creator.state.look.set, whole = $('cFull')?.textContent || '', before = wholeWas;
       document.querySelector('#cpanel [data-act="cancel"]')?.click(); await frames(3);
