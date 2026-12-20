@@ -39,7 +39,8 @@ import { PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, 
 import { makeSoundRoom } from './soundroom.js';
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
 loadSounds(import.meta.env.BASE_URL + 'assets/');        // recordings, where there are any (src/sound.js)
-import { pollPad, rumble, rumbling } from './gamepad.js';
+import { pollPad, rumble, rumbling, input, useController } from './gamepad.js';
+import { makePadKeys } from './padkeys.js';
 import { makeGore, GORE } from './gore.js';
 import { GLOW } from './area.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
@@ -48,7 +49,7 @@ import { prof, summarise } from './prof.js';
 import { Character, newPlayer, fullName } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
-import { makeHandbook } from './handbook.js';
+import { makeHandbook, betty } from './handbook.js';
 import { makeNav } from './menunav.js';
 import { makePlaces, PLACES } from './places.js';
 import { drawVisitorMap } from './visitormap.js';
@@ -597,6 +598,9 @@ const lockMouse = () => { try { if (document.pointerLockElement !== canvas) canv
 const nav = makeNav();
 /** The ring is at work in `root` (a menu that is up); asked every time, entered once. */
 const ring = (root) => { if (nav.root !== root) nav.enter(root); return nav; };
+// The on-screen keyboard (D-106): a name box chosen with a controller opens it.
+const padKeys = makePadKeys({ nav });
+nav.onText = (el) => (input.pad ? padKeys.open(el) : false);
 let mapShown = null;
 /** Where the open assignments point: [{ area, at: [x, z] }], `area` being the place those numbers are in. */
 function questMarks() {
@@ -632,14 +636,18 @@ function drawMap() {
   const [x0, z0, x1, z1] = TOWN_MAP.bounds, px = Math.round(Math.max(300, Math.min(holder.clientWidth - 24, (holder.clientHeight - 34) * (x1 - x0) / (z1 - z0))));
   mapShown = drawVisitorMap(hud.$('mapcanvas'), { map: TOWN_MAP, places: places.list(), here: places.onMap(area.id, player.pos.x, player.pos.z), facing: area.id === 'town' ? [f.x, f.z] : null,
     marks: questMarks().map(markOnMap).filter(Boolean).map((at) => ({ at })), words: BOOK.map, px });
-  hud.$('mapnote').firstElementChild.textContent = area.id === 'town' ? '' : BOOK.plain.noMap;
+  const note = hud.$('mapnote'), inside = area.id !== 'town';
+  note.classList.toggle('bettyline', inside);
+  note.innerHTML = inside ? `${betty('hush')}<small>${BOOK.plain.noMap}</small>` : '<small></small>';
 }
-const book = makeHandbook({ $: hud.$, nav, name: () => fullName(player.sheet.name), pad: () => padOn,
+const book = makeHandbook({ $: hud.$, nav, name: () => fullName(player.sheet.name), pad: () => input.pad,
   pages: { cover: {}, pack: { render: () => pack.renderPack() }, you: { render: () => pack.renderYou() }, assignments: { render: () => quests.render() },
     standing: { render: () => pack.renderStanding() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; guardUp(); attackHeld = 0; },
   onClose: () => {} });
 hud.book = pack.book = quests.book = book;
+input.onChange = () => { if (book.open) book.foot(); };
+pack.lookSet = () => (save.look || DEFAULT_PLAYER_LOOK).set;     // the You page's picture: the man's or the woman's (D-106)
 // (The ring coming onto a line of the pack picks that thing, so what it is shows beside the list.)
 nav.onMove = (el) => { if (el?.classList?.contains('it') && el.dataset.kind) pack.pick(el.dataset.kind); };
 const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness.attitude(n), regard: (n) => witness.regard(n),
@@ -654,7 +662,7 @@ const reader = {
   show(kind) {
     if (kind !== 'pamphlet') return false;
     const p = pq.pamphlet, esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    hud.$('readerbody').innerHTML = `<h2>${esc(p.title)}</h2><p class="company">${esc(p.sub)}</p>${p.pages.map(([h, t]) => `<p><i>${esc(h)}</i> ${esc(t)}</p>`).join('')}<p class="foot"><small>${padOn ? 'A or B to close' : '<kbd>E</kbd> or <kbd>Esc</kbd> to close'}</small></p>`;
+    hud.$('readerbody').innerHTML = `<h2>${esc(p.title)}</h2><p class="company">${esc(p.sub)}</p>${p.pages.map(([h, t]) => `<p><i>${esc(h)}</i> ${esc(t)}</p>`).join('')}<p class="foot"><small>${input.pad ? 'A or B to close' : '<kbd>E</kbd> or <kbd>Esc</kbd> to close'}</small></p>`;
     hud.$('reader').classList.remove('hidden'); reader.open = true; pq.read();
     return true;
   },
@@ -1188,9 +1196,13 @@ const PAD_KEYS = { X: 'KeyE', Y: 'KeyF', B: 'KeyQ', UP: 'KeyT', DOWN: 'Tab', STA
 // the handbook's pages, Menu shuts the book.
 const PAD_MENU = { UP: 'ArrowUp', DOWN: 'ArrowDown', LEFT: 'ArrowLeft', RIGHT: 'ArrowRight', A: 'Enter', B: 'Escape', LB: 'PageUp', RB: 'PageDown', START: 'KeyM' };
 const benchShown = () => !hud.$('bench').classList.contains('hidden');
+/** The menu that is up, as the element the ring works in (D-106: the stick moves the ring before any button has). */
+const menuRoot = () => (padKeys.isOpen ? padKeys.el : book.open ? hud.$('menu') : hud.failing() ? hud.$('failbox') : creator.isOpen ? hud.$('cpanel')
+  : soundRoom.open ? hud.$('soundroom') : wait.open ? hud.$('wait') : benchShown() ? hud.$('bench') : null);
 const inMenu = () => book.open || wait.open || reader.open || creator.isOpen || soundRoom.open || benchShown() || hud.failing();
 const padButtons = {
   down(b) {
+    if (padKeys.isOpen) { padKeys.button(b); return; }
     if (b === 'A' && talk.open) { padKey('Enter', 'keydown'); return; }
     if (inMenu() && !talk.open) { if (PAD_MENU[b]) padKey(PAD_MENU[b], 'keydown'); return; }
     if (player.armed && (b === 'RB' || b === 'RT')) { if (!playing()) return; if (b === 'RB') player.reload(); else player.fire(); return; }
@@ -1216,6 +1228,8 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const d = eHold.d; eHold = null; takeNow(d); }
 });
 addEventListener('keydown', (e) => {
+  // The on-screen keyboard is up: a real key puts it away and types in the box itself (D-106).
+  if (padKeys.isOpen) { if (!e.isTrusted) { e.preventDefault(); return; } const b = padKeys.value != null && nav.current; padKeys.close(); if (b?.tagName === 'INPUT') b.focus(); }
   const typing = document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range';
   if (soundRoom.open) { if (e.code === 'Escape') soundRoom.hide(); else if (!typing && ring(hud.$('soundroom')).key(e)) e.preventDefault(); return; }      // (its note boxes take every other key)
   if (e.code === 'Tab') e.preventDefault();          // Tab opens the handbook, never moves the browser's focus
@@ -1299,10 +1313,17 @@ function tick(now) {
   // (The controller is read on every screen refresh, before the steady 30 below, so a press never waits for a frame.)
   if (!bench.active && area && !busy) {
     padOn = pollPad(player.stick, padButtons);
-    if (padOn && inMenu() && !talk.open) nav.stick(player.stick.x, player.stick.z, Math.min(0.1, (now - (tick.padAt || now)) / 1000));
+    const padDt = Math.min(0.1, (now - (tick.padAt || now)) / 1000);
+    if (padOn && inMenu() && !talk.open) {
+      const root = menuRoot(); if (root && nav.root !== root) ring(root);
+      nav.stick(player.stick.x, player.stick.z, padDt); nav.scrollStick(player.stick.lookY, padDt);
+    } else if (padOn && talk.open) { const d = nav.stickDir(0, player.stick.z, padDt); if (d) talk.key(d === 'up' ? 'ArrowUp' : 'ArrowDown'); }
     tick.padAt = now;
     if (!creator.isOpen) meleeTick();
   }
+  // A screen has just shut (a conversation, the handbook, any menu): the press that shut it is used up, so holding A
+  // or Space from it does not jump (D-106; Matt, Dec 20: "I don't want the guy to jump when leaving a conversation").
+  { const up = inMenu() || talk.open; if (tick.up && !up) player.spend(); tick.up = up; }
   const cap = bench.active ? bench.cap : settings.fps;
   if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
@@ -1474,7 +1495,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

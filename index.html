@@ -28,6 +28,11 @@
   #prompt { position: fixed; left: 50%; top: 54%; transform: translateX(-50%); display: none; white-space: nowrap; pointer-events: none; font-size: calc(var(--ui) * .84); }
   #prompt kbd, #help kbd { display: inline-block; min-width: 1.1em; text-align: center; border: 1px solid var(--brass); border-radius: 3px; padding: 0 .28em; margin: 0 .1em; font: inherit; font-size: .86em; font-weight: 700; background: rgba(18, 16, 12, .55); color: var(--cream); text-shadow: none; }
   #prompt .steal { color: #ff7a5c; font-weight: 700; }
+  /* With a controller in use (D-106: body.pad) the keys are its buttons: A, B, X and Y round and in their colours. */
+  kbd.pad { white-space: nowrap; } kbd.pA, kbd.pB, kbd.pX, kbd.pY { border-radius: 50% !important; min-width: 1.15em; padding: 0 !important; color: #fff !important; border-color: rgba(0, 0, 0, .35) !important; }
+  kbd.pA { background: #3f8f3a !important; } kbd.pB { background: #b5372c !important; } kbd.pX { background: #2f62a8 !important; } kbd.pY { background: #c49a1c !important; }
+  body.pad .keysonly, body:not(.pad) .padonly { display: none !important; }
+  body.pad #talkreplies li kbd { display: none; }
   #toast, #note { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--dark); border: 1px solid rgba(176, 141, 74, .4); padding: 6px 14px; border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: calc(var(--ui) * .76); max-width: 86vw; }
   #note { bottom: 74px; } #toast, #note { z-index: 7; }
   #help { position: fixed; right: 10px; bottom: 8px; font-size: calc(var(--ui) * .62); pointer-events: none; text-align: right; opacity: .8; }
@@ -116,20 +121,31 @@
   #bookhead { border-bottom: 2px solid var(--green); padding-bottom: 4px; margin-bottom: 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
   #bookhead h2 { font-size: 1.4em; } #bookhead .aside { font-size: .8em; }
   #bookpages { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+  #bookfoot span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #bookfoot span + span { flex: 0 0 auto; white-space: nowrap; }
   #bookfoot { border-top: 1px solid var(--rule); padding-top: 5px; margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; font-size: .68em; color: #7d7860; letter-spacing: .03em; }
   .book.oncover .bookmain { padding: 0; } .book.oncover #bookhead, .book.oncover #bookfoot { display: none; }
-  /* The cover: green cloth, brass corners, a brass emblem, cream bands for the lettering. */
+  /* The cover (phase 2, D-106): Matt's picture of the handbook's cover, the book shut, so it stands upright beside
+     its tabs. The title sits in the clear band above Betty's emblem; the owner's line and Play in the band below. */
+  .book.oncover { width: auto; background: none; border: 0; box-shadow: none; }
+  .book.oncover #booktabs { background: none; border-right: 0; padding-top: 70px; }
+  .book.oncover .bookmain { flex: 0 0 auto; width: calc(min(690px, 95vh) * .75); background: var(--art-cover) center / 100% 100% no-repeat; border-radius: 3px 6px 6px 3px; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); }
   .cover { height: 100%; }
-  .cloth { height: 100%; box-sizing: border-box; background: #2f5238 repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 4px); border-radius: 0 4px 4px 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--cream); text-align: center; overflow: hidden; }
-  .cloth .corner { position: absolute; width: 0; height: 0; border: 30px solid transparent; }
-  .cloth .corner.tr { right: 0; top: 0; border-top-color: var(--brass); border-right-color: var(--brass); } .cloth .corner.br { right: 0; bottom: 0; border-bottom-color: var(--brass); border-right-color: var(--brass); }
-  .cloth .corner.tl { left: 0; top: 0; border-top-color: var(--brass); border-left-color: var(--brass); } .cloth .corner.bl { left: 0; bottom: 0; border-bottom-color: var(--brass); border-left-color: var(--brass); }
-  .cloth .band { background: var(--paper); color: var(--green); width: 100%; padding: .5em 0 .55em; border-top: 3px double var(--brass); border-bottom: 3px double var(--brass); font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; }
-  .cloth .band span { display: block; font-size: 1.05em; letter-spacing: .32em; } .cloth .band b { display: block; font-size: 1.9em; letter-spacing: .12em; }
-  .cloth .emblem { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--brass); box-shadow: 0 0 0 3px #2f5238, 0 0 0 5px var(--brass); display: flex; align-items: center; justify-content: center; }
-  .cloth .emblem i { width: 54px; height: 54px; background: var(--brass); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
-  .cloth .owner { font-style: italic; font-size: .9em; max-width: 80%; } .cloth small { color: #cfd8c2; }
-  .cloth button { background: var(--paper); color: var(--green); border-color: var(--brass); font-size: 1.1em; padding: .4em 1.6em; font-weight: 700; }
+  .cloth { height: 100%; box-sizing: border-box; padding: 12% 13% 9%; display: flex; flex-direction: column; align-items: center; color: var(--cream); text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .75); }
+  .cloth .band { width: 100%; padding: .35em 0 .4em; border-top: 3px double var(--brass); border-bottom: 3px double var(--brass); font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; }
+  .cloth .band span { display: block; font-size: .82em; letter-spacing: .3em; color: #e8d39a; } .cloth .band b { display: block; font-size: 1.55em; letter-spacing: .1em; }
+  .cloth .emblem { flex: 1; }
+  .cloth .owner { font-style: italic; font-size: .86em; max-width: 92%; margin-bottom: 10px; } .cloth small { color: #cfd8c2; margin-top: 8px; font-size: .62em; }
+  .cloth button { background: var(--paper); color: var(--green); border-color: var(--brass); font-size: 1.05em; padding: .35em 1.6em; font-weight: 700; text-shadow: none; }
+  /* The open pages (D-106): Matt's plain page behind every page, the fancy one behind the assignment sheets. */
+  .book:not(.oncover) .bookmain { background: var(--art-plain) center / 100% 100% no-repeat; padding: 30px 40px 24px 38px; }
+  .book[data-tab=assignments] .bookmain { background-image: var(--art-fancy); padding: 62px 92px 30px 96px; }
+  /* The tab pictures (D-106), one sheet of seven in the tabs' order. */
+  #booktabs .ti { display: inline-block; width: 1.75em; height: 1.75em; vertical-align: middle; margin: -.2em .45em -.2em 0; background: var(--art-tabs) calc(var(--i) * 100% / 6) 0 / 700% 100% no-repeat; }
+  /* Stamps and seals (one sheet: star, frame, tick, cross, fish scales, wheat sheaf) and Betty's four poses. */
+  .seal { display: inline-block; width: 2.4em; height: 2.4em; background: var(--art-stamps) calc(var(--i) * 100% / 5) 0 / 600% 100% no-repeat; vertical-align: middle; }
+  .betty { display: block; width: 150px; height: 185px; margin: 6px auto; background: var(--art-betty) calc(var(--i) * 100% / 3) 0 / 400% 100% no-repeat; }
+  .bettyline { display: flex; align-items: center; gap: 12px; } .bettyline .betty { margin: 0; flex: 0 0 auto; width: 110px; height: 136px; }
+  .youpic { float: right; width: 112px; height: 112px; margin: 0 0 6px 14px; background: var(--art-you) calc(var(--i) * 100%) 0 / 200% 100% no-repeat; }
   /* The pack: a sorted list in groups on the left, the thing picked on the right. */
   #packbody .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
   #packbody .cols { display: flex; gap: 18px; align-items: flex-start; }
@@ -141,13 +157,14 @@
   #packbody .about h4 { font-size: 1.05em; } #packbody .about .acts { margin-top: 8px; } #packbody .about .acts button { margin: 3px 6px 3px 0; }
   #packbody .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
   #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
-  #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
+  #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody td .seal { margin-right: 10px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
   #mapcanvas { display: block; margin: 0 auto; }
   /* Assignment sheets. */
   #questsbody .sheet { position: relative; border-bottom: 1px solid var(--rule); padding: 8px 0 10px; }
-  #questsbody .sheet h3 { font-size: 1.15em; margin-top: 0; } #questsbody .sheet h4 { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; }
+  #questsbody .sheet h3 { font-size: 1.15em; margin-top: 0; } #questsbody .sheet h3, #questsbody .sheet > .company { padding-right: 9.5em; } #questsbody .sheet h4 { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; }
   #questsbody .sheet ul { margin: 4px 0 0; padding-left: 22px; } #questsbody .sheet .goal { margin: 0; }
-  #questsbody .sheet .stamp { position: absolute; right: 2px; top: 10px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; opacity: .85; }
+  #questsbody .sheet .seal { position: absolute; right: 0; top: 2px; width: 3.2em; height: 3.2em; transform: rotate(-6deg); opacity: .9; }
+  #questsbody .sheet .stamp { position: absolute; right: 72px; top: 14px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; opacity: .85; }
   #questsbody .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #questsbody .sheet.closed h3, #questsbody .sheet.closed .goal { color: #6f6b58; }
   #questsbody .sheet .ended { margin: 8px 0 0; padding: 6px 10px; background: rgba(63, 107, 71, .1); border-left: 4px solid var(--green); }
   /* Saves. */
@@ -170,6 +187,7 @@
   #talkreplies li kbd { margin-right: 9px; font-size: .82em; } #talkreplies li b { color: var(--red); font-weight: 700; }
   #slips { position: fixed; right: 14px; top: 64px; z-index: 6; width: min(330px, 46vw); padding: 9px 14px 10px; box-sizing: border-box; transform: translateX(118%); transition: transform .32s ease-out; pointer-events: none; }
   #slips.on { transform: translateX(0); }
+  #slips .seal { float: left; width: 2.2em; height: 2.2em; margin: 0 10px 0 -4px; }
   #slips b { display: block; font-size: .9em; } #slips small { display: block; color: var(--green); font-size: .66em; font-style: italic; margin-top: 2px; }
   #reader { z-index: 6; } #reader .paper { width: min(520px, calc(100% - 40px)); max-height: calc(100% - 44px); overflow: auto; padding: 24px 30px; box-sizing: border-box; line-height: 1.42; } #reader h2 { font-size: 1.5em; }
   .paper .foot small { color: #7d7860; letter-spacing: .06em; }
@@ -196,6 +214,14 @@
   #creator .chint { position: absolute; right: 16px; bottom: 14px; font-size: 13px; }
   @media (max-width: 760px) { #creator .cpanel { width: 100%; opacity: .94; } }
 
+  /* The on-screen keyboard (src/padkeys.js, D-106): under the name box, over everything else. */
+  #padkeys { position: fixed; z-index: 9; width: auto; max-width: none; padding: 12px 14px 10px; font-size: calc(var(--ui) * .86); }
+  #padkeys .pkshow { border: 1px solid #b9ad88; background: #f8f1dc; border-radius: 4px; padding: .25em .5em; min-height: 1.4em; margin-bottom: 8px; font-weight: 600; }
+  #padkeys .pkcaret { display: inline-block; width: 2px; height: 1.05em; background: var(--ink); vertical-align: -0.15em; margin-left: 1px; }
+  #padkeys .pkrow { display: flex; gap: 4px; margin: 4px 0; justify-content: center; }
+  #padkeys .pkrow button { width: 2.3em; margin: 0; padding: .28em 0; text-align: center; }
+  #padkeys .pkrow button.wide { width: auto; padding: .28em .9em; } #padkeys .pkrow button.space { flex: 1; }
+  #padkeys .pkhint { text-align: center; font-size: .72em; color: #6f6b58; margin-top: 6px; }
   /* The sound test room (D-082, src/soundroom.js) */
   #soundroom .card { max-width: 780px; max-height: 94vh; font-size: 15px; }
   .srow { border-top: 1px solid var(--rule); padding: 9px 0 7px; }
@@ -227,7 +253,7 @@
 <div id="slips" class="paper"></div>
 <div id="talk" class="paper hidden"><div class="who" id="talkwho"></div><div id="talktext"></div><ol id="talkreplies"></ol></div>
 <div id="reader" class="overlay hidden"><div class="paper" id="readerbody"></div></div>
-<div id="help" class="hudtext"><kbd>Tab</kbd> handbook · <kbd>M</kbd> pause</div>
+<div id="help" class="hudtext"><span class="keysonly"><kbd>Tab</kbd> handbook · <kbd>M</kbd> pause</span><span class="padonly"><kbd class="pad">D-pad ↓</kbd> handbook · <kbd class="pad">Menu</kbd> pause</span></div>
 <div id="vitals" class="hudtext"></div>
 <div id="foe" class="hudtext"></div>
 <div id="eye" class="hudtext"><div class="lid"></div><span id="eyeNote"></span></div>
@@ -253,9 +279,8 @@
     <header id="bookhead"></header>
     <div id="bookpages">
       <section class="page cover hidden" data-page="cover"><div class="cloth">
-        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
         <div class="band"><span id="coverA"></span><b id="coverB"></b></div>
-        <div class="emblem"><i></i></div>
+        <div class="emblem"></div>
         <div class="owner" id="coverowner"></div>
         <button id="btnOpen">Play</button>
         <small id="coverbuild">Wasteland · the phase 1 test town</small>
@@ -315,7 +340,7 @@
           Combinations: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
           The revolver: <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
           Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on · D-pad up wait, down the handbook, left crouch, right the revolver (then RT fire, RB reload) · View quicksave · Menu pause<br>
-          Controller in menus: D-pad or left stick move · A choose · B back · LB and RB turn the handbook's pages<br>
+          Controller in menus: D-pad or left stick move · A choose · B back · LB and RB turn the handbook's pages · right stick scrolls · a name box opens a keyboard (A types, B deletes, Menu finishes)<br>
           Testing: <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate</p>
         </details>
         <details id="musicbox"><summary>Music and credits</summary>

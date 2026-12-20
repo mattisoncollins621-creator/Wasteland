@@ -4,6 +4,7 @@
 // bars for health and stamina in a corner fade away when both are full and nothing is happening, and it all takes
 // its colours from the world's own worn brass, cream and sea green (index.html). The menus are the handbook
 // (src/handbook.js).
+import { input, padMarkup } from './gamepad.js';
 const $ = (id) => document.getElementById(id);
 /**
  * The compass. north: the way north lies on the ground, [x, z]. It follows the game's own sun (src/daylight.js),
@@ -178,7 +179,12 @@ export const hud = {
   hurt() { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 0.85; requestAnimationFrame(() => { h.style.transition = 'opacity .6s'; h.style.opacity = 0; }); },
 
   // (D-101: written only when it changes. Written every frame, it was the page's text made anew each time.)
-  prompt(text) { if (text === this._prompt) return; this._prompt = text; const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
+  // (D-106: with a controller in use the keys it names are its buttons instead; written again when that changes.)
+  prompt(text) {
+    const key = input.pad ? 'pad:' + text : text;
+    if (key === this._prompt) return; this._prompt = key;
+    const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = input.pad ? padMarkup(text) : text;
+  },
 
   /** A short note (standing changed, a favor moved on): shown above the toast, one after another, so that two at
    *  once are both read (D-092). `notes` keeps the last few, for tests. */

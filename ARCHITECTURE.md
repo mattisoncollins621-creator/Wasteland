@@ -74,6 +74,7 @@ src/
   pack.js             three pages of the handbook: Pack (groups, weight, worth, the thing picked), You, Standing
   handbook.js         the handbook: the one book every menu is a page of, its tabs, its cover (D-097)
   menunav.js          the ring: moving round any menu with a controller or the arrow keys
+  padkeys.js          the on-screen keyboard: typing a name with a controller (D-106)
   places.js           the town's places as the player comes to know them: found, named, on the compass
   visitormap.js       the Map page: the company's visitor map, drawn from the town's layout
   data/handbook.json  the handbook's own words: tabs, the pack's groups, the map's names
@@ -568,7 +569,23 @@ updated at all.
 
 **The ring** (`src/menunav.js`): `nav.enter(root)` gives it a menu, `nav.key(e)` takes the arrow keys and Enter,
 `nav.stick(x, y, dt)` the left stick, `nav.put(el)` follows the mouse. In main.js, `ring(root)` enters a menu the
-first time a key reaches it. A controller's buttons become keys (`PAD_MENU`) whenever `inMenu()`.
+first time a key reaches it, and the stick enters `menuRoot()` itself (D-106). A controller's buttons become keys
+(`PAD_MENU`) whenever `inMenu()`. Since D-106: left and right keep to the row; a slider or list pushed past its end
+moves on; coming into a `data-navhome` group (the handbook's tabs) lands on its `.on` one; past the last thing a
+page scrolls on, and `nav.scrollStick` scrolls with the right stick; `nav.audit(root)` walks a menu as a controller
+does (tools/controller-check.js holds every menu to it); `nav.onText(el)` opens the on-screen keyboard
+(`src/padkeys.js`) for a name box chosen with a controller.
+
+**Controller or keys** (`src/gamepad.js`, D-106): `input.pad` is true while a controller is in use (connected, or a
+button or stick used) and false once a real key, click or mouse move is; `useController(on)` sets it and the body's
+`pad` class. `hud.prompt` gives `<kbd>` keys as Xbox buttons (`padMarkup`, `PAD_NAMES`) while it is true; markup with
+`keysonly` and `padonly` classes shows one or the other. When a screen shuts (`inMenu() || talk.open` turns false)
+the main loop calls `player.spend()`: the jump button still held from shutting it does nothing until let go.
+
+**Menu art** (D-106): Matt's pictures, cut into `public/assets/ui/` (docs/ASSETS.md), are named in the page's styles
+as `--art-cover`, `--art-plain`, `--art-fancy`, `--art-tabs`, `--art-you`, `--art-stamps`, `--art-betty`, set by
+`src/handbook.js` from the game's own address. `seal(name)` and `betty(pose)` there give the markup for a stamp or
+a pose; they are page pictures, so they add nothing to what the graphics chip draws.
 
 **Places** (`src/places.js`): `TOWN_PLACES` (in `src/areas/town.js`) gives each place a mark `at` and how it is
 found (`rect`, `r` or `inside` a building); `places.tick` finds them, `places.name(id)` puts a name on the map

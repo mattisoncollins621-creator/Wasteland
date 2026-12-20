@@ -248,7 +248,8 @@ export class Player {
     if (this.down) fx = fz = 0;                                  // on the ground you go nowhere
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
     if (this.sitting) {
-      if (this.enabled && (fx || fz || k.has('Space') || pad.jump)) { this.stand(); this.spaceWas = true; }
+      const jumpKey = this.unspent(k.has('Space') || pad.jump);
+      if (this.enabled && (fx || fz || jumpKey)) { this.stand(); this.spaceWas = true; }
       else {
         // You can look round as far as a seated neck and shoulders turn, not out through your own back.
         const st = this.sitting, turn = Math.atan2(Math.sin(this.yaw - st.yaw), Math.cos(this.yaw - st.yaw));
@@ -297,7 +298,7 @@ export class Player {
     if (this.step) { const S = this.step, use = Math.min(dt, S.t); mx += S.vx * use; mz += S.vz * use; if ((S.t -= dt) <= 0) this.step = null; }
     if (this.knockV.lengthSq() > 1e-4) { mx += this.knockV.x * dt; mz += this.knockV.z * dt; this.knockV.multiplyScalar(Math.max(0, 1 - dt * 9)); }
 
-    const space = this.enabled && (k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
+    const space = this.enabled && this.unspent(k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
     this.spaceWas = space;
     this.downTick(dt, pressed);
     if (this.vaulting) { this.vaultStep(dt); return; }
@@ -412,6 +413,16 @@ export class Player {
     this.body.setNextKinematicTranslation(this.pos);
     this.yaw = spot.yaw + Math.PI; this.pitch = -0.1;            // facing the way the seat faces
     return true;
+  }
+  /**
+   * A screen has just shut (D-106): the jump button (Space, or A) that may still be held from shutting it is used up,
+   * and does nothing in the world until it has been let go.
+   */
+  spend() { this.spent = true; }
+  /** `held` (the jump button is down), unless it is still the press that shut a screen. */
+  unspent(held) {
+    if (this.spent) { if (held) return false; this.spent = false; }
+    return held;
   }
   stand() {
     const st = this.sitting; if (!st) return false;

@@ -12,6 +12,16 @@ import BOOK from './data/handbook.json';
 import QUESTS from './data/quests.json';
 
 export const TABS = BOOK.tabs;
+// Matt's menu art (phase 2, D-106: art/menu/, cut and shrunk into public/assets/ui/ by the build chat). The page's
+// styles name them as --art-*, set here so the address works wherever the game is served from.
+const ART = import.meta.env.BASE_URL + 'assets/ui/';
+export const ART_FILES = { cover: 'cover.jpg', plain: 'page-plain.jpg', fancy: 'page-fancy.jpg', tabs: 'tabs.webp', you: 'you.webp', stamps: 'stamps.webp', betty: 'betty-poses.webp' };
+/** The stamps sheet's order, and Betty's poses. `seal(name)` and `betty(name)` give the markup for one. */
+export const SEALS = ['star', 'frame', 'tick', 'cross', 'fish', 'wheat'];
+export const POSES = ['wave', 'thumbs', 'hush', 'point'];
+export const seal = (name, title = '') => `<i class="seal" style="--i:${Math.max(0, SEALS.indexOf(name))}"${title ? ` title="${title}"` : ''}></i>`;
+export const betty = (name) => `<i class="betty" style="--i:${Math.max(0, POSES.indexOf(name))}"></i>`;
+if (typeof document !== 'undefined') for (const [k, f] of Object.entries(ART_FILES)) document.documentElement.style.setProperty(`--art-${k}`, `url("${ART}${f}")`);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /**
@@ -21,7 +31,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  */
 export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = null, pad = () => false }) {
   const root = $('menu'), book = $('book'), tabs = $('booktabs'), head = $('bookhead'), foot = $('bookfoot'), holder = $('bookpages');
-  tabs.innerHTML = TABS.map((t, i) => `<button data-tab="${t.id}"><span class="n">${i + 1}</span>${esc(t.name)}</button>`).join('');
+  tabs.innerHTML = TABS.map((t, i) => `<button data-tab="${t.id}"><i class="ti" style="--i:${i}"></i><span class="n">${i + 1}</span>${esc(t.name)}</button>`).join('');
   const sections = Object.fromEntries([...holder.querySelectorAll('[data-page]')].map((el) => [el.dataset.page, el]));
   const [coverA, coverB] = QUESTS.cover.title.split(': ');
   $('coverA').textContent = coverA; $('coverB').textContent = coverB || '';
@@ -38,7 +48,7 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
       root.classList.remove('hidden'); document.body.classList.add('reading');
       for (const [id, el] of Object.entries(sections)) el.classList.toggle('hidden', id !== tab);
       for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
-      book.classList.toggle('oncover', tab === 'cover');
+      book.classList.toggle('oncover', tab === 'cover'); book.dataset.tab = tab;
       const t = TABS.find((x) => x.id === tab);
       head.innerHTML = t ? `<h2>${esc(t.heading)}</h2><span class="aside">${esc(t.aside)}</span>` : '';
       if (tab === 'cover') $('coverowner').textContent = QUESTS.cover.owner.replace('{name}', name() || 'a new associate');
@@ -71,7 +81,7 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
     /** Draw the page that is open again (something on it has changed). */
     render() { if (api.open) pages[api.tab]?.render?.(); },
     foot() {
-      foot.innerHTML = `<span>${esc(QUESTS.cover.title)}</span><span>${pad() ? 'LB RB pages · D-pad move · A choose · B close' : '1 to 7 pages · arrows move · Enter chooses · Tab closes'}</span>`;
+      foot.innerHTML = `<span>${esc(QUESTS.cover.title)}</span><span>${pad() ? 'LB RB pages · stick or D-pad move · right stick scrolls · A choose · B close' : '1 to 7 pages · arrows move · Enter chooses · Tab closes'}</span>`;
     },
     /** A key while the book is open. Returns true if the book dealt with it. */
     key(e) {
@@ -84,7 +94,15 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
       return false;
     },
   };
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) api.show(b.dataset.tab); });
+  // A tab chosen where the ring is (a controller's A, Enter) keeps the ring on the tabs, so the next press of up or
+  // down goes to the next tab, not into the page (D-106). The ring goes into the page with right.
+  tabs.dataset.navhome = '';
+  tabs.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    const onTabs = nav.current === b;
+    api.show(b.dataset.tab);
+    if (onTabs) nav.put(tabs.querySelector('.on'));
+  });
   // Wherever the mouse presses, the ring follows, so the two never disagree.
   root.addEventListener('pointerdown', (e) => nav.put(e.target));
   return api;

@@ -10,6 +10,7 @@
 // up or down, a crime seen, a skill rising, the game saving. The plain line is large; the company's line is small
 // print under it. Slips that fire often carry no company line.
 import DATA from './data/quests.json';
+import { seal, betty } from './handbook.js';
 
 export const QUESTS = DATA;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,6 +19,8 @@ const fill = (text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (
 export const secondHalf = (company) => { const m = /^[^a-z]*?[.!]\s+(.+)$/.exec(company || ''); return m ? m[1] : ''; };
 /** How long a slip stays, in seconds, and how many wait in line before the oldest is let go unseen. */
 export const SLIPS = { stay: 4.2, most: 6 };
+/** The seal a slip carries (D-106): a star for new work, a tick for work closed, the company's wheat sheaf for the rest. */
+const SLIP_SEAL = { start: 'star', end: 'tick' };
 
 /**
  * memory: the saved memories (sheets are kept beside standing); now(): the game minute; name(): the player's name;
@@ -59,7 +62,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       if (showing && t > until) { showing = null; box.classList.remove('on'); until = t + 350; return; }
       if (!showing && queue.length && t > until) {
         showing = queue.shift(); until = t + SLIPS.stay * 1000;
-        box.innerHTML = `<b>${esc(showing.plain)}</b>${showing.small ? `<small>${esc(showing.small)}</small>` : ''}`;
+        box.innerHTML = `${seal(SLIP_SEAL[showing.kind] || 'wheat')}<b>${esc(showing.plain)}</b>${showing.small ? `<small>${esc(showing.small)}</small>` : ''}`;
         box.classList.add('on');
       }
     },
@@ -116,14 +119,14 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       if (!body) return;
       const P = DATA.page, all = api.sheets();
       const one = (s) => `<section class="sheet${s.closed ? ' closed' : ''}">
-        <div class="stamp">${s.closed ? esc(P.closed) : esc(P.open)}</div>
+        ${seal(s.closed ? 'tick' : 'star')}<div class="stamp">${s.closed ? esc(P.closed) : esc(P.open)}</div>
         <h3>${esc(s.plain)}</h3>
         <p class="company">${esc(s.title)} <i>${esc(s.tagline)}</i></p>
         <p class="goal">${esc(s.goal)}</p>
         ${s.facts.length ? `<h4>${esc(P.know)}</h4><ul>${s.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
         ${s.closed ? `<p class="ended">${s.company ? `<span class="company">${esc(s.company)}</span><br>` : ''}${esc(s.end)}</p>` : ''}
       </section>`;
-      body.innerHTML = all.length ? all.map(one).join('') : `<p class="goal">${esc(P.none)}</p>`;
+      body.innerHTML = all.length ? all.map(one).join('') : `<div class="bettyline">${betty('point')}<p class="goal">${esc(P.none)}</p></div>`;
     },
   };
   return api;

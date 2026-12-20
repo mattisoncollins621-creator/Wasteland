@@ -11,6 +11,9 @@ import BOOK from './data/handbook.json';
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
 import { ITEMS, SLOTS, item } from './items.js';
+import { seal, betty } from './handbook.js';
+/** The seal beside each line of the Standing page (D-106): the harbor's fish scales, the company's wheat, the town's star. */
+const STAND_SEAL = { council: 'fish', cult: 'wheat', town: 'star' };
 
 const NAMES = {
   strength: 'Strength', agility: 'Agility', endurance: 'Endurance', wits: 'Wits', charm: 'Charm',
@@ -65,7 +68,7 @@ export function makePack({ player, hud }) {
           <span><img class="coin" src="${COIN}" alt="">${cash(s.money)}</span></div>
         ${over ? `<p><span class="aside">${esc(BOOK.heavy.company)}</span> <b style="color:var(--red)">${esc(BOOK.heavy.plain)}</b></p>` : ''}
         <div class="cols">
-          <div class="list">${groups.length ? `<div class="head"><span></span><span>${esc(P.weight)}</span><span>${esc(P.worth)}</span></div>` : `<p>${esc(P.empty)}</p>`}
+          <div class="list">${groups.length ? `<div class="head"><span></span><span>${esc(P.weight)}</span><span>${esc(P.worth)}</span></div>` : `<div class="bettyline">${betty('wave')}<p>${esc(P.empty)}</p></div>`}
             ${groups.map((g) => `<h3>${esc(g.label)} <small>${esc(g.small)}</small></h3>${g.items.map(line).join('')}`).join('')}</div>
           <div class="about" id="packabout"></div>
         </div>`;
@@ -95,6 +98,7 @@ export function makePack({ player, hud }) {
       const hp = Math.round(s.health), max = s.maxHealth;
       const limbs = LIMBS.map((l) => `${NAMES[l]}: ${s.isHurt(l) ? '<b style="color:var(--red)">hurt</b>' : 'fine'}`).join(' · ');
       you.innerHTML = `
+        <i class="youpic" style="--i:${pack.lookSet?.() === 'f' ? 1 : 0}"></i>
         <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
         <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;max-width:420px;background:#d9cfae"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
         <p>Health ${hp} of ${max} · Armour ${s.armour}<br><small>${limbs}</small></p>
@@ -107,7 +111,7 @@ export function makePack({ player, hud }) {
     },
     renderStanding() {
       if (!stand) return;
-      stand.innerHTML = `<table class="standing">${(pack.standing?.() || []).map((r) => `<tr><td>${esc(r.name)}</td><td><b class="${r.word === 'Hated' || r.word === 'Wary' ? 'hurt' : ''}">${r.word}</b></td></tr>`).join('')}</table>`;
+      stand.innerHTML = `<table class="standing">${(pack.standing?.() || []).map((r) => `<tr><td>${seal(STAND_SEAL[r.group] || 'star')}${esc(r.name)}</td><td><b class="${r.word === 'Hated' || r.word === 'Wary' ? 'hurt' : ''}">${r.word}</b></td></tr>`).join('')}</table>`;
     },
   };
   body.addEventListener('click', (e) => {

@@ -1,6 +1,7 @@
 // A controller (step 5a, D-075; Matt: "I also like using an Xbox controller"). The standard layout every browser
 // gives an Xbox pad: sticks move and look, and each button is one of the game's own actions, so the controller does
-// exactly what the keys and the mouse do. Menus, the pack and the character creator still need the mouse.
+// exactly what the keys and the mouse do. Menus (D-097) are worked with the ring (src/menunav.js); typing a name with
+// the on-screen keyboard (src/padkeys.js, D-106).
 //   left stick: move (click it: run)     right stick: look
 //   RB: light attack    RT: heavy attack    LT: block (just as a blow lands: a counter)    B: dodge
 //   A: jump, and Play on the menu      X: use, take, talk (E)     Y: fists up or down
@@ -31,6 +32,33 @@ export function rumble(kind) {
   try { a.playEffect('dual-rumble', { startDelay: 0, duration: r[2], strongMagnitude: r[0], weakMagnitude: r[1] })?.catch?.(() => {}); } catch { return false; }
   return true;
 }
+/**
+ * Which the player is using (phase 2, D-106; Matt, Dec 20: "We may also want the game to recognize that there is a
+ * controller connected and the game adjusts to that"). `pad` turns true when a controller is connected or one of its
+ * buttons or sticks is used, and false again when the keyboard or the mouse is (a real key or click, or the mouse
+ * moved more than `mouse` pixels at once: a nudged desk does not count). The page's body has the class `pad` while
+ * it is true, so the play screen and menus show the Xbox buttons; `onChange(pad)` is told each time it turns.
+ */
+export const input = { pad: false, mouse: 6, onChange: null };
+export function useController(on) {
+  on = !!on; if (on === input.pad) return;
+  input.pad = on;
+  if (typeof document !== 'undefined') document.body.classList.toggle('pad', on);
+  input.onChange?.(on);
+}
+if (typeof addEventListener !== 'undefined') {
+  addEventListener('gamepadconnected', (e) => { if (e.gamepad?.mapping === 'standard') useController(true); });
+  addEventListener('keydown', (e) => { if (e.isTrusted) useController(false); }, true);
+  addEventListener('mousedown', (e) => { if (e.isTrusted) useController(false); }, true);
+  addEventListener('mousemove', (e) => { if (e.isTrusted && input.pad && Math.abs(e.movementX) + Math.abs(e.movementY) > input.mouse) useController(false); }, true);
+}
+/** The Xbox names for the keys and clicks the game's prompts name (`<kbd>E</kbd>` and the like). */
+export const PAD_NAMES = { E: 'X', Space: 'A', Enter: 'A', Click: 'RB', 'Right click': 'LT', Tab: 'D-pad ↓', J: 'D-pad ↓', M: 'Menu', Esc: 'B', Q: 'B', T: 'D-pad ↑', P: 'View', C: 'D-pad ←', 2: 'D-pad →', F: 'Y', X: 'RS', R: 'RB', L: 'View' };
+/** Markup with its `<kbd>` keys given as controller buttons (A, B, X and Y in their own colours). */
+export const padMarkup = (html) => String(html).replace(/<kbd>([^<]+)<\/kbd>/g, (m, k) => {
+  const b = PAD_NAMES[k]; if (!b) return m;
+  return `<kbd class="pad${/^[ABXY]$/.test(b) ? ' p' + b : ''}">${b}</kbd>`;
+});
 const axis = (v) => { const a = Math.abs(v); return a < PAD.dead ? 0 : Math.sign(v) * Math.min(1, (a - PAD.dead) / (PAD.full - PAD.dead)); };
 
 /**
@@ -43,6 +71,7 @@ export function pollPad(stick, on) {
   for (const g of pads) if (g && g.connected && g.mapping === 'standard') { p = g; break; }
   pad = p;
   if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = false; was.any = false; } return false; }
+  if (!was.any) useController(true);        // (a controller already plugged in when the page loads: no event says so)
   was.any = true;
   stick.x = axis(p.axes[0] || 0); stick.z = axis(p.axes[1] || 0);
   const lx = axis(p.axes[2] || 0), ly = axis(p.axes[3] || 0);
@@ -50,9 +79,10 @@ export function pollPad(stick, on) {
   const held = (i) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > PAD.trigger); };
   if (held(B.LS)) was.run = true; if (!stick.x && !stick.z) was.run = false;   // click the stick to run until you stop
   stick.run = !!was.run; stick.jump = held(B.A);
+  if (!input.pad && Math.max(Math.abs(stick.x), Math.abs(stick.z), Math.abs(lx), Math.abs(ly)) > 0.5) useController(true);
   for (const [name, i] of Object.entries(B)) {
     const h = held(i);
-    if (h && !was[name]) on.down?.(name); else if (!h && was[name]) on.up?.(name);
+    if (h && !was[name]) { useController(true); on.down?.(name); } else if (!h && was[name]) on.up?.(name);
     was[name] = h;
   }
   return true;
