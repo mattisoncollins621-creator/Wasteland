@@ -41,7 +41,8 @@
     // ---- 1. The closing lines on Odessa's sheet for the three deaths: a company line and a plain one, no stand-ins ----
     out.stage = 'closing';
     { const E = Q.data.sheets.pamphlets.ends, half = (id) => { fresh(); Q.start('pamphlets', [], true); const n0 = Q.count; Q.end('pamphlets', id); const sh = Q.sheets().find((s) => s.id === 'pamphlets'); return { company: sh.company, plain: sh.end, slip: Q.since(n0).map((s) => s.plain + ' / ' + s.small).join(), standIn: !!E[id].standIn }; };
-      out.closing = { blood: half('blood'), fayeGone: half('fayeGone'), eli: half('eli') }; fresh(); }
+      const favor = (id) => { const e = Q.data.sheets[id].ends.over; return { company: e.company, plain: e.plain, standIn: !!e.standIn }; };
+      out.closing = { blood: half('blood'), fayeGone: half('fayeGone'), eli: half('eli'), favorFaye: favor('favor-pamphlets'), favorOdessa: favor('favor-banner') }; fresh(); }
 
     // ---- 2. Odessa and Amos at the corner table, 18:30: heard from nearby, once an evening, a way into the job ----
     out.stage = 'argument';

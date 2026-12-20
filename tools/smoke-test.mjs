@@ -43,7 +43,10 @@ try {
     await page.click('button[data-choose="build"][data-v="heavy"]');
     await page.evaluate(() => { const r = document.querySelector('input[data-range="height"]'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.evaluate(() => { const r = document.querySelector('input[data-morph="2"]'); r.value = 0.6; r.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.fill('#cName', 'Mara Quill');
+    // (The family's name is fixed, D-098: the creator asks for a first name and shows the whole one. Someone who
+    // types the family's name as well is not made a Marlowe twice.)
+    await page.fill('#cName', 'Mara Marlowe');
+    const whole = await page.evaluate(() => ({ label: document.querySelector('#cpanel h3').textContent, shown: document.getElementById('cFull').textContent }));
     const stillBlocked = await page.evaluate(() => document.getElementById('cDone').disabled);
     await page.click('button[data-attr="strength"][data-d="-1"]');
     for (const a of ['agility', 'agility', 'wits', 'charm', 'charm', 'endurance']) await page.click(`button[data-attr="${a}"][data-d="1"]`);
@@ -54,10 +57,10 @@ try {
     const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3), bodyEye: +__wl.body.eyeHeight.toFixed(3),
       stored: JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k).includes('"look"')) || '{}')).look?.set }));
     const a = made.a;
-    check(blocked && stillBlocked && full && !made.open && made.name === 'Mara Quill' && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
+    check(blocked && stillBlocked && full && !made.open && made.name === 'Mara' && whole.label === 'First name' && whole.shown === 'Mara Marlowe' && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
       && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
       && made.look.outfit !== 'net_mender' && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',
-    `a new game opens the character creator: a name and all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
+    `a new game opens the character creator: a first name (you are a Marlowe: "${whole.shown}") and all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
   }
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
   // Graphics presets (D-050): a new save starts on the Chromebook settings, and the menu switches both ways.
@@ -191,7 +194,7 @@ try {
       document.querySelector('button[data-act="cancel"]').click(); await new Promise((res) => setTimeout(res, 300));
       return { ...o, closed: !__wl.creator.isOpen, menu: !document.getElementById('menu').classList.contains('hidden'), same: JSON.stringify(__wl.save.look) === before, savedHead: __wl.save.look.head };
     });
-    check(r.open && r.name === 'Mara Quill' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
+    check(r.open && r.name === 'Mara' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
   }
   // Bare hands take the colour of the face above them (D-065): the farmhand's forearms under a dark face and a fair one.
   {
@@ -1428,7 +1431,7 @@ try {
       && /Odessa: E talk/.test(Pm.herFavorFirst) && Pm.odessa?.ok && /carrying her paper/.test(Pm.odessa.said) && Pm.odessa.left === 1 && Pm.odessaMinds === 'slight' && Pm.odessaCold?.tone === 'cold' && /nothing for you today/.test(Pm.odessaCold.said) && Pm.odessaCold.offers === ''
       && Pm.second?.ok && Pm.second.left === 0 && Pm.second.placed === 3,
       `handing them out: a townsperson and Eli take one; Junie will not (and is not asked twice); Odessa will not, remembers it, turns cold and has no favor to ask of you; a third taker makes three (${show({ notes: Pm.notes, odessa: Pm.odessaCold })})`);
-    check(Pm.giverDied?.state === 'ended' && /Faye is dead/.test(Pm.giverDied.note) && Pm.giverDied.unchanged,
+    check(Pm.giverDied?.state === 'ended' && Pm.giverDied.note === 'Faye is dead. There’s nobody left to hand out pamphlets for.' && Pm.giverDied.unchanged,
       `if the giver dies part-way the favor ends with a note and no change in standing (${show(Pm.giverDied)})`);
     check(/Tell Faye/.test(Pm.tell) && Pm.told && /star by your name/.test(Pm.done?.said) && Pm.done.state === 'done' && Pm.done.words.cult === 'Liked' && Pm.done.words.council === 'Neutral' && Pm.done.vals.cult === 30 && Pm.done.vals.council === -8 && Pm.done.vals.town === 0
       && Pm.done.notes.join('|') === 'The Cult thinks better of you.|The Council thinks less of you.' && Pm.done.sheet && /favorite associate/.test(Pm.warm) && Pm.onceOnly === '',
@@ -1506,7 +1509,7 @@ try {
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
     check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 3 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
-      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 3 && Fi.oldWho === 'Bare Old Save' && Fi.oldClean,
+      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 3 && Fi.oldWho === 'Bare Old Save Marlowe' && Fi.oldClean,
       `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and a bare save of the old kind is converted on the way in`);
     const Se = r.settings || {}, Br = r.broken || {};
     check(Se.loaded && Se.bob && Se.characters === 25 && Se.sameObject && Se.benchKept && Se.visits,
@@ -1651,21 +1654,21 @@ try {
       /^Welcome To Goodhaven!“Guests who leave the marked paths do so as volunteers\.”$/, /^Your Permanent Record“Remember: what’s written down really happened\.”$/, /^Take A Moment“A rested associate is a productive associate\.”$/];
     check(B.tabs?.join('|') === 'Pack|You|Assignments|Standing|Map|Saves|Settings and pause' && B.pages?.length === 7 && B.pages.every((p, i) => p.tab === ids[i] && p.on === ids[i] && p.shows === ids[i] && heads[i].test(p.head))
       && B.back === 'saves' && B.on === 'settings' && B.j === 'assignments' && B.jShut && B.m === 'settings' && B.escShut
-      && B.cover?.title === 'GREATER GOOD GROWERS: ASSOCIATE HANDBOOK' && /^Property of: .+\. If found, please return to your nearest supervisor\.$/.test(B.cover.owner) && B.cover.ring === 'btnOpen' && / · build \w+$/.test(B.cover.build || '') && B.coverPlays,
+      && B.cover?.title === 'GREATER GOOD GROWERS: ASSOCIATE HANDBOOK' && /^Property of: \S+ Marlowe\. If found, please return to your nearest supervisor\.$/.test(B.cover.owner) && B.cover.ring === 'btnOpen' && / · build \w+$/.test(B.cover.build || '') && B.coverPlays,
       `one handbook, seven page tabs with plain names (${(B.tabs || []).join(', ')}); each page has the company's heading and aside as the Story tab wrote them; 1 to 7 and Page Up and Down turn pages, J opens it at Assignments, M at Settings and pause, Esc shuts it; shut, it is the cover ("${B.cover?.owner}"; ${(B.cover?.build || '').split(' · ').pop()}) and Enter plays`);
     const Pk = r.pack || {};
     check(Pk.groups?.join('|') === 'Weapons Tools Of The Trade|Clothing Looking Your Best|Food and medicine Snacks And Wellness|Junk Odds And Ends|Notes Required Reading'
       && Pk.lines?.join(' / ') === '.38 round × 9 | 0.3 lb | 9 / Revolver | 2.4 lb | 120 / Dock coat | 6 lb | 25 / Bandage × 3 | 0.3 lb | 12 / Bottle | 1 lb | 1 / Stoneware mug × 2 | 1.6 lb | 2 / Greater Good pamphlet | 0.05 lb | –'
-      && Pk.first?.sel === 'rounds' && Pk.first.ring === 'rounds' && /A round for the revolver\./.test(Pk.first.about) && /Carrying [\d.]+ of \d+ lb/.test(Pk.top) && /14 Betties/.test(Pk.top) && Pk.coin,
+      && Pk.first?.sel === 'rounds' && Pk.first.ring === 'rounds' && /One round for the revolver\./.test(Pk.first.about) && /Carrying [\d.]+ of \d+ lb/.test(Pk.top) && /14 Betties/.test(Pk.top) && Pk.coin,
       `the pack is a sorted list in groups with the company's small print beside each (${(Pk.groups || []).map((g) => g.split(' ')[0]).join(', ')}), every line with its weight and worth, and the first thing picked is described beside the list ("${(Pk.first?.about || '').slice(0, 44)}…")`);
-    check(Pk.band?.sel === 'bandage' && /A clean bandage\./.test(Pk.band.about) && /Worth 4 Betties each/.test(Pk.band.about) && Pk.band.acts === 'Use|Drop' && Pk.used?.left === 2 && Pk.used.healed && /Bandage × 2/.test(Pk.used.line)
+    check(Pk.band?.sel === 'bandage' && /A clean bandage\. Use it to get some health back and help a hurt arm or leg\. It does more the better your Medicine\./.test(Pk.band.about) && /Worth 4 Betties each/.test(Pk.band.about) && Pk.band.acts === 'Use|Drop' && Pk.used?.left === 2 && Pk.used.healed && /Bandage × 2/.test(Pk.used.line)
       && Pk.worn?.gear === 'dock_coat' && /\(worn\)/.test(Pk.worn.line) && Pk.worn.acts === 'Take off|Drop' && Pk.read?.reader && Pk.read.over && Pk.read.bookStill && Pk.read.closed && Pk.heavy?.over && Pk.heavy.text && Pk.you
       && Pk.stand === 'The CouncilNeutralThe CultNeutralThe townsfolkNeutral',
       `picking a thing shows what it is and what can be done with it (a bandage: ${Pk.band?.acts}; used, ${Pk.used?.left} are left; a coat worn says so and offers ${Pk.worn?.acts}); a pamphlet is read over the open book and E comes back to it; carrying too much says so in the company's words and plainly; You and Standing are pages of their own`);
     const Ct = r.controller || {};
     check(Ct.opened?.open && Ct.opened.tab === 'pack' && Ct.opened.ring && Ct.right?.inAbout && Ct.left && Ct.rb === 'you' && Ct.lb === 'settings' && Ct.start === 'btnPlay' && Ct.onText && Ct.medium?.value === 'medium' && Ct.small?.value === 'small' && Ct.stepped === 'medium' && Ct.closed
-      && Ct.wait?.opened && Ct.wait.w1 && Ct.wait.w2 && Ct.wait.w1 !== Ct.wait.w2 && Ct.wait.shut && Ct.creator?.open && Ct.creator.onName && Ct.creator.named.length > 2 && Ct.creator.shut,
-      `a controller works the menus: D-pad down opens the handbook, the D-pad moves a ring from line to line and across to a thing's buttons (${Ct.right?.ring}), LB and RB turn pages, left and right change a setting and A steps it on, B shuts the book; the same ring works waiting (${Ct.wait?.w1} to ${Ct.wait?.w2}) and the creator, which can suggest a name ("${Ct.creator?.named}")`);
+      && Ct.wait?.opened && Ct.wait.w1 && Ct.wait.w2 && Ct.wait.w1 !== Ct.wait.w2 && Ct.wait.shut && Ct.creator?.open && Ct.creator.onName && ['Wade', 'Hollis', 'Clay', 'Silas', 'Remy', 'Jonah', 'Opal', 'Josie', 'Cora', 'Wren', 'Della', 'Ruth'].includes(Ct.creator.named) && Ct.creator.whole === Ct.creator.named + ' Marlowe' && Ct.creator.shut,
+      `a controller works the menus: D-pad down opens the handbook, the D-pad moves a ring from line to line and across to a thing's buttons (${Ct.right?.ring}), LB and RB turn pages, left and right change a setting and A steps it on, B shuts the book; the same ring works waiting (${Ct.wait?.w1} to ${Ct.wait?.w2}) and the creator, which can suggest a first name ("${Ct.creator?.whole}")`);
     check(Ct.big === 19 && Ct.medium?.px === 17 && Ct.small?.px === 15 && Ct.medium.kept === 'medium' && /ui-medium/.test(Ct.medium.cls) && Ct.sizeNow === 'large' && Ct.pxNow === 19,
       `text is large unless changed (${Ct.big} px), with medium (${Ct.medium?.px}) and small (${Ct.small?.px}) in Settings, kept on the device`);
     const Mp = r.map || {};
@@ -1692,8 +1695,10 @@ try {
     const Cl = r.closing || {};
     check(Cl.blood?.company === 'ASSIGNMENT CLOSED. An associate has been separated.' && Cl.blood.plain === 'You killed Faye. Odessa won’t pay you, and the Cult will come asking.' && /“An associate has been separated\.”/.test(Cl.blood.slip)
       && Cl.fayeGone?.company === 'ASSIGNMENT CLOSED. Circumstances have changed.' && Cl.fayeGone.plain === 'Faye is dead. Odessa took the box herself. No pay.' && Cl.eli?.company === 'ASSIGNMENT COMPLETE! Forwarded to next of kin.'
-      && Cl.eli.plain === 'You gave the box to Eli. He says he’ll burn it for her. No pay.' && /“Forwarded to next of kin\.”/.test(Cl.eli.slip) && !Cl.blood.standIn && !Cl.fayeGone.standIn && !Cl.eli.standIn,
-      `the three deaths close Odessa's sheet in the Story tab's words (${Cl.blood?.company} / ${Cl.fayeGone?.company} / ${Cl.eli?.company})`);
+      && Cl.eli.plain === 'You gave the box to Eli. He says he’ll burn it for her. No pay.' && /“Forwarded to next of kin\.”/.test(Cl.eli.slip) && !Cl.blood.standIn && !Cl.fayeGone.standIn && !Cl.eli.standIn
+      && Cl.favorFaye?.company === 'ASSIGNMENT CLOSED. Your supervisor is unavailable.' && Cl.favorFaye.plain === 'Faye is dead. There’s nobody left to hand out pamphlets for.' && !Cl.favorFaye.standIn
+      && Cl.favorOdessa?.company === 'ASSIGNMENT CLOSED. The request has been withdrawn.' && Cl.favorOdessa.plain === 'Odessa is dead. Nobody is waiting for the banner.' && !Cl.favorOdessa.standIn,
+      `the three deaths close Odessa's sheet in the Story tab's words (${Cl.blood?.company} / ${Cl.fayeGone?.company} / ${Cl.eli?.company}), and each favor has its own for a giver who dies (${Cl.favorFaye?.company} / ${Cl.favorOdessa?.company})`);
     const Ar = r.argument || {};
     check(Ar.seats?.odessa === 'corner-a' && Ar.seats.amos === 'corner-b' && Ar.heard?.started && Ar.heard.done && Ar.heard.who?.join() === 'amos,odessa,amos,odessa,amos,odessa' && Ar.heard.lines.length === 6
       && /^Amos: “It’s one office, Odessa\. One desk\./.test(Ar.heard.lines[0]) && Ar.heard.lines[5] === 'Odessa: “Then somebody can take the paper away.”' && Ar.st?.argued && Ar.st.overheard && Ar.once && Ar.notOnTheJob && /^“You’re back\. Good\./.test(Ar.asks || ''),
@@ -1874,7 +1879,7 @@ try {
         favor: __wl.favors.state.pamphlets.state, given: __wl.favors.state.pamphlets.given.length, council: __wl.standing.value('council'), clock: [__wl.clock.day, Math.round(__wl.clock.minutes)],
         dropped: __wl.area.dynamics.some((d) => d.dropped === 'bandage'), visits: __wl.save.launches, device: !!localStorage.getItem('wasteland.device'), characters: __wl.settings.characters };
     });
-    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 3 && o.who === 'Old Save Sam' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
+    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 3 && o.who === 'Old Save Sam Marlowe' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
       && o.area === 'town' && Math.hypot(o.feet[0] - 2.5, o.feet[2] + 9.5) < 0.4 && o.sheet === 'Old Save Sam' && o.pamphlets === 2 && o.favor === 'on' && o.given === 1 && o.council === 6 && o.clock[0] === 5 && o.dropped && o.device && errs.length === 0,
       `a save from before step 7 loads in this build: it is converted and kept as "${o.name}", the old one is left where it was, and the game is as it was (${o.sheet}, in ${o.area}, day ${o.clock[0]}, Faye's favor ${o.favor} with ${o.given} placed and ${o.pamphlets} pamphlets in the pack, the bandage still on the ground)${errs.length ? ' ' + errs[0] : ''}`);
     // (Step 8, D-096: that save has Faye's favor under way, from before favors had sheets. Played on, its sheet is in

@@ -99,10 +99,10 @@
       hud.menu(true); await raf(); $('btnCreator').click(); await frames(3);
       const cOpen = __wl.creator.isOpen; let seen = [];
       for (let i = 0; i < 6 && !/Suggest a name/.test(nav.current?.textContent || ''); i++) { press('DOWN'); await raf(); seen.push(nav.current?.textContent?.trim().slice(0, 16) || nav.current?.id || '?'); }
-      const onName = /Suggest a name/.test(nav.current?.textContent || ''); press('A'); await frames(2); const named = $('cName')?.value || '';
+      const onName = /Suggest a name/.test(nav.current?.textContent || ''); press('A'); await frames(2); const named = $('cName')?.value || '', whole = $('cFull')?.textContent || '';
       document.querySelector('#cpanel [data-act="cancel"]')?.click(); await frames(3);
       const cShut = !__wl.creator.isOpen; hud.menu(false); await raf();
-      out.controller = { opened, down, right, left, rb, lb, start, onText, big, medium, small, stepped, sizeNow: $('setText').value, pxNow: px(), closed, wait: { opened: w, w1, w2, shut: waitShut }, creator: { open: cOpen, onName, named, seen, shut: cShut }, sizeWas, classWas }; }
+      out.controller = { opened, down, right, left, rb, lb, start, onText, big, medium, small, stepped, sizeNow: $('setText').value, pxNow: px(), closed, wait: { opened: w, w1, w2, shut: waitShut }, creator: { open: cOpen, onName, named, whole, seen, shut: cShut }, sizeWas, classWas }; }
 
     // ---- 4. The visitor map: every place by its company name, what people call it once you know, and you ----
     out.stage = 'map';

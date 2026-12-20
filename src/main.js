@@ -45,7 +45,7 @@ import { GLOW } from './area.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof } from './prof.js';
-import { Character, newPlayer } from './character.js';
+import { Character, newPlayer, fullName } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
 import { makeHandbook } from './handbook.js';
@@ -546,7 +546,7 @@ save.job ??= { day: 0, done: 0, owed: 0, on: false };
 // (Junie gives no work to someone she saw commit a crime, as in step 5, or to someone the town will not speak to.)
 save.memory ??= {};
 // The handbook's assignment sheets and notice slips (src/quests.js, step 8, D-096).
-const quests = makeQuests({ memory: save.memory, now: () => clock.total, name: () => player.sheet.name, $: hud.$ });
+const quests = makeQuests({ memory: save.memory, now: () => clock.total, name: () => fullName(player.sheet.name), $: hud.$ });
 // The places of the town as you come to know them (src/places.js, D-097): finding one is a slip, and the map then
 // carries what people call it. An assignment that names a place puts its name on the map too.
 const places = makePlaces({ memory: save.memory, layout: TOWN_PLACES, doors: TOWN_DOORS, onFound: (id, local) => quests.slip('found', { place: local }) });
@@ -633,7 +633,7 @@ function drawMap() {
     marks: questMarks().map(markOnMap).filter(Boolean).map((at) => ({ at })), words: BOOK.map, px });
   hud.$('mapnote').firstElementChild.textContent = area.id === 'town' ? '' : BOOK.plain.noMap;
 }
-const book = makeHandbook({ $: hud.$, nav, name: () => player.sheet.name, pad: () => padOn,
+const book = makeHandbook({ $: hud.$, nav, name: () => fullName(player.sheet.name), pad: () => padOn,
   pages: { cover: {}, pack: { render: () => pack.renderPack() }, you: { render: () => pack.renderYou() }, assignments: { render: () => quests.render() },
     standing: { render: () => pack.renderStanding() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; guardUp(); attackHeld = 0; },

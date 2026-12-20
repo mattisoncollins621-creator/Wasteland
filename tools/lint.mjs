@@ -161,14 +161,21 @@ let talkLines = 0;
   const items = fs.readFileSync('src/items.js', 'utf8'), kinds = new Set([...items.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])), grouped = new Set(book.groups.flatMap((g) => g.kinds));
   for (const k of kinds) if (!grouped.has(k)) fail(`src/items.js has things of kind "${k}", which no group of the pack takes (src/data/handbook.json "groups")`);
   for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*$/gm)) if (!/worth: \d/.test(m[0]) || !/about: '/.test(m[0])) fail(`src/items.js: "${m[1]}" needs a worth and an about (the pack's page shows both)`);
+  // (D-098: what the pack says of a thing, the favors' closing lines and the names the creator suggests are the Story
+  // tab's words, as written: each must be in the repo's copy of it, docs/STORY.md.)
+  const storyCopy = fs.readFileSync('docs/STORY.md', 'utf8');
+  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (!storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
+  for (const id of ['favor-pamphlets', 'favor-banner']) { const e = quests.sheets[id].ends.over; if (!storyCopy.includes(`“${e.company}” *Plain:* ${e.plain}`)) fail(`src/data/quests.json: ${id}'s closing line for a dead giver is not the Story tab's (docs/STORY.md)`); }
+  { const names = (fs.readFileSync('src/creator.js', 'utf8').match(/const SUGGESTED = \{ m: \[([^\]]*)\], f: \[([^\]]*)\] \}/) || []).slice(1).map((l) => l.replace(/'/g, ''));
+    if (names.length !== 2 || !storyCopy.includes(`**For a man:** ${names[0]}`) || !storyCopy.includes(`**For a woman:** ${names[1]}`)) fail('src/creator.js: the names the creator suggests are not the Story tab\'s (docs/STORY.md, "Names the character creator can suggest")'); }
   const town = fs.readFileSync('src/areas/town.js', 'utf8'), placed = [...(town.split('export const TOWN_PLACES = {')[1] || '').split('\n};')[0].matchAll(/^\s+(\w+): \{/gm)].map((m) => m[1]);
   for (const id of placed) if (!book.map.places[id]) fail(`src/areas/town.js TOWN_PLACES has "${id}", which the map has no names for (src/data/handbook.json)`);
   for (const id of Object.keys(book.map.places)) if (!placed.includes(id)) fail(`src/data/handbook.json names a place "${id}" that the town does not have (src/areas/town.js TOWN_PLACES)`);
   for (const [id, sh] of Object.entries(quests.sheets)) {
     for (const pl of [...(sh.places || []), ...Object.values(sh.factPlaces || {}).flat()]) if (!book.map.places[pl]) fail(`src/data/quests.json: the sheet "${id}" names a place "${pl}" that is not on the map`);
     for (const f of Object.keys(sh.factPlaces || {})) if (!(f in sh.facts)) fail(`src/data/quests.json: the sheet "${id}" gives places to a fact "${f}" it does not have`);
-    // (Odessa's job has all its closing lines from the Story tab since Dec 19. The two favors' "the giver died" endings are still the build chat's stand-ins.)
-    if (id === 'pamphlets') for (const [e, end] of Object.entries(sh.ends || {})) if (end.standIn) fail(`src/data/quests.json: ${id}'s ending "${e}" is still a stand-in (the Story tab has its words now)`);
+    // (Every closing line is the Story tab's since Dec 19: no stand-ins are left on any sheet.)
+    for (const [e, end] of Object.entries(sh.ends || {})) if (end.standIn) fail(`src/data/quests.json: ${id}'s ending "${e}" is still a stand-in (the Story tab has its words now)`);
   }
 }
 console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${talkLines} replies in the conversations name only what exists; ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);

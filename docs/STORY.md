@@ -1,4 +1,4 @@
-> Copy of the "Story" tab of the plan doc, taken 2026-12-19 (tab revision 146), with the scripts Matt signed off as final for step 8: "Step 8: everyday conversations (final)", "Step 8: lines the build found missing (final)", "Step 8: the handbook's words (final)" and "The conversations (final)" under the pamphlets quest. The game's lines are these, in src/data/talk.json, src/data/quests.json and src/data/handbook.json. The phase 3 story lock it also holds is still being written there.
+> Copy of the "Story" tab of the plan doc, taken 2026-12-19 (tab revision 147), with the scripts Matt signed off as final for step 8: "Step 8: everyday conversations (final)", "Step 8 build 2: stand-in words rewritten (final)", "Step 8: lines the build found missing (final)", "Step 8: the handbook's words (final)" and "The conversations (final)" under the pamphlets quest. The game's lines are these, in src/data/talk.json, src/data/quests.json, src/data/handbook.json and src/items.js. The phase 3 story lock it also holds is still being written there.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt#ad39f6f3-b3fb - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # Story
@@ -252,6 +252,62 @@ People without a name share these. Each has a greeting for the player’s standi
 8. “Anything I should watch for?” → “That damn dog out past the fence. It’s got bolder. And the tide, same as ever.”
 
 *When the player is Wary or worse with the townsfolk, they give no exchange, only the cold greeting.*
+
+## Step 8 build 2: stand-in words rewritten (final)
+
+**Final. The build chat asked for these after step 8 build 2 (D-097), and Matt passed the request on, on Dec 19. The build chat can use them as written.** They are plain working text, so they skip outside review; Matt can change any line.
+
+### 1. Item descriptions for the Pack page
+
+One plain line for each of the 28 things in `src/items.js` (the “about” field). Plain words, since the player acts on them. Each was checked against the item’s own numbers in the game.
+
+| Item (its key) | Description |
+| --- | --- |
+| Stoneware mug (mug) | A heavy mug. It breaks if you throw it, and people hear it. |
+| Bottle (bottle) | An empty glass bottle. It shatters if you throw it. |
+| Wooden bowl (bowl) | A plain wooden bowl. It won’t break. |
+| Plate (plate) | A pottery plate. It flies flat and breaks where it lands. |
+| Candle (candle) | A tallow candle. |
+| Jug (jug) | A stoneware jug. Heavy enough to hurt someone if you throw it. |
+| Oil lantern (lantern) | An oil lantern. If you throw it, it breaks and can start a fire. |
+| Crate (crate, thrown) | A full cargo crate. Too big for your pack. Carry it in both hands. |
+| Head (head) | Somebody’s head. Carry it in your hands. People will have questions. |
+| Arm (arm) | Somebody’s arm. Carry it in your hands. |
+| Leg (leg) | Somebody’s leg. Carry it in your hands. |
+| Greater Good pamphlet (pamphlet) | One of Faye’s pamphlets. Read it to see what the Company people tell folks. |
+| Pamphlet box (pamphlet\_box) | Faye’s box, with her stack of pamphlets inside. You can carry it, give it back, burn it or sink it. |
+| Cult banner (cult\_banner) | The banner from the corner of the square. Odessa wants it. |
+| Revolver (revolver) | A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead. |
+| .38 round (rounds) | One round for the revolver. |
+| Box of .38 rounds (ammo\_box) | Twelve rounds for the revolver. Taking the box puts the rounds in your pack. |
+| Bandage (bandage) | A clean bandage. Use it to get some health back and help a hurt arm or leg. It does more the better your Medicine. |
+| Work clothes (work\_clothes) | Plain work clothes. A little protection. |
+| Dock coat (dock\_coat) | The long coat the dock hands wear. Some protection. |
+| Salvage leathers (salvage\_leathers) | Thick leathers from the wreck crews. The most protection, and the most weight. |
+| Flat cap (flat\_cap) | A flat cap. No protection. |
+| Plant hard hat (hard\_hat) | A hard hat from the power plant. Some protection for your head. |
+| Glasses (glasses) | A pair of glasses. No protection. |
+| Dust mask (dust\_mask) | A cloth mask that keeps out dust. No protection. |
+| Satchel (satchel) | A shoulder bag. Wear it to carry 15 lb more. |
+| Rucksack (rucksack) | A big canvas pack. Wear it to carry 40 lb more. |
+
+The crate and the thrown crate share one line, so the table has 27 rows for the 28 things.
+
+### 2. Closing lines when a favor’s giver dies
+
+The same shape as the other endings: a company line, then the plain line.
+
+- **Faye’s favor (Pamphlets for Faye), Faye dead:** “ASSIGNMENT CLOSED. Your supervisor is unavailable.” *Plain:* Faye is dead. There’s nobody left to hand out pamphlets for.
+- **Odessa’s favor (Odessa’s banner), Odessa dead:** “ASSIGNMENT CLOSED. The request has been withdrawn.” *Plain:* Odessa is dead. Nobody is waiting for the banner.
+
+### 3. Names the character creator can suggest
+
+Plain American coastal names. Three of the old ones are gone because they now belong to people in the story: Beau (the player’s friend), Nell (the neighbor) and Marlow (too close to Marlowe, the family name). None of these is used by anyone else in the story.
+
+- **For a man:** Wade, Hollis, Clay, Silas, Remy, Jonah
+- **For a woman:** Opal, Josie, Cora, Wren, Della, Ruth
+
+The family name is fixed as Marlowe (Story tab, “Lore: the Marlowes”), so the creator asks for a first name only and shows it as “(Name) Marlowe.”
 
 ## Step 8: lines the build found missing (final)
 

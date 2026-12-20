@@ -13,6 +13,7 @@
 // What belongs to the device and not to a game is kept apart (`device`): the graphics and sound settings, the
 // count of visits, and the last benchmark. Loading a save changes none of it.
 import { SAVE_VERSION, DEFAULT_SETTINGS } from './config.js';
+import { fullName } from './character.js';
 
 /**
  * autos      autosaves kept
@@ -83,7 +84,7 @@ export function writeDevice(device) { return !write(DEVICE_KEY, { v: 1, settings
 const index = () => { const list = read(INDEX_KEY); return Array.isArray(list) ? list.filter((m) => m && m.id) : []; };
 /** What the list says of a save: taken from the save itself, so it cannot disagree with it. */
 function metaOf(id, kind, name, data, reason, at = Date.now()) {
-  return { id, kind, name, at, v: data.v, reason: reason || null, who: data.character?.name || '', place: data.area || 'town',
+  return { id, kind, name, at, v: data.v, reason: reason || null, who: fullName(data.character?.name), place: data.area || 'town',
     day: data.clock?.day ?? 1, minutes: Math.round(data.clock?.minutes ?? 480), played: Math.round(data.playSeconds || 0) };
 }
 /** Every save there is, newest first. */

@@ -9,7 +9,7 @@ import { cash } from './job.js';
 import BOOK from './data/handbook.json';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
-import { ATTRS, SKILLS, LIMBS } from './character.js';
+import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
 import { ITEMS, SLOTS, item } from './items.js';
 
 const NAMES = {
@@ -95,7 +95,7 @@ export function makePack({ player, hud }) {
       const hp = Math.round(s.health), max = s.maxHealth;
       const limbs = LIMBS.map((l) => `${NAMES[l]}: ${s.isHurt(l) ? '<b style="color:var(--red)">hurt</b>' : 'fine'}`).join(' · ');
       you.innerHTML = `
-        <h3 style="margin-top:0">${esc(s.name || 'You')}</h3>
+        <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
         <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;max-width:420px;background:#d9cfae"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
         <p>Health ${hp} of ${max} · Armour ${s.armour}<br><small>${limbs}</small></p>
         <div class="cols">

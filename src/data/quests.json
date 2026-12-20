@@ -77,7 +77,7 @@
         "no": "If someone says no, you keep the pamphlet and can try someone else.",
         "odessa": "Faye suggested not offering one to Odessa."
       },
-      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! A star has been placed by your name.", "plain": "Faye is pleased with you. The Council is not." }, "over": { "standIn": true, "company": "", "plain": "Faye is dead. Her favor is over." } }
+      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! A star has been placed by your name.", "plain": "Faye is pleased with you. The Council is not." }, "over": { "company": "ASSIGNMENT CLOSED. Your supervisor is unavailable.", "plain": "Faye is dead. There’s nobody left to hand out pamphlets for." } }
     },
     "favor-banner": {
       "title": "ASSIGNMENT: SIGNAGE REVIEW",
@@ -89,7 +89,7 @@
         "pay": "Odessa can’t pay for this. She says the Council will remember it.",
         "theirs": "The banner belongs to the Cult. Taking it is stealing if anyone sees you."
       },
-      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! Weather damage has been reported.", "plain": "Odessa burned the banner. The Council thinks better of you." }, "over": { "standIn": true, "company": "", "plain": "Odessa is dead. Her favor is over." } }
+      "ends": { "done": { "company": "ASSIGNMENT COMPLETE! Weather damage has been reported.", "plain": "Odessa burned the banner. The Council thinks better of you." }, "over": { "company": "ASSIGNMENT CLOSED. The request has been withdrawn.", "plain": "Odessa is dead. Nobody is waiting for the banner." } }
     }
   }
 }

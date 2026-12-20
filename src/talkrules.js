@@ -5,6 +5,7 @@
 // name the data uses is one of these (tools/lint.mjs).
 import { LINES } from './talk.js';
 import { cash } from './job.js';
+import { firstName } from './character.js';
 
 /** Every condition and action there is, for the lint: a name the data uses must begin with one of these. */
 export const TALK_NAMES = {
@@ -87,7 +88,7 @@ export function makeTalkRules({ job, favors, pq, witness, director, player, ques
         gossip: LINES.gossip[g] && !director.dead?.has(g) ? LINES.gossip[g] : LINES.gossip.odessa,
         after: pq.afterLine(c.id) || '',
         warm: set.warm[0],
-        name: player.sheet.name || '',
+        name: firstName(player.sheet.name),
       };
     },
   };

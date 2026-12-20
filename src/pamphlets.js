@@ -28,6 +28,7 @@ import { LINES, spoken, mouthFor } from './talk.js';
 import { pamphletBox, mergedByMaterial } from './area.js';
 import { kindOf } from './items.js';
 import { seenFrom } from './senses.js';
+import { firstName } from './character.js';
 
 const SHEET = 'pamphlets', BOX = 'pamphlet_box', GUIDE = 'pamphlet';
 /**
@@ -229,7 +230,7 @@ export function makePamphlets({ memory, player, area, director, quests, standing
      * you by name once you have got Faye to put the pamphlets away, as long as she is not cold with you.
      */
     greeting(id, tone, rnd = Math.random) {
-      const s = S(), name = player.sheet.name;
+      const s = S(), name = firstName(player.sheet.name);
       if (id !== 'odessa' || s.end !== 'asked' || tone === 'cold' || tone === 'refuse' || !name) return null;
       const lines = (LINES.greetings.odessa.byName || []).filter((l) => !(dead('eli') && /Eli/.test(l)));
       return lines.length ? lines[Math.floor(rnd() * lines.length) % lines.length].replace(/\{name\}/g, name) : null;

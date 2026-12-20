@@ -3,6 +3,17 @@
 // limited by weight (pounds), and gear in four slots. The numbers are a first pass, to be tuned in play.
 import { ITEMS, SLOTS, item } from './items.js';
 
+/**
+ * The player's family (the Story tab, "Lore: the Marlowes"; Matt, Dec 19): the surname is fixed, so that people can
+ * say "the Marlowe seat" and "the Marlowe plots". The player chooses a first name, which is what a sheet's `name`
+ * holds; the whole name is that and the family's.
+ */
+export const FAMILY = 'Marlowe';
+/** The first name in a name as given or saved (the family's name taken off the end, if someone typed it too). */
+export const firstName = (name) => String(name || '').trim().replace(new RegExp(`\\s+${FAMILY}$`, 'i'), '');
+/** The whole name: "Wade Marlowe". Empty for no name. */
+export const fullName = (name) => { const f = firstName(name); return f ? `${f} ${FAMILY}` : ''; };
+
 export const ATTRS = ['strength', 'agility', 'endurance', 'wits', 'charm'];
 export const SKILLS = ['guns', 'melee', 'sneak', 'lockpick', 'speech', 'barter', 'medicine', 'repair', 'survival', 'athletics'];
 /** The attribute each skill starts from. */
