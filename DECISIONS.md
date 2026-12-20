@@ -3078,6 +3078,10 @@ everything. It's to bright." Shown the You page in four tones (now, light aging,
   we should take a note from KCD 2 and other games and have a small border around it that fits the game." (They are
   cream and sea green now, D-097.)
 - *When:* "In build 2 (Recommended)", with the world fixes.
+- *The bars, from a picture of three in the street (Dec 20, 16:35):* "B: Brass plate (Recommended)": both bars on one
+  dark plate with a brass edge, health red over stamina green, each bar framed. "Yes, keep the fade (Recommended)":
+  they still fade when both are full. "This size is right (Recommended)": health 8 px and stamina 6 px tall on a plate
+  about 236 px wide, as in the picture.
 
 ## Open items
 
