@@ -30,7 +30,7 @@ const ammoBox = () => {
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.03, 0.092), boxLabel); band.position.y = 0.004; mesh.add(band);
   // two rounds lying on the lid, so what is in it can be seen
   for (const x of [-0.02, 0.012]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.034, 8), boxBrass); r.rotation.x = Math.PI / 2; r.position.set(x, 0.041, 0); mesh.add(r); }
-  mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; }); mesh.name = 'ammo_box';
+  mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; }); mesh.name = 'ammo_box'; mergeInPlace(mesh);
   return { mesh, half };
 };
 // The glow on things worth picking up (D-081; Matt's card: "Soft glow when near", and no beams of light): a soft
@@ -65,6 +65,29 @@ export const mergedByMaterial = (group, name) => {
   for (const [mat, list] of by) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = true; out.add(m); }
   return out;
 };
+/**
+ * A part that moves as one (a hanging lantern, D-101's drawing trim): its unnamed pieces of the same material merged
+ * into one mesh each, in its own space, so it is drawn in a few draws, not one for every piece (a street lantern was
+ * 13: four chain links, a handle and its lamp's panes and frame). Named pieces (a sign's picture) are left as they
+ * are, and so is anything that is not a plain mesh. Merged in place: the part keeps its hinge, its swing and its name.
+ */
+export function mergeInPlace(part) {
+  part.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(part.matrixWorld).invert(), by = new Map();
+  part.traverse((m) => {
+    if (m === part || !m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.name || m.morphTargetInfluences || Array.isArray(m.material) || !m.visible) return;
+    (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m);
+  });
+  for (const [mat, list] of by) {
+    if (list.length < 2) continue;
+    const geos = list.map((m) => { const g = m.geometry.index ? m.geometry.clone() : m.geometry.clone(); return g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); });
+    const merged = mergeGeometries(geos, false); if (!merged) continue;          // (pieces that cannot be joined stay as they were)
+    const one = new THREE.Mesh(merged, mat); one.castShadow = list.some((m) => m.castShadow); one.receiveShadow = list.some((m) => m.receiveShadow);
+    for (const m of list) m.parent.remove(m);
+    part.add(one);
+  }
+  return part;
+}
 export const pamphletBox = () => {
   const half = [0.19, 0.11, 0.14], mesh = new THREE.Group();
   // (The boards at about their real size: a fifth of the picture across each face, not the whole of it.)
@@ -83,7 +106,7 @@ export const pamphletPaper = () => {
   return { mesh: mergedByMaterial(mesh, 'pamphlet'), half };
 };
 /** A revolver lying loose: its own shape, on its side. */
-const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; return { mesh, half: [0.07, 0.02, 0.13] }; };
+const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; mergeInPlace(mesh); return { mesh, half: [0.07, 0.02, 0.13] }; };      // (lying about it is never worked, so its six rounds are one draw, D-101)
 let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
 const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) => new THREE.MeshLambertMaterial({ color: c, map: texture('crate_side.jpg') })))[i];
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
@@ -223,7 +246,7 @@ export class Area {
     // Parts that swing (marked userData.swing, origin at the hinge) stay live instead of merging into the building.
     const swings = [];
     obj.traverse((o) => { if (o.userData.swing) swings.push(o); });
-    for (const o of swings) { this.group.attach(o); this.swingers.push(new Swinger(o, o.userData.swing)); }
+    for (const o of swings) { mergeInPlace(o); this.group.attach(o); this.swingers.push(new Swinger(o, o.userData.swing)); }
     return box;
   }
 
