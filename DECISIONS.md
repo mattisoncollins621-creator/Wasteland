@@ -2766,6 +2766,37 @@ The cold answers replace the shortened warm answers the game uses now." All six 
   the two favor sheets in `src/data/quests.json`; `SUGGESTED` in `src/creator.js`). They go in when they are
   final in the Story tab.
 
+**D-098. The rewritten stand-in words, and the family name (Dec 19).**
+
+Matt's card after build 2 (D-097) sent three sets of the build chat's own words to the Story chat. Matt, Dec 19,
+20:44: "The three sets of stand-in words are final in the Story tab, under "Step 8 build 2: stand-in words
+rewritten (final)": 27 item descriptions covering all 28 items (crate and thrown share one), the two favor closing
+lines, and twelve creator names. Also new: the player's family name is fixed as Marlowe, so the creator asks for a
+first name only."
+
+- *The words are in, as written.* What the Pack page says of each of the 28 things (`about` in `src/items.js`),
+  the closing line on each favor's sheet for a giver who dies (`src/data/quests.json`: "ASSIGNMENT CLOSED. Your
+  supervisor is unavailable." and "ASSIGNMENT CLOSED. The request has been withdrawn.", each with its plain line),
+  and the twelve names the creator suggests (`src/creator.js`: Beau, Nell and Marlow are gone, since they are
+  people in the story or too close to the family's name). No closing line on any sheet is a stand-in now. The
+  lint holds all three sets to the repo's copy of the Story tab (`docs/STORY.md`, at tab revision 147): a word
+  changed in the game and not there fails the build.
+- *The family name is Marlowe* (`FAMILY` in `src/character.js`; the Story tab, "Lore: the Marlowes"). The creator
+  asks for a first name (16 letters at most) and shows the whole name under the box as it is typed; someone who
+  types the family's name as well is not made a Marlowe twice. A sheet's `name` is the first name. The whole name
+  is on the handbook's cover ("Property of: Wade Marlowe..."), on the You page and against each save; the first
+  name is what people say (Odessa's greetings, "Welcome home").
+- *Saves from before.* A name saved before this is kept as it was typed and counts as the first name, so a
+  two-word name reads "Mara Quill Marlowe" until it is changed in the creator. Nothing in a save is rewritten.
+- *Still the build chat's own.* What each thing is worth in Betties (nothing is bought or sold until phase 4),
+  and the handbook's small plain labels ("Carrying", "Weight", "Worth").
+- *Seen and left alone.* The Story tab's act one has the creator also asking which parent died, and the parent's
+  first name. That is the phase 3 story lock, still being written, and was not asked for here.
+- *Not tested, for Matt:* how the creator's name line reads on the Chromebook.
+- *Published* as `cee68af`: 329 checks passed, none failed, at the first run (the same 329 lines as D-097: the
+  words are held by the lint and by lines already there, which now ask for the Story tab's words and the whole
+  name).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

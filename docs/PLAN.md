@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 291), after step 8 was built and published in two builds: build 1 as `13a7894` (D-096) and build 2, the handbook and the play screen, as `76b6005` (D-097), with Matt's cards after build 2. His notes from playing are next.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 293), after step 8 was built and published in two builds (D-096, D-097) and the Story chat's rewritten words and the family name Marlowe went in as `cee68af` (D-098). Matt's notes from playing are next.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1281,7 +1281,7 @@ Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of t
 - **The banner’s pointing line** says “pull down (Steal).”
 - **The frame counter** shows only its number unless Settings says otherwise.
 
-**Still the build chat’s own words.** For the Story chat to replace when it wants to.
+**Still the build chat’s own words.** The Story chat rewrote the descriptions, the favor closing lines and the names on Dec 19 (D-098, below). Only item worth and the small labels are still the build chat’s.
 
 - What each item is worth, and its one-line description on the Pack page.
 - The closing line on each favor’s sheet for when its giver dies.
@@ -1314,6 +1314,22 @@ Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of t
 - **The handbook pauses the game:** keep it paused.
 - **North:** yes, the sea is west. The compass and the map stay as built.
 - **Stand-in words:** the Story chat rewrites three of them: the item descriptions on the Pack page, the two favors’ closing lines for when their giver dies, and the names the character creator suggests. They are in `src/items.js` (each item’s `about`), `src/data/quests.json` (the `over` ending of the two favor sheets) and `src/creator.js` (`SUGGESTED`). The build chat puts the new words in when they are final in the Story tab.
+
+**The rewritten words and the family name (Dec 19, D-098).** Published the same evening as build `cee68af`. All 329 automated checks passed.
+
+- **The Story tab’s words are in, as written:** the 28 item descriptions on the Pack page, the closing line on each favor’s sheet for when its giver dies, and the twelve names the creator suggests. They come from “Step 8 build 2: stand-in words rewritten (final).”
+- **The family name is Marlowe.** The creator asks for a first name and shows the whole name under the box as you type. The handbook’s cover, the You page and the Saves page use the whole name. People who greet you by name use the first.
+- **Older saves keep the name as it was typed.** A two-word name from before reads as “(both words) Marlowe” until you change it with Change character on Settings and pause.
+- **Still the build chat’s own:** what each item is worth in Betties, and small plain labels such as “Carrying,” “Weight” and “Worth.”
+- **Seen and left alone:** the Story tab’s act one has the creator also asking which parent died. That is part of the phase 3 story lock and is not built.
+
+**Check on the Chromebook**
+
+- [ ] The cover’s small print says build `cee68af`
+- [ ] Settings and pause, Change character: the box is “First name,” and the whole name with Marlowe shows under it
+- [ ] Suggest a name offers one of the new names
+- [ ] The cover says “Property of:” with your first name and Marlowe
+- [ ] On Pack, the descriptions read the way the Story tab has them
 
 ## Notes for step 8
 

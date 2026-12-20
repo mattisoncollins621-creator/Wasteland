@@ -183,6 +183,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | Taking what is someone's always says Steal, in red, on the pointing line before you do it | Build (`tools/handbook-check.js`, `tools/standing-check.js`, `tools/quest-check.js`) | Passing (D-097) |
 | Interface text is the browser's own, sharp at any 3D resolution, and comes in three sizes from one setting (`--ui`: 15, 17 or 19 px; large unless changed) | Build (`tools/handbook-check.js`) | Passing (D-097) |
 | A scene people play out between themselves is data (`src/data/talk.json` "scenes"): each line is one of the six's, a townsperson's or a direction, shown with who says it; it plays only where the player can hear it, once | Build (`tools/scene-check.js`, and the lint) | Passing (D-097) |
+| The player's family name is Marlowe and is not chosen: a sheet's `name` is the first name, and the whole name is made from it (`FAMILY`, `firstName`, `fullName` in `src/character.js`). What the Pack page says of each thing, the favors' closing lines and the names the creator suggests are the Story tab's words | Build (the lint holds them to `docs/STORY.md`; the suite's creator, cover and save lines ask for the whole name) | Passing (D-098) |
 
 Roads first, buildings on lots that never overlap a road or each other, interiors that load at the door and match
 their outsides, everything owned, the player can use what people use: these are in docs/PLAN.md and are built
