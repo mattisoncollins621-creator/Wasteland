@@ -2942,7 +2942,8 @@ the fire and 100 people too). Play was not timed: 66 frames of play came before 
 needs, so D-101's fixes to the two parts that were over in play are not yet judged. One part was over in the
 benchmark: sending the picture to the graphics chip, 11.2 ms of 11 (10.3 in the first run, on the same 276 to 280 draw
 calls; nothing in D-101 touched drawing). The processor slowed in this run too (yardstick 10.9 to 23.3 ms). Phase 1
-is not yet done. What comes next is Matt's choice (asked on a card).
+is not yet done. Matt's card: "Rerun with play first (Recommended)": a third run after two minutes or more of play in
+the square; if sending the picture is over again, the build chat trims the drawing work.
 
 ## Open items
 
