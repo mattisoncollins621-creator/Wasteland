@@ -1,9 +1,17 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 307), after Matt's first run of benchmark v11 and its fixes were published as `fb16288` with 332 checks (D-101). Matt's second run is what is left of step 9.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 320), after Matt's third run of benchmark v11 and the drawing trim were published as `ffeaf71` with 332 checks (D-103). Matt's fourth run is what is left of step 9.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
 
 Dec 14, 2026 · @Matt
+
+**Contents.** Tap a name to jump there. The story is in the Story tab and its sub-tabs.
+
+- **How we plan:** [Build phases](#m6pzs0yj14d.1647) (with the model table, the new-chat rule and the to-do) · [How we work](#m6pzs0yj14d.5562) · [The script rule](#m6pzs0yj14d.190950) · [The quest rule](#m6pzs0yj14d.235756) · [Your side work](#m6pzs0yj14d.4342)
+- **Phase 1 now:** [Phase 1 status](#m6pzs0yj14d.56955) · [Step 9: the phase 1 check](#m6pzs0yj14d.243235) · [Step 8: quests and dialogue](#m6pzs0yj14d.184695) · [Notes for step 8](#m6pzs0yj14d.177917) · [Talking mouths](#m6pzs0yj14d.183498)
+- **Parked for later:** [Phase 2](#m6pzs0yj14d.203165) · [Phase 4](#m6pzs0yj14d.176768) · [Phase 5](#m6pzs0yj14d.178970)
+- **Phase 1 build log:** [Step 4 as built](#m6pzs0yj14d.88654) · [Step 5 decisions](#m6pzs0yj14d.91429) · [Step 5a as built](#m6pzs0yj14d.93890) · [Matt’s notes before step 6](#m6pzs0yj14d.135022) · [Step 5d: throwing](#m6pzs0yj14d.138598) · [Step 6: factions and reputation](#m6pzs0yj14d.148102) · [Step 7: save and load](#m6pzs0yj14d.167996)
+- **The design:** [Phase 0 status](#m6pzs0yj14d.29815) · [Decisions so far](#m6pzs0yj14d.31) · [What carries over from Fireteam](#m6pzs0yj14d.843) · [Tools and assets](#m6pzs0yj14d.13598) · [Standards the game must meet](#m6pzs0yj14d.6317) · [Town and building rules](#m6pzs0yj14d.7569) · [World rules](#m6pzs0yj14d.8961) · [Sound and weather](#m6pzs0yj14d.10560) · [Player features](#m6pzs0yj14d.12121) · [Growing the game after the first version](#m6pzs0yj14d.26499) · [Phase 1 sound checklist](#m6pzs0yj14d.109118)
 
 ## Phase 1 status
 
@@ -1385,6 +1393,16 @@ Matt’s run of Dec 19 held a steady 30 (100% of frames on the beat), with every
 - **Still Matt’s:** a second run of benchmark v11 after a couple of minutes of play, the same way as before. Phase 1 is done when its “Phase 1 check” says every part is inside its budget.
 - **Published** as build `fb16288`, with 332 checks and none failed. The cover’s small print shows that number.
 
+**Matt’s second run (Dec 20, D-102).** The fixes all work on the Chromebook. The steady 30 held again. Play was not timed: only 66 frames of play came before the run, and the report needs 300. Sending the picture came in at 11.2 ms of 11, against 10.3 on the first run. Nothing in D-101 touched drawing, and the processor slowed during this run. Matt’s choice: run again after two minutes or more of play in the square. If sending the picture is over again, the build chat trims the drawing work. The run is in the repo, `docs/bench/2026-12-20-chromebook-v11-run2.txt`.
+
+**Matt’s third run (Dec 20, D-103).** After 80 seconds of play, every part was inside its budget in play: physics and movement 1.0 ms of 1.5, the interface 0.3 of 0.7, sound 0.2 of 0.5. The steady 30 held. Sending the picture was just over in the benchmark, at 11.0 ms of 11. As Matt chose, the build chat cut drawing work:
+
+- Each hanging street lantern took 13 draws (chain links, handle and lamp parts, each separately). Now it takes 2, and it still swings.
+- A revolver lying about took 8 draws. Now it takes 3. An ammo box’s two rounds are one draw.
+- Over the town from above, about 300 draws are now about 255. People’s heads are left as they are, for the mouth shapes.
+- **Published** as build `ffeaf71`, with 332 checks and none failed.
+- **Still Matt’s:** a fourth run after two minutes or more of play. Phase 1 is done when its “Phase 1 check” says every part is inside its budget. The run is in the repo, `docs/bench/2026-12-20-chromebook-v11-run3.txt`.
+
 ### When it passes
 
 - **The art hold ends.** Matt’s menu art (Menu art ready, above) can go in once he adds the files to the repo, and the six can get art of their own.
@@ -1443,6 +1461,10 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
 - **Blood hangs in the air over the water (Matt, Dec 19, with a picture).** “Shooting someone near the water leaves their blood floating in the air.” His picture: a man shot dead at the edge of the pier, with blood marks lying flat in mid-air out over the water, at the height of the pier’s planks. Why, from the code (src/gore.js `burst`): every drop from a wound is given the height of the floor under the wound, so a drop that flies past the edge stops and leaves its mark at the pier’s height, over nothing. The fix: each drop finds the ground where it actually comes down. Over water it falls to the surface and is gone (at most a faint red stain on the water that fades in a few seconds). Off a pier onto lower ground, it falls to that ground. The same check for broken glass and other pieces thrown off an edge (src/shards.js uses the same ground).
 - **Shelf bottles can’t be knocked down or shot (Matt, Dec 19).** “The bottles on the bar’s shelf and in people’s houses can’t be knocked down or shot.” Why, from the code: the bottles and mugs on wall shelves are part of the shelf itself (src/models/furniture.js `makeShelves`), drawn as one piece with it, while the bottles on the bar top are loose things you can pick up, throw and break. The fix: make what stands on shelves loose too, so a shot or a shove knocks it off and glass breaks, the same as the bar-top bottles. Keep each room inside its limit of 100 loose things (the standard), and leave them asleep and cheap until something touches them.
 - **A quest timer for the pacing budget (Matt, Dec 19).** The Story tab now has a pacing budget (“The pacing budget” under Phase 3): each act and each quest has a target time, measured by play. The game logs, for each quest and each objective: real minutes from start to finish, minutes skipped with T, and whether optional parts were done. It shows on the developer overlay and goes into a playtest log Matt can export and send to the Story chat. Nothing a player sees. The pamphlets quest is its first test.
+- **Typing a name with a controller (Matt, Dec 20).** “When using the controller on the character creator screen I can’t type in my name using it. We will need a keyboard to pop up so people can use the controller to type if that’s what they’re using.” The fix for phase 2: an on-screen keyboard that opens when the name box is picked with a controller. The stick or d-pad moves across the keys, A types, B deletes and Start finishes. Anything later that asks for typing, such as a save name, uses the same keyboard.
+- **The game notices a controller (Matt, Dec 20).** “We may also want the game to recognize that there is a controller connected and the game adjusts to that.” The game switches to controller mode when a controller is connected or one of its buttons is pressed, and back when the mouse or keyboard is used. In controller mode, on-screen prompts show the Xbox buttons instead of keys, every menu and the handbook can be moved through with the stick, and typing uses the on-screen keyboard. Matt plays with an Xbox controller. Claude can’t test a real controller, so Matt checks both on the Chromebook.
+- **Menus with a controller (Matt, Dec 20).** “When using a controller the menus don’t adapt as well. They’re much better than they were but could still use some work reacting to the controller. Examples such as scrolling down the menu or trying to click a tab and the controller just won’t go to that one and goes to the one below it.” The fix for phase 2: the stick and d-pad move to the item in the direction pushed, never skipping one; a list scrolls to keep the highlighted item in view; the bumpers switch the handbook’s tabs; and every menu, the character creator and the handbook get the same rules. A build test walks each menu with simulated controller presses and fails on a skipped or unreachable item. Matt checks it with his Xbox controller, since Claude can’t test a real one.
+- **Jumping when a conversation closes (Matt, Dec 20).** “After starting a conversation and then selecting walk away on the controller (the A button) the character will jump as the screen goes away. That button is also used to jump. I want it to stay for jumping and selecting a conversation choice but I don’t want the guy to jump when leaving a conversation.” A stays both jump and select. The fix for phase 2: the press that closes a conversation or any menu is used up by it, and A does nothing in the world until it has been let go. The same goes for closing the handbook, the character creator and any other screen, and for the keyboard’s Space and Enter. A build test closes a conversation with a simulated A press and fails if the player jumps. Matt checks it with his controller.
 
 ## Parked for phase 4
 
@@ -1501,6 +1523,14 @@ This needs townsfolk who can swim and climb out, so it goes with the ladder clim
 - **Prices have several inputs:** standing, the player’s condition, haggling, stolen marks, fences and the ships’ stock. One pricing design covers them all.
 
 **Trading ships (Matt, Dec 19).** “We will need props in the ships for that as well as different ships that specialize in specific things.” Trading itself (prices, haggling, limited stock) is built here in phase 4, with the store as the first trader. The ships come later: which ships call at Goodhaven and what each one deals in is story and map work for phase 3, and the ships themselves, their cargo and their comings and goings are built in phase 5 (see Parked for phase 5).
+
+**Limbs as weapons, and the fear they cause (Matt, Dec 20).** “It’s kind of silly that you can pick up people’s arms and legs off they’ve been shot off. I think it would be cool to be able to use them as weapons, like someone’s leg or arm can be a melee weapons. Normal people should also get scared if you throw a limb in the middle of town. Enemies have a small chance of being frightened of you if you come running at them with their friends arm or leg.” It belongs here, with phase 4’s melee weapons and fuller combat. Claude’s reading, for Matt to change:
+
+- A limb picked up is a light club in the melee system: weak, slow and clumsy, with light and heavy swings like any other club.
+- A thrown limb is a small blow like any thrown thing, and townsfolk who see one thrown, or see someone swinging one, are frightened: they back away, flee or shout for help, the same as for a drawn gun, and it lowers standing with the town.
+- Enemies charged by someone holding a limb from one of their own group roll a small chance to break and run. The chance is higher if they’re hurt or alone, and creatures don’t care.
+- **Carried, never packed (Matt, Dec 20).** “I don’t want the ability to place it in my inventory, just the ability to run around with it and smack people around.” A limb is only ever held in the hands, like carrying a crate: it can’t go in the pack, and it’s dropped when the player puts it down, swaps to another weapon or goes through a door that loads a new place.
+- **Blood on both (Matt, Dec 20).** “Blood would need to come out on the player and the person being hit.” Each hit with a limb splashes blood on the person struck and spatters the player’s arms, hands and clothes, and the limb drips as it’s carried. It stays on the player until they wash, which fits the cleaning planned with the player’s condition.
 
 Ideas for combat and physics that wait for phase 4, so the foundation can be finished first. Nothing here is built before then.
 
@@ -1855,7 +1885,7 @@ Before recommending one, Claude writes everything decided in the old chat into t
 - the standing rules that apply (the script rule, the quest rule, reviewers give notes only, and anything Matt has told that chat not to touch);
 - the recommended model and thinking level for the next piece of work, from the table above.
 
-**To do after step 9 is published: reorganize this doc by phase (Matt, Dec 19).** The Story chat splits this Plan tab into tabs, without condensing anything: a Plan tab (the brief, the phases table, the rules, the model table and this new-chat rule), a Phase 0–1 log tab (the finished build records, in order), and one tab each for Phase 2, Phase 4 and Phase 5 holding their parked notes. Each later phase gets a tab once it has notes. The Story tab stays as it is. It waits until step 9 is done so nothing the build chat is writing gets cut or lost; after it, the build chat re-reads the doc before its next write.
+**To do after step 9 is published: reorganize this doc by phase (Matt, Dec 19).** The Story chat splits this Plan tab into tabs, without condensing anything: a Plan tab (the brief, the phases table, the rules, the model table and this new-chat rule), a Phase 0–1 log tab (the finished build records, in order), and one tab each for Phase 2, Phase 4 and Phase 5 holding their parked notes. Each later phase gets a tab once it has notes. The Story tab is not part of this: it was split into sub-tabs on Dec 20 (Matt). It waits until step 9 is done so nothing the build chat is writing gets cut or lost; after it, the build chat re-reads the doc before its next write.
 
 Phases 5 to 7 are the long stretch, roughly three quarters of the work.
 
@@ -2115,6 +2145,12 @@ These are needed by phase 5, when voiced greetings go in.
 - [ ] Decide whose voices will be used.
 - [ ] Get each person's permission to have their voice cloned and used in the game.
 
+**How the lines get voiced** (Matt, Dec 20). Matt uses Ludo.ai for voices, and nobody types or reads every line. The build chat writes a tool that pulls every spoken line out of the final scripts with an ID, the speaker and any delivery note (“whispering”), sends them to Ludo in a batch, and saves each clip under its ID for the game to find. A changed line is the only one redone. Cloned voices come from a sample recording uploaded once; Matt reads lines himself only where he wants his real voice, one line at a time on screen with nothing typed.
+
+- Ludo’s API, MCP server and command-line tool come with its Pro and Studio plans, not Indie. Matt moved up from Indie for this project on Dec 20. Without them, lines go in one at a time through Ludo’s site. [Ludo voice generator](https://ludo.ai/tools/ai-voice-generator-for-games), checked Dec 20.
+- A cloned voice costs 10 Ludo credits per 1,000 characters (a preset voice 5), at least 0.5 per line. Lines take up to 1,000 characters.
+- Before voicing: voiced lines skip the player’s typed name (or use a list of common names), and every “(mother)” line is generated twice, once for each parent.
+
 ## How we work
 
 Every phase is planned before it is built and checked on the Chromebook before the next one starts.
@@ -2146,7 +2182,7 @@ Matt set this on Dec 19, after planning act one’s first quest this way. Every 
 
 1. **Background.** The stakes, factions and motives this quest needs, and nothing it doesn’t.
 2. **Outcomes.** How the quest can end, and what each ending changes afterwards. The game’s own endings are sketched once, before the quests that lead to them.
-3. **Beats and gameplay.** Each beat set beside what the player is actually doing in it (walking somewhere new, searching, sneaking, a fight, a choice). The minutes are added up against the quest’s budget, and the optional parts are marked (Story tab, “The pacing budget”).
+3. **Beats and gameplay.** Each beat set beside what the player is actually doing in it (walking somewhere new, searching, sneaking, a fight, a choice). The minutes are added up against the quest’s budget, and the optional parts are marked (Story tab, “Story lock” sub-tab, “The pacing budget”).
 4. **Hole check.** The timeline, who knows what, and anything a player could skip or break by accident, checked before any dialogue is written.
 5. **Lore and continuity.** What has to be planted now so later payoffs feel earned, and what this quest must stay consistent with.
 6. **Dialogue and barks.** The conversations, scene by scene, plus barks: the short lines people say in fights and while the player is passing, which carry lore without stopping play.
@@ -2154,4 +2190,4 @@ Matt set this on Dec 19, after planning act one’s first quest this way. Every 
 8. **Read-aloud and trim.** Matt reads it aloud. Long speeches are cut hard, toward a third shorter, because players skip what runs long; short lines are left alone. Then it is marked final.
 9. **Hand-off.** The assignment sheet, new names for the visitor map, what the quest needs from the game and the map, and what it leaves open for the next quest. The Storyflow map is brought up to date.
 
-The voice rules that every script follows are at the top of the Story tab’s “Step 8: everyday conversations” section: how each person sounds, the accent, and the swearing.
+The voice rules that every script follows are at the top of “Step 8: everyday conversations” section, in the Story tab’s “Phase 1 and step 8 scripts (final)” sub-tab: how each person sounds, the accent, and the swearing.

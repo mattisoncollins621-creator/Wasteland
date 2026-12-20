@@ -2945,6 +2945,33 @@ calls; nothing in D-101 touched drawing). The processor slowed in this run too (
 is not yet done. Matt's card: "Rerun with play first (Recommended)": a third run after two minutes or more of play in
 the square; if sending the picture is over again, the build chat trims the drawing work.
 
+**D-103. Matt's third run, and fewer draws (Dec 20).**
+
+Matt, Dec 20, 12:24, the third run of benchmark v11 (`docs/bench/2026-12-20-chromebook-v11-run3.txt`), after 80 s of
+play. A steady 30 with 50 people held (100% on the beat; 100 people, night, the gunfight and the fire too). In play
+every part was inside its budget: physics and movement 1.0 ms of 1.5, the interface 0.3 of 0.7, sound 0.2 of 0.5,
+people's decisions 0.7 of 1.5. So D-101's fixes hold on the Chromebook. One part was over in the benchmark: sending
+the picture to the graphics chip, 11.0 ms of 11 (just over: 10.3 in the first run, 11.2 in the second). By Matt's
+card of D-102 the build chat trims the drawing work.
+
+- *Where the draws went.* Over the town from above (the benchmark's kind of view) the picture took about 300 draws:
+  about 125 for people (2 to 3 each: body, head, and some a pack or a hat) and about 175 for the rest. Sending the
+  picture costs mostly by the draw, so fewer draws is what makes it cheaper.
+- *What was cut.* Each of the three hanging street lanterns was 13 draws: four chain links, a handle and its lamp's
+  panes, frame and roof, each on its own, because a part that swings is kept out of the town's merging. A part that
+  swings now has its unnamed pieces merged in place by material (`mergeInPlace` in `src/area.js`): 2 draws each. It
+  keeps its hinge, its swing and its name; named pieces (a sign's picture, the banner) are left as they are. A
+  revolver lying about was 8 draws (its six cartridge backs each one): 3 now, since a lying revolver is never worked
+  (a gun in a hand is a copy of its own). An ammo box's two rounds are one draw. Over the town from above: about 300
+  draws to about 255, the rest-of-the-town share 175 to 135.
+- *Not touched.* People's heads are a draw of their own and stay so (Matt: nothing that makes mouth shapes harder).
+  The boats were already one draw per material. Packs and hats are left for the art pass.
+- *Published* as `ffeaf71`: 332 checks passed, none failed, at the second full run. The first failed one line by
+  chance: the chair check measured someone gliding into a seat at 7.2 m/s where it allows 6; it times the move by the
+  wall's clock between two drawn frames, so one uneven gap shows as speed. In the second run it read 1.5.
+- *Not tested, for Matt:* the figure on the Chromebook. The lanterns, a lying revolver and the ammo box should look
+  exactly as before; a lantern should still swing when walked into.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

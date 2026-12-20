@@ -90,12 +90,13 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-19, night)
+## Where things stand (2026-12-20)
 
-- Matt's first v11 run (`docs/bench/2026-12-19-chromebook-v11.txt`) held a steady 30, but two parts were over their
-  budgets in play: physics and movement 2.3 ms of 1.5, the interface 1.0 of 0.7. D-101 fixed both (and the results
-  screen keeping the mouse) and gave sound its own row, as the brief's budget has it. Published as `fb16288`, 332 checks.
-- What is left of step 9: Matt's second v11 run after a couple of minutes of play. When its "Phase 1 check" says every
+- Matt's three runs of v11 are in `docs/bench/` (D-101 to D-103). The third, after 80 s of play: a steady 30 held and
+  every part inside its budget in play; sending the picture was just over in the benchmark (11.0 ms of 11). D-103 cut
+  draws (swinging parts, a lying revolver and the ammo box merged by material: about 300 draws to about 255 over the
+  town). Published as `ffeaf71`, 332 checks.
+- What is left of step 9: Matt's fourth v11 run, after a couple of minutes of play. When its "Phase 1 check" says every
   part is inside its budget, record the run under `docs/bench/`, and phase 1 is done: the art hold ends and phase 2
   starts (the plan's "Parked for phase 2"). Then the Story chat splits the Plan tab into tabs by phase.
 - The menu art is in `art/menu/` (the Story chat's commit `dfa2328`): in phase 2 the sheets are cut out and shrunk
