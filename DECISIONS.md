@@ -2990,6 +2990,26 @@ Chromebook. Phase 1 is done.
   the short pass with the fixes under "Parked for phase 2", in a new build chat on Opus at medium thinking (high for
   the body-fall stopgap, climbing out of the water and the ladder). The Story chat splits the Plan tab by phase.
 
+**D-105. Phase 2's plan: four builds, and Matt's cards (Dec 20).**
+
+Matt, Dec 20, 14:02, opened the phase 2 build chat. The plan put to him as question cards, and his answers:
+
+- *Four builds.* (1) Menus and controller: the menu art into the handbook, the game noticing a controller, menus
+  with a controller, the on-screen keyboard, no jump when A closes a screen. (2) World fixes: the rowboats, blood and
+  glass over water and edges, shelf bottles, the quest timer, the lantern grip. (3) Bodies and movement, at high
+  thinking: the body-fall stopgap, pulling up out of the water, the ladder. (4) Fire: the fireplace look on people
+  with the fire-damage table switched on, and the benchmark's fire step run again.
+- *Order.* Matt's card: "Menus and controller first (Recommended)"; then world fixes, bodies and movement, fire last.
+- *Fire.* Matt's card: "Yes, as the last build (Recommended)". So `ENABLE_FIRE_DAMAGE_TABLE` goes to true in build 4,
+  with the fire look, and not before; the lint's rule is changed in that build.
+- *Menu art.* Matt's card: "All of it (Recommended)": the cover, both pages, the seven tab pictures, the woman's You
+  picture, the stamps and the Betty poses, used as the plan's "Menu art ready" table lists.
+- *Draws.* The menu art is the page's own pictures and adds nothing to what is sent to the graphics chip. Shelf
+  bottles are to stay merged until touched. Only build 4 can cost drawing time.
+- *Model.* The chat was opened on Fable 5.2, not Opus as the plan's table has it. Asked, Matt: "I know the
+  recommendation is Opus, but I wonder if Fable fits working bugs and stuff better, what do you think?" Nothing is
+  built until he has chosen.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
