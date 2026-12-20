@@ -28,6 +28,10 @@
     out.armed = P.mouseHeld.free || P.mouseHeld.skip === G.first;
     move(430, -260); out.first = turned();
     move(310, 240); out.second = turned();
+    // (D-101: when the browser's word comes late, the first report is what says the mouse is taken, and the settling
+    // moment runs from it; a hand's movement inside that moment is let go by too. The check waits it out, so it holds
+    // whichever way the word comes. Run at once, it failed whenever the word was late.)
+    await wait(settled);
     move(50, -20); out.third = turned();                                     // the hand's own
     level(); move(2400, 1300); out.spike = turned();                         // a movement no hand makes
     move(-40, 10); out.afterSpike = turned();
