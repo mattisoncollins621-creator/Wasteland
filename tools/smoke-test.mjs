@@ -1676,8 +1676,8 @@ try {
     check(Pl.none === 0 && Pl.found && Pl.slips?.join() === 'Found: The square / “Add it to your tour!”' && Pl.again === 1 && Pl.pubFound && Pl.pubSlip && Pl.saved,
       `a place is found by going there, once, with a slip (${(Pl.slips || []).join()}); a building's is found by going in (Lottie's); what is found is in the save`);
     check(Pl.winds === 'NESW' && Pl.heads?.upStreet === 90 && Pl.heads.toSea === 270 && Pl.heads.minusX === 0 && Pl.heads.plusX === 180 && Pl.rings0 > 0 && Pl.ringsAfter < Pl.rings0 && Pl.rings > 0
-      && Pl.marks === 1 && Pl.q?.shown && Math.abs(Pl.q.off) < 6 && Pl.pennant && Pl.qAway && !Pl.qAway.shown && Pl.noneNow === 0 && Pl.inMark === 1 && Pl.door,
-      `the compass: up the street from the water is east and the sea is west, as the sun goes; places near and not yet found are rings (${Pl.rings0}, then ${Pl.ringsAfter} once the square is found); the crate job's pennant is in the middle when you face the stack (${Pl.q?.off}°) and off the strip with your back to it; indoors it points at the door`);
+      && Pl.marks === 1 && Pl.q?.shown && Math.abs(Pl.q.off) < 6 && Pl.pennant && Pl.qAway && !Pl.qAway.shown && Pl.noneNow === 0 && Pl.inMark === 1 && Pl.door && Pl.inHead === 180,
+      `the compass: up the street from the water is east and the sea is west, as the sun goes; places near and not yet found are rings (${Pl.rings0}, then ${Pl.ringsAfter} once the square is found); the crate job's pennant is in the middle when you face the stack (${Pl.q?.off}°) and off the strip with your back to it; indoors it points at the door, and north is the same way in as out (facing Lottie's door from inside: ${Pl.inHead}°)`);
     const Sc = r.screen || {};
     check(Sc.faded && Sc.op0 && Sc.back && Sc.bars === 2 && /^\d+%$/.test(Sc.width || '') && /^Day 3 · \d+:\d\d$/.test(Sc.clock || '') && Sc.free?.text === 'Mug: E take, hold E carry' && !Sc.free.steal
       && Sc.theirs?.text === 'Bandage: E Steal, hold E carry' && Sc.theirs.steal && Sc.theirs.colour === 'rgb(255, 122, 92)' && /Tab handbook/.test(Sc.help) && /^\d+ FPS$/.test(Sc.stats) && Sc.statsMode === 'small',

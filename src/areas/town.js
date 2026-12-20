@@ -110,6 +110,9 @@ export const TOWN_MAP = {
     asBuilt('visitor', [0, VISITOR_Z], VISITOR, 0), asBuilt('plant', PLANT_AT, TIDAL, 0)],
   boats: [[PIER_X - 3.2, QUAY + 5, 0.1, 3.9], [PIER_X + 3.4, QUAY + 9, -0.15, 3.9], [PIER_X + 7.5, QUAY + 14, 0.35, 8]],     // x, z, turned, length
 };
+/** How each building's inside is turned against the town (the building's own turn where it stands): the compass
+ *  reads the same indoors as out. */
+export const TOWN_TURNS = { pub: PUB_ROT, store: STORE_ROT, 'house-0': HOUSES[0][2] };
 /**
  * The places on the map (the Story tab's "The visitor map"; their names are in src/data/handbook.json). at: where
  * the place is marked, [x, z]. You have been there when you stand inside `rect`, or within `r` of `at`, or are

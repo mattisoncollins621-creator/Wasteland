@@ -8,7 +8,7 @@ import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, G
 import { Benchmark } from './bench.js';
 import { SAVES, blank, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
-import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS } from './areas/town.js';
 import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, BURN, DISTRACT, WOKEN } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { makeStanding, STANDING, GROUPS, MEMBERS } from './standing.js';
@@ -1012,13 +1012,13 @@ function presetName() {
   return 'custom';
 }
 function fillMenu() {
-  const where = firstArea === 'pub' ? 'inside the pub' : firstArea === 'store' ? 'inside the store' : firstArea?.startsWith('house') ? 'inside a house' : 'in the town';
+  const where = firstArea === 'pub' ? 'in Lottie’s' : firstArea === 'store' ? 'in Amos’s store' : firstArea === 'house-0' ? 'in the Pruitt house' : firstArea?.startsWith('house') ? 'inside a house' : 'in the town';
   const kept = listSaves().length, name = String(firstName ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   hud.$('savebox').innerHTML = found
-    ? `<b>Save found.</b> This is visit ${save.launches}. You are playing “${name}”, saved ${ago(firstSavedAt)}, ${where}. ${kept} save${kept === 1 ? '' : 's'} kept: Save and load, below.`
+    ? `<b>Save found.</b> This is visit ${save.launches}. You are playing “${name}”, saved ${ago(firstSavedAt)}, ${where}. ${kept} save${kept === 1 ? '' : 's'} kept, on the Saves page.`
       + (convertedOld ? ' Your game from before named saves is in the list under that name.' : '')
-    : kept ? `<b>New game.</b> This is visit ${save.launches}. Your ${kept} save${kept === 1 ? ' is' : 's are'} kept: Save and load, below.`
-      : `<b>No save yet.</b> This is visit ${save.launches}. The game saves itself at doors and when you sleep, <kbd>P</kbd> quicksaves, and the menu keeps as many named saves as you like.`;
+    : kept ? `<b>New game.</b> This is visit ${save.launches}. Your ${kept} save${kept === 1 ? ' is' : 's are'} kept, on the Saves page.`
+      : `<b>No save yet.</b> This is visit ${save.launches}. The game saves itself at doors and when you sleep, <kbd>P</kbd> quicksaves, and the Saves page keeps as many named saves as you like.`;
   hud.$('setChars').value = settings.characters;
   hud.$('setRes').value = settings.resolution;
   hud.$('setShadows').value = settings.shadows ? 1 : 0;
@@ -1050,7 +1050,8 @@ const soundRoom = makeSoundRoom({ $: hud.$, onClose: () => hud.menu(true) });
 hud.$('btnSounds').onclick = () => { hud.menu(false); warmSound(); soundRoom.show(); };
 // The save screen (src/savescreen.js): from the menu, and back to it.
 let keeps = null;
-const placeName = (id) => (id === 'town' ? 'Goodhaven' : id === 'pub' ? 'The pub' : id === 'store' ? 'The store' : String(id).startsWith('house') ? 'A house' : id);
+// (In the handbook the bar is Lottie's, the store is Amos's and the house is the Pruitts': the Story tab's "Words to keep the same everywhere".)
+const placeName = (id) => (id === 'town' ? 'Goodhaven' : id === 'pub' ? places.local('pub') : id === 'store' ? places.local('store') : id === 'house-0' ? places.local('house') : String(id).startsWith('house') ? 'A house' : id);
 const saveScreen = makeSaveScreen({ $: hud.$, list: listSaves, blocked: saveBlocked, placeName,
   suggest: () => `${placeName(area?.id || 'town')}, day ${clock.day}, ${clock.time()}`,
   save: (name, id) => (saveBlocked() || (doSave('', 'manual', { name, id }) ? '' : doSave.last?.why === 'full' ? FULL : 'The save failed.')),
@@ -1392,7 +1393,9 @@ function tick(now) {
     if (frame % 2 === 0 && !still) {
       player.forward(_fwd); const p = player.pos;
       if (frame % 16 === 0) { places.tick(area.id, p.x, p.z); compassMarks = questMarks().map(markHere).filter(Boolean); compassPlaces = area.id === 'town' ? places.unfound().filter((q) => Math.hypot(q.at[0] - p.x, q.at[1] - p.z) < PLACES.near).map((q) => q.at) : []; }
-      hud.compass([_fwd.x, _fwd.z], [p.x, p.z], compassPlaces, compassMarks);
+      // (Indoors the place is turned as its building is, so north is the same way in as out.)
+      const th = TOWN_TURNS[area.id] || 0, c = Math.cos(th), sn = Math.sin(th), turn = th ? ([x, z]) => [x * c + z * sn, -x * sn + z * c] : (q) => q;
+      hud.compass(turn([_fwd.x, _fwd.z]), turn([p.x, p.z]), compassPlaces.map(turn), compassMarks.map(turn));
     }
   }
 

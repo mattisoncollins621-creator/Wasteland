@@ -147,9 +147,11 @@
       await __wl.go('pub'); a = __wl.area; await until(() => PL.found('pub'), 8000); const pubFound = PL.found('pub'), pubSlip = Q.since(n0).map((s) => s.plain).includes('Found: Lottie’s');
       __wl.job.state.on = true; await until(() => hud.compassShows.quests.length === 1, 8000); const inMark = hud.compassShows.quests.length, door = a.doors.find((d) => d.to === 'town') || a.doors[0];
       const inside = __wl.questMarks().length; __wl.job.state.on = false;
+      // (the pub's front faces the street, which from where it stands is south: facing its door from inside reads south too)
+      P.yaw = Math.PI; P.pitch = 0; P.syncCamera(); await pass(300); const inHead = Math.round(hud.compassShows.heading);
       await __wl.go('town'); a = __wl.area;
       for (const k of Object.keys(PL.state)) delete PL.state[k]; Object.assign(PL.state, JSON.parse(placesWas));
-      out.places = { none, rings0, heads, winds, found, slips, again, ringsAfter, marks: marks.length, q, pennant, rings, qAway, noneNow, pubFound, pubSlip, inMark, inside, door: !!door, saved: 'places' in __wl.save.memory }; }
+      out.places = { none, rings0, heads, winds, found, slips, again, ringsAfter, marks: marks.length, q, pennant, rings, qAway, noneNow, pubFound, pubSlip, inMark, inside, inHead, door: !!door, saved: 'places' in __wl.save.memory }; }
 
     // ---- 6. The play screen: bars that fade when full, the clock, the pointing line, Steal in red ----
     out.stage = 'screen';
