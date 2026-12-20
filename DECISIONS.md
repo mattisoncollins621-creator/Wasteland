@@ -2934,6 +2934,16 @@ the menus in this phase".
 - *Not tested, for Matt:* every figure on the Chromebook; the results screen with a real mouse and wheel; the sound
   easing ten times a second, by ear (fades, the pub's door, the music coming in and out).
 
+**D-102. Matt's second run of benchmark v11 (Dec 20).**
+
+Matt, Dec 20, 12:01, with the run (`docs/bench/2026-12-20-chromebook-v11-run2.txt`): "All the fixes seem to be in
+place as they should be. Everything worked just fine." A steady 30 with 50 people held (100% on the beat; the gunfight,
+the fire and 100 people too). Play was not timed: 66 frames of play came before the run, under the 300 the report
+needs, so D-101's fixes to the two parts that were over in play are not yet judged. One part was over in the
+benchmark: sending the picture to the graphics chip, 11.2 ms of 11 (10.3 in the first run, on the same 276 to 280 draw
+calls; nothing in D-101 touched drawing). The processor slowed in this run too (yardstick 10.9 to 23.3 ms). Phase 1
+is not yet done. What comes next is Matt's choice (asked on a card).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
