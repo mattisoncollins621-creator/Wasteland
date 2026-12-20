@@ -199,8 +199,8 @@ export function makeFavors({ memory, player, area, witness, standing, dead, tabl
       const tone = witness.attitude(n); if (!tone) return null;
       const who = n.person || n;
       greeted.set(key, clock.total);
-      const set = LINES.greetings[n.person?.id] || LINES.greetings.townsfolk;
-      const lines = tone === 'refuse' ? [LINES.refusal] : set[tone], line = lines[(n.index ?? 0) % lines.length];
+      const set = LINES.greetings[n.person?.id] || LINES.greetings.townsfolk, own = n.person ? api.own?.(n.person.id, tone) : null;
+      const lines = tone === 'refuse' ? [LINES.refusal] : set[tone], line = own ? spoken(own) : lines[(n.index ?? 0) % lines.length];
       speak(n, line); n.say?.(mouthFor(line));
       return (who.lastGreeting = { tone, line });
     },

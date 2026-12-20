@@ -51,7 +51,10 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   const run = (list) => { for (const t of list || []) rules.act(t, ctx()); };
   const fill = (text) => String(text).replace(/\{(\w+)\}/g, (m, k) => { const v = DATA.vars?.[k] ?? rules.vars(ctx())[k]; return v == null ? '' : fill(v); }).replace(/\s+$/, '');
   const nameOf = (n) => (n.person ? n.person.name.split(' ')[0] : 'Townsperson');
-  const greeting = (n, t) => { const set = DATA.greetings[n.person?.id] || DATA.greetings.townsfolk, lines = set[t] || set.neutral; return `“${lines[(n.index ?? 0) % lines.length]}”`; };
+  const greeting = (n, t) => {
+    const own = rules.greeting?.(n, t); if (own) return own;          // (a greeting something has changed: Odessa's by name, D-097)
+    const set = DATA.greetings[n.person?.id] || DATA.greetings.townsfolk, lines = set[t] || set.neutral; return `“${lines[(n.index ?? 0) % lines.length]}”`;
+  };
 
   /** The chance a check passes with this person, and the word shown for it. */
   const odds = (check) => {
@@ -71,7 +74,8 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     const open = (P.open || []).find((o) => holds(o.if));
     const replies = [];
     if (holds(['fav:p:give'])) replies.push({ you: DATA.offer.you, offer: true });
-    for (const r of P.replies || []) if (holds(r.if)) replies.push(r);
+    // (Someone cold keeps to the work in hand: nothing said only to be friendly.)
+    for (const r of P.replies || []) if (holds(r.if) && (!cold || r.goto || r.do || r.check)) replies.push(r);
     let topics = (S.id ? P.topics || [] : cold ? [] : [DATA.townsfolk[(n.index ?? 0) % DATA.townsfolk.length]]).filter((r) => holds(r.if));
     // (Someone who is cold answers only their first subject, shortly, and that ends the talk.)
     if (cold && topics.length) topics = [{ ...topics[0], say: topics[0].cold || topics[0].say, end: true }];

@@ -20,7 +20,7 @@
   hud.menu(false); __wl.view(null);
   const words = () => Object.fromEntries(ST.rows().map((r) => [r.group, r.word]));
   const vals = () => ({ council: r2(ST.value('council')), cult: r2(ST.value('cult')), town: r2(ST.value('town')) });
-  const sheet = () => { __wl.pack.render(); return document.getElementById('packbody').textContent.replace(/\s+/g, ' '); };
+  const sheet = () => { __wl.pack.render(); return document.getElementById('standingbody').textContent.replace(/\s+/g, ' '); };
   const said = () => document.getElementById('toast').textContent;
   const prompt = () => { const el = document.getElementById('prompt'); return !el || el.style.display === 'none' ? '' : el.textContent.trim(); };
   const notes = (from) => (hud.notes || []).slice(from);
@@ -59,7 +59,7 @@
     // ---- 1. Day one: Neutral with all three, on the sheet, in words and never numbers ----
     out.stage = 'day one';
     const sh = sheet();
-    out.dayOne = { words: words(), vals: vals(), sheet: /Standing/.test(sh) && /The Council\s*Neutral/.test(sh) && /The Cult\s*Neutral/.test(sh) && /The townsfolk\s*Neutral/.test(sh), numbers: /Neutral\s*-?\d/.test(sh) };
+    out.dayOne = { words: words(), vals: vals(), sheet: /The Council\s*Neutral/.test(sh) && /The Cult\s*Neutral/.test(sh) && /The townsfolk\s*Neutral/.test(sh), numbers: /Neutral\s*-?\d/.test(sh) };
 
     // ---- 2. Faye's favor: offered at her table; three guides to three neighbors; the Cult up, the Council a little down ----
     out.stage = 'pamphlets';

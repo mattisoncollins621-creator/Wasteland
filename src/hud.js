@@ -1,5 +1,21 @@
-// Everything drawn over the 3D view: the frame-rate counter, prompts, menu and loading screen.
+// Everything drawn over the 3D view while you play: the compass and the clock, health and stamina, what you are
+// pointing at, the frame counter, short notes, and the loading and error screens. Since step 8's second build
+// (D-097; Matt's choices of Dec 19) the play screen is light and fades when idle: the compass sits at the top, thin
+// bars for health and stamina in a corner fade away when both are full and nothing is happening, and it all takes
+// its colours from the world's own worn brass, cream and sea green (index.html). The menus are the handbook
+// (src/handbook.js).
 const $ = (id) => document.getElementById(id);
+/**
+ * The compass. north: the way north lies on the ground, [x, z]. It follows the game's own sun (src/daylight.js),
+ * which comes up over the land and goes down over the sea: so east is inland (-z), west is the sea (+z), and
+ * north is to your right as you walk up the street from the water (-x). span: the degrees across the strip.
+ * idle: seconds with health and stamina full before their bars fade.
+ */
+export const COMPASS = { north: [-1, 0], span: 170, idle: 2.5 };
+const WINDS = [['N', 0], ['', 45], ['E', 90], ['', 135], ['S', 180], ['', 225], ['W', 270], ['', 315]];
+const DEG = 180 / Math.PI;
+/** The compass bearing of a way along the ground [x, z]: degrees clockwise from north. */
+export const bearing = (dx, dz) => { const [nx, nz] = COMPASS.north, ex = -nz, ez = nx; return (Math.atan2(dx * ex + dz * ez, dx * nx + dz * nz) * DEG + 360) % 360; };
 const frames = new Float32Array(2400);   // last 2400 frame times in ms (a benchmark step at up to 240 FPS)
 let fi = 0, fcount = 0, lastText = 0;
 
@@ -25,6 +41,9 @@ export const hud = {
 
   reset() { fi = 0; fcount = 0; },
 
+  /** How much the frame counter shows: 'small' (the number), 'full' (everything) or 'off'. */
+  stats: 'small',
+  setStats(mode) { this.stats = ['small', 'full', 'off'].includes(mode) ? mode : 'small'; const el = $('stats'); el.className = this.stats; lastText = 0; },
   update(now, info) {
     if (now - lastText < 250) return;
     lastText = now;
@@ -32,6 +51,7 @@ export const hud = {
     const all = this.measure();
     this.fps = recent.fps; this.low = all.low;
     const cls = recent.fps >= 29.5 ? 'good' : recent.fps >= 24 ? 'ok' : 'bad';
+    if (this.stats !== 'full') { if (this.stats === 'small') $('stats').innerHTML = `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS`; return; }
     $('stats').innerHTML =
       `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS   (slowest 1%: ${all.low.toFixed(0)})\n` +
       `frame ${(1000 / recent.fps).toFixed(1)} ms   worst ${all.worst.toFixed(0)} ms\n` +
@@ -42,18 +62,56 @@ export const hud = {
       `save: ${info.save}`;
   },
 
-  /** Health, hurt limbs and how much you carry, bottom left (D-063). */
-  vitals(s) {
+  /**
+   * Health and stamina, bottom left: two thin bars. Under them, only when it is so: which limbs are hurt, and that
+   * you carry too much. With both bars full and nothing to say, they fade away after a moment. busy: something is
+   * happening (a fight, fists up, a gun out) that keeps them in view.
+   */
+  vitals(s, busy = false) {
     const now = performance.now();
     if (now - (this._vt || 0) < 250) return;
     this._vt = now;
     const hp = Math.round(s.health), max = s.maxHealth;
     const hurt = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].filter((l) => s.isHurt(l)).map((l) => l.replace(/([A-Z])/, ' $1').toLowerCase());
-    $('vitals').innerHTML = `<span class="clock">${this.clockText?.() ?? ''}</span>Health ${hp} / ${max}<div class="bar"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
-      `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * s.fresh)}%"></i></div>` +
-      `<span class="${s.overloaded ? 'hurt' : ''}">${s.weight} / ${s.carryLimit} lb${s.overloaded ? ' · too much' : ''}</span>` +
-      (hurt.length ? `<br><span class="hurt">Hurt: ${hurt.join(', ')}</span>` : '');
+    const el = $('vitals'), full = hp >= max && s.fresh >= 0.995 && !hurt.length && !s.overloaded && !busy;
+    if (!full) this._fullAt = null; else this._fullAt ??= now;
+    this.idle = full && now - this._fullAt > COMPASS.idle * 1000;
+    el.classList.toggle('idle', this.idle);
+    const key = `${hp}|${max}|${hurt.join()}|${s.overloaded}`;
+    if (key !== this._vk) {
+      this._vk = key; this._st = -1;
+      el.innerHTML = `<div class="bar${hp < max * 0.35 ? ' low' : ''}" title="Health"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
+        `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * s.fresh)}%"></i></div>` +
+        (hurt.length ? `<span class="hurt">Hurt: ${hurt.join(', ')}</span><br>` : '') + (s.overloaded ? '<span class="hurt">Too heavy to run or jump</span>' : '');
+    }
+    const c = this.clockText?.() ?? '';
+    if (c !== this._clock) { this._clock = c; $('clock').textContent = c; }
     this.foeDraw();
+  },
+
+  /**
+   * The compass, top middle: the four winds, a ring for each place not yet found that is near, and a red pennant
+   * where each open assignment points. No enemies. facing: the way you look along the ground [x, z]; pos: where
+   * you stand [x, z]; places, quests: [[x, z], ...] in the place you are in.
+   */
+  compass(facing, pos, places = [], quests = []) {
+    const el = $('compass'); if (!el) return;
+    if (!this._winds) {
+      el.innerHTML = WINDS.map(([w]) => `<i class="${w ? 'wind' : 'tick'}${w === 'N' ? ' north' : ''}">${w ? `<span>${w}</span>` : ''}</i>`).join('');
+      this._winds = [...el.children]; this._marks = [];
+    }
+    const w = el.clientWidth || 440, head = bearing(facing[0], facing[1]), k = w / COMPASS.span;
+    const put = (node, deg) => { let d = ((deg - head + 540) % 360) - 180; const on = Math.abs(d) <= COMPASS.span / 2; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translateX(${(w / 2 + d * k).toFixed(1)}px)`; return d; };
+    WINDS.forEach(([, deg], i) => put(this._winds[i], deg));
+    const want = [...quests.map((q) => ['quest', q]), ...places.map((q) => ['place', q])];
+    while (this._marks.length < want.length) { const m = document.createElement('i'); el.appendChild(m); this._marks.push(m); }
+    this.compassShows = { heading: head, quests: [], places: [] };
+    this._marks.forEach((m, i) => {
+      const it = want[i]; if (!it) { m.style.display = 'none'; return; }
+      const [kind, [x, z]] = it; if (m.className !== kind) m.className = kind;
+      const deg = bearing(x - pos[0], z - pos[1]), off = put(m, deg);
+      this.compassShows[kind === 'quest' ? 'quests' : 'places'].push({ bearing: Math.round(deg), off: Math.round(off), shown: Math.abs(off) <= COMPASS.span / 2 });
+    });
   },
 
   /** Who you are fighting, top middle (D-070): their name, their health, and what the last blow did. It stays for
@@ -68,7 +126,7 @@ export const hud = {
     if (!f || performance.now() > f.until) { if (f) { this._foe = null; el.style.display = 'none'; } return; }
     const s = f.who.sheet;
     el.style.display = 'block';
-    el.innerHTML = `${f.name} ${Math.ceil(s.health)} / ${s.maxHealth}<div class="bar"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div>` +
+    el.innerHTML = `${f.name}<div class="bar${s.health < s.maxHealth * 0.35 ? ' low' : ''}"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div>` +
       `<div class="bar stam"><i style="width:${Math.round(100 * (s.fresh ?? 1))}%"></i></div><span>${f.note}</span>`;
   },
   /** Each frame of a fight (D-077): your stamina bar follows your stamina, and while you are locked on to someone
@@ -121,8 +179,9 @@ export const hud = {
     this._noteOn = true; if (el) { el.textContent = n[0]; el.style.opacity = 1; }
     setTimeout(() => this._nextNote(), n[1]);
   },
-  toast(text, ms = 2600) {
-    const t = $('toast'); t.textContent = text; t.style.opacity = 1;
+  /** A short line at the foot of the view. html: the text is markup already made safe (a line with its directions in italics). */
+  toast(text, ms = 2600, html = false) {
+    const t = $('toast'); if (html) t.innerHTML = text; else t.textContent = text; t.style.opacity = 1;
     clearTimeout(this._tt); this._tt = setTimeout(() => (t.style.opacity = 0), ms);
   },
 
@@ -143,7 +202,9 @@ export const hud = {
     $('btnReload').onclick = () => location.reload();
   },
   failing() { return !$('failbox').classList.contains('hidden'); },
-  menu(on) { $('menu').classList.toggle('hidden', !on); },
-  menuOpen() { return !$('menu').classList.contains('hidden'); },
+  /** The handbook (src/handbook.js), once main.js has made it. The menu is its Settings and pause page. */
+  book: null,
+  menu(on) { if (on) this.book?.show('settings'); else this.book?.hide(); },
+  menuOpen() { return !!this.book?.open; },
   $,
 };

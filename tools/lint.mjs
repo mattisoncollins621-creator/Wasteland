@@ -146,6 +146,30 @@ let talkLines = 0;
   for (const m of quest.matchAll(/\bfact\('(\w+)'\)/g)) if (!(m[1] in P.facts)) fail(`src/pamphlets.js speaks of a fact "${m[1]}" that is not on the sheet (src/data/quests.json)`);
   for (const m of quest.matchAll(/finish\('(\w+)'\)/g)) if (!(m[1] in P.ends)) fail(`src/pamphlets.js ends the quest as "${m[1]}", which the sheet has no ending for (src/data/quests.json)`);
   for (const k of Object.keys(P.known || {})) if (!quests.groups[k]) fail(`src/data/quests.json: the quest's "known" names a group "${k}" that is not one of the three`);
+  // the scenes (D-097): each line is said by one of the six, a townsperson, or is a direction alone
+  for (const [id, lines] of Object.entries(talk.scenes || {})) {
+    if (id === 'about') continue;
+    for (const [who, text] of lines) { if (who && who !== 'townsperson' && !six.includes(who)) fail(`src/data/talk.json: the scene "${id}" gives a line to "${who}", who is not one of the six`); if (!text) fail(`src/data/talk.json: the scene "${id}" has an empty line`); }
+  }
+  for (const m of quest.matchAll(/play\('(\w+)'/g)) if (!talk.scenes?.[m[1]]) fail(`src/pamphlets.js plays a scene "${m[1]}" that src/data/talk.json does not have`);
+  // The handbook's own words (D-097): a tab for every page and a page for every tab; every kind of thing has a group
+  // in the pack; every place on the map is a place in the town, and the other way round; assignments name real places.
+  const book = JSON.parse(fs.readFileSync('src/data/handbook.json', 'utf8')), page = fs.readFileSync('index.html', 'utf8');
+  const pages = [...page.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'cover');
+  for (const t of book.tabs) { if (!pages.includes(t.id)) fail(`src/data/handbook.json: the tab "${t.id}" has no page in index.html`); if (!t.name || !t.heading || !t.aside) fail(`src/data/handbook.json: the tab "${t.id}" needs a name, a heading and an aside`); }
+  for (const p of pages) if (!book.tabs.some((t) => t.id === p)) fail(`index.html has a handbook page "${p}" with no tab in src/data/handbook.json`);
+  const items = fs.readFileSync('src/items.js', 'utf8'), kinds = new Set([...items.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])), grouped = new Set(book.groups.flatMap((g) => g.kinds));
+  for (const k of kinds) if (!grouped.has(k)) fail(`src/items.js has things of kind "${k}", which no group of the pack takes (src/data/handbook.json "groups")`);
+  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*$/gm)) if (!/worth: \d/.test(m[0]) || !/about: '/.test(m[0])) fail(`src/items.js: "${m[1]}" needs a worth and an about (the pack's page shows both)`);
+  const town = fs.readFileSync('src/areas/town.js', 'utf8'), placed = [...(town.split('export const TOWN_PLACES = {')[1] || '').split('\n};')[0].matchAll(/^\s+(\w+): \{/gm)].map((m) => m[1]);
+  for (const id of placed) if (!book.map.places[id]) fail(`src/areas/town.js TOWN_PLACES has "${id}", which the map has no names for (src/data/handbook.json)`);
+  for (const id of Object.keys(book.map.places)) if (!placed.includes(id)) fail(`src/data/handbook.json names a place "${id}" that the town does not have (src/areas/town.js TOWN_PLACES)`);
+  for (const [id, sh] of Object.entries(quests.sheets)) {
+    for (const pl of [...(sh.places || []), ...Object.values(sh.factPlaces || {}).flat()]) if (!book.map.places[pl]) fail(`src/data/quests.json: the sheet "${id}" names a place "${pl}" that is not on the map`);
+    for (const f of Object.keys(sh.factPlaces || {})) if (!(f in sh.facts)) fail(`src/data/quests.json: the sheet "${id}" gives places to a fact "${f}" it does not have`);
+    // (Odessa's job has all its closing lines from the Story tab since Dec 19. The two favors' "the giver died" endings are still the build chat's stand-ins.)
+    if (id === 'pamphlets') for (const [e, end] of Object.entries(sh.ends || {})) if (end.standIn) fail(`src/data/quests.json: ${id}'s ending "${e}" is still a stand-in (the Story tab has its words now)`);
+  }
 }
 console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${talkLines} replies in the conversations name only what exists; ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);

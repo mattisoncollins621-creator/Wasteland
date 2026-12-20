@@ -1,0 +1,57 @@
+{
+  "about": "The handbook's own words (phase 1 step 8, build 2, D-097): its tabs, the pack's groups, the Standing page and the visitor map. They are the Story tab's 'Step 8: the handbook's words (final)', signed off by Matt on Dec 19, as written. Its four rules hold for anything added here: plain words are the label; the company never knows it is being funny; one joke about records per screen (it belongs to the Standing and Saves tabs); slips that fire often stay plain. The cover's words, the assignment sheets and the slips are in quests.json. Lines marked standIn are the build chat's plain words for things the script does not cover, for the Story chat to replace.",
+
+  "tabs": [
+    { "id": "pack", "name": "Pack", "heading": "Your Belongings!", "aside": "“Please report any belongings that are not yours.”" },
+    { "id": "you", "name": "You", "heading": "Getting To Know You!", "aside": "“We’ve measured you, so you don’t have to.”" },
+    { "id": "assignments", "name": "Assignments", "heading": "Today’s Opportunities!", "aside": "“There are no problems. Only assignments.”" },
+    { "id": "standing", "name": "Standing", "heading": "How Are We Doing?", "aside": "“Your community is always keeping notes.”" },
+    { "id": "map", "name": "Map", "heading": "Welcome To Goodhaven!", "aside": "“Guests who leave the marked paths do so as volunteers.”" },
+    { "id": "saves", "name": "Saves", "heading": "Your Permanent Record", "aside": "“Remember: what’s written down really happened.”" },
+    { "id": "settings", "name": "Settings and pause", "heading": "Take A Moment", "aside": "“A rested associate is a productive associate.”" }
+  ],
+
+  "groups": [
+    { "id": "weapons", "label": "Weapons", "small": "Tools Of The Trade", "kinds": ["weapon", "ammo"] },
+    { "id": "clothing", "label": "Clothing", "small": "Looking Your Best", "kinds": ["gear"] },
+    { "id": "food", "label": "Food and medicine", "small": "Snacks And Wellness", "kinds": ["aid", "food"] },
+    { "id": "junk", "label": "Junk", "small": "Odds And Ends", "kinds": ["junk", "tool"] },
+    { "id": "notes", "label": "Notes", "small": "Required Reading", "kinds": ["note"] }
+  ],
+  "heavy": { "company": "“Please lift only what you were issued.”", "plain": "Too heavy to run or jump." },
+
+  "standing": { "rows": ["council", "cult", "town"] },
+
+  "map": {
+    "legend": "“Goodhaven: built for you to love it.”",
+    "here": "You are here.",
+    "places": {
+      "square": { "company": "Bountiful Plaza", "local": "The square" },
+      "betty": { "company": "“Betty Welcomes You!” Statue", "local": "Betty" },
+      "visitor": { "company": "Guest Arrival Experience", "local": "The visitor center" },
+      "pub": { "company": "Good Neighbor Refreshment Lodge", "local": "Lottie’s" },
+      "store": { "company": "Company Provisions", "local": "Amos’s store" },
+      "stalls": { "company": "Fresh-Air Market", "local": "The stalls" },
+      "house": { "company": "Model Home No. 4, “The Seabreeze”", "local": "The Pruitt house" },
+      "docks": { "company": "Sunrise Marina", "local": "The docks" },
+      "pier": { "company": "Promenade Pier", "local": "The pier" },
+      "beach": { "company": "Family Fun Beach", "local": "The beach" },
+      "plant": { "company": "Tidewater Power Pavilion", "local": "The plant" },
+      "walk": { "company": "Scenic Nature Walk", "local": "Past the fence, where the dog is" },
+      "camp": { "company": "Picnic Grounds", "local": "The drifter’s camp" }
+    }
+  },
+
+  "plain": {
+    "standIn": true,
+    "carrying": "Carrying {lb} of {limit} lb",
+    "empty": "Nothing in your pack.",
+    "pick": "Pick a thing to read about it.",
+    "worth": "Worth",
+    "weight": "Weight",
+    "play": "Back to the game",
+    "close": "Close the handbook",
+    "noMap": "You are indoors. The map shows the town outside.",
+    "sizes": { "small": "Small", "medium": "Medium", "large": "Large" }
+  }
+}

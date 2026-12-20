@@ -24,6 +24,7 @@
       "title": "ASSIGNMENT: LITERATURE MANAGEMENT",
       "tagline": "“Out-of-date literature must never reach a guest!”",
       "plain": "Odessa’s job",
+      "places": ["square"], "factPlaces": { "evenings": ["pub"], "lottie": ["pub"], "table": ["square", "betty"], "eli": ["betty"] },
       "goal": "Odessa wants the Cult’s pamphlets gone from the square, with Faye unhurt and no scene.",
       "pay": { "full": 40, "half": 20 },
       "facts": {
@@ -46,9 +47,9 @@
         "refused": { "company": "ASSIGNMENT DECLINED. That’s allowed!", "plain": "You told Odessa no.", "stand": { "council": "downLittle" } },
         "round": { "company": "ASSIGNMENT RECONSIDERED. No further action is required.", "plain": "Odessa dropped it. She says she’ll sit with Eli herself." },
         "warned": { "company": "ASSIGNMENT REPORTED. Thank you for speaking up!", "plain": "You told Faye what Odessa asked. Faye takes the box to her room at night now.", "stand": { "council": "downLittle", "cult": "up" } },
-        "blood": { "standIn": true, "company": "", "plain": "Faye is dead. Odessa would not pay for that.", "stand": { "council": "down", "cult": "downSharp" } },
-        "fayeGone": { "standIn": true, "company": "", "plain": "Faye is dead. Odessa says she will handle the box herself." },
-        "eli": { "standIn": true, "company": "", "plain": "Odessa is gone. Eli took the box to burn it for her." }
+        "blood": { "company": "ASSIGNMENT CLOSED. An associate has been separated.", "plain": "You killed Faye. Odessa won’t pay you, and the Cult will come asking.", "stand": { "council": "down", "cult": "downSharp" } },
+        "fayeGone": { "company": "ASSIGNMENT CLOSED. Circumstances have changed.", "plain": "Faye is dead. Odessa took the box herself. No pay." },
+        "eli": { "company": "ASSIGNMENT COMPLETE! Forwarded to next of kin.", "plain": "You gave the box to Eli. He says he’ll burn it for her. No pay." }
       },
       "known": { "cult": "down", "town": "downLittle" }
     },
@@ -56,6 +57,7 @@
       "title": "ASSIGNMENT: MATERIALS HANDLING",
       "tagline": "“Lift with your legs and your heart!”",
       "plain": "Crates for Junie",
+      "places": ["docks", "stalls"],
       "goal": "Carry crates from Junie’s stack on the docks to the chalk square at the stalls.",
       "facts": {
         "rate": "2 Betties a crate. 20 crates is a full shift.",
@@ -81,6 +83,7 @@
       "title": "ASSIGNMENT: SIGNAGE REVIEW",
       "tagline": "“Unapproved signage confuses our guests.”",
       "plain": "Odessa’s banner",
+      "places": ["square"],
       "goal": "Pull down the Cult banner at the corner of the square and bring it to Odessa.",
       "facts": {
         "pay": "Odessa can’t pay for this. She says the Council will remember it.",

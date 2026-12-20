@@ -13,7 +13,14 @@
 //   takenAt (game minute it left the table); tellers (who saw and will tell) and tellAt (when); known (the town
 //   knows it was you); fayeKnows, fayeSettled; eliSaw (the day he saw), eliSaid; refusedAt, odessaTook, eliWatched;
 //   warned; read; guide; after (who has said their line since it ended); toldBack; cardFrom (the minute Faye's
-//   "Guides coming soon!" card goes out).
+//   "Guides coming soon!" card goes out); warnedDay, tookDay (the days you warned Faye, and Odessa took the box);
+//   argued (the day you last overheard Odessa and Amos), overheard; thanked, forgave, lottieSaid (scenes played).
+//
+// Scenes (build 2, D-097; the Story tab, "Step 8: lines the build found missing (final)"): four short exchanges
+// people have between themselves, heard from nearby and shown line by line. Odessa and Amos argue at the corner
+// table at 18:30 (one of the two ways into the job); Faye thanks Odessa in the square the day after you warn her,
+// or forgives her the day after Odessa takes the box herself; Lottie tells the pub what is coming, the first
+// evening after you kill Faye. Their words are src/data/talk.json "scenes".
 import * as THREE from 'three';
 import { clock, DAY_MINUTES } from './clock.js';
 import { QUESTS } from './quests.js';
@@ -31,15 +38,23 @@ const SHEET = 'pamphlets', BOX = 'pamphlet_box', GUIDE = 'pamphlet';
  * you count as having seen a thing for the sheet. fire: metres from a hearth or a ground fire at which the box burns.
  */
 export const PAMPHLETS = { reach: 2.3, facing: 0.985, out: [7.5, 19], noon: 12, amos: 7.5, odessa: { after: 2, hour: 19.25 }, see: 14, fire: 0.9, sink: 1.5 };
+/**
+ * hear: metres within which you overhear the corner table, the square, and Lottie at her bar. argue: the hours
+ * Odessa and Amos have it out. passes: metres from Faye's table at which Odessa counts as passing it. gap: seconds
+ * between one line and the next, on top of the time the line takes to say. gone: seconds after Odessa has passed
+ * before a townsperson speaks. evening: from this hour Lottie says her piece.
+ */
+export const SCENES = { hear: { argument: 9, square: 24, lottie: 12 }, argue: [18.5, 19.5], passes: 7.5, gap: 0.9, gone: 5, evening: 17 };
 const SILENT = new Set(['odessa', 'junie']);          // they see and say nothing (one asked for it; one would have done it)
 const _d = new THREE.Vector3();
 
 /**
  * memory; player; area(): the loaded place; director; quests; standing; witness; table: [x, z] of Faye's table;
  * say(text): narration; speak(npc, line); heard(kind): a sound; fx(kind, pos): something to show ('burn', 'sink');
- * vary(): the six's days are to be worked out again.
+ * vary(): the six's days are to be worked out again. line(npc or null, text): a line of a scene, said near you
+ * (directions and all).
  */
-export function makePamphlets({ memory, player, area, director, quests, standing, witness, table, say, speak, heard = null, fx = null, vary = null }) {
+export function makePamphlets({ memory, player, area, director, quests, standing, witness, table, say, speak, heard = null, fx = null, vary = null, line = null }) {
   const D = QUESTS.sheets[SHEET], SIZE = QUESTS.sizes;
   const S = () => (memory.pq ??= { state: 'none', end: null, asked: 'no', box: 'table', boxPlace: null, takenAt: null, tellers: [], tellAt: null, known: false,
     fayeKnows: false, fayeSettled: false, eliSaw: null, eliSaid: false, refusedAt: null, odessaTook: false, eliWatched: false, warned: false, read: false, guide: false, after: [], toldBack: false, cardFrom: null, met: {} });
@@ -97,7 +112,7 @@ export function makePamphlets({ memory, player, area, director, quests, standing
     if (end === 'unseen') witness.like('junie');
     if (end === 'seen') witness.note('odessa', 'scene');
     if (end === 'refused') { witness.note('odessa', 'refused'); witness.like('amos'); s.refusedAt = clock.total; }
-    if (end === 'warned') { witness.note('odessa', 'refused'); witness.like('amos'); s.warned = true; }
+    if (end === 'warned') { witness.note('odessa', 'refused'); witness.like('amos'); s.warned = true; s.warnedDay = clock.day; }
     if (end === 'round') { witness.like('odessa'); witness.like('amos'); }
     quests.end(SHEET, end);
     api.sync(area()); vary?.();
@@ -146,8 +161,79 @@ export function makePamphlets({ memory, player, area, director, quests, standing
     vary?.();
   }
 
+  // ---- scenes: a few lines people say between themselves, one after another, while you are near enough to hear ----
+  let scene = null;
+  const fillerNear = (x, z, r) => {
+    let best = null, bd = r;
+    for (const n of area()?.npcs || []) {
+      if (n.person || n.gunman || n.kindName || n.dead || n.gone || n.state === 'down' || n.state === 'dead') continue;
+      const d = Math.hypot(n.obj.position.x - x, n.obj.position.z - z); if (d < bd) { best = n; bd = d; }
+    }
+    return best;
+  };
+  /** Start scene `id` (its lines are LINES.scenes[id]); `where` is [x, z, how far it carries]. */
+  const play = (id, where) => { scene = { id, lines: LINES.scenes[id], i: 0, wait: 0, where, place: area()?.id }; api.lastScene = { id, said: [] }; };
+  function sceneTick(dt) {
+    const sc = scene, A = area(); if (!sc) return;
+    if (!A || A.id !== sc.place) { scene = null; return; }                     // (you left: the rest goes unheard)
+    if ((sc.wait -= dt) > 0) return;
+    const [who, text] = sc.lines[sc.i++];
+    // (A townsperson speaks only once Odessa has gone, and only if one is near.)
+    const n = who === 'townsperson' ? fillerNear(sc.where[0], sc.where[1], 14) : who ? npcOf(who) : null;
+    const p = player.pos, hears = Math.hypot(p.x - sc.where[0], p.z - sc.where[1]) < sc.where[2] * 1.5;
+    if ((!who || n) && hears) { line?.(n, text); api.lastScene.said.push(who); }
+    if (sc.i >= sc.lines.length) { scene = null; return; }
+    sc.wait = mouthFor(text) + SCENES.gap + (sc.lines[sc.i][0] === 'townsperson' ? SCENES.gone : 0);
+  }
+  /** Is there a scene to start? Looked at a few times a second, while nothing else is being said. */
+  function sceneWatch(A) {
+    const s = S(), p = player.pos, near = (x, z, r) => Math.hypot(p.x - x, p.z - z) < r, h = hour();
+    const seated = (id, name) => { const n = npcOf(id); return n && n.state === 'act' && name.test(n.spot?.name || '') ? n : null; };
+    if (A.id === 'pub') {
+      // Odessa and Amos at the corner table: once an evening, until you have taken the job or turned it down.
+      const od = seated('odessa', /^corner/), am = seated('amos', /^corner/);
+      if (od && am && (s.state === 'none' || s.state === 'thinking') && s.argued !== clock.day && h >= SCENES.argue[0] && h < SCENES.argue[1]
+        && !dead('eli') && !dead('faye') && near(od.obj.position.x, od.obj.position.z, SCENES.hear.argument)) {
+        s.argued = clock.day; s.overheard = true;
+        return play('argument', [od.obj.position.x, od.obj.position.z, SCENES.hear.argument]);
+      }
+      // Lottie, from behind her bar, the first evening after you killed Faye.
+      const lo = seated('lottie', /^bar$/);
+      if (lo && !s.lottieSaid && witness.killed('faye') && (h >= SCENES.evening || h < 1) && near(lo.obj.position.x, lo.obj.position.z, SCENES.hear.lottie)) {
+        s.lottieSaid = true;
+        return play('lottie', [lo.obj.position.x, lo.obj.position.z, SCENES.hear.lottie]);
+      }
+    } else if (A.id === 'town') {
+      // Faye, the first time Odessa passes her table the day after: thanking her (you warned Faye), or forgiving
+      // her (Odessa took the box herself). A day late, the moment has gone.
+      const which = s.warned && !s.thanked && s.warnedDay != null ? ['thanks', 'thanked', s.warnedDay] : s.odessaTook && !s.forgave && s.tookDay != null ? ['forgiven', 'forgave', s.tookDay] : null;
+      if (!which) return null;
+      if (clock.day > which[2] + 1) { s[which[1]] = 'missed'; return null; }
+      if (clock.day !== which[2] + 1 || dead('faye') || dead('odessa')) return null;
+      const fa = seated('faye', /^faye-chair$/), od = npcOf('odessa');
+      if (fa && od && Math.hypot(od.obj.position.x - table[0], od.obj.position.z - table[1]) < SCENES.passes && near(table[0], table[1], SCENES.hear.square)) {
+        s[which[1]] = true;
+        return play(which[0], [table[0], table[1], SCENES.hear.square]);
+      }
+    }
+    return null;
+  }
+
   const api = {
     get state() { return S(); },
+    get scene() { return scene; },
+    /** Each frame the world is moving: the scene in hand says its next line when its time comes. */
+    sceneTick,
+    /**
+     * A greeting of `id`'s own that the quest has changed, for how they treat you (`tone`), or null. Odessa greets
+     * you by name once you have got Faye to put the pamphlets away, as long as she is not cold with you.
+     */
+    greeting(id, tone, rnd = Math.random) {
+      const s = S(), name = player.sheet.name;
+      if (id !== 'odessa' || s.end !== 'asked' || tone === 'cold' || tone === 'refuse' || !name) return null;
+      const lines = (LINES.greetings.odessa.byName || []).filter((l) => !(dead('eli') && /Eli/.test(l)));
+      return lines.length ? lines[Math.floor(rnd() * lines.length) % lines.length].replace(/\{name\}/g, name) : null;
+    },
     PAMPHLETS, finish, taken, stackOut, boxOut, cardOut,
     get stack() { return stack; }, get box() { return box; }, get card() { return card; },
 
@@ -324,11 +410,12 @@ export function makePamphlets({ memory, player, area, director, quests, standing
       }
       // Odessa takes the box herself, two evenings after you told her no, whether or not you are there to see.
       if (api.odessaDue() === 'due') {
-        s.odessaTook = true; s.box = 'odessa';
+        s.odessaTook = true; s.box = 'odessa'; s.tookDay = clock.day;
         s.cardFrom = clock.total + ((PAMPHLETS.out[0] * 60 - clock.minutes + DAY_MINUTES) % DAY_MINUTES || DAY_MINUTES);
         if (!dead('eli')) s.eliWatched = true;                  // (he is on the bench by Betty, and watches his sister do it)
         api.show(); vary?.();
       }
+      if (!scene) sceneWatch(A);
       // Deaths: the quest carries on or ends in a way that makes sense (the Story tab, "If someone dies").
       if (s.state === 'on' && dead('odessa')) fact('odessaGone');
 

@@ -1,8 +1,37 @@
 {
   "about": "Every line people say in the test settlement (phase 1 step 8, D-096). The words are the Story tab's final scripts, signed off by Matt on Dec 19: 'Step 8: everyday conversations (final)' and 'The conversations (final)' under 'Phase 1: the pamphlets quest'. Change wording here, not in code. Text between asterisks is a direction, shown in italics. A reply: you (what the player says), if (every condition must hold; a leading ! means not), say (the answer), check (a skill check: then pass and fail are the answers), do (what the game does), goto (another node), end (the talk is over), topic (one of a person's everyday subjects), cold (the short answer a cold person gives to their first subject). Conditions and actions are named in src/talkrules.js.",
 
+  "scenes": {
+    "about": "Short scenes people play out between themselves, heard from nearby (the Story tab, 'Step 8: lines the build found missing (final)', signed off by Matt on Dec 19). Each line: who says it (one of the six, 'townsperson', or '' for a direction alone) and the line.",
+    "argument": [
+      ["amos", "“It’s one office, Odessa. One desk. And for that, well, the lights stay on all winter.”"],
+      ["odessa", "“It starts with one desk. Then it’s two. Then it’s the plant.”"],
+      ["amos", "“Oh dear. Keep your voice down. She’ll be in for her tea any minute.”"],
+      ["odessa", "“Let her hear. Eli’s had the same paper in his hands for eleven days.”"],
+      ["amos", "“It’s a pamphlet, Odessa. It’s, well. I don’t see how paper hurts anybody.”"],
+      ["odessa", "“Then somebody can take the paper away.”"]
+    ],
+    "thanks": [
+      ["faye", "“Ms. Pruitt! Good morning! I heard you were worried about my guides.”"],
+      ["faye", "“Thank you for caring so much. I’ve moved them somewhere safe, so nobody’s tempted.”"],
+      ["odessa", "*A stiff pause.* “...Morning.” *She keeps walking.*"]
+    ],
+    "forgiven": [
+      ["faye", "“Ms. Pruitt! I saw you take my guides last night. It’s all right. I forgive you.”"],
+      ["faye", "“The handbook says a grudge is just feedback nobody’s delivered yet. I wrote to my supervisor last night. More are on the way.”"],
+      ["", "*Odessa says nothing, and doesn’t stop.*"],
+      ["townsperson", "“Hell of a thing to do to somebody who waves at everybody.”"]
+    ],
+    "lottie": [
+      ["lottie", "“Her room’s paid through the month. Somebody from that Head Office is going to come for her things.”"],
+      ["lottie", "“They’ll smile, and they’ll ask questions. Polite ones. I’d have my answers ready.”"],
+      ["lottie", "“And don’t look at me. I’m not lying for anybody.”"]
+    ]
+  },
+
   "greetings": {
-    "odessa": { "warm": ["There you are. Walk with me a minute."], "neutral": ["Morning. Mind the tide."], "cold": ["I’ve nothing for you today."] },
+    "odessa": { "warm": ["There you are. Walk with me a minute."], "neutral": ["Morning. Mind the tide."], "cold": ["I’ve nothing for you today."],
+      "byName": ["“{name}.” *She nods.*", "“Good. It’s you, {name}.”", "“{name}. Eli asked about you. Don’t tell him I said so.”"] },
     "faye": { "warm": ["My favorite associate! Have a Greater Good day."], "neutral": ["Welcome! Have you had your guide?"], "cold": ["I forgive you. I’ve written that down."] },
     "lottie": { "warm": ["Your stool’s free. I kept it that way."], "neutral": ["If you’re staying, sit."], "cold": ["I count the mugs when you leave."] },
     "amos": { "warm": ["Good to see a friendly face. Come in, come in."], "neutral": ["Looking’s free."], "cold": ["Hands where I can see them, please."] },
@@ -86,7 +115,7 @@
         { "if": ["job:open", "!tone:cold"], "node": "junie-work" }
       ],
       "topics": [
-        { "you": "What comes in on the boats?", "say": "“Fish with too many fins, salvage with company stamps, and now and then a crate nobody’ll say what’s in. I carry all that shit the same.”", "cold": "“Fish with too many fins, salvage with company stamps, and now and then a crate nobody’ll say what’s in.”" },
+        { "you": "What comes in on the boats?", "say": "“Fish with too many fins, salvage with company stamps, and now and then a crate nobody’ll say what’s in. I carry all that shit the same.”", "cold": "“Move your ass. You’re standing where the crates go.”" },
         { "you": "You and your father don’t agree.", "say": "“He thinks you can buy your way around anything. Me, I’d just pick it up and move it.”" },
         { "you": "What would you do about the Cult?", "say": "“Carry her table to the end of the pier and let her preach to the gulls.” *A grin.* “She’d probably thank me.”" },
         { "you": "And when the lights go for good?", "say": "“Then it’s dark. We’ve got lamps. We’ve got boats. People here fished before anyone plugged anything in.”" },
@@ -112,7 +141,7 @@
         { "you": "Odessa Pruitt asked me to get rid of your pamphlets.", "if": ["pq:canWarn"], "say": "“Odessa did? Oh, bless her, she must be so tired. Thank you for your honesty. I’ll take the box up to my room at night from now on, so nobody’s tempted into something they’d regret.”", "do": ["pq:warn"], "end": true }
       ],
       "topics": [
-        { "you": "Where are you from?", "say": "“Head Office! Well. A Head Office. It’s a lovely campus. You’d be amazed what still works when everyone follows the manual.”", "cold": "“Head Office! Well. A Head Office.”" },
+        { "you": "Where are you from?", "say": "“Head Office! Well. A Head Office. It’s a lovely campus. You’d be amazed what still works when everyone follows the manual.”", "cold": "“Head Office! I’d tell you more, but I don’t think you’re really asking.”" },
         { "you": "What does the Cult believe?", "say": "“We prefer ‘the Company.’ We believe the Greater Good never stopped. It just lost touch with its customers.”" },
         { "you": "Greater Good Growers ended the world.", "say": "“There was a service interruption, yes. A long one. But you don’t throw out the whole handbook over one bad quarter.”" },
         { "you": "Can your people really fix the plant?", "say": "“We have Volume Six! ‘Tidal Generation: Care and Feeding.’ Our technicians can recite it start to finish. Every valve, every page number. It’s beautiful to hear.”" },
@@ -138,7 +167,7 @@
         { "you": "No. I won’t do that.", "if": ["pq:canRefuse"], "goto": "odessa-refused" }
       ],
       "topics": [
-        { "you": "How are the boats doing?", "say": "“Two boats. Nine hands, down from fourteen when you left. We bring in enough. Takes twice the work it used to.”", "cold": "“Two boats. Nine hands, down from fourteen when you left.”" },
+        { "you": "How are the boats doing?", "say": "“Two boats. Nine hands, down from fourteen when you left. We bring in enough. Takes twice the work it used to.”", "cold": "“They float. Go on.”" },
         { "you": "Is the Council still the same?", "say": "“Same chairs, same arguing. It’s slow, and half of it’s spite.” *A pause.* “But it’s ours. Nobody sold it to us.”" },
         { "you": "What do you make of the Cult?", "say": "“They want something. I don’t know how much yet, and that’s what keeps me up. Nobody’s that kind for free.”" },
         { "you": "The lights keep failing.", "say": "“The plant’s two hundred years old. The last person who understood it died before my grandmother was born. We keep it going with grease and guesswork.”" },
@@ -147,7 +176,7 @@
     },
     "lottie": {
       "topics": [
-        { "you": "How’s business?", "say": "“Up. People drink when the lights are on, and they drink more when they’re off.” *She shrugs.* “I’d still rather they were on.”", "cold": "“Up. People drink when the lights are on, and they drink more when they’re off.”" },
+        { "you": "How’s business?", "say": "“Up. People drink when the lights are on, and they drink more when they’re off.” *She shrugs.* “I’d still rather they were on.”", "cold": "“Better when you’re not in it.”" },
         { "you": "Heard anything lately?", "say": "“I hear everything. Half of it’s true and the other half’s better.” {gossip}" },
         { "you": "You rent a room to the Cult.", "say": "“I rent a room to a woman who pays on time, drinks tea and folds her own sheets. If the devil kept a room that tidy I’d take his money too.”" },
         { "you": "What do you think of them, though?", "say": "“I think she means every word, and that’s the part I’d worry about. A liar you can bargain with.”" },
@@ -156,7 +185,7 @@
     },
     "amos": {
       "topics": [
-        { "you": "What have you got?", "say": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say. What Junie’s crew brings up goes on the stall and it’s gone by noon. And the rest, the flour, the lamp oil, the canned goods, well. I’m holding onto that till I see which way the winter goes. I hope you understand. You understand.”", "cold": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say.”" },
+        { "you": "What have you got?", "say": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say. What Junie’s crew brings up goes on the stall and it’s gone by noon. And the rest, the flour, the lamp oil, the canned goods, well. I’m holding onto that till I see which way the winter goes. I hope you understand. You understand.”", "cold": "“Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” *He glances around to see who’s watching.*" },
         { "you": "You’d take the Cult’s deal?", "say": "“I’d take the lights, yes. I don’t love the rest of it, I want to be clear about that. But, well. It’s one small office. One desk. And against that you’ve got a whole winter in the dark, the cold room gone, the fish spoiling on the dock. I’ve run the numbers. I run them every night, and I keep getting the same answer.”" },
         { "you": "Odessa thinks it won’t stop at an office.", "say": "“She’s probably right. She usually is.” *He sighs.* “And if they ask for more, we talk again. They’ve been reasonable so far.” *He doesn’t sound sure.* “I have to think that’ll hold. I don’t know what else to think.”" },
         { "you": "How’s Junie?", "if": ["!dead:junie"], "say": "“Stronger than me, louder than me, and she thinks I’m a coward.” *He straightens something on the counter.* “She might be right. But she’s never gone hungry, so.”" },
@@ -169,7 +198,7 @@
         { "if": ["pq:eliSaw"], "node": "eli-saw" }
       ],
       "topics": [
-        { "you": "How’s the mending?", "say": "“Slow. Nets come back torn worse than they used to. Something out there’s got... well. More teeth than it had.”", "cold": "“Slow. Nets come back torn worse than they used to.”" },
+        { "you": "How’s the mending?", "say": "“Slow. Nets come back torn worse than they used to. Something out there’s got... well. More teeth than it had.”", "cold": "“Slow.” *He doesn’t look up from the net.*" },
         { "you": "You fished here a long time.", "say": "“Forty years. I knew where the fish would be before the fish did.” *He looks at the water.* “I wouldn’t know now. It’s a different sea. Same damn color, is all.”" },
         { "you": "What do you see in that pamphlet?", "say": "“Not much. The quiz is a joke.” *He turns it over.* “But it says someone’s glad I’m here. Nobody’s put that in writing before.”", "do": ["pq:fact:eliOwns"] },
         { "you": "Odessa worries about you.", "if": ["!dead:odessa"], "say": "“She does. She worries at me, more than about me.” *A small smile.* “She means well. She always means well. It’s just... a lot, some days.”" },

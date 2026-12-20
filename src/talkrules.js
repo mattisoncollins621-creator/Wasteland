@@ -76,6 +76,8 @@ export function makeTalkRules({ job, favors, pq, witness, director, player, ques
       }
       throw new Error(`Conversations: no action called "${token}" (src/talkrules.js).`);
     },
+    /** A greeting of this person's own that something has changed (shown as written, directions and all), or null. */
+    greeting(n, tone) { return n.person ? pq.greeting(n.person.id, tone) : null; },
     /** The blanks a line can have: {left} crates to go, {gossip} Lottie's line, {after} their line once the quest is over, {warm} their warm greeting. */
     vars(c) {
       const g = witness.lastWith, set = LINES.greetings[c.id] || LINES.greetings.townsfolk;

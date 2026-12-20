@@ -54,7 +54,7 @@
     // ---- 1. Partway through Faye's favor: asked, one pamphlet placed, two in the pack ----
     out.stage = 'partway';
     const faye = six('faye'); await until(() => D.where('faye').arrived, 20000);
-    const m0 = await meet(faye); const asked = /Talk to Faye/.test(m0.prompt) && F.talk(P.personNear()); await pass(200);
+    const m0 = await meet(faye); const asked = /Faye: E talk/.test(m0.prompt) && F.talk(P.personNear()); await pass(200);
     stand(t1, 0.5, -6, 0); const m1 = await meet(t1); const gave = /Offer/.test(F.promptFor(P.personNear())) && F.talk(P.personNear()); await pass(200);
     // and a few other things a save must hold: something of yours put down, a better name with the Council, health lost
     me(4, -8, 0); await pass(200); const put = !!P.dropFromPack('bandage'); await pass(700);
@@ -191,7 +191,7 @@
     out.stage = 'screen';
     a = __wl.area; hud.menu(true); document.getElementById('btnSave').click(); await raf();
     { const $ = (id) => document.getElementById(id), rows = () => [...document.querySelectorAll('#saverows .saverow')];
-      const open = SV.screen.open && !$('saves').classList.contains('hidden'), menuHidden = !hud.menuOpen(), suggested = $('saveName').value, n0 = rows().length, listN0 = SV.list().length;
+      const open = SV.screen.open && !$('saves').classList.contains('hidden'), inBook = hud.menuOpen() && __wl.book.tab === 'saves', suggested = $('saveName').value, n0 = rows().length, listN0 = SV.list().length;
       const top = rows()[0]?.textContent.replace(/\s+/g, ' ') || '';
       $('saveName').value = 'check: by hand'; $('btnSaveNew').click(); await raf();
       const mine = rows().find((r) => /check: by hand/.test(r.textContent)), txt = mine?.textContent.replace(/\s+/g, ' ') || '', noteSaved = $('savesnote').textContent;
@@ -202,7 +202,7 @@
       const autoRow = rows().find((r) => /autosave/.test(r.textContent)), autoBtns = autoRow ? [...autoRow.querySelectorAll('button')].map((b) => b.textContent).join('|') : '';
       const keep = $('saveskeep').textContent;
       $('btnSavesClose').click(); await raf();
-      out.screen = { open, menuHidden, suggested, rows: n0, listed: listN0, top, made: !!mine, row: txt, note: noteSaved, btns, askedDel, stillListed, deleted, autoBtns, keeps: SV.keeps, keepText: keep, closed: !SV.screen.open && hud.menuOpen() }; }
+      out.screen = { open, inBook, suggested, rows: n0, listed: listN0, top, made: !!mine, row: txt, note: noteSaved, btns, askedDel, stillListed, deleted, autoBtns, keeps: SV.keeps, keepText: keep, closed: !SV.screen.open && !hud.menuOpen() }; __wl.hud.menu(false); }
     out.stage = 'done';
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
   // ---- everything put back: the check's own saves deleted, the game as it was ----

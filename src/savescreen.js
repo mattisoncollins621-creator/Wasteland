@@ -1,8 +1,10 @@
-// The save screen (phase 1 step 7, D-095): from the menu. Every save with its name, whose game it is, where and
+// The Saves page of the handbook (phase 1 step 7, D-095; a page of the one handbook since step 8 build 2, D-097:
+// "Your Permanent Record"). Every save with its name, whose game it is, where and
 // when in the game, and when it was made; a box to name a new one; and for each: load it, save over it (one you
 // named), write it out to a file, delete it. A file can be read back in. Anything that loses something (loading,
 // saving over, deleting) is asked twice: the button says what will happen and wants a second click.
-// It uses the menu's own look (the handbook look comes with step 8) and needs the mouse, as the other menus do.
+// The page's company heading and aside are the handbook's (src/data/handbook.json); the ring (src/menunav.js) works
+// its buttons with a controller or the arrow keys.
 import { ago } from './save.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,10 +17,10 @@ const KIND = { quick: 'quicksave', auto: 'autosave' };
  * save(name, id): keep the game (id: the save to write over, or null for a new one); returns '' or why it failed.
  * load(id), remove(id), out(id): { file, text } or null, read(text, fileName): { ok, why }.
  * keeps(): whether the browser has promised to keep the saves (true, false, or null if it cannot be asked);
- * room(): { used, saves }. onClose(): the screen has been closed by hand.
+ * room(): { used, saves }. onClose(): "Back to the game" was pressed. `S.book` is the handbook (set by main.js).
  */
 export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, load, remove, out, read, keeps, room, onClose }) {
-  const el = $('saves'), rows = $('saverows');
+  const rows = $('saverows');
   let asked = null;      // the button waiting for its second click, and what it said before
   const unask = () => { if (asked) { asked.b.textContent = asked.was; asked.b.classList.add('quiet'); asked = null; } };
   /** True on the second click of the same button; on the first, the button asks. */
@@ -29,15 +31,13 @@ export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, loa
   };
   const note = (text) => { $('savesnote').textContent = text || ''; };
   const S = {
-    open: false,
-    show() {
-      S.open = true; asked = null; note('');
-      $('saveName').value = suggest();
-      S.render();
-      el.classList.remove('hidden');
-      document.exitPointerLock?.();
-    },
-    hide() { S.open = false; el.classList.add('hidden'); },
+    book: null,
+    get open() { return !!S.book?.is('saves'); },
+    show() { S.book.show('saves'); },
+    /** Turn away from the page (to Settings and pause). */
+    hide() { if (S.open) S.book.show('settings'); },
+    /** The page has just been turned to. */
+    enter() { asked = null; note(''); $('saveName').value = suggest(); },
     render() {
       const saves = list(), why = blocked();
       $('savesnow').textContent = saves.length ? `${saves.length} save${saves.length === 1 ? '' : 's'} kept in this browser. Loading one puts the game back exactly as it was then.` : 'No saves yet. Name one below, or press P while you play for a quicksave.';
@@ -63,7 +63,7 @@ export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, loa
   rows.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const id = b.closest('.saverow')?.dataset.id, act = b.dataset.act, m = list().find((x) => x.id === id); if (!m) return;
-    if (act === 'load') { if (twice(b, 'Load it? Play since your last save is lost')) { S.hide(); load(id); } return; }
+    if (act === 'load') { if (twice(b, 'Load it? Play since your last save is lost')) load(id); return; }
     if (act === 'over') {
       const why = blocked(); if (why) { note(why); return; }
       if (twice(b, 'Save over it?')) { const bad = save(m.name, id); note(bad || `Saved over “${m.name}”.`); S.render(); }
@@ -86,6 +86,6 @@ export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, loa
     note(r.ok ? `Imported as “${r.meta.name}”. It is in the list: Load it to play it.` : r.why);
     S.render();
   });
-  $('btnSavesClose').onclick = () => { S.hide(); onClose?.(); };
+  $('btnSavesClose').onclick = () => onClose?.();
   return S;
 }

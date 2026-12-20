@@ -90,6 +90,47 @@ export const TOWN_DOORS = { pub: PUB_EXIT.pos, store: STORE_EXIT.pos, 'house-0':
 /** Doors townsfolk without written routines go home through in the evening: the houses, and a few lodge at the pub. */
 export const HOME_DOORS = [...HOUSES.map((_, i) => houseExit(i).pos), PUB_EXIT.pos];
 
+// --- The town's layout as numbers (step 8 build 2, D-097) ---
+// The handbook's visitor map is drawn from this, and the game finds places by it: it is made of the same numbers the
+// town is built from below, so the map is the town. Rectangles are [x0, z0, x1, z1] on the ground; a building is
+// { place, x, z, w, d } as it stands (w along x, d along z).
+const VISITOR_Z = -54.5, PLANT_AT = [22, QUAY + 9];
+const STALLS = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], AMOS_STALL.pos, [-14, 21], [18, 21.5]];
+const PLANK_FENCES = [[-18, 17.2, 5, true, 0.3], [17, 17.2, 4, false, -0.25]];       // x, z, length, has a gate, turned
+const BENCHES = [45, 90, 135, 225, 270, 315].map((deg) => { const t = deg * Math.PI / 180; return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI]; });
+const asBuilt = (place, [x, z], m, rot) => (Math.abs(Math.sin(rot)) > 0.5 ? { place, x, z, w: m.d, d: m.w } : { place, x, z, w: m.w, d: m.d });
+export const TOWN_MAP = {
+  bounds: [-60, QUAY - 94, 60, QUAY + 34.5], shore: QUAY, beach: [-60, QUAY, BEACH_X, 42], apron: [14, QUAY, 30, QUAY + 18],
+  street: [-3.5, -24, 3.5, 24], quayside: [BEACH_X + 0.4, QUAY - 1.6, 14, QUAY + 1], lane: [-40, QUAY - 2.2, BEACH_X + 0.4, QUAY + 0.5],
+  square: [[-14, -46, 14, -24], [-4.5, -50.2, 1.5, -45.5]],
+  pier: [PIER_X - 2, QUAY, PIER_X + 2, QUAY + PIER_L],
+  betty: BETTY, benches: BENCHES, stalls: STALLS, fences: PLANK_FENCES,
+  buildings: [asBuilt('pub', PUB_AT, PUB, PUB_ROT), asBuilt('store', STORE_AT, STORE, STORE_ROT),
+    ...HOUSES.map(([x, z, rot], i) => asBuilt(i === 0 ? 'house' : null, [x, z], HOUSE, rot)),
+    asBuilt('visitor', [0, VISITOR_Z], VISITOR, 0), asBuilt('plant', PLANT_AT, TIDAL, 0)],
+  boats: [[PIER_X - 3.2, QUAY + 5, 0.1, 3.9], [PIER_X + 3.4, QUAY + 9, -0.15, 3.9], [PIER_X + 7.5, QUAY + 14, 0.35, 8]],     // x, z, turned, length
+};
+/**
+ * The places on the map (the Story tab's "The visitor map"; their names are in src/data/handbook.json). at: where
+ * the place is marked, [x, z]. You have been there when you stand inside `rect`, or within `r` of `at`, or are
+ * inside the building `inside` names.
+ */
+export const TOWN_PLACES = {
+  square: { at: [BETTY[0], BETTY[1] - 6.5], rect: [-14, -46, 14, -24] },
+  betty: { at: BETTY, r: 5 },
+  visitor: { at: [0, VISITOR_Z], r: 10 },
+  pub: { at: PUB_AT, r: 7.5, inside: 'pub' },
+  store: { at: STORE_AT, r: 6.5, inside: 'store' },
+  stalls: { at: AMOS_STALL.pos, r: 4.5 },
+  house: { at: [HOUSES[0][0], HOUSES[0][1]], r: 6, inside: 'house-0' },
+  docks: { at: [4, QUAY - 1], rect: [BEACH_X + 0.4, QUAY - 4.5, 14, QUAY + 1] },
+  pier: { at: [PIER_X, QUAY + PIER_L / 2], rect: [PIER_X - 2.2, QUAY + 1.5, PIER_X + 2.2, QUAY + PIER_L] },
+  beach: { at: [-40, QUAY + 5], rect: [-60, QUAY - 1, BEACH_X - 0.5, QUAY + 18.5] },
+  plant: { at: PLANT_AT, rect: [14, QUAY - 1.5, 30, QUAY + 18] },
+  walk: { at: [DOG_HOME[0] + 6, DOG_HOME[2] - 3], r: 13 },
+  camp: { at: [DRIFTER_CAMP.pos[0], DRIFTER_CAMP.pos[2]], r: 10 },
+};
+
 export async function buildTown(settings) {
   await Promise.all([
     loadCharacters(),
@@ -187,12 +228,12 @@ export async function buildTown(settings) {
   // Betty on the side of a house by the street.
   const onHouse = (obj, i, side, u, y) => { const [x, z, rot] = houses[i]; const o = new THREE.Group(); o.add(onWall(obj, side, u, y, HOUSE.w, HOUSE.d, 0)); a.place(o, [x, 0, z], { rotY: rot, collider: 'none' }); };
   onHouse(makePoster('betty_poster', 0.8), 2, 'left', 0, 1.7);
-  const vz = -54.5;
+  const vz = VISITOR_Z;
   a.place(makeVisitorCenter(), [0, 0, vz], { collider: [VISITOR.w, 6, VISITOR.d] });
   footprint(0, vz, VISITOR.w, VISITOR.d, 0, 0.55);
   footprint(VISITOR.doorX, vz + VISITOR.d / 2 + 1.9, 4.6, 3.8, 0, 0.7);
   a.box([4.6, 4.5, VISITOR.porch + 1.3], [VISITOR.doorX, 2.25, vz + VISITOR.d / 2 + (VISITOR.porch + 1.3) / 2], { visible: false });
-  a.place(makeTidalPlant(), [22, 0, QUAY + 9], { rotY: Math.PI, collider: [TIDAL.w, 6, TIDAL.d] });
+  a.place(makeTidalPlant(), [PLANT_AT[0], 0, PLANT_AT[1]], { rotY: Math.PI, collider: [TIDAL.w, 6, TIDAL.d] });
   gp.circle('dirt', 19.8, QUAY + 3.5, 1.6, 0.7);
 
   // Bountiful Betty in the middle of the square, smiling down the street at the sea.
@@ -259,10 +300,7 @@ export async function buildTown(settings) {
   float(bake(makeBuoy()), -16, QUAY + 20, 0);
 
   // --- Street furniture: benches round Betty, market stalls, the crate stack to knock over ---
-  const benches = [45, 90, 135, 225, 270, 315].map((deg) => {
-    const t = deg * Math.PI / 180;
-    return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI];
-  });
+  const benches = BENCHES;
   for (const [x, z, rot] of benches) { a.place(makeParkBench(), [x, 0, z], { rotY: rot, collider: [2.0, 0.9, 0.6] }); gp.box('shade', x, z, 2.2, 0.9, rot, 0.72); gp.box('block', x, z, 2.1, 1.0, rot); }
 
   // --- Phase 1's quest and routines (the Story tab, "Phase 1: the pamphlets quest"; Matt's choices, Dec 16) ---
@@ -318,7 +356,7 @@ export async function buildTown(settings) {
     a.place(S.makePicketFence(8), [fx, 0, fz], { collider: [8, 1.0, 0.15] });
     for (let k = -3; k <= 3; k++) keepClear.push([fx + k * 1.3, fz, 1.0]);
   }
-  for (const [x, z, len, gate, rot] of [[-18, 17.2, 5, true, 0.3], [17, 17.2, 4, false, -0.25]]) {
+  for (const [x, z, len, gate, rot] of PLANK_FENCES) {
     a.place(S.makePlankFence(len, gate), [x, 0, z], { rotY: rot, collider: [len, 1.5, 0.18] });
     for (let k = -2; k <= 2; k++) keepClear.push([x + Math.cos(rot) * k * len / 4, z - Math.sin(rot) * k * len / 4, 1.2]);
   }
@@ -329,7 +367,7 @@ export async function buildTown(settings) {
     const m = wearMark('mud', w); m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 0.025, z); a.place(m, [0, 0, 0], { collider: 'none' });   // mud splashed on the ground
   }
 
-  const stalls = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], AMOS_STALL.pos, [-14, 21], [18, 21.5]];
+  const stalls = STALLS;
   // Market stalls from Matt's picture, facing the street; a handcart or a stack of cargo by some of them.
   stalls.forEach(([x, z], i) => {
     const face = Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4;

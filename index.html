@@ -4,117 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Wasteland - test scene</title>
+<title>Wasteland</title>
 <style>
+  /* One look for everything drawn over the game (phase 1 step 8, build 2, D-097; Matt, Dec 16: "one clean look for
+     every menu"). Menus are the Greater Good Growers associate handbook: cream paper, the company's green and red,
+     old friendly lettering, stamps and ruled lines, all made of type, colour and layout (no pictures until the art
+     hold ends). The play screen is plain and quiet in the world's own worn brass, cream and sea green.
+     --ui is the size of the handbook's words: small, medium or large (Settings; large unless changed). */
+  :root { --paper: #efe6cc; --ink: #2b2a24; --green: #3f6b47; --red: #a8402f; --rule: #cfc3a0; --brass: #b08d4a; --cream: #efe6cc; --sea: #7fb5a8; --dark: rgba(18, 16, 12, .62); --ui: 19px; }
+  body.ui-small { --ui: 15px; } body.ui-medium { --ui: 17px; } body.ui-large { --ui: 19px; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #14110e; color: #e9e4d8; font: 14px/1.35 system-ui, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #stats { position: fixed; top: 8px; left: 8px; background: rgba(12, 12, 10, .72); padding: 8px 10px; border-radius: 6px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; min-width: 230px; }
-  #stats b { font-size: 22px; }
-  #stats .good { color: #8fdc7c; } #stats .ok { color: #e8cf6a; } #stats .bad { color: #ff7a66; }
-  #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255, 255, 255, .75); pointer-events: none; }
-  #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(12, 12, 10, .8); padding: 6px 14px; border-radius: 6px; font-size: 16px; display: none; }
-  #prompt kbd, .card kbd { background: #e9e4d8; color: #14110e; border-radius: 4px; padding: 0 6px; font: inherit; font-weight: 700; }
-  #toast, #note { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: rgba(12, 12, 10, .85); padding: 8px 16px; border-radius: 6px; opacity: 0; transition: opacity .3s; pointer-events: none; }
-  #note { bottom: 76px; font-size: 14px; }
-  #help { position: fixed; right: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; text-align: right; }
-  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 11, 9, .82); z-index: 5; }
-  #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; }
-  #loading small { color: #a59d8c; font-size: 14px; }
-  #failbox { background: rgba(20,17,14,0.96); z-index: 7; }
-  #failbox pre { white-space: pre-wrap; max-height: 30vh; overflow: auto; font-size: 12px; color: #d9a48c; background: #0d0b09; padding: 8px; text-align: left; }
-  .card { background: #24201a; border: 1px solid #4b4336; border-radius: 10px; padding: 22px 26px; max-width: 560px; width: calc(100% - 40px); max-height: calc(100% - 40px); overflow: auto; box-sizing: border-box; }
-  .card h1 { margin: 0 0 4px; font-size: 24px; } .card h2 { margin: 0 0 10px; font-size: 19px; }
-  .card p { margin: 8px 0; color: #cfc8b8; }
-  .card h3 { margin: 14px 0 0; font-size: 14px; }
-  #bench .card { max-height: 92vh; overflow-y: auto; }
-  .card table { border-collapse: collapse; width: 100%; margin: 10px 0; font: 13px ui-monospace, Menlo, Consolas, monospace; }
-  .card td, .card th { padding: 4px 8px; border-bottom: 1px solid #3c352b; text-align: right; } .card td:first-child, .card th:first-child { text-align: left; }
-  button, select { font: inherit; background: #e9e4d8; color: #14110e; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; margin: 4px 6px 4px 0; }
-  button.quiet { background: #3c352b; color: #e9e4d8; }
-  label.row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 12px; }
-  #musicbox { margin: 8px 0; } #musicbox summary { cursor: pointer; } #musicbox .row { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; font-size: 13px; } #musiccredit { font-size: 12px; opacity: .85; }
-  #savebox { background: #1b1813; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  canvas#game { display: block; width: 100%; height: 100%; }
   .hidden { display: none !important; }
-  #saves .card { max-width: 640px; }
-  #saves input[type=text] { width: 250px; max-width: 100%; box-sizing: border-box; background: #1b1813; color: #e9e4d8; border: 1px solid #4b4336; border-radius: 5px; padding: 7px 9px; font: inherit; }
-  .saverow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #3c352b; }
-  .saverow small, #saves small { color: #a79f8f; } .saverow .acts { flex: 0 0 auto; text-align: right; } .saverow button.small { margin: 2px 0 2px 4px; }
-  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
-  #vitals, #foe { position: fixed; left: 8px; bottom: 8px; background: rgba(12, 12, 10, .6); padding: 6px 10px; border-radius: 6px; font-size: 12px; pointer-events: none; min-width: 170px; }
-  #vitals .clock { float: right; opacity: .85; }
-  /* Who you are fighting: the same panel as your own health, at the top middle (D-070). */
-  #foe { left: 50%; bottom: auto; top: 10px; transform: translateX(-50%); display: none; text-align: center; }
+
+  /* ---------- the play screen ---------- */
+  .hudtext { font-family: Georgia, 'Times New Roman', serif; color: var(--cream); text-shadow: 0 1px 2px #000, 0 0 3px rgba(0, 0, 0, .8); }
+  #stats { position: fixed; top: 8px; left: 8px; background: var(--dark); border: 1px solid rgba(176, 141, 74, .45); padding: 6px 9px; border-radius: 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; color: var(--cream); }
+  #stats b { font-size: 20px; } #stats.small { padding: 2px 8px; } #stats.small b { font-size: 15px; } #stats.off { display: none; }
+  #stats .good { color: #9fd58c; } #stats .ok { color: #e8cf6a; } #stats .bad { color: #ff7a66; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(239, 230, 204, .8); box-shadow: 0 0 2px #000; pointer-events: none; }
+  /* Pointing at something: its name and what E does, in a small line under the middle of the view. Taking what is
+     someone's says Steal in red, so theft is never an accident. */
+  #prompt { position: fixed; left: 50%; top: 54%; transform: translateX(-50%); display: none; white-space: nowrap; pointer-events: none; font-size: calc(var(--ui) * .84); }
+  #prompt kbd, #help kbd { display: inline-block; min-width: 1.1em; text-align: center; border: 1px solid var(--brass); border-radius: 3px; padding: 0 .28em; margin: 0 .1em; font: inherit; font-size: .86em; font-weight: 700; background: rgba(18, 16, 12, .55); color: var(--cream); text-shadow: none; }
+  #prompt .steal { color: #ff7a5c; font-weight: 700; }
+  #toast, #note { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--dark); border: 1px solid rgba(176, 141, 74, .4); padding: 6px 14px; border-radius: 4px; opacity: 0; transition: opacity .3s; pointer-events: none; font-size: calc(var(--ui) * .76); max-width: 86vw; }
+  #note { bottom: 74px; } #toast, #note { z-index: 7; }
+  #help { position: fixed; right: 10px; bottom: 8px; font-size: calc(var(--ui) * .62); pointer-events: none; text-align: right; opacity: .8; }
+  /* The compass, top middle: the four winds, places not yet found (a ring) and where open assignments point (a
+     red pennant). No enemies on it. The clock sits under it. */
+  #compass { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); width: min(440px, 46vw); height: 24px; overflow: hidden; pointer-events: none;
+    border-bottom: 1px solid rgba(239, 230, 204, .75); background: linear-gradient(rgba(18, 16, 12, 0), rgba(18, 16, 12, .38)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  #compass i { position: absolute; left: 0; bottom: 0; width: 0; font-style: normal; }
+  #compass i::after { content: ''; position: absolute; left: -0.5px; bottom: 0; width: 1px; height: 6px; background: rgba(239, 230, 204, .75); }
+  #compass i.wind::after { height: 9px; } #compass i.wind span { position: absolute; bottom: 9px; transform: translateX(-50%); font: 700 13px Georgia, serif; color: var(--cream); text-shadow: 0 1px 2px #000; }
+  #compass i.north span { color: #e8b46a; }
+  #compass i.place::after { left: -5px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: none; border: 1.5px solid var(--cream); box-shadow: 0 0 2px #000; }
+  #compass i.quest::after { left: -1px; bottom: 0; width: 2px; height: 17px; background: var(--cream); }
+  #compass i.quest::before { content: ''; position: absolute; left: 1px; bottom: 9px; border-left: 9px solid #d8553f; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; filter: drop-shadow(0 0 1px #000); }
+  #compassmid { position: fixed; left: 50%; top: 35px; margin-left: -4px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 5px solid var(--brass); pointer-events: none; }
+  #clock { position: fixed; left: 50%; top: 42px; transform: translateX(-50%); font-size: calc(var(--ui) * .66); pointer-events: none; opacity: .92; }
+  /* Health and stamina, bottom left: thin bars that fade away when both are full and nothing is happening. */
+  #vitals { position: fixed; left: 12px; bottom: 12px; width: 190px; pointer-events: none; font-size: calc(var(--ui) * .64); transition: opacity .7s; }
+  #vitals.idle { opacity: 0; }
+  .bar { height: 5px; background: rgba(18, 16, 12, .6); border: 1px solid rgba(176, 141, 74, .8); border-radius: 2px; overflow: hidden; margin: 3px 0; }
+  .bar i { display: block; height: 100%; background: var(--cream); } .bar.low i { background: #c9553f; }
+  .bar.stam { height: 3px; margin-top: -1px; } .bar.stam i { background: var(--sea); }
+  .hurt { color: #ff9a80; }
+  /* Who you are fighting, under the compass (D-070). */
+  #foe { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: none; text-align: center; min-width: 190px; pointer-events: none; font-size: calc(var(--ui) * .68); }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
-  #vitals .bar.stam, #foe .bar.stam { height: 4px; margin-top: -1px; }
-  #vitals .bar.stam i, #foe .bar.stam i { background: #c9a544; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
   /* Locked on (D-077): where your next blow goes (up: straight; left, right: a hook; down: the body). */
   #rose { position: fixed; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; pointer-events: none; display: none; }
-  #rose i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: rgba(255, 255, 255, .28); box-shadow: 0 0 2px rgba(0, 0, 0, .6); }
-  #rose i.on { background: #f0c35a; width: 13px; height: 13px; margin: -6.5px; }
+  #rose i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: rgba(239, 230, 204, .3); box-shadow: 0 0 2px rgba(0, 0, 0, .6); }
+  #rose i.on { background: #e8b46a; width: 13px; height: 13px; margin: -6.5px; }
   #rose i[data-side=head] { left: 50%; top: 0; } #rose i[data-side=body] { left: 50%; top: 100%; }
   #rose i[data-side=left] { left: 0; top: 50%; } #rose i[data-side=right] { left: 100%; top: 50%; }
-  #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #f0c35a; text-shadow: 0 0 3px #000; }
+  #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #e8b46a; text-shadow: 0 0 3px #000; }
   /* The eye (D-080): shut when nobody sees you, opening as someone notices, open when you are seen, red when by someone hostile. */
-  #eye { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: 11px; color: #e8e2d4; text-shadow: 0 0 3px #000; --open: 0.12; }
-  #eye .lid { width: 46px; height: calc(24px * var(--open)); min-height: 3px; margin: 0 auto 3px; border: 2px solid #e8e2d4; border-radius: 50%; position: relative; background: rgba(12, 12, 10, .45); transition: height .15s; }
-  #eye .lid::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #e8e2d4; transform: scale(var(--open)); }
-  #eye.seen .lid { border-color: #f0c35a; } #eye.seen .lid::after { background: #f0c35a; } #eye.seen { color: #f0c35a; }
+  #eye { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: calc(var(--ui) * .6); --open: 0.12; }
+  #eye .lid { width: 46px; height: calc(24px * var(--open)); min-height: 3px; margin: 0 auto 3px; border: 2px solid var(--cream); border-radius: 50%; position: relative; background: rgba(12, 12, 10, .45); transition: height .15s; }
+  #eye .lid::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--cream); transform: scale(var(--open)); }
+  #eye.seen .lid { border-color: #e8b46a; } #eye.seen .lid::after { background: #e8b46a; } #eye.seen { color: #e8b46a; }
   #eye.hostile .lid { border-color: #d8553f; } #eye.hostile .lid::after { background: #d8553f; } #eye.hostile { color: #e8705a; }
-  #ammo { position: fixed; right: 10px; bottom: 44px; display: none; background: rgba(12, 12, 10, .6); padding: 5px 10px; border-radius: 6px; font-size: 13px; pointer-events: none; }
-  #vitals .bar, #foe .bar, #pack .bar { height: 6px; background: #3c352b; border-radius: 3px; overflow: hidden; margin: 3px 0; }
-  #vitals .bar i, #foe .bar i, #pack .bar i { display: block; height: 100%; background: #b8553f; }
-  .hurt { color: #ff9a80; }
-  #pack .card { max-width: 640px; }
-  #pack .cols { display: flex; gap: 16px; } #pack .cols table { flex: 1; }
-  #pack td.acts { text-align: right; white-space: nowrap; } button.small { padding: 3px 8px; font-size: 12px; margin: 0 0 0 4px; }
-  /* The character creator (src/creator.js): a panel down the left, the figure drawn by the game to its right. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette { display: none !important; }
-  #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
-  #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto;
-    background: rgba(28, 24, 19, .94); border-right: 1px solid #4b4336; padding: 18px 20px 0; }
-  #creator h1 { margin: 0 0 4px; font-size: 24px; } #creator h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #c9b99a; }
-  #creator h3 small { text-transform: none; letter-spacing: 0; color: #a59d8c; font-weight: 400; margin-left: 6px; }
-  #creator .clead { color: #cfc8b8; margin: 4px 0 6px; } #creator .cnote { color: #a59d8c; font-size: 12px; margin: 6px 0; } #creator .cwarn { color: #e8b46a !important; }
-  #creator input#cName { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px; border: 1px solid #5a5042; background: #14110e; color: #e9e4d8; }
-  #creator .crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; min-height: 30px; }
-  #creator .crow > span { flex: 0 0 auto; } #creator .crow > span small { display: block; color: #8f887a; font-size: 11px; }
-  #creator .crow > div { display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex: 1; }
-  #creator .crow input[type=range] { width: 190px; accent-color: #c9a46a; }
-  #creator .cval { display: inline-block; min-width: 26px; text-align: center; } #creator .crow .cval { min-width: 30px; }
-  #creator .crow:not(.cattr) .cval { min-width: 150px; font-weight: 600; }
-  #creator .crow button.small { margin: 0; padding: 4px 9px; } #creator button:disabled { opacity: .35; cursor: default; }
-  #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #3c352b; }
-  #creator .swatch.on { border-color: #e9e4d8; box-shadow: 0 0 0 2px #c9a46a; }
-  #creator .cfoot { position: sticky; bottom: 0; background: rgba(28, 24, 19, .98); padding: 8px 0 14px; margin-top: 12px; border-top: 1px solid #3c352b; }
-  #creator .chint { position: absolute; right: 16px; bottom: 14px; color: #a59d8c; font-size: 12px; background: rgba(12, 12, 10, .5); padding: 4px 10px; border-radius: 6px; }
-  @media (max-width: 760px) { #creator .cpanel { width: 100%; background: rgba(28, 24, 19, .86); } }
-  pre#benchtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; user-select: all; }
-  /* The sound test room (D-082, src/soundroom.js) */
-  #soundroom .card { max-width: 760px; max-height: 94vh; }
-  #soundroom h3 { margin: 16px 0 2px; font-size: 15px; color: #e9e4d8; }
-  .srow { border-top: 1px solid #3c352b; padding: 9px 0 7px; }
-  .srow small { color: #a79f8f; margin-left: 6px; }
-  .stakes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
-  .stakes button, .sctl button { padding: 4px 10px; font-size: 13px; margin: 0; }
-  .stake { display: inline-flex; align-items: center; gap: 4px; background: #1b1813; border-radius: 6px; padding: 2px 6px 2px 2px; }
-  .stake label { font-size: 12px; color: #cfc8b8; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
-  .sfrom { font-size: 12px; color: #a79f8f; }
-  .sctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: #cfc8b8; }
-  .sctl label { display: inline-flex; align-items: center; gap: 6px; } .sctl input[type=range] { width: 130px; }
-  .sctl input[type=text] { flex: 1; min-width: 150px; background: #1b1813; color: #e9e4d8; border: 1px solid #4b4336; border-radius: 5px; padding: 4px 7px; font: inherit; }
-  .sctl button.yes { background: #4f7a45; color: #fff; } .sctl button.no { background: #96463a; color: #fff; }
-  #soundwarn { color: #e0a060; }
-  pre#soundtext { background: #1b1813; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: 12px; user-select: all; }
+  #ammo { position: fixed; right: 12px; bottom: 34px; display: none; pointer-events: none; font-size: calc(var(--ui) * .74); border-bottom: 1px solid rgba(176, 141, 74, .8); padding: 0 2px 1px; }
+  /* Nothing of the play screen shows over a menu, a conversation or the creator. */
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette,
+  body.creating #compass, body.creating #compassmid, body.creating #clock, body.creating #talk, body.creating #slips { display: none !important; }
+  body.talking #cross, body.talking #rose, body.talking #help, body.talking #toast, body.talking #compass, body.talking #compassmid, body.talking #vitals { display: none !important; }
+  body.reading #cross, body.reading #rose, body.reading #help, body.reading #prompt, body.reading #compass, body.reading #compassmid, body.reading #clock, body.reading #vitals, body.reading #foe, body.reading #eye, body.reading #ammo { display: none !important; }
 
-  /* The handbook look (step 8, D-096): cream paper, the company's green and red, old friendly lettering, stamps and
-     ruled lines, all made of type, colour and layout. Conversations, the Assignments page, notice slips and
-     anything read (a pamphlet) are on it now; the older screens move onto it in the step's second build. */
-  .paper { --paper: #efe6cc; --ink: #2b2a24; --green: #3f6b47; --red: #a8402f; --rule: #cfc3a0; background: var(--paper); color: var(--ink);
-    font-family: Georgia, 'Times New Roman', serif; border: 1px solid #b9ad88; border-radius: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule); }
-  .paper h2, .paper h3, .paper h4, .paper .who { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); margin: 0; }
-  .paper .company { color: var(--green); font-size: .82em; margin: 2px 0 10px; } .paper .company i { color: #6b6a5c; }
-  .paper kbd { background: var(--green); color: var(--paper); border-radius: 3px; padding: 0 6px; font: inherit; font-weight: 700; }
-  #talk { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(860px, 94vw); z-index: 4; padding: 16px 22px 14px; box-sizing: border-box; font-size: 19px; line-height: 1.38; }
+  /* ---------- the handbook's paper ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 11, 9, .8); z-index: 5; }
+  .paper, .card { background: var(--paper); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; font-size: var(--ui); line-height: 1.4; border: 1px solid #b9ad88; border-radius: 4px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule); }
+  .paper h1, .paper h2, .paper h3, .paper h4, .paper .who, .card h1, .card h2, .card h3 { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); margin: 0; }
+  .paper h2, .card h2, .card h1 { font-size: 1.36em; } .paper h3, .card h3 { font-size: 1.02em; margin-top: .8em; }
+  .paper .company { color: var(--green); font-size: .82em; margin: 2px 0 10px; } .paper .company i, .paper .aside { color: #6b6a5c; font-style: italic; }
+  .paper small, .card small { color: #6f6b58; }
+  .paper kbd, .card kbd { background: var(--green); color: var(--paper); border-radius: 3px; padding: 0 6px; font: inherit; font-size: .86em; font-weight: 700; }
+  .paper p, .card p { margin: .5em 0; }
+  .card { padding: 22px 28px; max-width: 600px; width: calc(100% - 40px); max-height: calc(100% - 40px); overflow: auto; box-sizing: border-box; }
+  .paper button, .card button, .paper select, .card select { font: inherit; font-size: .9em; background: var(--green); color: var(--paper); border: 1px solid var(--green); border-radius: 4px; padding: .32em .8em; cursor: pointer; margin: 3px 6px 3px 0; }
+  .paper button.quiet, .card button.quiet, .paper select, .card select { background: transparent; color: var(--green); border-color: var(--green); }
+  .paper button.small, .card button.small { padding: .12em .55em; font-size: .78em; margin: 0 0 0 4px; }
+  .paper button:disabled, .card button:disabled { opacity: .4; cursor: default; }
+  .paper button.warn { background: var(--red); border-color: var(--red); color: var(--paper); }
+  .paper input[type=text], .card input[type=text], #creator input#cName { font: inherit; background: #f8f1dc; color: var(--ink); border: 1px solid #b9ad88; border-radius: 4px; padding: .3em .5em; box-sizing: border-box; }
+  .paper input[type=range], .card input[type=range] { accent-color: var(--green); }
+  /* Where a controller or the arrow keys are: a red ring. */
+  .navon { outline: 3px solid var(--red) !important; outline-offset: 2px; }
+  .paper table, .card table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: .9em; }
+  .paper td, .paper th, .card td, .card th { padding: 3px 8px; border-bottom: 1px solid var(--rule); text-align: right; } .paper td:first-child, .paper th:first-child, .card td:first-child, .card th:first-child { text-align: left; }
+  .paper th, .card th { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; color: #6f6b58; font-weight: 400; }
+  label.row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; gap: 12px; padding: 1px 4px; border-bottom: 1px dotted var(--rule); } label.row select { margin: 2px 0; }
+  .card pre { white-space: pre-wrap; background: #f8f1dc; border: 1px solid var(--rule); padding: 8px; border-radius: 4px; font-size: 12px; color: var(--ink); }
+  #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; font-family: Georgia, serif; color: var(--cream); }
+  #loading small { color: #a59d8c; font-size: 14px; }
+  #failbox { background: rgba(20,17,14,0.96); z-index: 7; }
+  #failbox pre { max-height: 30vh; overflow: auto; text-align: left; color: #7a2c20; }
+
+  /* The handbook itself: page tabs down the left edge, the page beside them. */
+  .book { display: flex; width: min(1060px, 97vw); height: min(690px, 95vh); box-sizing: border-box; padding: 0; position: relative; }
+  #booktabs { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 18px 0 14px 10px; background: #e3d8b8; border-right: 2px solid var(--green); border-radius: 4px 0 0 4px; }
+  #booktabs button { margin: 0; text-align: left; background: #d6caa6; color: #4a4838; border: 1px solid #b9ad88; border-right: 0; border-radius: 6px 0 0 6px; padding: .42em .9em .42em .7em; font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; font-size: .88em; white-space: nowrap; position: relative; }
+  #booktabs button.on { background: var(--paper); color: var(--green); font-weight: 700; margin-right: -2px; border-color: var(--green); border-width: 2px 0 2px 2px; z-index: 1; }
+  #booktabs button .n { display: inline-block; width: 1.2em; color: #8a8570; font-size: .8em; }
+  #booktabs .gap { flex: 1; }
+  .bookmain { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 24px 10px 22px; }
+  #bookhead { border-bottom: 2px solid var(--green); padding-bottom: 4px; margin-bottom: 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  #bookhead h2 { font-size: 1.4em; } #bookhead .aside { font-size: .8em; }
+  #bookpages { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+  #bookfoot { border-top: 1px solid var(--rule); padding-top: 5px; margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; font-size: .68em; color: #7d7860; letter-spacing: .03em; }
+  .book.oncover .bookmain { padding: 0; } .book.oncover #bookhead, .book.oncover #bookfoot { display: none; }
+  /* The cover: green cloth, brass corners, a brass emblem, cream bands for the lettering. */
+  .cover { height: 100%; }
+  .cloth { height: 100%; box-sizing: border-box; background: #2f5238 repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 4px); border-radius: 0 4px 4px 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--cream); text-align: center; overflow: hidden; }
+  .cloth .corner { position: absolute; width: 0; height: 0; border: 30px solid transparent; }
+  .cloth .corner.tr { right: 0; top: 0; border-top-color: var(--brass); border-right-color: var(--brass); } .cloth .corner.br { right: 0; bottom: 0; border-bottom-color: var(--brass); border-right-color: var(--brass); }
+  .cloth .corner.tl { left: 0; top: 0; border-top-color: var(--brass); border-left-color: var(--brass); } .cloth .corner.bl { left: 0; bottom: 0; border-bottom-color: var(--brass); border-left-color: var(--brass); }
+  .cloth .band { background: var(--paper); color: var(--green); width: 100%; padding: .5em 0 .55em; border-top: 3px double var(--brass); border-bottom: 3px double var(--brass); font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; }
+  .cloth .band span { display: block; font-size: 1.05em; letter-spacing: .32em; } .cloth .band b { display: block; font-size: 1.9em; letter-spacing: .12em; }
+  .cloth .emblem { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--brass); box-shadow: 0 0 0 3px #2f5238, 0 0 0 5px var(--brass); display: flex; align-items: center; justify-content: center; }
+  .cloth .emblem i { width: 54px; height: 54px; background: var(--brass); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+  .cloth .owner { font-style: italic; font-size: .9em; max-width: 80%; } .cloth small { color: #cfd8c2; }
+  .cloth button { background: var(--paper); color: var(--green); border-color: var(--brass); font-size: 1.1em; padding: .4em 1.6em; font-weight: 700; }
+  /* The pack: a sorted list in groups on the left, the thing picked on the right. */
+  #packbody .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  #packbody .cols { display: flex; gap: 18px; align-items: flex-start; }
+  #packbody .list { flex: 1.35; min-width: 0; } #packbody .about { flex: 1; min-width: 0; position: sticky; top: 0; border: 1px solid var(--rule); border-left: 4px solid var(--green); padding: 8px 12px 10px; background: rgba(63, 107, 71, .06); }
+  #packbody h3 { margin-top: .55em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } #packbody h3 small { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .72em; color: #6b6a5c; }
+  #packbody .it { display: flex; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; } #packbody .it span:first-child { flex: 1; min-width: 0; }
+  #packbody .it span + span { flex: 0 0 4.6em; text-align: right; color: #5d5b4f; font-size: .88em; } #packbody .it.on { background: rgba(63, 107, 71, .16); box-shadow: inset 4px 0 0 var(--green); }
+  #packbody .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #6f6b58; } #packbody .head span:first-child { flex: 1; } #packbody .head span + span { flex: 0 0 5.9em; text-align: right; }
+  #packbody .about h4 { font-size: 1.05em; } #packbody .about .acts { margin-top: 8px; } #packbody .about .acts button { margin: 3px 6px 3px 0; }
+  #packbody .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
+  #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
+  #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
+  #mapcanvas { display: block; margin: 0 auto; }
+  /* Assignment sheets. */
+  #questsbody .sheet { position: relative; border-bottom: 1px solid var(--rule); padding: 8px 0 10px; }
+  #questsbody .sheet h3 { font-size: 1.15em; margin-top: 0; } #questsbody .sheet h4 { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; }
+  #questsbody .sheet ul { margin: 4px 0 0; padding-left: 22px; } #questsbody .sheet .goal { margin: 0; }
+  #questsbody .sheet .stamp { position: absolute; right: 2px; top: 10px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; opacity: .85; }
+  #questsbody .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #questsbody .sheet.closed h3, #questsbody .sheet.closed .goal { color: #6f6b58; }
+  #questsbody .sheet .ended { margin: 8px 0 0; padding: 6px 10px; background: rgba(63, 107, 71, .1); border-left: 4px solid var(--green); }
+  /* Saves. */
+  #saves input[type=text] { width: 270px; max-width: 100%; }
+  .saverow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .saverow .acts { flex: 0 0 auto; text-align: right; } .saverow button.small { margin: 2px 0 2px 4px; }
+  /* Settings and pause. */
+  #page-settings h3 { border-bottom: 1px solid var(--green); margin: .9em 0 .2em; } #page-settings .cols { display: flex; gap: 26px; } #page-settings .cols > div { flex: 1; min-width: 0; }
+  #savebox { background: rgba(63, 107, 71, .08); border-left: 4px solid var(--green); padding: 6px 12px; margin: 8px 0; font-size: .86em; }
+  #musicbox, #keysbox { margin: 8px 0; font-size: .86em; } #musicbox summary, #keysbox summary { cursor: pointer; color: var(--green); font-weight: 700; } #musicbox .row { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; } #musiccredit { font-size: .9em; }
+
+  /* Conversations, slips and things read. */
+  #talk { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(860px, 94vw); z-index: 4; padding: 16px 22px 14px; box-sizing: border-box; line-height: 1.38; }
   #talk .who { display: inline-block; background: var(--green); color: var(--paper); padding: 1px 12px 2px; margin: -16px 0 8px -22px; border-radius: 4px 0 4px 0; font-size: .9em; letter-spacing: .04em; }
   #talktext p { margin: 0 0 8px; } #talktext i { color: #5d5b4f; }
   #talkreplies { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); max-height: 42vh; overflow-y: auto; font-size: .93em; }
@@ -124,44 +170,71 @@
   #talkreplies li kbd { margin-right: 9px; font-size: .82em; } #talkreplies li b { color: var(--red); font-weight: 700; }
   #slips { position: fixed; right: 14px; top: 64px; z-index: 6; width: min(330px, 46vw); padding: 9px 14px 10px; box-sizing: border-box; transform: translateX(118%); transition: transform .32s ease-out; pointer-events: none; }
   #slips.on { transform: translateX(0); }
-  #slips b { display: block; font-size: 17px; } #slips small { display: block; color: var(--green); font-size: 12.5px; font-style: italic; margin-top: 2px; }
-  #quests .paper, #reader .paper { width: min(700px, calc(100% - 40px)); max-height: calc(100% - 44px); overflow: auto; padding: 24px 30px; box-sizing: border-box; font-size: 18px; line-height: 1.42; }
-  #quests header small, .paper .foot small { color: #7d7860; letter-spacing: .06em; }
-  #quests header { border-bottom: 2px solid var(--green); margin-bottom: 12px; }
-  #quests .sheet { position: relative; border-bottom: 1px solid var(--rule); padding: 8px 0 10px; }
-  #quests .sheet h3 { font-size: 1.15em; } #quests .sheet h4 { font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-top: 8px; }
-  #quests .sheet ul { margin: 4px 0 0; padding-left: 22px; } #quests .sheet .goal { margin: 0; }
-  #quests .sheet .stamp { position: absolute; right: 2px; top: 10px; border: 2px solid var(--green); color: var(--green); padding: 0 8px; font: 700 12px Rockwell, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; transform: rotate(4deg); border-radius: 3px; }
-  #quests .sheet.closed .stamp { border-color: var(--red); color: var(--red); } #quests .sheet.closed h3, #quests .sheet.closed .goal { color: #6f6b58; }
-  #quests .sheet .ended { margin: 8px 0 0; padding: 6px 10px; background: rgba(63, 107, 71, .1); border-left: 4px solid var(--green); }
-  #reader .paper { width: min(520px, calc(100% - 40px)); } #reader h2 { font-size: 1.5em; }
-  #prompt .steal { color: #ef6a52; }
-  body.creating #talk, body.creating #slips { display: none; }
-  body.talking #cross, body.talking #rose, body.talking #help, body.talking #toast { display: none !important; }
+  #slips b { display: block; font-size: .9em; } #slips small { display: block; color: var(--green); font-size: .66em; font-style: italic; margin-top: 2px; }
+  #reader { z-index: 6; } #reader .paper { width: min(520px, calc(100% - 40px)); max-height: calc(100% - 44px); overflow: auto; padding: 24px 30px; box-sizing: border-box; line-height: 1.42; } #reader h2 { font-size: 1.5em; }
+  .paper .foot small { color: #7d7860; letter-spacing: .06em; }
+  #bench .card { max-height: 92vh; max-width: 680px; } #bench table { font: 12px ui-monospace, Menlo, Consolas, monospace; }
+  pre#benchtext { user-select: all; }
+
+  /* The character creator (src/creator.js): a handbook page down the left, the figure drawn by the game to its right. */
+  #creator { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  #creator .cpanel { pointer-events: auto; position: absolute; left: 0; top: 0; bottom: 0; width: 400px; box-sizing: border-box; overflow-y: auto; border-radius: 0; border-width: 0 2px 0 0; border-color: var(--green); padding: 18px 20px 0; font-size: calc(var(--ui) * .84); box-shadow: 4px 0 18px rgba(0, 0, 0, .4); }
+  #creator h1 { font-size: 1.5em; margin: 0 0 4px; } #creator h3 { margin: 14px 0 5px; font-size: .86em; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--green); }
+  #creator h3 small { text-transform: none; letter-spacing: 0; color: #6f6b58; font-weight: 400; margin-left: 6px; font-family: Georgia, serif; }
+  #creator .clead { margin: 4px 0 6px; } #creator .cnote { color: #6f6b58; font-size: .8em; margin: 6px 0; } #creator .cwarn { color: var(--red) !important; }
+  #creator input#cName { width: 100%; font-size: 1.05em; padding: 7px 10px; }
+  #creator .crow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 3px 0; min-height: 30px; }
+  #creator .crow > span { flex: 0 0 auto; } #creator .crow > span small { display: block; color: #6f6b58; font-size: .72em; }
+  #creator .crow > div { display: flex; align-items: center; gap: 4px; justify-content: flex-end; flex: 1; }
+  #creator .crow input[type=range] { width: 180px; }
+  #creator .cval { display: inline-block; min-width: 26px; text-align: center; } #creator .crow .cval { min-width: 30px; }
+  #creator .crow:not(.cattr) .cval { min-width: 140px; font-weight: 600; }
+  #creator .crow button.small { margin: 0; padding: 3px 9px; }
+  #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #b9ad88; }
+  #creator .swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--green); }
+  #creator .cfoot { position: sticky; bottom: 0; background: var(--paper); padding: 8px 0 12px; margin-top: 12px; border-top: 2px solid var(--green); }
+  #creator .chint { position: absolute; right: 16px; bottom: 14px; font-size: 13px; }
+  @media (max-width: 760px) { #creator .cpanel { width: 100%; opacity: .94; } }
+
+  /* The sound test room (D-082, src/soundroom.js) */
+  #soundroom .card { max-width: 780px; max-height: 94vh; font-size: 15px; }
+  .srow { border-top: 1px solid var(--rule); padding: 9px 0 7px; }
+  .srow small { margin-left: 6px; }
+  .stakes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0; }
+  .stakes button, .sctl button { padding: 3px 10px; font-size: 13px; margin: 0; }
+  .stake { display: inline-flex; align-items: center; gap: 4px; background: #f8f1dc; border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px 2px 2px; }
+  .stake label { font-size: 12px; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+  .sfrom { font-size: 12px; color: #6f6b58; }
+  .sctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+  .sctl label { display: inline-flex; align-items: center; gap: 6px; } .sctl input[type=range] { width: 130px; }
+  .sctl input[type=text] { flex: 1; min-width: 150px; padding: 4px 7px; }
+  .sctl button.yes { background: var(--green); color: #fff; } .sctl button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  #soundwarn { color: var(--red); }
+  pre#soundtext { word-break: break-word; user-select: all; }
 </style>
 </head>
-<body>
+<body class="ui-large">
 <canvas id="game"></canvas>
 <!-- The colour filter's dark edges (src/grade.js): drawn by the browser over the picture, so it costs the graphics chip nothing. -->
 <div id="vignette" class="hidden"></div>
-<div id="stats"></div>
+<div id="stats" class="small"></div>
 <div id="cross"></div>
-<div id="prompt"></div>
-<div id="toast"></div>
-<div id="note"></div>
+<div id="compass"></div><div id="compassmid"></div>
+<div id="clock" class="hudtext"></div>
+<div id="prompt" class="hudtext"></div>
+<div id="toast" class="hudtext"></div>
+<div id="note" class="hudtext"></div>
 <div id="slips" class="paper"></div>
 <div id="talk" class="paper hidden"><div class="who" id="talkwho"></div><div id="talktext"></div><ol id="talkreplies"></ol></div>
-<div id="quests" class="overlay hidden"><div class="paper" id="questsbody"></div></div>
 <div id="reader" class="overlay hidden"><div class="paper" id="readerbody"></div></div>
-<div id="help"><kbd>Tab</kbd> pack · <kbd>J</kbd> assignments · <kbd>M</kbd> menu and settings</div>
-<div id="vitals"></div>
-<div id="foe"></div>
-<div id="eye"><div class="lid"></div><span id="eyeNote"></span></div>
-<div id="ammo"></div>
+<div id="help" class="hudtext"><kbd>Tab</kbd> handbook · <kbd>M</kbd> pause</div>
+<div id="vitals" class="hudtext"></div>
+<div id="foe" class="hudtext"></div>
+<div id="eye" class="hudtext"><div class="lid"></div><span id="eyeNote"></span></div>
+<div id="ammo" class="hudtext"></div>
 <div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
 <div id="hurt"></div>
-<div id="pack" class="overlay hidden"><div class="card" id="packbody"></div></div>
-<div id="creator" class="hidden"><div class="cpanel" id="cpanel"></div><div class="chint">Drag the figure to turn it</div></div>
+<div id="creator" class="hidden"><div class="cpanel paper" id="cpanel"></div><div class="chint hudtext">Drag the figure to turn it</div></div>
 
 <div id="loading" class="overlay"><div id="loadtext">Loading…</div><small id="loadsub"></small></div>
 <div id="failbox" class="overlay hidden"><div class="card">
@@ -169,72 +242,100 @@
   <p id="failtext">The game hit a problem it couldn't get past.</p>
   <pre id="faildetail"></pre>
   <p><small>Take a photo of this screen for Claude. Your save is safe: it was written before this place started loading.</small></p>
-  <button id="btnRetry">Try again</button> <button id="btnReload">Reload the page</button>
+  <button id="btnRetry">Try again</button> <button id="btnReload" class="quiet">Reload the page</button>
 </div></div>
 
-<div id="menu" class="overlay hidden"><div class="card">
-  <h1>Wasteland — test scene</h1>
-  <p>Phase 0. This is not the game. It checks that the Chromebook can run what the game needs.</p>
-  <div id="savebox"></div>
-  <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump<br>
-     <kbd>E</kbd> take, pick up or put down, sit, use a door, ask Junie on the quay for work · click to shove, or throw what you carry · <kbd>T</kbd> wait · <kbd>E</kbd> at a free bed to sleep<br>
-     Fighting: <kbd>F</kbd> fists up · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>
-     Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): your view stays on them and the mouse aims the blow: left or right a hook, down the body, the middle a straight one<br>
-     Combinations (blows landed in a row): straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
-     Blows, blocks and dodges use stamina (the yellow bar): tired, you hit softer, cannot dodge, and your guard gives way<br>
-     Sneaking: <kbd>C</kbd> crouch (quieter, harder to see; the eye at the top shows who has noticed you). What people see you do to someone, they remember<br>
-     The revolver (one lies outside the pub door): <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
-     Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on (then the right stick aims the blow) · D-pad up wait, down pack, left crouch, right the revolver (then RT fire, LT aim, RB reload) · Start menu<br>
-     <kbd>E</kbd> talk to someone: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away · <kbd>J</kbd> assignments ·
-     <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave (on a controller, the View button quicksaves) · <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate · <kbd>M</kbd> or <kbd>Esc</kbd> this menu</p>
-  <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
-  <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
-  <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
-  <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
-  <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>
-  <label class="row">Colour filter <select id="setFilter"><option value="1">Goodhaven</option><option value="0">Off</option></select></label>
-  <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
-  <label class="row">View moves with your steps <select id="setBob"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Fire damage table (testing) <select id="setFireTable"><option value="off">Off</option><option value="on">On</option></select></label>
-  <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Sound (everything you hear) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
-  <label class="row">Music <select id="setMusic"><option value="on">On</option><option value="quiet">Quiet</option><option value="off">Off</option></select></label>
-  <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
-  <label class="row">Cheaper animation for far and off-screen people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
-  <details id="musicbox"><summary>Music and credits</summary>
-    <p>Each piece the game plays, and when. Press &#9654; to hear one by itself.</p>
-    <div id="musicrows"></div>
-    <p id="musiccredit"></p>
-  </details>
-  <p>
-    <button id="btnPlay">Play</button>
-    <button id="btnBench">Run the benchmark</button>
-    <button id="btnSave" class="quiet">Save and load</button>
-    <button id="btnReset" class="quiet">New game</button>
-    <button id="btnCreator" class="quiet">Change character</button>
-    <button id="btnSounds" class="quiet">Sound test room</button>
-  </p>
+<!-- The handbook (src/handbook.js): one book, opened by Tab, with page tabs down its edge. The element is still
+     called "menu": while it shows, the game is paused. -->
+<div id="menu" class="overlay hidden"><div class="book paper" id="book">
+  <nav id="booktabs"></nav>
+  <div class="bookmain">
+    <header id="bookhead"></header>
+    <div id="bookpages">
+      <section class="page cover hidden" data-page="cover"><div class="cloth">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="band"><span id="coverA"></span><b id="coverB"></b></div>
+        <div class="emblem"><i></i></div>
+        <div class="owner" id="coverowner"></div>
+        <button id="btnOpen">Play</button>
+        <small>Wasteland · the phase 1 test town</small>
+      </div></section>
+      <section class="page hidden" data-page="pack" id="pack"><div id="packbody"></div></section>
+      <section class="page hidden" data-page="you"><div id="youbody"></div></section>
+      <section class="page hidden" data-page="assignments" id="quests"><div id="questsbody"></div></section>
+      <section class="page hidden" data-page="standing"><div id="standingbody"></div></section>
+      <section class="page hidden" data-page="map"><canvas id="mapcanvas"></canvas><p id="mapnote"><small></small></p></section>
+      <section class="page hidden" data-page="saves" id="saves">
+        <p id="savesnow"></p>
+        <p><input id="saveName" type="text" maxlength="60" placeholder="A name for this save"> <button id="btnSaveNew">Save</button> <small id="saveWhy"></small></p>
+        <div id="saverows"></div>
+        <p id="savesnote"></p>
+        <p><button id="btnImport" class="quiet">Import a save file</button><input id="importFile" type="file" accept=".json,application/json" class="hidden">
+           <button id="btnSavesClose" class="quiet">Back to the game</button></p>
+        <p><small id="saveskeep"></small></p>
+      </section>
+      <section class="page hidden" data-page="settings" id="page-settings">
+        <p><button id="btnPlay">Back to the game</button> <button id="btnSave" class="quiet">Save and load</button></p>
+        <div id="savebox"></div>
+        <div class="cols"><div>
+          <h3>Playing</h3>
+          <label class="row">Text size <select id="setText"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+          <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
+          <label class="row">View moves with your steps <select id="setBob"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
+          <h3>Sound</h3>
+          <label class="row">Sound (everything you hear) <select id="setSound"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="row">Music <select id="setMusic"><option value="on">On</option><option value="quiet">Quiet</option><option value="off">Off</option></select></label>
+          <h3>Your game</h3>
+          <p><button id="btnCreator" class="quiet">Change character</button> <button id="btnReset" class="quiet">New game</button></p>
+        </div><div>
+          <h3>Picture</h3>
+          <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
+          <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
+          <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+          <label class="row">Ground and water detail <select id="setDetail"><option value="high">High</option><option value="low">Low</option></select></label>
+          <label class="row">Colour filter <select id="setFilter"><option value="1">Goodhaven</option><option value="0">Off</option></select></label>
+          <label class="row">Real shadows <select id="setShadows"><option value="0">Off</option><option value="1">On</option></select></label>
+          <label class="row">Cheaper animation for far people <select id="setLod"><option value="1">On</option><option value="0">Off</option></select></label>
+          <h3>Testing</h3>
+          <label class="row">Frame counter <select id="setStats"><option value="small">Number only</option><option value="full">Everything</option><option value="off">Off</option></select></label>
+          <label class="row">Characters in town <select id="setChars"><option>25</option><option>50</option><option>75</option><option>100</option></select></label>
+          <label class="row">Fire damage table (testing) <select id="setFireTable"><option value="off">Off</option><option value="on">On</option></select></label>
+          <p><button id="btnBench" class="quiet">Run the benchmark</button> <button id="btnSounds" class="quiet">Sound test room</button></p>
+        </div></div>
+        <details id="keysbox"><summary>Keys and controller</summary>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch<br>
+          <kbd>E</kbd> take, talk, sit, use a door, sleep at a free bed · hold <kbd>E</kbd> carry · click to shove, or throw what you carry · <kbd>T</kbd> wait<br>
+          <kbd>Tab</kbd> the handbook (<kbd>J</kbd> opens it at Assignments) · <kbd>M</kbd> or <kbd>Esc</kbd> pause · <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave<br>
+          In the handbook: <kbd>1</kbd> to <kbd>7</kbd> turn to a page, the arrows move, <kbd>Enter</kbd> chooses, <kbd>Tab</kbd> or <kbd>Esc</kbd> closes it<br>
+          Talking: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away<br>
+          Fighting: <kbd>F</kbd> fists up · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>
+          Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): the mouse aims the blow: left or right a hook, down the body, the middle a straight one<br>
+          Combinations: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+          The revolver: <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
+          Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists · right stick click lock on · D-pad up wait, down the handbook, left crouch, right the revolver (then RT fire, RB reload) · View quicksave · Menu pause<br>
+          Controller in menus: D-pad or left stick move · A choose · B back · LB and RB turn the handbook's pages<br>
+          Testing: <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate</p>
+        </details>
+        <details id="musicbox"><summary>Music and credits</summary>
+          <p>Each piece the game plays, and when. Press &#9654; to hear one by itself.</p>
+          <div id="musicrows"></div>
+          <p id="musiccredit"></p>
+        </details>
+      </section>
+    </div>
+    <footer id="bookfoot"></footer>
+  </div>
 </div></div>
 
 <div id="soundroom" class="overlay hidden"><div class="card">
   <h2>Sound test room</h2>
-  <p>Every sound the game can play. Press &#9654; to hear a take exactly as it was recorded. Tick <b>in game</b> on the takes the game should use, set how loud, and mark each sound <b>Right</b> or <b>Not right</b>. Your choices are used in your own game straight away. <b>Copy my choices</b> gives you a note to paste to Claude, who makes them the game's own.</p>
+  <p>Every sound the game can play. Press &#9654; to hear a take exactly as it was recorded. Tick <b>in game</b> on the takes the game should use, set how loud, and mark each sound <b>Right</b> or <b>Not right</b>. Your choices are used in your own game straight away and kept on this device. When you are done, press <b>Copy my choices</b> and paste them to Claude, who makes them the game's own.</p>
   <p id="soundwarn"></p>
   <div id="soundrows"></div>
   <pre id="soundtext" class="hidden"></pre>
   <p><button id="btnSoundCopy">Copy my choices</button> <button id="btnSoundReset" class="quiet">Back to the game's own</button> <button id="btnSoundClose" class="quiet">Close</button></p>
-</div></div>
-
-<div id="saves" class="overlay hidden"><div class="card">
-  <h2>Save and load</h2>
-  <p id="savesnow"></p>
-  <p><input id="saveName" type="text" maxlength="60" placeholder="A name for this save"> <button id="btnSaveNew">Save</button> <small id="saveWhy"></small></p>
-  <div id="saverows"></div>
-  <p id="savesnote"></p>
-  <p><button id="btnImport" class="quiet">Import a save file</button><input id="importFile" type="file" accept=".json,application/json" class="hidden">
-     <button id="btnSavesClose" class="quiet">Close</button></p>
-  <p><small id="saveskeep"></small></p>
 </div></div>
 
 <div id="wait" class="overlay hidden"><div class="card">

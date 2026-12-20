@@ -25,12 +25,14 @@ export const SLIPS = { stay: 4.2, most: 6 };
  */
 export function makeQuests({ memory, now, name, heard = null, $ }) {
   const Q = () => (memory.quests ??= {});
-  const box = $('slips'), page = $('quests'), body = $('questsbody');
+  const box = $('slips'), body = $('questsbody');
   const queue = [];
   let showing = null, until = 0;
 
   const api = {
     data: DATA,
+    /** Told when a sheet is taken on, and when a fact is learned (main.js: the places they name go on the map). */
+    onStart: null, onFact: null,
     get state() { return Q(); },
     /** The last slips shown, newest last, and how many there have ever been (tests: `since(count before)`). */
     slips: [], count: 0,
@@ -69,6 +71,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       if (q[id]?.state === 'open') return false;
       q[id] = { state: 'open', facts: [], n: {}, end: null, endN: null, at: now() };
       for (const f of facts) api.fact(id, f, null, true);
+      api.onStart?.(id);
       if (!quiet) { api.slip('start', { name: sheet.plain }); heard?.('page'); }
       if (api.open) api.render();
       return true;
@@ -79,7 +82,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       if (!sheet || !q || q.state !== 'open' || !(fact in sheet.facts)) return false;
       if (n != null) q.n[fact] = n;
       if (q.facts.includes(fact)) { if (api.open) api.render(); return false; }
-      q.facts.push(fact);
+      q.facts.push(fact); api.onFact?.(id, fact);
       if (!quiet) api.slip('fact', { name: sheet.plain });
       if (api.open) api.render();
       return true;
@@ -96,14 +99,10 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       return true;
     },
 
-    // ---- the Assignments page ----
-    open: false,
-    toggle(on = !api.open) {
-      api.open = on;
-      page?.classList.toggle('hidden', !on);
-      if (on) api.render();
-      return on;
-    },
+    // ---- the Assignments page (a page of the handbook since build 2, D-097: src/handbook.js) ----
+    book: null,
+    get open() { return !!api.book?.is('assignments'); },
+    toggle(on = !api.open) { if (on) api.book?.show('assignments'); else api.book?.hide(); return on; },
     /** The page as words (tests, and the page itself): [{ id, title, tagline, plain, goal, facts: [text], closed, company, end }]. */
     sheets() {
       return Object.entries(Q()).map(([id, q]) => {
@@ -124,9 +123,7 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
         ${s.facts.length ? `<h4>${esc(P.know)}</h4><ul>${s.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
         ${s.closed ? `<p class="ended">${s.company ? `<span class="company">${esc(s.company)}</span><br>` : ''}${esc(s.end)}</p>` : ''}
       </section>`;
-      body.innerHTML = `<header><small>${esc(DATA.cover.title)}</small><h2>${esc(P.tab)}</h2><p class="company">${esc(P.heading)} <i>${esc(P.aside)}</i></p></header>
-        ${all.length ? all.map(one).join('') : `<p class="goal">${esc(P.none)}</p>`}
-        <p class="foot"><small>${esc(fill(DATA.cover.owner, { name: name() || 'you' }))}</small><br><small><kbd>J</kbd> or <kbd>Esc</kbd> to close</small></p>`;
+      body.innerHTML = all.length ? all.map(one).join('') : `<p class="goal">${esc(P.none)}</p>`;
     },
   };
   return api;

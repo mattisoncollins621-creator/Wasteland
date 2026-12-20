@@ -24,6 +24,7 @@ const ATTR_TEXT = {
   endurance: ['Endurance', 'Health and stamina'], wits: ['Wits', 'Noticing things, learning faster'], charm: ['Charm', 'Talking, and prices'],
 };
 const SKILL_NAMES = { guns: 'Guns', melee: 'Melee', sneak: 'Sneak', lockpick: 'Lockpick', speech: 'Speech', barter: 'Barter', medicine: 'Medicine', repair: 'Repair', survival: 'Survival', athletics: 'Athletics' };
+const SUGGESTED = { m: ['Wade', 'Hollis', 'Clay', 'Beau', 'Silas', 'Remy'], f: ['Nell', 'Opal', 'Josie', 'Cora', 'Wren', 'Marlow'] };
 const PANEL = 400;                              // the panel's width in CSS pixels (index.html #creator .cpanel)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TOTAL = ATTRS.length * RULES.attr.base + RULES.creatorPoints;
@@ -106,7 +107,8 @@ export function makeCreator({ hud, canvas, onDone }) {
       <p class="clead">${st.mode === 'new' ? 'You were born in Goodhaven and left years ago. Now you’re back, for a funeral. Who comes home?' : 'Test scene only: change how you look and your attributes. What you carry stays.'}</p>
       <section data-focus="body">
         <h3>Name</h3>
-        <input id="cName" maxlength="24" placeholder="Your name" value="${esc(st.name)}" autocomplete="off" spellcheck="false">
+        <input id="cName" type="text" maxlength="24" placeholder="Your name" value="${esc(st.name)}" autocomplete="off" spellcheck="false">
+        ${row('', '<button class="quiet small" data-act="name">Suggest a name</button>')}
         <h3>Body</h3>
         ${row('', choice('set', [['m', 'Man'], ['f', 'Woman']], set))}
         ${row('Build', choice('build', CREATOR.builds.map((b) => [b, b[0].toUpperCase() + b.slice(1)]), L.build))}
@@ -192,6 +194,8 @@ export function makeCreator({ hud, canvas, onDone }) {
     }
     if (b.dataset.act === 'faceReset') { L.face = CREATOR.morphs.map(() => 0); reshapeFace(); render(); return; }
     if (b.dataset.act === 'random') { st.look = randomLook(L.set); rebuild(); render(); return; }
+    // (A name without a keyboard, for someone holding a controller: D-097. The names are the build chat's own.)
+    if (b.dataset.act === 'name') { const list = SUGGESTED[L.set] || SUGGESTED.m, at = list.indexOf(st.name); st.name = list[(at + 1 + (at < 0 ? Math.floor(Math.random() * list.length) : 0)) % list.length]; render(); return; }
     if (b.dataset.act === 'cancel') { close(); onDone(null); return; }
     if (b.dataset.act === 'done') finish();
   });

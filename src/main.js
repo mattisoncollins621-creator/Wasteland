@@ -8,7 +8,7 @@ import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, G
 import { Benchmark } from './bench.js';
 import { SAVES, blank, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
-import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS } from './areas/town.js';
 import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, BURN, DISTRACT, WOKEN } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { makeStanding, STANDING, GROUPS, MEMBERS } from './standing.js';
@@ -48,6 +48,11 @@ import { prof } from './prof.js';
 import { Character, newPlayer } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
+import { makeHandbook } from './handbook.js';
+import { makeNav } from './menunav.js';
+import { makePlaces, PLACES } from './places.js';
+import { drawVisitorMap } from './visitormap.js';
+import BOOK from './data/handbook.json';
 import { makeShards, BREAKS } from './shards.js';
 import { makeFire, FIRE, char, fireRules, FIRE_SOURCES, FIRE_TUNING, FIRE_DAMAGE_TABLE, ENABLE_FIRE_DAMAGE_TABLE } from './fire.js';
 import { burnRules, burnRate, burnOdds, BURN_MODEL } from './burn.js';
@@ -95,7 +100,7 @@ scene.add(hemi, sun, sun.target);
 const player = new Player(camera, canvas);
 // The player's character sheet (src/character.js, D-063): attributes, skills, health and limbs, pack and gear.
 player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
-const pack = makePack({ player, hud, canvas });
+const pack = makePack({ player, hud });
 // The player's own body (src/body.js, D-066): made from the look once the people have loaded, and again whenever the
 // character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
 const body = new PlayerBody(scene);
@@ -542,6 +547,11 @@ save.job ??= { day: 0, done: 0, owed: 0, on: false };
 save.memory ??= {};
 // The handbook's assignment sheets and notice slips (src/quests.js, step 8, D-096).
 const quests = makeQuests({ memory: save.memory, now: () => clock.total, name: () => player.sheet.name, $: hud.$ });
+// The places of the town as you come to know them (src/places.js, D-097): finding one is a slip, and the map then
+// carries what people call it. An assignment that names a place puts its name on the map too.
+const places = makePlaces({ memory: save.memory, layout: TOWN_PLACES, doors: TOWN_DOORS, onFound: (id, local) => quests.slip('found', { place: local }) });
+quests.onStart = (id) => { for (const p of quests.data.sheets[id]?.places || []) places.name(p); };
+quests.onFact = (id, fact) => { for (const p of quests.data.sheets[id]?.factPlaces?.[fact] || []) places.name(p); };
 const job = makeJob({ state: save.job, director, player, say: (text) => hud.toast(text, 6500), area: () => area, heard: (kind) => playSound(kind), quests,
   minds: (n) => witness.minds(n) || (witness.attitude(n) === 'refuse' ? 'hated' : null),
   result: (how) => standing.move('town', how === 'full' ? STANDING.moves.job : STANDING.moves.jobFail) });
@@ -554,6 +564,13 @@ const witness = makeWitness({ save, say: narrate, area: () => area, standing, se
 director.dead = new Set(witness.state.dead.named);
 /** Someone says a line (shown as text until there are voices, step 8). */
 const speak = (n, line) => { const who = n.person ? n.person.name.split(' ')[0] : 'Townsperson'; hud.toast(`${who}: “${line}”`, 5200); n.say?.(mouthFor(line)); speak.last = { who: n.person?.id || null, line }; };
+/** A line of a scene people play out between themselves (src/pamphlets.js), said near you: who, and the line with
+ *  its directions in italics. With no one named it is a direction alone. */
+const sceneLine = (n, text) => {
+  const who = n ? (n.person ? n.person.name.split(' ')[0] : 'Townsperson') : '';
+  const html = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/\*([^*]+)\*/g, '<i>$1</i>');
+  hud.toast((who ? `${who}: ` : '') + html, 5600, true); n?.say?.(mouthFor(text)); speak.last = { who: n?.person?.id || null, line: text };
+};
 // Owners, theft, private rooms and a gun in town (src/owners.js); the two favors and greetings (src/favors.js).
 const law = makeLaw({ player, area: () => area, witness, memory: save.memory, dead: () => director.dead, say: narrate, speak, worth, crateJob: CRATE_JOB,
   hostile: () => !!area?.npcs.some((n) => n.gunman && n.state === 'gun' && n.sheet.alive) });
@@ -569,15 +586,65 @@ const habits = () => {
 const applyHabits = () => director.vary(habits());
 const pq = makePamphlets({ memory: save.memory, player, area: () => area, director, quests, standing, witness, table: FAYE_TABLE, say: narrate, speak, heard: (kind) => playSound(kind),
   fx: (kind, t) => { if (kind === 'burn') { fire.burst?.(new THREE.Vector3(t.x, t.y, t.z)); soundAt('breakLanternFire', t, 0.7, 20); } else soundAt('splash', t, 0.5, 25); },
-  vary: () => applyHabits() });
+  vary: () => applyHabits(), line: sceneLine });
 pq.fireNear = (t) => fire.nearest(t);
+favors.own = (id, tone) => pq.greeting(id, tone);
 const talkRules = makeTalkRules({ job, favors, pq, witness, director, player, quests, memory: save.memory });
 /** Take the mouse again for looking round (after a screen that needed the cursor). Asking twice, or being refused, is no error. */
 const lockMouse = () => { try { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser says not now */ } };
+// ---------- the handbook (src/handbook.js, D-097): every menu is a page of it ----------
+const nav = makeNav();
+/** The ring is at work in `root` (a menu that is up); asked every time, entered once. */
+const ring = (root) => { if (nav.root !== root) nav.enter(root); return nav; };
+let mapShown = null;
+/** Where the open assignments point: [{ area, at: [x, z] }], `area` being the place those numbers are in. */
+function questMarks() {
+  const out = [], gone = (id) => director.dead.has(id);
+  const person = (id) => {
+    const p = director.byId[id]; if (!p || gone(id)) return null;
+    if (p.npc && !p.npc.gone) return { area: area.id, at: [p.npc.obj.position.x, p.npc.obj.position.z] };
+    if (p.place !== 'town') return { area: p.place, at: null };
+    const spot = TOWN_SPOTS[p.steps[p.step]?.spot]; return spot ? { area: 'town', at: [spot.pos[0], spot.pos[2]] } : null;
+  };
+  const add = (m) => { if (m) out.push(m); };
+  const s = pq.state;
+  if (s.state === 'on') {
+    if (gone('odessa')) add(player.sheet.count('pamphlet_box') ? person('eli') : s.box === 'table' ? { area: 'town', at: FAYE_TABLE } : null);
+    else add(s.box === 'table' && s.asked !== 'pass' && !gone('faye') ? { area: 'town', at: FAYE_TABLE } : person('odessa'));
+  }
+  if (job.state.on) add({ area: 'town', at: player.held?.job ? [CRATE_JOB.drop[0], CRATE_JOB.drop[2]] : [CRATE_JOB.stack[0], CRATE_JOB.stack[2]] });
+  const F = favors.state;
+  if (favors.pamphletsReady) add(person('faye'));
+  if (F.banner?.state === 'on') { if (F.banner.taken == null) for (const b of [[-13, -25.2], [13, -25.2]]) add({ area: 'town', at: b }); else add(person('odessa')); }
+  return out;
+}
+/** A mark as a point in the place you are in (the compass): itself if it is here, else the door on the way to it. */
+const markHere = (m) => {
+  if (m.area === area.id && m.at) return m.at;
+  if (area.id === 'town') { const d = TOWN_DOORS[m.area]; return d ? [d[0], d[2]] : null; }
+  const out = area.doors.find((d) => d.to === 'town') || area.doors[0]; return out ? [out.pos.x, out.pos.z] : null;
+};
+/** A mark as a point on the town's map. */
+const markOnMap = (m) => (m.area === 'town' ? m.at : ((d) => (d ? [d[0], d[2]] : null))(TOWN_DOORS[m.area]));
+function drawMap() {
+  const holder = hud.$('bookpages'), f = new THREE.Vector3(); player.forward(f);
+  const [x0, z0, x1, z1] = TOWN_MAP.bounds, px = Math.round(Math.max(300, Math.min(holder.clientWidth - 24, (holder.clientHeight - 34) * (x1 - x0) / (z1 - z0))));
+  mapShown = drawVisitorMap(hud.$('mapcanvas'), { map: TOWN_MAP, places: places.list(), here: places.onMap(area.id, player.pos.x, player.pos.z), facing: area.id === 'town' ? [f.x, f.z] : null,
+    marks: questMarks().map(markOnMap).filter(Boolean).map((at) => ({ at })), words: BOOK.map, px });
+  hud.$('mapnote').firstElementChild.textContent = area.id === 'town' ? '' : BOOK.plain.noMap;
+}
+const book = makeHandbook({ $: hud.$, nav, name: () => player.sheet.name, pad: () => padOn,
+  pages: { cover: {}, pack: { render: () => pack.renderPack() }, you: { render: () => pack.renderYou() }, assignments: { render: () => quests.render() },
+    standing: { render: () => pack.renderStanding() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
+  onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; guardUp(); attackHeld = 0; },
+  onClose: () => {} });
+hud.book = pack.book = quests.book = book;
+// (The ring coming onto a line of the pack picks that thing, so what it is shows beside the list.)
+nav.onMove = (el) => { if (el?.classList?.contains('it') && el.dataset.kind) pack.pick(el.dataset.kind); };
 const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness.attitude(n), regard: (n) => witness.regard(n),
   canTalk: (n) => favors.can(n) && !n.kindName && !!n.agent && !busy && !passing && !player.down && !player.gone,
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; },
-  onClose: () => { if (!hud.menuOpen() && !pack.open) lockMouse(); },
+  onClose: () => { if (!book.open) lockMouse(); },
   speak });
 applyHabits();
 /** A note you can read (a pamphlet): its pages, on paper. Reading the pamphlet is something the quest knows. */
@@ -586,11 +653,11 @@ const reader = {
   show(kind) {
     if (kind !== 'pamphlet') return false;
     const p = pq.pamphlet, esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    hud.$('readerbody').innerHTML = `<h2>${esc(p.title)}</h2><p class="company">${esc(p.sub)}</p>${p.pages.map(([h, t]) => `<p><i>${esc(h)}</i> ${esc(t)}</p>`).join('')}<p class="foot"><small><kbd>E</kbd> or <kbd>Esc</kbd> to close</small></p>`;
+    hud.$('readerbody').innerHTML = `<h2>${esc(p.title)}</h2><p class="company">${esc(p.sub)}</p>${p.pages.map(([h, t]) => `<p><i>${esc(h)}</i> ${esc(t)}</p>`).join('')}<p class="foot"><small>${padOn ? 'A or B to close' : '<kbd>E</kbd> or <kbd>Esc</kbd> to close'}</small></p>`;
     hud.$('reader').classList.remove('hidden'); reader.open = true; pq.read();
     return true;
   },
-  hide() { hud.$('reader').classList.add('hidden'); reader.open = false; if (!pack.open && !hud.menuOpen()) lockMouse(); },
+  hide() { hud.$('reader').classList.add('hidden'); reader.open = false; if (!book.open) lockMouse(); },
 };
 pack.read = (kind) => reader.show(kind);
 /** A skill has gone up a whole point: the handbook says so (a slip). Worked out a few times a second. */
@@ -967,9 +1034,16 @@ function fillMenu() {
   hud.$('setFireTable').value = settings.fireTable ? 'on' : 'off'; fireRules.on = ENABLE_FIRE_DAMAGE_TABLE || !!settings.fireTable;
   hud.$('setBob').value = settings.bob === false ? 'off' : 'on'; player.bob.on = settings.bob !== false;
   hud.$('setPreset').value = presetName();
+  hud.$('setText').value = textSize(); hud.$('setStats').value = settings.stats || 'small';
 }
-function play() { hud.menu(false); if (music.audition) { auditionMusic(null); music.marks?.(); } canvas.requestPointerLock?.(); }
-hud.$('btnPlay').onclick = play;
+/** The size of the handbook's words: large unless changed (Matt's choice of Dec 19). */
+const textSize = () => (['small', 'medium', 'large'].includes(settings.text) ? settings.text : 'large');
+const applyText = () => { const b = document.body.classList; b.remove('ui-small', 'ui-medium', 'ui-large'); b.add('ui-' + textSize()); };
+applyText(); hud.setStats(settings.stats || 'small');
+function play() { hud.menu(false); if (music.audition) { auditionMusic(null); music.marks?.(); } lockMouse(); }
+hud.$('btnPlay').onclick = play; hud.$('btnOpen').onclick = play;
+hud.$('setText').onchange = (e) => { settings.text = e.target.value; applyText(); book.render(); };
+hud.$('setStats').onchange = (e) => { settings.stats = e.target.value; hud.setStats(settings.stats); };
 hud.$('btnBench').onclick = startBench;
 // The sound test room (D-082): from the menu, and back to it.
 const soundRoom = makeSoundRoom({ $: hud.$, onClose: () => hud.menu(true) });
@@ -981,8 +1055,9 @@ const saveScreen = makeSaveScreen({ $: hud.$, list: listSaves, blocked: saveBloc
   suggest: () => `${placeName(area?.id || 'town')}, day ${clock.day}, ${clock.time()}`,
   save: (name, id) => (saveBlocked() || (doSave('', 'manual', { name, id }) ? '' : doSave.last?.why === 'full' ? FULL : 'The save failed.')),
   load: (id) => restore(id).then((ok) => { if (ok) play(); else if (!restoring) hud.menu(true); }),
-  remove: deleteSave, out: exportSave, read: importSave, keeps: () => keeps, room: roomUsed, onClose: () => hud.menu(true) });
-hud.$('btnSave').onclick = () => { hud.menu(false); saveScreen.show(); };
+  remove: deleteSave, out: exportSave, read: importSave, keeps: () => keeps, room: roomUsed, onClose: () => play() });
+saveScreen.book = book;
+hud.$('btnSave').onclick = () => saveScreen.show();
 hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: save.look, name: player.sheet.name, attributes: player.sheet.attributes }); };
 // A new game: the page starts again with no game loaded. Every save is kept. Asked twice.
 { let asked = 0; const b = hud.$('btnReset');
@@ -1026,8 +1101,13 @@ hud.$('btnCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(hud.$('benchtext').textContent); hud.toast('Copied.'); }
   catch { hud.toast('Could not copy - select the text in the box instead.'); }
 };
+// (The game lets the mouse go itself when a screen needs the cursor: that is no reason to pause. Only the mouse
+// being taken from the game, as Esc does, opens the handbook at Settings and pause.)
+let freedAt = -1e9;
+{ const exit = document.exitPointerLock?.bind(document); if (exit) document.exitPointerLock = () => { freedAt = performance.now(); return exit(); }; }
 document.addEventListener('pointerlockchange', () => {
-  if (!player.locked && !bench.active && !busy && !pack.open && !creator.isOpen && !soundRoom.open && !saveScreen.open && !talk.open && !quests.open && !reader.open && hud.$('bench').classList.contains('hidden')) hud.menu(true);
+  if (!player.locked && performance.now() - freedAt < 700) { if (playing() && !fixedView) lockMouse(); return; }
+  if (!player.locked && !bench.active && !busy && !book.open && !creator.isOpen && !soundRoom.open && !talk.open && !reader.open && !wait.open && !passing && hud.$('bench').classList.contains('hidden')) hud.menu(true);
 });
 // Melee controls (step 5a, D-075). The attack button (left mouse; RB on a controller): with something in your hands
 // it throws it; with hands down it shoves; with fists up a press is a light blow at once, and holding it on draws
@@ -1035,7 +1115,7 @@ document.addEventListener('pointerlockchange', () => {
 // it is held; a blow that arrives just after it goes up is turned aside (the counter). Q (B): dodge.
 const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held before it counts as a heavy blow; drawn right back; let go by itself
 let attackHeld = 0, wantHeavy = 0;
-const playing = () => !(hud.menuOpen() || soundRoom.open || saveScreen.open || talk.open || quests.open || reader.open || bench.active || creator.isOpen || wait.open || pack.open || passing || busy);
+const playing = () => !(book.open || soundRoom.open || talk.open || reader.open || bench.active || creator.isOpen || wait.open || passing || busy);
 function attackDown() {
   if (!playing()) return;
   if (player.throwHeld()) return;
@@ -1083,14 +1163,20 @@ addEventListener('blur', () => { guardUp(); attackHeld = 0; wantHeavy = 0; playe
 // when a key works holds for the button too.
 const padKey = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 const PAD_KEYS = { X: 'KeyE', Y: 'KeyF', B: 'KeyQ', UP: 'KeyT', DOWN: 'Tab', START: 'KeyM', RS: 'KeyX', LEFT: 'KeyC', RIGHT: 'Digit2', BACK: 'KeyP' };      // (BACK, the View button: quicksave, D-095)
+// In a menu (D-097) the buttons work the ring instead: the D-pad moves it, A presses, B goes back, LB and RB turn
+// the handbook's pages, Menu shuts the book.
+const PAD_MENU = { UP: 'ArrowUp', DOWN: 'ArrowDown', LEFT: 'ArrowLeft', RIGHT: 'ArrowRight', A: 'Enter', B: 'Escape', LB: 'PageUp', RB: 'PageDown', START: 'KeyM' };
+const benchShown = () => !hud.$('bench').classList.contains('hidden');
+const inMenu = () => book.open || wait.open || reader.open || creator.isOpen || soundRoom.open || benchShown() || hud.failing();
 const padButtons = {
   down(b) {
-    if (b === 'A' && (hud.menuOpen() || talk.open || reader.open)) { padKey('Enter', 'keydown'); return; }
+    if (b === 'A' && talk.open) { padKey('Enter', 'keydown'); return; }
+    if (inMenu() && !talk.open) { if (PAD_MENU[b]) padKey(PAD_MENU[b], 'keydown'); return; }
     if (player.armed && (b === 'RB' || b === 'RT')) { if (!playing()) return; if (b === 'RB') player.reload(); else player.fire(); return; }
     if (b === 'RB') attackDown(); else if (b === 'RT') { if (playing() && body.fists && !player.held) { attackHeld = 0; wantHeavy = performance.now(); } else attackDown(); }
     else if (b === 'LT') guardDown(); else if (PAD_KEYS[b]) padKey(PAD_KEYS[b], 'keydown');
   },
-  up(b) { if (b === 'RB') attackUp(); else if (b === 'LT') guardUp(); else if (PAD_KEYS[b]) padKey(PAD_KEYS[b], 'keyup'); },
+  up(b) { if (inMenu() && !talk.open) return; if (b === 'RB') attackUp(); else if (b === 'LT') guardUp(); else if (PAD_KEYS[b]) padKey(PAD_KEYS[b], 'keyup'); },
 };
 // E (D-063): put down what you carry; else a tap takes what you look at into your pack and holding it picks it up
 // in your hands (to carry or throw; crates always go in your hands); else use the door.
@@ -1109,20 +1195,30 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const d = eHold.d; eHold = null; takeNow(d); }
 });
 addEventListener('keydown', (e) => {
-  if (soundRoom.open) { if (e.code === 'Escape') soundRoom.hide(); return; }      // (its note boxes take every other key)
-  if (saveScreen.open) { if (e.code === 'Escape') { saveScreen.hide(); hud.menu(true); } return; }      // (and so does its name box)
-  if (e.code === 'Tab') e.preventDefault();          // Tab opens the pack, never moves the browser's focus
+  const typing = document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range';
+  if (soundRoom.open) { if (e.code === 'Escape') soundRoom.hide(); else if (!typing && ring(hud.$('soundroom')).key(e)) e.preventDefault(); return; }      // (its note boxes take every other key)
+  if (e.code === 'Tab') e.preventDefault();          // Tab opens the handbook, never moves the browser's focus
+  if (hud.failing()) { if (ring(hud.$('failbox')).key(e)) e.preventDefault(); return; }
   // A conversation takes every key (1 to 9, the arrows, E or Enter, Q or Esc); saving is still allowed in one (D-095).
   if (talk.open) { e.preventDefault(); if (!e.repeat) { if (e.code === 'KeyP') quicksave(); else talk.key(e.code); } return; }
-  if (reader.open) { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'Enter' || e.code === 'KeyQ')) reader.hide(); return; }
-  if (quests.open) { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyJ' || e.code === 'KeyQ')) { quests.toggle(false); lockMouse(); } return; }
-  if (e.repeat || busy || busyDoor || bench.active || creator.isOpen) return;
-  if (e.code === 'Tab' && !hud.menuOpen()) { pack.toggle(); return; }
-  if (pack.open) { if (e.code === 'Escape') pack.toggle(false); return; }
-  if (wait.open) { if (e.code === 'Escape' || e.code === 'KeyT') wait.hide(); return; }
+  if (reader.open) { if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'Enter' || e.code === 'KeyQ')) reader.hide(); e.preventDefault(); return; }
+  // The handbook (D-097): the ring and the page tabs first; Tab, Esc or M shuts it; J turns to Assignments.
+  if (book.open) {
+    if (book.key(e)) { e.preventDefault(); return; }
+    if (typing || e.repeat || busy || restoring) return;
+    if (e.code === 'Escape' || e.code === 'Tab' || e.code === 'KeyM') { play(); return; }
+    if (e.code === 'KeyJ') { if (book.is('assignments')) play(); else book.show('assignments'); return; }
+    if (e.code === 'KeyP' && !book.is('cover')) { quicksave(); book.render(); }
+    return;
+  }
+  if (benchShown() && !bench.active) { if (e.code === 'Escape') hud.$('btnBenchClose').click(); else if (ring(hud.$('bench')).key(e)) e.preventDefault(); return; }
+  if (creator.isOpen) { if (!busy && ring(hud.$('cpanel')).key(e)) e.preventDefault(); return; }
+  if (e.repeat && wait.open) { if (ring(hud.$('wait')).key(e)) e.preventDefault(); return; }
+  if (e.repeat || busy || busyDoor || bench.active) return;
+  if (wait.open) { if (e.code === 'Escape' || e.code === 'KeyT') wait.hide(); else if (ring(hud.$('wait')).key(e)) e.preventDefault(); return; }
+  if (e.code === 'Tab') { book.show('pack'); return; }
   if (passing) return;
-  if (e.code === 'KeyM') { if (hud.menuOpen()) play(); else { hud.menu(true); document.exitPointerLock?.(); } }
-  if (hud.menuOpen()) { if (e.code === 'Enter') play(); return; }
+  if (e.code === 'KeyM') { book.show('settings'); return; }
   if (e.code === 'KeyE' && player.sitting) { player.stand(); return; }
   if (e.code === 'KeyQ') { player.dodgeNow(); return; }
   if (e.code === 'KeyX') { lockKey(); return; }
@@ -1153,8 +1249,8 @@ addEventListener('keydown', (e) => {
   // Quicksave and quickload (D-095): keys a Chromebook has (F5 would reload the page, and it has no F keys).
   if (e.code === 'KeyP') { quicksave(); return; }
   if (e.code === 'KeyL') { quickload(); return; }
-  // The handbook's Assignments page (D-096; in build 2 it is a tab of the one handbook that Tab opens).
-  if (e.code === 'KeyJ') { quests.toggle(true); document.exitPointerLock?.(); hud.prompt(''); return; }
+  // J opens the handbook at its Assignments page.
+  if (e.code === 'KeyJ') { book.show('assignments'); return; }
   if (e.code === 'KeyB') startBench();
   if (e.code === 'KeyK' && !player.throwCrate()) hud.toast(area.full ? 'Too many loose things here already.' : 'Crate limit reached for this place.');
 });
@@ -1167,6 +1263,7 @@ addEventListener('pagehide', onHide);
 let padOn = false;
 let mindsMe = null;
 let last = performance.now(), nearDoor = null, talkTo = null, paperAt = null, awake = 0, busyDoor = false;
+let compassMarks = [], compassPlaces = []; const _fwd = new THREE.Vector3();
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
@@ -1178,7 +1275,12 @@ function tick(now) {
   // 60 Hz refresh, so frames came 17, 33 or 50 ms apart. Drawing on every other refresh shows each for the same 33 ms.
   // The 4 ms margin lets a refresh that arrives a touch early count. The benchmark sets its own cap per step.
   // (The controller is read on every screen refresh, before the steady 30 below, so a press never waits for a frame.)
-  if (!bench.active && !creator.isOpen && area && !busy) { padOn = pollPad(player.stick, padButtons); meleeTick(); }
+  if (!bench.active && area && !busy) {
+    padOn = pollPad(player.stick, padButtons);
+    if (padOn && inMenu() && !talk.open) nav.stick(player.stick.x, player.stick.z, Math.min(0.1, (now - (tick.padAt || now)) / 1000));
+    tick.padAt = now;
+    if (!creator.isOpen) meleeTick();
+  }
   const cap = bench.active ? bench.cap : settings.fps;
   if (cap && now - last < 1000 / cap - 4) return;
   const ms = now - last; last = now;
@@ -1191,17 +1293,21 @@ function tick(now) {
 
   if (bench.active) bench.update(dt, camera, info);
   else if (fixedView) { if (fixedView.live) player.update(dt); camera.position.set(...fixedView.pos); camera.lookAt(...fixedView.look); }   // tests: a set view
-  // (safe: nobody lands a blow on you while the menu or your pack is open; the rest of the world carries on)
-  else { player.safe = hud.menuOpen() || soundRoom.open || saveScreen.open || pack.open || wait.open || talk.open || quests.open || reader.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  // (safe: nobody lands a blow on you while a menu is up)
+  // (With the handbook open, or something being read, the game is paused and you with it: nothing moves you, not
+  // even your own weight. A place that has only just loaded has not had its first moment of physics yet.)
+  else if (book.open || reader.open) { player.safe = true; player.enabled = false; }
+  else { player.safe = soundRoom.open || wait.open || talk.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down });
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
-  player.sheet.tick(dt);
+  if (!((talk.open || book.open || reader.open) && !bench.active)) player.sheet.tick(dt);      // (paused: no rest is had, no wound mends)
   if (!area || busy) return;   // the benchmark may have just finished
   // A conversation (src/talk.js, D-096): time stops. The clock and everyone else stand still; the one you are
   // talking to turns to you, and the view comes round to their face.
-  const still = talk.open && !bench.active;
-  if (still) talk.frame(dt);
+  // The handbook (src/handbook.js, D-097) pauses the game the same way: "Take A Moment".
+  const still = (talk.open || book.open || reader.open) && !bench.active;
+  if (talk.open && still) talk.frame(dt);
   quests.tick();
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
@@ -1211,9 +1317,9 @@ function tick(now) {
     if (frame % 64 === 0) { witness.tick(); favors.tick(); }
     if (frame % 16 === 0 && !bench.active) { gunTick(); skillTick(); }
   }
-  if (!still) { drifterTick(); if (player.crouched && !bench.active) bumpTick(); }      // (a knock lasts a moment: looked for every frame, and only while creeping)
+  if (!still) { drifterTick(); if (player.crouched && !bench.active) bumpTick(); if (!bench.active) pq.sceneTick(dt); }      // (a knock lasts a moment: looked for every frame, and only while creeping)
   if (puffT > 0) { puffT -= dt; puff.material.opacity = Math.max(0, puffT * 3); puff.scale.setScalar(1 + (0.25 - puffT) * 6); if (puffT <= 0) puff.visible = false; }
-  { const fov = still ? TALK.fov : player.armed && player.gun.aiming ? 54 : 70; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
+  { const fov = talk.open && still ? TALK.fov : player.armed && player.gun.aiming ? 54 : 70; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
   // The air of the place (src/sound.js, D-078, in layers since D-085): by the hour, how near the water, the pub's door
   // and a fire you are, and how many people are in the room.
   { const S = area.sounds || {}, p = player.pos, town = area.id === 'town';
@@ -1258,28 +1364,36 @@ function tick(now) {
     for (const d of area.doors) if (Math.hypot(f[0] - d.pos.x, f[2] - d.pos.z) < d.radius && Math.abs(f[1] - d.pos.y) < 1.5) nearDoor = d;
     // Someone you can speak to comes before a loose thing behind them.
     // (Faye's stack and her box, looked at squarely, come before her: she sits just behind them.)
-    paperAt = player.held || hud.menuOpen() || player.sitting || still ? null : pq.stackNear() ? 'stack' : pq.boxNear() ? 'box' : null;
-    const who = player.held || hud.menuOpen() || player.sitting || paperAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
+    paperAt = player.held || book.open || player.sitting || still ? null : pq.stackNear() ? 'stack' : pq.boxNear() ? 'box' : null;
+    const who = player.held || book.open || player.sitting || paperAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
     const talks = !!who && !!tone && tone !== 'refuse' && favors.can(who) && !body.fists && !player.armed;
     talkTo = talks ? who : null;
     mindsMe = !talks && who && who.state !== 'down' && who.state !== 'dead' && tone === 'refuse' ? who : null;
-    if (who && !pack.open && !passing && !body.fists && !player.down && !still) favors.greet(who);     // the first look at someone close by: they say something (D-092)
-    const look = talks || paperAt || player.held || hud.menuOpen() || player.sitting ? null : player.lookAtLoose();
+    if (who && !passing && !body.fists && !player.down && !still) favors.greet(who);     // the first look at someone close by: they say something (D-092)
+    const look = talks || paperAt || player.held || book.open || player.sitting ? null : player.lookAtLoose();
     const theirs = look && law.owned(look) ? 'steal' : 'take';
-    const banner = look || talks || paperAt || hud.menuOpen() ? null : favors.bannerNear();
+    const banner = look || talks || paperAt || book.open ? null : favors.bannerNear();
     const seat = look || nearDoor || talks || paperAt ? null : player.seatNear();
     const big = look && item(kindOf(look.id)).handsOnly;
-    if (!player.down || hud.menuOpen() || pack.open) downShown = -1;
-    if (player.down && !hud.menuOpen() && !pack.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
-    else hud.prompt(hud.menuOpen() || pack.open || still || quests.open || reader.open ? '' : player.held ? `<kbd>Click</kbd> throw the ${thingName(player.held.id)} · <kbd>E</kbd> put it down`
-      : look ? (big ? `<kbd>E</kbd> pick up the ${thingName(look.id)}` : `<kbd>E</kbd> ${theirs} the ${thingName(look.id)} · hold <kbd>E</kbd> pick it up`)
-      : paperAt === 'stack' ? '<kbd>E</kbd> Take a pamphlet'
-      : paperAt === 'box' ? `<kbd>E</kbd> ${pq.boxOwned ? '<b class="steal">Steal</b>' : 'Take'} the pamphlet box`
-      : talks ? `<kbd>E</kbd> Talk${who.person ? ' to ' + who.person.name.split(' ')[0] : ''}`
-      : banner ? '<kbd>E</kbd> Pull down the banner'
+    if (!player.down || book.open) downShown = -1;
+    // Pointing at something (D-097): its name, then what E does. Taking what is someone's says Steal, in red.
+    const Name = (id) => { const t = thingName(id); return t[0].toUpperCase() + t.slice(1); }, STEAL = '<b class="steal">Steal</b>';
+    if (player.down && !book.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
+    else hud.prompt(book.open || still || reader.open ? '' : player.held ? `${Name(player.held.id)}: <kbd>Click</kbd> throw, <kbd>E</kbd> put down`
+      : look ? (big ? `${Name(look.id)}: <kbd>E</kbd> pick up` : `${Name(look.id)}: <kbd>E</kbd> ${theirs === 'steal' ? STEAL : 'take'}, hold <kbd>E</kbd> carry`)
+      : paperAt === 'stack' ? 'Pamphlets: <kbd>E</kbd> take one'
+      : paperAt === 'box' ? `Pamphlet box: <kbd>E</kbd> ${pq.boxOwned ? STEAL : 'take'}`
+      : talks ? `${who.person ? who.person.name.split(' ')[0] : 'Townsperson'}: <kbd>E</kbd> talk`
+      : banner ? `Cult banner: <kbd>E</kbd> pull down (${STEAL})`
       : mindsMe ? `${whoIs(mindsMe) === 'Townsperson' ? 'They want' : whoIs(mindsMe) + ' wants'} nothing to do with you.`
-      : player.sitting ? '<kbd>E</kbd> Stand up'
-      : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? '<kbd>E</kbd> Sit down' : player.bedNear() ? '<kbd>E</kbd> Sleep' : '');
+      : player.sitting ? '<kbd>E</kbd> stand up'
+      : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}` : seat ? 'Seat: <kbd>E</kbd> sit' : player.bedNear() ? 'Bed: <kbd>E</kbd> sleep' : '');
+    // The compass (D-097): places near and not yet found, and where the open assignments point. Places are found by going to them.
+    if (frame % 2 === 0 && !still) {
+      player.forward(_fwd); const p = player.pos;
+      if (frame % 16 === 0) { places.tick(area.id, p.x, p.z); compassMarks = questMarks().map(markHere).filter(Boolean); compassPlaces = area.id === 'town' ? places.unfound().filter((q) => Math.hypot(q.at[0] - p.x, q.at[1] - p.z) < PLACES.near).map((q) => q.at) : []; }
+      hud.compass([_fwd.x, _fwd.z], [p.x, p.z], compassPlaces, compassMarks);
+    }
   }
 
   save.playSeconds += dt;
@@ -1293,7 +1407,7 @@ function tick(now) {
   info.save = `${saveNote}, ${ago(lastSaveAt)} (visit ${save.launches})`;
   hud.update(now, info);
   hud.clockText = () => clock.label();
-  hud.vitals(player.sheet);
+  hud.vitals(player.sheet, body.fists || body.guard || player.armed || musicFight || !!player.down);
   hud.fight(player, body.fists || body.guard);
   hud.senses(area.watched(), player.crouched, player.armed ? { loaded: player.gun.loaded, of: GUNS.revolver.chamber, spare: player.sheet.count(GUNS.revolver.rounds), reloading: player.gun.reloading > 0 } : null);
   prof.mark('hud'); prof.end();
@@ -1310,7 +1424,7 @@ function tick(now) {
     if (!save.look && SKIP_CREATOR) { save.look = validLook(DEFAULT_PLAYER_LOOK); player.sheet.name ||= 'Tester'; }
     await loadCharacters();
     makeBody();
-    if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else hud.menu(true);
+    if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else book.show('cover');
     writeDevice(device);                             // records the visit count straight away
     // (Chrome can clear a site's storage when the disk runs low, as a 4 GB Chromebook's may: it is asked to keep
     // the saves, and the save screen says plainly what it answered.)
@@ -1320,7 +1434,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);
