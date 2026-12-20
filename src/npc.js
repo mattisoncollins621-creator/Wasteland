@@ -330,7 +330,7 @@ export class NPC {
     if (face == null && speed > 0.3) face = Math.atan2(v.x, v.z);
     if (face != null) { let d = face - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 10); }
     o.rotation.y = this.yaw;
-    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + CFG.height / 2, z: p.z });
+    this.bodyTo(p.x, p.y + CFG.height / 2, p.z);
   }
 
   /** A place to be that is not one of the area's spots: somewhere to stand and wait, or ('exit') a door to leave by. */
@@ -1184,7 +1184,17 @@ export class NPC {
       o.rotation.set(0, this.yaw, rollNow); this.rolledOver = true;
       o.position.x += Math.cos(this.yaw) * h * Math.sin(rollNow); o.position.z -= Math.sin(this.yaw) * h * Math.sin(rollNow); o.position.y += h * (1 - Math.cos(rollNow));
     } else if (this.rolledOver) { this.rolledOver = false; o.rotation.set(0, this.yaw, 0); }
-    this.body.setNextKinematicTranslation({ x: o.position.x, y: o.position.y + CFG.height / 2, z: o.position.z });
+    this.bodyTo(o.position.x, o.position.y + CFG.height / 2, o.position.z);
+  }
+
+  /** The solid body follows the person (D-101): set only when they have moved a millimetre since it was last set.
+   *  Set every frame whether they had moved or not, all fifty bodies were kept awake in the physics world, which
+   *  made a step thirty times what it is with them still. */
+  bodyTo(x, y, z) {
+    const c = (this._bodyAt ??= { x: NaN, y: 0, z: 0 });
+    if (Math.abs(c.x - x) < 1e-3 && Math.abs(c.y - y) < 1e-3 && Math.abs(c.z - z) < 1e-3) return;
+    c.x = x; c.y = y; c.z = z;
+    this.body.setNextKinematicTranslation(c);
   }
 
   /** Advances the skeleton. Returns true if the animation was actually updated this frame. */

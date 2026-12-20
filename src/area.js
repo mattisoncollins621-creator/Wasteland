@@ -715,6 +715,11 @@ export class Area {
 
   /** Keeps a motionless crowd agent on the player so people walk around them instead of into them. */
   avoid(x, y, z) {
+    // (D-101: only once you have moved 3 cm since you were last put there. Standing still, the walkways were asked
+    // where you stand and you were put back in the crowd at the same spot every frame.)
+    const was = (this._avoidAt ??= [NaN, 0, 0]);
+    if (this.playerAgent && Math.abs(was[0] - x) < 0.03 && Math.abs(was[1] - y) < 0.03 && Math.abs(was[2] - z) < 0.03) return;
+    was[0] = x; was[1] = y; was[2] = z;
     const p = this.onNav(x, y, z);
     if (!this.playerAgent) {
       this.playerAgent = this.crowd.addAgent(p, { radius: 0.45, height: 1.75, maxAcceleration: 0, maxSpeed: 0, collisionQueryRange: 0.1, separationWeight: 0 });

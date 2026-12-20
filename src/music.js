@@ -105,7 +105,7 @@ export function musicTick(dt, S) {
     const want = key === heard ? Math.min(1, MUSIC.level * (S.level ?? 1) * (fight ? MUSIC.fightLevel : 1) * (music.audition ? 1 : (S.indoors ? MUSIC.indoors : 1) * (S.menu ? MUSIC.paused : 1))) : 0;
     const secs = !S.on ? 0.4 : fight ? (want ? MUSIC.fightIn : MUSIC.fightOut) : MUSIC.fade, step = dt / Math.max(0.05, secs) * MUSIC.level * MUSIC.fightLevel;
     e.vol = want > e.vol ? Math.min(want, e.vol + step) : Math.max(want, e.vol - step);
-    e.el.volume = Math.max(0, Math.min(1, e.vol));
+    { const v = Math.round(Math.max(0, Math.min(1, e.vol)) * 1000) / 1000; if (e.el.volume !== v) e.el.volume = v; }      // (only when it changes, D-101)
     if (key === heard && e.el.paused && !e.el.ended) {
       // (A browser will not start sound before the first click or key: asked again once a second until it does.)
       if ((e.tried -= dt) <= 0) { e.tried = 1; const p = e.el.play(); if (p?.catch) p.then(() => { music.blocked = false; }, () => { music.blocked = true; }); }

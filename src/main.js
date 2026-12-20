@@ -1134,7 +1134,9 @@ document.addEventListener('pointerlockchange', () => {
 // it is held; a blow that arrives just after it goes up is turned aside (the counter). Q (B): dodge.
 const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held before it counts as a heavy blow; drawn right back; let go by itself
 let attackHeld = 0, wantHeavy = 0;
-const playing = () => !(book.open || soundRoom.open || talk.open || reader.open || bench.active || creator.isOpen || wait.open || passing || busy);
+// (D-101: the benchmark's results are a screen too. Left out, the game took the mouse straight back when they came up:
+// the view turned behind them and there was no cursor to scroll them with.)
+const playing = () => !(book.open || soundRoom.open || talk.open || reader.open || bench.active || benchShown() || creator.isOpen || wait.open || passing || busy);
 function attackDown() {
   if (!playing()) return;
   if (player.throwHeld()) return;
@@ -1287,6 +1289,7 @@ const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0,
 
 let fixedView = null;   // tests only (__wl.view): hold the camera at a position, looking at a point
 let pace = 1;     // tests only (`__wl.pace`): how fast the game's time runs against the clock, so a film can be made of a quick movement
+let airFor = null, airDt = 0, musicDt = 0;      // the place the air's mix was last worked out for, and the time since the loops and the music were last eased (D-101)
 let musicFight = false;
 function tick(now) {
   requestAnimationFrame(tick);
@@ -1316,9 +1319,12 @@ function tick(now) {
   // (With the handbook open, or something being read, the game is paused and you with it: nothing moves you, not
   // even your own weight. A place that has only just loaded has not had its first moment of physics yet.)
   else if (book.open || reader.open) { player.safe = true; player.enabled = false; }
-  else { player.safe = soundRoom.open || wait.open || talk.open; player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.safe = soundRoom.open || wait.open || talk.open || benchShown(); player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  prof.mark(bench.active ? bench.doing : 'input');
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
+  // (Timed as animation, D-101: the brief's budget puts "the player's body" there.)
   body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down });
+  prof.mark('anim');
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
   if (!((talk.open || book.open || reader.open) && !bench.active)) player.sheet.tick(dt);      // (paused: no rest is had, no wound mends)
   if (!area || busy) return;   // the benchmark may have just finished
@@ -1345,21 +1351,27 @@ function tick(now) {
   if (!still) { drifterTick(); prof.mark('combat'); if (player.crouched && !bench.active) { bumpTick(); prof.mark('senses'); } if (!bench.active) { pq.sceneTick(dt); prof.mark('quests'); } }      // (a knock lasts a moment: looked for every frame, and only while creeping)
   if (puffT > 0) { puffT -= dt; puff.material.opacity = Math.max(0, puffT * 3); puff.scale.setScalar(1 + (0.25 - puffT) * 6); if (puffT <= 0) puff.visible = false; }
   { const fov = talk.open && still ? TALK.fov : player.armed && player.gun.aiming ? 54 : 70; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
+  prof.mark('input');
   // The air of the place (src/sound.js, D-078, in layers since D-085): by the hour, how near the water, the pub's door
   // and a fire you are, and how many people are in the room.
-  { const S = area.sounds || {}, p = player.pos, town = area.id === 'town';
+  // (D-101: worked out four times a second, not every frame: where you stand and the hour change slowly, and a new
+  // mix every frame was garbage every frame. The loops still ease toward it every frame.)
+  if (frame % 8 === 0 || airFor !== area) { airFor = area; const S = area.sounds || {}, p = player.pos, town = area.id === 'town';
     ambience(airMix({ town, pub: area.id === 'pub', indoors: !town, hour: clock.minutes / 60,
       shore: town && S.shore != null ? 1 - (S.shore - p.z) / AIR_SHORE : 0,
       pubDoor: S.pubDoor ? Math.hypot(p.x - S.pubDoor[0], p.z - S.pubDoor[1]) : null,
       // (a hearth, or anything burning: that is heard from twice as far)
       fire: ((d) => (d < 1e8 ? d : null))(Math.min(S.fire ? Math.hypot(p.x - S.fire[0], p.z - S.fire[2]) : Infinity, fire.nearest(p) * 0.5)),
       crowd: town ? 0 : area.npcs.reduce((n, m) => n + (m.dead ? 0 : 1), 0) })); }
-  ambienceTick(dt);
+  // (D-101: the loops and the music are eased toward what is wanted ten times a second, with the time since, not
+  // every frame: each step speaks to every player the browser has, and nobody hears the difference.)
+  airDt += dt; musicDt += Math.min(ms / 1000, 0.1);
+  if (frame % 3 === 0) { ambienceTick(airDt); airDt = 0; }
   // Music (src/music.js, D-089): a piece for the hour now and then; a fight's own while someone is fighting you.
   if (frame % 16 === 0) musicFight = area.fighters().some((f) => (f.foe === player && (f.state === 'attack' || f.state === 'fight')) || (f.gunman && f.state === 'gun'));
-  musicTick(Math.min(ms / 1000, 0.1), { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
-    hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() });
-  prof.mark('input');
+  if (frame % 3 === 0) { const md = musicDt; musicDt = 0; musicTick(md, { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
+    hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() }); }
+  prof.mark('sound');
   if (!still) { job.update(dt); prof.mark('quests'); if (!bench.active) { law.tick(dt); prof.mark('standing'); pq.tick(dt); prof.mark('quests'); } }
 
   camera.updateMatrixWorld();

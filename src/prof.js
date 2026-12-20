@@ -4,7 +4,9 @@
 // the last frame, and, where the browser allows it, how long the graphics chip spent drawing it.
 // (D-100, step 9: senses, combat, standing and quests are parts of their own, so every row of the design brief's
 // time budget has a figure. Before, senses were counted with people and the rest with input.)
-export const PARTS = ['input', 'scene', 'crowd', 'people', 'senses', 'combat', 'standing', 'quests', 'anim', 'physics', 'blood', 'fire', 'draw', 'hud'];
+// (D-101: sound is a part of its own, as the brief's budget has it; before, the air's mix and the music were counted
+// with the player's movement.)
+export const PARTS = ['input', 'scene', 'crowd', 'people', 'senses', 'combat', 'standing', 'quests', 'anim', 'physics', 'blood', 'fire', 'sound', 'draw', 'hud'];
 
 export const prof = {
   on: false,

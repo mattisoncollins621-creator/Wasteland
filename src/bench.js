@@ -24,6 +24,7 @@ const SYSTEMS = [
   ['Characters, factions and reputation', ['standing'], 0.5],
   ['Quests and dialogue', ['quests'], 0.5],
   ['Interface and compass', ['hud'], 0.7],
+  ['Sound', ['sound'], 0.5],
   ['Sea, sky, ground details, lights, blood, fire and the rest of the scene', ['scene', 'blood', 'fire'], 0.3],
 ];
 const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)'];

@@ -429,7 +429,8 @@ export class Creature {
         o.rotation.z = KNOCK.over * k * R.side; o.rotation.y += KNOCK.twist * 0.6 * k * R.side; o.position.y += 0.03 * k;
       } else if (R.t < KNOCK.flinch) { const k = Math.sin(Math.PI * R.t / KNOCK.flinch); o.rotation.z = KNOCK.roll * k * R.side; o.rotation.y += KNOCK.twist * k * R.side; o.position.y -= KNOCK.dip * k; }
     }
-    this.rigid.setNextKinematicTranslation({ x: p.x, y: p.y + K.size.mid, z: p.z });
+    { const c = (this._bodyAt ??= { x: NaN, y: 0, z: 0 }), y = p.y + K.size.mid;      // (only when it has moved, D-101: see Npc.bodyTo)
+      if (Math.abs(c.x - p.x) >= 1e-3 || Math.abs(c.y - y) >= 1e-3 || Math.abs(c.z - p.z) >= 1e-3) { c.x = p.x; c.y = y; c.z = p.z; this.rigid.setNextKinematicTranslation(c); } }
     if (this.hitStop > 0) this.hitStop -= dt; else B.update(dt);
   }
 

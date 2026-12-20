@@ -7,6 +7,9 @@ import { sitForward, sitBottom } from './assets.js';
 import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
 
+/** Standing still (D-101): the solid world is asked one frame in `ask`; settled means the last answer moved you by
+ *  less than `moved` metres each way. */
+export const STILL = { ask: 6, moved: 1e-4, none: Object.freeze({ x: 0, y: 0, z: 0 }) };
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const VIEW_STEP = 1 / 120;     // the longest step the view's springs are worked in
@@ -275,7 +278,7 @@ export class Player {
     // Momentum: the pace you want (wx, wz) is gathered and lost over a moment. (Moved from outside, by a door or a
     // test, you arrive standing still.)
     const wx = (fx * cos + fz * sin) / len * speed, wz = (-fx * sin + fz * cos) / len * speed, vel = this.vel;
-    if (this.pos.distanceToSquared(this.posWas) > 1e-6 || !this.enabled) vel.set(0, 0);
+    if (this.pos.distanceToSquared(this.posWas) > 1e-6) { vel.set(0, 0); this.settled = false; this.stillN = 0; } else if (!this.enabled) vel.set(0, 0);      // (moved from outside: the ground is asked about afresh, D-101)
     {
       const dvx = wx - vel.x, dvz = wz - vel.y, dl = Math.hypot(dvx, dvz), going = wx || wz;
       const against = going && vel.x * wx + vel.y * wz < 0 ? MOVE.turn : 1;
@@ -317,8 +320,17 @@ export class Player {
     } else this.vy -= PLAYER.gravity * dt;
 
     const heldCol = this.held?.body.collider(0), notHeld = heldCol ? (c) => c.handle !== heldCol.handle : undefined, C = this.controller;
+    // Standing still on firm ground (D-101): once you have settled (the last answer moved you by nothing), the solid
+    // world is asked only one frame in STILL.ask. It was asked every frame, which was half of all the time spent
+    // moving you; nothing is wanted of it while you stand. (Asked now and then still, so a floor taken from under you,
+    // a crate knocked away, is noticed within a moment.)
+    const still = this.grounded && mx === 0 && mz === 0 && !space && !this.held && this.settled;
+    this.stillN = still ? (this.stillN || 0) + 1 : 0;
+    let m, onGround; const fell = this.vy, wasUp = !this.grounded, meant = Math.hypot(mx, mz);
+    if (still && this.stillN % STILL.ask !== 0) { m = STILL.none; onGround = true; }
+    else {
     C.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, notHeld);
-    let m = C.computedMovement(), onGround = C.computedGrounded(); const fell = this.vy, wasUp = !this.grounded, meant = Math.hypot(mx, mz);
+    m = C.computedMovement(); onGround = C.computedGrounded();
     // On open, flat ground the solid world now and then answers "no movement" for one frame (about one frame in
     // forty at a run): the capsule is already touching the floor, the step also pushes it down into the floor, and
     // the question stops there instead of sliding along it. Asked again with no push down, it goes. So when you were
@@ -330,6 +342,8 @@ export class Player {
       C.computeColliderMovement(this.collider, { x: mx, y: 0, z: mz }, undefined, undefined, notHeld);
       const again = C.computedMovement();
       if (Math.hypot(again.x, again.z) > Math.hypot(first.x, first.z)) { m = { x: again.x, y: again.y, z: again.z }; onGround = true; this.askedAgain = (this.askedAgain || 0) + 1; } else m = first;
+    }
+    this.settled = onGround && Math.abs(m.x) < STILL.moved && Math.abs(m.y) < STILL.moved && Math.abs(m.z) < STILL.moved;
     }
     this.grounded = onGround;
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
@@ -354,7 +368,8 @@ export class Player {
       if (this.crouched && sheet && this.area.watched?.().most > 0.05) sheet.use('sneak', 0.5);      // creeping past someone trains Sneak
     }
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
-    this.body.setNextKinematicTranslation(this.pos);
+    // (Only when you have moved, D-101: set every frame, your solid body was kept awake in the physics world.)
+    if (!this.pos.equals(this.posWas) || !this._kinOnce) { this._kinOnce = true; this.body.setNextKinematicTranslation(this.pos); }
     this.posWas.copy(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
@@ -1010,7 +1025,14 @@ export class Player {
   personNear(reach = 2.6) {
     if (!this.area || this.swimming || this.gone) return null;
     this.forward(_dir);
-    const who = targetAlong(this.area.fighters(), this, this.camera.position, _dir, reach);
+    // (D-101: asked every frame, so only those standing near enough are looked at closely, from a list kept for it:
+    // before, a new list of everyone in the place was made each time.)
+    const A = this.area, near = (this._near ??= []), far = (reach + 2) ** 2, px = this.pos.x, pz = this.pos.z;
+    near.length = 0;
+    const add = (list) => { for (const f of list) { const q = f.obj?.position; if (!q || (q.x - px) ** 2 + (q.z - pz) ** 2 < far) near.push(f); } };
+    add(A.npcs); add(A.creatures);
+    const who = near.length ? targetAlong(near, this, this.camera.position, _dir, reach) : null;
+    near.length = 0;
     return who?.agent && who.sheet ? who : null;
   }
 

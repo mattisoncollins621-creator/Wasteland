@@ -1845,6 +1845,14 @@ try {
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
   await page2.evaluate(() => { window.__deadWas = JSON.stringify(__wl.witness.state.dead); __wl.startBench({ quick: true }); });
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
+  // (D-101; Matt, Dec 19: with the results up "I can still move my persons camera in the background so I can't scroll
+  // through the menu". The game let the mouse go for them and took it straight back. Here the mouse is let go as the
+  // results do it, with the game holding it first.)
+  { const m = await page2.evaluate(async () => { const c = __wl.renderer.domElement, w = (ms) => new Promise((r) => setTimeout(r, ms));
+      try { await c.requestPointerLock(); } catch { /* judged below */ } await w(500); const had = document.pointerLockElement === c;
+      document.exitPointerLock(); await w(1500);
+      return { had, locked: document.pointerLockElement === c, enabled: __wl.player.enabled, shown: !document.getElementById('bench').classList.contains('hidden') }; });
+    check(m.had && !m.locked && !m.enabled && m.shown, `with the benchmark's results up the mouse stays free to scroll them and the view behind does not turn (${JSON.stringify(m)})`); }
   const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
@@ -1856,7 +1864,7 @@ try {
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
   // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
-  { const T = bench.text, rows = ['Sending the picture to the graphics chip', 'Animation', 'Crowd steering', 'Physics and movement', "People's decisions", 'Senses and memory', 'Combat basics', 'Characters, factions and reputation', 'Quests and dialogue', 'Interface and compass'];
+  { const T = bench.text, rows = ['Sending the picture to the graphics chip', 'Animation', 'Crowd steering', 'Physics and movement', "People's decisions", 'Senses and memory', 'Combat basics', 'Characters, factions and reputation', 'Quests and dialogue', 'Interface and compass', 'Sound'];
     const count = (name) => (T.match(new RegExp('^  ' + name.replace(/[()]/g, '\\$&') + '[^:]*: [\\d.]+ ms \\([\\d.]+\\) of [\\d.]+ - (ok|OVER)$', 'gm')) || []).length;
     const play = T.match(/^Per system in play, the (\d+) s you played before this run \((.+), (\d+) people there at the end; (\d+)% of frames on the beat, (\d+)% late/m);
     check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)

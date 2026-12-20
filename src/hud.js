@@ -48,10 +48,13 @@ export const hud = {
     if (now - lastText < 250) return;
     lastText = now;
     const recent = this.measure(Math.max(10, Math.round(this.fps || 30)));
-    const all = this.measure();
-    this.fps = recent.fps; this.low = all.low;
+    this.fps = recent.fps;
     const cls = recent.fps >= 29.5 ? 'good' : recent.fps >= 24 ? 'ok' : 'bad';
-    if (this.stats !== 'full') { if (this.stats === 'small') $('stats').innerHTML = `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS`; return; }
+    // (D-101: the slowest 1% of the last 2,400 frames is worked out only when it is shown. Sorting them four times a
+    // second cost play more than anything else on the play screen. The number alone is written only when it changes.)
+    if (this.stats !== 'full') { const t = this.stats === 'small' ? `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS` : ''; if (t && t !== this._statsText) { this._statsText = t; $('stats').innerHTML = t; } return; }
+    this._statsText = null;
+    const all = this.measure(); this.low = all.low;
     $('stats').innerHTML =
       `<b class="${cls}">${recent.fps.toFixed(0)}</b> FPS   (slowest 1%: ${all.low.toFixed(0)})\n` +
       `frame ${(1000 / recent.fps).toFixed(1)} ms   worst ${all.worst.toFixed(0)} ms\n` +
@@ -100,14 +103,23 @@ export const hud = {
       el.innerHTML = WINDS.map(([w]) => `<i class="${w ? 'wind' : 'tick'}${w === 'N' ? ' north' : ''}">${w ? `<span>${w}</span>` : ''}</i>`).join('');
       this._winds = [...el.children]; this._marks = [];
     }
-    const w = el.clientWidth || 440, head = bearing(facing[0], facing[1]), k = w / COMPASS.span;
-    const put = (node, deg) => { let d = ((deg - head + 540) % 360) - 180; const on = Math.abs(d) <= COMPASS.span / 2; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translateX(${(w / 2 + d * k).toFixed(1)}px)`; return d; };
+    // (D-101: the compass's width is read once and again only when the window changes size. Read every other frame,
+    // it made the browser lay the page out anew there and then, right after the pointing line was written. And a
+    // mark's place is written only when it has moved, so most frames touch nothing.)
+    if (!this._cw) { this._cw = el.clientWidth; if (!this._cwHook) { this._cwHook = true; addEventListener('resize', () => { this._cw = 0; }); } }
+    const w = this._cw || 440, head = bearing(facing[0], facing[1]), k = w / COMPASS.span;
+    const put = (node, deg) => {
+      let d = ((deg - head + 540) % 360) - 180; const on = Math.abs(d) <= COMPASS.span / 2;
+      if (node._on !== on) { node._on = on; node.style.display = on ? '' : 'none'; }
+      if (on) { const x = `translateX(${(w / 2 + d * k).toFixed(1)}px)`; if (node._x !== x) { node._x = x; node.style.transform = x; } }
+      return d;
+    };
     WINDS.forEach(([, deg], i) => put(this._winds[i], deg));
     const want = [...quests.map((q) => ['quest', q]), ...places.map((q) => ['place', q])];
     while (this._marks.length < want.length) { const m = document.createElement('i'); el.appendChild(m); this._marks.push(m); }
     this.compassShows = { heading: head, quests: [], places: [] };
     this._marks.forEach((m, i) => {
-      const it = want[i]; if (!it) { m.style.display = 'none'; return; }
+      const it = want[i]; if (!it) { if (m._on !== false) { m._on = false; m.style.display = 'none'; } return; }
       const [kind, [x, z]] = it; if (m.className !== kind) m.className = kind;
       const deg = bearing(x - pos[0], z - pos[1]), off = put(m, deg);
       this.compassShows[kind === 'quest' ? 'quests' : 'places'].push({ bearing: Math.round(deg), off: Math.round(off), shown: Math.abs(off) <= COMPASS.span / 2 });
@@ -165,7 +177,8 @@ export const hud = {
   /** A blow landed on you: the edges of the view flash red. */
   hurt() { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = 0.85; requestAnimationFrame(() => { h.style.transition = 'opacity .6s'; h.style.opacity = 0; }); },
 
-  prompt(text) { const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
+  // (D-101: written only when it changes. Written every frame, it was the page's text made anew each time.)
+  prompt(text) { if (text === this._prompt) return; this._prompt = text; const p = $('prompt'); p.style.display = text ? 'block' : 'none'; if (text) p.innerHTML = text; },
 
   /** A short note (standing changed, a favor moved on): shown above the toast, one after another, so that two at
    *  once are both read (D-092). `notes` keeps the last few, for tests. */

@@ -172,7 +172,10 @@ class Loop {
     const d = cur.duration || 0, left = d ? d - cur.currentTime : 99;
     let k = 1;
     if (left < AMBIENCE.fade) { if (next.paused) start(next); k = Math.max(0, left / AMBIENCE.fade); }
-    cur.volume = Math.min(1, this.gain * Math.sqrt(k)); next.volume = k < 1 ? Math.min(1, this.gain * Math.sqrt(1 - k)) : 0;
+    // (D-101: a player's volume is set only when it changes, to the nearest thousandth: setting it is the page
+    // talking to the browser's sound, and most frames nothing has changed.)
+    const v1 = Math.round(Math.min(1, this.gain * Math.sqrt(k)) * 1000) / 1000, v2 = k < 1 ? Math.round(Math.min(1, this.gain * Math.sqrt(1 - k)) * 1000) / 1000 : 0;
+    if (cur.volume !== v1) cur.volume = v1; if (next.volume !== v2) next.volume = v2;
     if (cur.ended || left <= 0.03) { cur.pause(); this.i = 1 - this.i; }
   }
   get playing() { return !!this.els?.some((e) => !e.paused && e.currentTime > 0); }
