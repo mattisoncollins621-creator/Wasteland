@@ -1288,7 +1288,7 @@ try {
     check(r.quiet && r.night && r.nightQuieter && r.stopped && r.closed && !r.closed.open && r.closed.menu && r.closed.audition === null && r.closed.dayBack,
       `the room is quiet until something is played; an ambience can be heard at any hour (night at noon), turned down and stopped; Escape closes the room back to the menu and the hour's own air returns (${show(r.closed)})`);
     check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && r.missed === 'shot whiz' && r.struck === 'shot' && r.farMiss === 'shotFar whiz' && r.atAnother === 'shot',
-      `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past (near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck})`);
+      `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past (near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck}; at the ground: "${r.ground?.heard}" at ${r.ground?.gain}; at the sky: "${r.sky?.heard}")`);
     // Matt's 33 sounds of Dec 18 (D-085).
     const U = r.under || {}, St = r.steps || {};
     check(U.street === 'stone' && U.quay === 'stone' && U.beach === 'gravel' && U.earth === 'dirt' && U.boards === 'wood' && St.street === 'stepStone' && St.earth === 'stepDirt' && /stepGravel/.test(St.beach || '') && r.landed && r.door?.floor === 'stepWood',
