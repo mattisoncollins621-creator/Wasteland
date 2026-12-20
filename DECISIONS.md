@@ -2972,6 +2972,24 @@ card of D-102 the build chat trims the drawing work.
 - *Not tested, for Matt:* the figure on the Chromebook. The lanterns, a lying revolver and the ammo box should look
   exactly as before; a lantern should still swing when walked into.
 
+**D-104. Phase 1 is done (Dec 20).**
+
+Matt, Dec 20, 12:59, the fourth run of benchmark v11 on build `ffeaf71` (`docs/bench/2026-12-20-chromebook-v11-run4.txt`),
+after 81 s of play. The report's last lines: "A steady 30 with 50 people: held (100% of frames on the beat, 0% late)"
+and "Every part inside its budget: yes, in the benchmark and in play." That answers the design brief's third line for
+phase 1 (D-100); the first two were answered by the build itself, and Matt has played the quest and the rest on the
+Chromebook. Phase 1 is done.
+
+- *The figures.* In the benchmark's 50 people at a steady 30: sending the picture 10.8 ms of 11 (draws 287 to 245
+  since D-103), the game's own work 14.0 of 24, the graphics chip 12.5 of 22. In play: physics and movement 1.2 of 1.5,
+  the interface 0.3 of 0.7, sound 0.2 of 0.5, the game's own work 10.7 of 24.
+- *A thin margin, noted.* Sending the picture is 0.2 ms inside its budget in the 50 people step and 11.2 in the
+  gunfight step (the gunfight is not part of the brief's line). New things drawn from phase 2 on keep their draws
+  down (merged by material, as `mergedByMaterial` and `mergeInPlace` do), and a later benchmark watches this line.
+- *What follows, by the plan.* The art hold ends: Matt's menu art (`art/menu/`) goes in during phase 2. Phase 2 starts,
+  the short pass with the fixes under "Parked for phase 2", in a new build chat on Opus at medium thinking (high for
+  the body-fall stopgap, climbing out of the water and the ladder). The Story chat splits the Plan tab by phase.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

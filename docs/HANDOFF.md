@@ -90,15 +90,16 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-20)
+## Where things stand (2026-12-20, afternoon)
 
-- Matt's three runs of v11 are in `docs/bench/` (D-101 to D-103). The third, after 80 s of play: a steady 30 held and
-  every part inside its budget in play; sending the picture was just over in the benchmark (11.0 ms of 11). D-103 cut
-  draws (swinging parts, a lying revolver and the ammo box merged by material: about 300 draws to about 255 over the
-  town). Published as `ffeaf71`, 332 checks.
-- What is left of step 9: Matt's fourth v11 run, after a couple of minutes of play. When its "Phase 1 check" says every
-  part is inside its budget, record the run under `docs/bench/`, and phase 1 is done: the art hold ends and phase 2
-  starts (the plan's "Parked for phase 2"). Then the Story chat splits the Plan tab into tabs by phase.
+- **Phase 1 is done** (D-104): Matt's fourth v11 run on `ffeaf71` held a steady 30 with every part inside its budget,
+  in the benchmark and in play. His four runs are in `docs/bench/`. Sending the picture is 10.8 ms of 11 there: keep
+  new draws down (merge by material: `mergedByMaterial`, `mergeInPlace` in `src/area.js`) and watch that line.
+- **Next: phase 2**, the short pass: the fixes under the plan's "Parked for phase 2" (new ones were added Dec 20: a
+  controller's on-screen keyboard, the game noticing a controller, menus with a controller, no jump when A closes a
+  conversation; and the fire look with the fire-damage table switched on together, only when Matt says). The art hold
+  is over: the menu art goes in. Opus at medium thinking; high for the body-fall stopgap, climbing out of the water and
+  the ladder. Before writing to the plan doc, read it again: the Story chat is to split the Plan tab by phase now.
 - The menu art is in `art/menu/` (the Story chat's commit `dfa2328`): in phase 2 the sheets are cut out and shrunk
   into `public/assets/ui/`, the way the Betty icon was, and get rows in `docs/ASSETS.md` as they go in.
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from

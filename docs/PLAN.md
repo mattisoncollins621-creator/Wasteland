@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 320), after Matt's third run of benchmark v11 and the drawing trim were published as `ffeaf71` with 332 checks (D-103). Matt's fourth run is what is left of step 9.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 323), when phase 1 was done: Matt's fourth run of benchmark v11 on `ffeaf71` passed (D-104). Phase 2 is next.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -27,7 +27,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Built and published Dec 19 (Step 6, the first build, below). Matt checked its nine points the same day: “they seem to be in working order” |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Matt played it the same day: “Everything seems to work as it should.” |
 | 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Built and published Dec 19 in two builds (Step 8, build 1 as built and Step 8, build 2 as built, below). Matt played it the same day: “The menu feels good”. The one thing he found, the view jumping when the game is unpaused, is fixed (Step 9, below) |
-| 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Started Dec 19 (Step 9: the phase 1 check, below). The build’s own part passes. Matt’s Chromebook play and his run of benchmark v11 are what is left |
+| 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Started Dec 19 (Step 9: the phase 1 check, below). Done Dec 20: Matt’s fourth run of benchmark v11 held a steady 30 with every part inside its budget, in the benchmark and in play (D-104). Phase 1 is done |
 
 Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
 
@@ -1403,6 +1403,25 @@ Matt’s run of Dec 19 held a steady 30 (100% of frames on the beat), with every
 - **Published** as build `ffeaf71`, with 332 checks and none failed.
 - **Still Matt’s:** a fourth run after two minutes or more of play. Phase 1 is done when its “Phase 1 check” says every part is inside its budget. The run is in the repo, `docs/bench/2026-12-20-chromebook-v11-run3.txt`.
 
+### Phase 1 is done (Dec 20, D-104)
+
+Matt’s fourth run of benchmark v11, on build `ffeaf71`, answered the brief’s line: a steady 30 with 50 people held (100% of frames on the beat), and every part was inside its budget in the benchmark and in 81 seconds of play. The run is in the repo, `docs/bench/2026-12-20-chromebook-v11-run4.txt`.
+
+| Part | Budget | In the benchmark | In play |
+| --- | --- | --- | --- |
+| Sending the picture to the graphics chip | 11 ms | 10.8 ms | 6.6 ms |
+| Physics and movement | 1.5 ms | 0.6 ms | 1.2 ms |
+| Animation | 1.5 ms | 0.8 ms | 1.1 ms |
+| Interface and compass | 0.7 ms | 0.1 ms | 0.3 ms |
+| Sound | 0.5 ms | 0.2 ms | 0.2 ms |
+| The game’s own work in all | 24 ms | 14.0 ms | 10.7 ms |
+| Graphics chip | 22 ms | 12.5 ms | timed only in the benchmark |
+
+- **Thin margin on drawing.** Sending the picture is 10.8 ms of 11 in the 50-person step, and 11.2 in the gunfight step (the gunfight is not part of the brief’s line). New things drawn in phase 2 and later should keep draws down, and a later benchmark should watch this line.
+- **The art hold ends.** Matt’s menu art is in the repo (`art/menu/`) and goes into the game in phase 2, cut and shrunk into `public/assets/ui/`.
+- **Phase 2 starts:** the short pass, with the fixes under Parked for phase 2, in a new build chat (Build phases, “When to start a new chat”). Opus at medium thinking, high for the body-fall stopgap, climbing out of the water and the ladder.
+- **The Plan tab’s split by phase** (Build phases, “To do after step 9 is published”) can go ahead now. It is the Story chat’s job.
+
 ### When it passes
 
 - **The art hold ends.** Matt’s menu art (Menu art ready, above) can go in once he adds the files to the repo, and the six can get art of their own.
@@ -1565,6 +1584,8 @@ Loose ends that fit the town build and its art pass, placed here on Dec 19.
 - **Rowing a boat (Matt, Dec 19; his cards: rowboats only, phase 5).** “Eventually we will want the ability to row a boat.” Get into a rowboat, take the oars and row it around the harbor, with the boat built with the harbor and fishing. Only rowboats: the plan’s “no vehicles” still rules out anything with an engine. Climbing into a boat from the water comes earlier, in phase 2.
 - **Trading ships that specialize (Matt, Dec 19).** Ships that call at the harbor, each dealing in its own trade, with their cargo on board as real things you can see: crates, barrels, nets, sacks and the like. They are the sea’s version of the plan’s traders who restock by really travelling: a ship arrives, trades for a few days and sails, and what it carries changes the store’s stock. Which ships there are and what each deals in is decided in phase 3; trading itself comes in phase 4.
 - **A look of their own for every named person (Matt, Dec 19).** About 25 people: the seven Council members, the six from phase 1, Beau, Verna, Wendell Price, the found parent, and the minor named people such as Tully Broom and Nell Hebert. Each should be recognizable by outline alone (Royce’s bulk, Hester’s cane, Price’s neat coat). Background townsfolk keep sharing parts. This extends the plan’s “the six get looks of their own,” and the art waits until the art hold ends at step 9; the Story chat writes a one-line look for each person when their quest is written. The build chat benchmarks 25 unique models on the Chromebook before committing.
+- **Children (Matt, Dec 20).** “Once we start adding more people and more customizations we should probably add children. As a rule of thumb you can’t hurt them. We will do what they do in RDR2, kids can’t be shot, hurt, or anything. They do run in fear like everyone else. Their routines can be playing in the square.” The rule: nothing harms a child: shots, blows, thrown things, fire and falls pass them by, aim and lock-on never settle on them, and they can’t be picked up or knocked down. They do see and hear like everyone else and run in fear. Their routines: school or chores in the morning, play in the square in the afternoon, home by dark, and they stay indoors during a dark. Their four games are in the Story lock tab (“Lore: the town’s children”). Bodies and heads come from the same Meshy pipeline as the adults, at child size, with their own walk, run and play clips. Claude can’t check how they look in motion on the Chromebook, so Matt does.
+- **A schoolhouse (Matt, Dec 20).** “We will also want to build a schoolhouse into the village as well.” It goes in with the children. On the visitor map it is the Little Sprouts Learning Center; the town calls it the schoolhouse. It has a teacher, a new named person with a routine of their own. Where it stands is set when the map is locked in phase 3, and it counts toward the town’s enterable buildings.
 
 ### Fighting and the wild dog
 
