@@ -148,11 +148,20 @@
         await wait(400); P.sheet.health = P.sheet.maxHealth;
         d2.update = () => { d2.mixer.update(1 / 60); }; const q = d2.obj.position; d2.body.setTranslation({ x: q.x, y: q.y + 0.875, z: q.z }, true);
         P.sheet.health = P.sheet.maxHealth; d2.sheet.health = 3; P.sheet.add('revolver'); P.draw(true); P.gun.loaded = 2; P.gun.cool = 0; P.gun.reloading = 0;
-        me(q.x, q.z - 2.5); await raf(); const cam = P.camera.position; P.yaw = Math.atan2(-(q.x - cam.x), -(q.z - cam.z)); P.pitch = Math.atan2(q.y + 1.2 - cam.y, 2.5); P.syncCamera();
+        // (Shot from 2.5 m, from a side where nothing built and nobody else is in the way. He stops wherever in the
+        // room he had got to, so the one side tried before, 2.5 m up the room from him, was now and then behind a
+        // table or another drinker: one run in four of D-097's missed him. What the round met is in the result.)
+        const A2 = __wl.area, clearFrom = (cx, cz) => {
+          if (!A2.lineOfSight([cx, q.y + 1.6, cz], [q.x, q.y + 1.2, q.z])) return false;
+          const vx = q.x - cx, vz = q.z - cz;
+          return A2.npcs.every((n) => { if (n === d2 || n.dead) return true; const px = n.obj.position.x - cx, pz = n.obj.position.z - cz, t = Math.max(0, Math.min(1, (px * vx + pz * vz) / (vx * vx + vz * vz))); return Math.hypot(px - vx * t, pz - vz * t) > 0.75; });
+        };
+        const sides = [[0, -2.5], [2.5, 0], [-2.5, 0], [0, 2.5], [1.8, -1.8], [-1.8, -1.8], [1.8, 1.8], [-1.8, 1.8]], side = sides.find(([dx, dz]) => clearFrom(q.x + dx, q.z + dz)) || sides[0];
+        me(q.x + side[0], q.z + side[1]); await raf(); const cam = P.camera.position; P.yaw = Math.atan2(-(q.x - cam.x), -(q.z - cam.z)); P.pitch = Math.atan2(q.y + 1.2 - cam.y, Math.hypot(q.x - cam.x, q.z - cam.z)); P.syncCamera();
         // (What he drops is whatever is lying loose now that was not before, each thing known by itself: counted
         // from the end of the list, one older thing taken off the list in the same moment hid the revolver. D-093.)
         Math.random = () => 0; const before = new Set(__wl.area.dynamics), m = P.fire(); Math.random = dice; await raf();
-        dr.killed = { hit: m?.who === d2, state: d2.state, dead: __wl.drifter.dead, dropped: __wl.area.dynamics.filter((x) => !before.has(x) && x.dropped).map((x) => x.dropped).sort().reverse().join(' '), crime: witness.last?.victim === d2 };
+        dr.killed = { hit: m?.who === d2, from: side, met: !m ? 'no shot' : m.who === d2 ? 'him' : m.who ? (m.who.person?.id || 'someone else') : 'nothing living', state: d2.state, dead: __wl.drifter.dead, dropped: __wl.area.dynamics.filter((x) => !before.has(x) && x.dropped).map((x) => x.dropped).sort().reverse().join(' '), crime: witness.last?.victim === d2 };
         P.holster();
       }
       await __wl.go('town'); dr.staysDead = !__wl.placeDrifter();

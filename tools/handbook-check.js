@@ -45,7 +45,7 @@
       const t2 = C.total; await pass(600); const again = C.total - t2;
       key('KeyJ'); await frames(2); const j = book.tab; key('KeyJ'); await frames(2); const jShut = !book.open;
       key('KeyM'); await frames(2); const m = book.tab; key('Escape'); await frames(2); const escShut = !book.open;
-      book.show('cover'); await raf(); const cover = { tab: book.tab, title: $('coverA').textContent + ': ' + $('coverB').textContent, owner: $('coverowner').textContent, ring: nav.current?.id }; key('Enter'); await frames(2); const coverPlays = !book.open;
+      book.show('cover'); await raf(); const cover = { tab: book.tab, title: $('coverA').textContent + ': ' + $('coverB').textContent, owner: $('coverowner').textContent, ring: nav.current?.id, build: $('coverbuild').textContent }; key('Enter'); await frames(2); const coverPlays = !book.open;
       D.setEnabled(false);
       out.book = { ran: r2(ran), opened, stood: r2(stood), moved: r2(moved), tabs, pages, back, on, shut, again: r2(again), j, jShut, m, escShut, cover, coverPlays }; }
 
@@ -128,7 +128,8 @@
     { const placesWas = JSON.stringify(PL.state); for (const k of Object.keys(PL.state)) delete PL.state[k];
       me(0.5, 6, 0); await pass(900);                                   // on the street, by the houses: no place of its own
       const n0 = Q.count, none = Q.since(n0).length;
-      await until(() => hud.compassShows.places.length > 0, 8000); const rings0 = hud.compassShows.places.length;
+      // (what the compass shows is worked out afresh a couple of times a second: wait for it to have seen that nothing is found now)
+      await until(() => hud.compassShows.places.length >= 5, 10000); const rings0 = hud.compassShows.places.length;
       // Facing up the street (towards the square, -z) is east; towards the sea (+z) is west; -x is north.
       const heads = {}; for (const [name, yaw] of [['upStreet', 0], ['toSea', Math.PI], ['minusX', Math.PI / 2], ['plusX', -Math.PI / 2]]) { me(0.5, 6, yaw); await pass(250); heads[name] = Math.round(hud.compassShows.heading); }
       const winds = [...$('compass').querySelectorAll('.wind')].map((el) => el.textContent).join('');

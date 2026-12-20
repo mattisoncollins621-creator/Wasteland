@@ -1042,6 +1042,7 @@ const applyText = () => { const b = document.body.classList; b.remove('ui-small'
 applyText(); hud.setStats(settings.stats || 'small');
 function play() { hud.menu(false); if (music.audition) { auditionMusic(null); music.marks?.(); } lockMouse(); }
 hud.$('btnPlay').onclick = play; hud.$('btnOpen').onclick = play;
+hud.$('coverbuild').textContent += ` · build ${__BUILD__}`;      // (which build this is: vite.config.js)
 hud.$('setText').onchange = (e) => { settings.text = e.target.value; applyText(); book.render(); };
 hud.$('setStats').onchange = (e) => { settings.stats = e.target.value; hud.setStats(settings.stats); };
 hud.$('btnBench').onclick = startBench;
