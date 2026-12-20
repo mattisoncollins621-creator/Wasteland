@@ -210,6 +210,8 @@
   #creator .crow button.small { margin: 0; padding: 3px 9px; }
   #creator .swatches { display: flex; flex-wrap: wrap; gap: 6px; } #creator .swatch { width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid #b9ad88; }
   #creator .swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--green); }
+  /* (Scrolled into view by the ring, a line stops above the pinned foot, not behind it: D-106.) */
+  #creator .cpanel { scroll-padding-bottom: 130px; }
   #creator .cfoot { position: sticky; bottom: 0; background: var(--paper); padding: 8px 0 12px; margin-top: 12px; border-top: 2px solid var(--green); }
   #creator .chint { position: absolute; right: 16px; bottom: 14px; font-size: 13px; }
   @media (max-width: 760px) { #creator .cpanel { width: 100%; opacity: .94; } }

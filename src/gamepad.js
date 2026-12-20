@@ -70,7 +70,7 @@ export function pollPad(stick, on) {
   const pads = navigator.getGamepads?.() || []; let p = null;
   for (const g of pads) if (g && g.connected && g.mapping === 'standard') { p = g; break; }
   pad = p;
-  if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = false; was.any = false; } return false; }
+  if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = false; was.any = false; useController(false); } return false; }   // (unplugged: back to the keys)
   if (!was.any) useController(true);        // (a controller already plugged in when the page loads: no event says so)
   was.any = true;
   stick.x = axis(p.axes[0] || 0); stick.z = axis(p.axes[1] || 0);

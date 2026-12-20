@@ -22,6 +22,11 @@ const ZONES = 'nav, section.page, .cpanel, .card, #packabout, #readerbody';
 const CAN = 'button, select, input:not([type=file]), summary, [data-nav]';
 const shows = (el) => !el.disabled && el.getClientRects().length > 0;
 const isText = (el) => el?.tagName === 'INPUT' && (el.type === 'text' || !el.type);
+/** Whether `el` is in a bar pinned in place while its page scrolls (the creator's Cancel and Done). */
+const pinned = (el, stop) => {
+  for (let e = el; e && e !== stop && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'sticky' || p === 'fixed') return true; }
+  return false;
+};
 /** The nearest thing at or above `el` that scrolls. */
 const scroller = (el) => {
   for (let e = el; e && e !== document.body; e = e.parentElement) {
@@ -87,8 +92,12 @@ export function makeNav() {
         const along = dir === 'up' ? a.top - b.bottom : dir === 'down' ? b.top - a.bottom : dir === 'left' ? a.left - b.right : b.left - a.right;
         if (along < -1) continue;
         const lap = vert ? Math.min(a.right, b.right) - Math.max(a.left, b.left) : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        found.push({ el, along, off: lap > 0 ? 0 : vert ? Math.abs(bx - ax) : Math.abs(by - ay), same: zone(el) === mine });
+        found.push({ el, along, off: lap > 0 ? 0 : vert ? Math.abs(bx - ax) : Math.abs(by - ay), same: zone(el) === mine, pin: pinned(el, root) });
       }
+      // A bar pinned over a scrolling page (D-106) stands over whatever has scrolled under it: it is gone to only when
+      // nothing else lies that way, or from within it. (Seen in the creator: scrolled part way, the hair colours lay
+      // behind its Cancel and Done, and the ring went to the bar and never to them.)
+      if (!pinned(from, root) && found.some((c) => !c.pin)) for (let i = found.length - 1; i >= 0; i--) if (found[i].pin) found.splice(i, 1);
       // Up and down keep to the part of the menu you are in; left and right keep to the row you are on while it has
       // anything that way (D-106: a ▶ was passed over for a button in the row above, which was nearer across).
       const pool = vert ? (found.some((c) => c.same) ? found.filter((c) => c.same) : found)
@@ -125,6 +134,9 @@ export function makeNav() {
      */
     audit(r, first = null) {
       const keep = { root, cur, at };
+      // (Where each page stands now, put back at the end: the walk scrolls each thing into view before moving from
+      // it, as the ring itself does when it comes onto something.)
+      const tops = [...r.querySelectorAll('*'), r].filter((e) => e.scrollHeight > e.clientHeight + 2).map((e) => [e, e.scrollTop]);
       root = r; cur = null; at = -1;
       const all = items(r), name = (el) => (el.textContent || el.value || el.id || el.className || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40) || el.tagName;
       const seen = new Set(), skipped = [], todo = [];
@@ -134,14 +146,16 @@ export function makeNav() {
         const el = todo.shift();
         for (const dir of ['up', 'down', 'left', 'right']) {
           cur = el; at = all.indexOf(el);
-          const box = scroller(el), top = box?.scrollTop;
-          const moved = api.moveQuiet(dir, true), to = cur;
-          if (box) box.scrollTop = top;
+          el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+          let moved = api.moveQuiet(dir, true);
+          // (Nothing that way: the page scrolls on, as a press does, and the next press is tried.)
+          if (!moved && (dir === 'up' || dir === 'down') && api.scroll(dir === 'down' ? 1 : -1, 0.4)) moved = api.moveQuiet(dir, true);
+          const to = cur;
           if (!moved || to === el || !to) continue;
           if (dir === 'up' || dir === 'down') {
             const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), z = el.closest(ZONES);
             for (const c of all) {
-              if (c === el || c === to || c.closest(ZONES) !== z) continue;
+              if (c === el || c === to || c.closest(ZONES) !== z || pinned(c, r)) continue;
               const k = c.getBoundingClientRect(), lap = Math.min(a.right, k.right) - Math.max(a.left, k.left);
               const between = dir === 'down' ? k.top >= a.bottom - 1 && k.bottom <= b.top + 1 : k.bottom <= a.top + 1 && k.top >= b.bottom - 1;
               if (lap > 4 && between) skipped.push(`${name(el)}, ${dir} to ${name(to)}, over ${name(c)}`);
@@ -151,6 +165,7 @@ export function makeNav() {
         }
       }
       root = keep.root; cur = keep.cur; at = keep.at;
+      for (const [e, t] of tops) e.scrollTop = t;
       return { n: all.length, unreachable: all.filter((el) => !seen.has(el)).map(name), skipped };
     },
     moveQuiet(dir, through = false) { quiet = true; try { return api.move(dir, through); } finally { quiet = false; } },

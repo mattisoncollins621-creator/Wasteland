@@ -31,7 +31,10 @@
     B.hide(); await frames(2);
     __wl.wait.show('wait'); await raf(); out.walk.wait = audit($('wait')); __wl.wait.hide(); await frames(2);
     hud.menu(true); await raf(); $('btnCreator').click(); await frames(4);
-    out.walk.creator = audit($('cpanel'));
+    // (At the top, part way and at the foot: its Cancel and Done stay put while the panel scrolls under them.)
+    const cp = $('cpanel'), most = cp.scrollHeight - cp.clientHeight;
+    for (const [k, at] of [['creator', 0], ['creatorPartway', 0.45], ['creatorFoot', 1]]) { cp.scrollTop = Math.round(most * at); await raf(); out.walk[k] = audit(cp); }
+    cp.scrollTop = 0;
     document.querySelector('#cpanel [data-act="cancel"]')?.click(); await frames(3); hud.menu(false); await frames(2);
     __wl.soundRoom.show?.(); await frames(2);
     if (__wl.soundRoom.open) { out.walk.soundroom = audit($('soundroom')); __wl.soundRoom.hide(); await frames(2); }

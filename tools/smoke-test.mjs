@@ -1693,8 +1693,8 @@ try {
     fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-controller-check.json'), JSON.stringify(r, null, 1));
     check(!r.error && !r.cleanup && r.stage === 'done', `the controller check ran to its end (${r.stage})`);
     const Wk = r.walk || {}, menus = Object.entries(Wk), bad = menus.filter(([, a]) => !a || a.n < 1 || a.unreachable.length || a.skipped.length);
-    check(menus.length >= 12 && !bad.length,
-      `walked the way a controller walks them, every menu has nothing out of reach and nothing jumped over going up or down: the handbook's eight pages, the settings with both folds open, waiting, the creator and the sound test room (${menus.map(([k, a]) => `${k} ${a?.n}`).join(', ')})${bad.length ? '; wrong: ' + JSON.stringify(bad).slice(0, 600) : ''}`);
+    check(menus.length >= 14 && !bad.length,
+      `walked the way a controller walks them, every menu has nothing out of reach and nothing jumped over going up or down: the handbook's eight pages, the settings with both folds open, waiting, the creator scrolled to its top, part way and its foot, and the sound test room (${menus.map(([k, a]) => `${k} ${a?.n}`).join(', ')})${bad.length ? '; wrong: ' + JSON.stringify(bad).slice(0, 600) : ''}`);
     const Tb = r.tabs || {};
     check(Tb.across === 'settings' && Tb.up === 'saves' && Tb.chose?.tab === 'saves' && Tb.chose.ring === 'saves' && Tb.next === 'map' && Tb.into && Tb.lastDown && Tb.scrolled > 0,
       `coming across from a page into the tabs lands on the open tab (${Tb.across}), not the one level with you; a tab chosen with A keeps the ring on the tabs, so up goes on to the next one (${Tb.chose?.ring}, then ${Tb.next}), and right goes back into the page; past the last thing on a long page, down scrolls it on (${Tb.scrolled} px)`);
