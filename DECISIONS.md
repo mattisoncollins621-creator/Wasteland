@@ -3065,6 +3065,20 @@ The first of D-105's four builds: Matt's menu art goes into the handbook, and hi
   button handler); whether the mode flips back and forth when the mouse is only nudged; how the art reads at
   Chromebook size (the Story chat's worry: the stamps and Betty's poses when small); the cover's look.
 
+**D-107. Older paper, and red and green bars (Dec 20).**
+
+Matt, Dec 20, 16:31, after build 1: "I like how everything looks but I [don't] like the white background for
+everything. It's to bright." Shown the You page in four tones (now, light aging, old paper, very worn), his cards:
+
+- *Tone:* "C: Old paper (Recommended)": yellowed and dimmer, text still easy to read.
+- *Where:* "Everything in paper": the handbook, conversations, slips, the creator, waiting and other boxes, the
+  on-screen keyboard.
+- *Health and stamina:* "I also think that the health and stamina bars need to be red for health and green for
+  stamina. That's what people know, almost every video game uses them, I think we need to keep it that way. I think
+  we should take a note from KCD 2 and other games and have a small border around it that fits the game." (They are
+  cream and sea green now, D-097.)
+- *When:* "In build 2 (Recommended)", with the world fixes.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
