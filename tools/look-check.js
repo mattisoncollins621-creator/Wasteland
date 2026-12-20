@@ -17,6 +17,7 @@
   // What is checked is the game's guard, as before. All of it is put back at the end.)
   const doc = document, dom = P.dom, realExit = doc.exitPointerLock; let held = null;
   try { realExit.call(doc); } catch { /* not held */ }
+  await wait(400);      // (the browser's own word of letting go, if it held the mouse, comes and goes before the check begins)
   const say = () => setTimeout(() => doc.dispatchEvent(new Event('pointerlockchange')), 40);
   Object.defineProperty(doc, 'pointerLockElement', { configurable: true, get: () => held });
   dom.requestPointerLock = function () { if (held !== dom) { held = dom; say(); } return Promise.resolve(); };
@@ -26,7 +27,8 @@
     P.lock = null;
     hud.$('btnPlay').click();
     out.playing = await until(() => P.locked && P.enabled);
-    await wait(settled); for (let i = 0; i < G.first; i++) move(0, 0);      // (whatever this first taking was owed is used up)
+    // (Whatever this first taking was owed is used up, and its settling moment waited out, however late it began.)
+    await wait(settled); for (let i = 0; i < G.first; i++) move(0, 0); await wait(settled);
     level(); move(50, -20); out.ordinary = turned();
     // The handbook opens (the game lets the mouse go) and is shut (the game takes it back).
     book.show('pack'); out.freed = await until(() => !P.locked);
