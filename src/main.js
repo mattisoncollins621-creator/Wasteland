@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle, LOOK_GUARD } from './player.js';
 import { Benchmark } from './bench.js';
 import { SAVES, blank, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
@@ -44,7 +44,7 @@ import { makeGore, GORE } from './gore.js';
 import { GLOW } from './area.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
-import { prof } from './prof.js';
+import { prof, summarise } from './prof.js';
 import { Character, newPlayer, fullName } from './character.js';
 import { item, kindOf } from './items.js';
 import { makePack } from './pack.js';
@@ -430,6 +430,7 @@ const creator = makeCreator({ hud, canvas, onDone: (r) => {
 } });
 player.onSnag = () => hud.toast('It caught on something, so you let go.');
 const bench = new Benchmark();
+prof.start();      // play is timed all the while, for the benchmark's report (D-100; see playTiming)
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 let area = null, busy = true, frame = 0, loadMs = 0, lastSaveAt = firstSavedAt, saveNote = found ? 'loaded' : 'none yet', restoring = false;
 // The benchmark's gunfight (v7, D-086): the game's own setting with blood at its limits. Six of the crowd nearest the
@@ -985,8 +986,23 @@ async function restore(id, said = '') {
   } finally { restoring = false; }
 }
 
+/**
+ * Play, timed (D-100, step 9). The benchmark flies a camera over a counted crowd with nobody playing, so the parts
+ * of the game that only work while you play (standing, assignments and conversations, the pointing line and the
+ * compass) do next to nothing in it. So the same timer runs all the while you play, keeping the newest frames
+ * (prof.keep; a paused frame is not kept), and a benchmark's report sets them against the design brief's budget
+ * beside its own figures. least: the frames of play there must be for the figures to mean anything; gap: a frame
+ * that took longer than this (ms) was the browser away or a place loading, and is left out.
+ */
+const PLAY_TIMING = { least: 300, gap: 1000 };
+function playTiming() {
+  const rows = prof.on && !bench.active ? prof.rows.filter((r) => r.gap < PLAY_TIMING.gap) : [];
+  if (rows.length < PLAY_TIMING.least) return { frames: rows.length, sum: null };
+  return { frames: rows.length, seconds: rows.reduce((n, r) => n + r.gap, 0) / 1000, sum: summarise(rows), people: area?.npcs.length ?? 0, place: area?.label ?? '' };
+}
 function onBenchDone(results, text) {
   save.lastBench = device.lastBench = { at: Date.now(), results, text };
+  prof.start();      // (play is timed again)
   player.enabled = true; player.syncCamera();
   if (benchClock) { clock.held = benchClock.held; clock.load(benchClock); benchClock = null; director.setEnabled(true); director.resync(); populate(); }
   writeDevice(device);                                      // (the benchmark is the device's: no save is written for it)
@@ -995,6 +1011,7 @@ function onBenchDone(results, text) {
 let benchClock = null;
 async function startBench(opts) {
   if (bench.active || busy) return;
+  bench.play = playTiming();      // (the play before this run, as timed: the report sets it against the budget too)
   hud.menu(false);
   if (area.id !== 'town') await go('town');
   player.enabled = false;
@@ -1309,17 +1326,23 @@ function tick(now) {
   // talking to turns to you, and the view comes round to their face.
   // The handbook (src/handbook.js, D-097) pauses the game the same way: "Take A Moment".
   const still = (talk.open || book.open || reader.open) && !bench.active;
+  // (Timing, D-100: each row of the design brief's time budget is its own part. What a benchmark step sets going
+  // itself, a gunfight or a fire, is counted as that.)
+  prof.mark(bench.active ? bench.doing : 'input');
   if (talk.open && still) talk.frame(dt);
   quests.tick();
+  prof.mark('quests');
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
   if (frame % 8 === 0 && !still) {
-    applyLight(); director.update();
+    applyLight(); prof.mark('scene'); director.update();
     senseLight.now = area.id === 'town' ? lightAtHour(clock.minutes / 60) : SENSES.indoors;      // how far anyone can see (src/senses.js)
-    if (frame % 64 === 0) { witness.tick(); favors.tick(); }
-    if (frame % 16 === 0 && !bench.active) { gunTick(); skillTick(); }
+    prof.mark('people');
+    if (frame % 64 === 0) { witness.tick(); favors.tick(); prof.mark('standing'); }
+    if (frame % 16 === 0 && !bench.active) { gunTick(); skillTick(); prof.mark('combat'); }
   }
-  if (!still) { drifterTick(); if (player.crouched && !bench.active) bumpTick(); if (!bench.active) pq.sceneTick(dt); }      // (a knock lasts a moment: looked for every frame, and only while creeping)
+  prof.mark('people');
+  if (!still) { drifterTick(); prof.mark('combat'); if (player.crouched && !bench.active) { bumpTick(); prof.mark('senses'); } if (!bench.active) { pq.sceneTick(dt); prof.mark('quests'); } }      // (a knock lasts a moment: looked for every frame, and only while creeping)
   if (puffT > 0) { puffT -= dt; puff.material.opacity = Math.max(0, puffT * 3); puff.scale.setScalar(1 + (0.25 - puffT) * 6); if (puffT <= 0) puff.visible = false; }
   { const fov = talk.open && still ? TALK.fov : player.armed && player.gun.aiming ? 54 : 70; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
   // The air of the place (src/sound.js, D-078, in layers since D-085): by the hour, how near the water, the pub's door
@@ -1336,8 +1359,8 @@ function tick(now) {
   if (frame % 16 === 0) musicFight = area.fighters().some((f) => (f.foe === player && (f.state === 'attack' || f.state === 'fight')) || (f.gunman && f.state === 'gun'));
   musicTick(Math.min(ms / 1000, 0.1), { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
     hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() });
-  if (!still) { job.update(dt); if (!bench.active) { law.tick(dt); pq.tick(dt); } }
   prof.mark('input');
+  if (!still) { job.update(dt); prof.mark('quests'); if (!bench.active) { law.tick(dt); prof.mark('standing'); pq.tick(dt); prof.mark('quests'); } }
 
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1354,7 +1377,7 @@ function tick(now) {
   } else sun.position.copy(sunDir);
 
   prof.mark('scene');
-  prof.gpuBegin();
+  if (bench.active) prof.gpuBegin();      // (the graphics chip is timed only in the benchmark: in play nothing extra is asked of it)
   renderer.render(scene, camera);
   prof.gpuEnd();
   prof.mark('draw');
@@ -1414,7 +1437,8 @@ function tick(now) {
   hud.vitals(player.sheet, body.fists || body.guard || player.armed || musicFight || !!player.down);
   hud.fight(player, body.fists || body.guard);
   hud.senses(area.watched(), player.crouched, player.armed ? { loaded: player.gun.loaded, of: GUNS.revolver.chamber, spare: player.sheet.count(GUNS.revolver.rounds), reloading: player.gun.reloading > 0 } : null);
-  prof.mark('hud'); prof.end();
+  prof.mark('hud');
+  if (still) prof.drop(); else prof.end();      // (paused, the game does nothing: such a frame is not counted as play)
 }
 
 // ---------- boot ----------
@@ -1438,7 +1462,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, GROUND, THROW, throwStyle, blaze, fire, FIRE, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

@@ -1686,6 +1686,17 @@ try {
       && Sc.theirs?.text === 'Bandage: E Steal, hold E carry' && Sc.theirs.steal && Sc.theirs.colour === 'rgb(255, 122, 92)' && /Tab handbook/.test(Sc.help) && /^\d+ FPS$/.test(Sc.stats) && Sc.statsMode === 'small',
       `the play screen: health and stamina are two thin bars that fade when both are full and come back when you are hurt; the clock sits under the compass (${Sc.clock}); pointing at a thing gives its name and what E does ("${Sc.free?.text}"), and what is someone's says Steal in red ("${Sc.theirs?.text}")`);
   }
+  // The view when the game takes the mouse back (D-099). tools/look-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./look-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('      look-check: ' + (r.error || r.cleanup));
+    const near = (a, b) => Array.isArray(a) && Math.abs(a[0] - b[0]) < 0.002 && Math.abs(a[1] - b[1]) < 0.002, none = (a) => near(a, [0, 0]);
+    check(r.stage === 'done' && r.playing && r.freed && r.taken && r.shut && r.armed && near(r.ordinary, [-0.11, 0.044]) && none(r.first) && none(r.second) && near(r.third, [-0.11, 0.044])
+      && none(r.spike) && near(r.afterSpike, [0.088, -0.022]) && none(r.atOnce) && near(r.later, [0.088, -0.022]) && r.dropped >= 9,
+      `shutting the handbook does not throw the view about: the first two reports of movement after the game takes the mouse back are let go by (a jump of 430 across and 260 up turned the view ${JSON.stringify(r.first)}, the next ${JSON.stringify(r.second)}), ` +
+      `the hand's own movement after them turns it as always (${JSON.stringify(r.third)}), nothing in the moment of taking it is believed (${JSON.stringify(r.atOnce)}), and one report of 2,400 across never is (${JSON.stringify(r.spike)})`);
+  }
+
   // The six pieces of writing the Story tab added ("Step 8: lines the build found missing (final)", D-097). tools/scene-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./scene-check.js', import.meta.url), 'utf8'));
@@ -1838,11 +1849,19 @@ try {
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
-    text: document.getElementById('benchtext').textContent }));
-  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire)/.test(l));
+    playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
+  const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
   check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms/g) || []).length === 19,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
+  // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
+  // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
+  { const T = bench.text, rows = ['Sending the picture to the graphics chip', 'Animation', 'Crowd steering', 'Physics and movement', "People's decisions", 'Senses and memory', 'Combat basics', 'Characters, factions and reputation', 'Quests and dialogue', 'Interface and compass'];
+    const count = (name) => (T.match(new RegExp('^  ' + name.replace(/[()]/g, '\\$&') + '[^:]*: [\\d.]+ ms \\([\\d.]+\\) of [\\d.]+ - (ok|OVER)$', 'gm')) || []).length;
+    const play = T.match(/^Per system in play, the (\d+) s you played before this run \((.+), (\d+) people there at the end; (\d+)% of frames on the beat, (\d+)% late/m);
+    check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)
+      && /^  Every part inside its budget: (yes, in the benchmark and in play|NO - over: .+)\.$/m.test(T) && bench.playAgain,
+      `the benchmark has a figure for every row of the brief's time budget, twice over: in its own 50 people step and in the ${play?.[1]} s of play before the run (${play?.[2]}); it answers the brief's line for phase 1; and play is being timed again after it`); }
   // (19 steps since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
@@ -1852,7 +1871,7 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v10/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v11/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   check(bench.steps === 19 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);

@@ -2,11 +2,14 @@
 // the slowest frames were doing (D-045: the town stutters 1 frame in 100, the pub never). Each frame records the
 // time since the last one, the time each part took, whether the browser cleared memory (garbage collection) since
 // the last frame, and, where the browser allows it, how long the graphics chip spent drawing it.
-export const PARTS = ['input', 'scene', 'crowd', 'people', 'anim', 'physics', 'blood', 'fire', 'draw', 'hud'];
+// (D-100, step 9: senses, combat, standing and quests are parts of their own, so every row of the design brief's
+// time budget has a figure. Before, senses were counted with people and the rest with input.)
+export const PARTS = ['input', 'scene', 'crowd', 'people', 'senses', 'combat', 'standing', 'quests', 'anim', 'physics', 'blood', 'fire', 'draw', 'hud'];
 
 export const prof = {
   on: false,
   rows: [],
+  keep: 2400,      // frames kept: the newest (a benchmark step is a few hundred; play is timed all the while, D-100)
   cur: null,
   _t: 0,
   _young: null, _old: null, _holding: null,
@@ -54,13 +57,15 @@ export const prof = {
   end() {
     if (!this.on || !this.cur) return;
     this.rows.push(this.cur); this.cur = null;
-    if (this.rows.length > 5000) this.rows.shift();
+    if (this.rows.length > this.keep) this.rows.shift();
     this.poll();
   },
+  /** This frame is not kept (the game was paused: nothing was done in it). */
+  drop() { this.cur = null; },
   /** Collects graphics timings that have come back (a few frames late). */
   poll() {
     const gl = this._gl, ext = this._ext;
-    if (!ext) return;
+    if (!ext || !this._queries.length) return;      // (nothing asked: the graphics chip is not spoken to at all)
     const disjoint = gl.getParameter(ext.GPU_DISJOINT_EXT);
     while (this._queries.length) {
       const { q, row } = this._queries[0];

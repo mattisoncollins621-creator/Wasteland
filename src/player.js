@@ -104,6 +104,13 @@ export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.1
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
 const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
+/**
+ * The mouse just taken back (see the mousemove handler). first: reports of movement let go by after the mouse is
+ * taken; settle: seconds after taking it in which every report is let go by; spike: pixels in one report that no
+ * hand makes (a fast flick is a hundred or two; the jump itself is at most half the screen, which is why the
+ * first reports are let go by whatever their size).
+ */
+export const LOOK_GUARD = { first: 2, settle: 0.15, spike: 900 };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
 // (Anything else that has a name in src/items.js goes by it: a bandage on a stall is not a "thing", D-092.)
 export const thingName = (id) => NAMES[String(id).split('-')[0]] || item(kindOf(id)).name.toLowerCase() || 'thing';
@@ -136,8 +143,24 @@ export class Player {
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+    // Taking the mouse back (after the handbook, a conversation, a page): the browser's first report of movement
+    // then is not the hand's. It is the jump from where the cursor was to where the browser now holds it, and on
+    // some machines it comes only with the first real movement, however long after. Matt, Dec 19, on shutting the
+    // handbook: "the game will either spin around or my player will look down or up". So the first movement
+    // after the mouse is taken is let go by, with anything in the moment after it; and one report of a movement
+    // no hand makes (LOOK_GUARD.spike pixels at once) is never believed. D-099.
+    this.mouseHeld = { at: -1e9, skip: 0, dropped: 0, free: true };
+    // (The browser says that it has taken the mouse a little after it has: up to a frame later, and movement is
+    // reported in between. So the taking is also known by the first report that comes with the mouse held after
+    // one without.)
+    const H = this.mouseHeld, taken = () => { H.free = false; H.at = performance.now(); H.skip = LOOK_GUARD.first; };
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== dom) H.free = true; else if (H.free) taken(); });      // (once for each taking)
     document.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement !== dom || !this.enabled) return;
+      if (document.pointerLockElement !== dom) { H.free = true; return; }
+      if (H.free) taken();
+      if (H.skip > 0 || performance.now() - H.at < LOOK_GUARD.settle * 1000) { if (H.skip > 0) H.skip--; H.dropped++; return; }
+      if (Math.abs(e.movementX) > LOOK_GUARD.spike || Math.abs(e.movementY) > LOOK_GUARD.spike) { H.dropped++; return; }
+      if (!this.enabled) return;
       if (this.lock) { this.aimBy(e.movementX * LOCK.aim, e.movementY * LOCK.aim); return; }   // locked on: the mouse aims the blow
       this.yaw -= e.movementX * 0.0022;
       this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * 0.0022));

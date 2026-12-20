@@ -19,10 +19,21 @@ const SYSTEMS = [
   ['Crowd steering', ['crowd'], 1],
   ['Physics and movement (the player and loose things)', ['physics', 'input'], 1.5],
   ["People's decisions (clock and schedules)", ['people'], 1.5],
+  ['Senses and memory', ['senses'], 1.5],
+  ['Combat basics', ['combat'], 1],
+  ['Characters, factions and reputation', ['standing'], 0.5],
+  ['Quests and dialogue', ['quests'], 0.5],
   ['Interface and compass', ['hud'], 0.7],
   ['Sea, sky, ground details, lights, blood, fire and the rest of the scene', ['scene', 'blood', 'fire'], 0.3],
 ];
-const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)', 'factions and reputation', 'quests and dialogue'];
+const NOT_YET = ['loading what is near (until the map reaches past what you can see, D-059)'];
+// The parts that do their work only while someone plays (D-100): in a benchmark step nobody is being watched for
+// theft, no assignment is being followed and nothing is pointed at, so their figures there are next to nothing.
+// The play before the run, timed the same way, is what they are judged by.
+const PLAY_ONLY = ['Characters, factions and reputation', 'Quests and dialogue', 'Interface and compass'];
+/** "Holds a steady 30" (the design brief's words for phase 1), in figures: this share of frames on the 33 ms beat.
+ *  Every run of Matt's so far has been 100%. */
+const STEADY = 98;
 
 /**
  * How fast the processor is going right now: a small sum of fixed size, timed (ms; smaller is faster; the best of
@@ -123,6 +134,9 @@ export class Benchmark {
     });
   }
 
+  /** Which part of the frame's timing a step's own doings are counted as (main.js). */
+  get doing() { const p = this.steps?.[this.step]?.part; return p === 'fight' ? 'combat' : p === 'fire' ? 'fire' : 'input'; }
+
   /** Called every frame instead of player movement. */
   update(dt, camera, info) {
     if (this.pending) return;
@@ -159,17 +173,39 @@ export class Benchmark {
     const t = r.prof.typical, s = r.prof.slow, f = (x) => x.toFixed(1);
     const sum = (a, parts) => parts.reduce((n, p) => n + (a.parts[p] || 0), 0);
     const out = [`Per system, ${r.label} (typical frame, slowest 1% in brackets, against the phase 1 budget):`];
-    for (const [name, parts, budget] of SYSTEMS) {
-      const v = sum(t, parts);
-      out.push(`  ${name}: ${f(v)} ms (${f(sum(s, parts))}) of ${budget} - ${v <= budget ? 'ok' : 'OVER'}`);
-    }
-    out.push(`  The game's own work in all: ${f(t.work)} ms (${f(s.work)}) of 24 - ${t.work <= 24 ? 'ok' : 'OVER'}`);
-    out.push(t.gpu != null ? `  Graphics chip: ${f(t.gpu)} ms (${s.gpu != null ? f(s.gpu) : '?'}) of 22 - ${t.gpu <= 22 ? 'ok' : 'OVER'}`
-      : '  Graphics chip: not measured (this browser offers no graphics timer); the frame gaps above show it');
+    const over = [];
+    const lines = (t, s, where) => {
+      for (const [name, parts, budget] of SYSTEMS) {
+        const v = sum(t, parts);
+        if (v > budget) over.push(`${name} (${f(v)} of ${budget}, ${where})`);
+        out.push(`  ${name}: ${f(v)} ms (${f(sum(s, parts))}) of ${budget} - ${v <= budget ? 'ok' : 'OVER'}`);
+      }
+      if (t.work > 24) over.push(`the game's own work in all (${f(t.work)} of 24, ${where})`);
+      if (t.gpu != null && t.gpu > 22) over.push(`the graphics chip (${f(t.gpu)} of 22, ${where})`);
+      out.push(`  The game's own work in all: ${f(t.work)} ms (${f(s.work)}) of 24 - ${t.work <= 24 ? 'ok' : 'OVER'}`);
+      out.push(t.gpu != null ? `  Graphics chip: ${f(t.gpu)} ms (${s.gpu != null ? f(s.gpu) : '?'}) of 22 - ${t.gpu <= 22 ? 'ok' : 'OVER'}`
+        : where === 'in play' ? '  Graphics chip: timed only in the benchmark (its line is above)'
+        : '  Graphics chip: not measured (this browser offers no graphics timer); the frame gaps above show it');
+    };
+    lines(t, s, 'in the benchmark');
+    out.push(`  Only at work while you play, so judged by the play lines below: ${PLAY_ONLY.join('; ')}.`);
     out.push(`  Not built yet: ${NOT_YET.join(', ')}.`);
+    // Play itself, timed before the run (D-100).
+    const P = this.play;
+    if (P?.sum) {
+      const b = P.sum.beats;
+      out.push(`Per system in play, the ${Math.round(P.seconds)} s you played before this run (${P.place}, ${P.people} people there at the end; ${b[0] + b[1]}% of frames on the beat, ${b[2]}% late; the slowest 1% takes in loading at doors):`);
+      lines(P.sum.typical, P.sum.slow, 'in play');
+    } else out.push(`Per system in play: not timed (${P?.frames ?? 0} frames of play before this run; play for a minute or two first, then run it again).`);
+    // The design brief's line for phase 1, answered from the figures above.
+    const st = r.prof.beats, steady = /steady 30/.test(r.label) ? st[0] + st[1] : null;
+    out.push('Phase 1 check (the design brief: "a Chromebook benchmark run holds a steady 30 with every part inside its time budget"):');
+    out.push(steady == null ? '  A steady 30 with 50 people: not measured (the steady step did not finish).'
+      : `  A steady 30 with 50 people: ${steady >= STEADY ? 'held' : 'NOT HELD'} (${steady}% of frames on the beat, ${st[2]}% late; held means ${STEADY}% or more).`);
+    out.push(`  Every part inside its budget: ${over.length ? 'NO - over: ' + over.join('; ') : P?.sum ? 'yes, in the benchmark and in play' : 'yes in the benchmark; play was not timed'}.`);
     const gf = R.find((x) => x.part === 'fight' && x.prof);
     if (gf) out.push(`In a gunfight (50 people, steady 30${gf.blood ? `; ${gf.blood.marks} marks of blood, ${gf.blood.parts} parts lying about, ${gf.blood.wounds} marks on bodies` : ''}): work ${f(gf.prof.typical.work)} ms (${f(gf.prof.slow.work)}) of 24`
-      + `, of it sending the picture ${f(gf.prof.typical.parts.draw || 0)} of 11 and blood ${f(gf.prof.typical.parts.blood || 0)}${gf.prof.typical.gpu != null ? `; graphics chip ${f(gf.prof.typical.gpu)} ms of 22` : ''}; ${gf.prof.beats[1] + gf.prof.beats[0]}% on the beat, ${gf.prof.beats[2]}% late`);
+      + `, of it sending the picture ${f(gf.prof.typical.parts.draw || 0)} of 11, the shooting ${f(gf.prof.typical.parts.combat || 0)} and blood ${f(gf.prof.typical.parts.blood || 0)}${gf.prof.typical.gpu != null ? `; graphics chip ${f(gf.prof.typical.gpu)} ms of 22` : ''}; ${gf.prof.beats[1] + gf.prof.beats[0]}% on the beat, ${gf.prof.beats[2]}% late`);
     const fr = R.find((x) => x.part === 'fire' && x.prof);
     if (fr) out.push(`In a fire (50 people, steady 30${fr.fire ? `; ${fr.fire.fires} fires on the ground, ${fr.fire.alight} people alight, ${fr.fire.cards} pieces of fire (tongues of flame, lumps of smoke, sparks), ${fr.fire.skins ?? 0} skins of fire, ${fr.fire.burns} patches of burned flesh, ${fr.fire.shards} broken pieces` : ''}): work ${f(fr.prof.typical.work)} ms (${f(fr.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(fr.prof.typical.parts.draw || 0)} of 11 and fire ${f(fr.prof.typical.parts.fire || 0)}${fr.prof.typical.gpu != null ? `; graphics chip ${f(fr.prof.typical.gpu)} ms of 22` : ''}; ${fr.prof.beats[1] + fr.prof.beats[0]}% on the beat, ${fr.prof.beats[2]}% late`);
@@ -226,7 +262,7 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v10',
+      'WASTELAND BENCHMARK v11',
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),

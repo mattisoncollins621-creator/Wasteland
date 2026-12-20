@@ -728,8 +728,11 @@ export class Area {
     this.crowd.update(dt);
     prof.mark('crowd');
     if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this._fillT = 0; this.tickFillers(); }
-    this.flyingTick(dt);
+    prof.mark('people');
+    this.flyingTick(dt);      // (thrown things reaching people: combat, D-100)
+    prof.mark('combat');
     this.senseTick(dt, frame);
+    prof.mark('senses');
     for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; n.update(dt, this); if (n.left) this.removeNpc(n); }
     for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
     prof.mark('people');
