@@ -11,9 +11,16 @@
   const turned = () => [+(P.yaw - 1).toFixed(4), +P.pitch.toFixed(4)], level = () => { P.yaw = 1; P.pitch = 0; };
   const menuWas = hud.menuOpen(), yawWas = P.yaw, pitchWas = P.pitch, lockWas = P.lock;
   const settled = G.settle * 1000 + 150;
-  // (D-101: the test browser now and then refuses the mouse for a while after it was let go. Then the game never had
-  // it, nothing it was sent was a report with the mouse held, and the check read nothing at all. So the mouse is
-  // asked for again until it is given, as a player clicking the view would.)
+  // (D-101: the test browser gives the mouse only now and then: in some full runs it refused it from the start of this
+  // check to its end, and the check read nothing at all. So the browser's part is played here too, as the reports are:
+  // the mouse is given at once when asked for and taken when let go, and the browser's word of it comes 40 ms later.
+  // What is checked is the game's guard, as before. All of it is put back at the end.)
+  const doc = document, dom = P.dom, realExit = doc.exitPointerLock; let held = null;
+  try { realExit.call(doc); } catch { /* not held */ }
+  const say = () => setTimeout(() => doc.dispatchEvent(new Event('pointerlockchange')), 40);
+  Object.defineProperty(doc, 'pointerLockElement', { configurable: true, get: () => held });
+  dom.requestPointerLock = function () { if (held !== dom) { held = dom; say(); } return Promise.resolve(); };
+  doc.exitPointerLock = function () { const was = held; held = null; try { realExit.call(doc); } catch { /* the game's own wrapper notes the time */ } if (was) say(); };
   const takeBack = async () => { hud.$('btnPlay').click(); for (let i = 0; i < 6 && !(await until(() => P.locked, 1500)); i++) { try { await P.dom.requestPointerLock(); } catch { /* asked again */ } } out.tries = (out.tries || 0) + 1; return P.locked; };
   try {
     P.lock = null;
@@ -48,5 +55,6 @@
     out.stage = 'done';
   } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }
   try { P.yaw = yawWas; P.pitch = pitchWas; P.lock = lockWas; P.syncCamera(); hud.menu(menuWas); } catch (e) { out.cleanup = String(e).slice(0, 300); }
+  try { doc.exitPointerLock(); delete doc.pointerLockElement; delete dom.requestPointerLock; doc.exitPointerLock = realExit; doc.dispatchEvent(new Event('pointerlockchange')); } catch (e) { out.cleanup = (out.cleanup || '') + String(e).slice(0, 300); }
   return out;
 })()
