@@ -1847,15 +1847,14 @@ try {
   await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
   // (D-101; Matt, Dec 19: with the results up "I can still move my persons camera in the background so I can't scroll
   // through the menu". The game let the mouse go for them and took it straight back. Here the mouse is let go as the
-  // results do it, with the game holding it first.)
+  // results do it.)
   { const m = await page2.evaluate(async () => { const c = __wl.renderer.domElement, w = (ms) => new Promise((r) => setTimeout(r, ms));
-      // (The browser refuses the mouse for a moment after it was last let go, as the results have just done: asked
-      // again until it gives it, for up to five tries.)
-      for (let i = 0; i < 5 && document.pointerLockElement !== c; i++) { await w(1200); try { await c.requestPointerLock(); } catch { /* asked again */ } await w(300); }
-      const had = document.pointerLockElement === c;
-      document.exitPointerLock(); await w(1500);
-      return { had, locked: document.pointerLockElement === c, enabled: __wl.player.enabled, shown: !document.getElementById('bench').classList.contains('hidden') }; });
-    check(m.had && !m.locked && !m.enabled && m.shown, `with the benchmark's results up the mouse stays free to scroll them and the view behind does not turn (${JSON.stringify(m)})`); }
+      // (The test browser will not always give the mouse back so soon after it was let go, so what is watched is
+      // whether the game asks for it: the mouse is let go as the results do it, and the browser's word of it is sent.)
+      const ask = c.requestPointerLock; let asked = 0; c.requestPointerLock = function (...a) { asked++; return ask.apply(this, a); };
+      try { document.exitPointerLock(); document.dispatchEvent(new Event('pointerlockchange')); await w(800); } finally { c.requestPointerLock = ask; }
+      return { asked, enabled: __wl.player.enabled, shown: !document.getElementById('bench').classList.contains('hidden') }; });
+    check(m.asked === 0 && !m.enabled && m.shown, `with the benchmark's results up the game leaves the mouse free to scroll them and the view behind does not turn (${JSON.stringify(m)})`); }
   const bench = await page2.evaluate(() => ({ steps: __wl.save.lastBench.results.length, failed: __wl.save.lastBench.results.filter((r) => r.failed).map((r) => r.label),
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
