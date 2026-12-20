@@ -1849,7 +1849,10 @@ try {
   // through the menu". The game let the mouse go for them and took it straight back. Here the mouse is let go as the
   // results do it, with the game holding it first.)
   { const m = await page2.evaluate(async () => { const c = __wl.renderer.domElement, w = (ms) => new Promise((r) => setTimeout(r, ms));
-      try { await c.requestPointerLock(); } catch { /* judged below */ } await w(500); const had = document.pointerLockElement === c;
+      // (The browser refuses the mouse for a moment after it was last let go, as the results have just done: asked
+      // again until it gives it, for up to five tries.)
+      for (let i = 0; i < 5 && document.pointerLockElement !== c; i++) { await w(1200); try { await c.requestPointerLock(); } catch { /* asked again */ } await w(300); }
+      const had = document.pointerLockElement === c;
       document.exitPointerLock(); await w(1500);
       return { had, locked: document.pointerLockElement === c, enabled: __wl.player.enabled, shown: !document.getElementById('bench').classList.contains('hidden') }; });
     check(m.had && !m.locked && !m.enabled && m.shown, `with the benchmark's results up the mouse stays free to scroll them and the view behind does not turn (${JSON.stringify(m)})`); }
