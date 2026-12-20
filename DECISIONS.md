@@ -2759,6 +2759,12 @@ The cold answers replace the shortened warm answers the game uses now." All six 
   the game's toast away and not put it back. The third and fourth each failed one line by chance on the test
   machine: the gunman's shooting (above), and the sneak check's standing time, read once at 1.55 s against 1.03
   (it is the quicker of two goes now).
+- *Matt's cards after it (Dec 19).* Next: "Wait for my notes (Recommended)": step 9 does not start until he
+  says. The pause: "Keep it paused (Recommended)". North: "Yes, the sea is west (Recommended)": the compass and
+  the map stay as built. Which of the build chat's stand-in words the Story chat should rewrite: "Item
+  descriptions, The two favor closing lines, The suggested names" (`about` in `src/items.js`; the `over` ending of
+  the two favor sheets in `src/data/quests.json`; `SUGGESTED` in `src/creator.js`). They go in when they are
+  final in the Story tab.
 
 ## Open items
 

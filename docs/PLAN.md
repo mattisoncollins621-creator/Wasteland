@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 290), after step 8 was built and published in two builds: build 1 as `13a7894` (D-096) and build 2, the handbook and the play screen, as `76b6005` (D-097). Matt's Chromebook check is next.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 291), after step 8 was built and published in two builds: build 1 as `13a7894` (D-096) and build 2, the handbook and the play screen, as `76b6005` (D-097), with Matt's cards after build 2. His notes from playing are next.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1307,6 +1307,13 @@ Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of t
 - [ ] With the Xbox controller: open the handbook with D-pad down, move the ring, turn pages with LB and RB, change a setting, and wait with D-pad up
 - [ ] Be in Lottie’s at 18:30 before taking Odessa’s job, and hear the argument
 - [ ] Run the benchmark and paste it
+
+**Matt’s cards after build 2 (Dec 19).**
+
+- **Next:** wait for Matt’s notes from playing. Step 9 does not start until he says.
+- **The handbook pauses the game:** keep it paused.
+- **North:** yes, the sea is west. The compass and the map stay as built.
+- **Stand-in words:** the Story chat rewrites three of them: the item descriptions on the Pack page, the two favors’ closing lines for when their giver dies, and the names the character creator suggests. They are in `src/items.js` (each item’s `about`), `src/data/quests.json` (the `over` ending of the two favor sheets) and `src/creator.js` (`SUGGESTED`). The build chat puts the new words in when they are final in the Story tab.
 
 ## Notes for step 8
 
