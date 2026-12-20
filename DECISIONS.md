@@ -2871,6 +2871,69 @@ because I made a lot of choices on how to move forward with that with the plan c
   drawn by the processor, so its report says "NOT HELD" and "over"; only that the report is made, and is right
   about what it is given, was checked. Step 9 is not done until Matt's run is in.
 
+**D-101. Step 9: Matt's v11 run, two parts over in play, and the results screen (Dec 19).**
+
+Matt, Dec 19, 22:50, with benchmark v11 from the Chromebook (`docs/bench/2026-12-19-chromebook-v11.txt`): "When I do
+the benchmark and the screen pops up with the results I can still move my persons camera in the background so I can't
+scorll through the menu ... Everything else seems to be in working order. Weree'nt we supposed to include the art for
+the menus in this phase".
+
+- *What the run said.* A steady 30 with 50 people: held (100% on the beat; 100 people, night, the gunfight and the
+  fire all 100% too). Every part inside its budget in the benchmark. In 81 s of play two were over: physics and
+  movement 2.3 ms of 1.5, and the interface and compass 1.0 of 0.7. So phase 1 was not done.
+- *Physics and movement, miscounted.* The brief's time budget has a Sound row (0.5 ms) that v11 left out, and puts
+  "the player's body" under Animation. Both were being timed as `input`, which is counted as physics and movement:
+  the air's mix and the music, and your own body (`body.update`). Now sound is a part of its own (`PARTS` in
+  `src/prof.js`, a Sound row in `src/bench.js`) and your body is timed as animation. The report has twelve rows.
+- *Physics and movement, real cuts.* Standing still on firm ground, the physics engine is asked where you are one
+  frame in six once you have settled (`STILL` in `src/player.js`), not every frame; it was half of the time spent
+  moving you. A move from outside (a door, a load, a test) asks afresh. Your solid body, and each person's and the
+  dog's, is placed in the physics world only when it has moved a millimetre (`Npc.bodyTo`): set every frame, all of
+  them were kept awake there.
+- *Sound, cheaper.* The air's mix is worked out four times a second, not every frame (a new mix every frame was
+  garbage every frame); the loops and the music are eased ten times a second with the time since; a player's volume
+  is set only when it changes.
+- *The interface, real cuts.* The frame counter sorted its last 2,400 frame times four times a second to find the
+  slowest 1%, which it shows only when set to "Everything": now it is worked out only then. The pointing line
+  ("Faye: E talk") was written into the page every frame: now only when it changes. The compass read its own width
+  every other frame, which made the browser lay the page out there and then: now it is read once and when the window
+  changes size, and a mark is moved only when it has moved. Who you face is looked for among the people near you,
+  not in a new list of everyone.
+- *Measured here, not on the Chromebook.* Playing in the square in the test browser, before and after: physics and
+  movement 1.7 ms to about 1.2 walking and 0.9 standing (sound and your body no longer in it); the interface 0.48 to
+  about 0.28; sound, now timed on its own, 0.1 to 0.3. Figures here move a great deal from run to run and the Chromebook's own are what count, so
+  phase 1 is done only when Matt's next run says so.
+- *The results screen.* When the results came up the game let the mouse go and took it straight back: its test of
+  whether the game is being played left out the results screen. So the view turned behind them and there was no
+  cursor to scroll with. The results screen counts as a screen now (`playing()` and the player's `safe` in
+  `src/main.js`). A new line in the suite holds the mouse, lets it go as the results do and checks it stays free.
+- *The menu art.* The Story chat put Matt's pictures in `art/menu/` (commit `dfa2328`). By the plan they go in when
+  step 9 passes ("When it passes: the art hold ends"), cut and shrunk into `public/assets/ui/` as the Betty icon was.
+  Not wired in this build.
+- *Checks made sure of, over nine full runs.* (1) The view check of D-099 failed in the first, sixth and seventh
+  runs, with the view not turning at all: the test browser gives the mouse only now and then, and in the seventh it
+  refused it from the check's start to its end, six tries each time. So the check plays the browser's part as it
+  already played its reports: the mouse given at once when asked for and taken when let go, the browser's word of it
+  40 ms later, all put back at the end. It checks the game's guard, as before; its line now also says whether the
+  mouse was taken. (Two first readings were wrong: that the browser's late word put the hand's movement inside the
+  settling moment, and that asking again would do. The check still waits out that moment, which does no harm.) In the eighth run every part of the guard passed and
+  only the check's own warm-up failed: its first hand movement fell inside the settling moment of the first taking.
+  The warm-up waits that moment out now too. (2) The new results-screen check met the same refusal ("had": false), five tries and all. It now
+  watches what was wrong, whether the game asks for the mouse: the mouse is let go as the results do it and the
+  browser's word of it sent; with the results up the game asks nothing, and in play (tried by hand) it asks once.
+  (3) The runner in the fight check got 1.1 m, then 0.2 m, where it asks for 1.5. That was this build's doing: your
+  place in the crowd (the stand-in the walkers keep clear of) had been put back where you stand only after you moved
+  3 cm. People who bump into it shove it, and putting it back every frame is what holds it there; left alone while
+  you stood, it drifted into a runner's way. It is put back every frame again (`area.avoid`; the saving was 0.07 ms
+  here), and the runner went 7.5 m. (4) A bottle thrown at someone once broke on them and took nothing off: a thrown
+  blow can miss or be turned aside on a roll (`thrownStrike`). Chance; it passed in every other run. In the suite's
+  own play the report read physics and movement 0.7 ms of 1.5, the interface 0.2 of 0.7 and sound 0.1 of 0.5.
+- *Published* as `fb16288`: 332 checks passed, none failed (the 331 of D-100 and the results-screen line), at the
+  ninth full run; the eight before it published nothing (above). In the suite's own play: physics and movement 0.8 ms
+  of 1.5, the interface 0.2 of 0.7, sound 0.1 of 0.5.
+- *Not tested, for Matt:* every figure on the Chromebook; the results screen with a real mouse and wheel; the sound
+  easing ten times a second, by ear (fades, the pub's door, the music coming in and out).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

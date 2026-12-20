@@ -90,14 +90,16 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-19, late)
+## Where things stand (2026-12-19, night)
 
-- Published: `b83a10f`, 331 checks, none failed (D-099, D-100). Phase 1, step 9 (the phase 1 check) is started:
-  the build's own part passes. What is left is Matt's: the list in the plan doc under "Step 9: the phase 1 check",
-  and his paste of benchmark v11 from the Chromebook after a couple of minutes of play.
-- When his run is in: read its "Per system" lines and "Phase 1 check" lines, fix anything over its budget, tick
-  nothing of his, and record the run under `docs/bench/`. When it passes, the art hold ends and phase 2 starts
-  (the plan's "Parked for phase 2").
+- Matt's first v11 run (`docs/bench/2026-12-19-chromebook-v11.txt`) held a steady 30, but two parts were over their
+  budgets in play: physics and movement 2.3 ms of 1.5, the interface 1.0 of 0.7. D-101 fixed both (and the results
+  screen keeping the mouse) and gave sound its own row, as the brief's budget has it. Published as `fb16288`, 332 checks.
+- What is left of step 9: Matt's second v11 run after a couple of minutes of play. When its "Phase 1 check" says every
+  part is inside its budget, record the run under `docs/bench/`, and phase 1 is done: the art hold ends and phase 2
+  starts (the plan's "Parked for phase 2"). Then the Story chat splits the Plan tab into tabs by phase.
+- The menu art is in `art/menu/` (the Story chat's commit `dfa2328`): in phase 2 the sheets are cut out and shrunk
+  into `public/assets/ui/`, the way the Betty icon was, and get rows in `docs/ASSETS.md` as they go in.
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
   the sound test room; unticked checklist items for the fire, step 7 and step 8.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's

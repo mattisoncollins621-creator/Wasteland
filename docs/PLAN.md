@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 303), after the view jump on unpausing was fixed and step 9, the phase 1 check, was started: published as `b83a10f` with 331 checks (D-099, D-100). Matt's Chromebook run of benchmark v11 is what is left of step 9.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 307), after Matt's first run of benchmark v11 and its fixes were published as `fb16288` with 332 checks (D-101). Matt's second run is what is left of step 9.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1090,7 +1090,7 @@ Published on Dec 19 as build `de318ab`. All 283 automated checks passed, 15 of t
 
 Where the handbook’s words give a time, a price or a place, they were checked against the game on Dec 19 (2 Betties a crate, 20 crates a shift, Junie’s hours, Faye packing up at 7 pm, Lottie’s empties at 11:30 pm, the banner at the corner of the square). Times are written as “7 pm”; if the game’s clock shows them another way, match the clock.
 
-**Menu art ready (Matt, Dec 19).** Matt made these with Gemini from the Story chat’s prompts, and the Story chat checked them. None has any lettering, so the game draws all text. They are extras: step 8 still builds the handbook from type, colour and layout first, and art stays on hold until step 9. Matt will add the files to the repo when the build chat is ready for them.
+**Menu art ready (Matt, Dec 19).** Matt made these with Gemini from the Story chat’s prompts, and the Story chat checked them. None has any lettering, so the game draws all text. They are extras: step 8 still builds the handbook from type, colour and layout first, and art stays on hold until step 9. **In the repo since Dec 19 (commit dfa2328), at Matt’s request:** the source files are in `art/menu/` (handbook-cover, page-fancy, page-plain, tab-pictures, you-woman, stamps, betty-poses) and listed in `docs/ASSETS.md`. Nothing is wired into the game yet; the sheets still need cutting out and shrinking. The stamps sheet is the second version, with the green tick, red cross and fish-scale seal.
 
 | Piece | What it is for |
 | --- | --- |
@@ -1369,6 +1369,21 @@ Started Dec 19 on Matt’s word: “Could we start with that and then move on to
 - [ ] Finish the pamphlets quest one way, then load a save from before and finish it another way.
 - [ ] Play for two minutes or more in the square with an assignment open, then run the benchmark from Settings and pause, and paste it in the build chat. Its last lines are the “Phase 1 check”.
 - [ ] Anything on the step 8 list (Step 8, build 2 as built) not looked at yet: large text on every page, the controller’s ring, the 18:30 argument.
+
+### Matt’s first run of benchmark v11 (D-101)
+
+Matt’s run of Dec 19 held a steady 30 (100% of frames on the beat), with every part inside its budget in the benchmark. In 81 seconds of play two parts were over, so phase 1 was not yet done. His run is in the repo, `docs/bench/2026-12-19-chromebook-v11.txt`.
+
+| Part, in play | Budget | Matt’s run | What was done |
+| --- | --- | --- | --- |
+| Physics and movement | 1.5 ms | 2.3 ms | Sound and the player’s own body were being counted here. The brief gives them rows of their own (Sound, Animation), and now they are timed there. Standing still, the physics engine is asked where you are one frame in six instead of every frame. People’s, the dog’s and your solid bodies are moved in the physics world only when they have moved |
+| Interface and compass | 0.7 ms | 1.0 ms | The frame counter no longer sorts 2,400 frame times four times a second. The pointing line is written only when it changes. The compass no longer makes the page lay itself out every other frame |
+| Sound | 0.5 ms | not timed before | Now a row of its own, as in the brief. The air’s mix is worked out four times a second, and the loops and music are eased ten times a second |
+
+- **The results screen.** With the results up, the game took the mouse straight back, so the view turned behind them and there was no cursor to scroll with. The mouse now stays free while they are up.
+- **The menu art** is in the repo (`art/menu/`) and goes into the game in phase 2, once step 9 passes.
+- **Still Matt’s:** a second run of benchmark v11 after a couple of minutes of play, the same way as before. Phase 1 is done when its “Phase 1 check” says every part is inside its budget.
+- **Published** as build `fb16288`, with 332 checks and none failed. The cover’s small print shows that number.
 
 ### When it passes
 
