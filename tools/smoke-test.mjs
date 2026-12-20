@@ -1694,7 +1694,8 @@ try {
     check(r.stage === 'done' && r.playing && r.freed && r.taken && r.shut && r.armed && near(r.ordinary, [-0.11, 0.044]) && none(r.first) && none(r.second) && near(r.third, [-0.11, 0.044])
       && none(r.spike) && near(r.afterSpike, [0.088, -0.022]) && none(r.atOnce) && near(r.later, [0.088, -0.022]) && r.dropped >= 9,
       `shutting the handbook does not throw the view about: the first two reports of movement after the game takes the mouse back are let go by (a jump of 430 across and 260 up turned the view ${JSON.stringify(r.first)}, the next ${JSON.stringify(r.second)}), ` +
-      `the hand's own movement after them turns it as always (${JSON.stringify(r.third)}), nothing in the moment of taking it is believed (${JSON.stringify(r.atOnce)}), and one report of 2,400 across never is (${JSON.stringify(r.spike)})`);
+      `the hand's own movement after them turns it as always (${JSON.stringify(r.third)}), nothing in the moment of taking it is believed (${JSON.stringify(r.atOnce)}), and one report of 2,400 across never is (${JSON.stringify(r.spike)})` +
+      ` (taken ${r.taken}, armed ${r.armed}, ordinary ${JSON.stringify(r.ordinary)}, after the spike ${JSON.stringify(r.afterSpike)}, later ${JSON.stringify(r.later)}, ${r.dropped} let go)`);
   }
 
   // The six pieces of writing the Story tab added ("Step 8: lines the build found missing (final)", D-097). tools/scene-check.js.

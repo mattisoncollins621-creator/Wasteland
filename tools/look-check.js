@@ -11,6 +11,10 @@
   const turned = () => [+(P.yaw - 1).toFixed(4), +P.pitch.toFixed(4)], level = () => { P.yaw = 1; P.pitch = 0; };
   const menuWas = hud.menuOpen(), yawWas = P.yaw, pitchWas = P.pitch, lockWas = P.lock;
   const settled = G.settle * 1000 + 150;
+  // (D-101: the test browser now and then refuses the mouse for a while after it was let go. Then the game never had
+  // it, nothing it was sent was a report with the mouse held, and the check read nothing at all. So the mouse is
+  // asked for again until it is given, as a player clicking the view would.)
+  const takeBack = async () => { hud.$('btnPlay').click(); for (let i = 0; i < 6 && !(await until(() => P.locked, 1500)); i++) { try { await P.dom.requestPointerLock(); } catch { /* asked again */ } } out.tries = (out.tries || 0) + 1; return P.locked; };
   try {
     P.lock = null;
     hud.$('btnPlay').click();
@@ -20,7 +24,7 @@
     // The handbook opens (the game lets the mouse go) and is shut (the game takes it back).
     book.show('pack'); out.freed = await until(() => !P.locked);
     await wait(900);                                                         // (well past the moment in which the game would take it straight back)
-    hud.$('btnPlay').click(); out.taken = await until(() => P.locked && P.enabled);
+    await takeBack(); out.taken = await until(() => P.locked && P.enabled);
     // The jump comes with the first movement, however long after: here well after the settling time.
     // (The browser tells the page that the mouse is taken some time after it is; until it does, the first report
     // itself is what says so.)
@@ -37,7 +41,7 @@
     move(-40, 10); out.afterSpike = turned();
     // And at once on taking it: nothing in that moment is believed either.
     book.show('pack'); await until(() => !P.locked); await wait(900);
-    hud.$('btnPlay').click(); await until(() => P.locked); P.enabled = true;      // (the game's next frame would say so itself: on this slow machine that is past the moment being tested)
+    await takeBack(); P.enabled = true;      // (the game's next frame would say so itself: on this slow machine that is past the moment being tested)
     level(); for (let i = 0; i < 6; i++) move(200, 100); out.atOnce = turned();
     await wait(settled); level(); move(-40, 10); out.later = turned();
     out.dropped = P.mouseHeld.dropped; out.shut = !book.open;
