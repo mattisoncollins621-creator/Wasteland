@@ -1,4 +1,4 @@
-> Copy of the "Story" tab of the plan doc, taken 2026-12-19 (tab revision 48), with the three scripts Matt signed off as final for step 8: "Step 8: everyday conversations (final)", "Step 8: the handbook's words (final)" and "The conversations (final)" under the pamphlets quest. The game's lines are these, in src/data/talk.json and src/data/quests.json.
+> Copy of the "Story" tab of the plan doc, taken 2026-12-19 (tab revision 146), with the scripts Matt signed off as final for step 8: "Step 8: everyday conversations (final)", "Step 8: lines the build found missing (final)", "Step 8: the handbook's words (final)" and "The conversations (final)" under the pamphlets quest. The game's lines are these, in src/data/talk.json, src/data/quests.json and src/data/handbook.json. The phase 3 story lock it also holds is still being written there.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt#ad39f6f3-b3fb - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # Story
@@ -253,6 +253,73 @@ People without a name share these. Each has a greeting for the player’s standi
 
 *When the player is Wary or worse with the townsfolk, they give no exchange, only the cold greeting.*
 
+## Step 8: lines the build found missing (final)
+
+**Final. Matt signed this off on Dec 19, after outside review. The build chat can use it as written.**
+
+The build chat checked the Story tab against step 8 build 1 (Dec 19) and found six places in the game with no words yet. These are written in the same voices, accent and swearing rule as the final scripts above. Second draft, Dec 19, revised after two outside reviews: it fixes Faye sounding like she was performing in the square, who could hear the argument at 18:30, how Faye knew Odessa took the box, Eli’s and Junie’s cold lines, and a British “asked after.” Matt signed it off the same day.
+
+### 1. Closing lines on Odessa’s assignment sheet
+
+The same shape as the other endings: a company line, then the plain line. The quest-end slip shows the second half of the company line.
+
+- **Faye killed by the player:** “ASSIGNMENT CLOSED. An associate has been separated.” *Plain:* You killed Faye. Odessa won’t pay you, and the Cult will come asking.
+- **Faye dead some other way:** “ASSIGNMENT CLOSED. Circumstances have changed.” *Plain:* Faye is dead. Odessa took the box herself. No pay.
+- **Odessa dead, and the box given to Eli:** “ASSIGNMENT COMPLETE! Forwarded to next of kin.” *Plain:* You gave the box to Eli. He says he’ll burn it for her. No pay.
+
+### 2. Odessa and Amos at the corner table, 18:30
+
+Overheard from nearby. It plays once an evening, and hearing it is one of the two ways into Odessa’s job. Faye is still at her table in the square at 18:30 and comes in for her tea at 19:30.
+
+- Amos: “It’s one office, Odessa. One desk. And for that, well, the lights stay on all winter.”
+- Odessa: “It starts with one desk. Then it’s two. Then it’s the plant.”
+- Amos: “Oh dear. Keep your voice down. She’ll be in for her tea any minute.”
+- Odessa: “Let her hear. Eli’s had the same paper in his hands for eleven days.”
+- Amos: “It’s a pamphlet, Odessa. It’s, well. I don’t see how paper hurts anybody.”
+- Odessa: “Then somebody can take the paper away.”
+
+### 3. Faye and Odessa in the square
+
+**The morning after the player warns Faye.** Said cheerfully and loudly, the way Faye says everything, the first time Odessa passes her table that day.
+
+- Faye: “Ms. Pruitt! Good morning! I heard you were worried about my guides.”
+- Faye: “Thank you for caring so much. I’ve moved them somewhere safe, so nobody’s tempted.”
+- Odessa: A stiff pause. “...Morning.” She keeps walking.
+
+**The morning after Odessa takes the box herself.** Faye saw her do it the evening before, on her way from her table to the pub. Said the first time Odessa passes. Anyone nearby feels sorry for Faye.
+
+- Faye: “Ms. Pruitt! I saw you take my guides last night. It’s all right. I forgive you.”
+- Faye: “The handbook says a grudge is just feedback nobody’s delivered yet. I wrote to my supervisor last night. More are on the way.”
+- Odessa says nothing, and doesn’t stop.
+- A townsperson nearby, after Odessa has gone: “Hell of a thing to do to somebody who waves at everybody.”
+
+### 4. Lottie tells the pub, after the player kills Faye
+
+Said from behind the bar to the whole room, the first evening after, whether or not the town knows who did it.
+
+- Lottie: “Her room’s paid through the month. Somebody from that Head Office is going to come for her things.”
+- Lottie: “They’ll smile, and they’ll ask questions. Polite ones. I’d have my answers ready.”
+- Lottie: “And don’t look at me. I’m not lying for anybody.”
+
+### 5. Odessa’s greetings by name, after the asking ending
+
+They replace her neutral greeting from then on, as long as she isn’t cold with the player. The game picks one each time. (name) is the player’s name.
+
+- “(Name).” She nods.
+- “Good. It’s you, (name).”
+- “(Name). Eli asked about you. Don’t tell him I said so.”
+
+### 6. The six when they are cold
+
+A cold person answers only the first reply, then ends the talk. These replace the shortened warm answers the game uses now.
+
+- Odessa, “How are the boats doing?” → “They float. Go on.”
+- Faye, “Where are you from?” → “Head Office! I’d tell you more, but I don’t think you’re really asking.”
+- Lottie, “How’s business?” → “Better when you’re not in it.”
+- Amos, “What have you got?” → “Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” He glances around to see who’s watching.
+- Junie, “What comes in on the boats?” → “Move your ass. You’re standing where the crates go.”
+- Eli, “How’s the mending?” → “Slow.” He doesn’t look up from the net.
+
 ## Step 8: the handbook’s words (final)
 
 **Final. Matt signed this off on Dec 19, after two rounds of outside review. The build chat can use it as written.**
@@ -441,6 +508,785 @@ The map is the company’s tourist map of Goodhaven. Each place is printed with 
 - The crates go to **the stalls**. Amos’s store is a different place on the map.
 - The statue is **Betty**.
 - Times are written like **7 pm** and **11:30 pm**.
+
+## Phase 3: the story lock (in progress)
+
+Phase 3 started on Dec 19. It settles, in this order: the spine of the 30-hour story, the factions, act one in full, the map, then creatures, the crop, the season and the starting backgrounds. Decisions land here as Matt makes them, and replace the matching lines under “Still to write.”
+
+**The story map lives in Storyflow (Matt, Dec 19).** The “Wasteland” project in Storyflow (https://storyflow.so/04fdd5d7-a9da-41ae-becf-1e09358bd804) holds the visual map: the spine, the five factions, the Council and its secrets, the five acts and the pacing budget. This tab stays the script: final words, voices and signed-off decisions live here, and the build chat reads only this. The Story chat keeps the two in step.
+
+### The spine (Matt’s cards, Dec 19)
+
+- **The core: something under Goodhaven.** The show village was built on top of a Greater Good Growers site that still holds a secret. That is why the Cult calls the town holy and wants it, not just the harbor. What the secret is gets settled next.
+- **The parent died at the plant, trying to fix it.** They were secretly learning to repair the plant from a stolen Cult manual. Someone didn’t want that to work. Act one leaves the death open; who it was, and why, is revealed in a later act.
+- **The player was away about 10 years.** Long enough that children grew up and old friends changed, short enough that everyone remembers them.
+- **Several endings, decided by the player’s choices.** Who holds Goodhaven and its secret at the end depends on who the player sided with, as in Fallout: New Vegas.
+
+* **The secret is the Mother Stock.** Under Goodhaven lies the company’s sealed vault of the original, unchanged seeds and animals, the stock every product was made from. Whoever holds it could heal the land, or remake it to their own design.
+* **A Council member killed the parent.** One of the town’s own leaders had a secret deal with the Cult, and the parent fixing the plant would have ruined it. Which member is settled with the Council’s seats.
+
+### The factions (Matt’s cards, Dec 19)
+
+- **The Marsh Folk are the changed people of the marsh.** Families living deep in the marsh alongside the products, partly changed by them over 200 years. Wary of towns, they want the marsh left alone.
+- **The Rangers are company security, still on duty.** Descendants of Greater Good Growers’ own guards, still in the uniforms, still guarding “company assets.” They see the Cult as trespassers on company property, which makes them the Cult’s rivals for the same inheritance.
+
+* **The Gator Gang worship the gators.** In Matt’s words: “basically lawless and want chaos on the outside. They have their own rituals and rites and think that they are descendants of the mutated alligator-like creatures and worship them as their gods. They are connected to a lot of the illegal activity, enjoy drugs and other things and operate like a crazy biker gang without the bikes.” They are the natural home of the black market and the fences.
+* **The stranger at the end of act one is a Ranger.** A guard in an old company uniform walks into Goodhaven and declares the plant “company property.” Both the Cult and the Council have reason to fear what that means.
+* **The Rangers have the second person who can fix the plant.** They kept their own company records, and one of their technicians is sane and understands the plant. The player learns this well into the story, and it breaks the Cult’s hold on Goodhaven.
+* **The Cult comes from Head Office.** The ruins of the company’s headquarters campus inland, where the faithful live by the manuals among the old offices and conference rooms.
+
+### The Harbor Council (Matt’s cards, Dec 19)
+
+- **Seven seats.** Three lean toward letting the Cult in, three are against, and the player’s family seat breaks the tie.
+- **Seats belong to old families and boat owners** and pass down within them. That is why the parent’s seat is the player’s to claim, give away or leave empty.
+- **Odessa Pruitt holds one of the three seats against the Cult.** She stays an honest ally whose promises are real.
+- **The killer is another member against the Cult.** In public they are one of the Cult’s fiercest critics and stand beside Odessa; in private they have a deal with the Cult. Odessa is as fooled as the player. They may even ask the player for help against the Cult.
+- The other members, and which one is the killer, are in the table below.
+
+**The six other members (Story chat’s draft, Dec 19; names and details can still change).** Every member has a secret from the night the parent died, so all six are real suspects (Matt’s card). Only Royce’s is murder.
+
+| Member | Who they are | Leans | Their secret from that night |
+| --- | --- | --- | --- |
+| Odessa Pruitt | Boat owner | Against | She helped the parent: she hid the stolen Cult manual and rowed them to the plant that night, then lied about it out of fear. The most suspicious of all, and innocent of the killing |
+| Hester Vann | Oldest elder, owns the net loft, chairs the Council | Against | Her family has always known something lies under Goodhaven, and she has kept it to herself. She was out near the plant that night looking for an old entrance |
+| Royce Delacroix | Salvage boss, runs the wreck crews | Against, loudly | **The killer.** The Cult promised him first claim on what lies under Goodhaven, a deal that only works while the plant is broken and the town needs the Cult. His crew swear he was on a wreck all night |
+| Amos Teague | Storekeeper | For, hedging | He owes the Cult a lot of money on credit for his stock, and he was at a Cult meeting that night that he has lied about ever since |
+| Corwin Hale | Plant keeper | For | He was drunk and asleep at his post and left the plant unlocked. He blames himself, and it makes him look guilty |
+| Marguerite Fontaine | Runs the fish market and the ice house | For | She smuggles through the ice house with the Gator Gang, and was meeting one of them that night |
+
+**How the truth comes out (Matt’s cards, Dec 19).**
+
+- **When the player learns the killer sat on the Council, all six become suspects.** Digging into each one uncovers the town’s other stories (debts, smuggling, Hester’s family secret) before the truth.
+- **Odessa looks guiltiest, and Royce makes sure of it.** Her real secret puts her at the plant that night, and Royce, who knows it, quietly steers suspicion onto her.
+- **The player can accuse the wrong member, and it sticks.** Accuse or punish the wrong person and Odessa (or whoever it is) can be thrown off the Council, exiled or worse. Royce walks free unless the player keeps digging. Which act this happens in is settled with the act outlines.
+
+### Act one: the facts it leans on (Matt’s cards, Dec 19)
+
+- **The player chooses the parent.** In the character creator the player picks mother or father and their first name, and the town’s lines adapt.
+- **Faye’s supervisor makes the offer at the funeral.** A senior, polished recruiter newly arrived from Head Office. He is the story’s lead recruiter: Faye is sincere, and he is the calculating one. Faye’s letter asking for more pamphlets is one reason he comes.
+- **Act one is set in late fall.** Winter is coming, so the failing lights and the ice house matter more every week.
+- **The crop is saltwheat.** A company grain that grows in the tidal flats and is harvested at low tide. It is the town’s bread and beer, and a hint of what the Mother Stock could do.
+
+### Lore: the player’s family (Matt, Dec 19)
+
+The player picks which parent died (mother or father) in the character creator. “The parent” below is that one, and “the other parent” is the one who is gone.
+
+- **The parent was a saltwheat grower.** The family holds the oldest saltwheat plots on the tidal flats. They read the tides better than anyone, which is how they saw that the blackouts weren’t “scheduled by the tide.”
+- **The other parent ran off, and the player was told they died.** The parent didn’t want the child to feel unwanted, so the story was that the other parent was dead. The whole town believes it too.
+- **An aunt who hates the player.** She is the sister of the parent who ran off. She believes her sibling is dead, blames the parent who stayed for it, and hates the player by proxy, though none of it is the player’s fault. She is bitter, and she actively works to turn people against the player.
+- **The parent and the player grew apart.** They were close when the player was a child and drifted as the player grew up. A few letters went back and forth over the ten years. Why the player left changes what the letters said, and other things besides.
+- **The player is otherwise the last of the family,** so the seat, the house and the plots fall to them.
+
+* **The town’s story is that the other parent was lost on the flats in a surge tide,** out working the family’s saltwheat plots when the sea came in. No body was found. The aunt says the parent who stayed sent them out there knowing the tide was due.
+* **The truth: they joined the Marsh Folk.** After years on the saltwheat flats they began to change, and left before the town or their own child could see it. The player finds them around act three: changed, alive, and not sure they want to be found. It gives the player a personal way into the Marsh Folk, and it makes the Mother Stock’s promise to “heal” the land a personal question.
+* **The aunt runs the bakery.** Every family buys bread from her, so she talks to the whole town each morning, and her flour is the family’s own saltwheat. She and the player can’t avoid each other. Proposed name: Verna Doucet.
+
+### Lore: who the player was (Matt’s cards, Dec 19)
+
+- **“I was in trouble” means a lost boat.** If the player gives that answer, the trouble was this: they took a boat out on a dare or in a temper and wrecked it. Nobody died, but it cost a fishing family a season, and that family hasn’t forgotten. Proposed: the boat was the Fontaines’, which gives Marguerite a reason for her coldness on that path.
+- **Each answer for why the player left sets its own history.** The lost boat only happened if the player says so, and the same goes for the fight with the parent. The letters, and how some people greet the player, follow the answer.
+- **Beau Landry and the player were inseparable as kids.** They grew up next door and got into everything together, and he saw the player off at the docks. He stayed. He has never held it against the player, mostly.
+- **What the player was known for as a kid follows their starting background.** Whatever they did in the years away grew from who they were here, with one line per background for older townsfolk to greet them with.
+
+### Lore: the people who speak in quest one (Story chat’s draft, Dec 19)
+
+Written the way the six from phase 1 are, so their lines can be told apart. Ages and details can change.
+
+| Person | Who they are | How they talk |
+| --- | --- | --- |
+| Hester Vann, about 78 | The oldest elder. Owns the net loft and chairs the Council. Knew the player’s grandparents, and wrote the letter that brought the player home | Dry, formal and unhurried. Speaks in tide sayings and calls the player “child.” Never swears. Says less than she knows |
+| Marguerite Fontaine, about 50 | Runs the fish market and the ice house. Practical to the bone | Brisk and impatient. Talks in weights, counts and days. Interrupts. Swears now and then |
+| Beau Landry, the player’s age | Salvage diver on Royce’s crew. Loyal, funny, and proud of his boss | Easy and warm, quick with a joke, swears freely. Says “remember when” a lot. Goes quiet when things get serious |
+| Wendell Price, about 55 | Regional Onboarding Manager for the Cult, and Faye’s supervisor. Unlike Faye, he knows exactly what he is doing | Smooth, warm and exact. Calm, short, exact sentences. Soft business words for hard things: “interruption,” “alignment,” “transition.” Never raises his voice and never swears |
+| Royce Delacroix, about 45 | The salvage boss. Big, generous and the town’s favorite. Buys rounds and remembers names | Loud and hearty, a natural speechmaker. Swears with relish. Calls the Cult “company ghosts.” In the alley he is a harsh whisper and sounds like nobody |
+| Verna Doucet, about 55 | The player’s aunt, who runs the bakery. Bitter, and sure she is the wronged one | Polite in public, with the knife inside the politeness. Always says “my brother” or “my sister,” never the name. Never raises her voice and never swears |
+
+### Lore: what the town remembers (Story chat’s draft, Dec 19)
+
+The short history people draw on in the street and at the bar. Half of it is legend to them.
+
+- **The first families were the show village’s own staff and guests,** stranded when the storm came. The old families (Vann, Pruitt, Fontaine, Teague, the player’s own) trace back to them, and their seats on the Council come from that.
+- **Saltwheat was found growing wild in the company’s demonstration plots** on the tidal flats, the first hungry winter. The player’s family has tended those plots ever since.
+- **The plant has always run.** Keepers passed down what they knew, and each generation knew a little less. The last person who understood it died before Odessa’s grandmother was born.
+- **The “Company people” were once a harmless oddity.** For generations, pilgrims from inland came every few years to look at Betty, sing something and leave. Nobody minded them.
+- **The blackouts began about a year and a half ago.** At first they were blamed on the tide.
+- **Wendell Price first came about eight months ago,** with Faye. He spoke privately with Council members, left Faye and her table behind, and went back to Head Office. He returns for the funeral.
+- **The parent died two weeks ago, at the plant.** The town’s story is an accident. Not everyone tells it the same way.
+- **The other groups are rumor in act one:** things that live in the marsh and look like people, men in old uniforms seen on the inland roads, and the Gator Gang, which is who gets blamed when something goes missing.
+
+### Lore: the Marlowes, the death and the funeral (Matt’s cards, Dec 19)
+
+- **The family name is Marlowe.** The player chooses a first name; the surname is fixed, so people can say “the Marlowe seat” and “the Marlowe plots,” and it can be carved, painted and spoken.
+- **The official story: drowned in the intake.** The parent was found in the plant’s tidal intake channel at dawn, two weeks before the player arrives. The story is that they slipped checking the gates in the dark. People ask, quietly, what a saltwheat grower was doing at the gates at night.
+- **A Goodhaven funeral gives the dead to the tide.** The town gathers under Betty at the turn of the tide. The elder speaks, each mourner lays a stalk of saltwheat, and the boats carry the dead out past the harbor as the lamps are lit. People say someone has “gone out with the tide.”
+
+### Lore: the parent as a person (Story chat’s draft, Dec 19)
+
+Reserved, stubborn and exact. Fair to everyone and close to few. They kept their own tide book by hand and trusted it over anyone’s word. More respected than liked, and missed more than people expected.
+
+| Person | What the parent was to them |
+| --- | --- |
+| Hester | Her ally on the Council for twenty years. She respected them and never quite knew them |
+| Odessa | The one member she trusted. She helped them that last night and has told nobody |
+| Eli | Fished with them when they were both young. Calls them “your mother” or “your father” with real warmth |
+| Lottie | One beer on Fridays, paid to the Betty. “Never once ran a tab. I’d have let them.” |
+| Amos | Sold him flour on easy terms in bad years. He owes the family more than he says |
+| Junie | Paid her fairly to haul sacks from the flats when she was a kid. Her first job |
+| Marguerite | The stubborn one who kept the Council from deciding anything |
+| Corwin | Came by the plant “asking questions” for months. He liked the company and now wonders what they were asking for |
+| Royce | In public: “the best of us.” |
+| Faye | Took a guide every week and brought it back with corrections in pen. Faye kept them all |
+| Verna | The person who sent her brother or sister out onto the flats |
+
+### Lore: the town’s words for things (Story chat’s draft, Dec 19)
+
+One vocabulary, so every character names things the same way.
+
+| Thing | What townsfolk say | What the Cult says |
+| --- | --- | --- |
+| The old world | The Before | The First Quarter |
+| The solar storm | The Storm | The Interruption |
+| Greater Good Growers | The Growers, or the Company | The Company, always |
+| What escaped and its descendants | The Line (from “product line”) | The Product Line |
+| A changed animal | A stray | Unsupervised stock |
+| The Cult | The Company people; “the Cult” out of their hearing | Associates |
+| The Marsh Folk | Marshers, said warily | Former customers |
+| The Rangers | The Uniforms | (They don’t speak of them) |
+| A blackout | A dark. “We had a dark last night.” | An interruption |
+| The surge tide | The Surge | A scheduled tidal event |
+| Dying | Gone out with the tide | Retired |
+| Money | Betties | Loyalty tokens |
+
+Townsfolk tell time by the tide as much as the clock (“at the turn,” “on the ebb”). A mild oath: “Betty’s tray!”
+
+### Lore: how the Council works (Story chat’s draft, Dec 19)
+
+- **It sits in the hall of the old visitor center.** So the “small office in the visitor center” the Cult asks for is inside the Council’s own building.
+- **A seat passes within the family.** The heir claims it by standing up for it at a sitting, with two members vouching. A seat left empty for a full season lapses, and the Council fills it by vote.
+- **Big matters get a standing vote under Betty,** spoken aloud in front of the town. The elder chairs and votes like anyone else.
+- **A tie holds the matter over** to the next sitting. That is why the empty Marlowe seat matters: three against three decides nothing, and the lights keep failing while it’s undecided.
+
+### Lore: what’s out there, and the six backgrounds (Story chat’s draft, Dec 19)
+
+Three places the player may have spent their ten years. Names can change.
+
+- **Port Sable.** The biggest harbor up the coast, where the trading boats work from.
+- **The Causeway.** The old raised highway inland, with toll towns along it and caravans moving between them.
+- **The Drowned Mile.** A flooded old-world city that salvagers pick over at low water.
+
+The starting background is what the player did while away. Each gives two skills a head start, a few replies only that background can give, a line for how older townsfolk remember the player as a kid, and one person out there who knows them (settled with later acts). The skill numbers are set in phase 4.
+
+| Background | The ten years | Head start | As a kid, they say |
+| --- | --- | --- | --- |
+| Deckhand | Worked the trading boats out of Port Sable | Athletics, Barter | “Always in somebody’s boat.” |
+| Caravan guard | Rode guard on the Causeway | Guns, Melee | “Always in a fight, and usually for somebody else.” |
+| Salvager | Dove the Drowned Mile | Repair, Lockpick | “Took everything apart to see how it worked.” |
+| Medic’s hand | Helped at the clinic in Port Sable | Medicine, Speech | “Brought home every hurt thing you found.” |
+| Trapper | Hunted and trapped the inland woods | Survival, Sneak | “Gone all day and back with your boots soaked.” |
+| Gambler | Lived by cards and talk in the toll towns | Speech, Barter | “Could talk your way out of anything. Mostly did.” |
+
+### Lore: small things the dialogue leans on (Story chat’s draft, Dec 19)
+
+- **Ages.** The player left at about 19 and is about 29. The parent was about 58.
+- **Royce’s name in town.** Six years ago, in the worst Surge anyone remembers, he took his salvage boat out and brought back a crew everyone had given up on. That is why he is loved, and why nobody would think to doubt him.
+- **The six and the player.** Odessa was a family friend who told the player off as a child. Eli taught them to mend a net. Lottie served them their first beer too young. Amos sold them sweets on credit. Junie was a small kid ten years ago who tagged along after the player and Beau. Faye is the only one of the six who is new to them.
+
+### Act one, main quest 1: Home (draft, Dec 19)
+
+Planned with Matt on Dec 19 from his outline. Budget: 45 minutes on the required path. It covers two days: the evening the player arrives, and the funeral the next day at sundown. It is a plan of beats, not a script; the words are written later under the script rule.
+
+**The loop.** Arrive, get pulled at by the town, choose between searching the house and walking the streets, fetch supplies, meet an old friend, overhear something on the way home, sleep, be woken for the funeral, and watch the lights go out.
+
+**Day one: coming home (late afternoon to night)**
+
+| # | Beat | What happens | Minutes | Teaches |
+| --- | --- | --- | --- | --- |
+| 1 | The docks | A trading boat drops the player at the pier in the late afternoon. The whole town is seen from the water first. Junie is unloading and gives a nod or a jab | 2 | Looking, walking |
+| 2 | Two Council members | Hester Vann and Marguerite Fontaine stop the player on the way up. Hester is sorry and asks **why the player left** (four answers: to see what else was out there, a fight with my parent, I was in trouble, there was no work for me). Marguerite cuts in, cares nothing for the grief, and asks **how the parent was voting** (against, for, or “they never told me”). The town holds the player to both answers | 4 | Conversations, choices that stick |
+| 3 | The walk home | The compass points to the house. People come up on the way: some are sorry, some want something. The player can talk or walk past; some are hurt at being ignored and some don’t care | 3 | The compass, standing |
+| 4 | The house | The player’s childhood home, shut up since the death. The larder is empty and there’s no lamp oil, so supplies are needed before dark | 3 | Picking things up, searching |
+| 5 | Supplies | To Amos’s store for food and lamp oil. On the way back the player runs into **an old friend**, who grieves with them and offers a drink at Lottie’s, his treat | 6 | Buying, the store |
+| 6 | Supplies home | The player drops the supplies at the house | 2 | The pack, weight |
+| 7 | The walk home at night | On the way home (from Lottie’s or from anywhere else in town), raised voices come from between two houses. The player stays hidden beside a house and listens to **two men they can’t see** | 5 | Sneaking |
+| 8 | Sleep | Home, and bed | 1 | Sleeping, saving |
+
+**Day two: the funeral (sundown)**
+
+| # | Beat | What happens | Minutes | Teaches |
+| --- | --- | --- | --- | --- |
+| 9 | Woken | The player oversleeps, hungover if they drank and worn out from the journey if they didn’t. A knock at the door: it’s the old friend, and it’s time | 2 | The player’s condition |
+| 10 | The square | The town gathers under Betty as the lamps come on. Hester speaks for the parent. The Council stands together, with one seat empty | 5 |  |
+| 11 | The lights go out | The plant fails in front of everyone. The Council panics | 2 |  |
+| 12 | The offer | Faye’s supervisor steps forward and offers to get it running, for a small office in the visitor center and the right to preach | 3 |  |
+| 13 | Everyone looks at you | The Council is split and the tie-breaking seat was the player’s family’s. The player answers (claims nothing yet, speaks for or against, or says nothing), and the quest ends | 3 |  |
+
+Required path: about 41 minutes, leaving a few for a first-time player finding their way.
+
+**Optional parts**
+
+- **Search the house (about 10 minutes).** The parent’s locked box sits in their room. The key is hidden inside the old tide-table book. Inside: the parent’s notebook of sketches of the plant, a page torn from a Cult manual, and a note in their hand about someone who calls the blackouts “scheduled interruptions”: “They aren’t scheduled by the tide.” This starts the mystery. *Pays off:* the connection at the funeral, and the first clue in the investigation.
+- **A drink with the old friend (about 10 minutes).** At Lottie’s, his treat. The player gets a little drunk and catches up. It fills in who the player was, who’s who in town, and what’s changed in ten years, in a natural way. *Pays off:* background on the Council members before meeting them, the friend’s trust, and a hangover the next day.
+- **Walk the town (10 minutes or more).** Find the square, Betty, the store, the docks and the plant before anyone sends the player there. A cheerful woman at a table in the square offers a guide; the player doesn’t yet know who she speaks for. *Pays off:* places written onto the map, and knowing the way in the dark.
+
+**The overheard argument (beat 7).** It happens on the walk home whether or not the player went for the drink, so nobody misses it; the drink only changes how clearly it’s remembered. The game names the speakers “a smooth voice” and “a rough voice.” They are the Cult’s supervisor and Royce Delacroix, and the player can’t know either. The gist, to be scripted later:
+
+- The rough voice is angry: “that wasn’t the arrangement,” nobody was supposed to get hurt.
+- The smooth voice is calm: nobody did anything; there was “an interruption.”
+- The rough voice: the kid’s home now, and the seat isn’t empty anymore.
+- The smooth voice: then tomorrow the lights go out “on schedule,” and they’ll see where the kid stands.
+
+If the player is seen or makes noise, the voices stop and the men leave by the far end, and the player hears only the first half.
+
+**The connection at the funeral (Matt).** When the supervisor speaks in beat 12, he calls the blackout “an interruption” and says the Company prefers its interruptions scheduled.
+
+- **Found the box and heard the argument:** the player connects the parent’s note, last night’s smooth voice and this man. The assignment sheet records it, and a reply opens that nobody else in the square could give.
+- **Heard the argument only:** the words nag, but there’s nothing to tie them to. The player walks away wondering what they heard.
+- **Found the box only:** the phrase stands out, and the player knows this man is who the parent was writing about.
+- **Neither:** the offer sounds like plain kindness.
+
+**Story chat’s choices, for Matt to change**
+
+- **The old friend** is new: a childhood friend, a man about the player’s age. Proposed: Beau Landry, a salvage diver on Royce Delacroix’s crew. That puts him among the crew who later swear Royce was on a wreck the night the parent died, so the investigation gets personal.
+- **The supervisor’s name:** proposed, Wendell Price, Regional Onboarding Manager.
+- **Royce speaks at the funeral,** loudly against the offer, the night after the player unknowingly overheard him.
+- **The drink is optional;** the overheard argument is not.
+
+**What this quest needs from the map and the game**
+
+- **The player’s house sits well away from the pub** (Matt), far enough that the walk home at night passes between houses where the argument can happen, and near enough that it isn’t a chore. Set when the map is locked.
+- **The compass points home that night,** by a route that passes the argument (Matt).
+- A place to hide beside a house, out of the lamplight.
+- From phase 4: buying from the store, drinking and the hangover (the player’s condition), and sneaking that can fail.
+
+**Where the phase 1 quests sit.** Odessa’s pamphlets job, the banner and Junie’s crates open after the funeral, as optional parts of main quest 2.
+
+**Checked for holes (Story chat, Dec 19).** Eight gaps found in the plan above, with the fix for each. These are proposals until Matt agrees.
+
+1. **The Council would already know how the parent voted.** Fix: the vote on the Cult’s office hasn’t been held yet, and the parent kept their counsel in public. Marguerite asks what the parent told the player in their letters: which way were they going to go? That is why the player’s answer becomes the town’s truth.
+2. **How could the lights go out “on schedule” while Royce is standing at the funeral?** Fix: the plant runs on the tide. Someone fouls the intake beforehand, so the plant fails when the tide turns at sundown, and it looks like tide trouble. Goodhaven holds its funerals at the turn of the tide, so the hour is known in advance. The parent’s note (“they aren’t scheduled by the tide”) is the parent working this out.
+3. **How did the parent know the supervisor’s phrase if he has only just arrived?** Fix: Wendell Price has been to Goodhaven before. He came months ago to set Faye up and spoke privately with Council members, the parent among them. He comes back for the funeral.
+4. **Why would two conspirators argue outdoors at night?** Fix: neither can be seen visiting the other. Price lodges at Lottie’s, where everything is overheard, and Royce can’t be seen there with him. Royce is rattled because the player came home that day.
+5. **“Nobody was supposed to get hurt” reads oddly from the killer.** Fix: the rough voice says only “it wasn’t supposed to go like that,” which fits whether the death was planned or a confrontation gone wrong. Which it was is decided with the later acts.
+6. **Why can’t the player just look, or recognize Royce’s voice at the funeral?** Fix: the men whisper harshly in a dark gap blocked by stacked crab pots, so there is no view and no clear voice. If the player is noticed, the men see only a shape and never learn who it was. When voices are recorded in phase 8, this scene is recorded as whispers so Royce can’t be recognized by ear. A lit lantern gives the player away at once, so it has to be put out.
+7. **How did the player hear of the death, and how long ago was it?** Fix: about two weeks ago. Hester wrote, the letter went out on a trading boat, and the town held the funeral for the player’s return.
+8. **What if the box is found after the funeral?** Fix: the connection is made then instead. Reading the note recalls the supervisor’s words, and the assignment sheet records it.
+
+Still open, for later: what trouble the player was in, if they give that answer for why they left, and who remembers it.
+
+### Quest 1 script: second draft, and what the reviews changed (Dec 19)
+
+**Final. Matt signed off the script for main quest 1, “Home,” on Dec 19, after two rounds of outside review.** The six sections below hold it, scene by scene; the plan above them (“Act one, main quest 1: Home”) gives the order of play, with the ice house between meeting Beau and the drink. Where a section’s heading still says “first draft,” this note wins.
+
+The six script sections below were revised on Dec 19 after two outside reviews (one arrived cut off partway through its plot notes). They are now a third draft, after a second round of review the same day, and still need Matt’s read-aloud. The review file gives the scenes in play order. Rules that came out of the reviews:
+
+- **Nothing in this quest may point at Royce.** The rough voice doesn’t swear, doesn’t echo any line Royce says at the funeral, and says nothing that narrows it to a Council member. Royce gets no special direction at the funeral. Both alley voices are named without “he” or “she.”
+- **Price went back to Head Office eight months ago** and returned the day before the player. The rough voice’s complaint is about those eight months.
+- **The blackouts are not normal.** Corwin blames a fouled intake, not the tide’s ordinary turn.
+- **Hester sends the player to the ice house,** and Beau’s drink comes after it. The player walks out of the ice house into full dark, so the night walk follows whether or not they drink.
+- **The player arrives with a small purse of Betties,** which are used all along the coast. The amount follows the background. Amos keeps the store open until the player has been, so exploring first can’t lock the quest.
+- **The seat isn’t taken at the funeral.** Whatever the player says there is a public position, and the seat is claimed later at a sitting.
+- **The neighbor is Nell Hebert,** not Odile, so “O.” in the note can’t be mistaken for her.
+- **The pantry, not the larder,** and other British turns are gone.
+- **Conversations loop.** Amos’s and Beau’s replies return to the list, so asking a question never blocks buying or leaving.
+- **Space people out.** On the walk home the four are spread along the route, not met in a row. At the funeral the mourners stand in small groups around the square.
+- **The box can be opened at any later time,** so the note is never lost for good.
+
+### Quest 1 script, scene 1: the docks (first draft, Dec 19)
+
+Beats 1 and 2 of “Home.” First draft: it follows the script rule and needs outside review and Matt’s read-aloud. Player replies are numbered, and what follows each arrow is the answer. Words in italics are directions for the game. (Name) is the player’s first name. (Mother) stands for “mother” or “father,” and (she) and (her) change to match.
+
+New in this draft: the parent’s body has been kept in Marguerite’s ice house for the two weeks the town waited, which is why the blackouts are her problem before anyone else’s.
+
+**On the boat.** *The trading boat comes in past the harbor wall in the late afternoon. The town is seen from the water: the pier, the square above it, Betty, and the plant at the far end.*
+
+- The skipper: “Goodhaven. Last stop I make before winter. Watch the third plank.”
+
+**On the pier: Junie.** *She is stacking crates and looks up.*
+
+Junie: “Holy shit. (Name) Marlowe.” *She sets the crate down.* “You got tall. Or I did.”
+
+1. “Junie Teague? You were this high.” → Junie: “And you were a pain in the ass. Good to see nothing’s changed.” *A beat.* “Sorry about your (mother). (She) paid me my first wage. Fair, too.”
+2. “Who’s running the docks these days?” → Junie: “You’re looking at her. Dad’s got the store. I’ve got everything heavy.”
+3. *Walk on.* → Junie: “Go on up. Half the town’s waiting to get a look at you.”
+
+**At the top of the dock steps: Hester and Marguerite.** *Two women are waiting. The older one steps forward first. This conversation can’t be walked away from, but every answer can be short.*
+
+Hester: “(Name) Marlowe. The letter found you.” *She takes the player’s hand in both of hers.* “We held the tide for you, child. Your (mother) goes out tomorrow at the turn. Not before. We wanted you here for it.”
+
+1. “Thank you for writing, Hester.” → Hester: “It was owed. I sat beside (her) twenty years. I’d like to say I knew (her).” *A pause.* “(She) didn’t make that easy.”
+2. “How did it happen?” → Hester: “They found (her) in the intake at the plant, at dawn. They say (she) slipped at the gates in the dark.” *A pause.* “That’s what they say.”
+3. “I’m here now.” → Hester: “So you are.” She holds on to the hand a moment longer.
+
+Hester: “Ten years. You left on the morning boat and never told a soul why. I’ve wondered ever since. Why did you go?”
+
+1. “To see what else was out there.” → Hester: “And was there much?” *She almost smiles.* “No. Don’t tell me. I’d rather keep wondering.”
+2. “(Mother) and I fought. I never fixed it.” → Hester: “(She) never said a word against you. Not once, in ten years. Take that for what it’s worth.”
+3. “I was in trouble. You know about the boat.” → Hester: “I know about the boat.” *She glances at the woman beside her.* “So does she.”
+4. “There was no work for me here.” → Hester: “There’s work now. More than there are hands for.”
+
+*Marguerite cuts in before Hester can go on.*
+
+Marguerite: “Hester, the light’s going and so is my ice. Marlowe. I’m sorry for your loss. There, that’s said. I’ve had your (mother) in my ice house two weeks, and four of those nights the plant went dark. You understand what I’m telling you.”
+
+Hester: “Marguerite.”
+
+Marguerite: “What? Somebody has to say it. The seat’s empty and the Company people want an answer. (She) wrote to you. Which way was (she) going to go?”
+
+1. “Against. (She) didn’t trust them.” → Marguerite: “Of course (she) didn’t. Twenty years of ‘not yet.’ Fine. Now I know what I’m up against.” Hester: “It’s what (she) would have said.”
+2. “For. (She) thought it was time.” → Marguerite: *She stops.* “Huh. (She) never told us that.” *A beat.* “Then (she) had more sense than I gave (her) credit for.” *Hester says nothing. She looks at the player a moment too long.*
+3. “(She) never told me.” → Marguerite: “(She) wrote to you and never said a word about it? Damn. That’s (her), start to finish.” *She shakes her head.* “Then it’s your seat and your say. I’ll be asking again.”
+
+A fourth reply, which is a real way out: “Not here, Marguerite. Not today.” → Marguerite: “Then when? The ice doesn’t care what day it is.” Hester: “Leave it, Marguerite.” Marguerite: “Fine. Then I’ll ask tomorrow, with the whole town listening.” The conversation moves on. The town treats it the same as “(she) never told me.”
+
+*If the player said they left over the boat, Marguerite adds:* “And you still owe my family a boat. I haven’t forgotten. I’ve just been busy.”
+
+Hester: “Go on up to the house, child. Nobody’s lived in it since. Marguerite has (her) at the ice house. Family sits with the dead the night before the tide, so go down at dusk. She’ll have the door open. Tomorrow at the turn, under Betty.”
+
+Marguerite: *Already walking.* “And think about that seat.”
+
+*Both answers are recorded. The compass turns toward the house.*
+
+### Quest 1 script, scene 2: the walk home and the house (first draft, Dec 19)
+
+Beats 3 and 4 of “Home,” and the optional search. First draft, under the script rule.
+
+**The walk home.** *Four people come up to the player on the way. Each can be answered or walked past. New names:* Tully Broom, a saltwheat grower, and Nell Hebert*⁠, the neighbor.*
+
+**Eli Pruitt,** *from the drying rack, not getting up.*
+
+Eli: “(Name). Hell. You’ve got (her) walk.” *A pause.* “I fished with your (mother) before either of us had any sense. I’m sorry. That’s all. I won’t keep you.”
+
+1. “Thank you, Eli.” → Eli: “Come by the rack sometime. I’ll tell you one about (her) you haven’t heard.”
+2. *Walk past.* → *He nods and goes back to the net. He doesn’t mind.*
+
+**Tully Broom,** *hurrying to catch up, hat in hand.*
+
+Tully: “Marlowe! Sorry for your loss, truly. Listen. Your (mother)’s plots. The east rows are a week past cutting and nobody’s touched them. I could take them on. Halves. We could shake on it right now.”
+
+1. “Not today, Tully.” → Tully: “No, sure. Sure. But the wheat doesn’t wait for a funeral.”
+2. “We’ll talk after tomorrow.” → Tully: “After tomorrow. I’ll hold you to that.” *This opens a side quest about the plots.*
+3. *Walk past.* → Tully: “Right. Sure. Later. I’ll find you later.” He is still talking as the player walks off.
+
+**Verna Doucet,** *in the bakery doorway, flour to the elbows. She doesn’t come out.*
+
+Verna: “So you came back for the house.”
+
+1. “Aunt Verna.” → Verna: “Don’t. I’m sorry for the town’s loss, and I’ve said so to everyone who’s asked.” *She wipes her hands.* “My (brother) went out onto those flats for your (mother) and didn’t come back. And now you’re home to collect. I hope it’s everything you wanted.”
+2. “I came for the funeral.” → Verna: “Of course you did. There’ll be bread at it. There’s always bread.” *She goes inside.*
+3. *Walk past.* → Verna, *to a customer, loud enough to carry:* “Wouldn’t even stop for family. I’m only saying what I see.”
+
+A follow-up, offered only after the first reply: “(Mother) didn’t send anybody out onto those flats.” → Verna: “Is that what (she) told you?” *She smiles, and it isn’t kind.* “(She) would.”
+
+*(Brother) is the parent who is gone: “brother” if the player’s father ran off, “sister” if their mother did.*
+
+Nell Hebert, *at the gate of the house next door, with a key on a string.*
+
+Nell: “There you are. I’ve aired it every few days. I didn’t move a thing. It didn’t feel like mine to move.” *She holds out the key.* “(She) left the lamp by the door like always. It’s dry, though. So’s the pantry. I didn’t want to stock it, not knowing when you’d get in.”
+
+1. “Thank you for looking after it.” → Nell: “Your (mother) looked after my place when my knees gave out. It’s the least I could do.”
+2. *Take the key and go in.* → Nell: “Go on in. Knock if it gets too quiet.”
+
+**The house.** *The Marlowe house, shut for two weeks. These are the things the player can look at, and the line the game shows for each.*
+
+- **The coat on the peg:** (Her) work coat. Salt in the cuffs. It still holds the shape of (her) shoulders.
+- **The kitchen table:** Two chairs. One of them has been pushed in for ten years.
+- **The door frame:** Pencil marks and dates, up to the height of a fourteen-year-old. Then nothing.
+- **Your old room:** The bed is made. (She) kept it made.
+- **The lamp by the door:** Dry.
+- The pantry: A heel of bread gone hard, and a jar of something. Nothing for tonight.
+- **Your letters,** *tied with net twine on the shelf.* All of them. *The next line follows why the player left:*
+  - *To see what was out there:* (She) put a pencil mark under every place name.
+  - *A fight:* There are four. The first one took you two years to write.
+  - *In trouble:* The first is the one where you said you were sorry about the boat. It’s the most worn.
+  - *No work:* Every one mentions money you were sending. The money is in the jar beside them, untouched.
+- **A drawing in the dresser drawer, face down:** Your other parent, young, drawn in pencil. The one the flats took. (Mother) never hung it and never threw it out.
+- **The tide book on the shelf:** (Her) own tables, in (her) own hand, twenty years of them. Something is pressed between the last pages. *A small key.*
+- **The locked box under (her) bed:** *Opens with the key.*
+
+Once Nell has spoken, or when the pantry and the lamp *have both been looked at, the assignment sheet adds: You need food and lamp oil before dark. Amos is keeping the store open for you.*
+
+**In the box.** *Three things.*
+
+- **A notebook.** Sketches of gates, channels and a wheel, each one crossed out and drawn again more carefully. (She) was teaching (herself) something.
+- **A printed page, torn from a bound book.** “Volume Six. Tidal Generation: Care and Feeding. Page 212. Intake Gates: Seasonal Adjustment.” It has a Greater Good Growers stamp in the corner.
+- **A note in (her) hand:**
+
+  “P. calls the darks ‘scheduled interruptions.’ Nothing about them is scheduled by the tide. I have the tables. The gates were fouled from the inside on the 3rd, the 11th and the 19th of last month. Slack water, all three. A tide doesn’t foul a gate at slack water.
+
+  If I’m right, I can clear it myself. If I’m wrong, O. has the rest.
+
+  Tell (Name)”
+
+  *The note stops there.*
+
+*The assignment sheet adds: Your (mother) was at the plant on purpose. Someone called P. Someone called O.*
+
+### Quest 1 script, scene 3: supplies, Beau and the drink (first draft, Dec 19)
+
+Beats 5 and 6 of “Home,” and the optional drink at Lottie’s. First draft, under the script rule.
+
+**At the store: Amos.** *He comes around the counter, then isn’t sure what to do with his hands.*
+
+Amos: “Oh. Oh, (Name). I heard the boat was in. I’m so sorry. Your (mother) kept me in flour through three bad winters and never once brought up what I owed. Not once. I think about that.”
+
+1. “I need food and lamp oil, Amos.” → Amos: “Of course, of course. On the house.” *He stops.* “No. Oh dear. I can’t do on the house, I’m sorry, it’s been a thin month. Half. Half price, and I’ll put in a loaf.” *The buying screen opens with both at half price.*
+2. “How’s the store?” → Amos: “Open. That’s about the best I can say for it. The boats that used to stop go right by now. They’ve heard about the lights.”
+3. “You’re on the Council. What happens tomorrow?” → Amos: “We give your (mother) to the tide, and that’s all tomorrow’s for. I won’t ask you about the seat. Not today.” *A pause.* “Although if you had a feeling, one way or the other. No. No. Not today.”
+
+**Outside the store: Beau.** *A man coming up from the docks stops dead in the street.*
+
+Beau: “Tell me that’s not (Name) Marlowe, buying lamp oil like a regular person.” *He crosses the street and gets hold of the player, hard, and doesn’t let go right away.* “Ten damn years.” *Quieter.* “I’m sorry about your (mother). I mean it. (She) used to chase us off the flats with a rake, and I’d give a lot to get chased again.”
+
+1. “Beau Landry. You got old.” → Beau: “I got handsome. It’s the diving. You, though, you look like you slept on a deck.”
+2. “It’s good to see you.” → Beau: “Yeah.” *He clears his throat.* “Yeah, you too.”
+
+Beau: “Lottie’s. Tonight, after you’ve sat with (her). I’m buying, and you don’t get to argue. I outweigh you.”
+
+1. “After the ice house.” → Beau: “Go. I’ll get us the table by the fire before Eli does.” *The optional drink opens.*
+2. “Not tonight, Beau.” → Beau: “All right. That’s fair.” *He squeezes the player’s shoulder.* “Then I’m knocking on your door tomorrow, and we walk down together. You’re not doing that part alone.”
+
+**At Lottie’s (optional).** *The player comes in. Lottie looks up from the bar.*
+
+Lottie: “(Name) Marlowe. Your (mother)’s stool is the third from the end. Nobody’s sat on it. I didn’t tell them not to.” *She sets a mug down.* “First one’s on the house. Beau’s paying for the rest. I heard him say so from here.”
+
+*At the table by the fire with Beau. Each topic is a drink. After two the view sways a little; after four the player is drunk. The topics can be taken in any order.*
+
+1. “What have you been doing with yourself?” → Beau: “Diving for Royce Delacroix. Salvage, off the wrecks. It’s a hell of a way to make a living.” *He grins.* “Best boss on the coast. Six years back he took his boat out in the worst Surge anybody’s seen and pulled my dad’s whole crew off the rocks. Everybody’d given them up for dead. So when Royce says dive, I ask how deep.”
+2. “Who’s on the Council these days?” → Beau: “Hester, still. Older than the pier and twice as hard. Odessa Pruitt. Royce. Those three would sooner drown than let the Company people in. Then Amos, who wants the lights on and feels terrible about it. Marguerite, who’s got fish to keep cold. And Corwin Hale, who keeps the plant like a man keeps a sick dog.” *He counts on his fingers.* “That’s three and three. Your (mother) was the seventh.”
+3. “Who’s the woman with the table in the square?” → Beau: “That’s Faye. Company people. You remember them, they’d come through every few years, sing at Betty and leave? Well, eight months ago one of them stayed. She waves at everybody. I waved back once and Royce didn’t speak to me for a day.”
+4. “Remember when...” → *Beau tells one story, by the player’s background:*
+   - *Deckhand:* “...you took Old Hale’s skiff out past the wall to prove you could. You could. Getting back was the problem.”
+   - *Caravan guard:* “...the Pruitt cousins had me down behind the net loft and you came around the corner with an oar. Three of them. One oar.”
+   - *Salvager:* “...you took the harbor bell apart to see why it rang. It never rang right after. Still doesn’t.”
+   - *Medic’s hand:* “...you kept that gull with the bad wing in your room for a month. Your (mother) knew the whole time.”
+   - *Trapper:* “...you went out past the fence for a whole night and came back with a stray’s tooth. Wouldn’t say how you got it.”
+   - *Gambler:* “...you talked Lottie into serving us at fourteen. Told her it was for your (mother). She knew. She poured anyway.”
+5. “How did (she) seem, lately?” → *Beau goes quiet.* Beau: “I’d see (her) out on the flats at odd hours. Late. Walking the plant side, where your plots aren’t.” *He turns his mug.* “I figured (she) was checking the water. I should’ve asked. I keep thinking I should’ve asked.”
+6. Beau: “So what’s out there? And lie to me if it’s boring.” → *The player answers by background, and Beau reacts:* “Huh. And you came back here.” *A beat.* “Good.”
+7. “I should get home.” → Beau: “Go on. I’ll finish yours. Tomorrow I’m at your door, and you’d better answer it.”
+
+*If the player reaches a fifth drink, Lottie takes the mug away.* Lottie: “That’s enough for somebody with a funeral tomorrow. Go home, (Name).”
+
+*The player leaves alone. The compass turns toward the house, and the walk home begins.*
+
+### Quest 1 script, scene 4: the walk home, and the morning (first draft, Dec 19)
+
+Beats 7, 8 and 9 of “Home.” First draft, under the script rule.
+
+**The walk home.** *Night. The lamps are lit along the main street and the side streets are dark. Partway home, low voices come from the gap between the net loft and the house beside it. The gap is blocked with stacked crab pots; nothing can be seen through it.*
+
+*The game shows: Two people are arguing in whispers. Put out your lantern and get closer, or walk on.*
+
+*If the player walks on, they hear nothing more and the scene is lost. If they get close and stay quiet, they hear all of it. The game names the speakers only as below. Everything is a harsh whisper.*
+
+- A rough voice: “Eight months. Eight months you sit up at Head Office, and I’m the one standing in this town looking people in the eye.”
+- A smooth voice: “And you’ve done it very well.”
+- A rough voice: “It wasn’t supposed to go like that.”
+- A smooth voice: “There was an interruption. They happen.”
+- A rough voice: “Don’t. Don’t use your words on me.”
+
+*If the player has made noise or shown a light, it ends here: see below.*
+
+- A rough voice: “The kid’s home. Came in on the boat today. That seat’s not empty anymore.”
+- A smooth voice: “The seat is empty until someone sits in it. That takes a sitting, and two to vouch. A great deal can happen before a sitting.”
+- A rough voice: “And if the kid turns out like the (mother)?”
+- A smooth voice: “Then we’ll know by tomorrow night. The lights go out at the turn. On schedule. And the whole town gets to see where a grieving child stands.”
+- A rough voice: “With the whole town standing there. You’ve got ice in you.”
+- A smooth voice: “Lower your voice. People sleep on this street.” *A pause.* “Go home. Grieve where people can see it.”
+
+*Two sets of footsteps leave in different directions. By the time the player can get around the crab pots, the gap is empty.*
+
+**If the player is noticed.**
+
+- A smooth voice: “Someone’s there.”
+
+*Silence. Then footsteps, going away fast. A shape passes the far end of the gap and is gone. They saw a shape too, and never learn whose. The same happens if the player steps out and calls to them: nobody answers, and the gap is empty.*
+
+**What the player is left with.** *One line, shown as the player walks on, by what they know:*
+
+- *Heard all of it, and found the box:* “Interruption.” That’s the word in (her) note. P. calls the darks scheduled interruptions.
+- *Heard all of it, no box:* The lights go out at the turn. On schedule. What kind of person schedules a dark?
+- *Heard half:* It wasn’t supposed to go like that. What wasn’t?
+- *Drunk, as well as any of these:* The street won’t hold still, and neither will the words.
+
+*The assignment sheet adds: You overheard two people arguing in the dark. If the player heard all of it: One of them said the lights will go out tomorrow at the turn, on schedule. If the player heard half: One of them said it wasn’t supposed to go like that.*
+
+**Home.** *The house is dark and quiet. The bed can be slept in.*
+
+*The game shows, as the player lies down:* You lie awake longer than you’d like.
+
+**The next day.** *A hard knocking at the door. The light through the window is already low and gold.*
+
+*If the player drank:* Beau, *through the door:* “(Name)! It’s past three! The tide turns in an hour!” *The door opens.* “Oh, you look like hell. Good. So do I.” *He holds out a jug of water.* “Drink all of that.”
+
+*If the player didn’t:* Beau, *through the door:* “(Name)! It’s past three!” *The door opens.* “You slept through. I figured you would. First night back in that house.”
+
+*Either way, he is holding a single stalk of saltwheat.*
+
+Beau: “I cut it off your east rows this morning. I figured the one you lay down for (her) ought to be (her) own.”
+
+1. “Thank you, Beau.” → Beau: “Don’t. I’ll start, and then we’ll both be useless.”
+2. “Give me a minute.” → Beau: “You’ve got time to wash your face. Barely. I’ll be on the step.” *The washbasin can be used.*
+3. “Beau. I heard something last night.” (Only if the player heard the whole argument. If they heard half, Beau says instead: “Wasn’t supposed to go like that? That could be about anything, in this town.”) → Beau: “Heard what?” *He listens.* “Huh. Lights out on schedule. That’s a hell of a thing to say out loud.” *A beat.* “Don’t tell anybody else. Not till we know who. Today’s for (her).”
+
+*They walk down to the square together.*
+
+Beau, *on the way:* “Whole town’ll be there. Even the ones (she) drove crazy. Especially them.”
+
+### Quest 1 script, scene 5: the funeral (first draft, Dec 19)
+
+Beats 10 to 13 of “Home.” First draft, under the script rule. (Parent) is the parent’s first name, chosen by the player.
+
+**The square.** *Sundown. The whole town stands under Betty. The bier rests at her feet, covered in sailcloth. The Council stands together with a gap where the seventh would be. Down at the pier, the boats are waiting.*
+
+*Before it starts, three people can be spoken to. None has to be.*
+
+- **Odessa Pruitt:** “(Name).” *She grips the player’s arm once, hard.* “(She) was the only one of us who never once wasted my time. We’ll talk after. Not here.”
+- **Royce Delacroix,** a big man who pulls the player into a hug before they can step back: “Royce Delacroix. You’d remember me as the loudmouth off the Harlan boat. I’ve done all right since. Your (mother) was the best damn one of us. Anything you need in this town, you come to me first. I mean that.”
+- **Verna Doucet,** *with a basket of loaves, for everyone to hear:* “I baked for it, of course. Family does.” *Lower, to the player alone:* “Stand up straight. They’re all looking at you, and you’ve got my (brother)’s chin.”
+
+**Hester speaks.** *She stands at the head of the bier. She doesn’t raise her voice, and nobody has trouble hearing.*
+
+Hester: “(Parent) Marlowe kept a tide book for twenty years and never trusted anyone else’s. I sat beside (her) all twenty of those years, and nobody has ever told me I was wrong so often.”
+
+Hester: “(She) was right most of those times. I never said so. I’m saying it now, where (she) can’t make anything of it.”
+
+Hester: “A tide waits for nobody. But a town can wait, and this one did, until (her) child was home. Lay your wheat.”
+
+*The mourners come up one at a time and lay a stalk of saltwheat on the sailcloth. The player goes last, with the stalk Beau cut. As the player lays it, the lamps around the square come on for the evening,* as they do every evening at this hour*⁠.*
+
+**The lights go out.** *The lamps flicker. From the far end of the harbor, the hum of the plant, which nobody notices until it stops, stops. Every lamp in Goodhaven goes dark at once.*
+
+- Marguerite: “My ice.”
+- Corwin Hale: “It’s the intake. It’s fouled again, it’s been doing this, give me an hour.” Nobody believes it will be an hour.
+- Amos: “Oh dear. Oh dear.”
+- A townsperson: “At a funeral. Of all the nights.”
+
+**The offer.** *A lantern is already lit at the edge of the crowd. The man holding it steps forward. Faye is beside him, still holding her stalk of saltwheat, not sure where to look.*
+
+Price: “Forgive me. I know this isn’t my place, and it certainly isn’t my evening. Wendell Price. Some of you will remember me.”
+
+Price: “First, to the family. The Company is sorry for your loss. I met (Parent) Marlowe several times. A careful person. We need more of those.”
+
+Price: “Now. What you’ve just had is an interruption. They’re nobody’s fault and nobody’s friend. At the Company we prefer ours scheduled, and brief.”
+
+Marguerite: “Can you fix it or can’t you?”
+
+Price: “Our technicians are two days up the road. They know this plant from Volume Six, cover to cover. They can have your lights on by the end of the week, and keep them on. We ask for one small office in the visitor center, and the freedom to share the handbook with anyone who’d like to hear it. That’s all. That’s the whole of it.”
+
+- Royce, *loud enough for the back of the square:* “You damn company ghosts couldn’t wait till (she) was in the water!”
+- Amos: “Well, now. We could at least hear the man out. Couldn’t we? I’m only saying.”
+- Odessa: “Not tonight, Amos.”
+- Hester: “The Council doesn’t sit at a funeral.”
+- Marguerite: “The Council’s three and three, Hester, and you know it. And the seventh is standing right there.”
+
+*The square goes quiet. One by one, everyone turns to look at the player.*
+
+**Everyone looks at you.**
+
+1. “Tonight I’m burying my (mother). Ask me tomorrow.” → Hester: “Then we go on.” *The townsfolk think a little better of the player.* Price: “Of course. Tomorrow, then.”
+2. “If I take that seat, it says no.” → Royce: *A hand like a shovel lands on the player’s shoulder.* “There’s (her) kid!” Price: “A first position. I respect it.” *He smiles.* “First positions change.” *The Council’s three against think better of the player; the Cult thinks less.*
+3. “If you can fix it, fix it. We’ll talk terms after.” → Amos: *He lets out a breath.* Odessa: *She looks at the player for a long moment and says nothing.* Price: “A practical answer. Your (mother) would have wanted details. I expect you will too.” *The Cult and the three in favor think better of the player; the three against think less.*
+4. “Mr. Price. Do you schedule all your interruptions?” *(Only if the player found the note and heard the whole argument.)* → *Price’s smile holds. It takes him a moment longer than it should.* Price: “That’s a very particular question. You and I should talk. After.” Nobody else in the square understands the question. Hester ends it: “That’s enough, both of you. Not tonight.” *The assignment sheet records: The smooth voice last night was Wendell Price. He is the P. in your (mother)’s note.*
+5. “You’re P. You knew my (mother).” *(Only if the player found the note and didn’t hear the whole argument.)* → Price: “Wendell Price, yes. We spoke several times. (She) asked excellent questions.” *A beat.* “I’m sorry (she) didn’t get to hear the answers.” *The assignment sheet records: Wendell Price is the P. in your (mother)’s note.*
+6. *Say nothing.* → Marguerite: “Nothing? Wonderful. That’ll keep my fish cold.” *A murmur goes around the square.*
+
+*Two more replies.*
+
+- “You said ‘scheduled.’ I heard that word last night.” *(Only if the player heard the whole argument and never found the note.)* → Price: “It’s a common word.” *He says it a little too quickly. The assignment sheet records: Wendell Price uses the same words as the smooth voice last night.*
+- “Get away from my (mother)’s funeral.” → Price: “Of course. Forgive me.” *He steps back out of the lantern light. The offer stands all the same. The townsfolk think better of the player.*
+
+*One more, open to everyone:* “Your lantern was lit before the lights went out.” → Price: “I’m a careful man. I carry one everywhere.” *A few people look at the lantern, and then at him.*
+
+**Out with the tide.** *Lanterns are passed hand to hand until the square is lit by them. Six people lift the bier and carry it down to the pier by lantern light. The player walks behind. The boats row out past the harbor wall in the dark, one lantern in each.*
+
+Hester, *at the end of the pier, to the water:* “Out with the tide, (Parent) Marlowe. We’ll keep your place.”
+
+*The assignment closes.*
+
+- “ASSIGNMENT COMPLETE! Welcome home, associate.” *Plain:* Your (mother) has gone out with the tide. The Council is split three and three, and it wants your answer.
+
+### Quest 1 script: what the self-check added (first draft, Dec 19)
+
+The Story chat checked the five scenes against the plan beat by beat on Dec 19 and found one hole and seven gaps. These fill them. First draft, under the script rule.
+
+**The hole: no night walk without the drink.** A player who skips the drink drops the supplies at home before dark and has no reason to be out at night, so they would never pass the argument. Fix, for Matt to agree: a new required beat, **sitting with the dead.** It is the custom that family sits a while with the dead the night before the tide. The parent lies in Marguerite’s ice house by the docks. The order becomes: supplies home, the ice house at dusk, then the drink (optional), then the walk home in the dark. Everyone walks home at night, from the ice house or from Lottie’s. It adds about 3 minutes, for 44 in all.
+
+**New beat: the ice house.** *Dusk. Marguerite is waiting at the door with a lantern and a key.*
+
+Marguerite: “It’s cold in there. That’s the point of it.” *She unlocks the door.* “Take as long as you want. I’ll be out here.”
+
+*Inside: the bier, the sailcloth, blocks of ice stacked to the rafters, one lantern. The player can stand there as long as they like. One thing can be said, or nothing.*
+
+1. “I’m home.”
+2. “I should have written more.”
+3. “I found your tide book.” *(Only if the player looked at it.)*
+4. “What were you doing out there?” *(Only if the player opened the box.)*
+5. *Say nothing.*
+
+Nothing answers. Outside again, it is full dark:
+
+Marguerite: “I was short with you on the dock.” *She locks the door.* “I’m not sorry about the seat. Somebody has to ask. I’m sorry about the rest of it.”
+
+**Background townsfolk on the walk home.** *Short lines from people without names, as the player passes. Sorry:*
+
+- “Sorry about your (mother). (She) was straight with everybody.”
+- “A Marlowe, home. (She)’d have liked to see it.”
+- “We held the tide for you. Whole town agreed. Well. Most of it.”
+
+*Wanting something:*
+
+- “You’ll be taking the seat? People are asking. I’m not asking. People are.”
+- “Your (mother) owed me for two sacks. No hurry. Just so you know.”
+- “If you’re selling the house, come to me first.”
+
+*If walked past without a word, some mutter:* “Guess ten years out there’ll do that.”
+
+**Faye, on day one.** *At her table, if the player walks the town. It replaces her usual first greeting, which comes later.*
+
+Faye: “Oh! You’re the Marlowe child. I’m so sorry for your loss. Your (mother) took a guide from me every single week and brought it back with corrections. In pen!” *She means it as the highest praise.* “I kept every one. I’m Faye. Come by when it’s a better day.”
+
+**Trying to sleep too early.** *If the player uses the bed before the walk home at night:* It’s too early, and there’s somewhere you have to be first.
+
+**Lottie, about her new lodger.** *One more thing she says at the bar, unprompted, when she brings a drink.*
+
+Lottie: “I’ve got a second Company guest upstairs as of yesterday. Pays in advance, folds his own napkin. I don’t like how polite he is.”
+
+**At the funeral: the others.** *Short lines if spoken to before it starts.*
+
+- Corwin Hale, *not meeting the player’s eye:* “Corwin Hale. I keep the plant. I’m the one who found (her).” *He swallows.* “I should’ve had a lamp on those gates. I’m sorry. I don’t know what else to say to you.”
+- Lottie: “Third stool’s still yours to give away. No rush.”
+- Eli: “(She) goes out on a good tide. I checked.”
+- Junie: “I’m rowing the second boat. I asked to.”
+- Amos: “Oh, (Name). It’s a good turnout. (She)’d have said it was too many.”
+- Faye: “We don’t have a page for this. I looked.” *She is holding a stalk of saltwheat like everyone else.*
+
+**Words at the bier.** *When the player lays the last stalk, one thing can be said aloud, or nothing. The square hears it.*
+
+1. “Go easy, (Mother).”
+2. “I’ll look after the plots.”
+3. “I’ll find out what happened.” *(Only if the player opened the box. A few heads turn.)*
+4. *Say nothing.*
+
+**The assignment sheet for quest one.**
+
+**ASSIGNMENT: BEREAVEMENT LEAVE**
+
+*“Take all the time you need. Up to one day.”*
+
+**Plain name:** Home
+
+**Goal:** *(changes as the quest moves)* Go up to your house. → Get food and lamp oil before dark. → Sit with your (mother) at the ice house. → Go home and sleep. → Go to the funeral.
+
+**What you know** *(each line appears when the player learns it)*
+
+- The funeral is tomorrow at the turn of the tide, under Betty.
+- You told Hester why you left: *(the answer)*.
+- You told Marguerite how your (mother) meant to vote: *(the answer)*.
+- The Council is split three and three. Your family’s seat is the seventh.
+- Your (mother) was found in the plant’s intake. They say (she) slipped.
+- Your (mother) was at the plant on purpose. Someone called P. Someone called O. *(After opening the box.)*
+- You overheard two people arguing in the dark. One said the lights will go out tomorrow at the turn, on schedule. (After hearing all of it.)
+- Wendell Price is the P. in your (mother)’s note. *(At the funeral, with the note.)*
+- The smooth voice last night was Wendell Price. *(At the funeral, with the note and the whole argument.)*
+
+*Two more lines for “What you know”:*
+
+- You overheard two people arguing in the dark. One said it wasn’t supposed to go like that. *(After hearing half.)*
+- Wendell Price uses the same words as the smooth voice last night. *(At the funeral, with the whole argument and no note.)*
+
+**Extra Credit!** *(each appears once the player has found it)*
+
+- Search the house.
+- Have a drink with Beau at Lottie’s.
+- Walk the town.
+
+**New places for the visitor map.**
+
+| Company name | What people call it |
+| --- | --- |
+| Model Home No. 9, “The Harvest” | The Marlowe house |
+| Betty’s Bakeshop | Verna’s |
+| Fresh Catch Pavilion | The fish market |
+| Cold Storage (Staff Only) | The ice house |
+| Heritage Craft Loft | The net loft |
+| Demonstration Fields | The flats |
+
+**Still to decide, noted for later quests**
+
+- What changes later for each answer to “why did you leave” and “how was (she) going to vote.”
+- What Price does about a player who asked whether he schedules his interruptions.
+
+### The pacing budget (Matt, Dec 19)
+
+Matt’s targets: the main story lasts at least 30 hours, side and faction quests take one playthrough to about 60, and exploration and achievements to about 80. Every act and every quest gets a time budget, and quests are measured by play against it. His cards: the 30 hours is the **required path only**; there are **five acts**; one playthrough can finish **two or three faction lines**, since some shut others out; and times are for **a first-time player**.
+
+**One playthrough, about 80 hours**
+
+| Part | Hours | Running total | What it is |
+| --- | --- | --- | --- |
+| Main story, required path | 30 | 30 | The five acts below, skipping every optional part |
+| Optional parts of main quests | 6 | 36 | 1 to 3 per main quest, about 20% on top |
+| Faction quests | 12 | 48 | Two or three lines finished, about 4 to 5 hours each with their optional parts |
+| Side quests | 12 | 60 | About 30 of the 40 or so in the game, at about 25 minutes each |
+| Exploration | 10 | 70 | About 60 places worth finding, each with something in it: a scene, notes, a secret, something to take |
+| Activities | 6 | 76 | Fishing, hunting, rowing, pub games, the home, crafting, town jobs |
+| Achievements | 4 | 80 | Finishing the things worth chasing |
+
+The game holds more than one playthrough sees: all five faction lines come to about 25 hours, and nobody does every side quest in one run.
+
+**The main story by act**
+
+| Act | Required hours | Main quests | Average per quest |
+| --- | --- | --- | --- |
+| One | 5 | 6 | 50 minutes |
+| Two | 6 | 7 | 50 minutes |
+| Three | 7 | 8 | 50 minutes |
+| Four | 6 | 7 | 50 minutes |
+| Five | 6 | 6 | 60 minutes (the finale runs longer) |
+| **Total** | **30** | **34** |  |
+
+**Budgets by kind of quest** (a first-time player, required path)
+
+| Kind | Required path | Optional parts |
+| --- | --- | --- |
+| Main quest | 40 to 70 minutes (finale quests up to 90) | 1 to 3, each 5 to 20 minutes |
+| Faction quest | 25 to 45 minutes | 1 or 2 |
+| Side quest, small | 10 to 20 minutes | None |
+| Side quest, medium | 20 to 40 minutes | 0 or 1 |
+| Side quest, large | 40 to 75 minutes | 1 or 2 |
+| Job or errand (the crate shift, notices) | 5 to 15 minutes, repeatable | Not counted in the budget |
+
+**What things cost, for estimating a quest while it’s written.** Each quest is written as a list of beats, and the beats are added up against its budget before it is built.
+
+- A conversation with choices: 2 to 4 minutes.
+- Walking across town: 1 to 2 minutes. To a nearby place out of town: 3 to 5.
+- A small fight: 1 to 3 minutes. A big one: 5 to 10.
+- Searching a place for clues or a thing: 5 to 15 minutes.
+- Getting into a guarded place unseen: 5 to 15 minutes.
+- Waiting for someone’s routine (Faye packing up at 7 pm): about 1 minute, because T skips it.
+
+**Time has to come from things to do, never padding.**
+
+- Travel with nothing happening is at most a quarter of a quest’s time. A long trip gets something on the way: a traveler, a place, a talk with whoever is with you.
+- No forced waiting, no fetching the same thing twice, and no going back over ground unless something new is there.
+- Every main and faction quest has at least one choice or complication partway through.
+- A quest that comes in short gets substance added (another lead, a complication, an optional part), not a longer walk.
+
+**Optional parts inside quests.** Things you don’t have to do, that add time and are worth it, and that you can skip.
+
+- **Every main quest has 1 to 3,** faction quests 1 or 2, and large side quests 1 or 2.
+- **Each one pays off with something real:** a unique item, money, standing, an easier or different way through later, a clue in the investigation, something learned about the company or the Mother Stock, or a change to how an ending plays out.
+- **Kinds:** dig deeper (more evidence, another witness), help someone along the way, do it the hard way (unseen, nobody hurt), find the hidden thing, or hear everyone out.
+- **Never needed to finish.** Once the player finds one, the assignment sheet lists it under a company heading such as “Extra Credit!”, and skipping it never blocks the quest.
+- **None is a chore.** An optional part that doesn’t pay off is cut, not kept for the time.
+
+**Measuring by play.**
+
+- **The game logs time** for each quest and each objective while Matt plays: real minutes from start to finish, and how much was skipped with T (see Parked for phase 2 in the Plan tab).
+- **Matt’s times are scaled up by 1.5,** because he knows the answers and a first-time player doesn’t. When a fresh player can try an act, their times replace the guess.
+- **Each act is checked once it’s built:** its measured required path against its budget. More than 15% short, and the thinnest quests get substance or the act gets a quest. More than 20% long, and something is trimmed or split.
+- **A quest more than 50% over its own budget** is cut down or split in two.
 
 ## The full story
 

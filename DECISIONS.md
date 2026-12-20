@@ -2648,6 +2648,118 @@ a controller in menus).
   not touch: the stairs check read the height again once the key was up and found 3.098 m where it asks for over
   3.1 (the feet had settled; it asks for over 3.05 m there now, still above the tread at 3.03).
 
+**D-097. Step 8, build 2: the handbook, the play screen and the six missing pieces (Dec 19).**
+
+The second of step 8's two builds (D-096 was the first). Matt's card after build 1: "Start build 2 now
+(Recommended)"; for the words the game had none for: "Double check the story before I ask it to change anything";
+a top-down picture of the town for the visitor-map art: "Not yet". The Story tab was checked against the game line
+by line (every quoted line of the step 8 scripts is in the data word for word), and Matt was told what had no
+words. Matt, Dec 19, 17:42: "The six missing pieces are written and final in the Story tab, under "Step 8: lines
+the build found missing (final)": the three closing lines for Odessa's job, the 18:30 argument, Faye and Odessa in
+the square, Lottie's warning after Faye dies, Odessa's greetings by name, and a cold answer for each of the six.
+The cold answers replace the shortened warm answers the game uses now." All six are in this build.
+
+- *One handbook* (`src/handbook.js`; Matt's choices of Dec 19 in the plan, "The interface, screen by screen").
+  Tab opens it, with page tabs down its edge: Pack, You, Assignments, Standing, Map, then Saves, and Settings and
+  pause last. The tab carries the plain name; the company's heading and aside sit at the top of the page, as the
+  Story tab's "Step 8: the handbook's words (final)" gives them (`src/data/handbook.json`). 1 to 7 and Page Up
+  and Down turn pages; J opens it at Assignments, M (and the mouse being taken, as Esc does) at Settings and
+  pause; Tab, Esc or M shuts it. When the game starts the book lies shut: its cover, in type and colour (green
+  cloth, brass corners, a brass emblem, the title on a cream band, "Property of: (name)..."), with Play.
+  The old menu, pack, Assignments page and save screen are pages of it; the element is still called `menu`.
+- *The handbook pauses the game* (a reading, Matt's to overrule). Until now the world went on behind the menu and
+  the pack, with the player only made safe. Matt calls it "the pause menu", the last tab is "Settings and pause"
+  and its heading is "Take A Moment": while the book is open the clock and everyone stand still, exactly as in a
+  conversation. The game letting go of the mouse by itself (a conversation, a page) no longer opens the pause
+  page a moment later: only the mouse being taken from the game does.
+- *The pack* (`src/pack.js`): a sorted list in the script's five groups with the company's small print beside
+  each (Weapons, Clothing, Food and medicine, Junk, Notes), every line with its weight and worth, and beside the
+  list the thing picked: what it is, and its buttons (wear, take off, use, read, hold, drop). Too heavy says so
+  in the company's line and the plain one. Every item has a `worth` in Betties and an `about` (`src/items.js`):
+  both are the build chat's own first guesses and plain words, since nothing is bought or sold until phase 4 and
+  the script has no item descriptions. You (health, limbs, attributes, skills, what you wear) and Standing (three
+  plain rows, a word each) are pages of their own.
+- *The visitor map* (`src/visitormap.js`, `src/areas/town.js` `TOWN_MAP` and `TOWN_PLACES`): the company's
+  tourist map, drawn in code on its own canvas at the screen's full sharpness from the same numbers the town is
+  built from. Thirteen places, each printed with the company's name; what people call it is written under that
+  in a hand once the player has been there, or as soon as an assignment names the place (`places`, `factPlaces`
+  in `src/data/quests.json`). A red star is "You are here" with a tick for the way you face; a red pennant marks
+  where an open assignment points. Indoors the star is at the building's door. The sea is at the bottom of the
+  page, as the town is walked; a rose shows north.
+- *Places* (`src/places.js`): being somewhere for the first time is a slip ("Found: the place", "Add it to your
+  tour!"), once, kept in the save (`memory.places`). A building's is found by going in.
+- *The play screen* (`src/hud.js`, `index.html`): light, and it fades when idle. A compass at the top with the
+  four winds, a ring for each place within 45 m not yet found, and a red pennant where each open assignment
+  points (a person, a place, or the door on the way to them); no enemies. The clock sits under it. Health and
+  stamina are two thin bars in a corner, with a line under them only when a limb is hurt or the pack is too
+  heavy; with both full and nothing happening they fade after 2.5 s. Pointing at something gives its name and
+  what E does in a small line under the middle of the view ("Mug: E take, hold E carry"); what is someone's says
+  Steal in red. The colours are the world's worn brass, cream and sea green. The frame counter shows its number
+  only unless Settings says "Everything" or "Off".
+- *North* (a reading). The compass follows the game's own sun (`src/daylight.js`), which comes up over the land
+  and goes down over the sea: east is inland, up the street from the water; west is the sea; north is to the
+  right as you walk up from the water (-x). Earlier notes in the code that call the drifter's camp "east" were
+  loose; nothing the player reads said otherwise.
+- *Text sizes.* Large unless changed (19 px), with medium (17) and small (15) in Settings, kept on the device.
+  All interface text is the browser's own, so it is sharp whatever the 3D view's resolution.
+- *A controller in menus* (`src/menunav.js`; Matt, Dec 17). One ring for every menu: the D-pad or the left stick
+  moves it to the nearest thing that way (by rows and columns, keeping to the page or the tabs when moving up
+  and down), A presses, left and right change a setting or a slider, B goes back, LB and RB turn the handbook's
+  pages, Menu shuts it. The same ring works waiting and sleeping, the creator, the benchmark's results, the
+  sound test room and anything read; the arrow keys and Enter drive it too, and it follows the mouse. The
+  creator can suggest a name, for someone with no keyboard (twelve names of the build chat's own).
+- *One look* (`index.html`): every menu and card is the handbook's paper (waiting and sleeping, the creator's
+  panel, the benchmark's results, the sound test room, the error screen), and the pause page is put in order:
+  Back to the game, the save line, then Playing, Sound, Your game, Picture, Testing, with the keys and the music
+  credits folded away.
+- *The six pieces from the Story tab.* (1) Odessa's sheet has its three closing lines for the deaths; no
+  stand-ins are left on it. (2) Odessa and Amos have it out at the corner table: between 18:30 and 19:30, with
+  both seated there and the player within 9 m, the six lines are said one after another and shown at the foot of
+  the view with who says them; once an evening, and only until the job is taken or turned down, since the lines
+  are the way in. (3) The day after the player warns Faye, the first time Odessa is within 7.5 m of Faye's table
+  with Faye at it and the player within 24 m, Faye thanks her and Odessa answers; the day after Odessa takes the
+  box herself, Faye forgives her, Odessa says nothing, and a townsperson within 14 m has the last word five
+  seconds on. A day late, the moment has gone. (4) The first evening (from 17:00) after the player kills Faye
+  that the player is within 12 m of Lottie at her bar, she says her three lines. (5) After the asking ending
+  Odessa greets the player by name, one of three picked each time, in a conversation and in passing, when she is
+  neutral or warm (a reading: the script says "as long as she isn't cold"); with Eli dead the one that speaks of
+  him is left out, and with no name she greets as before. (6) Each of the six has their own cold answer; a cold
+  person offers only that and what bears on work in hand. Scenes are `src/pamphlets.js`; their words are
+  `src/data/talk.json` "scenes".
+- *Which build this is.* The cover's small print ends with the build's number (the commit it was made from;
+  `vite.config.js` `__BUILD__`), the same number a publish reports, so Matt can see whether his browser has the
+  new build or an old copy.
+- *Found on the way.* A place that has only just loaded has not had its first moment of physics, and a player
+  updated then falls through the floor: with the cover up and the game paused that went on until Play. While the
+  handbook is open the player is not updated at all (nor does stamina come back or a wound mend). With Eli dead, Odessa's "Let me think about it" answer still said "He's up there every
+  morning" and her favor openings were lost: fixed. Two more stand-in lines were found that Matt had not been
+  told of: each favor's closing line for when its giver dies. They are still the build chat's words.
+- *Readings taken, Matt's to overrule.* The handbook pauses the game. North as above, and the map with the sea
+  at the bottom. P still quicksaves with the book open. Reading a pamphlet opens over the book and comes back to
+  it. The banner's pointing line says "pull down (Steal)". The frame counter is the number only by default.
+  Item worths and descriptions, and the suggested names, are the build chat's. The argument is not played once
+  the job is in hand, nor with Eli or Faye dead (its lines speak of both).
+- *A check made sure of.* The gunman followed into the pub was shot from one fixed side, 2.5 m up the room from
+  wherever he had got to; one run in four of this build's that side was not clear and the round never reached
+  him. He is shot from the first of eight sides with nothing built and nobody else in the way, and the result
+  says what the round met.
+- *Checks.* `tools/handbook-check.js` (the book and its pages, the pause, the pack, a controller, text sizes, the
+  map, places, the compass, the play screen) and `tools/scene-check.js` (the six pieces), with the lint over
+  `src/data/handbook.json`, the places and the scenes. The older checks read the new pointing line and pages.
+- *Not tested, for Matt:* how any of it looks and reads on the Chromebook (the lettering falls back to whatever
+  slab or typewriter face the machine has); a real controller (the ring and the stick's repeat were driven by
+  sent button presses only); whether large text fits his screen on every page; the map's small print at his
+  size; the handwriting face, which is whatever the browser calls cursive; the scenes at the game's own pace.
+  No sound was added.
+- *Published* as `76b6005`: 329 checks passed, none failed (310 before; 19 new lines for this build). Four full
+  runs went before it and published nothing. The first, run without publishing, failed five lines: one was the
+  game's (the player sinking through the floor behind the cover, above), one an older check that needed the sea
+  moving while the book happened to be open (the wet stones: it shuts the book now), and three were the new
+  checks' own timing. The second was stopped at the benchmark by a slip in the new scene check, which had taken
+  the game's toast away and not put it back. The third and fourth each failed one line by chance on the test
+  machine: the gunman's shooting (above), and the sneak check's standing time, read once at 1.55 s against 1.03
+  (it is the quicker of two goes now).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

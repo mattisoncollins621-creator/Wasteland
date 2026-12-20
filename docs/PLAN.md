@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 286), after step 8 build 1 (conversations, the quest log, notice slips and the pamphlets quest) was built and published as `13a7894` (D-096). Build 2, the older screens on the handbook, is next.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-19 (doc revision 290), after step 8 was built and published in two builds: build 1 as `13a7894` (D-096) and build 2, the handbook and the play screen, as `76b6005` (D-097). Matt's Chromebook check is next.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -18,7 +18,7 @@ Phase 1 started on Dec 16, 2026, after Matt signed off the design brief. It buil
 | 5. Senses, memory and combat basics | In two builds (Step 5 decisions, below). 5a: punches that land, things and people that react to blows, shoves and thrown objects, melee controls (light, heavy, block, dodge, counter) and the Betty icon in the pack. 5b: sight, hearing, witnesses and memory, basic shooting, and enemies following through doors | 5a built and published Dec 17 (Step 5a as built, below), tuned twice from Matt’s play the same day (Tuned from Matt’s play and Second round of tuning, below). Recorded fight sounds and the first ambience added Dec 17 (Sound: recordings and ambience, below). Waiting on Matt’s check of the second round and his ear on the sounds. 5b built and published Dec 17 (Step 5b as built, below). Changed the same day from Matt’s first try: pick-ups that glow, the gun firmly in the hand, limb shots, blood and limbs (After Matt’s first try of step 5b, below). Matt’s twelve Ludo sounds wired and the sound test room built Dec 17 (Matt’s sounds and the sound test room, below). Movement, fighting and pathfinding reviewed overnight Dec 18, with two bugs fixed (The overnight review, below). The freeze on picking things up fixed, 33 more of Matt’s sounds wired and the gore doubled Dec 18 (The freeze, 33 more sounds and more gore, below). The runs remade so feet no longer slide, other people’s steps heard, and music playing, Dec 18 (The runs, other people’s steps and music, below). Waiting on Matt’s Chromebook check and his ear in the sound test room |
 | 6. Factions and reputation | Who owns what, standing with the Council and the Cult, and greetings and prices that follow it | Waiting |
 | 7. Save and load | Autosaves at doors and on sleeping, versioned saves, and export and import to a file | Built and published Dec 19 (Step 7 as built, below). Matt played it the same day: “Everything seems to work as it should.” |
-| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Build 1 of 2 built and published Dec 19 (Step 8, build 1 as built, below): conversations, the quest log and the pamphlets quest. Build 2, the older screens on the handbook, is next |
+| 8. Quests and dialogue | Quests and conversations as data files, the employee-handbook interface and one clean look for every menu (Matt, Dec 16; see One clean look for every menu, below), skill checks, the compass, and the pamphlets quest | Built and published Dec 19 in two builds (Step 8, build 1 as built and Step 8, build 2 as built, below). Matt’s Chromebook check is next |
 | 9. The phase 1 check | A Chromebook run in the test settlement against the time budget, the three standards, and the done list in the design brief | Waiting |
 
 Basic sound, controller support and the benchmark’s per-system lines are built into each step as it lands.
@@ -1242,6 +1242,72 @@ Published on Dec 19 as build `13a7894`. All 310 automated checks passed, 27 of t
 - [ ] Crouch and knock a mug near someone asleep
 - [ ] Run the benchmark and paste it; the frame counter should stay at 30 in the square
 
+### Step 8, build 2 as built (Dec 19, D-097)
+
+Published on Dec 19 as build `76b6005`. All 329 automated checks passed, 19 of them new for this build. This is the second of step 8’s two builds: the older screens moved onto the handbook, the play screen, and the six pieces of writing the Story tab gained on Dec 19 (“Step 8: lines the build found missing (final)”).
+
+**How it works in play.**
+
+- **One handbook.** Tab opens it at Pack. Page tabs run down its left edge: Pack, You, Assignments, Standing, Map, Saves, and Settings and pause. Click a tab, or press 1 to 7. J opens it at Assignments and M at Settings and pause. Tab, Esc or M shuts it.
+- **It pauses the game.** While the handbook is open, the clock and everyone in town stand still, as they do in a conversation.
+- **The cover.** When the game loads, the handbook lies shut: green cloth, brass corners, the title, and “Property of” with your name. Play opens the game. Its small print ends with the build’s number, so you can see which build your browser has.
+- **Pack.** A sorted list in five groups, each line with its weight and worth. The thing you pick is described beside the list, with its buttons: wear, use, read, hold or drop.
+- **You and Standing** are pages of their own. Standing shows one plain word for the Council, the Cult and the townsfolk.
+- **Map.** The company’s visitor map, drawn from the town as built. Every place carries its company name. What people call it appears under that in handwriting once you’ve been there, or once an assignment names it. A red star is you. A red pennant marks where an open assignment points.
+- **Settings and pause** is in order now: Back to the game, then Playing, Sound, Your game, Picture and Testing.
+- **The play screen.** A compass at the top with the clock under it. Rings on it are places nearby you haven’t found; a red pennant is an open assignment. Health and stamina are two thin bars at the bottom left that fade when both are full.
+- **Pointing.** A small line under the middle of the view names the thing and what E does, such as “Mug: E take, hold E carry.” Anything that is someone’s says Steal in red.
+- **Finding places.** The first time you reach a place, a slip says “Found:” with its local name.
+- **Text size.** Large unless changed. Small and medium are in Settings.
+- **A controller in menus.** The D-pad or left stick moves a red ring, A chooses, B goes back, and LB and RB turn the handbook’s pages. It works in the handbook, waiting and sleeping, and the character creator, which can now suggest a name.
+
+**The six pieces from the Story tab, and how to see each.**
+
+- **Closing lines on Odessa’s sheet** for the three deaths. They show on the Assignments page and the slip when the job ends that way.
+- **The 18:30 argument.** Be in Lottie’s near the corner table between 18:30 and 19:30, before you take or refuse Odessa’s job. The six lines show one after another at the bottom of the screen.
+- **Faye thanks Odessa.** Warn Faye, then be in the square the next afternoon when Odessa comes to the bench by Betty, about 15:00.
+- **Faye forgives Odessa.** Refuse Odessa, wait two evenings for her to take the box, then be in the square the next afternoon. A townsperson has the last word if one is near.
+- **Lottie’s warning.** Kill Faye, then be near Lottie’s bar any evening from 17:00.
+- **Odessa greets you by name** after the asking ending, one of three lines each time.
+- **Cold answers.** Each of the six has their own when they are cold with you.
+
+**How the build read the design.** Matt can overrule any of these.
+
+- **The handbook pauses the game.** Before this build the world carried on behind the menu and the pack.
+- **North follows the sun.** The sun rises over the land and sets over the sea, so east is up the street and west is the water. The map keeps the sea at the bottom, as the town is walked, with a rose showing north.
+- **Odessa’s by-name greetings** are used when she is neutral or warm. The script says “as long as she isn’t cold.”
+- **The argument stops** once the job is taken or refused, and isn’t played if Eli or Faye is dead, since its lines speak of both.
+- **A day late, the square scenes are gone.** Each plays only the day after, the first time Odessa passes Faye’s table with you in earshot.
+- **The banner’s pointing line** says “pull down (Steal).”
+- **The frame counter** shows only its number unless Settings says otherwise.
+
+**Still the build chat’s own words.** For the Story chat to replace when it wants to.
+
+- What each item is worth, and its one-line description on the Pack page.
+- The closing line on each favor’s sheet for when its giver dies.
+- Twelve names the creator can suggest.
+- Small plain labels such as “Carrying,” “Weight” and “Worth.”
+
+**Written but not used yet.** The script’s notes give Faye two startled sayings (“Oh, sugar beets!” and “Sweet corn alive!”) and Amos an “oh dear.” Amos’s is in the argument. Nothing in the game makes Faye say hers yet.
+
+**Not tested.** How any of it looks or reads on the Chromebook. A real controller: the ring was driven by sent button presses only. Whether large text fits every page on the Chromebook’s screen. The map’s small print at that size. The scenes at the game’s own pace. No sound was added.
+
+**Check on the Chromebook**
+
+- [ ] The game opens on the handbook’s cover, its small print says build `76b6005`, and Play starts it
+- [ ] Tab opens the handbook at Pack; people in the street stop moving while it is open
+- [ ] Turn through all seven pages with the tabs and with 1 to 7
+- [ ] On Pack, pick a few things: each shows a description, a weight and a worth
+- [ ] The Map shows the town as you know it, with a red star where you stand
+- [ ] Walk somewhere new and watch for a “Found:” slip, then find its handwritten name on the Map
+- [ ] The compass turns as you turn; with Junie’s crate job on, its pennant points at the crates
+- [ ] Health and stamina bars fade when full and come back when you are hurt or tired
+- [ ] Point at a mug, then at something on Amos’s stall: the second says Steal in red
+- [ ] Try text size small, medium and large in Settings
+- [ ] With the Xbox controller: open the handbook with D-pad down, move the ring, turn pages with LB and RB, change a setting, and wait with D-pad up
+- [ ] Be in Lottie’s at 18:30 before taking Odessa’s job, and hear the argument
+- [ ] Run the benchmark and paste it
+
 ## Notes for step 8
 
 Small additions to build with step 8, quests and dialogue, because the pamphlets quest uses them.
@@ -1286,6 +1352,7 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
   What it should be, as the plan already says (“hand over hand, each closing on a rung”): each hand reaches up to the next rung of the real ladder and closes on it, the view rises a rung at a time with each pull, and at the top the hands go flat on the planks and you climb over the edge and stand, without the view passing through anything. Slower than now, about 2 to 3 seconds for the pier ladder. Claude read this from a phone video of the screen, so the build chat should watch it in the game first.
 - **Blood hangs in the air over the water (Matt, Dec 19, with a picture).** “Shooting someone near the water leaves their blood floating in the air.” His picture: a man shot dead at the edge of the pier, with blood marks lying flat in mid-air out over the water, at the height of the pier’s planks. Why, from the code (src/gore.js `burst`): every drop from a wound is given the height of the floor under the wound, so a drop that flies past the edge stops and leaves its mark at the pier’s height, over nothing. The fix: each drop finds the ground where it actually comes down. Over water it falls to the surface and is gone (at most a faint red stain on the water that fades in a few seconds). Off a pier onto lower ground, it falls to that ground. The same check for broken glass and other pieces thrown off an edge (src/shards.js uses the same ground).
 - **Shelf bottles can’t be knocked down or shot (Matt, Dec 19).** “The bottles on the bar’s shelf and in people’s houses can’t be knocked down or shot.” Why, from the code: the bottles and mugs on wall shelves are part of the shelf itself (src/models/furniture.js `makeShelves`), drawn as one piece with it, while the bottles on the bar top are loose things you can pick up, throw and break. The fix: make what stands on shelves loose too, so a shot or a shove knocks it off and glass breaks, the same as the bar-top bottles. Keep each room inside its limit of 100 loose things (the standard), and leave them asleep and cheap until something touches them.
+- **A quest timer for the pacing budget (Matt, Dec 19).** The Story tab now has a pacing budget (“The pacing budget” under Phase 3): each act and each quest has a target time, measured by play. The game logs, for each quest and each objective: real minutes from start to finish, minutes skipped with T, and whether optional parts were done. It shows on the developer overlay and goes into a playtest log Matt can export and send to the Story chat. Nothing a player sees. The pamphlets quest is its first test.
 
 ## Parked for phase 4
 
@@ -1298,6 +1365,8 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
 - How it is shown in the handbook without a draining bar.
 
 This does not conflict with “Survival meters for hunger and thirst” on the Not in this game list. That line rules out bars that drain toward death. The player’s condition never kills.
+
+**Being drunk (Matt, Dec 19; part of the player’s condition).** “We will have to add some kind of drunk mechanic to the game to add to the immersion.” Drinking makes the player drunk by degrees: the view sways and blurs a little, walking weaves, and aim and sneaking get worse, while talk in a bar gets easier. Enough of it brings a hangover the next morning. Act one’s first quest uses it: an optional drink with an old friend the night before the funeral, and waking hungover (Story tab, “Act one, main quest 1: Home”). The details are settled in the phase 4 design session on the player’s condition.
 
 **Pushing people into the water (Matt, Dec 19; his cards: phase 4, with ragdolls).** “I want the ability to push people into the water. Right now if I push them to the edge of the dock they don’t fall in. There’s an invisible wall behind them, even though I can freely jump in.” Why, from the code: a push or a knock moves someone only over ground people can walk on (src/npc.js `slideAlong`: “never off a pier”), and a knockdown is refused at a drop. That was on purpose while nobody but the player could swim. Matt’s choices:
 

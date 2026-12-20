@@ -71,7 +71,12 @@ src/
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die
   items.js            what things are: names, weights in pounds, gear slots, armour, healing
-  pack.js             the pack and character sheet screen (Tab)
+  pack.js             three pages of the handbook: Pack (groups, weight, worth, the thing picked), You, Standing
+  handbook.js         the handbook: the one book every menu is a page of, its tabs, its cover (D-097)
+  menunav.js          the ring: moving round any menu with a controller or the arrow keys
+  places.js           the town's places as the player comes to know them: found, named, on the compass
+  visitormap.js       the Map page: the company's visitor map, drawn from the town's layout
+  data/handbook.json  the handbook's own words: tabs, the pack's groups, the map's names
   people.js           townsfolk variety: hair dye masks and colours, add-ons built in code (caps, headscarves,
                       glasses, eyepatches, scarves, packs) on shared shapes
   clock.js            the game's clock (D-071): one real hour a day, the day count, skipping hours, held for tests
@@ -105,8 +110,8 @@ src/
                       wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
   save.js             the saves in localStorage: named, one quicksave, three autosaves, each with a version; old
                       ones converted; files out and in; the device's own data (D-095)
-  savescreen.js       the menu's "Save and load" screen
-  hud.js              frame-rate counter, prompts, menu, loading screen, error screen
+  savescreen.js       the handbook's Saves page
+  hud.js              the play screen: compass and clock, health and stamina, the pointing line, frame counter, loading and error screens
   bench.js            benchmark v8: people, town size, a gunfight and a cluttered room in one run (press B); one line per
                       system against the design brief's time budget, every place's loading time, and how fast the
                       processor was going at each step (a yardstick sum)
@@ -548,6 +553,38 @@ changes (`habits()`).
 **Mouths.** `addHeadMorphs` (`src/assets.js`) adds `open` after the six face shapes; `MOUTH.index` is 6. A
 head's `morphTargetInfluences` is the six of its look and one for the mouth. `npc.say(seconds)` starts it
 moving; `mouthTick` runs with the animation, so someone off screen costs nothing.
+
+### The handbook, the play screen and places (D-097)
+
+**The handbook** (`src/handbook.js`) is the element `#menu`: a rail of seven tabs and one section for each page
+(`data-page`), plus the cover. `book.show(tab)` opens it or turns to a page, `book.hide()` shuts it, `book.is(tab)`
+asks; `hud.menu(on)` and `hud.menuOpen()` are the book at Settings and pause, and open at all. Each page is drawn
+by its owner, given to `makeHandbook` as `{ render, enter, leave }`: `pack.renderPack`, `pack.renderYou`,
+`pack.renderStanding`, `quests.render`, `drawMap` (main.js), `saveScreen.render`, `fillMenu`. `pack.open`,
+`quests.open` and `saveScreen.open` are true when the book is open at their page. While `book.open` (or the reader
+is up) the main loop treats the game as paused: the same `still` that a conversation sets, and the player is not
+updated at all.
+
+**The ring** (`src/menunav.js`): `nav.enter(root)` gives it a menu, `nav.key(e)` takes the arrow keys and Enter,
+`nav.stick(x, y, dt)` the left stick, `nav.put(el)` follows the mouse. In main.js, `ring(root)` enters a menu the
+first time a key reaches it. A controller's buttons become keys (`PAD_MENU`) whenever `inMenu()`.
+
+**Places** (`src/places.js`): `TOWN_PLACES` (in `src/areas/town.js`) gives each place a mark `at` and how it is
+found (`rect`, `r` or `inside` a building); `places.tick` finds them, `places.name(id)` puts a name on the map
+without the player having been there (an assignment's `places` and `factPlaces` in `src/data/quests.json`).
+`questMarks()` in main.js says where open assignments point, as `{ area, at }`; `markHere` turns one into a point
+in the loaded place for the compass (the door on the way, if it is elsewhere) and `markOnMap` into a point on the
+town's map.
+
+**The map** (`src/visitormap.js`): `drawVisitorMap(canvas, { map: TOWN_MAP, places, here, facing, marks, words, px })`
+draws everything from `TOWN_MAP`; `LABELS` in that file says where each name is printed.
+
+**The play screen** (`src/hud.js`): `hud.compass(facing, pos, places, quests)`, `hud.vitals(sheet, busy)`,
+`hud.prompt(html)` (the pointing line), `hud.setStats(mode)`. `COMPASS.north` is the one place north is defined.
+
+**Scenes** (`src/pamphlets.js` `sceneWatch`, `sceneTick`; `SCENES` for the distances and hours): a scene is started
+when its people are where the script has them and the player is near, and says one line at a time through
+`line(npc, text)` (main.js `sceneLine`).
 
 ### Music (D-089)
 
