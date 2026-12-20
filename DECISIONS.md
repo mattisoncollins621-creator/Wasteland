@@ -3008,7 +3008,62 @@ Matt, Dec 20, 14:02, opened the phase 2 build chat. The plan put to him as quest
   bottles are to stay merged until touched. Only build 4 can cost drawing time.
 - *Model.* The chat was opened on Fable 5.2, not Opus as the plan's table has it. Asked, Matt: "I know the
   recommendation is Opus, but I wonder if Fable fits working bugs and stuff better, what do you think?" Nothing is
-  built until he has chosen.
+  built until he has chosen. Claude's answer: Opus for builds 1, 2 and 4 (separate fixes with known causes, held by
+  the checks), and Fable worth it only for build 3, by the plan's rule (step up after two failures). Matt switched the
+  chat to Opus and said "Go" (14:06).
+
+**D-106. Phase 2, build 1: the menu art, and the controller (Dec 20).**
+
+The first of D-105's four builds: Matt's menu art goes into the handbook, and his four controller notes of Dec 20.
+
+- *The menu art,* cut from `art/menu/` into `public/assets/ui/` (rows in `docs/ASSETS.md`), all seven pieces as the
+  plan's "Menu art ready" table gives them. The cover is the book shut: Matt's picture upright beside the tabs, the
+  title in the clear band above Betty's emblem and the owner's line and Play below it (the drawn emblem and brass
+  corners are gone). Every open page lies on the plain page, and the Assignments page on the fancy one; each was
+  portrait, so each is laid out wide by repeating a narrow strip of its own plain border between its left, middle and
+  right parts (nothing stretched). The seven tab pictures sit on the tabs. The You page shows the man or the woman by
+  the player's body. Stamps: an open assignment carries the star, a closed one the tick; a slip carries a star for
+  new work, a tick for work closed, the company's wheat sheaf for the rest; the Standing page puts the fish scales by
+  the Council, the wheat by the Cult and the star by the townsfolk. Betty: waving on an empty pack, pointing on an
+  empty Assignments page, finger to her lips on the map indoors. The empty frame and the red cross are not used
+  yet (a cross wants endings marked as failed). *Readings taken, Matt's to overrule:* which stamp and pose goes where.
+  None of it is drawn by the graphics chip (page pictures, not the 3D scene), so the draw count is unchanged.
+- *The game notices a controller* (`input` in `src/gamepad.js`): connected, or a button or stick used, switches to
+  controller mode; a real key, click or a mouse moved more than 6 px switches back. In controller mode the play
+  screen's prompts name the Xbox buttons (X in blue for E, A in green for Space; `PAD_NAMES`), the corner help and
+  the handbook's foot say what the buttons do, and the conversation's reply numbers are hidden.
+- *Menus with a controller* (`src/menunav.js`). Found by walking every menu: in the creator, a ▶ beside a choice
+  could not be reached, because right went to a button in the row above that was nearer across; and in the sound
+  test room the buttons beyond each slider could not be reached at all. Now left and right keep to the row; a
+  slider or list pushed past its end moves on; coming across into the tabs lands on the open tab, not the one level
+  with you, and a tab chosen with A keeps the ring on the tabs, so up and down go tab to tab (Matt's "goes to the one
+  below it"); past the last thing, down scrolls a long page on, and the right stick scrolls; the stick works a menu
+  from its first push, not only after a D-pad press; in a conversation the stick moves through the replies. LB and
+  RB still turn the handbook's pages. `nav.audit` walks a menu the way a controller does, scrolling each thing
+  into view before moving from it as the ring does. The first full run found one more: the creator's Cancel and Done
+  bar is pinned to the panel's foot, and a line scrolled into view could stop behind it (the hair colours, part way
+  down), where the ring could neither be seen nor reach past it. A line now stops above the bar, and the bar is gone
+  to only when nothing else lies that way.
+- *The on-screen keyboard* (`src/padkeys.js`): a name box chosen with a controller opens it under the box. Stick or
+  D-pad move, A types (a capital first, and after a space or hyphen), B rubs out, Menu finishes, Y shifts, X is a
+  space. The creator's name and a save's name both use it. A real key on the keyboard shuts it.
+- *A controller unplugged* puts the game back on the keys. (Found by the first full run: a fight check plugs in a
+  pretend controller, and every later check read "X" where it asks for "E".)
+- *No jump when A shuts a screen* (`player.spend()`): whenever a conversation, the handbook or any menu shuts, the
+  jump button still held from shutting it does nothing until it is let go. The same for Space.
+- *The checks.* `tools/controller-check.js`, six new lines (the check ran to its end, and five verdicts): every menu walked (the handbook's eight pages, the
+  settings with both folds open, waiting, the creator and the sound room) with nothing out of reach and nothing
+  jumped over; the tabs; the prompts in controller mode and back; the keyboard in the saves page and the creator; A
+  and Space shutting a conversation and A shutting the book, held, rise 0 m, and A pressed again jumps.
+- *Published* as `48335dd`: 338 checks passed, none failed, at the third full run. The first failed on the pretend
+  controller and the creator's foot (above), and on the stairs check by chance (someone stopped the player for 1.13 s
+  where it allows 0.8; the known open item); the second stopped where the suite waits for a new game's creator (two
+  minutes passed; alone it opened in 4 s, and the third run passed it).
+- *Since, from the Story chat (Dec 20):* the player's first name is fixed, Jonah or Wren, so the creator's name box
+  goes. Put into build 2. The on-screen keyboard stays for a save's name.
+- *Not tested, for Matt:* everything with a real Xbox controller on the Chromebook (Claude presses the game's own
+  button handler); whether the mode flips back and forth when the mouse is only nudged; how the art reads at
+  Chromebook size (the Story chat's worry: the stamps and Betty's poses when small); the cover's look.
 
 ## Open items
 

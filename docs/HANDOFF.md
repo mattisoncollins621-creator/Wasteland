@@ -80,8 +80,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Assets:** `docs/ASSETS.md` gets a row for every third-party or generated file before it is committed.
 - **Downloads and exports:** each in its own new empty folder, scripts kept elsewhere, Python run with `-I`.
 - **Art:** pictures at most 1024 by 1536; draw and triangle limits per place; no flat colour over 0.05 m² that is
-  strongly coloured or near black or white; 120 texels a metre. No new pictures until step 9 has passed (things
-  drawn in code are allowed). Matt's menu art waits for him to add the files to the repo.
+  strongly coloured or near black or white; 120 texels a metre. The art hold is over (D-104); the menu art is in
+  (D-106).
 - **Fire-damage table:** `ENABLE_FIRE_DAMAGE_TABLE` stays `false` until Matt says to switch it on (his words are in
   D-091 and D-093); the lint fails the build if it is true. It waits for phase 2's fire pass.
 - **Mouths:** "don't change the heads in a way that would make adding mouth shapes harder" (Matt, Dec 19).
@@ -90,18 +90,20 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-20, afternoon)
+## Where things stand (2026-12-20, evening)
 
-- **Phase 1 is done** (D-104): Matt's fourth v11 run on `ffeaf71` held a steady 30 with every part inside its budget,
-  in the benchmark and in play. His four runs are in `docs/bench/`. Sending the picture is 10.8 ms of 11 there: keep
-  new draws down (merge by material: `mergedByMaterial`, `mergeInPlace` in `src/area.js`) and watch that line.
-- **Next: phase 2**, the short pass: the fixes under the plan's "Parked for phase 2" (new ones were added Dec 20: a
-  controller's on-screen keyboard, the game noticing a controller, menus with a controller, no jump when A closes a
-  conversation; and the fire look with the fire-damage table switched on together, only when Matt says). The art hold
-  is over: the menu art goes in. Opus at medium thinking; high for the body-fall stopgap, climbing out of the water and
-  the ladder. Before writing to the plan doc, read it again: the Story chat is to split the Plan tab by phase now.
-- The menu art is in `art/menu/` (the Story chat's commit `dfa2328`): in phase 2 the sheets are cut out and shrunk
-  into `public/assets/ui/`, the way the Betty icon was, and get rows in `docs/ASSETS.md` as they go in.
+- **Phase 2, build 1 is published** (D-106) as `48335dd`, 338 checks: Matt's menu art in the handbook, and the
+  controller (the game noticing one, menus walked without skips, the on-screen keyboard, no jump when a screen
+  shuts). Matt's Chromebook checklist is in the plan's "Build 1 as built".
+- **Phase 2 is four builds** (D-105, the plan's "Phase 2: the short pass"): 2. world fixes (rowboats, blood and
+  glass over water, shelf bottles, the quest timer, the lantern grip) plus the fixed name, Jonah or Wren (the
+  creator's name box goes; the Story chat's note of Dec 20); 3. bodies and movement at high thinking (the body-fall
+  stopgap, climbing out of the water, the ladder); 4. the fire look with `ENABLE_FIRE_DAMAGE_TABLE` switched on
+  (Matt's card), and the fire benchmark step run again. Opus throughout (Matt switched to it); Fable only if a
+  build 3 piece fails twice.
+- **Draws:** sending the picture is still 10.8 ms of 11. Build 1 added none (page pictures). Keep new draws down.
+- **A new check:** `tools/controller-check.js` walks every menu with `nav.audit`. A new menu, or a new page in the
+  handbook, gets added to its walk.
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
   the sound test room; unticked checklist items for the fire, step 7 and step 8.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's

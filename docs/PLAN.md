@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 323), when phase 1 was done: Matt's fourth run of benchmark v11 on `ffeaf71` passed (D-104). Phase 2 is next.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 331), after phase 2, build 1 was published (D-106).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1455,6 +1455,54 @@ Noted by Matt on Dec 19 so it is not forgotten. Nothing is built for it yet.
 
 What that last line means for the build, as things stand: every head keeps its mouth and chin marks, its face morphs stay made in code from those marks, and the far-off version of a head keeps carrying the same morphs. Rhubarb’s licence gets checked against its own page and entered in the assets list when it is first used.
 
+**No AI runs in the game for this (Matt asked, Dec 20).** The player’s choices (which parent died, so which one left, and the character’s body) are saved and read back like any other choice, and the scripts’ marks, (Name), (Mother), (she), (Brother), are filled in from them when a line shows. Voiced lines are all made ahead of time: every line with a parent mark is voiced twice, once for each parent; the player’s first name follows the body, Jonah or Wren (below), so each voiced line that says it is made twice, once with each name; and the scripts keep away from words that depend on the player’s own sex, so those need no second version. Lip sync stays as above: Rhubarb works out each clip’s mouth shapes once, ahead of time, and the game only plays them back, which costs the Chromebook almost nothing.
+
+**The player’s first name is fixed: Jonah for a man, Wren for a woman (Matt, Dec 20).** Like Henry in Kingdom Come, the Marlowe heir has a set name, so every voice can say it. The creator asks for no name; the name follows the body chosen. Each voiced line that says “(Name)” is made twice, once with each name, and four times if it also has a parent mark. This replaces the list of twelve names chosen earlier the same day. The change to the character creator is parked for phase 2.
+
+**Nicknames (Matt, Dec 20).** People also call the player Marlowe, or a nickname earned by what the player does: Goodhaven gives one from the player’s early choices in the village, and later each faction may give its own from how the player deals with them. The story side is in the Story lock sub-tab. Each nickname a line could say is one more recording of that line, so nicknames go in short greetings and barks, and each group has only a few to give.
+
+## Phase 2: the short pass
+
+Phase 2 runs as four builds, each published and checked on the Chromebook before the next (Matt’s cards, Dec 20, D-105). The fixes are the ones listed under Parked for phase 2, plus Matt’s menu art.
+
+| Build | What it holds | Model and thinking |
+| --- | --- | --- |
+| 1. Menus and controller | The menu art in the handbook; the game noticing a controller; menus with a controller; the on-screen keyboard; no jump when A closes a screen | Opus, medium |
+| 2. World fixes | The rowboats floating; blood and glass over water and edges; shelf bottles that can be knocked down or shot; the quest timer; the lantern grip | Opus, medium |
+| 3. Bodies and movement | The body-fall stopgap; pulling yourself up out of the water; the ladder climb | Opus, high (Fable only if a piece fails twice) |
+| 4. Fire | The fireplace look on people, with the fire-damage table switched on at the same time; the benchmark’s fire step run again | Opus, medium |
+
+- **Order:** menus and controller first, fire last (Matt: “Menus and controller first (Recommended)”).
+- **Fire:** the fire-damage table is switched on in build 4, together with the fire look, and not before (Matt: “Yes, as the last build (Recommended)”).
+- **Menu art:** all seven pieces go in, as the Menu art ready table lists them (Matt: “All of it (Recommended)”).
+- **Drawing budget:** sending the picture is 10.8 ms of 11. The menu art is page pictures, not part of the 3D scene, so it adds no draws. Shelf bottles stay merged until something touches them. Only build 4 can cost drawing time.
+- **Model:** the chat opened on Fable; Matt switched it to Opus (Dec 20, 14:06) after Claude’s answer that Fable is worth its usage only for build 3.
+
+* **Added to build 2:** the fixed name (Jonah or Wren, Matt, Dec 20, parked above): the creator’s First name box and Suggest a name go, the whole name follows the body, and an older save takes the name that fits its body.
+
+### Build 1 as built (Dec 20, D-106)
+
+Published as build `48335dd`: 338 checks passed, none failed, 6 of them new. It took three full runs: the first found two faults (below), the second stopped on a test-machine timeout that did not happen again.
+
+- **Menu art.** The cover is Matt’s picture of the shut book, standing beside the tabs, with the title above Betty’s emblem and Play below it. Every open page lies on the plain page, and Assignments on the fancy one, each laid out wide by repeating its own plain border (nothing stretched). The seven tab pictures are on the tabs. The You page shows the man or the woman by the player’s body.
+- **Stamps and Betty (readings taken, Matt’s to overrule).** An open assignment carries the star, a closed one the tick. Slips carry a star for new work, a tick for finished work and the wheat sheaf for the rest. On Standing: fish scales by the Council, wheat by the Cult, the star by the townsfolk. Betty waves on an empty pack, points on an empty Assignments page, and holds a finger to her lips on the map indoors. The empty frame and the red cross are not used yet.
+- **Drawing cost:** none. The art is page pictures, not part of the 3D scene.
+- **The game notices a controller.** Plugging one in, or using a button or stick, switches to controller mode. A real key, a click or a real mouse movement switches back, and so does unplugging it. In controller mode the prompts show Xbox buttons (X for E, A for Space), and the corner help and the handbook’s foot name the buttons.
+- **Menus with a controller.** Walking every menu the way a controller does found three real faults, now fixed: in the creator, right from a ◀ skipped its ▶ for a button in the row above; in the sound test room, the buttons past each slider could not be reached; and with the creator scrolled part way, rows hid behind its pinned Cancel and Done bar. Left and right now stay on the row. A slider or list pushed past its end moves on. Moving left into the tabs lands on the open tab, and choosing a tab with A keeps the ring there, so up and down go tab to tab. Down past the last thing scrolls a long page, and the right stick scrolls. The stick works from its first push. In a conversation the stick moves through the replies.
+- **On-screen keyboard.** Choosing a name box with a controller opens it under the box. The stick or D-pad moves, A types (a capital first), B deletes, Menu finishes, Y is shift and X is a space. It works for a save’s name, and for the creator’s name box until build 2 removes that box.
+- **No jump when a screen closes.** The A or Space press that closes a conversation, the handbook or any menu does nothing in the world until it is let go.
+- **Checks:** every menu walked with nothing out of reach or skipped (the handbook’s eight pages, the settings with both folds open, waiting, the creator at three scroll positions, the sound test room); the tabs; the prompts in both modes; the keyboard; and no jump after closing a conversation with A or Space, or the handbook with A.
+
+**Matt’s part, on the Chromebook with the Xbox controller:**
+
+- [ ] Plug the controller in: the prompts change to X and A. Touch the mouse or a key: they change back.
+- [ ] In the handbook: D-pad left from a page lands on the open tab; up and down then go one tab at a time; A opens a tab; LB and RB turn pages; the right stick scrolls Settings.
+- [ ] Character creator: every button and colour can be reached with the D-pad, including Cancel and Done at the bottom.
+- [ ] Saves page: choose the name box with A, type with the on-screen keyboard, finish with Menu.
+- [ ] Close a conversation with A on “walk away”: no jump. Close the handbook with A: no jump.
+- [ ] How the art looks at Chromebook size: the cover, the tab pictures, the stamps and Betty’s poses.
+- [ ] Whether the mode flips back to keys when the mouse is only nudged.
+
 ## Parked for phase 2
 
 Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here is built until phase 2.
@@ -1481,6 +1529,7 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
 - **Shelf bottles can’t be knocked down or shot (Matt, Dec 19).** “The bottles on the bar’s shelf and in people’s houses can’t be knocked down or shot.” Why, from the code: the bottles and mugs on wall shelves are part of the shelf itself (src/models/furniture.js `makeShelves`), drawn as one piece with it, while the bottles on the bar top are loose things you can pick up, throw and break. The fix: make what stands on shelves loose too, so a shot or a shove knocks it off and glass breaks, the same as the bar-top bottles. Keep each room inside its limit of 100 loose things (the standard), and leave them asleep and cheap until something touches them.
 - **A quest timer for the pacing budget (Matt, Dec 19).** The Story tab now has a pacing budget (“The pacing budget” under Phase 3): each act and each quest has a target time, measured by play. The game logs, for each quest and each objective: real minutes from start to finish, minutes skipped with T, and whether optional parts were done. It shows on the developer overlay and goes into a playtest log Matt can export and send to the Story chat. Nothing a player sees. The pamphlets quest is its first test.
 - **Typing a name with a controller (Matt, Dec 20).** “When using the controller on the character creator screen I can’t type in my name using it. We will need a keyboard to pop up so people can use the controller to type if that’s what they’re using.” The fix for phase 2: an on-screen keyboard that opens when the name box is picked with a controller. The stick or d-pad moves across the keys, A types, B deletes and Start finishes. Anything later that asks for typing, such as a save name, uses the same keyboard.
+- **The name is fixed, not typed (Matt, Dec 20).** The character creator’s First name box and its Suggest a name button go, and the twelve suggested names are no longer used. The creator shows the whole name, Jonah Marlowe or Wren Marlowe, and it changes when man or woman is picked; Change character on Settings and pause does the same. That leaves nothing to type in the creator, so a controller needs no keyboard there. A save from before this takes the name that fits its body. The on-screen keyboard above is now needed only for typing a save’s name with a controller, and a save’s name is already filled in for you.
 - **The game notices a controller (Matt, Dec 20).** “We may also want the game to recognize that there is a controller connected and the game adjusts to that.” The game switches to controller mode when a controller is connected or one of its buttons is pressed, and back when the mouse or keyboard is used. In controller mode, on-screen prompts show the Xbox buttons instead of keys, every menu and the handbook can be moved through with the stick, and typing uses the on-screen keyboard. Matt plays with an Xbox controller. Claude can’t test a real controller, so Matt checks both on the Chromebook.
 - **Menus with a controller (Matt, Dec 20).** “When using a controller the menus don’t adapt as well. They’re much better than they were but could still use some work reacting to the controller. Examples such as scrolling down the menu or trying to click a tab and the controller just won’t go to that one and goes to the one below it.” The fix for phase 2: the stick and d-pad move to the item in the direction pushed, never skipping one; a list scrolls to keep the highlighted item in view; the bumpers switch the handbook’s tabs; and every menu, the character creator and the handbook get the same rules. A build test walks each menu with simulated controller presses and fails on a skipped or unreachable item. Matt checks it with his Xbox controller, since Claude can’t test a real one.
 - **Jumping when a conversation closes (Matt, Dec 20).** “After starting a conversation and then selecting walk away on the controller (the A button) the character will jump as the screen goes away. That button is also used to jump. I want it to stay for jumping and selecting a conversation choice but I don’t want the guy to jump when leaving a conversation.” A stays both jump and select. The fix for phase 2: the press that closes a conversation or any menu is used up by it, and A does nothing in the world until it has been let go. The same goes for closing the handbook, the character creator and any other screen, and for the keyboard’s Space and Enter. A build test closes a conversation with a simulated A press and fails if the player jumps. Matt checks it with his controller.
@@ -2170,7 +2219,7 @@ These are needed by phase 5, when voiced greetings go in.
 
 - Ludo’s API, MCP server and command-line tool come with its Pro and Studio plans, not Indie. Matt moved up from Indie for this project on Dec 20. Without them, lines go in one at a time through Ludo’s site. [Ludo voice generator](https://ludo.ai/tools/ai-voice-generator-for-games), checked Dec 20.
 - A cloned voice costs 10 Ludo credits per 1,000 characters (a preset voice 5), at least 0.5 per line. Lines take up to 1,000 characters.
-- Before voicing: voiced lines skip the player’s typed name (or use a list of common names), and every “(mother)” line is generated twice, once for each parent.
+- Before voicing: every voiced line that says the player’s first name is generated twice, once as Jonah and once as Wren (Matt, Dec 20), and every “(mother)” line is generated twice, once for each parent.
 
 ## How we work
 
