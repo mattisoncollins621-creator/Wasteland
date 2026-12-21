@@ -99,7 +99,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
-- **Next:** phase 4's story-free half, beside the Story chat's phase 3 (D-115), planned with Matt in D-116: nine
+- **Next:** phase 4's story-free half, beside the Story chat's phase 3 (D-115), planned with Matt in D-116 and hole-checked in D-117: nine
   builds, in the plan doc's "Phase 4, first half: the plan". Builds 1 to 6 on Fable, high (ragdolls and bodies,
   into the water, fuller combat in two, stealth, trading); builds 7 to 9 on Opus, high (lockpicking, the player's
   condition, skills and perks). Backgrounds, crime and law, and gear wait for the story lock. A new build chat reads

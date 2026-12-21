@@ -3350,6 +3350,34 @@ written out in the plan doc's "Phase 4, first half: the plan" (revision 358; `do
   witness rule as it does now.
 - *Next:* build 1 in a new chat on Fable, high.
 
+**D-117. Phase 4's first half: the hole check (Dec 21).**
+
+Matt, Dec 21, 10:49: "Let's actually do a hole check and make sure we have everything we need." D-116's plan was
+checked against the plan doc's brief and wish list, the standing rules (step 6's "Phase 4" list), Matt's sneaking
+notes, Parked for phase 4, the Game needs rows, the Story lock's new lore (trade and money, the calendar, the
+places) and the code. Nine gaps went to him as cards; the plan doc's section is rewritten to match (revision 360).
+
+- *Slow-motion aim* (the brief's design choice, phase 4, missing from D-116): Matt, "Let's make the slo-motion aim a
+  perk you can gain as you improve your skill." A Guns perk, in build 9. The brief's line now says so.
+- *Melee weapons:* Matt, "I think we build the system now. Maybe throw in one melee weapon to test it with as well as
+  one drifter who has one? The system should match the fist fighting system we already have in the game. Which is
+  kind of like KCD 2. I really enjoy that." In builds 3 and 4; the real weapons come with gear.
+- *Avoidable fights:* all three: bribe or scare in conversation, an owner who catches you offers a Speech check or a
+  price, enemies who give up or run. The first two in build 6 (they need money), the last in fuller combat.
+- *Attacked on sight when Hated, and doors by standing:* "With crime and law".
+- *Lantern fuel* (the story's lamp oil had nothing to burn it): "Yes, in stealth": build 5.
+- *Lottie's* (the lore keeps her guest rooms for Company guests): "Ask the Story chat" about a room, a bath and the
+  laundry; her bar sells drinks and meals in build 6 either way.
+- *Repair and Survival:* "Wait for their systems". *Perk names:* "Story chat, handbook voice".
+- *Missing animations:* "Free packs first, then Meshy": the KayKit pack not yet inspected and the free library's
+  swim clips first; Matt uploads what the workspace can't download; Meshy only with his OK on the credits.
+- *Readings taken, Matt's to overrule:* items get their own marks (stolen, fresh, dirty), so the pack stops being
+  counts in build 1, with a save conversion; a starter food and drink list from the lore, with the build chat's
+  prices; lockpicks are an item that breaks, sold at Amos's; a bedroll for sleeping rough; the dog ragdolls; fire
+  and blood follow the ragdoll; burning townsfolk near water run in; a switch for protected people in build 3, the
+  names from the Story chat; quests can set a trader's stock. Every build converts saves, joins the controller
+  check, adds a benchmark step where it costs frame time, and lists its sounds for Matt.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
