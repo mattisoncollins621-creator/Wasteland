@@ -3139,6 +3139,29 @@ The second of D-105's builds, with the Story chat's fixed name (Dec 20) and D-10
   real shot, punch and thrown bottle, and the frame rate with many off at once); whether the lantern looks right in
   his hand now and whether the torn hand is gone; the playtest log once he has played the pamphlets quest.
 
+**D-109. Phase 2, build 3: reproduced, and Matt's cards (Dec 20).**
+
+Matt, Dec 20, 18:41, opened a new build chat for build 3 (on Fable 5.2). Each fault was reproduced in `7d911ad` first.
+
+- *Reproduced.* Bodies: a man put 0.7 m from the pub's wall, facing away from it, and knocked out (`goDown`) lay with
+  his head, neck, chest and a hand inside the wall; one shot dead (`die`) beside the barrels lay with chest and hips in
+  the wall and a hand in a barrel. Neither asks `roomBehind` as `takeBlow` does. Pulling up: Space while swimming
+  beside the work boat does nothing (`swim` uses the press only for a ladder). The ladder: `climbLadder` is one vault
+  of 2.2 s whose rise is its first 45 %, so the eyes go from the water to 3.5 m over it in 1.0 s; the hands are put at
+  fixed spots before the eyes (`src/body.js`), beside the rails; the view skims the planks' edge near the top.
+- *Measured, above the water (-1.7):* the rowboats' floor 0.19 m, the work boat's deck 0.56 m, the pier and the quay
+  1.7 m everywhere. The plan's "the pier or quay edge where it is low" has no such place.
+- *Matt's cards.* Reach: "Boats only (Recommended)": about 0.8 m, so the rowboats and the work boat; the pier and quay
+  keep the ladders and the beach. Boxed in: "Slide it clear (Recommended)": a body with no clear floor any way is
+  eased to the nearest open floor as it lands; bodies do not shove crates or barrels (asked what suits the ragdolls
+  best: the room test carries over, shoving would be thrown away). The ladder: asked how hard a ladder he controls
+  would be ("Later on if there are more latters it would be nice for the player to be able to control there descent
+  and ascent. We should make sure that there is a prompt to climb up and down ladders and that the player actually
+  turns around to climb down a ladder"), then "You control it (Recommended)": one ladder system, a prompt to climb up
+  or down, forward climbs, back descends, letting go hangs, a turn round at the top to go down. This replaces the
+  plan's one automatic movement. Model: "I'll use Fable for this one", back to Opus for build 4.
+- Nothing is built yet: Matt asked which thinking level first.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

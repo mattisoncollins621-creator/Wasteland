@@ -94,9 +94,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 - **Phase 2, builds 1 and 2 are published** (D-106, D-108); the last is `7d911ad`, 345 checks. Matt's Chromebook
   checklists are in the plan's "Build 1 as built" and "Build 2 as built".
-- **Next: build 3**, bodies and movement, on Opus at high thinking (Matt's model table; Fable only if a piece fails
-  twice): the body-fall stopgap, pulling up out of the water, the ladder climb (all under the plan's "Parked for
-  phase 2"). Then **build 4**: the fire look on people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card,
+- **Next: build 3**, bodies and movement, decided in D-109 (the plan's "Build 3: decided"): the body-fall stopgap
+  (slide clear, no shoving), pulling up into the boats only (0.8 m), and ladders the player controls. On Fable for
+  this build only (Matt, Dec 20); not started. Then **build 4**: the fire look on people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card,
   D-105), the lint's rule changed in that build, and the benchmark's fire step run again.
 - **Draws:** sending the picture is 10.8 ms of 11 on the Chromebook. Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.

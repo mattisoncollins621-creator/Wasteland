@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 337), after phase 2, build 2 was published (D-108).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 338), after build 3 was decided (D-109).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1484,6 +1484,17 @@ Phase 2 runs as four builds, each published and checked on the Chromebook before
 - **Also added to build 2 (Matt, Dec 20, D-107):** older paper and red and green bars.
   - The paper is too bright. Everything on paper (the handbook, conversations, slips, the creator, the smaller boxes and the on-screen keyboard) moves to tone C, “Old paper”: yellowed and a little dimmer, with the text still easy to read.
   - Health is red and stamina is green, as in most games, with a small border around the bars that fits the game, in the style of KCD 2. Matt picked design B, “Brass plate”, from a picture of three: both bars on one dark plate with a brass edge, each bar framed, at the size shown, still fading when both are full.
+
+### Build 3: decided (Dec 20, D-109)
+
+All three faults were reproduced in build `7d911ad` before anything was built, and Matt chose from question cards. Nothing here adds draws.
+
+- **Reproduced.** A man knocked out 0.7 m from the pub wall ended with head, neck and chest inside it; a man shot beside the barrels ended with chest and hips in the wall and a hand in a barrel. Space while swimming beside the work boat did nothing. On the pier ladder the eyes went from the water to above the deck in 1.0 s, the fists hung beside the rails and never touched a rung, and the view skimmed the plank edge at the top.
+- **Heights above the water:** rowboat floor 0.19 m, work boat deck 0.56 m, pier and quay 1.7 m along their whole length (there is no low stretch).
+- **Bodies.** Before a knock-out or death fall, test for room the way a knockdown does. Fall the way the blow goes if clear; otherwise turn to the clearest side; otherwise slide the body to the nearest open floor as it lands. Walls, posts, furniture, crates and barrels all count. Bodies do not shove crates or barrels (Matt: “Slide it clear (Recommended)”). The test for which way is clear is the part kept for phase 4’s ragdolls.
+- **Pulling up out of the water.** Space beside an edge up to about 0.8 m above the water hauls you up and over: both rowboats and the work boat. The pier and quay still need a ladder or the beach (Matt: “Boats only (Recommended)”).
+- **Ladders you control** (Matt: “You control it (Recommended)”, replacing the one automatic movement). One ladder system for every ladder, now and later: a prompt to climb up or down, forward climbs, back descends, letting go hangs, and from the top the player turns around and steps onto the rungs. Matt: “Later on if there are more ladders it would be nice for the player to be able to control their descent and ascent. We should make sure that there is a prompt to climb up and down ladders and that the player actually turns around to climb down a ladder.” Each hand closes on a real rung, the view rises a rung per pull, the hands go flat on the planks at the top, and the view stays clear of the edge.
+- **Model:** Fable for build 3 only (Matt: “I’ll use Fable for this one”), back to Opus for build 4.
 
 ### Build 1 as built (Dec 20, D-106)
 
