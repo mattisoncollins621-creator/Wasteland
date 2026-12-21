@@ -90,21 +90,21 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-20, evening)
+## Where things stand (2026-12-20, night)
 
-- **Phase 2, build 1 is published** (D-106) as `48335dd`, 338 checks: Matt's menu art in the handbook, and the
-  controller (the game noticing one, menus walked without skips, the on-screen keyboard, no jump when a screen
-  shuts). Matt's Chromebook checklist is in the plan's "Build 1 as built".
-- **Phase 2 is four builds** (D-105, the plan's "Phase 2: the short pass"): 2. world fixes (rowboats, blood and
-  glass over water, shelf bottles, the quest timer, the lantern grip) plus the fixed name, Jonah or Wren (the
-  creator's name box goes; the Story chat's note of Dec 20); 3. bodies and movement at high thinking (the body-fall
-  stopgap, climbing out of the water, the ladder); 4. the fire look with `ENABLE_FIRE_DAMAGE_TABLE` switched on
-  (Matt's card), and the fire benchmark step run again. Opus throughout (Matt switched to it); Fable only if a
-  build 3 piece fails twice.
-- **Draws:** sending the picture is still 10.8 ms of 11. Build 1 added none (page pictures). Keep new draws down.
-- **A new check:** `tools/controller-check.js` walks every menu with `nav.audit`. A new menu, or a new page in the
-  handbook, gets added to its walk.
+- **Phase 2, builds 1 and 2 are published** (D-106, D-108); the last is `7d911ad`, 345 checks. Matt's Chromebook
+  checklists are in the plan's "Build 1 as built" and "Build 2 as built".
+- **Next: build 3**, bodies and movement, on Opus at high thinking (Matt's model table; Fable only if a piece fails
+  twice): the body-fall stopgap, pulling up out of the water, the ladder climb (all under the plan's "Parked for
+  phase 2"). Then **build 4**: the fire look on people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card,
+  D-105), the lint's rule changed in that build, and the benchmark's fire step run again.
+- **Draws:** sending the picture is 10.8 ms of 11 on the Chromebook. Builds 1 and 2 added none in town (the shelf
+  goods are one draw per look indoors). Keep new draws down.
+- **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk) and
+  `tools/build2-check.js`.
+- **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
+  seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
-  the sound test room; unticked checklist items for the fire, step 7 and step 8.
+  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1 and 2.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").

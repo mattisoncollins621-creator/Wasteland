@@ -3083,6 +3083,62 @@ everything. It's to bright." Shown the You page in four tones (now, light aging,
   they still fade when both are full. "This size is right (Recommended)": health 8 px and stamina 6 px tall on a plate
   about 236 px wide, as in the picture.
 
+**D-108. Phase 2, build 2: world fixes, the fixed name, the older paper and the bars (Dec 20).**
+
+The second of D-105's builds, with the Story chat's fixed name (Dec 20) and D-107's look.
+
+- *The rowboats* (Matt, Dec 19: "Is this boat meant to be sunk or actually floating?"). The sea's swell where they lie
+  reaches 7 cm and they bob 5 cm, and their floorboards were 13 cm under the waterline. Now the floorboards are 24 cm
+  over the keel (they were 7: `ROWBOAT.floor` in `src/models/boats.js`) and the boats float 13 cm higher, keel 7 cm
+  in the water: the floor stays 11 cm clear at worst. The boxes a swimmer stands on in them went up with them. The
+  work boat was looked at and needs nothing.
+- *Blood and glass off an edge.* Where a drop came down, the ground was looked for no more than 3 m below, and
+  nothing found gave back the height it fell from: the pier's. `area.landAt` looks 8 m down and takes the water's
+  surface where that is higher; blood, bits of a head and broken glass that come down on the water go into it and
+  leave no mark (no red stain on the water: the plan allowed one, "at most"). Off a pier on to lower ground they
+  fall to that ground.
+- *Shelf goods.* Each bottle and mug on the pub's, the store's and the houses' shelves (71 in the pub) is taken off
+  its shelf as the place is built and drawn with the rest of its look, one draw each for green glass, brown glass
+  and stoneware (`area.goods`, `_buildGoods`), as cheap as they were. Reached by a shot (it breaks), a blow or a
+  shove (it comes off over the shelf's edge and falls) or something flying fast (a thrown crate knocked four off),
+  one becomes a loose thing like the bar's bottles. Not in a place that already holds its 100 loose things. Each
+  has the same name every time the place is built ("bottle-s4"), so the save keeps which came off and which broke,
+  and a broken one is replaced in time as the bar's are. The shelves are solid where they are drawn (back, sides,
+  boards), not as one box, so what comes off has room to fall.
+- *The quest timer* (`src/questtimer.js`): minutes of play for each assignment from when it is taken on, when each
+  thing on its sheet was learned, the game minutes waited or slept through while it was open, and its optional parts
+  done (facts listed under an assignment's "optional" in `src/data/quests.json`; none are marked yet). It counts only
+  play: not the handbook, a menu or loading (a conversation counts). Kept in the save. On the frame counter set to
+  "Everything", and in Settings, Testing, "Copy playtest log", for Matt to paste to the Story chat.
+- *The lantern.* The grip was measured: the knuckles over the wire, the finger joints back under it, the fist over
+  the lantern's middle, as Matt asked. The torn, stretched hand of his video did not show in any pose here, still or
+  turning (the forearm's twist stays under 41 degrees). What did show: on a quick turn the hand and the lantern were
+  drawn apart, because the hand reached for where the lantern was before it was moved that frame. A one-handed thing
+  is now where the hand holds it each frame, stopped short of a wall (`carry` in `src/player.js`), not pulled along:
+  the gap stays the grip's own 19 cm turning as standing. Crates are carried as before.
+- *The fixed name* (the Story chat, Dec 20): `PLAYER_NAMES` in `src/character.js`, Jonah for a man and Wren for a woman.
+  The creator's name box and Suggest a name are gone; it shows the whole name, and picking the other body changes it.
+  A save with a body takes the name that fits it, on loading and in the saves list. A save from before the creator
+  (no body yet) keeps its name until the creator opens. The lint holds the names to the plan.
+- *The older paper* (D-107): tone C baked into the menu art and the page's paper colours (`--paper` #ceb992 and the
+  rest of the paper's tans and greys), and the visitor map printed on it. The cover's cloth and the play screen's
+  cream are left as they were.
+- *The bars* (D-107, Matt's "B: Brass plate"): health red over stamina green, each framed, on one dark plate with a
+  worn brass edge, fading when both are full.
+- *Checks:* `tools/build2-check.js`, seven new lines (the check ran to its end, the boats, the edge, the shelves, the
+  timer, the lantern, the look). The creator's lines now ask for the fixed name.
+- *Published* as `7d911ad`: 345 checks passed, none failed (338 and seven new), at the fifth full run. The ones
+  before it found: a stray comment that cut the place off the saves list; the creator part of the handbook check;
+  the old save of before step 7, whose player now takes the fixed name for his body (Jonah: the check asked for his
+  old name); the shot-sound line once (the round met something lying 3.6 m off, now printed when it fails); the pub
+  stairs check once (stopped on the top tread, the known chance of someone standing at the top). Two runs were also
+  started over one still going and were stopped; nothing was published from them.
+- *Since, from the Story chat (Dec 20):* the parents' names are fixed too (Adeline and Gideon Marlowe). The creator
+  never asked for them, so nothing changes in it.
+- *Not tested, for Matt:* how the older paper and the bars look on the Chromebook's screen; the shelves in play (a
+  real shot, punch and thrown bottle, and the frame rate with many off at once); whether the lantern looks right in
+  his hand now and whether the torn hand is gone; the playtest log once he has played the pamphlets quest.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

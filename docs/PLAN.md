@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 331), after phase 2, build 1 was published (D-106).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 337), after phase 2, build 2 was published (D-108).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1479,6 +1479,11 @@ Phase 2 runs as four builds, each published and checked on the Chromebook before
 - **Model:** the chat opened on Fable; Matt switched it to Opus (Dec 20, 14:06) after Claude’s answer that Fable is worth its usage only for build 3.
 
 * **Added to build 2:** the fixed name (Jonah or Wren, Matt, Dec 20, parked above): the creator’s First name box and Suggest a name go, the whole name follows the body, and an older save takes the name that fits its body.
+* **Also fixed: the parents’ first names (Matt, Dec 20).** Adeline Marlowe, the mother, and Gideon Marlowe, the father, so the player types no names at all. The scripts’ (Parent) mark is the dead parent’s name, filled in from which parent the player picks. If the creator asks for a parent’s name anywhere, that box goes too. Lines that say it are voiced once per parent, like every parent line.
+
+- **Also added to build 2 (Matt, Dec 20, D-107):** older paper and red and green bars.
+  - The paper is too bright. Everything on paper (the handbook, conversations, slips, the creator, the smaller boxes and the on-screen keyboard) moves to tone C, “Old paper”: yellowed and a little dimmer, with the text still easy to read.
+  - Health is red and stamina is green, as in most games, with a small border around the bars that fits the game, in the style of KCD 2. Matt picked design B, “Brass plate”, from a picture of three: both bars on one dark plate with a brass edge, each bar framed, at the size shown, still fading when both are full.
 
 ### Build 1 as built (Dec 20, D-106)
 
@@ -1502,6 +1507,29 @@ Published as build `48335dd`: 338 checks passed, none failed, 6 of them new. It 
 - [ ] Close a conversation with A on “walk away”: no jump. Close the handbook with A: no jump.
 - [ ] How the art looks at Chromebook size: the cover, the tab pictures, the stamps and Betty’s poses.
 - [ ] Whether the mode flips back to keys when the mouse is only nudged.
+
+### Build 2 as built (Dec 20, D-108)
+
+Published as build `7d911ad`: 345 checks passed, none failed, 7 of them new. It took five full runs. The runs before found a fault in the saves list (now fixed), checks that still expected typed names, and two known chance failures.
+
+- **Rowboats.** The floorboards were 13 cm under the waterline. They now sit 24 cm above the keel and the boats float 13 cm higher, so the floor stays at least 11 cm clear of the swell. The work boat was checked and needs nothing.
+- **Blood and glass off an edge.** Drops that fly past the pier’s edge now fall into the water and leave no mark. Off a ledge onto lower ground, they fall to that ground. Broken glass does the same.
+- **Shelf bottles and mugs** (pub, store and houses; 71 in the pub). They are still drawn three draws to a room (green glass, brown glass, stoneware), so they cost nothing extra. A shot breaks one. A punch or shove knocks one off the front of the shelf. A thrown crate knocks off what it hits. None come off in a room already holding its 100 loose things. The save remembers which came off and which broke, and broken ones are replaced in time, like the bar’s bottles.
+- **Quest timer** (for the pacing budget; players never see it). For each assignment it records minutes of play from start to finish, when each thing on its sheet was learned, the game minutes skipped by waiting or sleeping, and any optional parts done (none are marked in the quest data yet). It counts only play, not the handbook or menus. It shows on the frame counter when set to “Everything”. To send a log to the Story chat: Settings and pause, Testing, **Copy playtest log**.
+- **Lantern.** The grip measured right: knuckles over the wire, fingers curled back under it, fist centred over the lantern. The torn, stretched hand did not appear in any pose here, still or turning. What did appear was the hand and lantern coming apart on quick turns. A one-handed thing now stays in the hand every frame, stopping short of walls.
+- **Fixed name.** The character creator shows Jonah Marlowe or Wren Marlowe and changes it when the body changes. There is no name box. A save with a body takes the matching name when it loads. The on-screen keyboard is still used for naming saves.
+- **Older paper and the bars** (D-107). Tone C is on everything printed on paper, the visitor map included. Health is red and stamina green, on the brass plate, still fading when both are full.
+- The Story chat also fixed the parents’ names (Adeline and Gideon). The creator never asked for them, so nothing changed there.
+
+**Matt’s part, on the Chromebook:**
+
+- [ ] How the older paper and the new bars look on your screen.
+- [ ] Pub shelves: shoot a bottle, punch one, throw something at them, and watch the frame rate with many knocked off.
+- [ ] Carry the lantern, turn fast and look down: does the hand stay right, and is the torn hand gone?
+- [ ] Look down into the rowboats from the pier: no water inside.
+- [ ] Shoot someone at the pier’s edge: no blood hanging in the air.
+- [ ] Character creator: Jonah or Wren, changing with the body.
+- [ ] Play the pamphlets quest, then Settings and pause, Testing, Copy playtest log, and paste it to the Story chat.
 
 ## Parked for phase 2
 
@@ -1576,6 +1604,12 @@ This needs townsfolk who can swim and climb out, so it goes with the ladder clim
 - **A crime if caught or suspected,** under the suspicion rule above: a townsperson’s things still belong to them, or to their family once they’re dead. **Except enemies:** taking from someone who was trying to kill you (a raider, a hostile gang member, anyone who attacked you first) never counts against you.
 - **Needs bodies that stay,** which phase 4 already has (Matt’s card after step 7), so a body you come back to still has its things.
 
+**Clothes (Matt’s cards, Dec 20: phase 4).** “I think at some point we should probably update the screen so you can choose different clothing to wear on your legs and upper body.”
+
+- **Changing clothes:** the player wears any whole outfit they own and changes it from the Pack page at any time, not only in the creator. Each outfit stays one whole shape, as every person is built today. Tops and bottoms come later (Parked for phase 5).
+- **Taking clothes, as in Skyrim:** an outfit can be taken from the dead and the knocked out, never by pickpocketing. The person is left in plain underclothes, an undershirt and long drawers and nothing less. That takes two new shapes, a man’s and a woman’s, made the way the other outfits were. The looting rules above apply: a crime with townsfolk if caught or suspected, free with enemies. Children are never undressed or looted.
+- **Disguises:** wearing a group’s uniform, such as a Cult robe or a watchman’s coat, lets the player pass as one of them. It can be seen through: people who know the player, or who look closely, may spot them. This builds on the plan’s rule that clothing changes how people respond. What happens when someone sees through it is settled when phase 4 is planned.
+
 **Selling stolen goods is hard (Matt, Dec 19, for trading and crime in phase 4).** “It should be difficult to sell stolen loot, especially if it’s in the same town you stole it from.” Stolen things are marked as stolen (already planned for phase 4 saves). In the town they were taken from, traders won’t buy them, or pay very little, and a trader who recognizes a neighbor’s things may report it, which counts as suspicion under the rule above. Further away it gets easier but never pays full price.
 
 **Fences (Matt, Dec 19).** “Let’s add fences to the game. They could also give quests for items they want and would pay more for.” A fence buys stolen goods without asking questions or reporting you, for less than an honest trader pays for clean goods. Fences also give jobs: a fence wants a particular thing (a named item from a named place or person) and pays well above its price for it, so stealing to order is a reason to sneak, pick locks and pickpocket. Who the fences are and where they work (likely somewhere out of sight: a back room, a boat, the Gator Gang) is story work for phase 3. The fence’s trade and their jobs are built here in phase 4, with trading and crime.
@@ -1584,6 +1618,7 @@ This needs townsfolk who can swim and climb out, so it goes with the ladder clim
 
 - **Crime and suspicion is the hub.** Shooting out lamps, looting, pickpocketing, selling stolen goods, fences, pushing people into the water and drowning all depend on one rule for being caught or suspected. Design it once, before any of them.
 - **Appearance can be evidence.** The player’s condition (dirty, bloody) feeds suspicion: walking into town covered in blood after a killing makes people suspicious. The same condition changes prices, so it touches trading too.
+- **Sneaking around a shop or stall is suspicious (Matt, Dec 20).** “People become suspicious of you if you are sneaking around their shop or stalls. This could later place you as a suspect and a guard will approach you.” A shopkeeper or stall holder who sees the player creeping about their counter or stall grows suspicious, even if nothing is taken. That counts under the suspicion rule above: if something of theirs goes missing later, the player is a suspect, and a guard comes over to them. What the guard does then (asks questions, wants to search the pack, takes a fine) is settled in the phase 4 design session for crime and law.
 - **Light cuts both ways.** If lamps make you easier to see, the lantern you carry does too. Carrying one at night lights you up; shooting out lamps and putting your own lantern away are both stealth choices.
 - **Water needs townsfolk who can swim.** Pushing people in, drowning, burning people running into the sea, ladders, climbing out by boat sides and rowing all rely on it. Phase 2’s ladder and climb-out work should be built so townsfolk can use it later.
 - **Bodies are one system.** Falling through walls, ragdolls, bodies that stay, looting and falls off the pier all touch the same bodies. Phase 2’s stopgap for falls should be easy to replace with the ragdolls.
@@ -1633,6 +1668,7 @@ Loose ends that fit the town build and its art pass, placed here on Dec 19.
 - **Rowing a boat (Matt, Dec 19; his cards: rowboats only, phase 5).** “Eventually we will want the ability to row a boat.” Get into a rowboat, take the oars and row it around the harbor, with the boat built with the harbor and fishing. Only rowboats: the plan’s “no vehicles” still rules out anything with an engine. Climbing into a boat from the water comes earlier, in phase 2.
 - **Trading ships that specialize (Matt, Dec 19).** Ships that call at the harbor, each dealing in its own trade, with their cargo on board as real things you can see: crates, barrels, nets, sacks and the like. They are the sea’s version of the plan’s traders who restock by really travelling: a ship arrives, trades for a few days and sails, and what it carries changes the store’s stock. Which ships there are and what each deals in is decided in phase 3; trading itself comes in phase 4.
 - **A look of their own for every named person (Matt, Dec 19).** About 25 people: the seven Council members, the six from phase 1, Beau, Verna, Wendell Price, the found parent, and the minor named people such as Tully Broom and Nell Hebert. Each should be recognizable by outline alone (Royce’s bulk, Hester’s cane, Price’s neat coat). Background townsfolk keep sharing parts. This extends the plan’s “the six get looks of their own,” and the art waits until the art hold ends at step 9; the Story chat writes a one-line look for each person when their quest is written. The build chat benchmarks 25 unique models on the Chromebook before committing.
+- **Tops and bottoms (Matt’s card, Dec 20).** The character creator and the Pack let the player wear a top and bottoms separately. Every outfit is remade as two pieces that fit one shared body, done together with the new art for named people above, which mixed pieces also help. More pieces per person cost drawing time, so the build chat works out how to keep it down (for example joining each person’s pieces into one shape as they load) and benchmarks it on the Chromebook first. Until then, outfits are whole (phase 4, Clothes).
 - **Children (Matt, Dec 20).** “Once we start adding more people and more customizations we should probably add children. As a rule of thumb you can’t hurt them. We will do what they do in RDR2, kids can’t be shot, hurt, or anything. They do run in fear like everyone else. Their routines can be playing in the square.” The rule: nothing harms a child: shots, blows, thrown things, fire and falls pass them by, aim and lock-on never settle on them, and they can’t be picked up or knocked down. They do see and hear like everyone else and run in fear. Their routines: school or chores in the morning, play in the square in the afternoon, home by dark, and they stay indoors during a dark. Their four games are in the Story lock tab (“Lore: the town’s children”). Bodies and heads come from the same Meshy pipeline as the adults, at child size, with their own walk, run and play clips. Claude can’t check how they look in motion on the Chromebook, so Matt does.
 - **A schoolhouse (Matt, Dec 20).** “We will also want to build a schoolhouse into the village as well.” It goes in with the children. On the visitor map it is the Little Sprouts Learning Center; the town calls it the schoolhouse. It has a teacher, a new named person with a routine of their own. Where it stands is set when the map is locked in phase 3, and it counts toward the town’s enterable buildings.
 

@@ -582,6 +582,18 @@ button or stick used) and false once a real key, click or mouse move is; `useCon
 `keysonly` and `padonly` classes shows one or the other. When a screen shuts (`inMenu() || talk.open` turns false)
 the main loop calls `player.spend()`: the jump button still held from shutting it does nothing until let go.
 
+**Shelf goods** (D-108, `src/area.js`): `place()` takes anything marked `userData.shelfGood` off its model into
+`area.goods` ({ id, kind, look, m, c, r, out, awake }); `_buildGoods()` draws each look as one InstancedMesh.
+`wakeGood(g, vel)` turns one into a loose thing (refused when `full`); `goodAlong` (shots), `pokeGood` (fists and
+shoves) and `goodsTick` (fast loose things) wake them; `applyDynamicState` brings back the woken and the broken.
+A model solid only where drawn is placed with `collider: 'parts'` and lists its boxes in `userData.solids`.
+
+**Landing** (D-108): `area.landAt(x, y, z)` gives { y, wet } for something falling there: the ground up to 8 m down,
+or the water's surface. `gore.land` and `shards.land` use it; what lands wet goes into the water.
+
+**Quest timer** (D-108, `src/questtimer.js`): `timer.start/fact/end` from the quests' `onStart/onFact/onEnd`,
+`timer.skipped(minutes)` from `passTime`, `timer.tick(ms, playing)` each frame; `rows()`, `overlay()`, `log()`.
+
 **Menu art** (D-106): Matt's pictures, cut into `public/assets/ui/` (docs/ASSETS.md), are named in the page's styles
 as `--art-cover`, `--art-plain`, `--art-fancy`, `--art-tabs`, `--art-you`, `--art-stamps`, `--art-betty`, set by
 `src/handbook.js` from the game's own address. `seal(name)` and `betty(pose)` there give the markup for a stamp or
