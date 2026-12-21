@@ -652,7 +652,8 @@ try {
       return { splashes: __wl.area.splashCount, eyesAbove: +(c.y - s).toFixed(2), feet: +P.feet()[1].toFixed(2) };
     });
     await page2.evaluate(() => { const P = __wl.player; P.pos.x = -3.0; P.pos.z = 24 + 14.5; P.yaw = Math.PI / 2; });
-    await page2.keyboard.down('KeyW'); const climbed = await until(() => !__wl.player.swimming && !__wl.player.vaulting, 15000); await page2.keyboard.up('KeyW');
+    // (Swum into, the ladder is taken hold of; forward held climbs it and takes you over its top: D-110.)
+    await page2.keyboard.down('KeyW'); const climbed = await until(() => !__wl.player.swimming && !__wl.player.vaulting && !__wl.player.ladder && __wl.player.grounded, 30000); await page2.keyboard.up('KeyW');
     const b = await page2.evaluate(() => { const f = __wl.player.feet(); return { onPier: Math.abs(f[1]) < 0.15 && f[0] > -8 && f[0] < -4, at: f.map((v) => +v.toFixed(2)) }; });
     // (Off the beach where it is over your head: the solid slope runs out to 24 + 18.2 since D-066.)
     await page2.evaluate(async () => { await __wl.go('town', { pos: [-40, 0, 24 + 20], yaw: 0 }); await new Promise((r) => setTimeout(r, 1500)); });
@@ -1729,6 +1730,33 @@ try {
       `a carried lantern stays in the hand on a quick turn: the hand is ${Ln.still} m from its middle standing still and at most ${Ln.turning} m turning (it was left behind by a step)`);
     check(Lk.paper === '#ceb992' && /207, 74, 58/.test(Lk.health || '') && /120, 184, 79/.test(Lk.stamina || '') && Lk.edge === 'rgb(168, 132, 63)',
       `the handbook's paper is the older paper Matt chose (${Lk.paper}); health is red and stamina green, on a dark plate with a worn brass edge (${Lk.edge})`);
+  }
+  // Phase 2, build 3 (D-110): bodies that fall beside something solid, hauling out of the water, ladders you climb. tools/build3-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./build3-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  build 3 check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-build3-check.json'), JSON.stringify(r, null, 1));
+    check(!r.error && !r.cleanup && r.stage === 'done', `the build 3 check ran to its end (${r.stage})`);
+    const Fp = r.falls?.pub || {}, Ft = r.falls?.town || {};
+    check(Fp.walls >= 2 && Fp.inSolid === 0 && Ft.walls >= 5 && Ft.crates >= 2 && Ft.inSolid === 0 && Fp.turned + Fp.moved + Ft.turned + Ft.moved >= 6,
+      `knocked out or shot beside a wall, a post or a crate, nobody comes to lie in it: in the pub ${Fp.walls} falls, ${Fp.inSolid} with any part in something solid (${Fp.turned} turned to a clear side, ${Fp.moved} eased over the floor, ${Fp.worst} m at most); in the street ${Ft.walls} beside walls and ${Ft.crates} beside crates, ${Ft.inSolid} in something solid (${Ft.turned} turned, ${Ft.moved} eased, ${Ft.nowhere} with no room anywhere near)${(Fp.bad?.length || Ft.bad?.length) ? ' ' + JSON.stringify([...(Fp.bad || []), ...(Ft.bad || [])]).slice(0, 900) : ''}`);
+    check(Ft.open >= 2 && Ft.openTurned === 0 && Ft.openMoved === 0 && Ft.openAway === Ft.open,
+      `in the open a fall is as it was: of ${Ft.open}, ${Ft.openTurned} turned and ${Ft.openMoved} moved, and ${Ft.openAway} fell the way the blow went`);
+    const H = r.haul || {}, hw = H.work || {}, hr = H.row || {}, hp = H.pier || {}, hq = H.quay || {};
+    check(hw.started && hw.grounded && !hw.swimAfter && Math.abs(hw.above - 0.56) < 0.1 && hw.inSolid === 0 && hw.handOff < 0.05 && hw.prompt === H.want
+      && hr.started && hr.grounded && !hr.swimAfter && Math.abs(hr.above - 0.19) < 0.1 && hr.inSolid === 0 && hr.handOff < 0.05 && hr.prompt === H.want,
+      `Space in the water at a boat's side hauls you out onto it ("${hw.prompt}"): the work boat's deck (its edge ${hw.spot} m over the water; you stand ${hw.above} m over it) and a rowboat (its side ${hr.spot} m; you stand ${hr.above} m), the view inside nothing on the way (${hw.inSolid}, ${hr.inSolid} frames) and the hands on the edge as you rise (${hw.handOff}, ${hr.handOff} m off it)`);
+    check(hp.swim && hp.spot == null && !hp.started && hp.swimAfter && hp.prompt !== H.want && hq.swim && hq.spot == null && !hq.started && hq.swimAfter && hq.prompt !== H.want,
+      `the pier and the quay are too high to haul out onto (over ${H.reach} m): Space there does nothing and no prompt offers it (pier ${JSON.stringify({ spot: hp.spot, started: hp.started })}, quay ${JSON.stringify({ spot: hq.spot, started: hq.started })})`);
+    const Ld = r.ladder || {}, up = Ld.up || {}, dn = Ld.down || {}, W_ = Ld.want || {};
+    check(Ld.ladders >= 3 && Ld.promptUp === W_.up && Ld.nearUp === 'up' && Ld.eTook && Ld.promptOn === W_.on && Ld.promptDown === W_.down && Ld.nearDown === 'down' && Ld.eDown,
+      `a ladder says what E does and E does it: from the water "${Ld.promptUp}", on it "${Ld.promptOn}", from the top "${Ld.promptDown}"`);
+    check(Ld.climbedTo > 0.6 && Ld.hang < 0.005 && Ld.backDown > 0.3 && Ld.stickUp > 0.3 && Ld.lookMost <= Ld.numbers?.look + 0.01 && Ld.handsStay && Ld.blocked,
+      `you climb it yourself: forward climbs (${Ld.climbedTo} m up the rungs), letting go you hang (moved ${Ld.hang} m in 20 frames), back goes down (${Ld.backDown} m), a controller's stick does the same (${Ld.stickUp} m); you look round ${Ld.lookMost} rad and no further; the gun and fists keys do nothing and there is no saving on it`);
+    check(Ld.top?.over && Ld.top.onPier && Ld.top.grounded && up.inSolid === 0 && up.noHold === 0 && up.notRung === 0 && up.rungs?.length >= 4 && up.handOff < 0.08,
+      `up and over the top onto the pier (${JSON.stringify(Ld.top?.at)}): a hand held on a rung of the ladder itself in every frame of the climb (${up.noHold} frames with neither; rungs ${JSON.stringify(up.rungs)}; ${up.handOff} m off its hold at most), and the view inside nothing (${up.inSolid} of ${up.frames} frames)`);
+    check(Ld.turned != null && Ld.turned < 0.06 && Math.abs(Ld.under - Ld.numbers?.stand) < 0.02 && Ld.letGo && Ld.notAtOnce && Ld.inWater && Ld.offBottom && dn.inSolid === 0 && dn.noHold === 0 && dn.notRung === 0,
+      `from the top you turn round to it (${Ld.turned} rad off facing it at the end) and step down until your feet are ${Ld.under} m under the edge; Space lets go and you drop into the water; going down past the last rung lets go too (the view inside nothing: ${dn.inSolid} of ${dn.frames} frames; ${dn.noHold} with no hand held)`);
   }
   // The view when the game takes the mouse back (D-099). tools/look-check.js.
   {

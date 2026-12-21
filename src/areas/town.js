@@ -289,14 +289,18 @@ export async function buildTown(settings) {
   const ladders = [];
   const ladder = (x, z, rotY, out) => {
     a.place(S.makeLadder(2.6), [x, 0, z], { rotY, collider: 'none', soft: true });     // you climb it; the wall behind is what is solid
-    ladders.push({ x, z, top: 0, out });
+    ladders.push({ x, z, top: 0, out, h: 2.6 });
   };
   ladder(-17, QUAY, 0, [-17, QUAY - 0.9]);
   ladder(5, QUAY, 0, [5, QUAY - 0.9]);
   ladder(PX + 2.0, QUAY + PL - 1.5, Math.PI / 2, [PX + 1.1, QUAY + PL - 1.5]);   // off the side of the pier, near its end
   a.box([140, 1, 64], [0, WATER - 5.5, QUAY + 32], { visible: false, nav: false });   // the sea bed, 5 m down
   // surface(x, z): the water's height there now, waves included (src/water.js heightAt, set once the sea is made).
-  a.water = { level: WATER, bounds: [-58, QUAY - 1, 58, QUAY + 34], ladders, surface: (x, z) => (a.seaAt ? a.seaAt(x, z) : WATER) };
+  // hulls: where a boat's sides stand higher over the water than what is solid of it (rim, metres over the still
+  // water; out: metres the drawn side is outside the solid box), for a swimmer hauling out over them (D-110). ladders: every ladder here, climbed by src/player.js.
+  const hulls = [[PX - 3.2, QUAY + 5, 0.1], [PX + 3.4, QUAY + 9, -0.15]].map(([x, z, rot]) => ({ x, z, rot, half: [0.8, 2.15], rim: ROWBOAT.rim, out: 0.07 }));
+  a.ladders = ladders;
+  a.water = { level: WATER, bounds: [-58, QUAY - 1, 58, QUAY + 34], ladders, hulls, surface: (x, z) => (a.seaAt ? a.seaAt(x, z) : WATER) };
   a.splashes = new Splashes(a.group, a.water.surface);
   a.splash = (x, z, s, rings) => a.splashes.burst(x, z, s, rings);
   a.tickers.push((dt) => a.splashes.update(dt));

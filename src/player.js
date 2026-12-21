@@ -105,6 +105,37 @@ export const SWIM = { float: 1.52, stand: 1.3, eyes: 0.16, speed: 1.6, fast: 2.5
 // Vaulting (phase 1 step 2, D-060): Space in front of something waist-high (a fence, a low wall, a table, a crate
 // stack) climbs over it in half a second instead of jumping, if there is room on the other side.
 export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.14, maxDrop: 1.6 };
+/**
+ * Ladders (phase 2, build 3, D-110; Matt's card, Dec 20: "You control it"). One way of climbing for every ladder: E
+ * beside one takes hold of it, from below or from the top (where you turn round and step down onto it); forward
+ * climbs, back goes down, neither hangs where you are; Space lets go. Going on up past the top you climb over onto
+ * what the ladder leads to; going on down past the last rung you let go into the water (or step off on the ground).
+ * A ladder is { x, z, top, out: [x, z], h } (where it meets the edge, the height of that edge, where you stand at the
+ * top, its length); `ladderInfo` adds the rest. off: metres your middle is from the wall as you climb. stand: metres
+ * your feet are under the top when your hands reach the tops of the rails (as high as you climb before going over).
+ * speed, fast: metres a second (fast: with the run key). near, grab: metres from which E takes hold, at the top and
+ * from below. on, down, over: seconds to take hold from below, to turn round and step down from the top, and to
+ * climb over the top. look: radians you can look round to either side of the ladder. pulse: how much of each
+ * rung's rise comes as one pull (0: a steady rise). cool: seconds after letting go before a ladder is taken again.
+ */
+export const CLIMB = { off: 0.38, stand: 1.0, speed: 0.9, fast: 1.3, near: 1.15, grab: 0.9, on: 0.5, down: 1.15, over: 1.05, look: 1.25, pulse: 0.5, cool: 0.7, rung: 0.3, first: 0.15, rail: 0.24, out: 0.12 };
+/** What is worked out once for a ladder: the way out from its wall (nx, nz), the way you face on it, its lowest rung. */
+export function ladderInfo(L) {
+  if (L.info) return L.info;
+  const dx = L.x - L.out[0], dz = L.z - L.out[1], d = Math.hypot(dx, dz) || 1, h = L.h || 2.6;
+  const nx = dx / d, nz = dz / d, n = Math.floor((h - CLIMB.first - 0.001) / CLIMB.rung);
+  return L.info = { nx, nz, face: Math.atan2(nx, nz), low: L.top - CLIMB.first - n * CLIMB.rung, rungs: n + 1 };
+}
+/**
+ * Hauling yourself out of the water (phase 2, build 3, D-110; Matt, Dec 19: "I would also like the ability to pull
+ * myself up onto objects like that if they're low enough to the water"; his card, Dec 20: "Boats only"). Space while
+ * swimming at an edge no higher than `maxH` over the water pulls you up and over onto it: hands flat on the edge,
+ * up until your waist is level with it, then in and onto your feet. reach: metres ahead an edge is looked for.
+ * time: seconds. eyes: metres your eyes are over the edge when your arms are straight on it, before you come in
+ * over it. close: metres your middle is from the edge as you go up. (The pier and the quay stand 1.7 m
+ * over the water: too high, and they keep their ladders.)
+ */
+export const HAUL = { reach: 0.85, maxH: 0.8, time: 1.35, eyes: 0.62, close: 0.26 };
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
 const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
@@ -174,7 +205,7 @@ export class Player {
   get locked() { return document.pointerLockElement === this.dom; }
 
   enter(area, pos, yaw = 0) {
-    this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined;
+    this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined; this.ladder = null; this.ladderCool = 0; this.haulAt = null;
     area.hero = this; this.blow = null;                     // creatures and townsfolk know who the player is (src/combat.js)
     this.guarding = false; this.guardT = 0; this.dodge = null; this.dodgeCool = 0; this.step = null; this.knockV.set(0, 0, 0); this.punchView = null; this.charging = false;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
@@ -193,7 +224,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -302,6 +333,8 @@ export class Player {
     const space = this.enabled && this.unspent(k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
     this.spaceWas = space;
     this.downTick(dt, pressed);
+    if (this.ladderCool > 0) this.ladderCool -= dt;
+    if (this.ladder && this.ladderStep(dt, this.enabled ? -fz / Math.max(1, Math.abs(fz)) : 0, wantRun, pressed)) return;
     if (this.vaulting) { this.vaultStep(dt); return; }
     const W = this.area.water;
     if (W) {
@@ -381,7 +414,7 @@ export class Player {
   /** A free seat you are standing by and facing (a chair, a stool, a bench), or null. The player can use what the
    *  townsfolk use: these are their sitting spots, and a seat one of them has claimed is taken. */
   seatNear() {
-    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || !this.grounded) return null;
+    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || this.ladder || !this.grounded) return null;
     const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     let best = null, bd = 1.5;
     for (const s of this.area.spots) {
@@ -393,7 +426,7 @@ export class Player {
   }
   /** A free bed within reach that you are facing, or null (src/wait.js: E sleeps in it). */
   bedNear() {
-    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || !this.grounded) return null;
+    if (!this.area || this.held || this.swimming || this.sitting || this.vaulting || this.ladder || !this.grounded) return null;
     const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     let best = null, bd = 1.9;
     for (const s of this.area.spots) {
@@ -450,7 +483,7 @@ export class Player {
   /** Take one of `kind` out of the pack into your hand (D-091: so a bottle or a mug you picked up can be thrown).
    *  Returns true, or why not: 'hands' (they are full), 'full' (the place holds all the loose things it may), false. */
   holdFromPack(kind) {
-    if (!this.sheet?.count(kind) || !this.area || this.down || this.sitting || this.swimming || this.vaulting) return false;
+    if (!this.sheet?.count(kind) || !this.area || this.down || this.sitting || this.swimming || this.vaulting || this.ladder) return false;
     if (this.held) return 'hands';
     this.forward(_dir);
     const p = this.camera.position, d = this.area.drop(kind, [p.x + _dir.x * 0.45, p.y - 0.3, p.z + _dir.z * 0.45]);
@@ -511,25 +544,142 @@ export class Player {
     // Out: the ground has come back up under your feet (the beach), or you're at a ladder pushing toward it.
     const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
     if (this.controller.computedGrounded() && level - feet < SWIM.stand) { this.swimming = false; this.vy = 0; }
-    for (const L of this.area.water.ladders) {
+    // (Swum into, or Space or E beside it, a ladder is taken hold of: from there you climb it yourself, D-110.)
+    let took = false;
+    if (!(this.ladderCool > 0)) for (const L of this.area.water.ladders) {
       const d = Math.hypot(L.x - this.pos.x, L.z - this.pos.z);
       if (d > SWIM.ladder) continue;
       const toward = (L.x - this.pos.x) * fx + (L.z - this.pos.z) * fz > 0;
-      if (pressed || toward) { this.climbLadder(L); break; }
+      if (pressed || toward) { this.grabLadder(L, 'up'); took = true; break; }
     }
+    // An edge low enough to haul out onto (a boat's side): looked for a few times a second for the prompt, and Space does it.
+    if (!took && this.swimming) {
+      if ((this.haulN = (this.haulN || 0) + 1) % 5 === 0 || pressed) this.haulAt = this.haulSpot(level);
+      if (pressed && this.haulAt) this.haul(this.haulAt);
+    } else this.haulAt = null;
+    if (!this.swimming) this.haulAt = null;
     this.tellSwingers(dt);
   }
 
-  /** Up the ladder and onto the quay or pier, as one movement (like a vault, but slower). */
-  climbLadder(L) {
-    const R = PLAYER.radius, y1 = L.top + PLAYER.halfHeight + R + 0.03;
-    this.swimming = false; this.vy = 0;
-    // Up the rungs first (staying 0.4 m off the wall), then over the top: how far along the way the climb ends.
-    const nx = L.x - L.out[0], nz = L.z - L.out[1], nl = Math.hypot(nx, nz) || 1;
-    const bx = L.x + nx / nl * 0.4 - this.pos.x, bz = L.z + nz / nl * 0.4 - this.pos.z;
-    const wx = L.out[0] - this.pos.x, wz = L.out[1] - this.pos.z, ww = wx * wx + wz * wz || 1;
-    const frac = Math.max(0, Math.min(0.6, (bx * wx + bz * wz) / ww));
-    this.vaulting = { t: 0, x0: this.pos.x, z0: this.pos.z, y0: this.pos.y, x1: L.out[0], z1: L.out[1], y1, apex: y1 + 0.12, frac, dur: 2.2, ladder: true, height: L.top - (this.pos.y - PLAYER.halfHeight - R) };
+  /** The ladder you could take hold of from where you are, and which way you would go: { L, way: 'up' | 'down' }. */
+  ladderNear() {
+    const list = this.area?.ladders;
+    if (!list || this.ladder || this.vaulting || this.sitting || this.down || this.gone || this.ladderCool > 0 || !this.sheet?.alive) return null;
+    const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
+    for (const L of list) {
+      const I = ladderInfo(L), dx = this.pos.x - L.x, dz = this.pos.z - L.z, d = Math.hypot(dx, dz), along = dx * I.nx + dz * I.nz;
+      if (this.grounded && !this.swimming && Math.abs(feet - L.top) < 0.4 && d < CLIMB.near && along < 0.2) return { L, way: 'down' };
+      if ((this.swimming || this.grounded) && feet < L.top - CLIMB.stand - 0.15 && feet > I.low - 1.6 && d < CLIMB.grab && along > -0.15) return { L, way: 'up' };
+    }
+    return null;
+  }
+
+  /** Take hold of a ladder: from below (`up`: on to the rung your feet are level with) or from its top (`down`: you
+   *  turn your back to the drop and step down onto it). What you carry is put down, a gun put away. */
+  grabLadder(L, way = 'up') {
+    const I = ladderInfo(L), feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius, hi = L.top - CLIMB.stand;
+    if (this.held) this.putDown();
+    if (this.armed) this.holster();
+    if (this.lock) this.unlock();
+    this.crouched = false; this.swimming = false; this.haulAt = null; this.vy = 0; this.vel.set(0, 0); this.dodge = null; this.step = null; this.knockV.set(0, 0, 0); this.bob.amp = 0;
+    this.ladder = { L, I, mode: way === 'down' ? 'down' : 'mount', t: 0, feet: way === 'down' ? hi : Math.max(I.low, Math.min(hi, feet)), from: { x: this.pos.x, y: feet, z: this.pos.z, yaw: this.yaw }, going: 0, climbed: 0 };
+    return true;
+  }
+
+  /** Let go of the ladder where you are (Space, the last rung on the way down, or knocked off it). */
+  dropLadder(push = 0.12) {
+    const A = this.ladder; if (!A) return;
+    this.ladder = null; this.ladderCool = CLIMB.cool; this.vy = 0; this.grounded = false;
+    this.pos.x += A.I.nx * push; this.pos.z += A.I.nz * push;
+    this.body.setNextKinematicTranslation(this.pos); this.syncCamera();
+  }
+
+  /** One frame on a ladder. `go`: 1 climbing, -1 going down, 0 hanging. Returns false once you are off it and the
+   *  frame is to go on as any other. */
+  ladderStep(dt, go, fast, pressed) {
+    const A = this.ladder, L = A.L, I = A.I, base = PLAYER.halfHeight + PLAYER.radius, ease = (u) => u * u * (3 - 2 * u), cl = (u) => Math.max(0, Math.min(1, u));
+    if (this.down || this.gone || !this.sheet?.alive) { this.dropLadder(0.2); return false; }
+    const lx = L.x + I.nx * CLIMB.off, lz = L.z + I.nz * CLIMB.off, F = A.from, hi = L.top - CLIMB.stand;
+    const turned = (u) => F.yaw + Math.atan2(Math.sin(I.face - F.yaw), Math.cos(I.face - F.yaw)) * u;
+    A.going = 0; A.bodyYaw = I.face;
+    if (A.mode === 'mount') {
+      // On to it from below: in to the rails, up until your feet find a rung.
+      A.t = Math.min(1, A.t + dt / CLIMB.on); const u = ease(A.t);
+      this.pos.set(F.x + (lx - F.x) * u, F.y + (A.feet - F.y) * u + base, F.z + (lz - F.z) * u); this.yaw = turned(cl(A.t * 1.4)); A.bodyYaw = this.yaw; A.going = A.feet > F.y + 0.05 ? CLIMB.speed : 0;
+      if (A.t >= 1) A.mode = 'on';
+    } else if (A.mode === 'down') {
+      // From the top: you turn your back to the drop, step back over the edge and down until your hands are on the rails.
+      A.t = Math.min(1, A.t + dt / CLIMB.down); const h = ease(cl(A.t / 0.62)), d = ease(cl((A.t - 0.45) / 0.55));
+      this.pos.set(F.x + (lx - F.x) * h, L.top + 0.03 + (A.feet - L.top - 0.03) * d + base, F.z + (lz - F.z) * h); this.yaw = turned(ease(cl(A.t / 0.5))); A.bodyYaw = this.yaw; A.going = A.t > 0.45 ? -CLIMB.speed : 0;
+      if (A.t >= 1) { A.mode = 'on'; F.yaw = I.face; }
+    } else if (A.mode === 'over') {
+      // Over the top: up the last rungs with your hands on the edge, then in over it and onto your feet.
+      A.t = Math.min(1, A.t + dt / CLIMB.over); const up = ease(cl(A.t / 0.58)), in_ = ease(cl((A.t - 0.5) / 0.5));
+      this.pos.set(lx + (L.out[0] - lx) * in_, hi + (L.top + 0.03 - hi) * up + base, lz + (L.out[1] - lz) * in_); A.going = A.t < 0.58 ? CLIMB.speed : 0;
+      A.bodyYaw = I.face + Math.atan2(Math.sin(this.yaw - I.face), Math.cos(this.yaw - I.face)) * in_;
+      if (A.t >= 1) { this.ladder = null; this.ladderCool = CLIMB.cool; this.vy = 0; this.grounded = true; this.lastLadder = A; }
+    } else {
+      if (pressed) { this.dropLadder(0.25); return true; }
+      const sp = (fast ? CLIMB.fast : CLIMB.speed) * (this.sheet ? Math.min(1, this.sheet.moveFactor) : 1);
+      A.feet += go * sp * dt; A.going = go * sp;
+      if (go) { A.climbed += Math.abs(go) * sp * dt; this.sheet?.use('athletics', sp * dt * 0.04); }
+      if (A.feet >= hi) { A.feet = hi; A.going = 0; if (go > 0.3) { A.mode = 'over'; A.t = 0; } }
+      else if (A.feet <= I.low) { A.feet = I.low; A.going = 0; if (go < -0.3) { this.dropLadder(0.2); return true; } }
+      // (Each rung comes as a pull: the view rises faster as a hand draws you up and slower as the next one reaches.)
+      const q = (A.feet - I.low) / CLIMB.rung, fr = q - Math.floor(q);
+      this.pos.set(lx, A.feet - CLIMB.pulse * CLIMB.rung * Math.sin(fr * Math.PI * 2) / (Math.PI * 2) + base, lz);
+      // You can look round as far as your neck turns with both hands on the rungs.
+      const turn = Math.atan2(Math.sin(this.yaw - I.face), Math.cos(this.yaw - I.face));
+      this.yaw = I.face + Math.max(-CLIMB.look, Math.min(CLIMB.look, turn));
+    }
+    this.body.setNextKinematicTranslation(this.pos);
+    this.syncCamera(); this.tellSwingers(dt);
+    return true;
+  }
+
+  /** Is there an edge just ahead of a swimmer, low enough over the water to haul out onto, with room to stand on it?
+   *  Returns how (for `haul`), or null. Only fixed things count. */
+  haulSpot(level) {
+    const W = this.area.world, R = PLAYER.radius, base = PLAYER.halfHeight + R, p = this.pos;
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+    const fixed = (c) => { const b = c.parent(); return !c.isSensor() && (!b || b.isFixed()); };
+    const ray = (x, y, z, dx, dy, dz, len) => { const h = W.castRay(new RAPIER.Ray({ x, y, z }, { x: dx, y: dy, z: dz }), len, true, undefined, undefined, this.collider, undefined, fixed); return h ? h.timeOfImpact : null; };
+    let ahead = null;
+    for (const y of [level + 0.06, level - 0.25, level + 0.4]) { const d = ray(p.x, y, p.z, fx, 0, fz, R + HAUL.reach); if (d != null && (ahead == null || d < ahead)) ahead = d; }
+    if (ahead == null) return null;
+    const hx = p.x + fx * ahead, hz = p.z + fz * ahead, from = level + HAUL.maxH + 0.7;
+    let top = -Infinity;
+    for (const o of [0.08, 0.22]) { const d = ray(hx + fx * o, from, hz + fz * o, 0, -1, 0, HAUL.maxH + 1.0); if (d != null) top = Math.max(top, from - d); }
+    if (!(top > level - 0.2)) return null;
+    // (A boat's sides stand higher than what is solid of it: the hands go on the side, and the view clears it.)
+    let rim = top, ex = hx, ez = hz;
+    for (const h of this.area.water.hulls || []) {
+      const dx = hx + fx * 0.15 - h.x, dz = hz + fz * 0.15 - h.z, c = Math.cos(h.rot), sn = Math.sin(h.rot);
+      if (Math.abs(dx * c - dz * sn) < h.half[0] && Math.abs(dx * sn + dz * c) < h.half[1] && this.area.water.level + h.rim > rim) { rim = this.area.water.level + h.rim; ex = hx - fx * h.out; ez = hz - fz * h.out; }
+    }
+    if (rim - level > HAUL.maxH) return null;
+    let land = null;
+    for (const o of [0.45, 0.6, 0.8]) {
+      const x = hx + fx * o, z = hz + fz * o, d = ray(x, rim + 0.5, z, 0, -1, 0, 1.3);
+      if (d == null) continue;
+      const y = rim + 0.5 - d;
+      if (y > rim + 0.05 || y < top - 0.35) continue;
+      if (W.intersectionWithShape({ x, y: y + base + 0.15, z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(PLAYER.halfHeight * 0.85, R * 0.85), undefined, undefined, this.collider, undefined, fixed)) continue;
+      land = [x, y, z]; break;
+    }
+    if (!land) return null;
+    if (ray(p.x, rim + 1.0, p.z, fx, 0, fz, Math.hypot(land[0] - p.x, land[2] - p.z)) != null) return null;      // (no headroom: under the pier, a cabin's wall)
+    const near = Math.max(0, ahead - HAUL.close), y1 = land[1] + base + 0.03;
+    return { edge: { x: ex, y: rim, z: ez }, fx, fz, cx: p.x + fx * near, cz: p.z + fz * near, x1: land[0], z1: land[2], y1, yA: Math.min(y1, rim + HAUL.eyes - this.eye), height: rim - level };
+  }
+
+  /** Haul out of the water onto the edge `haulSpot` found: one movement, like a vault. */
+  haul(h) {
+    this.swimming = false; this.vy = 0; this.haulAt = null;
+    this.area.splashes?.ring(this.pos.x, this.pos.z, 0.7); this.onAct?.('stroke', 1);
+    this.vaulting = { ...h, haul: true, t: 0, dur: HAUL.time, x0: this.pos.x, z0: this.pos.z, y0: this.pos.y };
+    this.vaultStep(0);
+    return true;
   }
 
   /** Where the body is and how fast it moves, for things that swing when you walk into them (src/swing.js). */
@@ -587,6 +737,17 @@ export class Player {
     const v = this.vaulting;
     v.t = Math.min(1, v.t + dt / (v.dur || VAULT.time));
     const ease = (u) => u * u * (3 - 2 * u), up = 0.45;
+    if (v.haul) {
+      // Out of the water: in to the edge, up on your hands until your waist is level with it, then in over it.
+      const cl = (u) => Math.max(0, Math.min(1, u)), a = ease(cl(v.t / 0.22)), rise = ease(cl((v.t - 0.08) / 0.5)), over = ease(cl((v.t - 0.52) / 0.48));
+      this.pos.set(v.x0 + (v.cx - v.x0) * a + (v.x1 - v.cx) * over, v.y0 + (v.yA - v.y0) * rise + (v.y1 - v.yA) * over, v.z0 + (v.cz - v.z0) * a + (v.z1 - v.cz) * over);
+      this.body.setNextKinematicTranslation(this.pos);
+      this.syncCamera();
+      this.camera.rotation.x -= Math.sin(over * Math.PI) * 0.22;             // the head goes down as you swing in over the edge
+      this.tellSwingers(dt);
+      if (v.t >= 1) { this.vaulting = null; this.vy = 0; this.grounded = true; this.lastVault = v; }
+      return;
+    }
     const h = v.t < up ? v.frac * ease(v.t / up) : v.frac + (1 - v.frac) * ease((v.t - up) / (1 - up));
     const y = v.t < up ? v.y0 + (v.apex - v.y0) * ease(v.t / up) : v.apex + (v.y1 - v.apex) * ease((v.t - up) / (1 - up));
     this.pos.set(v.x0 + (v.x1 - v.x0) * h, y, v.z0 + (v.z1 - v.z0) * h);
@@ -600,7 +761,7 @@ export class Player {
 
   /** The loose thing under the crosshair within reach that can be carried, or null. */
   lookAtLoose() {
-    if (!this.area || this.swimming) return null;      // nothing picked up while swimming
+    if (!this.area || this.swimming || this.ladder) return null;      // nothing picked up while swimming, or on a ladder
     this.forward(_dir);
     const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();
@@ -793,7 +954,7 @@ export class Player {
    * stamina you have. Whatever was in your hands is dropped. by: whoever did it (your view lies over away from them).
    */
   knockDown(by = null) {
-    if (this.down || !this.area || this.gone || this.sitting || this.swimming || this.vaulting || !this.sheet?.alive) return false;
+    if (this.down || !this.area || this.gone || this.sitting || this.swimming || this.vaulting || this.ladder || !this.sheet?.alive) return false;
     const b = by?.fightPos?.(_c);
     // (Which way you go over: away from the side the blow came from.)
     const side = b ? ((b.x - this.pos.x) * Math.cos(this.yaw) - (b.z - this.pos.z) * Math.sin(this.yaw) > 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
@@ -898,7 +1059,7 @@ export class Player {
   onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
-  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.held && !this.down && !!this.sheet?.alive; }
+  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && !this.held && !this.down && !!this.sheet?.alive; }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
   punch() { return this.attack('light'); }
@@ -1051,7 +1212,7 @@ export class Player {
 
   /** The person you are looking at, close enough to speak to (null if nobody). */
   personNear(reach = 2.6) {
-    if (!this.area || this.swimming || this.gone) return null;
+    if (!this.area || this.swimming || this.ladder || this.gone) return null;
     this.forward(_dir);
     // (D-101: asked every frame, so only those standing near enough are looked at closely, from a list kept for it:
     // before, a new list of everyone in the place was made each time.)

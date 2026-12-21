@@ -60,6 +60,17 @@ export { BURN };
  */
 export const DISTRACT = { glance: 4, time: 45, far: 40 };
 export const FALLS = { front: 1.3, turn: 12, ground: 0.7, again: 0.68, trip: 0.9 };
+/**
+ * Room to lie (phase 2, build 3, D-110; Matt, Dec 19: "People's bodies go through walls when knocked out or shot
+ * close by one. Same with other objects"). The floor a fallen body covers, in metres from where they stood, for a
+ * body of scale 1: [behind, ahead, half its width], on their back (`back`: the library's death fall) or on their
+ * face (`front`). lift, tall: the slab of air over the floor that must be empty of walls, posts, furniture, crates
+ * and barrels. turns: how far round from the way the blow goes the fall may be turned, nearest first. rings: metres
+ * the body may be eased over the floor as it lands, when there is no room where they stood. loose: a loose thing
+ * with a half-size under this (a bottle, a mug) is no obstacle. ease: seconds the easing is drawn over.
+ * The stopgap until phase 4's ragdolls; `fallRoom` (which way is clear) is the part they keep.
+ */
+export const LIE = { back: [-1.42, 0.5, 0.58], front: [-0.62, 1.34, 0.5], lift: 0.14, tall: 0.4, turns: [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.25, -2.25, 2.7, -2.7, Math.PI], rings: [0.3, 0.6, 0.9, 1.2, 1.6], loose: 0.18, ease: 0.55 };
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
 const ease = (u) => u * u * (3 - 2 * u);
 // Running away (D-083). away: how many metres further off a place must be to be worth running at the one they fear
@@ -233,7 +244,7 @@ export class NPC {
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
     this.agent?.resetMoveTarget();
     // (They fall the way the blow or the round goes; someone already on the ground dies where they lie.)
-    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01'); else if (rising) this.lieDown(0.3);
+    if (!wasLying) this.fallInto(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01'); else if (rising) this.lieDown(0.3);
     this.floored = null; this.rising = 0;
     this.body.setEnabled(false);
     this.area.onDeath?.(this);
@@ -679,6 +690,71 @@ export class NPC {
     this.play(name, { once: true, fade: way.front ? 0.08 : 0.05 });
     return name;
   }
+  /** A fall they do not get up from at once (knocked out, or dead): the way the blow goes where there is room to lie
+   *  that way; if not, turned to the nearest way that is clear; if there is none where they stand, eased over the
+   *  floor to the nearest place with room as they come down (LIE; Matt's card, Dec 20: "Slide it clear"). */
+  fallInto(way, back) {
+    const to = this.fallRoom(way);
+    if (to.at) {
+      const p = this.obj.position;
+      this.rest = { x0: p.x, z0: p.z, x: to.at.x, y: to.at.y, z: to.at.z, t: 0 };
+      this.agent?.teleport(to.at); this.agent?.resetMoveTarget();
+    }
+    this.fellTo = { turned: to.turned || 0, moved: to.at ? Math.hypot(to.at.x - this.obj.position.x, to.at.z - this.obj.position.z) : 0, clear: to.clear };
+    return this.fallClip(to, back);
+  }
+  /** Is the floor a body would cover clear, lying from (x, y, z) turned to `yaw`, on its face (`front`) or its back?
+   *  Clear: floor under all of it at their own level, and no wall, post, furniture, door, crate or barrel in the slab
+   *  of air just over it. People and small loose things do not count. */
+  lieClear(x, y, z, yaw, front) {
+    const A = this.area, k = this.scale || 1, [a, b, w] = front ? LIE.front : LIE.back, sn = Math.sin(yaw), cs = Math.cos(yaw);
+    for (const u of [a, (a + b) / 2, b]) { const f = A.floorAt(x + sn * u * k, y + 0.3, z + cs * u * k); if (Math.abs(f - y) > 0.22) return false; }
+    const c = (a + b) / 2 * k;
+    let hit = false;
+    A.world.intersectionsWithShape({ x: x + sn * c, y: y + LIE.lift + LIE.tall / 2, z: z + cs * c }, { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) },
+      new RAPIER.Cuboid(w * k, LIE.tall / 2, (b - a) / 2 * k), (col) => {
+        if (col.isSensor()) return true;
+        const body = col.parent();
+        if (!body || body.isFixed()) { hit = true; return false; }
+        const h = body.handle;
+        if (A.hero?.body?.handle === h || A.npcs.some((n) => n.body?.handle === h) || A.creatures.some((n) => n.rigid?.handle === h || n.body?.handle === h)) return true;
+        if (body.isDynamic()) { const d = A.dynamics.find((q) => q.body.handle === h); if (!d || d === A.hero?.held || Math.max(...d.half) < LIE.loose) return true; }
+        hit = true; return false;
+      });
+    return !hit;
+  }
+  /** Where and which way a fall that would go `way` ({ front, yaw }) has room: { front, yaw, turned, at, clear }.
+   *  turned: radians it was turned from the way the blow goes; at: where they are eased to, if not where they stand;
+   *  clear: false when nowhere near had room (the fall is then as it was asked for). Phase 4's ragdolls use this for
+   *  the way of their first push. */
+  fallRoom(way) {
+    const p = this.obj.position, lay = way.front ? way.yaw : way.yaw + Math.PI;
+    const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const tryAt = (x, y, z) => {
+      for (const t of LIE.turns) {
+        const L = lay + t;
+        // (Turned only a little they fall as the blow had them fall; turned far, whichever of on their back or on
+        // their face asks the lesser turn of them.)
+        let front = way.front;
+        if (Math.abs(t) > 1) front = turn(L, this.yaw) < turn(L + Math.PI, this.yaw);
+        for (const f of [front, !front]) { const yaw = f ? L : L + Math.PI; if (this.lieClear(x, y, z, yaw, f)) return { front: f, yaw, turned: t, clear: true }; if (Math.abs(t) <= 1) break; }
+      }
+      return null;
+    };
+    const here = tryAt(p.x, p.y, p.z);
+    if (here) return here;
+    const A = this.area, fixed = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
+    for (const r of LIE.rings) for (let i = 0; i < 12; i++) {
+      const an = lay + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, ux = Math.sin(an), uz = Math.cos(an);   // (away from the wall they would have fallen into, first)
+      const q = A.onNav(p.x + ux * r, p.y, p.z + uz * r);
+      if (Math.hypot(q.x - p.x - ux * r, q.z - p.z - uz * r) > 0.2 || Math.abs(q.y - p.y) > 0.25) continue;
+      // (Never through a wall to the room on its other side.)
+      if (A.world.castRay(new RAPIER.Ray({ x: p.x, y: p.y + 0.5, z: p.z }, { x: ux, y: 0, z: uz }), r + 0.1, true, fixed)) continue;
+      const there = tryAt(q.x, q.y, q.z);
+      if (there) { there.at = { x: q.x, y: q.y, z: q.z }; return there; }
+    }
+    return { front: way.front, yaw: way.yaw, turned: 0, clear: false };
+  }
   /** Flat on the ground again in the pose their fall ended in (from `from`, a share of the fall: a little bounce). */
   lieDown(fade = 0.12, from = 1) {
     const name = this.lieClip || (this.prone ? 'Fall_Front' : 'Hit_Knockback');
@@ -918,7 +994,7 @@ export class NPC {
     this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
     this.fightMode(false);
     this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace * this.sheet.moveFactor;
-    if (!wasLying) this.fallClip(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
+    if (!wasLying) this.fallInto(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
     this.floored = null;
     this.body.setEnabled(false);                             // stepped over, not walked round
   }
@@ -1092,6 +1168,12 @@ export class NPC {
 
     // (Turned as they fall, so the fall goes the way the blow did: FALLS.)
     if (this.spin) { const S = this.spin, d = Math.atan2(Math.sin(S.to - this.yaw), Math.cos(S.to - this.yaw)); this.yaw += d * Math.min(1, dt * FALLS.turn); o.rotation.y = this.yaw; if ((S.t -= dt) <= 0) this.spin = null; }
+    // (Eased over the floor to where there is room to lie, as they come down: fallInto.)
+    if (this.rest) {
+      const R = this.rest; R.t = Math.min(1, R.t + dt / LIE.ease);
+      if (this.state !== 'dead' && this.state !== 'down') this.rest = null;
+      else { const u = ease(R.t); o.position.set(R.x0 + (R.x - R.x0) * u, R.y, R.z0 + (R.z - R.z0) * u); if (R.t >= 1) this.rest = null; }
+    }
     // (Alight: the fire spreads, alive or dead; a body that died rolling comes to rest flat.)
     const rollNow = this.burning ? this.burnStep(dt) : 0;
     if (this.settleRoll) {

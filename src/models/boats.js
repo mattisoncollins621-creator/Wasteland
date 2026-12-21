@@ -34,8 +34,9 @@ const motorGrey = () => shared('motorGrey', () => { const m = lambert({ map: tex
 /** Rowboat, 4.2 m long, 1.45 m across. */
 /** floor: the floorboards' height over the keel. lift: how far above its middle the rowboat floats (its keel 7 cm in
  *  the water), so the floorboards stay clear of the swell and the boat's own bob. floorAt: their height above the
- *  water at the middle, for the box a swimmer stands on in it. */
-export const ROWBOAT = { floor: 0.24, lift: 0.13, floorAt: 0.186 };
+ *  water at the middle, for the box a swimmer stands on in it. rim: the top of its sides over the water amidships
+ *  (0.35 over its middle, and the lift), where a swimmer's hands go to haul in over them (D-110). */
+export const ROWBOAT = { floor: 0.24, lift: 0.13, floorAt: 0.186, rim: 0.5 };
 export function makeRowboat() {
   const g = new THREE.Group(); g.name = 'rowboat';
   const L = 4.2, B = 1.45, N = 16, S = 6;

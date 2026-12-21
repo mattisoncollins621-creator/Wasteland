@@ -68,7 +68,7 @@ const SHOTS = {
   swim2: async () => { await go(SEA); await page.keyboard.down('KeyW'); await wait(1500); await strokeAt(0.52); },
   swim3: async () => { await go(SEA); await page.keyboard.down('KeyW'); await wait(1500); await strokeAt(0.85); },
   tread: async () => { await go(SEA); await wait(2200); },
-  ladder: async () => { await go(SEA); await page.evaluate(() => { const P = __wl.player; P.pos.x = -3.0; P.pos.z = 24 + 14.5; P.yaw = Math.PI / 2; }); await page.keyboard.down('KeyW'); await page.waitForFunction(() => __wl.player.vaulting && __wl.player.vaulting.t > 0.22, null, { timeout: 15000 }).catch(() => console.log('no ladder')); },
+  ladder: async () => { await go(SEA); await page.evaluate(() => { const P = __wl.player; P.pos.x = -3.0; P.pos.z = 24 + 14.5; P.yaw = Math.PI / 2; }); await page.keyboard.down('KeyW'); await page.waitForFunction(() => __wl.player.ladder && __wl.player.ladder.mode === 'on' && __wl.player.ladder.climbed > 0.5, null, { timeout: 15000 }).catch(() => console.log('no ladder')); },
 };
 const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SHOTS);
 for (const full of names) {

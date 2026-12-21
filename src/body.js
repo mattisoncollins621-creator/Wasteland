@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
-import { STROKE_REACH, twoHanded } from './player.js';
+import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -99,6 +99,10 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ease = (u) => u * u * (3 - 2 * u);
+// A hand on a ladder (D-110). low, high: metres under and over its shoulder a rung can be and still be held (the two
+// make two rungs: a hand has every other one). move: seconds from one rung to the next but one. lift: metres the
+// hand comes off the ladder on the way.
+export const CLIMB_HANDS = { low: 0.12, high: 0.48, move: 0.2, lift: 0.07 };
 /** A rotation that takes direction a to direction b, applied on top of q (so q's roll is kept). */
 const swing = (q, from, to, out) => out.setFromUnitVectors(from, to).multiply(q);
 
@@ -258,7 +262,8 @@ export class PlayerBody {
     for (const h of this.headParts) { h.mesh.visible = !own || shadows; h.mesh.material = own ? h.ghost : h.shown; }
 
     // ---- how fast, and which clips ----
-    const yaw = player.yaw, pitch = player.pitch;
+    // (On a ladder the body faces the ladder, whichever way you look: D-110.)
+    const yaw = player.ladder?.bodyYaw ?? player.yaw, pitch = player.pitch;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const mx = player.pos.x - this.last.x, mz = player.pos.z - this.last.z, moved = Math.hypot(mx, mz);
     const v = dt > 0 && moved < 2 ? moved / dt : 0;                 // (a jump of metres is a door or a load, not a sprint)
@@ -267,12 +272,12 @@ export class PlayerBody {
     const way = this.backing < 0 ? -1 : 1;
     this.last.copy(player.pos);
     this.speed += (v - this.speed) * Math.min(1, dt * 10);
-    const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, climb = !!player.vaulting;
+    const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, onLadder = player.ladder || null, climb = !!player.vaulting || !!onLadder;
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     if (sit) want.sit = 1;
     else if ((player.crouched || player.stoop) && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
-    else if (climb) { want.walk = player.vaulting.ladder ? 1 : 0; want.idle = 1 - want.walk; }
+    else if (climb) { want.walk = onLadder && Math.abs(onLadder.going) > 0.05 ? 1 : 0; want.idle = 1 - want.walk; }      // the legs step from rung to rung, and are still when you hang
     else if (sp < 0.15) want.idle = 1;
     else {
       const jog = smooth(1.7, 2.6, sp), spr = smooth(4.0, 5.0, sp), wk = smooth(0.15, 0.5, sp);
@@ -280,7 +285,7 @@ export class PlayerBody {
     }
     const k = Math.min(1, dt * (sit ? 6 : 9));
     for (const n of Object.keys(W)) { W[n] += (want[n] - W[n]) * k; this.actions[n]?.setEffectiveWeight(W[n]); }
-    const rate = swim ? (player.stroking ? 1.1 : 0.55) : climb ? 1.2 : 1;
+    const rate = swim ? (player.stroking ? 1.1 : 0.55) : onLadder ? 1.3 * onLadder.going / CLIMB.speed : climb ? 1.2 : 1;
     // (Each gait is played at the rate that keeps the foot on the ground where it is, for a body this size.)
     const big = this.scale || 1;
     this.actions.walk?.setEffectiveTimeScale(swim || climb ? rate : way * Math.max(0.5, Math.min(1.9, sp / (NAT.walk * big))));
@@ -342,7 +347,8 @@ export class PlayerBody {
       const ry = dt > 0 ? Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw)) / dt : 0, rp = dt > 0 ? (pitch - S.pitch) / dt : 0; S.yaw = yaw; S.pitch = pitch;
       const k = Math.min(1, dt * SWAY.ease); S.x += (cl(ry * SWAY.turn) - S.x) * k; S.y += (cl(-rp * SWAY.turn) - S.y) * k;
     }
-    const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own });
+    const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own, dt });
+    this.goals = goals;                                              // (kept for the checks: where each hand was asked to be)
     if (this.gunAt) {
       if (!this.gunObj) {
         this.gunObj = new THREE.Group(); this.gunShape = gunMesh(); this.gunObj.add(this.gunShape); this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
@@ -383,7 +389,7 @@ export class PlayerBody {
   /** Shoulder to wrist, in metres, as this body is built (0.47 for the tallest man, 0.42 for a small woman). */
   get armLength() { const A = this.arm?.r; return A?.l1 ? A.l1 + A.l2 : null; }
 
-  armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim }) {
+  armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, dt = 0 }) {
     const out = { l: null, r: null };
     if (sit) return out;
     const cam = camera.position, act = this.act;
@@ -404,15 +410,48 @@ export class PlayerBody {
       return { p: c.clone().addScaledVector(f, -along * k).addScaledVector(n, -0.016 * k), f, n, hand, w };
     };
 
-    const v = player.vaulting;
-    if (v && v.ladder) {
-      // Up the ladder: hand over hand on the rails, three pulls on the way up, then onto the top.
-      const V = frame(0.3), up = Math.min(1, v.t / 0.5);
+    const lad = player.ladder;
+    if (lad) {
+      // On a ladder (D-110; Matt, Dec 19: "The hands never touch the ladder"): each hand is on a rung of the ladder
+      // itself and stays on it as you rise past, then lets go and takes the next but one above (the other hand has
+      // the one between). Above the top rung the hands are on the rails; going over the top they are flat on what
+      // you climb onto. Going down is the same the other way.
+      const L = lad.L, I = lad.I, Fw = new THREE.Vector3(-I.nx, 0, -I.nz), Rt = new THREE.Vector3(Math.cos(I.face), 0, -Math.sin(I.face)), Up = new THREE.Vector3(0, 1, 0);
+      const V = { F: Fw, U: Up, R: Rt }, wallX = L.x + I.nx * CLIMB.out, wallZ = L.z + I.nz * CLIMB.out;
+      const H = (this.climbHands ||= { l: {}, r: {} });
+      if (H.on !== lad) { H.on = lad; H.l = {}; H.r = {}; }
+      if (lad.mode === 'over') {
+        both((sg) => palmOn(sg, new THREE.Vector3(L.x - I.nx * 0.14 + Rt.x * sg * 0.37, L.top + 0.012, L.z - I.nz * 0.14 + Rt.z * sg * 0.37), dirn(V, -sg * 0.2, 0, 1), dirn(V, 0, -1, 0), 'press', lad.t < 0.66 ? 1 : 0));
+        return out;
+      }
+      if (lad.mode === 'down' && lad.t < 0.42) return out;            // (turning round: the arms are your own until you step back)
       both((sg) => {
-        const ph = (up * 3 + (sg > 0 ? 0.5 : 0)) % 1, y = -0.34 + 0.42 * (ph < 0.3 ? ease(ph / 0.3) : 1 - (ph - 0.3) / 0.7);
-        // (Each hand comes down over a rung and closes on it, thumb underneath.)
-        return palmOn(sg, at(V, sg * 0.17, y, 0.44), dirn(V, 0, 0.3, 1), dirn(V, 0, -1, 0.25), ph < 0.3 ? 'cup' : 'hook', v.t < 0.62 ? 1 : 0, gripAlong(0.014));
+        const side = sg < 0 ? 'l' : 'r', h = H[side], Sy = this.arm[side].upper.getWorldPosition(_a).y, par = sg > 0 ? 0 : 1;
+        // The rung of this hand's own (every other one) that is in reach of its shoulder.
+        const yOf = (k) => L.top - CLIMB.first - k * CLIMB.rung;
+        if (h.k == null || yOf(h.k) < Sy - CLIMB_HANDS.low - 0.03 || yOf(h.k) >= Sy + CLIMB_HANDS.high + 0.03) {
+          let k = Math.ceil((L.top - CLIMB.first - (Sy + CLIMB_HANDS.high)) / CLIMB.rung - 1e-6);
+          if (((k % 2) + 2) % 2 !== par) k++;
+          k = Math.min(k, I.rungs - 1 - ((I.rungs - 1 - par) % 2 + 2) % 2);
+          const rail = k < 0, y = rail ? Math.min(yOf(k), L.top + 0.38) : yOf(k) + 0.02;
+          const to = new THREE.Vector3(wallX + Rt.x * sg * (rail ? CLIMB.rail + 0.028 : 0.17), y, wallZ + Rt.z * sg * (rail ? CLIMB.rail + 0.028 : 0.17));
+          h.from = h.to ? h.to.clone() : this.arm[side].set ? this.arm[side].p.clone() : to.clone(); h.to = to; h.k = k; h.rail = rail; h.t = h.from.distanceTo(to) < 0.02 ? 1 : 0;
+        }
+        h.t = Math.min(1, (h.t ?? 1) + dt / CLIMB_HANDS.move);
+        const u = ease(h.t), c = h.from.clone().lerp(h.to, u);
+        c.addScaledVector(Fw, -CLIMB_HANDS.lift * Math.sin(u * Math.PI));               // off the ladder and round to the next hold
+        const g = h.rail ? palmOn(sg, c, dirn(V, 0, 0.3, 1), dirn(V, -sg, 0, 0.15), h.t < 0.8 ? 'cup' : 'hook', 1, gripAlong(0.02))
+          : palmOn(sg, c, dirn(V, 0, 0.3, 1), dirn(V, 0, -1, 0.25), h.t < 0.8 ? 'cup' : 'hook', 1, gripAlong(0.014));
+        g.rung = h.rail ? null : h.k; g.held = h.t >= 1;
+        return g;
       });
+      return out;
+    }
+    const v = player.vaulting;
+    if (v && v.haul) {
+      // Out of the water (D-110): both hands flat on the edge itself, pressed on as you rise over them, let go as you come in.
+      const V = { F: new THREE.Vector3(v.fx, 0, v.fz), U: new THREE.Vector3(0, 1, 0), R: new THREE.Vector3(-v.fz, 0, v.fx) };
+      both((sg) => palmOn(sg, new THREE.Vector3(v.edge.x + v.fx * 0.03 + V.R.x * sg * 0.25, v.edge.y + 0.012, v.edge.z + v.fz * 0.03 + V.R.z * sg * 0.25), dirn(V, -sg * 0.25, 0, 1), dirn(V, 0, -1, 0), 'press', v.t < 0.7 ? 1 : 0));
       return out;
     }
     if (v) {

@@ -109,7 +109,9 @@ src/
                       the six is sent from step to step (sendTo), ordinary people keep simple days (goHome);
                       hit, they flinch, then fight back or run, and are knocked out at no health (D-070)
   player.js           first-person controller on Rapier's character controller; carrying, throwing, vaulting,
-                      wading, swimming (the stroke clock) and climbing ladders out of the water; sitting
+                      wading, swimming (the stroke clock), hauling out over a boat's side (`HAUL`, `haulSpot`,
+                      `haul`) and ladders the player climbs (`CLIMB`, `ladderInfo`, `ladderNear`, `grabLadder`,
+                      `ladderStep`: `player.ladder` is { L, I, mode: mount | on | over | down, feet }, D-110); sitting
   save.js             the saves in localStorage: named, one quicksave, three autosaves, each with a version; old
                       ones converted; files out and in; the device's own data (D-095)
   savescreen.js       the handbook's Saves page
@@ -417,6 +419,13 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   fall (`npc.spin`, eased at the top of `update`, for the dead too). The forward fall and the way up from it
   (`Fall_Front`, `Rise_Front`) are made in `townsfolkClips` (`src/assets.js`) by `made(name, poses)`: a pose
   names how far each bone is turned from rest in the world's axes, and bones not named turn with their parent.
+- *Room to lie* (D-110; `LIE`, `fallInto`, `fallRoom`, `lieClear` in `src/npc.js`). A knock-out or a death fall asks
+  `fallRoom(way)` first: the floor the body would cover (`LIE.back`, `LIE.front`, measured from the clips) must have
+  floor under it and nothing fixed, no door, crate or barrel in a slab of air just over it (people and small loose
+  things do not count). It tries the way the blow goes, then turned by `LIE.turns`, then the same from places up to
+  `LIE.rings` away over the floor (never through a wall); the body is eased there by `npc.rest` at the top of
+  `update`. Nothing is shoved. A knockdown that gets up again still uses `roomBehind`. This is the stopgap until
+  phase 4's ragdolls, which keep `fallRoom` for the way of their first push.
   `npc.prone` says which way up they lie, so the right clip gets them up.
 - *On the ground* (`lying`, `fightPos`, `fightTall`, `helpless`, `groundHit` in `src/npc.js`). While someone lies,
   `fightPos` is where their hips really are and `fightTall` is low, so the lock, the reach of a blow and where a
@@ -694,7 +703,8 @@ of five clips by speed; the body is placed by its Head joint each frame, a set d
 grows as you look down (`BACK`). Each arm has a goal or none (`armGoals`): none leaves it to the clip; a goal is a
 hand position, a finger direction and a palm direction in the world, and `solveArm` reaches for it (two bones,
 the shoulder coming forward up to `SHRUG` when it is too far) and blends in by a weight. The player tells the body
-what it does through `player.onAct(kind, arg)` ('throw', 'shove', 'reach'); carrying, vaulting, ladders, swimming
+what it does through `player.onAct(kind, arg)` ('throw', 'shove', 'reach'); carrying, vaulting, hauling out, ladders (each hand on a rung of
+the ladder itself: `CLIMB_HANDS`, and the body facing the ladder whichever way you look), swimming
 (`player.stroke`, 0 to 1) and sitting (`player.sitting`) are read from the player's state. The head and anything
 on the Head joint are swapped to a material that writes no colour, so they cast a shadow without being drawn; a
 test's fixed view (`__wl.view`) shows the head. `PlayerBody.hands(camera)` says where the hands are on the screen
