@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 342), after Matt signed off build 3 (D-112).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 343), after Matt signed off builds 1 to 3 (D-112).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1511,13 +1511,13 @@ Published as build `48335dd`: 338 checks passed, none failed, 6 of them new. It 
 
 **Matt’s part, on the Chromebook with the Xbox controller:**
 
-- [ ] Plug the controller in: the prompts change to X and A. Touch the mouse or a key: they change back.
-- [ ] In the handbook: D-pad left from a page lands on the open tab; up and down then go one tab at a time; A opens a tab; LB and RB turn pages; the right stick scrolls Settings.
-- [ ] Character creator: every button and colour can be reached with the D-pad, including Cancel and Done at the bottom.
-- [ ] Saves page: choose the name box with A, type with the on-screen keyboard, finish with Menu.
-- [ ] Close a conversation with A on “walk away”: no jump. Close the handbook with A: no jump.
-- [ ] How the art looks at Chromebook size: the cover, the tab pictures, the stamps and Betty’s poses.
-- [ ] Whether the mode flips back to keys when the mouse is only nudged.
+- [x] Plug the controller in: the prompts change to X and A. Touch the mouse or a key: they change back.
+- [x] In the handbook: D-pad left from a page lands on the open tab; up and down then go one tab at a time; A opens a tab; LB and RB turn pages; the right stick scrolls Settings.
+- [x] Character creator: every button and colour can be reached with the D-pad, including Cancel and Done at the bottom.
+- [x] Saves page: choose the name box with A, type with the on-screen keyboard, finish with Menu.
+- [x] Close a conversation with A on “walk away”: no jump. Close the handbook with A: no jump.
+- [x] How the art looks at Chromebook size: the cover, the tab pictures, the stamps and Betty’s poses.
+- [x] Whether the mode flips back to keys when the mouse is only nudged.
 
 ### Build 2 as built (Dec 20, D-108)
 
@@ -1534,12 +1534,12 @@ Published as build `7d911ad`: 345 checks passed, none failed, 7 of them new. It 
 
 **Matt’s part, on the Chromebook:**
 
-- [ ] How the older paper and the new bars look on your screen.
-- [ ] Pub shelves: shoot a bottle, punch one, throw something at them, and watch the frame rate with many knocked off.
-- [ ] Carry the lantern, turn fast and look down: does the hand stay right, and is the torn hand gone?
-- [ ] Look down into the rowboats from the pier: no water inside.
-- [ ] Shoot someone at the pier’s edge: no blood hanging in the air.
-- [ ] Character creator: Jonah or Wren, changing with the body.
+- [x] How the older paper and the new bars look on your screen.
+- [x] Pub shelves: shoot a bottle, punch one, throw something at them, and watch the frame rate with many knocked off.
+- [x] Carry the lantern, turn fast and look down: does the hand stay right, and is the torn hand gone?
+- [x] Look down into the rowboats from the pier: no water inside.
+- [x] Shoot someone at the pier’s edge: no blood hanging in the air.
+- [x] Character creator: Jonah or Wren, changing with the body.
 - [ ] Play the pamphlets quest, then Settings and pause, Testing, Copy playtest log, and paste it to the Story chat.
 
 ### Build 3 as built (Dec 20, D-110)

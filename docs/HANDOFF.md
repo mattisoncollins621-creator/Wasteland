@@ -104,6 +104,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Build 3's pieces:** `LIE`/`fallRoom` (`src/npc.js`; phase 4's ragdolls keep `fallRoom`), `HAUL`/`haulSpot`,
   `CLIMB`/`ladderStep` (`src/player.js`), `CLIMB_HANDS` (`src/body.js`). A new ladder is one entry in `area.ladders`.
   No sounds for the ladder or the haul yet (Matt's to choose).
+  For phase 4 (the plan's "Water needs townsfolk who can swim"): the ladders' data is anyone's, the climbing is
+  the player's own; townsfolk need their own mover over `area.ladders` (D-112).
 - **Draws:** sending the picture is 10.8 ms of 11 on the Chromebook. Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
 - **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),
@@ -114,6 +116,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
-  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1 and 2.
+  the sound test room; unticked checklist items for the fire, step 7 and step 8 (builds 1 to 3 are signed off, D-112; the playtest
+  log of the pamphlets quest is still to be pasted to the Story chat).
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").
