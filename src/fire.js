@@ -48,9 +48,10 @@ export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, 
   scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 28, bodies: 8 };
 
 /**
- * The fire-damage table (D-091; Matt's numbers, Dec 18). OFF: while ENABLE_FIRE_DAMAGE_TABLE is false and the menu's
- * switch has not been turned on, fire is exactly what FIRE (above) and BURN (src/burn.js) make it. The flag stays
- * false until Matt says to turn it on (the build fails if it is true); the menu's switch is his to try it with.
+ * The fire-damage table (D-091; Matt's numbers, Dec 18). ON since phase 2, build 4 (D-113; Matt's card, Dec 20: "Yes,
+ * as the last build"), with the fire's new look, so both are judged together by play. The lint fails the build if it
+ * is switched off again. Off (`fireRules.on` false: only the checks that test fire as it was turn it off), fire is
+ * what FIRE (above) and BURN (src/burn.js) make it.
  * Chances are 0 to 1. One entry for each thing that starts a fire:
  *
  * direct   it broke on someone's body or head: `ignite`, how often they catch; `engulfed`, how often one who catches
@@ -66,7 +67,7 @@ export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, 
  * Built on Dec 19 (D-093), still off: `broke`, `setFire` and `fireTick` in src/main.js read it, and `ignite` and
  * `burnStep` in src/npc.js run a burn by it (src/burn.js has the sums). There is no molotov in the game yet.
  */
-export const ENABLE_FIRE_DAMAGE_TABLE = false;
+export const ENABLE_FIRE_DAMAGE_TABLE = true;
 export const FIRE_DAMAGE_TABLE = {
   molotov: {
     direct: { ignite: 0.90, engulfed: 0.50 },
@@ -81,8 +82,8 @@ export const FIRE_DAMAGE_TABLE = {
     roll: { fatal: 0.45 },
   },
 };
-/** Whether the table is in force right now: the flag above, or the switch in the menu ("Fire damage table"), which
- *  is off unless Matt turns it on there. Everything that reads the table asks this. */
+/** Whether the table is in force right now: the flag above (the menu's switch for trying it is gone, D-113).
+ *  Everything that reads the table asks this; a check may turn it off for as long as it runs. */
 export const fireRules = { on: ENABLE_FIRE_DAMAGE_TABLE };
 /** Which entry of the table a thing that breaks into fire goes by (src/shards.js kinds). There is no molotov to
  *  throw yet: its entry is reached only by a test, until there is one. */
@@ -314,6 +315,78 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// ---- The fire on people, as the fireplace draws its fire (phase 2, build 4, D-113; Matt, Dec 19, of the pub's
+// fire: "For the fire on people's bodies when I throw an object at them, I want it to look more like the fire in the
+// fireplace. That fire is really good") ----
+// The fireplace's flame (src/models/furniture.js `makeFire`): a soft shape drawn by a small program on crossed cards,
+// a pale-yellow heart running to orange at its edge, no hard outline, flickering and licking upwards, added to what
+// is behind it. Here each flame is two such cards crossed, standing upright on the limb where it burns (never
+// turned to the eye: Matt, Dec 19, "never flat sheets that turn to face you"), every flame on every person drawn in
+// one go. Each has a foot, a width and a height, a number of its own, how hot it is, which way its top leans, how
+// much of it shows, and how far a loose one rises as it goes.
+// (In full sun the flames are turned down by this share, so their yellow and orange still read against a bright
+// day: Matt's card, Dec 20, "A bit less in daylight". At dusk, at night and indoors they are as the fireplace's.)
+const FIRE_LOOK_SUN = '0.32';
+const WISP_DEEP = 'vec3(0.95, 0.28, 0.04)', WISP_PALE = 'vec3(1.0, 0.82, 0.38)';
+const WISP_VERT = `
+uniform float time;
+attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
+varying vec2 vUv; varying vec3 vP;
+void main() {
+  float t = position.y, seed = iA.z, alpha = iB.z;
+  float ph = time * (2.6 + 1.6 * fract(seed * 7.13)) + seed * 40.0;
+  float h = iA.y * (0.86 + 0.14 * sin(ph * 0.9) + 0.07 * sin(ph * 2.3 + 1.1));
+  float a = seed * 6.2832 + 0.3 * sin(ph * 0.37);
+  vec2 xz = vec2(position.x * cos(a) - position.z * sin(a), position.x * sin(a) + position.z * cos(a));
+  vec3 p = vec3(xz.x * iA.x, t * h, xz.y * iA.x);
+  p.xz += iB.xy * (t * t * h);
+  p.x += sin(ph * 1.3 - t * 3.1) * 0.14 * iA.x * t; p.z += cos(ph * 1.1 - t * 2.7) * 0.14 * iA.x * t;
+  if (iB.w > 0.0) {
+    float u = fract(time * 1.1 * (0.7 + 0.6 * fract(seed * 3.7)) + seed * 5.0);
+    p *= 1.0 - 0.8 * u; p.y += u * iB.w; p.xz += iB.xy * (u * iB.w); alpha *= 1.0 - u * u;
+  }
+  vUv = vec2(position.x + position.z + 0.5, t); vP = vec3(seed, alpha, iA.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(iPos + p, 1.0);
+}`;
+const WISP_FRAG = `
+uniform sampler2D noise; uniform float time; uniform float sun;
+varying vec2 vUv; varying vec3 vP;
+void main() {
+  float seed = vP.x;
+  float n = texture2D(noise, vec2(vUv.x * 0.9 + seed * 3.7, vUv.y * 0.55 - time * 0.95)).r * 0.6 + texture2D(noise, vec2(vUv.x * 1.9 + seed * 1.3, vUv.y * 1.15 - time * 1.6)).g * 0.4;
+  float width = 0.48 * (1.0 - vUv.y * 0.8) + 0.04;
+  float body = 1.0 - smoothstep(width * 0.55, width, abs(vUv.x - 0.5 + (n - 0.5) * 0.2 * vUv.y));
+  float f = body * (1.0 - smoothstep(0.25, 0.95, vUv.y + (n - 0.5) * 0.55)) * smoothstep(0.0, 0.08, vUv.y) * vP.y;
+  if (f < 0.01) discard;
+  vec3 col = mix(${WISP_DEEP}, ${WISP_PALE}, smoothstep(0.3, 0.95, f * (0.8 + 0.4 * vP.z)));
+  gl_FragColor = vec4(col * f * 0.95 * (1.0 - ${FIRE_LOOK_SUN} * sun), f);
+}`;
+// The skin of fire, soft: the same body drawn over itself, but in the fireplace's colours, with soft edges and added
+// to the body under it, brightest at its outline and where the fire is fullest, so the body shows through it as if
+// through flame. Torn open where the pattern climbing through it is thin.
+const SHELL_SOFT_FRAG = `
+uniform float time; uniform sampler2D noise; uniform float k; uniform float sun;
+varying vec3 vW; varying vec3 vWN; varying float vL;
+void main() {
+  if (vL < 0.02) discard;
+  float f = 1.0 - clamp(abs(dot(normalize(vWN), normalize(cameraPosition - vW))), 0.0, 1.0);
+  float n1 = texture2D(noise, vec2(vW.x * 1.6 + vW.z * 1.3, vW.y * 1.1 - time * 1.0)).r;
+  float n2 = texture2D(noise, vec2(vW.z * 3.1 - vW.x * 1.2, vW.y * 2.4 - time * 1.9)).g;
+  float h = vL * (0.45 + 0.9 * (n1 * 0.6 + n2 * 0.4)) + f * f * 0.55 * vL;
+  float a = smoothstep(0.48, 1.15, h) * k;
+  if (a < 0.01) discard;
+  vec3 col = mix(${WISP_DEEP}, ${WISP_PALE}, smoothstep(0.85, 1.35, h));
+  gl_FragColor = vec4(col * a * 0.95 * (1.0 - ${FIRE_LOOK_SUN} * sun), a);
+}`;
+/**
+ * How the fire on people is drawn (D-113). style: 'A' the soft skin of fire alone; 'B' the skin and soft flames
+ * standing on the limbs; 'C' as B, with tall flames over the head and shoulders once they are mostly alight.
+ * Matt's card, Dec 20: "B: skin plus flames". sun: how much full sun turns them down (as FIRE_LOOK_SUN, which the
+ * programs are built with). near, far: metres from the eye past which someone alight has half their flames, and then only the skin (Matt's
+ * card, Dec 20: "Fewer flames far off"). crown: how tall the flames over the head stand in C, against B.
+ */
+export const FIRE_LOOK = { style: 'B', near: 15, far: 30, crown: 1.7, sun: 0.32 };
+
 // Burning oil on the ground: a pool the shape of a splash, with drops thrown out round it, flat on the floor. It
 // burns from its middle; its rim and the drops are oil, dark and wet. Each has a place, a size, a number of its
 // own, and how well it is alight.
@@ -452,7 +525,7 @@ function burnGeometry(seed) {
 
 export function makeFire(scene) {
   const noise = noiseTexture();
-  const timeU = { value: 0 }, noiseU = { value: noise };
+  const timeU = { value: 0 }, noiseU = { value: noise }, sunU = { value: 0 };
   let time = 0, drawn = 0;
   // ---- the pieces of a fire: burning oil, smoke, tongues, and the small flat things ----
   const pools = instanced(scene, new THREE.Float32BufferAttribute([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, -1, 0, -1], 3), FIRE.most + 1, POOL_VERT, POOL_FRAG, { time: timeU, noise: noiseU }, 11.5,
@@ -460,10 +533,13 @@ export function makeFire(scene) {
   const puffs = instanced(scene, new THREE.IcosahedronGeometry(1, 0).attributes.position, 130, PUFF_VERT, PUFF_FRAG, { time: timeU }, 13);
   const tongues = instanced(scene, tongueGeometry(), 460, TONGUE_VERT, TONGUE_FRAG, { time: timeU, noise: noiseU }, 13.5);
   const cards = instanced(scene, new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3), 120, CARD_VERT, CARD_FRAG, { time: timeU, noise: noiseU }, 14, { side: THREE.DoubleSide });
-  const sets = [pools, puffs, tongues, cards];
+  // (Two cards crossed, a unit tall and a unit across, standing on the origin: the fireplace's flame.)
+  const wisps = instanced(scene, new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 0, -0.5, 0, 1, 0.5, 0, 1, -0.5], 3), 260, WISP_VERT, WISP_FRAG, { time: timeU, noise: noiseU, sun: sunU }, 13.6,
+    { side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const sets = [pools, puffs, tongues, cards, wisps];
   // ---- the skin of fire on a body: one material for each person who can be alight at once ----
-  const shellMat = () => new THREE.ShaderMaterial({ uniforms: { time: timeU, noise: noiseU, lv: { value: new Float32Array(SHELL_BONES) }, head: { value: 0 }, sc: { value: 1 }, k: { value: 0 } },
-    vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, transparent: true, depthWrite: false, toneMapped: false });
+  const shellMat = () => new THREE.ShaderMaterial({ uniforms: { time: timeU, noise: noiseU, sun: sunU, lv: { value: new Float32Array(SHELL_BONES) }, head: { value: 0 }, sc: { value: 1 }, k: { value: 0 } },
+    vertexShader: SHELL_VERT, fragmentShader: SHELL_SOFT_FRAG, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
   const shellMats = Array.from({ length: FIRE.people + 2 }, shellMat), shellFree = shellMats.slice();
   // (Its two programs, for a body on a skeleton and for a head, are made when the place loads, with every other, and
   // not the first time somebody burns: a point of each kept in the scene and never seen.)
@@ -537,13 +613,15 @@ export function makeFire(scene) {
   const api = {
     /** The fires on the ground (each { at, floor, t, life, r, by }), and the people alight (each { npc, t }). */
     fires, people,
+    /** How much it is full day where the fire is (0 at night and indoors, 1 in full sun), set with the light. */
+    set sunlit(v) { sunU.value = Math.max(0, Math.min(1, v)); }, get sunlit() { return sunU.value; },
     get burning() { return fires.length + people.length; },
     /** True when as many people are alight as may be at once (someone whose flames are sinking does not count). */
     get full() { let n = 0; for (const P of people) if (P.fade == null) n++; return n >= FIRE.people; },
     get marks() { return scorched; },
     /** How many pieces of fire were drawn last frame (tongues, lumps of smoke, sparks and pools together), how many
      *  people wear a skin of fire, and how many bodies carry burns. */
-    get cards() { return drawn; }, get parts() { return { pools: pools.n, smoke: puffs.n, tongues: tongues.n, small: cards.n, flashes: bursts.length }; }, get skins() { let n = 0; for (const P of people) if (P.shell?.body.visible) n++; return n; }, get bodies() { return scarred.length; },
+    get cards() { return drawn; }, get parts() { return { pools: pools.n, smoke: puffs.n, tongues: tongues.n, flames: wisps.n, flameDraws: wisps.mesh.visible ? 1 : 0, small: cards.n, flashes: bursts.length }; }, get skins() { let n = 0; for (const P of people) if (P.shell?.body.visible) n++; return n; }, get bodies() { return scarred.length; },
     /** A fire starts at `at` on the ground at height `floor`, set by `by` (who is to blame for what it does). */
     start(at, floor, by = null, life = FIRE.life) {
       if (fires.length >= FIRE.most) fires.shift();
@@ -570,7 +648,7 @@ export function makeFire(scene) {
     /** A burst of steam where someone has gone into the water alight. */
     steam(at) { api.puffs = { x: at.x, y: at.y, z: at.z, t: 1.6, seeds: flameSeeds(6) }; },
     /** Each frame: every piece is laid out again; a fire dies down over its last second and a half. */
-    tick(dt) {
+    tick(dt, eye = null) {
       time += dt; timeU.value = time % 1000;
       if (!fires.length && !people.length && !api.puffs && !bursts.length) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
       for (const S of sets) S.n = 0;
@@ -613,21 +691,27 @@ export function makeFire(scene) {
         const sm = P.fade != null ? Math.min(1, Math.max(0, P.smoulder) / 2) * 0.7 * Math.min(1, P.mean * 2) : Math.min(1, P.mean * 1.6);
         if (sm > 0.03) for (const T of P.smoke) puffs.put(P.x + Math.cos(T.a) * T.r * 0.2, P.y + (0.3 + 0.4 * P.mean) * sc, P.z + Math.sin(T.a) * T.r * 0.2, (0.13 + 0.12 * P.mean) * T.k, 2.0, T.seed, sm, P.lx + 0.25, P.lz + 0.1, 0.32, P.fade != null ? 0 : 1);
         if (!on) continue;
-        // the tongues: on every part the fire has reached, bigger as it takes hold there
-        for (const s of P.sites) {
-          const a = P.bones[s.a], lv = P.level[s.part]; if (!a || lv < 0.04 || a.scale.x < 0.01) continue;
-          const ea = a.matrixWorld.elements, b = s.b >= 0 ? P.bones[s.b] : null; let x = ea[12], y = ea[13], z = ea[14];
-          if (b) { const eb = b.matrixWorld.elements; x += (eb[12] - x) * s.u; y += (eb[13] - y) * s.u; z += (eb[14] - z) * s.u; }
-          const g = Math.sqrt(lv), r = s.girth * 0.8 * sc;
-          const w = (0.09 + 0.08 * g) * s.k * s.big * sc, h = (0.2 + 0.46 * g) * s.k * s.big * sc * (0.7 + 0.3 * P.k), al = P.k * Math.min(1, lv * 4);
-          tongues.put(x + Math.cos(s.ang) * r, y + (s.up - 0.03) * sc, z + Math.sin(s.ang) * r, w, h, s.seed, 0.2 + 0.6 * g, P.lx, P.lz, al, 0);
-          if (lv > 0.4) tongues.put(x + Math.cos(s.ang + 2.2) * r, y + (s.up - 0.03) * sc, z + Math.sin(s.ang + 2.2) * r, w * 0.75, h * 0.62, (s.seed + 0.37) % 1, 0.1 + 0.5 * g, P.lx, P.lz, al * Math.min(1, (lv - 0.4) * 4), 0);
-        }
-        // all over them: tall flames stand over the head and shoulders, and bits break away upwards
-        if (P.mean > 0.45) {
-          const g = Math.min(1, (P.mean - 0.45) / 0.4);
-          for (let i = 0; i < P.crown.length; i++) { const T = P.crown[i], b = P.bones[[3, 2, 4, 6][i]]; if (!b || b.scale.x < 0.01) continue; const eb = b.matrixWorld.elements; tongues.put(eb[12], eb[13] - 0.02 * sc, eb[14], 0.22 * T.k * sc, (0.72 + 0.14 * (3 - i)) * T.k * sc * g, T.seed, 0.9, P.lx * 1.4, P.lz * 1.4, P.k * g, 0); }
-          for (const T of P.bits) tongues.put(P.x + Math.cos(T.a) * T.r * 0.22 * sc, P.y + 0.45 * sc, P.z + Math.sin(T.a) * T.r * 0.22 * sc, 0.11 * T.k * sc, 0.2 * T.k * sc, T.seed, 0.3, P.lx, P.lz, P.k * g * 0.9, 0.85);
+        // The flames (D-113): soft ones on every part the fire has reached, bigger as it takes hold there; fewer far
+        // off, none past FIRE_LOOK.far (the skin of fire alone), none at all in style A.
+        const L = FIRE_LOOK, far = eye ? Math.hypot(P.x - eye.x, P.z - eye.z) : 0, half = far > L.near;
+        if (L.style !== 'A' && far <= L.far) {
+          for (let i = 0; i < P.sites.length; i++) {
+            const s = P.sites[i];
+            if (half && i % 2) continue;
+            const a = P.bones[s.a], lv = P.level[s.part]; if (!a || lv < 0.04 || a.scale.x < 0.01) continue;
+            const ea = a.matrixWorld.elements, b = s.b >= 0 ? P.bones[s.b] : null; let x = ea[12], y = ea[13], z = ea[14];
+            if (b) { const eb = b.matrixWorld.elements; x += (eb[12] - x) * s.u; y += (eb[13] - y) * s.u; z += (eb[14] - z) * s.u; }
+            const g = Math.sqrt(lv), r = s.girth * 0.95 * sc;
+            const w = (0.16 + 0.14 * g) * s.k * s.big * sc, h = (0.24 + 0.5 * g) * s.k * s.big * sc * (0.7 + 0.3 * P.k), al = P.k * Math.min(1, lv * 4);
+            wisps.put(x + Math.cos(s.ang) * r, y + (s.up - 0.06) * sc, z + Math.sin(s.ang) * r, w, h, s.seed, 0.3 + 0.7 * g, P.lx, P.lz, al, 0);
+          }
+          // Mostly alight: flames stand over the head and shoulders (taller in C), and bits break away upwards.
+          if (P.mean > 0.45) {
+            const g = Math.min(1, (P.mean - 0.45) / 0.4), tall = L.style === 'C' ? L.crown : 1;
+            for (let i = 0; i < P.crown.length; i++) { if (half && i % 2) continue; const T = P.crown[i], b = P.bones[[3, 2, 4, 6][i]]; if (!b || b.scale.x < 0.01) continue; const eb = b.matrixWorld.elements;
+              wisps.put(eb[12], eb[13] - 0.06 * sc, eb[14], (0.34 + 0.08 * (tall - 1)) * T.k * sc, (0.6 + 0.12 * (3 - i)) * tall * T.k * sc * g, T.seed, 1, P.lx * 1.4, P.lz * 1.4, P.k * g, 0); }
+            if (!half) for (const T of P.bits) wisps.put(P.x + Math.cos(T.a) * T.r * 0.22 * sc, P.y + 0.45 * sc, P.z + Math.sin(T.a) * T.r * 0.22 * sc, 0.16 * T.k * sc, 0.26 * T.k * sc, T.seed, 0.6, P.lx, P.lz, P.k * g * 0.8, 0.85 * tall);
+          }
         }
         if (P.mean > 0.15) for (const T of P.sparks) cards.put(P.x + Math.cos(T.a) * T.r * 0.25, P.y, P.z + Math.sin(T.a) * T.r * 0.25, 0.05, 1.7, T.seed, 2, P.lx, P.lz, P.k, 0.15);
         lit(P.x, P.npc.obj.position.y, P.z, 1.1 + 1.3 * P.mean, P.k * (0.4 + 0.6 * P.mean));

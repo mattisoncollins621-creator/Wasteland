@@ -94,7 +94,7 @@
       n.sheet.health = 9999; n.burnDice = () => 1; FIRE.corpse = 2.5;
       __wl.setFire(new V(n.obj.position.x, n.obj.position.y + 1.2, n.obj.position.z), n.obj.position.y, P, n);
       let rolls = 0, runs = 0, last = null, cardsMost = 0, meanAtDeath = 0, skin = 0, tonguesMost = 0, glow = 0;
-      const g4 = gt; while (gt - g4 < 22 && n.state !== 'dead') { await raf(); const B = n.burning; if (!B) break; if (B.phase !== last) { if (B.phase === 'roll') rolls++; if (B.phase === 'run') runs++; last = B.phase; } cardsMost = Math.max(cardsMost, fire.cards); meanAtDeath = B.mean; skin = Math.max(skin, fire.skins); tonguesMost = Math.max(tonguesMost, fire.parts.tongues); glow = Math.max(glow, fire.people.find((x) => x.npc === n)?.glow || 0); }
+      const g4 = gt; while (gt - g4 < 22 && n.state !== 'dead') { await raf(); const B = n.burning; if (!B) break; if (B.phase !== last) { if (B.phase === 'roll') rolls++; if (B.phase === 'run') runs++; last = B.phase; } cardsMost = Math.max(cardsMost, fire.cards); meanAtDeath = B.mean; skin = Math.max(skin, fire.skins); tonguesMost = Math.max(tonguesMost, fire.parts.flames); glow = Math.max(glow, fire.people.find((x) => x.npc === n)?.glow || 0); }
       const died = n.state === 'dead', secs = r2(gt - g4), burningOn = !!n.burning && !n.burning.out;
       const g5 = gt; while (gt - g5 < 8 && n.burning) { await raf(); cardsMost = Math.max(cardsMost, fire.cards); }
       await lookAt(n);

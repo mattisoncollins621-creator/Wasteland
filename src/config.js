@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS = {
   sound: true,          // the sounds of a fight and the ambience (src/sound.js); footsteps, doors, voices and music are still to come
   rumble: true,         // a controller's vibration when blows land (src/gamepad.js)
   gore: true,           // blood, and limbs a killing round can take off (src/gore.js)
-  fireTable: false,     // the fire-damage table (src/fire.js FIRE_DAMAGE_TABLE, D-093): off until Matt turns it on
+  fireTable: false,     // (no longer read: the fire-damage table is on in the code since D-113; kept so old settings load as they are)
   bob: true,            // the view sinks and sways a little with your steps, and dips when you land (src/player.js BOB)
   detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
   fps: 30,              // frame-rate cap: 30 = a steady 30 (every other 60 Hz refresh, D-048), 0 = as fast as it can

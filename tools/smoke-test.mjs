@@ -1341,7 +1341,9 @@ try {
   }
   // Things that break, thrown things as blows, and Hold from the pack (D-091). Played out by tools/throw-check.js.
   {
-    const r = await page2.evaluate(fs.readFileSync(new URL('./throw-check.js', import.meta.url), 'utf8'));
+    // (Fire as it was before the table, D-113: this check's numbers are the old rules'; the table has its own check.)
+    await page2.evaluate(() => { window.__frWas = __wl.fireRules.on; __wl.fireRules.on = false; });
+    const r = await page2.evaluate(fs.readFileSync(new URL('./throw-check.js', import.meta.url), 'utf8')).finally(() => page2.evaluate(() => { __wl.fireRules.on = window.__frWas; }));
     const K = r.breaks || {}, kinds = ['bottle', 'mug', 'plate', 'jug', 'lantern'], Bl = r.blows || {}, H = r.hard || {}, N = r.onBody || {};
     const bad = kinds.filter((k) => !(K[k]?.held && K[k].broke && K[k].gone && K[k].pieces === K[k].wanted && K[k].far > 1.5 && K[k].sound === K[k].wantSound && K[k].inPack === 0));
     check(!r.error && bad.length === 0 && K.bowl?.held && !K.bowl.broke && r.flying === 0 && r.shards >= 50,
@@ -1354,7 +1356,9 @@ try {
   // How things are thrown, the lantern's fire, people alight, and a crash as a distraction (D-091 build 2).
   // Played out in the page by tools/fire-check.js.
   {
-    const r = await page2.evaluate(fs.readFileSync(new URL('./fire-check.js', import.meta.url), 'utf8'));
+    // (Fire as it was before the table, D-113: this check's numbers are the old rules'; the table has its own check.)
+    await page2.evaluate(() => { window.__frWas = __wl.fireRules.on; __wl.fireRules.on = false; });
+    const r = await page2.evaluate(fs.readFileSync(new URL('./fire-check.js', import.meta.url), 'utf8')).finally(() => page2.evaluate(() => { __wl.fireRules.on = window.__frWas; }));
     const T = r.throws || {}, over = (t) => t && t.style === 'overhand' && t.began && t.act === 'throw' && t.heldStill && t.took > t.wind - 0.06 && t.took < t.wind + 0.2 && t.up > 0.2 && t.tumble > 6 && t.flat < 4 && t.speed > 8 && t.flying;
     check(!r.error && over(T.bottle) && over(T.mug) && T.plate?.style === 'flick' && T.plate.began && T.plate.heldStill && T.plate.side < -0.15 && T.plate.flat > 15 && T.plate.tumble < 4 && T.plate.speed > 8 && T.plate.took > T.plate.wind - 0.06 && T.plate.took < T.plate.wind + 0.2,
       `a throw is drawn back and let go a moment later: a bottle and a mug go overhand (up ${T.bottle?.up} m beside your head, away after ${T.bottle?.took} s, tumbling end over end at ${T.bottle?.tumble} radians a second); a plate is flicked from across your body (${T.plate?.side} m to the left first, away after ${T.plate?.took} s, spinning flat at ${T.plate?.flat})${r.error ? ' ' + r.error : ''} (${JSON.stringify(T)})`);
@@ -1366,8 +1370,8 @@ try {
       && A.spread > 0.12 && A.spread < 0.6 && A.hurt > 5 && A.hurt < 40 && A.burns >= 1 && A.char > 0.03 && A.alive && A.up && !A.stillAlight && A.tilt < 0.05,
       `a lantern thrown at someone sets them alight where it lands: the fire starts small (${A.spread0} of the way over them), they run about in panic (${A.ranFar} m), throw themselves down and roll over and over; the roll puts it out with the fire ${A.spread} of the way over them, ${A.hurt} health gone, and they get up with ${A.burns} patches of burned flesh; no fire is left under them, nothing else lands on them as they roll, and whoever stood near runs (${JSON.stringify(A)})`);
     const E = r.engulfed || {};
-    check(E.died && E.rolls >= 2 && E.runs >= 2 && E.secs > E.engulf && E.mean > 0.95 && E.burningOn && E.outAfter && E.burns >= E.most - 4 && E.char > 0.85 && E.lying < 0.5 && E.crime === 'killing' && E.cardsMost >= 24 && E.skin === 1 && E.tonguesMost >= 30 && E.glow > 0.5 && E.glowAfter === 0,
-      `someone whose rolls do not put it out is up and running again and down again (${E.rolls} rolls), the fire spreading all the while, a skin of fire on them with up to ${E.tonguesMost} tongues of flame standing on it; after ${E.secs} s it is all over them and they die of it; the body burns on and is left with ${E.burns} patches of burned flesh, ${E.char} of the way to black, and it is a killing (${JSON.stringify(E)})`);
+    check(E.died && E.rolls >= 2 && E.runs >= 2 && E.secs > E.engulf && E.mean > 0.95 && E.burningOn && E.outAfter && E.burns >= E.most - 4 && E.char > 0.85 && E.lying < 0.5 && E.crime === 'killing' && E.cardsMost >= 24 && E.skin === 1 && E.tonguesMost >= 24 && E.glow > 0.5 && E.glowAfter === 0,
+      `someone whose rolls do not put it out is up and running again and down again (${E.rolls} rolls), the fire spreading all the while, a skin of fire on them with up to ${E.tonguesMost} soft flames standing on it; after ${E.secs} s it is all over them and they die of it; the body burns on and is left with ${E.burns} patches of burned flesh, ${E.char} of the way to black, and it is a killing (${JSON.stringify(E)})`);
     const K = r.killed || {};
     check(K.dead && K.secs < 3 && K.spreadAtDeath < 0.9 && K.burning && K.spreadAfter >= 1 && K.outAfter && K.burns >= 10 && K.lying < 0.5,
       `fire kills: someone with almost no health left, set alight, is dead in ${K.secs} s, not knocked out, and the body burns on until the fire is all over it (${JSON.stringify(K)})`);
@@ -1385,8 +1389,8 @@ try {
     const r = await page2.evaluate(fs.readFileSync(new URL('./firetable-check.js', import.meta.url), 'utf8'));
     if (r.error) console.log('  fire table check error:', r.error, 'at', r.stage);
     const show = (o) => JSON.stringify(o), L = r.lantern || {}, Mo = r.molotov || {};
-    check(!r.error && r.stage === 'done' && r.off && r.off.on === false && r.off.setting === false && r.off.menu === 'off' && r.off.table,
-      `the fire-damage table ships switched off, in the code and in the menu (where it can be turned on), with Matt's numbers as he gave them (${show(r.off)}${r.error ? '; ' + r.error : ''})`);
+    check(!r.error && r.stage === 'done' && r.off && r.off.on === true && r.off.menu === null && r.off.table,
+      `the fire-damage table ships switched on (D-113), with no switch for it left in the menu, and Matt's numbers as he gave them (${show(r.off)}${r.error ? '; ' + r.error : ''})`);
     check(r.classic?.alight && !r.classic.engulfed && r.classic.source === null && r.classic.spread === 0.03 && r.classic.ground === 0 && r.classicDud && !r.classicDud.alight && r.classicDud.ground === 0,
       `off, fire is as it was: whoever a lantern breaks on is alight by the old rules, and one lantern in ten does not light at all (${show(r.classic)})`);
     check(L.caughtEngulfed?.alight && L.caughtEngulfed.engulfed && L.caughtEngulfed.source === 'oil_lantern' && L.caughtEngulfed.spread === 0.5 && L.caughtPlain?.alight && !L.caughtPlain.engulfed && L.caughtPlain.spread === 0.03
@@ -1415,7 +1419,9 @@ try {
   // tools/standing-check.js: both favors, a seen and an unseen theft from the stall, a private room, a gun, fading.
   // (The numbers are the build's first guesses, for Matt to tune by play: a check that names one says so.)
   {
-    const r = await page2.evaluate(fs.readFileSync(new URL('./standing-check.js', import.meta.url), 'utf8'));
+    // (Fire as it was before the table, D-113: this check's numbers are the old rules'; the table has its own check.)
+    await page2.evaluate(() => { window.__frWas = __wl.fireRules.on; __wl.fireRules.on = false; });
+    const r = await page2.evaluate(fs.readFileSync(new URL('./standing-check.js', import.meta.url), 'utf8')).finally(() => page2.evaluate(() => { __wl.fireRules.on = window.__frWas; }));
     if (r.error) console.log('  standing check error:', r.error, 'at', r.stage);
     const show = (o) => JSON.stringify(o), allNeutral = (w) => w && w.council === 'Neutral' && w.cult === 'Neutral' && w.town === 'Neutral';
     check(!r.error && r.stage === 'done', `the standing check ran to its end${r.error ? ': ' + r.error : ''} (${r.stage})`);
@@ -1757,6 +1763,20 @@ try {
       `up and over the top onto the pier (${JSON.stringify(Ld.top?.at)}): a hand held on a rung of the ladder itself in every frame of the climb (${up.noHold} frames with neither; rungs ${JSON.stringify(up.rungs)}; ${up.handOff} m off its hold at most, with an arm of ${Ld.numbers?.arm} m), and the view inside nothing (${up.inSolid} of ${up.frames} frames)`);
     check(Ld.turned != null && Ld.turned < 0.06 && Math.abs(Ld.under - Ld.numbers?.stand) < 0.02 && Ld.letGo && Ld.notAtOnce && Ld.inWater && Ld.offBottom && dn.inSolid === 0 && dn.noHold === 0 && dn.notRung === 0,
       `from the top you turn round to it (${Ld.turned} rad off facing it at the end) and step down until your feet are ${Ld.under} m under the edge; Space lets go and you drop into the water; going down past the last rung lets go too (the view inside nothing: ${dn.inSolid} of ${dn.frames} frames; ${dn.noHold} with no hand held)`);
+  }
+  // Phase 2, build 4 (D-113): the fireplace's fire on people, fewer flames far off, turned down in the sun. tools/build4-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./build4-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  build 4 check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-build4-check.json'), JSON.stringify(r, null, 1));
+    check(!r.error && !r.cleanup && r.stage === 'done', `the build 4 check ran to its end (${r.stage})`);
+    const Fl = r.flames || {}, Su = r.sun || {};
+    check(r.table?.on === true && r.table.style === 'B' && Fl.near >= 24 && Fl.tongues === 0 && Fl.meshes === 1 && Fl.skinNear === 1,
+      `someone engulfed wears the fireplace's fire (style ${r.table?.style}, with the fire-damage table on): the soft skin of fire and ${Fl.near} soft flames, all of them one mesh (${Fl.meshes}), and no solid tongues on them (${Fl.tongues})`);
+    check(Fl.mid > 0 && Fl.mid < Fl.near * 0.7 && Fl.far === 0 && Fl.skinFar === 1,
+      `further off they cost less: ${Fl.mid} flames past ${20} m, none past ${36} m, where the skin of fire alone is drawn`);
+    check(Su.noon > 0.95 && Su.night === 0 && Su.inside === 0 && Su.down > 0.2 && Su.down < 0.5,
+      `in full sun the flames are turned down by ${Su.down} of their brightness (sunlit ${Su.noon}); not at night (${Su.night}) or indoors (${Su.inside})`);
   }
   // The view when the game takes the mouse back (D-099). tools/look-check.js.
   {

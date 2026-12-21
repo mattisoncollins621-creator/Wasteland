@@ -14,9 +14,9 @@
   const queue = (...v) => { const q = [...v]; __wl.fireDice = () => (q.length ? q.shift() : 0.999); return q; };
   const steps = (secs) => { for (let t = 0; t < secs - 1e-6; t += 0.05) __wl.step(0.05); };
   try {
-    // ---- 0. As it ships: off, in the code and in the menu, with Matt's numbers as he gave them ----
+    // ---- 0. As it ships: on (D-113), with no switch left in the menu, and Matt's numbers as he gave them ----
     const sel = document.getElementById('setFireTable');
-    out.off = { on: FR.on, setting: !!__wl.settings.fireTable, menu: sel ? sel.value : null,
+    out.off = { on: onWas, setting: !!__wl.settings.fireTable, menu: sel ? sel.value : null,
       table: JSON.stringify(T) === JSON.stringify({ molotov: { direct: { ignite: 0.9, engulfed: 0.5 }, splash: { ignite: 0.35, engulfed: 0.1 }, water: { fatal: 0.25, loss: 'heavy' }, roll: { fatal: 0.7 } },
         oil_lantern: { direct: { ignite: 0.6, engulfed: 0.25 }, splash: { ignite: 0.2, engulfed: 0.05 }, water: { fatal: 0.15, loss: 'moderate' }, roll: { fatal: 0.45 } } }) };
     __wl.drifter.dead = true;
