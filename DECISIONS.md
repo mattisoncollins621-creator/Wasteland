@@ -3247,7 +3247,7 @@ the three ladders up and down, the controller, the frame rate): "Everything look
 seems to be in working order." The plan's "Build 3 as built" list is ticked. The readings of D-110 stand as built.
 Next is build 4, on Opus at medium thinking.
 
-- *Builds 1 and 2 too* (his card, 21:5x: "Yes, all good"): their lists are ticked, but for the playtest log of the
+- *Builds 1 and 2 too* (his card, Dec 20: "Yes, all good"): their lists are ticked, but for the playtest log of the
   pamphlets quest, which is an errand of his for the Story chat and was not asked about.
 - *Found late, for phase 4:* the plan's "Parked for phase 4" says "Phase 2's ladder and climb-out work should be built
   so townsfolk can use it later." The build chat had read "Parked for phase 2" and not that line. As built: what a
