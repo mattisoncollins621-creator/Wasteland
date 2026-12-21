@@ -3309,6 +3309,47 @@ of it needs no story. His card: "Yes, start that half now (Recommended)".
 - Phase 4 is done when both halves are. The Story chat and the build chat both push to the repo: fetch and rebase
   as `docs/HANDOFF.md` says.
 
+**D-116. Phase 4's first half: nine builds, and the player's condition planned (Dec 21).**
+
+Matt opened the phase 4 build chat on Opus to plan (Dec 21, 09:16). The plan went to him as question cards. It is
+written out in the plan doc's "Phase 4, first half: the plan" (revision 358; `docs/PLAN.md` refreshed).
+
+- *Order.* Matt's card: "Fable four first (Recommended)". On Fable, high: (1) ragdolls and bodies, (2) into the water,
+  (3 and 4) fuller combat, (5) stealth, (6) trading and haggling. Then on Opus, high: (7) lockpicking, (8) the
+  player's condition, (9) skills and perks, last so each perk is written for a system that exists. A fresh chat for
+  each model.
+- *Fuller combat* was in neither half of D-115. Matt's card: "After water, on Fable (Recommended)". Two builds.
+- *Ragdolls and water as two builds* (Matt: "let's make sure we have everything we need planned out for this phase
+  since it will effect a lot of the fun stuff in the game").
+- *Bodies.* The knocked out go limp too and get up where they land ("Yes, both"). Dragging a body by holding E
+  ("Yes, drag them"). Looting the dead and the knocked out comes with the bodies ("Yes, with bodies"); taking clothes
+  waits for gear. The dead in town: Matt, "There is an ice house that the bodies get put in and then the funerals
+  happen at a certain part of the tide and peoples bodies are pushed out to sea" (the Story tab's lore). His card:
+  "Yes, carry now, ice house later": a collector with the handcart takes them to a stand-in spot now; the ice house
+  (phase 5) and the tide funerals (with the tides, phase 5) later. Outside town, cleared in days. Who collects is
+  the Story chat's.
+- *Wounded:* bandage them, finish them, or leave them (all three). *Your knockout:* "Where you fell, robbed".
+- *Stealth:* "Takedown + extra harm"; throwing things and whistling to lure; snuffing lamps by hand; hiding in
+  bushes and grass; people who search for you; the ground's noise; outfits that count; pickpocketing. Matt added:
+  "You have to pay attention to what your bumping into and how fast you walk as well. You should also need to clean
+  your clothes and bathe or risk having people smell you out if you wreak." (Bumps and pace already make noise;
+  stealth shows when you are heard. The smell comes with build 8.)
+- *Trading:* "KCD2: name your price"; traders' purses "refilled in days". *Lockpicking:* "Find the sweet spot".
+  *Perks:* "Per skill, KCD2 style": every 10 points in a skill gives a pick from its own list (the plan's feature
+  table said one pick each level).
+- *The player's condition,* planned here and not in the Story chat (Matt's card: "Now, in this chat"). One "fed"
+  state; food spoils; overeating slows you; nodding off when badly tired. Sleep in your own bed, a room at Lottie's,
+  rough outdoors (half rest) or anyone's bed (trespass if seen). Body and each outfit dirty on their own; washed at a
+  pump or basin, the tub at home, the sea or Lottie's; clothes at Lottie's, by hand at the tub, or rinsed in the
+  sea. "KCD2: you notice it"; townsfolk comment (the Story chat's words); shown in words, with an icon only when it
+  costs you. Drunk: tipsy, drunk, out cold, and a hangover; Matt: "alcohol buffs your speech skill at first and then
+  after to many it lowers it because you start talking nonsense." *Chilled* (the cards had said "cold", which the
+  plan had no system for; his card: "A short 'chilled' state"): slower stamina until warm, no meter.
+- *Waiting for phase 3 (D-115):* suspicion, guards and fines, fences, being followed, the weekly payment, protected
+  people, the Company candle, taking clothes and disguises. Until crime and law, what is seen counts by step 6's
+  witness rule as it does now.
+- *Next:* build 1 in a new chat on Fable, high.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

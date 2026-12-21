@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 352), after phases 3 and 4 were set to overlap (D-115). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 358), after phase 4's first half was planned (D-116).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1457,6 +1457,8 @@ What that last line means for the build, as things stand: every head keeps its m
 
 **No AI runs in the game for this (Matt asked, Dec 20).** The player’s choices (which parent died, so which one left, and the character’s body) are saved and read back like any other choice, and the scripts’ marks, (Name), (Mother), (she), (Brother), are filled in from them when a line shows. Voiced lines are all made ahead of time: every line with a parent mark is voiced twice, once for each parent; the player’s first name follows the body, Jonah or Wren (below), so each voiced line that says it is made twice, once with each name; and the scripts keep away from words that depend on the player’s own sex, so those need no second version. Lip sync stays as above: Rhubarb works out each clip’s mouth shapes once, ahead of time, and the game only plays them back, which costs the Chromebook almost nothing.
 
+**The player’s own voice (Matt’s card, Dec 21).** “I enjoyed the comments Henry made in KCD 2 and hearing him talk. I didn’t like the character talking in Fallout 4 very much. I also enjoyed the silent protagonist role in the other Bethesda games.” Silent in conversations, voiced outside them. In conversations the player reads and picks full lines, as in Skyrim, and nothing is spoken, so replies stay as many and as long as a scene needs. Outside them, Jonah or Wren says short lines to themself, as Henry does: on finding things, at the quest’s key moments, when hurt or out of breath, in fights, and the odd dry comment on something looked at. A few hundred lines across the game, each made twice (Jonah and Wren, and per parent where one is named), with no lip sync since the player never sees their own face. Voiced in phase 8 with the rest; the lines are written from quest 4 on as part of each script (the quest rule’s step 6), and quests 1 to 3 get theirs added in one pass before phase 6, without changing their final lines.
+
 **The player’s first name is fixed: Jonah for a man, Wren for a woman (Matt, Dec 20).** Like Henry in Kingdom Come, the Marlowe heir has a set name, so every voice can say it. The creator asks for no name; the name follows the body chosen. Each voiced line that says “(Name)” is made twice, once with each name, and four times if it also has a parent mark. This replaces the list of twelve names chosen earlier the same day. The change to the character creator is parked for phase 2.
 
 **Nicknames (Matt, Dec 20).** People also call the player Marlowe, or a nickname earned by what the player does: Goodhaven gives one from the player’s early choices in the village, and later each faction may give its own from how the player deals with them. The story side is in the Story lock sub-tab. Each nickname a line could say is one more recording of that line, so nicknames go in short greetings and barks, and each group has only a few to give.
@@ -1609,8 +1611,8 @@ Published as build `e782f17`: 358 checks passed, none failed, 4 of them new, at 
 | --- | --- | --- | --- |
 | Graphics chip | 14.1 to 14.8 ms | 14.6 ms | 22 |
 | Sending the picture | 8.0 to 9.4 ms | 8.9 ms | 11 |
-| The game’s own work | | 12.4 ms | 24 |
-| Pieces of fire | 405 | 309 | |
+| The game’s own work |  | 12.4 ms | 24 |
+| Pieces of fire | 405 | 309 |  |
 
 One to watch, not from this build: in the gunfight step, sending the picture was 11.5 ms against its 11 (it was 10.7 to 11.6 in the four runs before, with no fire in it). The gunfight still held 100% on the beat.
 
@@ -1647,9 +1649,43 @@ Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here
 - **Menus with a controller (Matt, Dec 20).** “When using a controller the menus don’t adapt as well. They’re much better than they were but could still use some work reacting to the controller. Examples such as scrolling down the menu or trying to click a tab and the controller just won’t go to that one and goes to the one below it.” The fix for phase 2: the stick and d-pad move to the item in the direction pushed, never skipping one; a list scrolls to keep the highlighted item in view; the bumpers switch the handbook’s tabs; and every menu, the character creator and the handbook get the same rules. A build test walks each menu with simulated controller presses and fails on a skipped or unreachable item. Matt checks it with his Xbox controller, since Claude can’t test a real one.
 - **Jumping when a conversation closes (Matt, Dec 20).** “After starting a conversation and then selecting walk away on the controller (the A button) the character will jump as the screen goes away. That button is also used to jump. I want it to stay for jumping and selecting a conversation choice but I don’t want the guy to jump when leaving a conversation.” A stays both jump and select. The fix for phase 2: the press that closes a conversation or any menu is used up by it, and A does nothing in the world until it has been let go. The same goes for closing the handbook, the character creator and any other screen, and for the keyboard’s Space and Enter. A build test closes a conversation with a simulated A press and fails if the player jumps. Matt checks it with his controller.
 
+## Phase 4, first half: the plan (Matt’s cards, Dec 21, D-116)
+
+Nine builds, the Fable ones first. Ragdolls lead, and skills and perks come last so each perk is written for a system that exists. Builds 1 to 6 run in a fresh chat on Fable, high; builds 7 to 9 in another on Opus, high.
+
+| Build | Model | What it holds |
+| --- | --- | --- |
+| 1. Ragdolls and bodies | Fable, high | Limp falls for the knocked out and the dead, started the way `fallRoom` finds clear; the knocked out get up from where they land. A thrown crate knocks people flat, and bodies tumble down stairs. A cap on how many move at once. Bodies that stay, and a knocked-out person, the dog and a fight under way remembered across doors and saves. Dragging a body by holding E, at a slow walk. Looting the dead and the knocked out: what they really own, free from enemies, and theft under step 6’s rule if seen. In town, a collector with the handcart takes the dead to a stand-in spot; once the ice house is built (phase 5) they go there, and the tide funerals come with the tides. Outside town the dead are cleared after a few days. |
+| 2. Into the water | Fable, high | A push, blow, throw or shot past the edge of the pier, the quay or a boat sends someone in, with a splash. Townsfolk swim to a ladder or the beach and climb out with their own mover over `area.ladders` (D-112). The knocked out or badly hurt can drown, which counts as a killing. Someone on fire who goes in is put out. |
+| 3 and 4. Fuller combat | Fable, high | Two builds. Wounded states (down but alive, a lost limb, on fire): they fall, clutch, crawl or flail, then bleed out or burn; you can bandage them (Medicine), finish them, or leave them. Pain sounds (Matt picks them by ear), bystanders who react, and a cap on the wounded. Townsfolk who aim their blows, use combinations, circle and back away. Limbs as weapons and the fear they cause. The molotov to throw. Bullet holes, blood on bodies, clothes and walls, the player bleeding, the dog losing limbs. Stamina for running and jumping. Fire that spreads to loose things and scorches walls. Your own knockout: a dark screen, then waking where you fell an hour later, robbed of some Betties if they were after money; a quest can set its own waking place. |
+| 5. Stealth | Fable, high | Lamp light counts: a lit pool gets you seen, the dark hides you, and your own lantern lights you up. Lamps shot out (heard, looked into, replaced in days) or snuffed by hand. A takedown from behind, and more harm to anyone who hasn’t seen you. Throwing things and whistling to lure people. Hiding in bushes and tall grass. People who lose you search where they last saw you. The ground you walk on makes its own noise; bumping into things and moving fast make noise, and you can see when you’re heard. Outfits change how loud and how easy to see you are. Pickpocketing, a Sneak check; caught, it is theft under step 6’s rule. |
+| 6. Trading and haggling | Fable, high | Amos’s store first, with a page for buying and selling. One price rule from worth, standing, haggling and stolen marks; the player’s condition joins it in build 8. KCD2 haggling: you name a price, the trader counters, and their patience shows and wears down. Stock that runs out and refills, and a purse for each trader that refills in days. Stolen goods marked and hard to sell in the town they came from. Food and lamp oil for sale. The ships’ trade follows the Story lock’s “Lore: trade and money” in phase 5. |
+| 7. Lockpicking | Opus, high | Find the sweet spot: turn the pick until the lock gives; forcing it breaks the pick. Mouse and stick both. Lockpick widens the spot. Locks on doors and containers in the test town. Seen, it counts as trespass or theft under step 6’s rule. |
+| 8. The player’s condition | Opus, high | The needs below. |
+| 9. Skills and perks | Opus, high | Every skill tuned to grow with its own uses. Per-skill perks, KCD2 style: every 10 points in a skill gives one pick from that skill’s own list. |
+
+### The player’s condition
+
+KCD2 style: you notice it, and it never kills. Matt’s cards, Dec 21.
+
+- **Fed:** one state, filled by food and drink. Fresh fish and bread spoil in days; salted and dried food keeps. Spoiled food makes you queasy. Overeating leaves you a little slower and shorter of breath for a while.
+- **Sleep:** your own bed (full rest, and it saves), a paid room at Lottie’s (full rest), rough outdoors on a bedroll or the ground (half rest, chilled at night), or anyone’s bed (full rest; seen, it is trespass). Badly tired, your view dims; pushed far enough, you fall asleep where you stand.
+- **Clean:** your body and each outfit you own get dirty on their own. Your body: a pump or basin (hands and face: blood and some dirt), the tub at home (a full wash, which takes a while), the sea (blood and half the dirt, and it chills you), or a hot bath paid for at Lottie’s. Clothes: washed at Lottie’s for pay, by hand at the tub (free, an hour, then worn damp and chilled for a while), or rinsed in the sea (the blood comes out, half the dirt). Someone who reeks can be smelled by people nearby, which counts in stealth.
+- **Drunk:** tipsy, drunk, then out cold. The plan’s sway, blur and weave grow with each drink, and aim and sneaking get worse. Speech rises while tipsy, then falls once drunk, because you start talking nonsense (Matt). Out cold, you sleep where you are. A hangover comes the next morning.
+- **Chilled:** a short state from sleeping rough at night, the sea in late fall and damp clothes. Stamina comes back slower until you warm up by a fire, indoors or in dry clothes. No meter. Weather uses it in phase 5.
+- **What it does:** well fed heals faster; hungry means less stamina and no healing. Rested learns faster; tired means slow stamina and shaky aim. Clean helps talk and prices; filthy or bloody hurts them.
+- **Shown:** in words on the handbook’s You page (“Hungry”, “Bloody clothes”), and a small icon on the play screen only once a need starts to cost you. No draining bar.
+- **Said out loud:** townsfolk comment on someone filthy, bloody, drunk or worn out, in passing lines and as openers in conversations. The Story chat writes the words, by the script rule.
+
+### Waiting until phase 3 locks, and for the Story chat
+
+By D-115 these wait: suspicion, guards and fines; fences; being followed (Price’s watcher); the weekly payment; protected people; the Company candle; taking clothes from bodies and disguises (with gear: taking clothes needs underclothes shapes from Meshy). For the Story chat: who collects the dead, the comments on the player’s condition, and Lottie’s room and bath.
+
+To watch: sending the picture in the gunfight is 11.5 ms of 11 (D-114). Ragdolls cost the processor, not draws. The lamp light for stealth is worked out for sight only and adds no lights to the picture.
+
 ## Parked for phase 4
 
-**To plan before phase 4 starts: the player’s condition (Matt, Dec 19).** Sleep, food and drink, and staying clean are in the plan as Kingdom Come-style effects (World rules, “The player’s condition”), but none of the detail is decided. The Story chat runs a design session with Matt, as it did for steps 6, 7 and 8, before the build chat starts phase 4. To settle:
+**To plan before phase 4 starts: the player’s condition (Matt, Dec 19).** Sleep, food and drink, and staying clean are in the plan as Kingdom Come-style effects (World rules, “The player’s condition”), but none of the detail is decided. The Story chat runs a design session with Matt, as it did for steps 6, 7 and 8, before the build chat starts phase 4. Planned instead in the build chat with Matt on Dec 21: see “Phase 4, first half: the plan”. To settle:
 
 - Whether thirst is separate from hunger or one “fed” state.
 - How the player gets clean: basins, the bathtub, the sea, or paying at Lottie’s.
@@ -1756,6 +1792,18 @@ Loose ends that fit the town build and its art pass, placed here on Dec 19.
 - **Tops and bottoms (Matt’s card, Dec 20).** The character creator and the Pack let the player wear a top and bottoms separately. Every outfit is remade as two pieces that fit one shared body, done together with the new art for named people above, which mixed pieces also help. More pieces per person cost drawing time, so the build chat works out how to keep it down (for example joining each person’s pieces into one shape as they load) and benchmarks it on the Chromebook first. Until then, outfits are whole (phase 4, Clothes).
 - **Children (Matt, Dec 20).** “Once we start adding more people and more customizations we should probably add children. As a rule of thumb you can’t hurt them. We will do what they do in RDR2, kids can’t be shot, hurt, or anything. They do run in fear like everyone else. Their routines can be playing in the square.” The rule: nothing harms a child: shots, blows, thrown things, fire and falls pass them by, aim and lock-on never settle on them, and they can’t be picked up or knocked down. They do see and hear like everyone else and run in fear. Their routines: school or chores in the morning, play in the square in the afternoon, home by dark, and they stay indoors during a dark. Their four games are in the Story lock tab (“Lore: the town’s children”). Bodies and heads come from the same Meshy pipeline as the adults, at child size, with their own walk, run and play clips. Claude can’t check how they look in motion on the Chromebook, so Matt does.
 - **A schoolhouse (Matt, Dec 20).** “We will also want to build a schoolhouse into the village as well.” It goes in with the children. On the visitor map it is the Little Sprouts Learning Center; the town calls it the schoolhouse. It has a teacher, a new named person with a routine of their own. Where it stands is set when the map is locked in phase 3, and it counts toward the town’s enterable buildings.
+
+**Diving and the water (Matt’s cards, Dec 20).** “Need diving equipment. Need other fun water related activities since this world has a lot of marshes and stuff. Diving and looking for salvage should be a job but you could also find cool things to trade down there or things you need to upgrade your equipment. Maybe there are creatures in certain areas of the water that you have to worry about. There could even be legendary creatures to kill.”
+
+- **Where the gear comes from.** For the story dives in quests 2 and 3, Royce’s crew lends the player a mask, weight belt and fins, and hands out its sealed old-world lamps. After quest 3, Beau gives the player an old kit of their own and says Royce pays for anything worth bringing up. That opens the salvage diving job.
+- **Gear the player owns and upgrades.** A mask (see farther in murky water; better masks see farther). A lamp (sealed old-world lamps light the dark and scare off some creatures; better lamps reach farther). A weight belt and fins (sink fast, swim faster). Old-world air: a rare rebreather or tank for much longer dives, found late and never sold.
+- **The diving job.** Salvage runs as a paid town job, with the other town jobs: dive wrecks and the harbor bottom and bring up what’s worth selling to Royce. Down there are also things to trade and parts for upgrading gear.
+- **Creatures in the water.** Some waters have creatures to watch for, like quest 2’s eel-thing that backs off from a light. They go in with the creatures.
+- **On the marsh.** Traps for crabs and eels, set and checked later, with the catch sold or cooked. Spearfishing on a dive. A flatboat pushed with a pole through marsh channels where rowboats can’t go (still no engines). Breath-hold dares at the pub, for bets.
+- **Phase 7, with the legendary beasts and crafting.** Legendary water beasts to hunt, and upgrading dive gear at a workbench from what’s found.
+- **Before that.** Quests 2 and 3 are built in phase 6, after diving, so the crew’s loan and Beau’s gift use the phase 5 gear.
+
+**Fat for lamp fuel (Matt’s card, Dec 21).** “People should also be able to use the fat from animals for oil lamp fuel too.” Fat from hunted animals, and fish oil, rendered at a hearth into lamp fuel: smokier and dimmer than bought oil, but it burns. It goes in with hunting and cooking (Survival). The trading ships that call are set in the Story lock’s “Lore: trade and money”: the Port Sable trader (last stop before winter), an oil barge, a Company supply ship and a doctor’s boat.
 
 ### Fighting and the wild dog
 
@@ -2172,7 +2220,7 @@ Sound is built from real recordings and judged by ear in a test room, and weathe
 - **Gradual change.** Weather builds and clears over time, with light, sky and sound changing together.
 - **It affects the world.** People head indoors in rain, visibility drops in fog, and storms cover the sound of footsteps.
 - **Cheap by design.** Effects are built for the Chromebook from the start, with most of the look coming from light, fog and sound.
-- **Seasons are optional.** A season would only change the climate table, day length and colors, so it can be added later without rebuilding anything.
+- **Seasons are optional.** A season would only change the climate table, day length and colors, so it can be added later without rebuilding anything. Update (Matt’s card, Dec 21): seasons are now set by the story. Each act or stretch of quests sets the season (climate table, day length, colors, routines and the store’s stock), with no running yearly cycle: act one is late fall, its end and act two are the Surge season and winter. The seasons and holidays are in the Story lock’s “Lore: the calendar and customs” and the Game needs list. Built in phase 5 with the weather.
 
 ## Player features
 
@@ -2193,7 +2241,7 @@ These features come from Bethesda games, Kingdom Come: Deliverance and Fireteam,
 | Notes and terminals | Journals, letters and old computers with small stories and clues | 5 |
 | Scenes without words | Rooms arranged to show what happened there | 5 |
 | Fast travel | Travel to places already discovered | 5 |
-| Diving | Swimming under the water (Matt, Dec 16): murky water you see a few metres into, a low-detail bottom that loads only when your head goes under, and things that sank can be found again. Shallow water such as streams and ponds is partly see-through over the ground that is already there | 5 |
+| Diving | Swimming under the water (Matt, Dec 16): murky water you see a few metres into, a low-detail bottom that loads only when your head goes under, and things that sank can be found again. Shallow water such as streams and ponds is partly see-through over the ground that is already there. Quests 2 and 3 need diving, and act one’s main quests are built in phase 6, so phase 5’s diving is ready before them; the diving job, owned gear and finds are phase 5 too (Matt, Dec 20; see Diving and the water, under Parked for phase 5) | 5 |
 | A companion with opinions | One follower who comments on places and reacts to choices | 6 |
 | A home to decorate | An owned place where collected items can be set out | 7 |
 | Workbenches | Real stations for modifying weapons, repairing gear and cooking | 7 |
@@ -2379,9 +2427,9 @@ Matt set this on Dec 19, after planning act one’s first quest this way. Every 
 3. **Beats and gameplay.** Each beat set beside what the player is actually doing in it (walking somewhere new, searching, sneaking, a fight, a choice). The minutes are added up against the quest’s budget, and the optional parts are marked (Story tab, “Story lock” sub-tab, “The pacing budget”).
 4. **Hole check.** The timeline, who knows what, and anything a player could skip or break by accident, checked before any dialogue is written. Then outside reviewers (ChatGPT, Gemini and Storyflow’s AI) look at the plan and the hole check, notes only, and Matt picks the fixes before step 5 starts (Matt, Dec 20, from quest 3 on).
 5. **Lore and continuity.** What has to be planted now so later payoffs feel earned, and what this quest must stay consistent with.
-6. **Dialogue and barks.** The conversations, scene by scene, plus barks: the short lines people say in fights and while the player is passing, which carry lore without stopping play.
+6. **Dialogue and barks.** The conversations, scene by scene, plus barks: the short lines people say in fights and while the player is passing, which carry lore without stopping play. Plus the player’s asides: the short lines Jonah or Wren says to themself outside conversations (Matt, Dec 21; see Talking mouths).
 7. **Review.** The Story chat’s own check against the plan, then two outside reviewers who give notes only, then a revision.
 8. **Read-aloud and trim.** Matt reads it aloud. Long speeches are cut hard, toward a third shorter, because players skip what runs long; short lines are left alone. Then it is marked final.
-9. **Hand-off.** The assignment sheet, new names for the visitor map, what the quest needs from the game and the map, and what it leaves open for the next quest. The Storyflow map is brought up to date.
+9. **Hand-off.** The assignment sheet, new names for the visitor map, what the quest needs from the game and the map, and what it leaves open for the next quest. The Storyflow map is brought up to date. The Storyflow rule (Matt, Dec 20): the board is updated at every quest’s hand-off and after any lore decision; at the end of each act the whole board is checked before the outside reviewers read it over; and a quest’s temporary review cards are removed once it is final. The needs check (Matt, Dec 20): every hand-off has a table of what the quest needs from the game, in six groups (equipment, quest items, mechanics, places and set pieces, animations and sounds, people and their states), and each row also goes into the Game needs sub-tab of the Plan, with where it is first needed, where it is used again, its phase and whether it is built. Side activities add their rows the same way, so pieces are reused. When the build chat starts a phase, it reads that phase’s rows.
 
 The voice rules that every script follows are at the top of “Step 8: everyday conversations” section, in the Story tab’s “Phase 1 and step 8 scripts (final)” sub-tab: how each person sounds, the accent, and the swearing.
