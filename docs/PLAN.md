@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 340), after phase 2, build 3 was published (D-110).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 341), after the push-back rule (D-111).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -2317,6 +2317,7 @@ Every phase is planned before it is built and checked on the Chromebook before t
 - **Content lives in data files.** Quests, items, people and dialogue sit apart from the engine, so new content can't break it.
 - **Saves never break.** Every save carries a version, and each update converts older saves.
 - **Finish before adding.** A system or area is finished and tested before the next one begins.
+- **Push back first (Matt, Dec 20).** Before building or writing anything Matt asks for, Claude checks it against this plan. If it disagrees with the plan, or it is work a later phase will replace, Claude says so before starting: which part of the plan, what would be thrown away, and what it would do instead. Then Matt decides. This goes for every chat: planning, story and build. Matt: “I can always push back of course but I also don’t always know for sure if what I’m asking for goes against the plan.”
 
 ### The script rule
 

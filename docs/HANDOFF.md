@@ -11,6 +11,10 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 - His standing instructions: "ask me open decisions as question cards in chat, not as lists in a doc. You can't
   hear sound or see the game running on my Chromebook, so tell me what you couldn't test and what I need to check.
   Keep the plan doc updated as decisions are made."
+- **Push back first (Matt, Dec 20, D-111):** before building what he asks for, check it against the plan. If it
+  disagrees with the plan, or a later phase will replace the work, say so before starting (which part of the plan,
+  what would be thrown away, what to do instead) and let him decide, as a question card. "I can always push back of
+  course but I also don't always know for sure if what I'm asking for goes against the plan."
 - Every published step ends with a build and a short Chromebook checklist. Where a reading had to be taken, say
   which, and that it is his to overrule.
 - Story words are used as written (Matt, Dec 19: "Use the words as written. Where the quest and the game differ,

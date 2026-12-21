@@ -3224,6 +3224,22 @@ high thinking, as the plan's table has it).
   Chromebook's frame rate; a real controller; sound (the haul borrows the stroke's, climbing is silent: his to
   choose). On a ladder the legs play the walk and are not put on the rungs, seen only looking down.
 
+**D-111. Push back first (Dec 20).**
+
+Matt, Dec 20, 21:31, after build 3: "How important is it that we keep working on the bodies falling? ... If it's getting
+pushed to the side later maybe we just wasted our time a little adjusting things." Answered: the fall's room test is
+kept for the ragdolls, the turn and the slide are thrown away in phase 4, and nothing more is to be tuned on it
+unless a fall is plainly wrong. Then, 21:32: "Could we make it a rule that you argue back with me if something in
+the plan disagrees or if it's a waste of time to do now if it will be rewritten later? I can always push back of
+course but I also don't always know for sure if what I'm asking for goes against the plan since my memory can only
+hold so much data."
+
+- *The rule,* in the plan's "How we work" and in `docs/HANDOFF.md`: before building or writing what Matt asks for,
+  the chat checks it against the plan; where it disagrees with the plan, or a later phase will replace the work, it
+  says so before starting (which part of the plan, what would be thrown away, what it would do instead), and Matt
+  decides. For every chat: planning, story and build.
+- *For build 3's falls:* a turn or a slide that only looks stiff is written down for the ragdoll phase, not tuned.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
