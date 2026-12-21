@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 341), after the push-back rule (D-111).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 342), after Matt signed off build 3 (D-112).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1567,16 +1567,18 @@ Published as build `762d662`: 354 checks passed, none failed, 9 of them new. It 
 
 **Matt’s part, on the Chromebook:**
 
-- [ ] In the pub, knock out or shoot someone standing close to a wall, a post or the barrels. The body should lie clear. Does the turn or the slide look wrong anywhere?
-- [ ] The same in the street beside a crate.
-- [ ] Swim to the work boat and to each rowboat: the prompt shows, Space pulls you up, the hands are on the edge.
-- [ ] Try Space at the side of the pier and at the quay wall: nothing should happen.
-- [ ] Pier ladder from the water: E (or swim into it), then climb. Are the hands on the rungs? Is the pace right?
-- [ ] Stop half way, look around, go back down, and press Space to let go.
-- [ ] From the top of the pier: E to climb down. Does the turn-around feel right?
-- [ ] The two ladders on the quay wall, up and down.
-- [ ] With the Xbox controller: X takes hold, the stick climbs, A lets go.
-- [ ] The frame rate in town is unchanged.
+- [x] In the pub, knock out or shoot someone standing close to a wall, a post or the barrels. The body should lie clear. Does the turn or the slide look wrong anywhere?
+- [x] The same in the street beside a crate.
+- [x] Swim to the work boat and to each rowboat: the prompt shows, Space pulls you up, the hands are on the edge.
+- [x] Try Space at the side of the pier and at the quay wall: nothing should happen.
+- [x] Pier ladder from the water: E (or swim into it), then climb. Are the hands on the rungs? Is the pace right?
+- [x] Stop half way, look around, go back down, and press Space to let go.
+- [x] From the top of the pier: E to climb down. Does the turn-around feel right?
+- [x] The two ladders on the quay wall, up and down.
+- [x] With the Xbox controller: X takes hold, the stick climbs, A lets go.
+- [x] The frame rate in town is unchanged.
+
+**Checked by Matt on the Chromebook (Dec 20):** “Everything looks good! I checked it all out and it seems to be in working order.” Build 3 is signed off. The readings stand as built: the climbing pace, the look, the prompts and the slide distance.
 
 ## Parked for phase 2
 

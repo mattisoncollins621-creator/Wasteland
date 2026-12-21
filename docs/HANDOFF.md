@@ -100,8 +100,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   Chromebook checklists are in the plan's "Build 1 as built", "Build 2 as built" and "Build 3 as built".
 - **Next: build 4**, on Opus at medium thinking (Matt's model table; build 3 alone was on Fable): the fire look on
   people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card, D-105), the lint's rule changed in that build, and
-  the benchmark's fire step run again. Wait for Matt's notes on build 3 first: its readings are his to overrule
-  (the climbing pace, the look, the prompts' words, how far a body slides).
+  the benchmark's fire step run again. Matt signed off build 3 on the Chromebook (D-112): its readings stand.
 - **Build 3's pieces:** `LIE`/`fallRoom` (`src/npc.js`; phase 4's ragdolls keep `fallRoom`), `HAUL`/`haulSpot`,
   `CLIMB`/`ladderStep` (`src/player.js`), `CLIMB_HANDS` (`src/body.js`). A new ladder is one entry in `area.ladders`.
   No sounds for the ladder or the haul yet (Matt's to choose).
@@ -115,6 +114,6 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
-  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1, 2 and 3.
+  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1 and 2.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").

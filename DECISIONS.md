@@ -3240,6 +3240,13 @@ hold so much data."
   decides. For every chat: planning, story and build.
 - *For build 3's falls:* a turn or a slide that only looks stiff is written down for the ragdoll phase, not tuned.
 
+**D-112. Build 3 signed off (Dec 20).**
+
+Matt, Dec 20, 21:43, having gone through build 3's list on the Chromebook (the falls, the boats, the pier and quay,
+the three ladders up and down, the controller, the frame rate): "Everything looks good! I checked it all out and it
+seems to be in working order." The plan's "Build 3 as built" list is ticked. The readings of D-110 stand as built.
+Next is build 4, on Opus at medium thinking.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
