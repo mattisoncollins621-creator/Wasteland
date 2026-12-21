@@ -3257,6 +3257,34 @@ Next is build 4, on Opus at medium thinking.
   the player's body and view. Townsfolk who climb will need a mover of their own over the same ladders in phase 4.
   Nothing of build 3 is thrown away by that; nothing is built for it now (it would be phase 4's work done early).
 
+**D-113. Phase 2, build 4: the fireplace's fire on people, and the fire-damage table on (Dec 20).**
+
+The last of D-105's builds, on Opus (Matt switched the model, 22:10). Asked first whether the fire could look as he
+asked without costing too much: yes, by drawing it as the fireplace does (a small program on crossed cards) and
+sending every flame in one draw. His cards: "Three stills to pick from (Recommended)", "Fewer flames far off
+(Recommended)", "Replace on people only (Recommended)". Shown A (the soft skin alone), B (the skin and soft flames on
+the limbs) and C (B with flames 1.7 times as tall over the head once mostly alight), each catching, half and engulfed,
+and B and C at dusk: "B: skin plus flames (Recommended)", and "A bit less in daylight (Recommended)".
+
+- *The look* (`FIRE_LOOK`, `WISP_VERT`/`WISP_FRAG`, `SHELL_SOFT_FRAG` in `src/fire.js`). The skin of fire keeps its shape
+  and follows every limb; its colours and soft edge are the fireplace's (`makeFire` in `src/models/furniture.js`),
+  added to the body under it. The solid tongues on people are replaced by soft flames: two crossed cards each, upright
+  on the limb at the old tongues' places (never turned to the eye), with the fireplace's program; over the head and
+  shoulders once mostly alight; bits rising. All of them one instanced mesh (`parts.flameDraws`). Fire on the ground
+  keeps its tongues.
+- *Far off* (`FIRE_LOOK.near` 15 m, `far` 30 m): every other flame past `near`; none past `far`, the skin alone.
+- *Sun* (`fire.sunlit`, set with the light from `dayness`; `FIRE_LOOK_SUN` 0.32): full sun turns the flames and the
+  skin down by a third; none indoors.
+- *The table on.* `ENABLE_FIRE_DAMAGE_TABLE` is true; the lint now fails the build if it is false. The menu's
+  testing switch is gone (nothing to switch). `throw-check`, `fire-check` and `standing-check` were written for fire
+  as it was and are run with `fireRules.on` false (the suite turns it off around each); `firetable-check` tests the
+  table, both ways, and now asks that it ships on. *Reading taken, Matt's to overrule:* the switch's removal.
+- *Checks:* `tools/build4-check.js`, four new lines. `fire-check` counts soft flames on someone engulfed (24 at
+  least; 35 seen) where it counted tongues (30).
+- *Published* as `e782f17`: 358 checks passed, none failed, at the first full run.
+- *Not tested, for Matt:* the fire in motion; its look on his screen; the Chromebook's frame rate with people burning
+  (the benchmark's fire step, run again, is the measure for this build); whether the table's odds feel fair in play.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

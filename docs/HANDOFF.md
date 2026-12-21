@@ -96,11 +96,13 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Where things stand (2026-12-20, late night)
 
-- **Phase 2, builds 1, 2 and 3 are published** (D-106, D-108, D-110); the last is `762d662`, 354 checks. Matt's
-  Chromebook checklists are in the plan's "Build 1 as built", "Build 2 as built" and "Build 3 as built".
-- **Next: build 4**, on Opus at medium thinking (Matt's model table; build 3 alone was on Fable): the fire look on
-  people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card, D-105), the lint's rule changed in that build, and
-  the benchmark's fire step run again. Matt signed off build 3 on the Chromebook (D-112): its readings stand.
+- **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
+  to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
+- **Next:** Matt's Chromebook check of build 4 and his benchmark (the fire step is its measure). Then phase 2 is
+  done, and the next phase starts in a new chat by the plan's model table. The Story chat added (Dec 20) a "Game
+  needs" sub-tab to the Plan: when the build chat starts a phase, it reads that phase's rows.
+- **Fire:** the fire-damage table is on (`ENABLE_FIRE_DAMAGE_TABLE` true; the lint fails if it is false). Checks
+  written for fire as it was turn `fireRules.on` off while they run. People burn with `FIRE_LOOK` style B.
 - **Build 3's pieces:** `LIE`/`fallRoom` (`src/npc.js`; phase 4's ragdolls keep `fallRoom`), `HAUL`/`haulSpot`,
   `CLIMB`/`ladderStep` (`src/player.js`), `CLIMB_HANDS` (`src/body.js`). A new ladder is one entry in `area.ladders`.
   No sounds for the ladder or the haul yet (Matt's to choose).

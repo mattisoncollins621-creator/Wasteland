@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 343), after Matt signed off builds 1 to 3 (D-112).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 349), after phase 2, build 4 was published (D-113). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1579,6 +1579,29 @@ Published as build `762d662`: 354 checks passed, none failed, 9 of them new. It 
 - [x] The frame rate in town is unchanged.
 
 **Checked by Matt on the Chromebook (Dec 20):** “Everything looks good! I checked it all out and it seems to be in working order.” Build 3 is signed off. The readings stand as built: the climbing pace, the look, the prompts and the slide distance.
+
+### Build 4 as built (Dec 20, D-113)
+
+Published as build `e782f17`: 358 checks passed, none failed, 4 of them new, at the first full run. This is the last of phase 2’s four builds.
+
+- **The fire on people now looks like the fireplace (Matt’s card: “B: skin plus flames”).** It uses the same flame program as the pub’s fire: a pale-yellow heart, orange at the edge, soft with no hard outline, flickering and licking upward, added to what is behind it. Matt picked B from stills of three versions.
+  - **The skin of fire** still follows every limb, now soft and in the fireplace’s colours, so the body shows through it.
+  - **Soft flames on the limbs**, up to about 35 on someone engulfed. Each is two crossed cards standing on the limb, never turned to face you. Every flame on every burning person is sent as one draw.
+  - **The old solid flames** are gone from people. Burning oil on the ground keeps its own flames (Matt’s card: “Replace on people only”).
+- **Cheaper far off (Matt’s card: “Fewer flames far off”).** Past 15 m, half the flames; past 30 m, only the glowing skin.
+- **A bit dimmer in full sun (Matt’s card: “A bit less in daylight”).** About a third less bright at noon outdoors. At dusk, at night and indoors it is as bright as the fireplace.
+- **The fire-damage table is on (Matt’s card, Dec 20: “Yes, as the last build”).** Who catches, who is engulfed and how many die now follow Matt’s table. The menu’s “Fire damage table (testing)” switch is gone, since it is always on. The older fire checks still test the old rules by turning the table off while they run.
+- **Drawing cost.** One draw for all the flames on people, where the old ones shared the ground fire’s draw: one more draw only while a ground fire and a burning person are both on screen. About 35 flames replace about 100 solid pieces per engulfed person, but each soft flame covers more of the screen.
+
+**Not tested here:** the fire moving (only stills were seen); how it looks on the Chromebook’s screen; the frame rate with several people burning. That last one matters most: soft see-through flames can cost the graphics chip more than solid ones when they fill the view.
+
+**Matt’s part, on the Chromebook:**
+
+- [ ] Throw a lantern at someone in daylight and at dusk. Does it look like the pub’s fire? Too bright, too dim, too big?
+- [ ] Watch them run and roll: the flames stay on the body and trail behind.
+- [ ] Burning oil on the ground still looks as before.
+- [ ] Several lanterns: some people catch and some don’t; some put it out and live, some die. Does it feel fair?
+- [ ] Run the benchmark from Settings and pause (shadows off), and paste it in the build chat. Its fire step is the number that matters for this build.
 
 ## Parked for phase 2
 
