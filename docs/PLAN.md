@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 350), after Matt's benchmark of build 4 (D-114). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 351), after phase 2 was signed off (D-114). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1597,10 +1597,10 @@ Published as build `e782f17`: 358 checks passed, none failed, 4 of them new, at 
 
 **Matt’s part, on the Chromebook:**
 
-- [ ] Throw a lantern at someone in daylight and at dusk. Does it look like the pub’s fire? Too bright, too dim, too big?
-- [ ] Watch them run and roll: the flames stay on the body and trail behind.
-- [ ] Burning oil on the ground still looks as before.
-- [ ] Several lanterns: some people catch and some don’t; some put it out and live, some die. Does it feel fair?
+- [x] Throw a lantern at someone in daylight and at dusk. Does it look like the pub’s fire? Too bright, too dim, too big?
+- [x] Watch them run and roll: the flames stay on the body and trail behind.
+- [x] Burning oil on the ground still looks as before.
+- [x] Several lanterns: some people catch and some don’t; some put it out and live, some die. Does it feel fair?
 - [x] Run the benchmark from Settings and pause (shadows off), and paste it in the build chat. Its fire step is the number that matters for this build.
 
 **Matt’s benchmark after build 4 (Dec 21, v11):** the new fire holds a steady 30 on the Chromebook at its limit (3 fires, 4 people alight, 50 people): 100% of frames on the beat, none late, worst frame 34 ms. It costs about what the old fire did.
@@ -1613,6 +1613,8 @@ Published as build `e782f17`: 358 checks passed, none failed, 4 of them new, at 
 | Pieces of fire | 405 | 309 | |
 
 One to watch, not from this build: in the gunfight step, sending the picture was 11.5 ms against its 11 (it was 10.7 to 11.6 in the four runs before, with no fire in it). The gunfight still held 100% on the beat.
+
+**Checked by Matt on the Chromebook (Dec 21):** the fire in play is “Yes, all good”. Build 4 is signed off, and with it **phase 2 is done.** The next phase starts in a new chat, by the model table, and reads that phase’s rows in the Game needs tab first.
 
 ## Parked for phase 2
 

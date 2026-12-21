@@ -3294,6 +3294,9 @@ the fire's layout 0.7; 168 draws, 309 pieces of fire (405 before). The new fire 
 step is as before. Still the line with least room, and not from this build: sending the picture in the gunfight,
 11.5 ms of 11 (10.7, 11.1, 11.6, 11.2 in the runs before); it holds 100% on the beat. For a later phase to look at.
 
+- *Signed off* (his card, Dec 21: "Yes, all good"): the fire in play, in daylight and at dusk, running and rolling,
+  the ground fire, and the table's odds. Build 4's list is ticked. **Phase 2 is done** (D-105's four builds).
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
