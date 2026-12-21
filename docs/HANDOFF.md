@@ -98,7 +98,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
-- **Next:** Matt's Chromebook check of build 4 and his benchmark (the fire step is its measure). Then phase 2 is
+- **Next:** Matt's benchmark after build 4 holds (D-114: the fire step as before). His look at the fire in play
+  is the rest of build 4's list. Then phase 2 is
   done, and the next phase starts in a new chat by the plan's model table. The Story chat added (Dec 20) a "Game
   needs" sub-tab to the Plan: when the build chat starts a phase, it reads that phase's rows.
 - **Fire:** the fire-damage table is on (`ENABLE_FIRE_DAMAGE_TABLE` true; the lint fails if it is false). Checks
@@ -108,7 +109,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   No sounds for the ladder or the haul yet (Matt's to choose).
   For phase 4 (the plan's "Water needs townsfolk who can swim"): the ladders' data is anyone's, the climbing is
   the player's own; townsfolk need their own mover over `area.ladders` (D-112).
-- **Draws:** sending the picture is 10.8 ms of 11 on the Chromebook. Builds 1 and 2 added none in town (the shelf
+- **Draws:** sending the picture is 10.6 ms of 11 on the Chromebook with 50 people, and 11.5 in the gunfight step
+  (D-114). Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
 - **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),
   `tools/build2-check.js` and `tools/build3-check.js`. In a check, wait on what is measured, not on a count of

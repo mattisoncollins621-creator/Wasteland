@@ -3285,6 +3285,15 @@ and B and C at dusk: "B: skin plus flames (Recommended)", and "A bit less in day
 - *Not tested, for Matt:* the fire in motion; its look on his screen; the Chromebook's frame rate with people burning
   (the benchmark's fire step, run again, is the measure for this build); whether the table's odds feel fair in play.
 
+**D-114. Build 4 on the Chromebook: the benchmark (Dec 21).**
+
+Matt, Dec 21, 08:19, pasted benchmark v11 after build 4 (`docs/bench/2026-12-21-chromebook-v11-build4.txt`).
+The fire step (3 fires, 4 alight, 50 people, steady 30): 100% on the beat, none late, worst 34 ms; graphics chip
+14.6 ms (14.1 to 14.8 in the four v11 runs before), sending the picture 8.9 (8.0 to 9.4), the game's own work 12.4,
+the fire's layout 0.7; 168 draws, 309 pieces of fire (405 before). The new fire costs what the old did. Every other
+step is as before. Still the line with least room, and not from this build: sending the picture in the gunfight,
+11.5 ms of 11 (10.7, 11.1, 11.6, 11.2 in the runs before); it holds 100% on the beat. For a later phase to look at.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
