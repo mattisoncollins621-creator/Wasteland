@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 338), after build 3 was decided (D-109).
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-20 (doc revision 340), after phase 2, build 3 was published (D-110).
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -1542,6 +1542,42 @@ Published as build `7d911ad`: 345 checks passed, none failed, 7 of them new. It 
 - [ ] Character creator: Jonah or Wren, changing with the body.
 - [ ] Play the pamphlets quest, then Settings and pause, Testing, Copy playtest log, and paste it to the Story chat.
 
+### Build 3 as built (Dec 20, D-110)
+
+Published as build `762d662`: 354 checks passed, none failed, 9 of them new. It took three full runs. The first found one real fault (on a body with shorter arms, a hand sat 10 cm off its rung; each hand’s reach is now fitted to its own arm). The second failed one older fight check by chance.
+
+- **Bodies.** Someone knocked out or shot now falls where there is room for a body. They fall the way the blow goes if that is clear. If not, the fall turns to the nearest clear side. If there is no room where they stood, the body is eased over the floor, up to 1.6 m, to the nearest open floor as it lands. Walls, posts, furniture, doors, crates and barrels all count; bottles and mugs do not. Nothing is shoved. In the open a fall is exactly as before.
+- **For the ragdolls (phase 4).** The test for which way is clear is the part that stays. The turn and the slide are the stopgap and go when ragdolls arrive.
+- **Pulling up out of the water.** Space while swimming at a boat’s side hauls you up and over, in about 1.4 seconds, with both hands flat on the edge: the work boat’s deck and both rowboats. The play screen shows “Space pull yourself up” only where it works. The pier and the quay are too high (1.7 m against a reach of 0.8 m) and still need a ladder or the beach.
+- **Ladders you control.** One ladder system, used by all three ladders now and by any ladder added later.
+  - From the water or the foot: “Ladder: E climb up”. Swimming into a ladder still takes hold of it without E.
+  - From the top: “Ladder: E climb down”. You turn your back to the water, step down over the edge and take the rails.
+  - On it: forward climbs, back goes down, letting go of both hangs where you are, Space lets go. Shift climbs faster.
+  - Climbing on past the top takes you over the edge with your hands flat on the planks. Going down past the last rung drops you into the water.
+  - You can look about 70 degrees to either side. Your body stays facing the ladder.
+  - What you carry is put down and a drawn gun is put away. You cannot save on a ladder.
+  - With a controller: X takes hold, the left stick climbs, A lets go.
+- **Hands.** Each hand closes on a real rung, stays on it as you pass, then moves to the next but one, one hand at a time. Above the top rung the hands hold the rails. In the check a held hand is never more than 7 cm from its rung, and there is no moment with neither hand held. Tried with a tall man’s arms and a small woman’s.
+- **Pace.** 0.9 m a second, 1.3 with Shift. The pier ladder takes about 3.3 seconds from the water at the slower pace.
+- **Drawing cost:** none. Nothing new is drawn.
+
+**Readings taken, Matt’s to overrule:** the climbing pace; how far you can look round; that swimming into a ladder grabs it; that Space lets go; that neither climbing nor hauling out costs stamina; the prompts’ words; how far a body may slide (1.6 m).
+
+**Not tested here:** how any of it looks moving (only still pictures were seen); the Chromebook’s frame rate; a real controller; sound. The ladder and the haul have no sounds of their own yet: hauling out borrows the swimming stroke, and climbing is silent. On a ladder the legs play the walk and are not placed on the rungs; that shows only if you look down.
+
+**Matt’s part, on the Chromebook:**
+
+- [ ] In the pub, knock out or shoot someone standing close to a wall, a post or the barrels. The body should lie clear. Does the turn or the slide look wrong anywhere?
+- [ ] The same in the street beside a crate.
+- [ ] Swim to the work boat and to each rowboat: the prompt shows, Space pulls you up, the hands are on the edge.
+- [ ] Try Space at the side of the pier and at the quay wall: nothing should happen.
+- [ ] Pier ladder from the water: E (or swim into it), then climb. Are the hands on the rungs? Is the pace right?
+- [ ] Stop half way, look around, go back down, and press Space to let go.
+- [ ] From the top of the pier: E to climb down. Does the turn-around feel right?
+- [ ] The two ladders on the quay wall, up and down.
+- [ ] With the Xbox controller: X takes hold, the stick climbs, A lets go.
+- [ ] The frame rate in town is unchanged.
+
 ## Parked for phase 2
 
 Fixes Matt has found by playing, saved for the short phase 2 round. Nothing here is built until phase 2.
@@ -2300,7 +2336,7 @@ Matt set this on Dec 19, after planning act one’s first quest this way. Every 
 1. **Background.** The stakes, factions and motives this quest needs, and nothing it doesn’t.
 2. **Outcomes.** How the quest can end, and what each ending changes afterwards. The game’s own endings are sketched once, before the quests that lead to them.
 3. **Beats and gameplay.** Each beat set beside what the player is actually doing in it (walking somewhere new, searching, sneaking, a fight, a choice). The minutes are added up against the quest’s budget, and the optional parts are marked (Story tab, “Story lock” sub-tab, “The pacing budget”).
-4. **Hole check.** The timeline, who knows what, and anything a player could skip or break by accident, checked before any dialogue is written.
+4. **Hole check.** The timeline, who knows what, and anything a player could skip or break by accident, checked before any dialogue is written. Then outside reviewers (ChatGPT, Gemini and Storyflow’s AI) look at the plan and the hole check, notes only, and Matt picks the fixes before step 5 starts (Matt, Dec 20, from quest 3 on).
 5. **Lore and continuity.** What has to be planted now so later payoffs feel earned, and what this quest must stay consistent with.
 6. **Dialogue and barks.** The conversations, scene by scene, plus barks: the short lines people say in fights and while the player is passing, which carry lore without stopping play.
 7. **Review.** The Story chat’s own check against the plan, then two outside reviewers who give notes only, then a revision.

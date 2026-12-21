@@ -3160,7 +3160,69 @@ Matt, Dec 20, 18:41, opened a new build chat for build 3 (on Fable 5.2). Each fa
   turns around to climb down a ladder"), then "You control it (Recommended)": one ladder system, a prompt to climb up
   or down, forward climbs, back descends, letting go hangs, a turn round at the top to go down. This replaces the
   plan's one automatic movement. Model: "I'll use Fable for this one", back to Opus for build 4.
-- Nothing is built yet: Matt asked which thinking level first.
+- Asked which thinking level: high, as the plan's table has it. Matt: "Go" (18:58).
+
+**D-110. Phase 2, build 3: bodies, hauling out of the water, ladders you climb (Dec 20).**
+
+The third of D-105's builds, as decided in D-109. Built on Fable 5.2 (Matt, Dec 20: "I'll use Fable for this one";
+high thinking, as the plan's table has it).
+
+- *Room to lie* (`LIE`, `fallInto`, `fallRoom`, `lieClear` in `src/npc.js`). `goDown` and `die` asked nothing before
+  falling; a knockdown already asked `roomBehind`. Now a knock-out or a death fall asks first where a body has room:
+  the floor it would cover (measured from the clips: on the back 1.42 m behind to 0.5 m ahead and 0.58 m to each side,
+  on the face 0.62 m behind to 1.34 m ahead and 0.5 m to each side) must have floor under it at their own level and
+  nothing fixed, no door, crate or barrel in a slab of air 14 to 54 cm over it. People, bottles and mugs do not
+  count. Tried in order: the way the blow goes; turned from it by up to half a turn, nearest first (turned far, they
+  go down on their back or their face, whichever asks the lesser turn of them); the same from places 0.3 to 1.6 m
+  off over the floor, away from what they would have fallen into first and never through a wall. The body is eased
+  there over 0.55 s as it comes down (`npc.rest`). Nothing is shoved (Matt's card). Where nowhere near has room, the
+  fall is as it was. For phase 4: the ragdolls replace the fall and keep `fallRoom` for the way of their first push.
+- *Hauling out* (`HAUL`, `haulSpot`, `haul` in `src/player.js`). Space while swimming at a fixed edge no more than
+  0.8 m over the water (Matt's card: "Boats only"): in to the edge, up on the hands until the eyes are 0.62 m over
+  it, then in over it and onto your feet, 1.35 s. The hands are flat on the edge itself. A rowboat's sides stand
+  higher than what is solid of it (its floor, 0.19 m): `area.water.hulls` gives their height (`ROWBOAT.rim`, 0.5 m)
+  so the hands go on the side and the view clears it. The play screen offers it ("Space pull yourself up") only
+  where it can be done. The pier and the quay (1.7 m) cannot be hauled onto.
+- *Ladders* (`CLIMB`, `ladderInfo`, `ladderNear`, `grabLadder`, `ladderStep`, `dropLadder`; `area.ladders`). The one
+  automatic movement (`climbLadder`) is gone. E beside a ladder takes hold of it: from below (swimming, or standing at
+  its foot) on to the rung your feet are level with; from the top, you turn your back to the drop and step down until
+  your feet are 1 m under the edge and your hands on the rails' tops. Forward climbs (0.9 m a second, 1.3 with the run
+  key), back goes down, neither hangs; each rung comes as a pull. Going on up you climb over the top (1.05 s: up the
+  last rungs with the hands flat on the planks, then in). Going on down past the last rung, or Space, lets go: into
+  the water here. You look round 1.25 rad to either side; the body faces the ladder. What you carry is put down and a
+  gun put away; the keys that need a hand do nothing; there is no saving on a ladder or mid-vault. Swimming into a
+  ladder still takes hold of it without E, as before. A later ladder is one more entry in `area.ladders`
+  ({ x, z, top, out, h }): nothing else is written for it.
+- *The hands* (`CLIMB_HANDS`, `armGoals` in `src/body.js`). Each hand has every other rung: it is on the one within
+  0.12 m under and 0.48 m over its shoulder, stays on it as you pass, and goes to the next but one in 0.2 s, coming
+  7 cm off the ladder on the way, and only while the other hand is held. Above the top rung the hands are on the
+  rails. How high over the shoulder a rung may be is fitted to the arm's own length (the first full run's player
+  had an arm of 0.415 m and a held hand 10 cm short of its rung; a tall man's is 0.47, a small woman's 0.36), and
+  the haul's height over the edge likewise. Measured in the published run: a held hand at most 6.4 cm from its hold
+  (the check allows 8), and in no frame of the climb is neither hand held.
+- *Prompts (the build chat's own words):* "Ladder: E climb up", "Ladder: E climb down", "Ladder: forward climbs, back
+  goes down, Space lets go", "Space pull yourself up". With a controller E is X and Space is A (D-106).
+- *Draws:* none added.
+- *The checks.* `tools/build3-check.js`, nine new lines: it ran to its end; falls beside walls in the pub and beside
+  walls and crates in the street with every bone tried against what is solid; falls in the open unchanged; the two
+  boats; the pier and the quay refused; the prompts and E; climbing, hanging, going down, the stick, the look, the
+  keys; up and over with a hand held on a real rung in every frame and the view inside nothing; from the top with the
+  turn round, letting go, and off the last rung. The older swim line now climbs the ladder with forward held.
+- *Published* as `762d662`: 354 checks passed, none failed (345 and nine new), at the third full run. The first
+  failed the climb's line (the hand, above). The second failed the older line "locked on to someone knocked down" once
+  (`tools/ground-check.js`; alone it passed, and nothing in it falls by `fallInto`): its line now prints what it
+  measured, so the next time can be read. The publish script pushes the one-commit `gh-pages` branch with force, as
+  it always has; `main` was pushed plainly.
+- *Found on the way:* knocked-out men in the first trials came round and went to sit before they were measured (the
+  check now keeps them down); a stroller shoved one of the check's crates on to a body (everyone is held still while
+  the crates settle).
+- *Readings taken, Matt's to overrule:* the pace (the pier's ladder is about 3.3 s from the water at a walk, where
+  the plan's automatic climb was to be 2 to 3); how far you can look round; that swimming into a ladder takes hold of
+  it; that Space lets go; no stamina spent on a ladder or hauling out; the prompts' words; how far a body may be
+  eased (1.6 m).
+- *Not tested, for Matt:* how the turned and eased falls, the haul and the climb look in motion (stills only); the
+  Chromebook's frame rate; a real controller; sound (the haul borrows the stroke's, climbing is silent: his to
+  choose). On a ladder the legs play the walk and are not put on the rungs, seen only looking down.
 
 ## Open items
 

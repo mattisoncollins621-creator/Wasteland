@@ -90,21 +90,27 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-20, night)
+## Where things stand (2026-12-20, late night)
 
-- **Phase 2, builds 1 and 2 are published** (D-106, D-108); the last is `7d911ad`, 345 checks. Matt's Chromebook
-  checklists are in the plan's "Build 1 as built" and "Build 2 as built".
-- **Next: build 3**, bodies and movement, decided in D-109 (the plan's "Build 3: decided"): the body-fall stopgap
-  (slide clear, no shoving), pulling up into the boats only (0.8 m), and ladders the player controls. On Fable for
-  this build only (Matt, Dec 20); not started. Then **build 4**: the fire look on people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card,
-  D-105), the lint's rule changed in that build, and the benchmark's fire step run again.
+- **Phase 2, builds 1, 2 and 3 are published** (D-106, D-108, D-110); the last is `762d662`, 354 checks. Matt's
+  Chromebook checklists are in the plan's "Build 1 as built", "Build 2 as built" and "Build 3 as built".
+- **Next: build 4**, on Opus at medium thinking (Matt's model table; build 3 alone was on Fable): the fire look on
+  people with `ENABLE_FIRE_DAMAGE_TABLE` switched on (Matt's card, D-105), the lint's rule changed in that build, and
+  the benchmark's fire step run again. Wait for Matt's notes on build 3 first: its readings are his to overrule
+  (the climbing pace, the look, the prompts' words, how far a body slides).
+- **Build 3's pieces:** `LIE`/`fallRoom` (`src/npc.js`; phase 4's ragdolls keep `fallRoom`), `HAUL`/`haulSpot`,
+  `CLIMB`/`ladderStep` (`src/player.js`), `CLIMB_HANDS` (`src/body.js`). A new ladder is one entry in `area.ladders`.
+  No sounds for the ladder or the haul yet (Matt's to choose).
 - **Draws:** sending the picture is 10.8 ms of 11 on the Chromebook. Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
-- **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk) and
-  `tools/build2-check.js`.
+- **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),
+  `tools/build2-check.js` and `tools/build3-check.js`. In a check, wait on what is measured, not on a count of
+  frames, and keep knocked-out people down until they are measured (both bit build 3's check).
+- **Known chance failures in a full run:** the pub stairs line, the shot-sound line, and "locked on to someone
+  knocked down" (`tools/ground-check.js`, once in build 3; its line prints what it measured).
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
-  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1 and 2.
+  the sound test room; unticked checklist items for the fire, step 7, step 8 and builds 1, 2 and 3.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").
