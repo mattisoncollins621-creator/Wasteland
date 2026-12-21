@@ -128,8 +128,8 @@
       // b. Letting go of forward: you hang. Back: down. The stick does as the keys do.
       P.keys.delete('KeyW'); await frames(3); const h0 = P.ladder.feet, y0 = __wl.camera.position.y; for (let k = 0; k < 20; k++) { await raf(); look(); }
       lad.hang = r3(Math.abs(P.ladder.feet - h0) + Math.abs(__wl.camera.position.y - y0)); lad.climbedTo = r2(h0 - I.low);
-      P.keys.add('KeyS'); for (let k = 0; k < 12; k++) { await raf(); look(); } P.keys.delete('KeyS'); lad.backDown = r2(h0 - P.ladder.feet);
-      const s0 = P.ladder.feet; P.stick.z = -1; for (let k = 0; k < 10; k++) { await raf(); look(); } P.stick.z = 0; lad.stickUp = r2(P.ladder.feet - s0);
+      P.keys.add('KeyS'); for (let k = 0; k < 200 && P.ladder && h0 - P.ladder.feet < 0.4; k++) { await raf(); look(); } P.keys.delete('KeyS'); lad.backDown = r2(h0 - P.ladder.feet);
+      const s0 = P.ladder.feet; P.stick.z = -1; for (let k = 0; k < 200 && P.ladder && P.ladder.feet - s0 < 0.4; k++) { await raf(); look(); } P.stick.z = 0; lad.stickUp = r2(P.ladder.feet - s0);
       // c. Looking round: no further than a neck turns.
       P.yaw = I.face + 2.6; await frames(2); lad.lookMost = r2(Math.abs(Math.atan2(Math.sin(P.yaw - I.face), Math.cos(P.yaw - I.face)))); P.yaw = I.face;
       // d. The keys that need a hand do nothing on a ladder.
@@ -156,7 +156,7 @@
       P.keys.add('KeyS'); n = 0; while (P.ladder && n++ < 300) { await raf(); look(); } P.keys.delete('KeyS'); n = 0; while (!P.swimming && n++ < 300) await raf();
       lad.offBottom = !P.ladder && !!P.swimming;
       lad.down = { inSolid: watch.inSolid, noHold: watch.noHold, handOff: r3(watch.off), rungs: [...watch.rungs].sort((x, y) => x - y), notRung: watch.notRung, frames: watch.frames };
-      lad.numbers = { speed: CLIMB.speed, low: r2(I.low), stand: CLIMB.stand, look: CLIMB.look };
+      lad.numbers = { speed: CLIMB.speed, low: r2(I.low), stand: CLIMB.stand, look: CLIMB.look, arm: r3(B.armLength || 0), scale: r2(B.scale || 1) };
       out.ladder = lad; }
     out.stage = 'done';
   } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }

@@ -99,10 +99,10 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ease = (u) => u * u * (3 - 2 * u);
-// A hand on a ladder (D-110). low, high: metres under and over its shoulder a rung can be and still be held (the two
-// make two rungs: a hand has every other one). move: seconds from one rung to the next but one. lift: metres the
+// A hand on a ladder (D-110). high: metres over its shoulder a rung can be and still be held, at most (less for a
+// shorter arm); under it, what is left of two rungs' height (a hand has every other one). move: seconds from one rung to the next but one. lift: metres the
 // hand comes off the ladder on the way.
-export const CLIMB_HANDS = { low: 0.12, high: 0.48, move: 0.2, lift: 0.07 };
+export const CLIMB_HANDS = { high: 0.48, move: 0.2, lift: 0.07 };
 /** A rotation that takes direction a to direction b, applied on top of q (so q's roll is kept). */
 const swing = (q, from, to, out) => out.setFromUnitVectors(from, to).multiply(q);
 
@@ -426,11 +426,17 @@ export class PlayerBody {
       }
       if (lad.mode === 'down' && lad.t < 0.42) return out;            // (turning round: the arms are your own until you step back)
       both((sg) => {
-        const side = sg < 0 ? 'l' : 'r', h = H[side], Sy = this.arm[side].upper.getWorldPosition(_a).y, par = sg > 0 ? 0 : 1;
-        // The rung of this hand's own (every other one) that is in reach of its shoulder.
+        const side = sg < 0 ? 'l' : 'r', h = H[side], A = this.arm[side], S = A.upper.getWorldPosition(_a), Sy = S.y, par = sg > 0 ? 0 : 1;
+        // The rung of this hand's own (every other one) that is in reach of its shoulder: no higher over it than this
+        // arm is long enough for (a small woman's is 5 cm shorter than a tall man's), so a held hand is on its rung.
         const yOf = (k) => L.top - CLIMB.first - k * CLIMB.rung;
-        if (h.k == null || yOf(h.k) < Sy - CLIMB_HANDS.low - 0.03 || yOf(h.k) >= Sy + CLIMB_HANDS.high + 0.03) {
-          let k = Math.ceil((L.top - CLIMB.first - (Sy + CLIMB_HANDS.high)) / CLIMB.rung - 1e-6);
+        const far = (A.l1 + A.l2) * 0.985 + SHRUG * 0.5, ahead = (wallX - S.x) * Fw.x + (wallZ - S.z) * Fw.z - 0.08, across = (wallX + Rt.x * sg * 0.17 - S.x) * Rt.x + (wallZ + Rt.z * sg * 0.17 - S.z) * Rt.z;
+        const high = Math.max(0.3, Math.min(CLIMB_HANDS.high, Math.sqrt(Math.max(0, far * far - ahead * ahead - across * across)) - 0.03)), low = 2 * CLIMB.rung - high;
+        // (One hand at a time: a hand stays on its rung while the other is on its way to the next, unless the rung is
+        // by then well out of its reach.)
+        const other = H[sg < 0 ? 'r' : 'l'], waits = h.k != null && other.t != null && other.t < 1 && yOf(h.k) >= Sy - low - 0.15 && yOf(h.k) < Sy + high + 0.15;
+        if (h.k == null || (!waits && (yOf(h.k) < Sy - low - 0.02 || yOf(h.k) >= Sy + high + 0.02))) {
+          let k = Math.ceil((L.top - CLIMB.first - (Sy + high)) / CLIMB.rung - 1e-6);
           if (((k % 2) + 2) % 2 !== par) k++;
           k = Math.min(k, I.rungs - 1 - ((I.rungs - 1 - par) % 2 + 2) % 2);
           const rail = k < 0, y = rail ? Math.min(yOf(k), L.top + 0.38) : yOf(k) + 0.02;

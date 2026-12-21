@@ -670,7 +670,7 @@ export class Player {
     if (!land) return null;
     if (ray(p.x, rim + 1.0, p.z, fx, 0, fz, Math.hypot(land[0] - p.x, land[2] - p.z)) != null) return null;      // (no headroom: under the pier, a cabin's wall)
     const near = Math.max(0, ahead - HAUL.close), y1 = land[1] + base + 0.03;
-    return { edge: { x: ex, y: rim, z: ez }, fx, fz, cx: p.x + fx * near, cz: p.z + fz * near, x1: land[0], z1: land[2], y1, yA: Math.min(y1, rim + HAUL.eyes - this.eye), height: rim - level };
+    return { edge: { x: ex, y: rim, z: ez }, fx, fz, cx: p.x + fx * near, cz: p.z + fz * near, x1: land[0], z1: land[2], y1, yA: Math.min(y1, rim + Math.min(HAUL.eyes, this.armLen ? 0.2 * (this.bodyScale || 1) + this.armLen * 0.9 : HAUL.eyes) - this.eye), height: rim - level };      // (as high as this body's arms are long)
   }
 
   /** Haul out of the water onto the edge `haulSpot` found: one movement, like a vault. */
