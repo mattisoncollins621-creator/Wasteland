@@ -99,8 +99,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
-- **Next:** the next phase, in a new build chat on the plan's model table. Read this file, `DECISIONS.md` from D-105
-  on, and that phase's rows in the plan's Game needs tab. Then phase 2 is
+- **Next:** phase 4's story-free half, beside the Story chat's phase 3 (D-115): ragdolls, stealth, lockpicking,
+  trading and haggling, skills and perks, the player's condition. Backgrounds, crime and law, and gear wait for the
+  story lock. Read this file, `DECISIONS.md` from D-105 on, and phase 4's rows in the plan's Game needs tab. Then phase 2 is
   done, and the next phase starts in a new chat by the plan's model table. The Story chat added (Dec 20) a "Game
   needs" sub-tab to the Plan: when the build chat starts a phase, it reads that phase's rows.
 - **Fire:** the fire-damage table is on (`ENABLE_FIRE_DAMAGE_TABLE` true; the lint fails if it is false). Checks

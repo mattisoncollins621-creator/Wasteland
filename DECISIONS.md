@@ -3297,6 +3297,18 @@ step is as before. Still the line with least room, and not from this build: send
 - *Signed off* (his card, Dec 21: "Yes, all good"): the fire in play, in daylight and at dusk, running and rolling,
   the ground fire, and the table's odds. Build 4's list is ticked. **Phase 2 is done** (D-105's four builds).
 
+**D-115. Phases 3 and 4 overlap (Dec 21).**
+
+Matt, Dec 21, 09:06, on being told phase 3 (the story and map lock) is the Story chat's and the build chat waits:
+"So we can't start phase 4 until phase 3 is complete? Isn't phase 4 mostly just mechanics and stuff?" Answered: most
+of it needs no story. His card: "Yes, start that half now (Recommended)".
+
+- *Now, beside phase 3:* ragdolls, stealth, lockpicking, how trading and haggling work, how skills and perks grow and
+  work, and the player's condition (after his planning session for the KCD2-style needs).
+- *After phase 3 is locked:* backgrounds, crime and law with guards and suspicion, gear and each place's trade goods.
+- Phase 4 is done when both halves are. The Story chat and the build chat both push to the repo: fetch and rebase
+  as `docs/HANDOFF.md` says.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game

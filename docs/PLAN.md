@@ -1,4 +1,4 @@
-> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 351), after phase 2 was signed off (D-114). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
+> Copy of the "Plan" tab (the build plan) of the plan doc, taken 2026-12-21 (doc revision 352), after phases 3 and 4 were set to overlap (D-115). Revisions 344 to 348 (the Story chat's diving and hand-off notes) are not copied here yet.
 > The living version is https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt - refresh this copy at the start of every phase and whenever it falls out of step.
 
 # New game build plan
@@ -2077,6 +2077,8 @@ Before recommending one, Claude writes everything decided in the old chat into t
 - the recommended model and thinking level for the next piece of work, from the table above.
 
 **To do after step 9 is published: reorganize this doc by phase (Matt, Dec 19).** The Story chat splits this Plan tab into tabs, without condensing anything: a Plan tab (the brief, the phases table, the rules, the model table and this new-chat rule), a Phase 0–1 log tab (the finished build records, in order), and one tab each for Phase 2, Phase 4 and Phase 5 holding their parked notes. Each later phase gets a tab once it has notes. The Story tab is not part of this: it was split into sub-tabs on Dec 20 (Matt). It waits until step 9 is done so nothing the build chat is writing gets cut or lost; after it, the build chat re-reads the doc before its next write.
+
+**Phases 3 and 4 overlap (Matt, Dec 21, D-115).** Phase 4 starts while the Story chat does phase 3, but only its half that needs no story: ragdolls, stealth, lockpicking, how trading and haggling work (prices, limited stock, selling stolen goods), how skills and perks grow and work, and the player’s condition (after Matt’s planning session for the KCD2-style needs). The rest of phase 4 waits until phase 3 is locked: backgrounds, crime and law with guards and suspicion, and gear and the goods each place trades, because they depend on the story, the factions and the map. Matt’s card: “Yes, start that half now (Recommended)”. Phase 4 is done only when both halves are.
 
 Phases 5 to 7 are the long stretch, roughly three quarters of the work.
 
