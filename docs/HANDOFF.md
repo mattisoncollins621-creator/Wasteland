@@ -99,14 +99,18 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
-- **Phase 4, build 1 (ragdolls and bodies) is published** (D-119): `e816cff`, 381 checks, none failed; benchmark
-  v12, saves version 4. Waiting on Matt's
+- **Phase 4, build 1 (ragdolls and bodies) is published** (D-119): `c0965ae` with its sounds (382 checks, none
+  failed; first published as `e816cff`); benchmark v12, saves version 4. Waiting on Matt's
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
-  steps (limp bodies, drawn to the fog's end, hot, 50 door trips); sounds for a body landing, dragging, the cart
-  and searching are his to choose.
-- **Matt, Dec 22:** the sisters' uniform and faces wait for phase 5 (the Story chat has decided them). Build 1's
-  four sounds are to be made with Ludo.ai once he has connected it, one take each, prompts written by the build
-  chat; say what a batch costs in credits before making it. The Story chat writes the pocket items' words.
+  steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
+  thud, the drag, the cart, the search).
+- **Matt, Dec 22:** the sisters' uniform and faces wait for phase 5 (the Story chat has decided them). **Ludo is
+  connected to the build chat** (`mcp__Ludo__*`): Matt would rather the build chat wrote the prompts and made the
+  sounds than upload them himself. One take each ("they usually get it right the first time as long as you prompt
+  it well enough"); say what a batch costs in credits before making it; download each file at once with curl (the
+  links die in 7 days; `storage.googleapis.com` is allowed in his settings), cut and level it with ffmpeg, add its
+  row to `docs/ASSETS.md` and its kind to `SOUND_LIST` and `sounds.json`. A sound that lasts as long as something
+  does is held (`hold(kind, vol)` in `src/sound.js`), not played. Build 1's sounds are in (D-119). The Story chat writes the pocket items' words.
 - **Stop before build 2 (Matt, Dec 21):** "When build 1 is published, stop before build 2. If I ask you to move on,
   remind me first that the Story chat has to split the Plan tab into phase tabs. Don't start build 2 or write to
   the doc until I tell you the split is done, then re-read the doc, because the Phase 4 section will have moved to
@@ -142,8 +146,10 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   empties a place of people and memory before each part, because main's `populate` puts the six back). A check
   that kills or knocks someone out waits for the body to come to rest (`!n.rag?.active`) before measuring it. In a check, wait on what is measured, not on a count of
   frames, and keep knocked-out people down until they are measured (both bit build 3's check).
-- **Known chance failures in a full run:** the pub stairs line, the shot-sound line, and "locked on to someone
-  knocked down" (`tools/ground-check.js`, once in build 3; its line prints what it measured).
+- **Known chance failures in a full run:** the pub stairs line. ("Locked on to someone knocked down" was a wait
+  of four seconds on the wall's clock that a slow machine outlasted: twelve since D-119.)
+  The shot-sound line was a crate settling or a sign creaking at the moment of the shot: since D-119 it counts only
+  a gun's own sounds.
   Four more were found and fixed in D-119, all from a wait counted on the wall's clock on a slow test machine: the
   air's mix read before a frame had passed (now three frames are waited as well), the vault
   (waited 900 ms; now waits for the vault to end), the view's bob (read from too few frames; now timed on the

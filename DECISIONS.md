@@ -3474,10 +3474,22 @@ split its Plan tab into phase tabs and Matt says so (his instruction, Dec 21): t
 - *The build chat's own words (stand-ins for the Story chat):* the descriptions of the 23 things in pockets
   (`standIn: true` in `src/items.js`), the search page's lines (`SEARCH_WORDS`), "Someone has found the body.", the
   pointing lines for a body (`BODY_PROMPT`).
+- *Sounds, added Dec 22 (Matt: "I have an App called Ludo.ai that you can connect with and prompt it to make those
+  sounds", "Just do one each", and of the three made, "This sounds are goid"):* Ludo is connected to the build
+  chat (`mcp__Ludo__*`; `storage.googleapis.com`, where its files are kept, is allowed in Matt's settings so they
+  can be fetched). Three recordings from the build chat's prompts (the prompts and cuts are in `docs/ASSETS.md`;
+  3.2 credits): a body dragged (`bodyDrag`, a 4 s loop), the handcart's wheels (`cartRoll`, a 6 s loop), searching
+  pockets (`search`). A kind can now be kept going for as long as something lasts (`hold(kind, vol)` in
+  `src/sound.js`, called each frame; it stops by itself 0.3 s after the last call): the drag while you move with a
+  body, the cart while it rolls, by how near it is (`HELD_SOUNDS` in `src/main.js`). The thud of a body
+  (`fall`, Matt's Ludo recording of Dec 17) now plays when a limp body really lands (`RAG.lands`,
+  `area.onLimpLand`): louder the harder it came down, lighter for the dog, once a fall; a knockdown that plays its
+  clip keeps the old timed thud. All four are in the sound test room. Their levels are guesses for Matt's ear.
+  Published as `c0965ae` (382 checks, none failed).
 - *Not built:* the protection of key people (knocked down, never killed, until their part ends): none of them is
   in the test settlement and their names wait for the story lock (the plan's "By D-115 these wait"); children,
-  who come with the town; sounds for a body landing, being dragged, the cart and searching (Matt's to choose);
-  swimming and drowning (build 2); the Mouton sisters' own looks and lines; where the dead are taken (the stand-in
+  who come with the town;
+  swimming and drowning (build 2); the Mouton sisters' own looks and lines (phase 5: Matt, Dec 22); where the dead are taken (the stand-in
   spot); a grave or a burial; townsfolk reacting to a body beyond looking at it and it being found.
 - *Fixed on the way:* a round to the head of a body lying on its side pressed nothing in (the dent was placed for
   an upright head); it is now moved to the head's nearest point. A private room's visit was not over if you went
@@ -3495,15 +3507,16 @@ split its Plan tab into phase tabs and Matt says so (his instruction, Dec 21): t
 
 - **After D-119, for Matt's eyes and ears (Claude saw stills and numbers only):** how a limp fall, getting up, a
   body tumbling down the stairs, the drag, the sisters with their cart and the dog look in motion; whether two
-  minutes knocked out is right; the Chromebook's frame rate with bodies and benchmark v12's new steps; sounds for a
-  body landing, being dragged, the cart's wheels and a search (none yet); the 23 pocket things' descriptions and
+  minutes knocked out is right; the Chromebook's frame rate with bodies and benchmark v12's new steps; how loud
+  the four sounds of it are in play (the thud, the drag, the cart, the search: the levels are guesses); the 23 pocket things' descriptions and
   the search page's words are the build chat's own until the Story chat writes them; key people's protection waits
   for the story lock's names (none of them is in the test settlement).
 - **Matt, Dec 22, after build 1:** the Mouton sisters keep their stand-in looks until phase 5 ("Wait for phase 5");
   the Story chat has already decided their faces and uniforms, so phase 5 builds them from its words. Sounds for
   build 1 (a body landing, a body being dragged, the cart's wheels, searching pockets) are to be made with Ludo.ai
   once Matt has connected it (`https://mcp.ludo.ai/mcp`): the build chat writes the prompts, one take of each, and
-  Matt judges them by ear in the sound test room. The Story chat is to write the pocket items' words.
+  Matt judges them by ear in the sound test room. The Story chat is to write the pocket items' words. (Done the
+  same day: see D-119's sounds.)
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
   menus. The pause, inventory, health, and character creator side bar ... and I'd like to make sure that future
