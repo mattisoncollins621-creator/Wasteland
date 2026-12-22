@@ -884,11 +884,8 @@ try {
       n.actAnim = null;
       s.claimedBy = n; n.spot = s; n.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); n.obj.position.copy(s.approach); n.state = 'walk';
       const states = new Set();
-      // The biggest move from one drawn frame to the next (a jump would be most of a metre).
-      // As a speed (metres per second between drawn frames), so slow headless frames don't look like jumps.
-      const track = (ms) => new Promise((res) => { let last = n.obj.position.clone(), lt = performance.now(), max = 0; const t0 = lt;
-        const f = (now) => { const p = n.obj.position, dt = Math.max(0.016, (now - lt) / 1000); max = Math.max(max, p.distanceTo(last) / dt); last = p.clone(); lt = now; states.add(n.state); if (now - t0 < ms) requestAnimationFrame(f); else res(max); };
-        requestAnimationFrame(f); });
+      // The fastest they were moved in any one step, by the game's own clock (a jump would be most of a metre in one).
+      const track = async (ms) => { let max = 0; const own = n.update; n.update = function (dt, ...a) { const was = n.obj.position.clone(), v = own.call(this, dt, ...a); const d = n.obj.position.distanceTo(was); if (dt > 1e-3 && d > 0.08) max = Math.max(max, d / dt); states.add(n.state); return v; }; await wait(ms); delete n.update; return max; };
       // (Three seconds is enough at full speed; a slow test machine gets two more tries before it is called a failure.)
       const isSeated = () => n.state === 'act' && /Sitting/.test(n.currentName);
       let maxStep = await track(3000);
@@ -898,9 +895,8 @@ try {
       __wl.setTime(9);
       return { seated, maxIn: +maxStep.toFixed(2), maxOut: +outStep.toFixed(2), states: [...states] };
     });
-    // (A step round a chair is about 1 m/s. Measured between drawn frames in a headless browser it reads 2.7 to 4.0
-    // from run to run with the same code, because a slow frame's movement can be timed against a short one. A real
-    // jump is 30 cm or more in one frame, 9 m/s or more, so the limit is 6: Dec 17, after a run read 4.04.)
+    // (A step round a chair is about 1 m/s; a real jump is 30 cm or more in one frame, 9 m/s or more. Measured on the
+    // game's clock since D-120: between drawn frames a slow one was sometimes timed against a short one.)
     check(!r.none && r.seated && r.maxIn < 6 && r.maxOut < 6 && r.states.includes('glide') && r.states.includes('rise'),
       `people step round a chair into the seat and back out with no jumps, never faster than 6 m/s (${JSON.stringify(r)})`);
   }
