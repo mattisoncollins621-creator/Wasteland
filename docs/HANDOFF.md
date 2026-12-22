@@ -111,10 +111,15 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   links die in 7 days; `storage.googleapis.com` is allowed in his settings), cut and level it with ffmpeg, add its
   row to `docs/ASSETS.md` and its kind to `SOUND_LIST` and `sounds.json`. A sound that lasts as long as something
   does is held (`hold(kind, vol)` in `src/sound.js`), not played. Build 1's sounds are in (D-119). The Story chat writes the pocket items' words.
-- **Stop before build 2 (Matt, Dec 21):** "When build 1 is published, stop before build 2. If I ask you to move on,
-  remind me first that the Story chat has to split the Plan tab into phase tabs. Don't start build 2 or write to
-  the doc until I tell you the split is done, then re-read the doc, because the Phase 4 section will have moved to
-  its own tab." Build 1's "as built" is in D-119 and goes into the plan doc only after the split.
+- **The plan doc is split into phase tabs (Dec 22; Matt confirmed it).** Phase 4's plan and parked notes are in the
+  doc's "Phase 4" tab (under Plan), and each build's "as built" record goes at the end of that tab: build 1's is
+  there (written Dec 22, the tab's revision 5). `docs/PLAN.md` here is still the copy from before the split
+  (revision 385): read the doc's own tabs, not the copy, until someone refreshes it.
+- **The model for builds 2 to 9 (Matt, Dec 22, in the Phase 4 tab):** build 2 runs on Opus 5.6, high, in a fresh
+  chat, and Matt plays it to decide. Builds 3 to 6 follow on Opus 5.6 if build 2 plays well; if it doesn't, they
+  stay on Fable 5.2, high. Builds 7 to 9 move to Opus 5.6. Go back to Fable if the same bug survives two fixes, if
+  something that worked in phase 1 or 2 breaks, or if the Chromebook drops below 30. "Build 2 starts when Matt
+  says so."
 - **Build 1's pieces:** `src/ragdoll.js` (`RAG`, `HUMAN`, `DOG`, the groups, `Ragdoll`, `ragKeeper`), `src/bodies.js`
   (`BODIES`, `POCKETS`, `SISTERS`, records in `save.memory`), `src/search.js` (the search page), `npc.limp`,
   `riseFromLimp`, `tumble` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).

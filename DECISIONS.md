@@ -3411,8 +3411,10 @@ changing the repo. Matt had two other AIs review it; the build chat checked both
 **D-119. Phase 4, build 1: ragdolls and bodies (Dec 21).**
 
 The first of phase 4's nine builds (D-116), by the plan row and the Story lock's "Lore: the dead, and what people
-carry". Published as `e816cff` (381 checks, none failed). Benchmark v12. Saves are version 4. The plan doc is not written to for this build until the Story chat has
-split its Plan tab into phase tabs and Matt says so (his instruction, Dec 21): the "as built" is here until then.
+carry". Published as `e816cff` (381 checks, none failed), and again with its sounds as `c0965ae` (382). Benchmark
+v12. Saves are version 4. The plan doc was not written to until the Story chat had split its Plan tab into phase
+tabs and Matt said so (his instruction, Dec 21; done Dec 22): the "as built" is here and, since Dec 22, at the end
+of the doc's "Phase 4" tab.
 
 - *Matt's four cards:* the search screen is a "Paper page, game paused"; a body nobody has seen "Stays until someone
   finds it"; the knocked out stay down "About 2 minutes" (`BRAWL.down` 105 to 135 s, was 28 to 40); a body dragged
