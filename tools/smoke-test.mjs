@@ -1235,13 +1235,16 @@ try {
       o.kindsListed = A().kinds.sort().join(' ');
       // (A change of hour or place is waited out for a few frames before the loops are asked to have followed it:
       // until the next frame the mix is still the old one, and they match that already.)
-      __wl.setTime(9); me(0, 0); await w(1200); o.day = await follows(); o.dayHeard = heard(); o.windGain = G('wind'); o.length = A().loops.wind.length; o.wavesStreet = G('waves');
+      // (And for three frames of the game itself: a long frame on the test machine once outlasted the wait, and the
+      // old hour's mix was read as the new one's, D-119.)
+      const fr = async (k) => { for (let i = 0; i < k; i++) await new Promise((res) => requestAnimationFrame(res)); };
+      __wl.setTime(9); me(0, 0); await w(1200); await fr(3); o.day = await follows(); o.dayHeard = heard(); o.windGain = G('wind'); o.length = A().loops.wind.length; o.wavesStreet = G('waves');
       // The end of one pass runs into the start of the next: jump to 3 s before the end and it is still playing after.
       s.ambienceSeek('wind', o.length - 3); await w(5500); const a2 = A().loops.wind; o.looped = a2.playing && a2.gain > o.windGain * 0.8;
-      me(0, 23); await w(1200); o.quay = await follows(); o.wavesQuay = G('waves');                       // at the water the waves are louder
-      __wl.setTime(23); me(0, 0); await w(1200); o.night = await follows(); o.nightHeard = heard();
-      __wl.setTime(19); await w(1200); o.evening = await follows(); o.eveningHeard = heard();
-      await __wl.go('pub'); await w(1200); o.pub = await follows(); o.pubHeard = heard(); o.pubWind = G('wind'); o.pubPeople = __wl.area.npcs.length;
+      me(0, 23); await w(1200); await fr(3); o.quay = await follows(); o.wavesQuay = G('waves');                       // at the water the waves are louder
+      __wl.setTime(23); me(0, 0); await w(1200); await fr(3); o.night = await follows(); o.nightHeard = heard();
+      __wl.setTime(19); await w(1200); await fr(3); o.evening = await follows(); o.eveningHeard = heard();
+      await __wl.go('pub'); await w(1200); await fr(3); o.pub = await follows(); o.pubHeard = heard(); o.pubWind = G('wind'); o.pubPeople = __wl.area.npcs.length;
       s.on = false; o.off = await until(() => Object.values(A().loops).every((L) => L.gain === 0 && !L.playing), 25000);
       s.on = was; __wl.setTime(9); await __wl.go('town'); __wl.hud.menu(menu);
       // What the mix is made of, place by place and hour by hour (the rule itself, with nothing playing).
