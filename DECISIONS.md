@@ -3378,6 +3378,36 @@ places) and the code. Nine gaps went to him as cards; the plan doc's section is 
   names from the Story chat; quests can set a trader's stock. Every build converts saves, joins the controller
   check, adds a benchmark step where it costs frame time, and lists its sounds for Matt.
 
+**D-118. How big the map can be: the build chat's answer, two outside reviews, and three tests for build 1 (Dec 21).**
+
+The Story chat (Dec 21, through Matt) asked, before the map lock: how large an outdoor area the engine keeps at a
+steady 30 on the Chromebook; whether the world can load by region; whether interiors and dungeons must be separate;
+how far you can see across water and marsh. The build chat answered from benchmark v11 (D-114) and the code, without
+changing the repo. Matt had two other AIs review it; the build chat checked both against the benchmark and the code.
+
+- *What held, from all three:* the limit is what is in view, not the map's size; the processor's side of drawing is
+  what runs out first (the graphics chip has room: 12.6 of 22 ms); interiors and dungeons stay separate spaces,
+  loaded at the door (0.08 to 0.27 s); open-sided places stand in the world; long views need a far layer of simple
+  landmarks drawn in a pass of its own, never a longer main camera (at 0.1 m near and 2 km far, depth steps reach
+  about 2.4 m and flat shores flicker).
+- *Corrected:* the "sending the picture" line (`prof.mark('draw')` around `renderer.render`) times all of three.js's
+  work on the processor, so it has no fixed cost per draw call: 0.028 to 0.053 ms in v11, unrelated to the
+  processor's speed (the 75-people step ran at 52% speed at 0.034). The build chat's "270 to 300 calls" and review
+  2's "215 when slowed" both go: at a steady 30, 390 calls held every frame. The empty town, buildings included, is
+  about 100 calls (not ground and sea alone). A person costs about 3 calls, a benchmark building about 8. Seamless
+  loading by region is 2 to 4 builds, not 2. A dungeon is sized by what is in it (calls, awake objects), not metres.
+- *Added from the reviews:* things between where the fog ends (135 to 165 m) and the camera's 200 m are drawn but
+  can't be seen; regions could join with a short load at narrow places (about 1 build) instead of seamlessly (the
+  plan's system 1), Matt's choice in phase 5 after a stutter test, the map putting region edges at narrow places
+  either way; risks of 4 GB shared memory, heat over a long session, stutters while loading on 2 cores, reeds on the
+  graphics chip, and night, fire and a fight stacked. Already in the game: losing the graphics is caught and the
+  player reloads from the last save (`main.js`). Measured: 56 MB of assets today (people 23, music 14, textures 8,
+  sounds 8).
+- *Matt's card:* "In build 1's benchmark (Recommended)": the drawing range trimmed to the fog's end, a second run
+  while the Chromebook is hot, and the memory read out over 50 trips through doors. The rest of the reviews' tests
+  (marsh reeds with lamps and fire, far landmarks, a stutter test at a region edge, people off screen, a cold first
+  download) are in Parked for phase 5, before loading by region is built.
+
 ## Open items
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
