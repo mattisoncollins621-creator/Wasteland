@@ -3505,6 +3505,72 @@ of the doc's "Phase 4" tab.
 - *Not tested (Claude saw stills and numbers only):* how the falls, the getting up, the drag, the sisters and the
   dog look in motion; the Chromebook's frame rate with bodies, and benchmark v12 on it; a real controller; sound.
 
+**D-120. Build 1, touched up: hands on what they do (Dec 22).**
+
+Matt played build 1 on the Chromebook, sent benchmark v12, two videos and a photo, and six points, in his words:
+"The woman pushing the hand cart needs to actually have her hands on the handles while she's pushing it." "They
+need to actually look like they are doing something to the body before putting it into the cart. Right now they just
+kneel in the dirt, flap their arms a little, then walk away with the cart." "The body should feel like it has a
+little weight to it when you're dragging it." "I think the player should need to use both hands to drag the body".
+"since the player would need to use both hands, they need to be able to look behind them for obstacles while
+dragging it." "I noticed that if I hit someone carrying a crate they fall down and the crate just floats in the
+air. Then when they stand up the crate floats in front of them while they Chase me."
+
+- **The standing rule from it (Matt, Dec 22):** "For the future we need to try and make it so that people actually
+  look like they are doing the task they are doing, we can fine tune it as we go but I don't want the game to look
+  buggy." A new task for anybody is built with their hands on the thing (`npc.handsOn`), and whatever they hold is
+  put down or dropped when something happens to them. In `docs/RULES.md`.
+- *Hands put to things (`src/reach.js`, new):* the two-bone arm solver that was the player's own (`src/body.js`) is
+  now one module that anybody uses. On top of whatever clip is playing, a townsperson's hands go to two points in
+  the world, with the way the fingers and the palm face, and the back leans to it. The clips still move the legs.
+- *The sisters (`src/sisters.js`, new; `Collection`):* she pushes with both hands on the handles, the wheels turning
+  as far as it goes, the cart coming round after her a little late. It is left 2.35 m off, its open end to the body,
+  and turned if it must be. They kneel one each side; turn the body on its back and lay it straight, legs together
+  and hands folded; wash it, a cloth each; draw linen up over it from the feet, draw that in and tie it in four
+  places; lift it between them, carry it to the cart, slide it on and let it down; and she goes round to the
+  handles, turns the cart about and pushes it away. About 25 s at the body. Indoors there is no cart: they carry it
+  out between them, one before and one behind, right through the door. Somebody slumped against a wall or a bar is
+  first drawn clear of it. The cart is a new one (`makeBodyCart`): a bed long enough for a body, open at one end
+  (the old one is the market's again, and the body stuck out through the end of it).
+- *Stopped at it:* if one of them is struck, frightened, set alight or killed, what they carry is put down where
+  they are, the body itself again; the cart is left standing until nobody sees it go; and they are called again.
+- *The drag (`DRAG` in `src/player.js`):* both hands, on both wrists or both ankles (whichever pair is nearer; the
+  one that is left, if a limb is gone). You bend to it, and go backwards or forwards at about a third of a walk (was 0.45),
+  in pulls: a heave every 0.78 s with a slack moment between, and a small dip of the view with each. It is
+  slow to start (half a second to break it loose) and a little easier the stronger you are; the dog is much lighter. The body is on the end of your arms like a rope: it does not
+  move until you have taken up the slack, trails behind, and is never pushed.
+- *Looking behind:* the view is free while you drag. Your body and hands stay with the body dragged, and it no
+  longer swings round with where you look. (Your legs turn only once you walk off another way.)
+- *The crate:* it was the only thing townsfolk carry in their hands (it stands in for every errand's goods), and it
+  hung in the air whenever they were hit, frightened, on fire, knocked down or just standing still. They hold it by its two ends now, walking and standing; and when
+  anything happens to them they drop it: a real crate that falls, lies there, can be picked up and thrown, and is
+  cleared away after 90 s when you are not looking (`CARRIED`; five at most lie about at once, and none is kept
+  in the save). The drifter's gun stays in his hand, as before.
+- *A hint the first time you drag:* "You have hold with both hands. Turn your head to see where you’re backing." (the build chat's
+  own words, `DRAG_HINT` in `src/main.js`).
+- *Benchmark v12 on the Chromebook (`docs/bench/2026-12-22-chromebook-v12.txt`):* a steady 30 in every ordinary step, 100 people, the gunfight, fire and
+  limp bodies among them (all on the beat). Limp bodies cost 3.6 ms of physics where 1.5 was allowed, inside a
+  whole frame of 14.1 ms of 24: accepted. In play physics is 1.6 of 1.5. Hot, with the processor slowed to about
+  half, the gunfight drops to 94% on the beat (worst frame 50 ms) and limp bodies stay at 100%. **For the map's limit
+  (D-118):** drawing only to the fog's end (167 m, not 200) saves next to nothing (258 draws to 249; 613 to 613
+  with 51 buildings), so it is not worth building; 50 door trips leak nothing (244 shapes to 246, 141 pictures
+  throughout, memory 131 MB to 195 with 277 the most).
+  One reading was impossible (a graphics timer of 57 billion ms): readings of a second or more are thrown away now.
+- *Readings taken, Matt can overrule any:* how slow the drag is and how strong its pulls; that you can also drag by walking forwards; how
+  long the sisters take; that a body they had already wrapped is unwrapped again if they are stopped; that the linen is plain and there is no water carried; that a dropped crate clears itself
+  away.
+- *Not done, and known:* a crate still appears in someone's hands when an errand starts and goes when it ends (there
+  is no picking up or putting down). Other tasks with a clip and no tool in the hand (the nets, the stove, sweeping)
+  are to be gone through one at a time, by the standing rule.
+- *Fixed on the way:* one name was used for the drag and for hauling yourself out of the water, which would have
+  broken the haul after the first drag; found before it was published.
+- *Checks:* `tools/bodies-check.js` measures how far hands are from what they hold (the handles, the body, the
+  crate), the steps of the sisters' work in order, that the body is laid straight and rides on the cart, that they
+  can be stopped, that dragging takes two hands, and that the body stays where it is while you look round.
+  The falls' line counts a bone as inside something from 2 cm deep (an elbow on a kerb is 2 mm into the ground).
+- *Not tested (Claude saw stills and numbers only):* any of it in motion; the feel of the drag's weight; the
+  Chromebook's frame rate; a controller.
+
 ## Open items
 
 - **After D-119, for Matt's eyes and ears (Claude saw stills and numbers only):** how a limp fall, getting up, a

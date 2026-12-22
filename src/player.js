@@ -97,11 +97,20 @@ export const THROW = {
 /** Which way a thing is thrown: a plate or a bowl is flicked from across the body, anything else small goes overhand, and what takes both hands is heaved. */
 export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(kindOf(d.id)) ? 'flick' : 'overhand');
 /**
- * Dragging a body (phase 4, build 1, D-119; Matt's card: "Yes, drag them", by holding E, at a slow walk). pace: the
- * share of your walk you go at. ahead, side, up: where the hand that has hold of them is, from your feet (metres
- * ahead of you, to your right, over the ground). No running, and both fists down, while you have hold.
+ * Dragging a body (phase 4, build 1, D-119; Matt's card: "Yes, drag them", by holding E, at a slow walk). In both hands
+ * and with some weight to it since D-120 (Matt, Dec 22: "dead weight would be heavy"; "they need to be able to look
+ * behind them for obstacles while dragging it"): you hold both wrists or both ankles and it comes after you like
+ * something on a rope, whichever way you look, so you can turn your head and watch where you are going.
+ *   pace      the share of your walk you go at with a person, `dog` with a dog; strong: how much each point of Strength
+ *             over or under 5 is worth
+ *   near, far metres from your middle the hands are, over the ground: nearer than `near` they are pushed ahead of
+ *             you, further than `far` they come along; between, they stay where they are (you pull, you never push)
+ *   apart, up metres between each hand and the middle, and over the ground
+ *   gather    the share of your usual quickening: it is slow to start; loose: seconds to break it out of where it lies
+ *   heave     you go in pulls: seconds for each, how far your pace swings with it, and metres your view dips
+ *   drop      metres your eyes come down as you bend to it
  */
-export const DRAG = { pace: 0.45, ahead: 0.55, side: 0.16, up: 0.62 };
+export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.28, far: 0.43, apart: 0.12, up: 0.74, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.3 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -231,7 +240,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.dragging = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.dragging = null; this.tow = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -306,8 +315,8 @@ export class Player {
     const running = wantRun && (!sheet || sheet.canRun) && !this.crouched && !this.dragging && fz < -0.1 * l0;
     // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
     const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
-    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1) * (this.dragging ? DRAG.pace : 1)
-      * (1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
+    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1)
+      * (this.dragging ? this.dragPace(dt, !!(fx || fz)) : 1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
     // (Running breaks a lock: it is how you turn your back on a fight.)
     // (Held on someone you face them, so the way out is backward or sideways: trying to run counts, though you only
@@ -322,7 +331,7 @@ export class Player {
     {
       const dvx = wx - vel.x, dvz = wz - vel.y, dl = Math.hypot(dvx, dvz), going = wx || wz;
       const against = going && vel.x * wx + vel.y * wz < 0 ? MOVE.turn : 1;
-      const most = (!this.grounded ? (going ? MOVE.air : MOVE.drift) : going ? MOVE.accel * against : MOVE.stop) * dt;
+      const most = (!this.grounded ? (going ? MOVE.air : MOVE.drift) : going ? MOVE.accel * against * (this.dragging ? DRAG.gather : 1) : MOVE.stop) * dt;
       if (dl <= most) vel.set(wx, wz); else vel.set(vel.x + dvx / dl * most, vel.y + dvz / dl * most);
     }
     let mx = vel.x * dt, mz = vel.y * dt;
@@ -419,28 +428,42 @@ export class Player {
     this.tellSwingers(dt);
   }
 
-  // ---- Dragging a body (D-119) ----
-  /** Where the hand that drags is: ahead of you and to the right, low. */
-  dragHand(out) {
-    const f = this.feet(), sin = -Math.sin(this.yaw), cos = -Math.cos(this.yaw);
-    return out.set(f[0] + sin * DRAG.ahead - cos * DRAG.side, f[1] + DRAG.up, f[2] + cos * DRAG.ahead + sin * DRAG.side);
-  }
-  /** Take hold of someone lying limp (src/ragdoll.js), by the wrist or ankle nearest your hand. */
+  // ---- Dragging a body (D-119, D-120) ----
+  /** Take hold of someone lying limp (src/ragdoll.js) in both hands: the wrists or the ankles, whichever are nearer. */
   drag(who) {
     if (!who?.rag || this.held || this.dragging || this.swimming || this.ladder || this.vaulting || this.down || this.sitting) return false;
     if (this.armed) this.holster();
-    if (!who.rag.grab(this.dragHand(_hp))) return false;
+    const f = this.feet(), sin = -Math.sin(this.yaw), cos = -Math.cos(this.yaw);
+    if (!who.rag.grab(_hp.set(f[0] + sin * DRAG.far, f[1] + 0.2, f[2] + cos * DRAG.far), -cos, sin)) return false;
     this.dragging = who; this.unlock();
+    this.tow = { x: sin, z: cos, t: 0, going: 0, dip: 0, to: [new THREE.Vector3(), new THREE.Vector3()] };
     this.onAct?.('drag', who);
     return true;
   }
   /** Let go of whoever you are dragging. */
-  letGo() { const who = this.dragging; if (!who) return false; this.dragging = null; who.rag?.release(); this.onAct?.('letgo', who); return true; }
+  letGo() { const who = this.dragging; if (!who) return false; this.dragging = null; this.tow = null; who.rag?.release(); this.onAct?.('letgo', who); return true; }
+  /** The share of your walk you go at with a body in your hands: in pulls, and slow to get it moving. */
+  dragPace(dt, going) {
+    const H = this.tow, D = DRAG, who = this.dragging; if (!H) return D.pace;
+    H.going = going ? Math.min(1, H.going + dt / D.loose) : Math.max(0, H.going - dt * 3);
+    H.t = going ? H.t + dt / D.heave.every : 0;
+    const w = Math.sin(H.t * Math.PI * 2 - Math.PI / 2);            // (-1: between two pulls; 1: in the middle of one)
+    H.dip = going ? D.heave.dip * (w + 1) * H.going : 0;
+    const strong = 1 + D.strong * ((this.sheet?.attributes?.strength ?? 5) - 5);
+    return (who.kindName ? D.dog : D.pace / Math.max(0.8, who.scale || 1)) * strong * (0.25 + 0.75 * H.going) * (1 + D.heave.swing * w);
+  }
+  /** The way your body faces while you drag: at what you have hold of, whichever way you look. As a yaw, or null. */
+  get towYaw() { const H = this.dragging ? this.tow : null; return H ? Math.atan2(-H.x, -H.z) : null; }
   dragTick(dt) {
-    const who = this.dragging, R = who.rag;
+    const who = this.dragging, R = who.rag, D = DRAG, H = this.tow;
     if (!R || who.gone || !R.hold || this.swimming || this.ladder || this.down) { this.letGo(); return; }
-    this.dragHand(_hp);
-    if (!R.dragTo(_hp.x, _hp.y, _hp.z, dt)) { this.dragging = null; this.onAct?.('letgo', who); this.onSnag?.(); }
+    const f = this.feet(), G = R.grips(), mx = (G[0].x + G[1].x) / 2 - f[0], mz = (G[0].z + G[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
+    // (Which way it is from you: eased, and left as it was while it is right under you.)
+    if (d > 0.12) { const k = Math.min(1, dt * 7), x = H.x + (mx / d - H.x) * k, z = H.z + (mz / d - H.z) * k, l = Math.hypot(x, z); if (l > 0.05) { H.x = x / l; H.z = z / l; } }
+    const reach = Math.max(D.near, Math.min(D.far, d));
+    H.to[0].set(f[0] + H.x * reach + H.z * D.apart, f[1] + D.up, f[2] + H.z * reach - H.x * D.apart);         // (your left)
+    H.to[1].set(f[0] + H.x * reach - H.z * D.apart, f[1] + D.up, f[2] + H.z * reach + H.x * D.apart);
+    if (!R.dragTo(H.to, dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(); }
   }
 
   /** A free seat you are standing by and facing (a chair, a stool, a bench), or null. The player can use what the
@@ -947,7 +970,7 @@ export class Player {
     // you, you go down over them as if crouched, so your fists reach.)
     const D = this.down, lying = D && !D.rising, L = this.lock;
     this.stoop = !!L && !D && (L.fightTall ?? 1) < 0.6 && !!L.sheet && !L.kindName && Math.hypot(L.fightPos(_c).x - this.pos.x, _c.z - this.pos.z) < GROUND.stoop;
-    const drop = lying ? FALL.drop : (this.crouched || this.stoop) && !this.sitting && !this.swimming ? SNEAK.drop : 0;
+    const drop = lying ? FALL.drop : (this.crouched || this.stoop) && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging ? DRAG.drop + (this.tow?.dip || 0) : 0;
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
     this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
   }

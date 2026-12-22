@@ -21,6 +21,7 @@ import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
+import { placeArm, SHRUG } from './reach.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -39,7 +40,6 @@ const NAT = { walk: PACE.Walk_Loop, jog: RUN.jog, sprint: RUN.sprint, creep: PAC
 // head would take your eyes, so you look down the front of your coat at your feet instead of out through your chest.
 // With your hands full it stays nearer, so the shoulders are close enough for the hands to reach what they hold.
 const BACK = { level: 0.075, down: 0.3, busy: 0.22 };
-const SHRUG = 0.16;      // how far a shoulder comes forward for a hand to reach what is just out of the arm's length
 const CUT = 0.010;       // the outfit's drawn hand is taken off this far past the wrist joint; the jointed hand covers the end
 
 /**
@@ -96,15 +96,13 @@ function withoutHands(body) {
   return geo;
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ease = (u) => u * u * (3 - 2 * u);
 // A hand on a ladder (D-110). high: metres over its shoulder a rung can be and still be held, at most (less for a
 // shorter arm); under it, what is left of two rungs' height (a hand has every other one). move: seconds from one rung to the next but one. lift: metres the
 // hand comes off the ladder on the way.
 export const CLIMB_HANDS = { high: 0.48, move: 0.2, lift: 0.07 };
-/** A rotation that takes direction a to direction b, applied on top of q (so q's roll is kept). */
-const swing = (q, from, to, out) => out.setFromUnitVectors(from, to).multiply(q);
 
 export class PlayerBody {
   constructor(scene) {
@@ -263,7 +261,9 @@ export class PlayerBody {
 
     // ---- how fast, and which clips ----
     // (On a ladder the body faces the ladder, whichever way you look: D-110.)
-    const yaw = player.ladder?.bodyYaw ?? player.yaw, pitch = player.pitch;
+    // (Dragging a body, it faces what you have hold of, and turns as far as a waist does after your eyes: D-120.)
+    const hy = player.towYaw, off = hy == null ? 0 : Math.atan2(Math.sin(player.yaw - hy), Math.cos(player.yaw - hy));
+    const yaw = player.ladder?.bodyYaw ?? (hy == null ? player.yaw : hy + Math.max(-0.7, Math.min(0.7, off * 0.4))), pitch = player.pitch;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const mx = player.pos.x - this.last.x, mz = player.pos.z - this.last.z, moved = Math.hypot(mx, mz);
     const v = dt > 0 && moved < 2 ? moved / dt : 0;                 // (a jump of metres is a door or a load, not a sprint)
@@ -276,6 +276,7 @@ export class PlayerBody {
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     if (sit) want.sit = 1;
     else if ((player.crouched || player.stoop) && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
+    else if (player.dragging) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
     else if (climb) { want.walk = onLadder && Math.abs(onLadder.going) > 0.05 ? 1 : 0; want.idle = 1 - want.walk; }      // the legs step from rung to rung, and are still when you hang
     else if (sp < 0.15) want.idle = 1;
@@ -300,7 +301,7 @@ export class PlayerBody {
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
     const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
-    const wantBack = !own || swim ? 0 : BACK.level + ((handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4, -1.2, pitch);
+    const wantBack = !own || swim ? 0 : BACK.level + ((handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4, -1.2, pitch) * Math.max(0, Math.cos(off));
     this.back += (wantBack - this.back) * Math.min(1, dt * 10);
     const wantLean = swim ? (player.stroking ? 0.8 : 0.25) : 0;
     this.lean += (wantLean - this.lean) * Math.min(1, dt * 4);
@@ -320,12 +321,13 @@ export class PlayerBody {
       obj.position.set(player.pos.x, feetY, player.pos.z);
       obj.updateMatrixWorld(true);
       const n = this.bones.Head.getWorldPosition(_a);
-      obj.position.x += player.pos.x - fx * this.back - n.x; obj.position.z += player.pos.z - fz * this.back - n.z;
+      const lx = hy == null ? fx : -Math.sin(player.yaw), lz = hy == null ? fz : -Math.cos(player.yaw);      // (behind your eyes, the way you look)
+      obj.position.x += player.pos.x - lx * this.back - n.x; obj.position.z += player.pos.z - lz * this.back - n.z;
       if (this.lean > 0.01) obj.position.y += (feetY + this.headRest.y - n.y) * Math.min(1, this.lean * 4);
       // Crouched, the body is set so its own neck is under your eyes (the clip's crouch is not exactly as deep as
       // the view's): from your eyes you see your knees in front of you, not the inside of your chest.
       const low = W.crouch + W.creep;
-      if (own && low > 0.01) obj.position.y += (camera.position.y - this.eyeUp - n.y) * Math.min(1, low);
+      if (own && low > 0.01) obj.position.y += (camera.position.y - this.eyeUp - n.y) * Math.min(1, low * (player.dragging ? 2 : 1));
     }
     obj.updateMatrixWorld(true);
     // Where the eyes are (the camera's place while sitting): above the neck, a little forward.
@@ -487,9 +489,16 @@ export class PlayerBody {
       return out;
     }
     if (player.dragging) {
-      // Dragging a body (D-119): the right hand is down and ahead, closed over the wrist or ankle it has hold of.
-      const V = frame(0), h = player.dragHand(new THREE.Vector3());
-      out.r = palmOn(1, h, dirn(V, 0, -0.25, 1), new THREE.Vector3(0, -1, 0), 'cup');
+      // Dragging a body (D-119): each hand is closed over the wrist or ankle it has hold of, from above, the fingers
+      // across the limb and round it (both hands on the one, one behind the other, where there is only one: D-120).
+      const G = player.dragging.rag?.grips(), H = player.tow; if (!G || !H) return out;
+      const F = new THREE.Vector3(H.x, 0, H.z), one = G[0] === G[1];
+      both((sg) => {
+        const g = G[sg < 0 ? 0 : 1], u = _hv.set(g.ux, g.uy, g.uz), c = new THREE.Vector3(g.x, g.y, g.z).addScaledVector(u, one ? (sg < 0 ? -0.02 : -0.12) : -0.03);
+        // (Fingers: ahead and down over it, turned in; the palm faces down the limb's top side.)
+        const f = F.clone().multiplyScalar(0.8).add(_hv2.set(-F.z, 0, F.x).multiplyScalar(-sg * 0.35)); f.y = -0.45; f.normalize();
+        return { ...palmOn(sg, c.addScaledVector(UP, 0.035), f, new THREE.Vector3(0, -1, 0).addScaledVector(F, -0.35).normalize(), 'cup'), firm: true };
+      });
       return out;
     }
     const held = player.held;
@@ -637,39 +646,7 @@ export class PlayerBody {
       A.p.lerp(goal.p, k); A.f.lerp(goal.f, k).normalize(); A.n.lerp(goal.n, k).normalize(); A.set = true;
     }
     if (A.w < 0.004) { A.set = false; return; }
-    // Shoulder, reach and elbow. The elbow hangs down and out to its own side, a little behind.
-    // What is just past the arm's length the shoulder goes forward for, as yours does (the outfits' arms are short).
-    const S = A.upper.getWorldPosition(_a), parentQ = A.clav.getWorldQuaternion(_q);
-    const to = _b.subVectors(A.p, S); let d = to.length();
-    const max = (A.l1 + A.l2) * 0.985, min = Math.abs(A.l1 - A.l2) + 0.02;
-    to.normalize();
-    if (d > max) {
-      const more = Math.min(d - max, SHRUG) * A.w;
-      S.addScaledVector(to, more); d -= more;
-      A.upper.position.copy(A.clav.worldToLocal(_c.copy(S)));
-    }
-    d = Math.max(min, Math.min(max, d));
-    const pole = _c.set(rx * A.side * 0.55 - fx * 0.3, -1, rz * A.side * 0.55 - fz * 0.3);
-    pole.addScaledVector(to, -pole.dot(to)).normalize();
-    const along = (A.l1 * A.l1 - A.l2 * A.l2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, A.l1 * A.l1 - along * along));
-    const E = _d.copy(S).addScaledVector(to, along).addScaledVector(pole, off);
-    const T = _e.copy(S).addScaledVector(to, d);
-    // Upper arm: from how the shoulder girdle sits now, swung to point at the elbow. Forearm: on from there to the wrist.
-    const e1 = E.clone().sub(S).normalize(), e2 = T.clone().sub(E).normalize();
-    const Qu = swing(parentQ, A.c1.clone().applyQuaternion(parentQ), e1, new THREE.Quaternion());
-    const Ql = swing(Qu, A.c2.clone().applyQuaternion(Qu), e2, new THREE.Quaternion());
-    // The hand: fingers along f, palm facing n. Its twist about the forearm is given to the forearm (as a real
-    // forearm turns), so the wrist bends but does not wring.
-    const f = A.f, n = _c.copy(A.n).addScaledVector(f, -A.n.dot(f)).normalize();
-    _m.makeBasis(f, n, _b.crossVectors(f, n)).multiply(A.restInv);
-    const Qh = _q2.setFromRotationMatrix(_m);
-    const rel = _q3.copy(Ql).invert().multiply(Qh);                 // forearm to hand
-    const ax = A.c2, dot = rel.x * ax.x + rel.y * ax.y + rel.z * ax.z;
-    const tw = new THREE.Quaternion(ax.x * dot, ax.y * dot, ax.z * dot, rel.w);
-    if (tw.lengthSq() < 1e-8) tw.identity(); else tw.normalize();
-    Ql.multiply(tw);
-    const qu = parentQ.clone().invert().multiply(Qu), ql = Qu.clone().invert().multiply(Ql), qh = Ql.clone().invert().multiply(Qh);
-    A.upper.quaternion.slerp(qu, A.w); A.lower.quaternion.slerp(ql, A.w); A.hand.quaternion.slerp(qh, A.w);
+    placeArm(A, { fx, fz, rx, rz });                                // (shoulder, elbow, wrist: src/reach.js)
   }
 
   /** For tests and pictures: hold the action in progress at one moment (0..1 through it). */

@@ -304,31 +304,54 @@ export class Ragdoll {
     for (const p of this.parts) { if (!p.P.hold) continue; const t = p.body.translation(), r = p.body.rotation(); _v.copy(p.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); out.push({ part: p, x: t.x + _v.x, y: t.y + _v.y, z: t.z + _v.z }); }
     return out;
   }
-  /** Taken hold of by the end nearest `at`: a hand that is moved by `dragTo`, joined to that wrist or ankle. */
-  grab(at) {
+  /**
+   * Taken hold of in both hands (D-120; Matt, Dec 22: "dead weight would be heavy, dragging a body by one arm ... is
+   * unrealistic"): both wrists or both ankles (a dog's front or back legs), whichever pair is nearer `at`; where only
+   * one of a pair is left, both hands have that one. rx, rz: the way to your right, so your right hand has the one on
+   * your right. Each hand is a point moved by `dragTo`, joined to that wrist or ankle.
+   */
+  grab(at, rx = 1, rz = 0) {
     if (this.frozen && !this.start(null, true)) return false;
+    const pairs = {};
+    for (const h of this.holds()) { if (this.bones[h.part.P.bone].scale.x < 0.01) continue; (pairs[h.part.P.bone.replace(/(_[lr]|[LR])$/, '')] ??= []).push(h); }
     let best = null, bd = Infinity;
-    for (const h of this.holds()) { const d = Math.hypot(h.x - at.x, h.y - at.y, h.z - at.z); if (d < bd) { bd = d; best = h; } }
+    for (const two of Object.values(pairs)) { const d = two.reduce((a, h) => a + Math.hypot(h.x - at.x, h.y - at.y, h.z - at.z), 0) / two.length; if (d < bd) { bd = d; best = two; } }
     if (!best) return false;
+    best.sort((a, b) => (a.x - b.x) * rx + (a.z - b.z) * rz);       // (the one further to your left first)
     const W = this.area.world;
-    const hand = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(best.x, best.y, best.z));
-    const joint = W.createImpulseJoint(RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: best.part.end.x, y: best.part.end.y, z: best.part.end.z }), hand, best.part.body, true);
-    this.hold = { hand, joint, part: best.part };
+    this.hold = { t: 0, hands: best.map((h) => {
+      const hand = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(h.x, h.y, h.z));
+      W.createImpulseJoint(RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: h.part.end.x, y: h.part.end.y, z: h.part.end.z }), hand, h.part.body, true);
+      return { hand, part: h.part };
+    }) };
     return true;
   }
-  /** Where the hand that drags is to be next (it lets go by itself when the body is caught and left far behind). */
-  dragTo(x, y, z, dt = 1 / 30) {
+  /** Where the wrists or ankles being held are now: [left, right], each { x, y, z, ux, uy, uz } (u: along the limb,
+   *  toward its end); the same one twice when there is only one to hold. */
+  grips() {
+    const H = this.hold; if (!H) return null;
+    const at = H.hands.map(({ part }) => { const t = part.body.translation(), r = part.body.rotation(); _v.copy(part.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); const l = _v.length() || 1; return { x: t.x + _v.x, y: t.y + _v.y, z: t.z + _v.z, ux: _v.x / l, uy: _v.y / l, uz: _v.z / l }; });
+    return at.length > 1 ? at : [at[0], at[0]];
+  }
+  /** Where the hands that drag are to be next, `to` = [left, right] (they let go by themselves when the body is
+   *  caught on something and left behind). */
+  dragTo(to, dt = 1 / 30) {
     const H = this.hold; if (!H) return false;
-    const c = H.hand.translation(), dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz), k = d > 1e-4 ? Math.min(1, RAG.drag.speed * dt / d) : 0;
-    const hx = c.x + dx * k, hy = c.y + dy * k, hz = c.z + dz * k;
-    H.hand.setNextKinematicTranslation({ x: hx, y: hy, z: hz });
-    const t = H.part.body.translation(), r = H.part.body.rotation(); _v.copy(H.part.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w));
-    // (Caught on something and left behind, or you have walked off faster than it can follow: the hold is lost.)
-    if (Math.hypot(t.x + _v.x - hx, t.y + _v.y - hy, t.z + _v.z - hz) > RAG.drag.far || (H.t = (H.t || 0) + dt) > 1.2 && d > RAG.drag.far * 1.6) { this.release(); return false; }
+    H.t += dt;
+    for (let i = 0; i < H.hands.length; i++) {
+      const { hand, part } = H.hands[i], g = H.hands.length > 1 ? to[i] : { x: (to[0].x + to[1].x) / 2, y: (to[0].y + to[1].y) / 2, z: (to[0].z + to[1].z) / 2 };
+      const c = hand.translation(), dx = g.x - c.x, dy = g.y - c.y, dz = g.z - c.z, d = Math.hypot(dx, dy, dz), k = d > 1e-4 ? Math.min(1, RAG.drag.speed * dt / d) : 0;
+      const hx = c.x + dx * k, hy = c.y + dy * k, hz = c.z + dz * k;
+      hand.setNextKinematicTranslation({ x: hx, y: hy, z: hz });
+      const t = part.body.translation(), r = part.body.rotation(); _v.copy(part.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w));
+      // (Caught on something and left behind, or you have walked off faster than it can follow: the hold is lost.)
+      const off = Math.hypot(t.x + _v.x - hx, t.y + _v.y - hy, t.z + _v.z - hz);
+      if (off > RAG.drag.far || H.t > 1.2 && d > RAG.drag.far * 1.6) { this.lost = { t: H.t, off, far: d }; this.release(); return false; }
+    }
     this.stillT = 0;
     return true;
   }
-  release() { const H = this.hold; if (!H) return; this.hold = null; this.area.world.removeRigidBody(H.hand); this.t = Math.max(this.t, RAG.least); this.stillT = 0; }
+  release() { const H = this.hold; if (!H) return; this.hold = null; for (const { hand } of H.hands) this.area.world.removeRigidBody(hand); this.t = Math.max(this.t, RAG.least); this.stillT = 0; }
 
   // ---- The pose, to keep (bodies stay, src/bodies.js) ----
   /** The pose the bones are in: every bone's own turn (thousandths), and where the hips are from the group. */

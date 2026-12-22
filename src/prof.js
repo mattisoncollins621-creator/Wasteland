@@ -72,7 +72,8 @@ export const prof = {
     while (this._queries.length) {
       const { q, row } = this._queries[0];
       if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
-      if (!disjoint) row.gpu = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+      // (The Chromebook's timer now and then answers with nonsense, 57 billion ms in Matt's run of Dec 22: not counted.)
+      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (!disjoint && ms < 1000) row.gpu = ms;
       gl.deleteQuery(q); this._queries.shift();
     }
   },

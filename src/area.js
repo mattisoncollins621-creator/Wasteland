@@ -12,7 +12,7 @@ import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
-import { NPC } from './npc.js';
+import { NPC, CARRIED } from './npc.js';
 import { clock } from './clock.js';
 import { ATTACKS, strike, partAt, thrownStrike } from './combat.js';
 import { kindOf, item } from './items.js';
@@ -326,6 +326,21 @@ export class Area {
   removeLoose(d) {
     const i = this.dynamics.indexOf(d); if (i < 0) return;
     this.dynamics.splice(i, 1); this.unglow(d); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
+  }
+
+  /** Crates people have dropped (npc.js dropCarried, D-120) are cleared away: one that has lain its time, once you are
+   *  well off or cannot see it, and the oldest of too many as soon as you cannot. Never the one in your hands. */
+  spillTick(dt) {
+    let n = 0; for (const d of this.dynamics) if (d.spill !== undefined) { d.spill += dt; n++; }
+    if (!n) return;
+    const cam = this.hero?.camera?.position;
+    for (const d of this.dynamics) {
+      if (d.spill === undefined || d === this.hero?.held || (d.spill < CARRIED.stay && n <= CARRIED.most)) continue;
+      const t = d.body.translation(), dx = cam ? t.x - cam.x : 1e3, dz = cam ? t.z - cam.z : 0, far = Math.hypot(dx, dz), y = this.hero?.yaw || 0;
+      const ahead = (-Math.sin(y) * dx - Math.cos(y) * dz) / (far || 1) > 0.35;       // (within what you can see, turned as you are)
+      if (far < CARRIED.far * (d.spill < CARRIED.stay ? 0.5 : 1) || (ahead && far < 60 && this.lineOfSight([cam.x, cam.y, cam.z], [t.x, t.y + 0.2, t.z]))) continue;
+      this.removeLoose(d); return;
+    }
   }
 
   /** A push at a hanging thing (a sign, a lantern, a banner, a bulb) from a fist, a shove or a shot: the nearest one
@@ -887,7 +902,7 @@ export class Area {
     prof.mark('scene');
     this.crowd.update(dt);
     prof.mark('crowd');
-    if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this._fillT = 0; this.tickFillers(); }
+    if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this.spillTick(this._fillT); this._fillT = 0; this.tickFillers(); }
     prof.mark('people');
     this.flyingTick(dt);      // (thrown things reaching people: combat, D-100)
     prof.mark('combat');
@@ -975,7 +990,8 @@ export class Area {
   dynamicState() {
     const r = (n) => Math.round(n * 1000) / 1000;
     // (A job's crates are the job's to put back, src/job.js; a stall's goods the stall's, src/owners.js; severed parts are not kept.)
-    return this.dynamics.filter((d) => !d.job && !d.gore && !d.stall).map((d) => {
+    // (Nor is a crate somebody dropped: it is picked up again while you are away, D-120.)
+    return this.dynamics.filter((d) => !d.job && !d.gore && !d.stall && d.spill === undefined).map((d) => {
       const t = d.body.translation(), q = d.body.rotation();
       // (free: it was somebody's and you made off with it, D-092: it is not theirs to steal from them twice.)
       return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined, m: d.marks || undefined };

@@ -104,6 +104,13 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
   thud, the drag, the cart, the search).
+- **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `PUBLISHED`. Hands on the cart's
+  handles, on the body and on a carried crate (`npc.handsOn`, `src/reach.js`); the sisters' whole work done over
+  (`src/sisters.js`); a two-handed drag with weight and a free view; a dropped crate is real. His standing rule from
+  it: "make it so that people actually look like they are doing the task they are doing". Still to go through by
+  that rule, a few at a time: the older tasks (nets, stove, sweeping, the counter), and picking up and putting down
+  the crate at an errand's two ends. Benchmark v12 on his Chromebook is read in D-120 (steady 30 everywhere; drawing
+  only to the fog's end is not worth building).
 - **Matt, Dec 22:** the sisters' uniform and faces wait for phase 5 (the Story chat has decided them). **Ludo is
   connected to the build chat** (`mcp__Ludo__*`): Matt would rather the build chat wrote the prompts and made the
   sounds than upload them himself. One take each ("they usually get it right the first time as long as you prompt
@@ -122,7 +129,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   says so."
 - **Build 1's pieces:** `src/ragdoll.js` (`RAG`, `HUMAN`, `DOG`, the groups, `Ragdoll`, `ragKeeper`), `src/bodies.js`
   (`BODIES`, `POCKETS`, `SISTERS`, records in `save.memory`), `src/search.js` (the search page), `npc.limp`,
-  `riseFromLimp`, `tumble` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).
+  `riseFromLimp`, `tumble`, `dropCarried`, `handsOn`, `layOut` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).
   For build 2 (water): the living are held back at a drop by `RAG.edge` and the dead float by `RAG.float`; both
   are stand-ins for swimming and drowning. For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
   build 8 (condition): the `f` (fresh) and `d` (dirty) marks have words and no effect.

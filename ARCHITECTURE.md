@@ -76,6 +76,11 @@ src/
                       has been taken from them, who has found a body, the Mouton sisters collecting the dead with
                       their handcart, bodies outside town cleared after three days, a body brought through a door;
                       forget() is for the checks (nothing remembered, the next place as a new game finds it)
+  sisters.js          the Mouton sisters at their work (D-120): one body collected, from their setting out to their going:
+                      the cart pushed by its handles, the body laid straight, washed, wrapped, carried and loaded; or
+                      carried out by its ends indoors; stopped half way (breakOff). bodies.js decides when they come
+  reach.js            hands put to things, on top of any clip (D-120): the arm solver the player's body and the townsfolk
+                      share, and Reach, which holds a townsperson's two hands to two points (npc.handsOn) and leans them
   search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
@@ -136,7 +141,7 @@ src/
   models/pub.js store.js house.js visitor.js tidal.js    building exteriors, each from its Gemini picture
   models/door.js      shared plank door and stair railing
   models/furniture.js pub and bedroom furniture, tableware, the outdoor bench, the fireplace and its moving fire
-  models/market.js    market stall, handcart, drying rack, lobster pots, cargo stack, mooring bollard
+  models/market.js    market stall, handcart, the sisters' cart, a wrapped body, drying rack, lobster pots, cargo stack, mooring bollard
   models/street.js    lamp posts, lantern posts, fences, signpost, rain barrel
   models/boats.js     rowboat, work boat, buoy
   models/crate.js     the crate

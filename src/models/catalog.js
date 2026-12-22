@@ -61,6 +61,8 @@ export const CATALOG = [
   ['Crates', 'Crate', 'makeCrate(0.8)', () => makeCrate(0.8), 'src/models/crate.js. Any size'],
   ['Market', 'Market stall', 'K.makeStall()', K.makeStall, 'src/models/market.js. 1.7 m wide, awning 2.15 m'],
   ['Market', 'Handcart', 'K.makeHandcart()', K.makeHandcart, 'Handles to -z'],
+  ['Market', 'Body cart', 'K.makeBodyCart()', K.makeBodyCart, 'The Mouton sisters\' cart (src/sisters.js): long bed, open at +z, handles to -z at hand height'],
+  ['Market', 'Wrapped body', 'K.makeWrapped(1.8)', () => K.makeWrapped(1.8), 'Linen and cord, head to +z; userData.show(u, loose) draws it up from the feet'],
   ['Market', 'Drying rack with nets', 'K.makeDryingRack()', K.makeDryingRack, 'Nets see-through; fish on hooks'],
   ['Market', 'Lobster pots', 'K.makeLobsterPots()', K.makeLobsterPots, 'Three, stacked'],
   ['Market', 'Crates and sacks', 'K.makeCargoStack()', K.makeCargoStack, 'Rope coil on top'],

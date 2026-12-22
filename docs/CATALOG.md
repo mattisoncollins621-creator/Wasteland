@@ -1,7 +1,7 @@
 # Parts catalog
 
 Everything built for the game so far, so a new building, room or street starts from what exists.
-Made by `npm run catalog` from `src/models/catalog.js` on 2026-12-16; do not edit by hand.
+Made by `npm run catalog` from `src/models/catalog.js` on 2026-12-22; do not edit by hand.
 The grey block is a 1.75 m person for scale. Triangles and draws are before merging (a placed part merges into its
 place's draws by material, so a part's own draw count matters little).
 
@@ -44,7 +44,7 @@ Rules for new parts are in [RULES.md](RULES.md); how to build one is in [ART.md]
 | ![Bar stool](catalog/15_bar_stool.jpg) | Bar stool | `F.makeStool()` | 0.4 x 0.7 x 0.4 | 240 | Seat 0.72 m |
 | ![Bench](catalog/16_bench.jpg) | Bench | `F.makeBench()` | 1.3 x 0.9 x 0.3 | 144 | Indoor bench |
 | ![Bar](catalog/17_bar.jpg) | Bar | `F.makeBar(3)` | 3.1 x 1.5 x 0.7 | 244 | Any length, top at 1.03 m |
-| ![Shelves with bottles](catalog/18_shelves_with_bottles.jpg) | Shelves with bottles | `F.makeShelves(1.6, 2.1)` | 1.6 x 2.3 x 0.3 | 4,460 | Width, height, seed |
+| ![Shelves with bottles](catalog/18_shelves_with_bottles.jpg) | Shelves with bottles | `F.makeShelves(1.6, 2.1)` | 1.6 x 2.3 x 0.3 | 5,296 | Width, height, seed |
 | ![Fireplace](catalog/19_fireplace.jpg) | Fireplace | `F.makeFireplace(2, 2.9)` | 2.3 x 2.9 x 1.3 | 264 | Stop its height short of any floor above |
 | ![Fire (moves; set at FIRE_SPOT in a fireplace)](catalog/20_fire_moves_set_at_fire_spot_in_a_fireplace.jpg) | Fire (moves; set at FIRE_SPOT in a fireplace) | `F.makeFire()` | 2.3 x 2.9 x 1.3 | 378 | Not merged: flames, embers and light flicker every frame |
 | ![Bed](catalog/21_bed.jpg) | Bed | `F.makeBed()` | 1.0 x 1.0 x 2.0 | 156 | Mattress top 0.42 m, head at -z, 1.96 m long |
@@ -55,14 +55,14 @@ Rules for new parts are in [RULES.md](RULES.md); how to build one is in [ART.md]
 | ![Chest](catalog/26_chest.jpg) | Chest | `F.makeChest()` | 0.9 x 0.5 x 0.5 | 48 |  |
 | ![Washstand](catalog/27_washstand.jpg) | Washstand | `F.makeWashstand()` | 0.6 x 0.9 x 0.4 | 192 |  |
 | ![Barrel](catalog/28_barrel.jpg) | Barrel | `F.makeBarrel()` | 0.6 x 0.8 x 0.6 | 320 |  |
-| ![Hanging lantern](catalog/29_hanging_lantern.jpg) | Hanging lantern | `F.makeHangingLantern(1)` | 0.1 x 1.0 x 0.1 | 220 | Hangs from the origin; drop in metres |
+| ![Hanging lantern](catalog/29_hanging_lantern.jpg) | Hanging lantern | `F.makeHangingLantern(1)` | 0.1 x 1.0 x 0.1 | 296 | Hangs from the origin; drop in metres |
 | ![Outdoor bench](catalog/30_outdoor_bench.jpg) | Outdoor bench | `F.makeParkBench()` | 2.1 x 1.0 x 0.6 | 360 | Seats at x = +-0.45 |
 
 ## Tableware (loose)
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Mug, bowl, plate, bottle, jug, lantern, candle](catalog/31_mug_bowl_plate_bottle_jug_lantern_candle.jpg) | Mug, bowl, plate, bottle, jug, lantern, candle | `F.tableware('mug')` | 1.3 x 0.3 x 0.2 | 1,008 | Each is centred for a physics body and returns its half size |
+| ![Mug, bowl, plate, bottle, jug, lantern, candle](catalog/31_mug_bowl_plate_bottle_jug_lantern_candle.jpg) | Mug, bowl, plate, bottle, jug, lantern, candle | `F.tableware('mug')` | 1.3 x 0.3 x 0.2 | 1,236 | Each is centred for a physics body and returns its half size |
 
 ## Crates
 
@@ -76,68 +76,71 @@ Rules for new parts are in [RULES.md](RULES.md); how to build one is in [ART.md]
 | --- | --- | --- | --- | --- | --- |
 | ![Market stall](catalog/33_market_stall.jpg) | Market stall | `K.makeStall()` | 2.0 x 2.2 x 1.3 | 288 | src/models/market.js. 1.7 m wide, awning 2.15 m |
 | ![Handcart](catalog/34_handcart.jpg) | Handcart | `K.makeHandcart()` | 1.0 x 0.8 x 2.2 | 1,092 | Handles to -z |
-| ![Drying rack with nets](catalog/35_drying_rack_with_nets.jpg) | Drying rack with nets | `K.makeDryingRack()` | 2.2 x 2.0 x 1.1 | 608 | Nets see-through; fish on hooks |
-| ![Lobster pots](catalog/36_lobster_pots.jpg) | Lobster pots | `K.makeLobsterPots()` | 1.1 x 0.6 x 0.9 | 1,508 | Three, stacked |
-| ![Crates and sacks](catalog/37_crates_and_sacks.jpg) | Crates and sacks | `K.makeCargoStack()` | 1.3 x 1.0 x 0.9 | 1,712 | Rope coil on top |
-| ![Mooring bollard](catalog/38_mooring_bollard.jpg) | Mooring bollard | `K.makeBollard()` | 0.6 x 0.6 x 0.6 | 584 | On a timber plinth, rope wound round |
+| ![Body cart](catalog/35_body_cart.jpg) | Body cart | `K.makeBodyCart()` | 0.9 x 0.9 x 2.4 | 1,072 | The Mouton sisters' cart (src/sisters.js): long bed, open at +z, handles to -z at hand height |
+| ![Wrapped body](catalog/36_wrapped_body.jpg) | Wrapped body | `K.makeWrapped(1.8)` | 0.6 x 0.3 x 1.8 | 2,288 | Linen and cord, head to +z; userData.show(u, loose) draws it up from the feet |
+| ![Drying rack with nets](catalog/37_drying_rack_with_nets.jpg) | Drying rack with nets | `K.makeDryingRack()` | 2.2 x 2.0 x 1.1 | 608 | Nets see-through; fish on hooks |
+| ![Lobster pots](catalog/38_lobster_pots.jpg) | Lobster pots | `K.makeLobsterPots()` | 1.1 x 0.6 x 0.9 | 1,508 | Three, stacked |
+| ![Crates and sacks](catalog/39_crates_and_sacks.jpg) | Crates and sacks | `K.makeCargoStack()` | 1.3 x 1.0 x 0.9 | 1,712 | Rope coil on top |
+| ![Mooring bollard](catalog/40_mooring_bollard.jpg) | Mooring bollard | `K.makeBollard()` | 0.6 x 0.6 x 0.6 | 584 | On a timber plinth, rope wound round |
 
 ## Street
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Iron lamp post](catalog/39_iron_lamp_post.jpg) | Iron lamp post | `S.makeLampPost()` | 0.6 x 3.6 x 0.6 | 440 | src/models/street.js. 3.2 m |
-| ![Lantern post](catalog/40_lantern_post.jpg) | Lantern post | `S.makeLanternPost()` | 1.2 x 3.0 x 0.4 | 504 | 3 m, lantern hangs at +x |
-| ![Picket fence](catalog/41_picket_fence.jpg) | Picket fence | `S.makePicketFence(3)` | 3.0 x 1.0 x 0.1 | 408 | Any length |
-| ![Plank fence with gate](catalog/42_plank_fence_with_gate.jpg) | Plank fence with gate | `S.makePlankFence(4)` | 4.0 x 1.5 x 0.2 | 420 | Any length; gate: false for none |
-| ![Signpost](catalog/43_signpost.jpg) | Signpost | `S.makeSignpost()` | 1.7 x 2.5 x 0.2 | 120 | Blank boards for names painted in code |
-| ![Rain barrel](catalog/44_rain_barrel.jpg) | Rain barrel | `S.makeRainBarrel()` | 0.6 x 0.8 x 0.7 | 368 |  |
+| ![Iron lamp post](catalog/41_iron_lamp_post.jpg) | Iron lamp post | `S.makeLampPost()` | 0.6 x 3.6 x 0.6 | 440 | src/models/street.js. 3.2 m |
+| ![Lantern post](catalog/42_lantern_post.jpg) | Lantern post | `S.makeLanternPost()` | 1.2 x 3.0 x 0.4 | 504 | 3 m, lantern hangs at +x |
+| ![Quay ladder](catalog/43_quay_ladder.jpg) | Quay ladder | `S.makeLadder(2.6)` | 0.5 x 3.1 x 0.2 | 204 | Iron ladder down a quay wall into the water, for climbing out after a swim |
+| ![Picket fence](catalog/44_picket_fence.jpg) | Picket fence | `S.makePicketFence(3)` | 3.0 x 1.0 x 0.1 | 408 | Any length |
+| ![Plank fence with gate](catalog/45_plank_fence_with_gate.jpg) | Plank fence with gate | `S.makePlankFence(4)` | 4.0 x 1.5 x 0.2 | 420 | Any length; gate: false for none |
+| ![Signpost](catalog/46_signpost.jpg) | Signpost | `S.makeSignpost()` | 1.7 x 2.5 x 0.2 | 120 | Blank boards for names painted in code |
+| ![Rain barrel](catalog/47_rain_barrel.jpg) | Rain barrel | `S.makeRainBarrel()` | 0.6 x 0.8 x 0.7 | 368 |  |
 
 ## Harbor
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Rowboat](catalog/45_rowboat.jpg) | Rowboat | `B.makeRowboat()` | 1.5 x 0.7 x 4.2 | 1,672 | src/models/boats.js. Origin at the waterline |
-| ![Work boat](catalog/46_work_boat.jpg) | Work boat | `B.makeWorkBoat()` | 5.4 x 4.6 x 8.1 | 1,532 | Origin at the waterline |
-| ![Buoy](catalog/47_buoy.jpg) | Buoy | `B.makeBuoy()` | 0.9 x 1.3 x 0.9 | 252 | Origin at the waterline (shown lifted out of the water here) |
+| ![Rowboat](catalog/48_rowboat.jpg) | Rowboat | `B.makeRowboat()` | 1.5 x 0.7 x 4.2 | 1,672 | src/models/boats.js. Origin at the waterline |
+| ![Work boat](catalog/49_work_boat.jpg) | Work boat | `B.makeWorkBoat()` | 5.4 x 4.6 x 8.1 | 1,532 | Origin at the waterline |
+| ![Buoy](catalog/50_buoy.jpg) | Buoy | `B.makeBuoy()` | 0.9 x 1.3 x 0.9 | 252 | Origin at the waterline (shown lifted out of the water here) |
 
 ## Signs and posters
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Pub sign](catalog/48_pub_sign.jpg) | Pub sign | `G.makeBeamSign('sign_pub')` | 0.6 x 0.8 x 0.0 | 16 | src/models/signs.js. Hangs under a beam. Any sign name works in either holder |
-| ![Store sign (scales)](catalog/49_store_sign_scales.jpg) | Store sign (scales) | `G.makeBracketSign('sign_store')` | 0.1 x 0.8 x 1.0 | 52 | On an iron bracket out of a wall |
-| ![Clinic sign (mortar)](catalog/50_clinic_sign_mortar.jpg) | Clinic sign (mortar) | `G.makeBracketSign('sign_clinic')` | 0.1 x 0.8 x 1.0 | 52 | Not placed yet |
-| ![Harbor sign (anchor)](catalog/51_harbor_sign_anchor.jpg) | Harbor sign (anchor) | `G.makeBracketSign('sign_harbor')` | 0.1 x 0.8 x 1.0 | 52 |  |
-| ![Mechanic sign (gear)](catalog/52_mechanic_sign_gear.jpg) | Mechanic sign (gear) | `G.makeBracketSign('sign_mechanic')` | 0.1 x 0.8 x 1.0 | 52 | Not placed yet |
-| ![Betty poster](catalog/53_betty_poster.jpg) | Betty poster | `G.makePoster('betty_poster', 0.8)` | 0.6 x 0.8 x 0.0 | 2 | Pasted on a wall |
-| ![Cult banner on a post arm](catalog/54_cult_banner_on_a_post_arm.jpg) | Cult banner on a post arm | `G.makePostBanner('cult_banner')` | 0.1 x 1.3 x 1.3 | 28 | Clamp it to a post; keep it off sage walls |
-| ![Banner on a wall pole](catalog/55_banner_on_a_wall_pole.jpg) | Banner on a wall pole | `G.makeBanner('cult_banner')` | 1.3 x 1.4 x 0.1 | 50 | For walls that are not sage green |
-| ![Company sun](catalog/56_company_sun.jpg) | Company sun | `G.picture('company_logo', 1)` | 1.0 x 1.0 x 0.0 | 2 | Any flat picture in the atlas |
-| ![Rug](catalog/57_rug.jpg) | Rug | `G.makeRug(1.6)` | 1.6 x 0.0 x 1.1 | 2 | Lies on a floor |
+| ![Pub sign](catalog/51_pub_sign.jpg) | Pub sign | `G.makeBeamSign('sign_pub')` | 0.6 x 0.8 x 0.0 | 16 | src/models/signs.js. Hangs under a beam. Any sign name works in either holder |
+| ![Store sign (scales)](catalog/52_store_sign_scales.jpg) | Store sign (scales) | `G.makeBracketSign('sign_store')` | 0.1 x 0.8 x 1.0 | 52 | On an iron bracket out of a wall |
+| ![Clinic sign (mortar)](catalog/53_clinic_sign_mortar.jpg) | Clinic sign (mortar) | `G.makeBracketSign('sign_clinic')` | 0.1 x 0.8 x 1.0 | 52 | Not placed yet |
+| ![Harbor sign (anchor)](catalog/54_harbor_sign_anchor.jpg) | Harbor sign (anchor) | `G.makeBracketSign('sign_harbor')` | 0.1 x 0.8 x 1.0 | 52 |  |
+| ![Mechanic sign (gear)](catalog/55_mechanic_sign_gear.jpg) | Mechanic sign (gear) | `G.makeBracketSign('sign_mechanic')` | 0.1 x 0.8 x 1.0 | 52 | Not placed yet |
+| ![Betty poster](catalog/56_betty_poster.jpg) | Betty poster | `G.makePoster('betty_poster', 0.8)` | 0.6 x 0.8 x 0.0 | 2 | Pasted on a wall |
+| ![Cult banner on a post arm](catalog/57_cult_banner_on_a_post_arm.jpg) | Cult banner on a post arm | `G.makePostBanner('cult_banner')` | 0.1 x 1.3 x 1.3 | 216 | Clamp it to a post; keep it off sage walls |
+| ![Banner on a wall pole](catalog/58_banner_on_a_wall_pole.jpg) | Banner on a wall pole | `G.makeBanner('cult_banner')` | 1.3 x 1.4 x 0.1 | 50 | For walls that are not sage green |
+| ![Company sun](catalog/59_company_sun.jpg) | Company sun | `G.picture('company_logo', 1)` | 1.0 x 1.0 x 0.0 | 2 | Any flat picture in the atlas |
+| ![Rug](catalog/60_rug.jpg) | Rug | `G.makeRug(1.6)` | 1.6 x 0.0 x 1.1 | 2 | Lies on a floor |
 
 ## Wear marks
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Grime](catalog/58_grime.jpg) | Grime | `G.wearMark('grime', 1.5)` | 1.5 x 1.1 x 0.0 | 2 | Or G.wallGrime(w, d) along a whole building |
-| ![Rust streaks](catalog/59_rust_streaks.jpg) | Rust streaks | `G.wearMark('rust_streaks', 1)` | 1.0 x 1.0 x 0.0 | 2 |  |
-| ![Moss](catalog/60_moss.jpg) | Moss | `G.wearMark('moss', 1)` | 1.0 x 1.0 x 0.0 | 2 |  |
-| ![Salt crust](catalog/61_salt_crust.jpg) | Salt crust | `G.wearMark('salt', 1.2)` | 1.2 x 1.3 x 0.0 | 2 |  |
-| ![Water ring](catalog/62_water_ring.jpg) | Water ring | `G.wearMark('water_ring', 0.6)` | 0.6 x 0.0 x 0.6 | 2 | On tables and floors: rotation.x = -PI / 2 |
-| ![Mud](catalog/63_mud.jpg) | Mud | `G.wearMark('mud', 1.2)` | 1.2 x 0.0 x 1.2 | 2 | On the ground |
+| ![Grime](catalog/61_grime.jpg) | Grime | `G.wearMark('grime', 1.5)` | 1.5 x 1.1 x 0.0 | 2 | Or G.wallGrime(w, d) along a whole building |
+| ![Rust streaks](catalog/62_rust_streaks.jpg) | Rust streaks | `G.wearMark('rust_streaks', 1)` | 1.0 x 1.0 x 0.0 | 2 |  |
+| ![Moss](catalog/63_moss.jpg) | Moss | `G.wearMark('moss', 1)` | 1.0 x 1.0 x 0.0 | 2 |  |
+| ![Salt crust](catalog/64_salt_crust.jpg) | Salt crust | `G.wearMark('salt', 1.2)` | 1.2 x 1.3 x 0.0 | 2 |  |
+| ![Water ring](catalog/65_water_ring.jpg) | Water ring | `G.wearMark('water_ring', 0.6)` | 0.6 x 0.0 x 0.6 | 2 | On tables and floors: rotation.x = -PI / 2 |
+| ![Mud](catalog/66_mud.jpg) | Mud | `G.wearMark('mud', 1.2)` | 1.2 x 0.0 x 1.2 | 2 | On the ground |
 
 ## Nature (pack, repainted)
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Trees](catalog/64_trees.jpg) | Trees | `prop('CommonTree_1')` | 16.2 x 5.6 x 7.0 | 7,432 | src/props.js. Quaternius Ultimate Nature (CC0). Place with tree: true so the overlap check treats trunk and crown apart |
-| ![Bush, rocks, stump, log](catalog/65_bush_rocks_stump_log.jpg) | Bush, rocks, stump, log | `prop('Bush_1')` | 12.7 x 2.5 x 4.6 | 2,063 |  |
+| ![Trees](catalog/67_trees.jpg) | Trees | `prop('CommonTree_1')` | 16.2 x 5.6 x 7.0 | 7,432 | src/props.js. Quaternius Ultimate Nature (CC0). Place with tree: true so the overlap check treats trunk and crown apart |
+| ![Bush, rocks, stump, log](catalog/68_bush_rocks_stump_log.jpg) | Bush, rocks, stump, log | `prop('Bush_1')` | 12.7 x 2.5 x 4.6 | 2,063 |  |
 
 ## Statues
 
 | Picture | Part | Call | Size (m) | Triangles | Notes |
 | --- | --- | --- | --- | --- | --- |
-| ![Bountiful Betty](catalog/66_bountiful_betty.jpg) | Bountiful Betty | `prop('betty')` | 1.5 x 3.4 x 1.7 | 8,994 | Meshy shape painted by tools/fit_statue.py |
+| ![Bountiful Betty](catalog/69_bountiful_betty.jpg) | Bountiful Betty | `prop('betty')` | 1.5 x 3.4 x 1.7 | 8,994 | Meshy shape painted by tools/fit_statue.py |
 
 ## Textures and materials
 

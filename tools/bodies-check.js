@@ -39,7 +39,9 @@
     const fallsIn = async (place, most) => {
       const a = await fresh(place, most), Wd = a.world, ball = new R.Ball(0.012);
       const fixed = (c) => { const b = c.parent(); return !c.isSensor() && (!b || b.isFixed()); };
-      const inside = (p) => { let hit = false; Wd.intersectionsWithShape({ x: p.x, y: p.y, z: p.z }, ID, ball, (c) => { if (c.isSensor()) return true; const b = c.parent(); if (!b || b.isFixed()) { hit = true; return false; } return true; }); return hit; };
+      // (More than 2 cm into it: an elbow lying on a kerb is a few millimetres into the ground, which nobody sees.)
+      const deep = (c, p) => { const h = c.projectPoint(p, false); return !h || !h.isInside ? 0 : Math.hypot(h.point.x - p.x, h.point.y - p.y, h.point.z - p.z); };
+      const inside = (p) => { let hit = false; Wd.intersectionsWithShape({ x: p.x, y: p.y, z: p.z }, ID, ball, (c) => { if (c.isSensor()) return true; const b = c.parent(); if ((!b || b.isFixed()) && deep(c, p) > 0.02) { hit = true; return false; } return true; }); return hit; };
       const ray = (x, y, z, dx, dz, len) => { const h = Wd.castRay(new R.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), len, true, undefined, undefined, undefined, undefined, fixed); return h ? h.timeOfImpact : null; };
       const near = [], open = [];
       for (let x = -30; x <= 30; x += 0.5) for (let z = -30; z <= 22; z += 0.5) {
@@ -122,6 +124,24 @@
       const m = people()[1]; put(m, 3, 0, -8, 0); await wait(200);
       m.onStruck({ hit: true, thrown: true, hard: W.combat.thrownHard(0.8, 10), part: 'body', damage: 2, push: 0.2 }, P);
       out.crate.mug = { hard: r2(W.combat.thrownHard(0.8, 10)), limp: !!m.limpNow };
+    }
+
+    // ---- 3b. What somebody carries: in both hands, and dropped when something happens to them (D-120) ----
+    out.stage = 'carried';
+    {
+      const a = await fresh('town', 3), [n, m] = people(), crates = () => a.dynamics.filter((d) => d.spill !== undefined).length, off = (x) => { const o = x.reach?.off(); return o && o.l != null ? r2(Math.max(o.l, o.r)) : null; };
+      const C = W.CARRIED, was = { stay: C.stay }, o = out.carried = {};
+      put(n, -24, 0, 21.5, 0); put(m, 30, 0, -30, 0); me(-24, 1.2, 17, 0); W.view([-22, 1.8, 19], [-24, 0.9, 21.5]); await wait(300);
+      n.setCarry(true); n.play('Idle_Loop', { fade: 0 }); await wait(900); o.still = off(n);
+      n.sendTo(W.NPC.point(a.onNav(-24, 0, 30), 'stand', 0), { carry: true }); let worst = 0, seen = 0;
+      await wait(700); for (let i = 0; i < 25 && n.state === 'walk'; i++) { const v = off(n); if (v != null) { worst = Math.max(worst, v); seen++; } await wait(60); }
+      o.walk = { worst: r2(worst), seen, clip: n.currentName }; o.before = crates();
+      n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
+      await wait(1600); const d = a.dynamics.find((x) => x.spill !== undefined), t = d?.body.translation();
+      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, solid: !!d?.body.numColliders() };
+      put(m, -21, 0, 24, 0); m.setCarry(true); await wait(300); m.sheet.health = 0; m.sheet.mend?.(0); m.die(from(-21, 22)); await wait(700); o.killed = { crates: crates(), inHands: !!m.carried?.visible };
+      // (Left lying a while, and with you gone from it, it is cleared away.)
+      C.stay = 1; W.view(null); me(30, 1.2, -30, Math.PI, 0); await until(() => crates() === 0, 15000); o.cleared = crates(); C.stay = was.stay;
     }
 
     // ---- 4. Down the pub's stairs ----
@@ -314,6 +334,13 @@
       const atBody = W.bodyAt === v;
       key('KeyE', 'keydown'); await new Promise((r) => setTimeout(r, 600)); key('KeyE', 'keyup'); await wait(300);
       const held = P.dragging === v, prompt = promptNow();
+      // (Until it hangs still in your hands: taking hold draws its arms up and it settles.)
+      { let was = bone(v, 'pelvis'), calm = 0; for (let i = 0; i < 40 && calm < 4; i++) { await wait(250); const b = bone(v, 'pelvis'); calm = b.distanceTo(was) < 0.01 ? calm + 1 : 0; was = b; } }
+      // (Both hands, on two different parts of them; and you can look behind you: the body stays put while you do.)
+      const hip = () => bone(v, 'pelvis'), hands = v.rag.hold?.hands || [], b0 = hip(), yaw0 = P.yaw, arms = W.body.arm;
+      const two = { hands: hands.length, parts: [...new Set(hands.map((h) => h.part?.P?.bone))], short: arms ? [arms.l, arms.r].map((A) => r2(A?.short)) : null };
+      P.yaw = yaw0 + Math.PI * 0.95; await wait(900); const b1 = hip();
+      const look = { turned: r2(Math.abs(P.yaw - yaw0)), bodyMoved: r2(Math.hypot(b1.x - b0.x, b1.z - b0.z)), still: P.dragging === v, tow: r2(P.towYaw) }; P.yaw = yaw0; await wait(500); { const b2 = hip(); look.after = r2(Math.hypot(b2.x - b0.x, b2.z - b0.z)); }
       // Walk backwards, away from them, towards the pub's door: they come along behind.
       const p0 = P.pos.clone(), t0 = performance.now(); let gt = 0; const upd = P.update; P.update = function (dt, ...r) { gt += dt; return upd.call(this, dt, ...r); };
       P.yaw = Math.atan2(P.pos.x - door.pos.x, P.pos.z - door.pos.z) + Math.PI; P.pitch = -0.4;
@@ -324,7 +351,7 @@
       await wait(400); await new Promise((r) => setTimeout(r, 500));
       if (out.sounds) out.sounds.drag = { standing: hadBefore, moving: r2(dragHeard), stopped: 'bodyDrag' in W.sound.held(), stillHeld: P.dragging === v };
       const h1 = bone(v, 'pelvis');
-      out.drag = { atBody, held, prompt, went: r2(went), pace: r2(pace), walk: r2(W.PLAYER.walk * P.sheet.moveFactor), still: P.dragging === v, came: r2(Math.hypot(h1.x - h0.x, h1.z - h0.z)), behind: r2(Math.hypot(h1.x - P.pos.x, h1.z - P.pos.z)), moving: a.rags.size };
+      out.drag = { two, look, atBody, held, prompt, went: r2(went), pace: r2(pace), walk: r2(W.PLAYER.walk * P.sheet.moveFactor), still: P.dragging === v, came: r2(Math.hypot(h1.x - h0.x, h1.z - h0.z)), behind: r2(Math.hypot(h1.x - P.pos.x, h1.z - P.pos.z)), moving: a.rags.size };
       // (At a door, E takes them through with you.)
       me(door.pos.x + 0.3, P.pos.y, door.pos.z, P.yaw, -0.3); await wait(900);
       out.drag.doorPrompt = promptNow(); out.drag.stillAtDoor = P.dragging === v;
@@ -360,10 +387,17 @@
       await until(() => !!B.collecting, 20000);
       const C = B.collecting; out.collect.sisters = C ? { two: C.two.length, women: C.two.every((m) => m.sister), cart: !!C.cart, from: C.two.map((m) => r2(Math.hypot(m.obj.position.x - a.collect.from[0], m.obj.position.z - a.collect.from[2]))) } : null;
       let phases = new Set(), cartMoved = 0, c0 = null, wrapped = false, solidCart = 0, cartHeard = 0, washHeard = 0;
-      await until(() => { const c = B.collecting; if (c) { phases.add(c.phase); const hr = W.sound.held().cartRoll || 0; if (c.phase === 'wash') { if (c.t > 1) washHeard = Math.max(washHeard, hr); } else cartHeard = Math.max(cartHeard, hr); if (c.cart) { c0 ??= c.cart.g.position.clone(); cartMoved = Math.max(cartMoved, c.cart.g.position.distanceTo(c0)); solidCart = c.cart.body.numColliders(); if (c.load) wrapped = true; } } return !c; }, 240000, 100);
+      const steps = [], offs = { push: [], work: [], bear: [] }, seenAt = {}; const gap = (m) => { const o = m.reach?.off(); return o && o.l != null ? Math.max(o.l, o.r) : null; };
+      await until(() => { const c = B.collecting; if (c) { phases.add(c.phase); const hr = W.sound.held().cartRoll || 0; { const s = c.phase + '-' + c.step; if (steps[steps.length - 1] !== s) steps.push(s);
+          if ((s === 'come-walk' || s === 'go-out' || s === 'go-about') && c.st > 1) offs.push.push(gap(c.two[0]) ?? 9); if (s === 'wash-wash' && c.st > 0.6) { offs.work.push(Math.max(gap(c.two[0]) ?? 9, gap(c.two[1]) ?? 9)); seenAt.cloths = c.cloths.length; } if (c.phase === 'lift' && c.step !== 'hold' && c.step !== 'up' && c.st > 0.5) offs.bear.push(Math.max(gap(c.two[0]) ?? 9, gap(c.two[1]) ?? 9));
+          if (s === 'wash-wash') { const h = bone(v, 'Head'), p = bone(v, 'pelvis'); seenAt.laid = { flat: r2(Math.max(h.y, p.y) - a.floorAt(p.x, p.y + 0.2, p.z)), long: r2(Math.hypot(h.x - p.x, h.z - p.z)) }; }
+          if (c.phase === 'lift') seenAt.bodyShown = v.obj.visible; if (c.phase === 'go' && c.load && c.cart) { const l = c.load.getWorldPosition(new W.THREE.Vector3()), g = c.cart.g.position; seenAt.onCart = { off: r2(Math.hypot(l.x - g.x, l.z - g.z)), up: r2(l.y - g.y) }; } }
+        if (c.phase === 'wash' || c.phase === 'lift') { if (c.phase === 'lift' || c.t > 1) washHeard = Math.max(washHeard, hr); } else cartHeard = Math.max(cartHeard, hr); if (c.cart) { c0 ??= c.cart.g.position.clone(); cartMoved = Math.max(cartMoved, c.cart.g.position.distanceTo(c0)); solidCart = c.cart.body.numColliders(); if (c.load) wrapped = true; } } return !c; }, 240000, 100);
       W.pace = 1;
       await until(() => a.npcs.filter((m) => m.sister).length === 0, 60000);
       await new Promise((r) => setTimeout(r, 600)); if (out.sounds) out.sounds.cart = { rolling: r2(cartHeard), washing: r2(washHeard), after: 'cartRoll' in W.sound.held() };
+      const mid = (l) => { const s = [...l].sort((p, q) => p - q); return s.length ? { half: r2(s[s.length >> 1]), most: r2(s[Math.floor(s.length * 0.9)]), n: s.length } : null; };
+      out.collect.work = { steps, push: mid(offs.push), work: mid(offs.work), bear: mid(offs.bear), ...seenAt };
       out.collect.done = { phases: [...phases], gone: !a.npcs.includes(v), rec: !B.list.includes(rec), sistersLeft: a.npcs.filter((m) => m.sister).length === 0, npcs: [npcs0, a.npcs.length], cartMoved: r2(cartMoved), wrapped, solidCart, cartGone: !a.group.getObjectByName('sisters-handcart') };
       W.view(null);
       // (While you are elsewhere: one in plain view is found and taken within hours; one hidden is not, however long
@@ -372,6 +406,32 @@
       const t = (o, later) => { const r = { ...base, ...o }; const was = clock.day; clock.day += Math.floor(later / 1440); const m = clock.minutes; clock.minutes = Math.min(1439, m + later % 1440); const ok = B.stillThere(r, 'pub'); clock.day = was; clock.minutes = m; return ok; };
       out.away = { plainSoon: t({ hid: 0, left: now }, 60), plainLater: t({ hid: 0, left: now }, BODIES.away + BODIES.call[1] + 5), hidden: t({ hid: 1, left: now }, 1200), hiddenDays: t({ hid: 1, left: now }, BODIES.clear * 1440 + 10), wild: t({ wild: 1, found: now, call: now }, 1400), wildDays: t({ wild: 1 }, BODIES.clear * 1440 + 10), out: t({ dead: 0, up: now + 40 }, 30), outUp: t({ dead: 0, up: now + 40 }, 50) };
       const hide = a.spots.length; out.collect.spots = hide;
+    }
+    // ---- They are stopped at it: the body is put down where they are, the cart left, and they come again ----
+    out.stage = 'stopped';
+    {
+      const a = await fresh('town', 3), [v, w, x] = people(); keep(a);
+      put(v, -24, 0, 21.5, 0); put(w, 30, 0, -30, 0); put(x, 31, 0, -31, 0); me(-24, 1.2, 10, 0); W.view([-20, 4, 14], [-24, 0.5, 21.5]); await wait(300);
+      v.sheet.health = 0; v.die(from(-24, 20.2)); await until(() => a.rags.size === 0 && v.limpNow, 30000); await wait(800);
+      const rec = B.list.find((r) => r.who === W.whoOf(v)); rec.found = rec.at; rec.call = 1e12; W.pace = 3;
+      const C = B.collect(rec, v); await until(() => C.step === 'across' || C.done, 120000, 50); await wait(500); W.pace = 1;
+      const step = C.step, m = C.two[0], at = { ...C.B };
+      m.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); await wait(500);
+      await until(() => a.rags.size === 0, 15000); const h = bone(v, 'pelvis');
+      out.stopped = { step, over: !B.collecting, there: a.npcs.includes(v), shown: v.obj.visible, limp: !!v.limpNow, up: r2(h.y - a.floorAt(h.x, h.y + 0.2, h.z)), near: r2(Math.hypot(h.x - at.x, h.z - at.z)), linen: !!a.group.getObjectByName('wrapped-body'), cart: !!a.group.getObjectByName('sisters-handcart'), rec: B.list.includes(rec), again: rec.call - clock.total };
+      for (const s of C.two) a.removeNpc(s); W.view(null); me(40, 1.2, -30, 0, 0); W.pace = 5; await until(() => !a.group.getObjectByName('sisters-handcart'), 40000); W.pace = 1; out.stopped.cartGone = !a.group.getObjectByName('sisters-handcart');
+    }
+    // ---- Inside a building: no cart, they carry the body out between them ----
+    out.stage = 'indoors';
+    {
+      const a = await fresh('pub', 2), [v, w] = people(); keep(a);
+      put(w, -6, 0, 3, 0); put(v, 1, 0, -2, 0.6); const p0 = a.onNav(5, 0, 0.5); me(p0.x, p0.y + 1, p0.z, 0, 0); await wait(300);
+      v.sheet.health = 0; v.die(from(2, 0)); await until(() => a.rags.size === 0 && v.limpNow, 30000); await wait(800);
+      const rec = B.list.find((r) => r.who === W.whoOf(v)), steps = []; rec.found = rec.at; rec.call = 1e12; W.pace = 3;
+      const C = B.collect(rec, v), door = a.doors.find((d) => d.to === 'town').pos; let carried = 1e9, bear = [], t0 = C.t;
+      await until(() => { if (steps[steps.length - 1] !== C.phase + '-' + C.step) steps.push(C.phase + '-' + C.step); if (C.phase === 'go' && C.load) { const l = C.load.position; carried = Math.min(carried, Math.hypot(l.x - door.x, l.z - door.z)); } return !B.collecting; }, 180000, 60);
+      W.pace = 1; await wait(600);
+      out.indoors = { steps, cart: !!C.cart || !!a.group.getObjectByName('sisters-handcart'), gone: !a.npcs.includes(v), rec: B.list.includes(rec), sisters: a.npcs.filter((m) => m.sister).length, linen: !!a.group.getObjectByName('wrapped-body'), door: r2(carried) };
     }
     // ---- Outside town a body is cleared after three days, never while you look; in town an unfound one stays ----
     out.stage = 'wild';

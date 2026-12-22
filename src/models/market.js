@@ -11,6 +11,7 @@ const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 const wood = () => M.drift(), dark = () => M.driftDark();
 
 // Rope and sacking: Matt's woven cloth, tinted. Net: knotted mesh painted in code, see-through between the cords.
+const linenBoth = () => shared('linenBoth', () => { const m = lambert({ map: texture('cloth.jpg'), side: THREE.DoubleSide }); m.color.setRGB(1.05, 1.02, 0.94); return m; });
 const rope = () => shared('rope', () => { const m = lambert({ map: texture('cloth.jpg') }); m.color.setRGB(0.95, 0.82, 0.6); return m; });
 const sacking = () => shared('sacking', () => { const m = lambert({ map: texture('cloth.jpg') }); m.color.setRGB(1.05, 0.9, 0.66); return m; });
 const net = () => shared('net', () => lambert({
@@ -75,6 +76,65 @@ export function makeHandcart() {
   }
   add(g, rod(0.025, 0.025, Wd + 0.2, M.iron(), 6)).rotation.z = Math.PI / 2;
   g.children.at(-1).position.set(0, 0.36, 0.1);
+  return g;
+}
+
+/**
+ * The Mouton sisters' handcart (D-120): a flat bed as long as a person, low rails, open at both ends so somebody can be
+ * slid onto it, two spoked wheels that turn (`userData.axle`), and two handles that come up to the hands at the back
+ * (-z). userData: grips: where the palms go on the handles, left then right; bed: the height of its boards; wheel: the
+ * wheels' radius; handAt: how far behind its middle the grips are.
+ */
+export function makeBodyCart() {
+  const g = new THREE.Group(); g.name = 'body-cart';
+  const L = 1.72, Wd = 0.6, y0 = 0.5, R = 0.375, frame = add(g, new THREE.Group()), axle = add(g, new THREE.Group());
+  frame.name = 'frame'; axle.name = 'axle';
+  add(frame, box(Wd, 0.04, L, M.planks(), { tile: 1.2, pos: [0, y0, 0] }));
+  for (const z of [-0.62, 0, 0.62]) add(frame, box(Wd + 0.04, 0.05, 0.07, wood(), { pos: [0, y0 - 0.045, z] }));               // cross pieces under the boards
+  for (const s of [-1, 1]) {
+    add(frame, box(0.035, 0.1, L, wood(), { tile: 1.2, pos: [s * (Wd / 2), y0 + 0.07, 0] }));                                      // rails
+    add(frame, box(0.05, 0.07, L * 0.96, wood(), { pos: [s * (Wd / 2 - 0.06), y0 - 0.05, 0] }));                                 // long beams
+    for (const z of [-0.8, 0.8]) add(frame, box(0.045, 0.13, 0.05, M.iron(), { pos: [s * (Wd / 2 + 0.004), y0 + 0.055, z] }));   // corner irons
+    // The handle: out of the beam at the back, up to the hand, and level where it is held.
+    const from = [s * 0.25, y0 - 0.03, -L / 2 + 0.1], to = [s * 0.27, 0.86, -1.3], len = Math.hypot(to[1] - from[1], to[2] - from[2]);
+    const h = add(frame, box(0.045, 0.045, len + 0.04, wood(), { pos: [s * 0.26, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2] })); h.rotation.x = Math.atan2(to[1] - from[1], -(to[2] - from[2]));
+    add(frame, box(0.04, 0.04, 0.3, dark(), { pos: [s * 0.27, 0.86, -1.42] }));
+    const leg = add(frame, box(0.045, 0.42, 0.045, wood(), { pos: [s * 0.24, 0.25, -0.68] })); leg.rotation.x = 0.08;              // it stands on two legs when it is let go
+    // Wheel: rim, hub and spokes.
+    const wh = add(axle, new THREE.Group()); wh.position.x = s * (Wd / 2 + 0.1);
+    const rim = add(wh, new THREE.Mesh(new THREE.TorusGeometry(R - 0.03, 0.03, 6, 22), dark())); rim.rotation.y = Math.PI / 2;
+    const hub = add(wh, rod(0.055, 0.055, 0.11, dark(), 8)); hub.rotation.z = Math.PI / 2;
+    for (let k = 0; k < 6; k++) { const sp = add(wh, rod(0.014, 0.014, (R - 0.04) * 2, wood(), 5)); sp.rotation.x = k * Math.PI / 6; }
+  }
+  add(axle, rod(0.024, 0.024, Wd + 0.2, dark(), 6)).rotation.z = Math.PI / 2;
+  axle.position.set(0, R, 0.06);
+  g.userData = { grips: [[0.27, 0.885, -1.45], [-0.27, 0.885, -1.45]], bed: y0 + 0.02, wheel: R, handAt: 1.45, axle: 'axle' };
+  return g;
+}
+
+/** Somebody washed and wrapped in linen, feet to head along +z, lying on y = 0 (`long` metres, crown to heel), with
+ *  the cord round it in four places. `show(u)`: how far up from the feet the linen has been drawn, 0 to 1. */
+export function makeWrapped(long = 1.8) {
+  // (Half the width and the whole height, from the heels to the crown.)
+  const P = [[0, 0.03, 0.05], [0.02, 0.135, 0.22], [0.06, 0.15, 0.27], [0.12, 0.14, 0.2], [0.25, 0.165, 0.2], [0.36, 0.2, 0.22], [0.46, 0.255, 0.235], [0.56, 0.275, 0.24], [0.68, 0.275, 0.265], [0.78, 0.25, 0.255], [0.835, 0.15, 0.2], [0.88, 0.115, 0.225], [0.94, 0.115, 0.24], [0.985, 0.08, 0.17], [1, 0.02, 0.09]];
+  const RINGS = 56, SEG = 14, pos = [], uv = [], idx = [], at = (t) => { let i = 1; while (i < P.length - 1 && P[i][0] < t) i++; const [a, b] = [P[i - 1], P[i]], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), e = k * k * (3 - 2 * k); return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
+  for (let r = 0; r <= RINGS; r++) {
+    const t = r / RINGS, [w, h] = at(t);
+    for (let s = 0; s <= SEG; s++) {
+      const a = s / SEG * Math.PI * 2, fold = 1 + 0.035 * Math.sin(a * 3 + t * 9) + 0.025 * Math.sin(t * 46 + a * 2);
+      const c = Math.cos(a), sn = Math.sin(a), k = Math.pow(Math.abs(sn), 0.8) * Math.sign(sn);
+      pos.push(c * w * fold, Math.max(0.004, h / 2 + k * h / 2 * (sn > 0 ? fold : 1)), (t - 0.5) * long); uv.push(s / SEG * 1.4, t * 2.6);
+    }
+  }
+  for (let r = 0; r < RINGS; r++) for (let s = 0; s < SEG; s++) { const a = r * (SEG + 1) + s, b = a + SEG + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group(); g.name = 'wrapped-body';
+  const cloth = add(g, new THREE.Mesh(geo, linenBoth())); cloth.castShadow = true;
+  const cords = [0.13, 0.36, 0.62, 0.83].map((t) => { const [w, h] = at(t), c = add(g, new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 5, 18), rope())); c.scale.set(w * 1.05, h / 2 * 1.06, 0.2); c.position.set(0, h / 2, (t - 0.5) * long); return { t, c }; });
+  // (`loose`: how loose it lies, 1 as it is drawn up over them, 0 once it is tied; the cords go on from the feet up as it is drawn in.)
+  g.userData.show = (u, loose = 0) => { geo.setDrawRange(0, Math.round(Math.max(0, Math.min(1, u)) * RINGS) * SEG * 6); cloth.scale.set(1 + 0.32 * loose, 1 + 0.55 * loose, 1); for (const { t, c } of cords) c.visible = u >= 1 && 1 - loose >= t; };
+  g.userData.dispose = () => { geo.dispose(); for (const { c } of cords) c.geometry.dispose(); };
+  g.userData.show(1);
   return g;
 }
 

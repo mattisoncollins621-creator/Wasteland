@@ -15,8 +15,19 @@ import { GORE } from './gore.js';
 import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
 import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
 import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
+import { Reach } from './reach.js';
+import { handsInfo } from './hands.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
+/**
+ * A crate in someone's arms (D-120). at: where its middle is from their feet (up, ahead: metres for someone of
+ * ordinary height); grip: where the palms are on its sides (up from its middle, and back towards them). Anything that
+ * takes them out of an ordinary day (a blow, a fright, a fight, a fire, going down) and they drop it: it falls as a
+ * real crate, with `toss` metres a second of the way they were going. most: dropped crates lying in a place at once.
+ * stay: seconds one lies there at least; it is cleared after that once you are `far` metres off or cannot see it.
+ */
+export const CARRIED = { at: [1.02, 0.31], grip: [-0.05, 0.03], half: [0.2, 0.14, 0.16], toss: 0.7, most: 5, stay: 90, far: 14 };
+const CALM = new Set(['walk', 'stroll', 'act', 'glide', 'rise', 'script']);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -137,10 +148,10 @@ export class NPC {
     this.index = index; this.area = area; this.person = person; this.aware = 0;
     // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
     // (`look`: someone who is not one of the six but has a look of their own: the Mouton sisters, src/bodies.js.)
-    const { obj, body, headMesh, scale, set } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
+    const { obj, body, headMesh, scale, set, look: worn } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
-    this.far = false;
+    this.far = false; this.look = worn || null;                  // (what they wear: which way its hands are drawn, src/reach.js)
     this.sheet = townsperson(index + 1, ['work_clothes', 'dock_coat'][index % 2]);   // the same sheet as the player's (D-063)
     if (person) { this.sheet.name = person.name; this.name = person.name; }
     this.mixer = new THREE.AnimationMixer(obj);
@@ -382,9 +393,45 @@ export class NPC {
     if (!!on === !!this.carried) return;
     if (on) {
       this.carried = new THREE.Mesh(CARRY_GEO, (carryMat ??= new THREE.MeshLambertMaterial({ color: 0xe6dccb, map: texture('crate_side.jpg') })));
-      this.carried.position.set(0, 1.02 * this.scale, 0.33 * this.scale); this.carried.castShadow = true;
+      this.carried.position.set(0, CARRIED.at[0] * this.scale, CARRIED.at[1] * this.scale); this.carried.castShadow = true;
       this.obj.add(this.carried);
-    } else { this.obj.remove(this.carried); this.carried = null; }
+    } else { this.obj.remove(this.carried); this.carried = null; if (this.handsFor === 'crate') this.handsOn(null); }
+  }
+  /** What they had in their arms falls to the ground, a real crate from there on (D-120; Matt, Dec 22: "if I hit
+   *  someone carrying a crate they fall down and the crate just floats in the air"). */
+  dropCarried() {
+    const c = this.carried; if (!c) return null;
+    const A = this.area, p = c.getWorldPosition(new THREE.Vector3()), v = this.agent?.velocity?.() || { x: 0, z: 0 };
+    this.setCarry(false);
+    if (!A?._addDynamic || A.full) return null;
+    const mesh = new THREE.Mesh(CARRY_GEO, carryMat); mesh.castShadow = true; mesh.receiveShadow = true;
+    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, mesh, CARRIED.half, [p.x, p.y, p.z], { density: 0.5 });
+    d.spill = 0;                                                  // (not kept with the place: A.spillTick clears it away)
+    const s = Math.sin(this.yaw), k = Math.cos(this.yaw);
+    d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true);
+    d.body.setLinvel({ x: v.x * 0.6 + s * CARRIED.toss, y: 0.2, z: v.z * 0.6 + k * CARRIED.toss }, true);
+    d.body.setAngvel({ x: k * 1.6, y: rand(-0.8, 0.8), z: -s * 1.6 }, true);
+    return d;
+  }
+
+  // ---- Hands on what they are doing (D-120, src/reach.js) ----
+  /** Put their hands to something: l, r: { p, f, n } in the world (or null: that arm goes with the clip), and how far
+   *  they bend over it. Called each frame by whoever gives them the work; `handsOn(null)` lets go. */
+  handsOn(l, r = null, lean = 0, what = null) {
+    this.handsFor = l || r || lean ? what : null;
+    if (!l && !r && !lean && !this.reach) return;
+    (this.reach ??= new Reach(this.obj, handsInfo()?.outfits?.[this.look?.outfit] || null, this.scale)).to(l, r, lean);
+  }
+  /** Both palms on the sides of the crate in their arms, wherever the clip has them: walking or standing still. */
+  carryHands() {
+    const y = this.yaw, s = Math.sin(y), k = Math.cos(y), q = this.obj.position, m = this.scale, G = CARRIED, H = (this._crateHands ??= [-1, 1].map((sg) => ({ sg, p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true })));
+    for (const h of H) {
+      // (Their left is +x of the body: the right hand's palm faces their left, and the other way about.)
+      const x = h.sg * G.half[0], up = (G.at[0]) * m + G.grip[0], z = G.at[1] * m - G.grip[1];
+      h.p.set(q.x + k * x + s * z, q.y + up, q.z - s * x + k * z);
+      h.f.set(s, 0.35, k).normalize(); h.n.set(-h.sg * k, 0, h.sg * s);
+    }
+    this.handsOn(H[1], H[0], 0, 'crate');
   }
 
   /** A random walkable point (or, failing that, any spot's approach point). */
@@ -782,6 +829,7 @@ export class NPC {
     }
     // (The knock on the part that was hit goes the way the blow went, whichever way the fall is turned.)
     const b = by?.fightPos?.(_fv), bl = b ? Math.hypot(p.x - b.x, p.z - b.z) : 0, bx = bl > 0.05 ? (p.x - b.x) / bl : 0, bz = bl > 0.05 ? (p.z - b.z) / bl : 0;
+    this.laying = null;
     if (R.active) { if (hit && bl) R.knock(hit, { x: bx * RAG.push[push] * 0.5, y: 0.3, z: bz * RAG.push[push] * 0.5 }); return R; }
     const vel = this.agent?.velocity?.();
     const vx = vel && !this.lying ? vel.x : 0, vz = vel && !this.lying ? vel.z : 0;
@@ -806,7 +854,7 @@ export class NPC {
     R.sync();
     this.limpNow = true; this.obj.rotation.set(0, this.yaw, 0);
     this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);       // (lying, they reach further from where they are than standing)
-    this.setCarry(false);
+    this.dropCarried(); this.handsOn(null);
     this.area.onLimp?.(this);
     return R;
   }
@@ -839,11 +887,76 @@ export class NPC {
     if (!R.setPose(rec.pose)) { this.limpNow = false; this.play('Idle_Loop', { fade: 0 }); this.mixer.update(0); this.limp(null, { push: 'none' }); }
     return this;
   }
+  /**
+   * Laid out (the sisters' work, src/sisters.js, D-120): from however they lie to straight on their back, `u` of the way
+   * (0 to 1). `to`: {yaw, x, z}, the way their head is to point and where their hips are to lie (else as they lay).
+   * True once it is done.
+   */
+  layOut(u, to = null) {
+    const R = this.rag, o = this.obj; if (!R || !this.limpNow) return true;
+    if (!this.laying) {
+      R.freeze(false);
+      const L = R.lie(), way = to || { yaw: L.yaw, x: L.hips.x, z: L.hips.z }, hips = R.bones[HUMAN.root], hq = hips.getWorldQuaternion(new THREE.Quaternion()), from = {}, k = o.scale.x;
+      for (const b of R.order) from[b.name] = b.quaternion.clone();
+      this.limpNow = false; this.play('Lie_Idle', { fade: 0 }); this.mixer.update(0);
+      const clip = {}; for (const b of R.order) clip[b.name] = b.quaternion.clone();
+      const clipP = hips.position.clone();
+      // (Stopped, the mixer puts back the pose they had before it: the clip's is set again by hand.)
+      this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.limpNow = true;
+      for (const b of R.order) b.quaternion.copy(clip[b.name]); hips.position.copy(clipP);
+      this.yaw = way.yaw - lie.angle; o.rotation.set(0, this.yaw, 0);
+      const off = _fv.copy(clipP).multiplyScalar(k).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.yaw), x = way.x - off.x, z = way.z - off.z;
+      const y = this.area.floorAt(way.x, L.hips.y, way.z) + 0.11 - lie.low * k;
+      o.position.set(x, y, z); o.updateMatrixWorld(true);
+      this.straighten();
+      for (const b of R.order) clip[b.name].copy(b.quaternion);
+      from[HUMAN.root] = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hq);
+      this.blend = { t: 0, dur: 1, from, clip, last: {}, fromP: hips.parent.worldToLocal(L.hips.clone()), clipP, lastP: null, bones: R.order, hips };
+      this.laying = { y, over: !L.back, done: false };
+    }
+    const G = this.laying; if (G.done) return true;
+    // (Turned over, somebody is lifted a little as they come round.)
+    o.position.y = G.y + (G.over ? 0.12 * Math.sin(Math.PI * Math.min(1, u)) : 0);
+    this.blendPose(u); o.updateMatrixWorld(true);
+    if (u >= 1) { G.done = true; this.blend = null; }
+    return G.done;
+  }
+  /** Laid straight, on top of the clip: the legs together and the hands folded on the belly. */
+  straighten() {
+    const B = this.rag.bones, k = this.obj.scale.x, { h, yaw } = this.midline(), u = [Math.sin(yaw), Math.cos(yaw)];
+    const p = new THREE.Vector3(), q = new THREE.Vector3(), e = new THREE.Vector3(), W = new THREE.Quaternion(), D = new THREE.Quaternion();
+    // (Turn a bone so that the one named after it lies toward a place `side` metres off the middle line, `along` it toward the head, `up` from the ground.)
+    const aim = (bone, child, side, along, up) => {
+      const b = B[bone], c = B[child]; if (!b || !c) return; b.getWorldPosition(p); c.getWorldPosition(q);
+      e.set(h.x + u[0] * along - u[1] * side, h.y + up, h.z + u[1] * along + u[0] * side).sub(p); q.sub(p); if (q.lengthSq() < 1e-6 || e.lengthSq() < 1e-6) return;
+      D.setFromUnitVectors(q.normalize(), e.normalize()); b.getWorldQuaternion(W).premultiply(D); b.parent.getWorldQuaternion(D).invert(); b.quaternion.copy(D.multiply(W)); b.updateMatrixWorld(true);
+    };
+    for (const [s, l] of [[-1, 'l'], [1, 'r']]) {
+      const at = B['thigh_' + l]; if (!at) continue; at.getWorldPosition(p); const side = Math.sign((p.x - h.x) * -u[1] + (p.z - h.z) * u[0]) || s;
+      aim('thigh_' + l, 'calf_' + l, side * 0.1 * k, -0.45 * k, 0.03 * k); aim('calf_' + l, 'foot_' + l, side * 0.085 * k, -0.9 * k, 0);
+      aim('upperarm_' + l, 'lowerarm_' + l, side * 0.27 * k, 0.2 * k, 0.0);
+      aim('lowerarm_' + l, 'hand_' + l, side * 0.05 * k, 0.12 * k + (s > 0 ? 0.05 : 0), 0.17 * k);
+    }
+  }
+  /** The line somebody laid out lies along: from the hips toward the head (or the chest, where that is gone). */
+  midline() {
+    const B = this.rag.bones, h = B.pelvis.getWorldPosition(new THREE.Vector3()), t = (B.spine_03 || B.spine_02).getWorldPosition(new THREE.Vector3());
+    if (B.Head && B.Head.scale.x > 0.01) B.Head.getWorldPosition(t);
+    return { h, yaw: Math.atan2(t.x - h.x, t.z - h.z) };
+  }
+  /** Where a body that has been laid out lies: its middle on the ground, the way its head points, its length. */
+  laidAt() {
+    const k = this.obj.scale.x, c = _fv.copy(lie.crown).multiplyScalar(k).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.yaw).add(this.obj.position), long = lie.length * k, { h, yaw } = this.midline(), sn = Math.sin(yaw), cs = Math.cos(yaw);
+    const up = (c.x - h.x) * sn + (c.z - h.z) * cs - long / 2, x = h.x + sn * up, z = h.z + cs * up;                     // (from the crown, along that line)
+    return { x, y: this.laying.y - 0.11 + lie.low * k, z, yaw, long };
+  }
+
   /** They have just seen a body lying there: they stop and look at it for a moment. */
   lookAtBody(n) { if (this.senses && (this.state === 'walk' || this.state === 'stroll' || this.state === 'act')) this.heardCrash?.(n.obj.position); }
   /** A knock on someone lying limp (a round into a body, a thing thrown onto one): the body moves with it. */
   limpKnock(hit, v) {
     const R = this.rag; if (!R || !this.limpNow) return false;
+    this.laying = null; this.blend = null;
     if (!R.active && !R.start()) return false;
     R.knock(hit, v);
     return true;
@@ -1322,6 +1435,8 @@ export class NPC {
   update(dt, area) {
     if (this.bleed) this.bleedTick(dt);
     const o = this.obj;
+    // (Their arms full when something happened to them: it falls. D-120.)
+    if (this.carried && !CALM.has(this.state)) this.dropCarried();
     this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
 
@@ -1485,9 +1600,19 @@ export class NPC {
     // limp, the pose they lay in is eased into the clip's.)
     if (this.blend) this.blend.t += dt;
     if (this.limpNow) { this.animAcc = 0; shown = false; }
-    else if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.mixer.update(this.animAcc); this.animAcc = 0; if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook(); }
+    else if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.playOn(this.animAcc); this.animAcc = 0; }
     this.stepTick(dt, dd, shown);
     return shown;
+  }
+
+  /** The clips played on by `dt`, and what goes on top of them: getting up, a look, hands put to something. */
+  playOn(dt) {
+    if (this.carried && this.carried.visible) this.carryHands();
+    const R = this.reach && !this.reach.idle ? this.reach : null;
+    this.reachWas?.before(); this.reachWas = R;
+    this.mixer.update(dt);
+    if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook();
+    if (R) { this.holding?.(); R.after(dt, this.yaw); }          // (holding: what is in their hands goes where they have just gone)
   }
 
   /**

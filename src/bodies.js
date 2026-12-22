@@ -22,9 +22,7 @@ import { clock, DAY_MINUTES } from './clock.js';
 import { SENSES, light } from './senses.js';
 import { groupOf, groupOfId } from './standing.js';
 import { TOWN_ID, kindOfKey, item } from './items.js';
-import { makeHandcart } from './models/market.js';
-import { M as MAT } from './models/materials.js';
-import { mergedByMaterial } from './area.js';
+import { Collection } from './sisters.js';
 
 /**
  * reach      metres from your eyes within which a body can be searched or taken hold of, and how far off the line
@@ -39,11 +37,9 @@ import { mergedByMaterial } from './area.js';
  * unseen     metres off (or out of your view) a body must be to be cleared away
  * wild       metres from anywhere people stand, sit or work beyond which a body is "outside town"
  * purse      game days before someone robbed has Betties again (what else was taken is gone for good)
- * wash       seconds the sisters kneel over a body before they lift it
- * beside     metres from the body the sisters stand
  * few        an ordinary townsperson carries 0 to this many Betties ("Betties are scarce, so purses are small")
  */
-export const BODIES = { reach: [2.4, 0.55], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, wash: 7, beside: 0.9, few: 4 };
+export const BODIES = { reach: [2.4, 0.55], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, few: 4 };
 
 /** What the named people carry (the Story lock's table, Dec 21: Betties, keys, tools and goods, one personal thing).
  *  Only those who are in the test settlement have bodies to carry it; the rest are here for when they are built.
@@ -73,7 +69,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
   let forgot = false;
   const here = () => (L()[area().id] ??= []);
   const r3 = (n) => Math.round(n * 1000) / 1000;
-  let acc = 0, C = null, carried = null;
+  let acc = 0, C = null, carried = null; const left = [];       // (C: the sisters at their work; left: carts they were driven off from)
 
   /** Whether a lying person can be searched or dragged: dead, or knocked out (not just knocked flat for a moment). */
   const lies = (n) => !!n.limpNow && !n.gone && (n.state === 'dead' || (n.state === 'down' && !n.flat && !n.rising));
@@ -274,7 +270,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     reload() {
       const m = mem(); m.out = []; director.out?.clear();
       for (const recs of Object.values(L())) for (const rec of recs) if (!rec.dead) { if (rec.who[0] === 'f') m.out.push(+rec.who.slice(2)); else if (rec.who[0] === 'p') director.out?.add(rec.who.slice(2)); }
-      C = null; carried = null; sync();
+      if (C) { C.clearAway(); C = null; } carried = null; sync();
     },
 
     // ---- Who you are looking at ----
@@ -323,6 +319,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     tick(dt) {
       const A = area(); if (!A) return;
       if (C) api.collectTick(dt);
+      if (left.length) api.leftTick(dt);
       if ((acc += dt) < 0.5) return;
       acc = 0;
       const now = clock.total, list = here();
@@ -351,79 +348,46 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       }
     },
 
-    // ---- The Mouton sisters ----
+    // ---- The Mouton sisters (their work itself: src/sisters.js) ----
     /** The sisters set out for a body: in at the edge of the street with the handcart (a place's `collect.from`), or
      *  in at the door of a building, on foot (the cart waits outside). */
     collect(rec, n) {
       const A = area(), from = A.collect?.from || A.arrivedAt?.pos || A.spawn.pos, cart = !!A.collect?.cart;
       const at = (dx) => { const q = A.onNav(from[0] + dx, from[1], from[2]); return [q.x, q.y, q.z]; };
       const two = SISTERS.map((S, i) => { const m = new NPC(S.index, A, { look: S.look, at: at(i ? 0.9 : 0) }); m.sister = true; m.name = 'One of the Mouton sisters'; m.sheet.name = m.name; A.npcs.push(m); return m; });
-      C = { rec, n, two, phase: 'come', t: 0, cart: null, from, load: null };
-      if (cart) {
-        const g = mergedByMaterial(makeHandcart(), 'sisters-handcart'); A.group.add(g);
-        const body = A.world.createRigidBody(NPC.RAPIER.RigidBodyDesc.kinematicPositionBased());
-        A.world.createCollider(NPC.RAPIER.ColliderDesc.cuboid(0.42, 0.4, 0.62).setTranslation(0, 0.45, 0).setCollisionGroups(NPC.PEOPLE_GROUPS), body);
-        C.cart = { g, body };
-      }
-      api.sendSisters();
+      // (On the cart, or out in their arms: the body is gone from the place, and its record with it.)
+      const onLoaded = () => { drop(rec); A.removeNpc(n); sync(); api.lastCollect = { who: rec.who, at: Math.round(clock.total), taken: true }; };
+      C = new Collection({ A, n, rec, two, from, cart, player, onLoaded });
       api.lastCollect = { who: rec.who, at: Math.round(clock.total) };
       return C;
     },
-    /** Both to the body: one each side of it. */
-    sendSisters() {
-      const A = area(), p = C.n.fightPos(_a).clone();
-      C.two.forEach((m, i) => {
-        const ang = (C.n.yaw || 0) + (i ? -1 : 1) * Math.PI / 2, q = A.onNav(p.x + Math.sin(ang) * BODIES.beside, p.y, p.z + Math.cos(ang) * BODIES.beside);
-        m.timer = 1e9; m.sendTo(NPC.point(q, 'stand', Math.atan2(p.x - q.x, p.z - q.z)), { carry: !!C.cart && i === 0 });
-        if (m.carried) m.carried.visible = false;                 // (her arms are out for the cart's handles, not round a crate)
-      });
-    },
     collectTick(dt) {
-      const A = area(), [a, b] = C.two; C.t += dt;
       // (Something has gone wrong with one of them: a fight, a fire, a death. The body stays, and they are called again.)
-      if (C.two.some((m) => m.gone || !m.sheet.alive || ['hit', 'fight', 'flee', 'down', 'burn', 'dead'].includes(m.state))) { api.stopCollecting(true); return; }
-      const cartFollows = () => { if (!C.cart) return; const o = a.obj.position, f = 1.2 * a.scale; C.cart.g.position.set(o.x + Math.sin(a.yaw) * f, o.y, o.z + Math.cos(a.yaw) * f); C.cart.g.rotation.y = a.yaw; C.cart.body.setNextKinematicTranslation(C.cart.g.position); C.cart.body.setNextKinematicRotation(C.cart.g.quaternion); };
-      const there = (m) => m.state === 'act' && m.spot?.temp;
-      if (C.phase === 'come') {
-        if (a.state === 'walk' || a.state === 'stroll') cartFollows();
-        for (const m of C.two) m.timer = 1e9;
-        // (The body has been moved since they set out: they follow it.)
-        if (C.t > 4 && (C.re = (C.re || 0) + dt) > 3) { C.re = 0; const p = C.n.fightPos(_a); if (C.two.some((m) => there(m) && Math.hypot(m.obj.position.x - p.x, m.obj.position.z - p.z) > BODIES.beside + 1.2)) api.sendSisters(); }
-        if (there(a) && there(b)) { C.phase = 'wash'; C.t = 0; a.play('Fixing_Kneeling'); b.play('Fixing_Kneeling'); if (player.dragging === C.n) player.letGo?.(); }
-      } else if (C.phase === 'wash') {
-        for (const m of C.two) m.timer = 1e9;
-        if (player.dragging === C.n) { C.phase = 'come'; C.t = 0; api.sendSisters(); return; }
-        if (C.t >= BODIES.wash) {
-          // Washed and wrapped: the body is a wrapped bundle on the cart (or in their arms, out of a building).
-          const rec = C.rec, n = C.n;
-          drop(rec); A.removeNpc(n); C.n = null; sync();
-          const wrap = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.25, 3, 8), MAT.linen()); wrap.name = 'wrapped-body'; wrap.rotation.x = Math.PI / 2;
-          if (C.cart) { wrap.position.set(0, 0.68, -0.05); C.cart.g.add(wrap); } else { wrap.rotation.set(0, 0, Math.PI / 2); wrap.position.set(0, 1.0 * a.scale, 0.3 * a.scale); a.obj.add(wrap); }
-          C.load = wrap; C.phase = 'go'; C.t = 0;
-          const out = NPC.point(A.onNav(C.from[0], C.from[1], C.from[2]), 'exit');
-          a.leaving = b.leaving = true;
-          a.sendTo(out, { carry: true }); if (a.carried) a.carried.visible = false;
-          b.sendTo(NPC.point(A.onNav(C.from[0] + 0.9, C.from[1], C.from[2]), 'exit'));
-          api.lastCollect = { who: rec.who, at: Math.round(clock.total), taken: true };
-        }
-      } else if (C.phase === 'go') {
-        cartFollows();
-        if ((a.left || a.gone) && (b.left || b.gone)) api.stopCollecting();
-        else if (a.left || a.gone) { if (C.cart) { C.cart.g.removeFromParent(); A.world.removeRigidBody(C.cart.body); C.cart = null; } }
-      }
+      if (C.n?.gone || C.two.some((m) => (m.gone && !m.left) || !m.sheet.alive || ['hit', 'fight', 'flee', 'down', 'burn', 'dead'].includes(m.state))) { api.stopCollecting(true); return; }
+      C.tick(dt);
+      if (C.done) api.stopCollecting();
     },
-    /** The collection is over (or broken off): the cart goes with them. `again`: the body stays and they are called again later. */
+    /** The collection is over (or broken off): what is theirs goes with them. `again`: they were stopped. What they had
+     *  lifted is put down where they are, they are called again later, and the cart is left standing until nobody sees
+     *  it go (`leftTick`). */
     stopCollecting(again = false) {
       if (!C) return;
-      const A = area();
-      if (C.cart) { C.cart.g.removeFromParent(); C.cart.g.traverse((o) => o.geometry?.dispose()); A.world.removeRigidBody(C.cart.body); }
-      if (C.load && !C.cart) C.load.removeFromParent();
-      if (again && C.n && C.rec) C.rec.call = Math.round(clock.total + rand(...BODIES.call) * 0.5);
-      for (const m of C.two) if (!m.gone && m.sheet.alive && !m.left) { m.leaving = true; if (m.canBeSent()) m.sendTo(NPC.point(A.onNav(C.from[0], C.from[1], C.from[2]), 'exit')); }
-      C = null;
+      const A = area(), W = C; C = null;
+      if (again) { const cart = W.breakOff(); if (cart) left.push({ A, ...cart, t: 0 }); if (W.n && W.rec) W.rec.call = Math.round(clock.total + rand(...BODIES.call) * 0.5); }
+      else W.clearAway();
+      for (const m of W.two) if (!m.gone && m.sheet.alive && !m.left) { m.leaving = true; if (m.canBeSent()) m.sendTo(NPC.point(A.onNav(W.door.x, W.door.y, W.door.z), 'exit')); }
     },
+    /** A cart left standing when they were driven off is fetched while you are well away, or cannot see it. */
+    leftTick(dt) {
+      for (const K of [...left]) {
+        K.t += dt; const p = K.g.position, cam = player.camera.position, d = Math.hypot(p.x - cam.x, p.z - cam.z);
+        if (K.t < 20 || d < 12 || (d < 70 && K.A.lineOfSight([cam.x, cam.y, cam.z], [p.x, p.y + 0.9, p.z]))) continue;
+        api.fetch(K);
+      }
+    },
+    fetch(K) { K.g.removeFromParent(); K.g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); K.A.world.removeRigidBody(K.body); left.splice(left.indexOf(K), 1); },
     /** The place is being left: nothing is half done when you come back (a body they had not yet lifted waits for them). */
-    leave() { if (C) { const A = area(); if (C.cart) { C.cart.g.removeFromParent(); A.world.removeRigidBody(C.cart.body); } C = null; } },
+    leave() { for (const K of [...left]) api.fetch(K); if (C) { C.clearAway(); C = null; } },
   };
   return api;
 }
