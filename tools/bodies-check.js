@@ -137,8 +137,11 @@
       await wait(700); for (let i = 0; i < 25 && n.state === 'walk'; i++) { const v = off(n); if (v != null) { worst = Math.max(worst, v); seen++; } await wait(60); }
       o.walk = { worst: r2(worst), seen, clip: n.currentName }; o.before = crates();
       n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
-      await wait(1600); const d = a.dynamics.find((x) => x.spill !== undefined), t = d?.body.translation();
-      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, solid: !!d?.body.numColliders() };
+      await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined);
+      // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
+      await until(() => { const v = d?.body.linvel(); return !d || Math.hypot(v.x, v.y, v.z) < 0.05; }, 12000, 100); const t = d?.body.translation();
+      const under = t && a.world.castRay(new R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, d.body);
+      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: under ? r2(under.timeOfImpact) : null, up: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, solid: !!d?.body.numColliders() };
       put(m, -21, 0, 24, 0); m.setCarry(true); await wait(300); m.sheet.health = 0; m.sheet.mend?.(0); m.die(from(-21, 22)); await wait(700); o.killed = { crates: crates(), inHands: !!m.carried?.visible };
       // (Left lying a while, and with you gone from it, it is cleared away.)
       C.stay = 1; W.view(null); me(30, 1.2, -30, Math.PI, 0); await until(() => crates() === 0, 15000); o.cleared = crates(); C.stay = was.stay;

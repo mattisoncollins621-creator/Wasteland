@@ -31,7 +31,7 @@ import { mergedByMaterial } from './area.js';
  */
 export const WORK = {
   kneel: 0.47, along: [0.3, -0.34], settle: 0.9, lay: 2.4, wash: 6.5, wrap: 3, tie: 2.2,
-  lift: [0.9, 1.3, 1.1], carryUp: 0.8, stand: 0.54, pace: 0.55, turn: 0.75, swing: 0.6, park: 2.35, ahead: 0.36, bend: 0.12, wait: 40, near: 8,
+  lift: [0.9, 1.3, 1.1], carryUp: 0.8, stand: 0.47, pace: 0.55, turn: 0.75, swing: 0.6, park: 2.35, ahead: 0.36, bend: 0.12, wait: 40, near: 8,
 };
 const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const ease = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
