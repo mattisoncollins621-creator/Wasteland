@@ -89,13 +89,18 @@
     out.stage = 'jump';
     await wait(600);
     const faye = D.byId.faye?.npc, p = faye.obj.position;
-    P.pos.set(p.x + 1.5, p.y + 0.95, p.z); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = Math.atan2(1.5, 0); P.syncCamera(); await frames(12);
+    // (Beside Faye, wherever she is just now, on the side with clear ground, nothing overhead and nothing in front to climb.)
+    { const a = __wl.area, R = __wl.NPC.RAPIER, solid = (c) => !c.isSensor() && (!c.parent() || c.parent().isFixed()), clear = (x, y, z, dx, dy, dz, l) => !a.world.castRay(new R.Ray({ x, y, z }, { x: dx, y: dy, z: dz }), l, true, undefined, undefined, undefined, undefined, solid);
+      let at = [p.x + 1.5, p.y, p.z];
+      for (let k = 0; k < 24; k++) { const an = k * Math.PI / 4, d = 1.3 + Math.floor(k / 8) * 0.4, x = p.x + Math.sin(an) * d, z = p.z + Math.cos(an) * d, q = a.onNav(x, p.y, z), hx = (p.x - x) / d, hz = (p.z - z) / d;
+        if (Math.hypot(q.x - x, q.z - z) < 0.08 && Math.abs(q.y - p.y) < 0.4 && clear(x, q.y + 0.4, z, 0, 1, 0, 3.4) && clear(x, q.y + 0.6, z, hx, 0, hz, 1.6)) { at = [x, q.y, z]; break; } }
+      P.pos.set(at[0], at[1] + 0.95, at[2]); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = Math.atan2(at[0] - p.x, at[2] - p.z); P.syncCamera(); await frames(12); }
     const rise = async (n) => { let most = 0; const y0 = P.pos.y; for (let i = 0; i < n; i++) { await raf(); most = Math.max(most, P.pos.y - y0); } return Math.round(most * 100) / 100; };
     const jump = { started: T.start(faye) }; await frames(3);
     T.state.sel = T.state.items.length - 1; P.stick.jump = true;               // (A held: the stick's jump is A)
     press('A'); await raf(); jump.shut = !T.open;
     jump.held = await rise(25);
-    P.stick.jump = false; await frames(4); P.stick.jump = true; jump.again = await rise(20); P.stick.jump = false; await frames(30);
+    P.stick.jump = false; for (let i = 0; i < 80 && !P.grounded; i++) await raf(); await frames(4); P.stick.jump = true; jump.again = await rise(20); P.stick.jump = false; await frames(30);
     // The same with Space on the keyboard: it picks "walk away", is still held, and does not jump.
     T.start(faye); await frames(3); T.state.sel = T.state.items.length - 1;
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); await raf();

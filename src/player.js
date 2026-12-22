@@ -110,7 +110,7 @@ export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(
  *   heave     you go in pulls: seconds for each, how far your pace swings with it, and metres your view dips
  *   drop      metres your eyes come down as you bend to it
  */
-export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.28, far: 0.43, apart: 0.12, up: 0.74, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.3 };
+export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.24, far: 0.36, apart: 0.12, up: 0.8, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.36 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
