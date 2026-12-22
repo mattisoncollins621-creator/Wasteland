@@ -3499,6 +3499,11 @@ split its Plan tab into phase tabs and Matt says so (his instruction, Dec 21): t
   body landing, being dragged, the cart's wheels and a search (none yet); the 23 pocket things' descriptions and
   the search page's words are the build chat's own until the Story chat writes them; key people's protection waits
   for the story lock's names (none of them is in the test settlement).
+- **Matt, Dec 22, after build 1:** the Mouton sisters keep their stand-in looks until phase 5 ("Wait for phase 5");
+  the Story chat has already decided their faces and uniforms, so phase 5 builds them from its words. Sounds for
+  build 1 (a body landing, a body being dragged, the cart's wheels, searching pockets) are to be made with Ludo.ai
+  once Matt has connected it (`https://mcp.ludo.ai/mcp`): the build chat writes the prompts, one take of each, and
+  Matt judges them by ear in the sound test room. The Story chat is to write the pocket items' words.
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
   menus. The pause, inventory, health, and character creator side bar ... and I'd like to make sure that future

@@ -104,6 +104,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); sounds for a body landing, dragging, the cart
   and searching are his to choose.
+- **Matt, Dec 22:** the sisters' uniform and faces wait for phase 5 (the Story chat has decided them). Build 1's
+  four sounds are to be made with Ludo.ai once he has connected it, one take each, prompts written by the build
+  chat; say what a batch costs in credits before making it. The Story chat writes the pocket items' words.
 - **Stop before build 2 (Matt, Dec 21):** "When build 1 is published, stop before build 2. If I ask you to move on,
   remind me first that the Story chat has to split the Plan tab into phase tabs. Don't start build 2 or write to
   the doc until I tell you the split is done, then re-read the doc, because the Phase 4 section will have moved to
