@@ -14,18 +14,21 @@
     await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(0, true); __wl.setTime(12); await wait(300);
     P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.crouch(false); P.holster(); B.fists = false; P.unlock(); P.bob.on = true;
     // ---- 1. Your own pace: gathered and lost over a moment; slower backward; no running backward ----
-    const pace = async (keys, ms, after = 0) => { const S = [], t0 = performance.now(); let gt = 0, off = false; const u = P.update.bind(P); P.update = (dt, ...r) => { gt += dt; return u(dt, ...r); }; for (const k of keys) P.keys.add(k);
-      while (performance.now() - t0 < ms + after) { await raf(); if (!off && performance.now() - t0 >= ms) { for (const k of keys) P.keys.delete(k); off = gt; } S.push([gt, P.speed, P.camera.position.y - P.pos.y]); }
+    // (`game`: the keys are held for `ms` of the game's own time, not the wall's, so a slow test machine still gives
+    // enough frames to measure by: the view's bob was read from two frames once, D-119.)
+    const pace = async (keys, ms, after = 0, game = false) => { const S = [], t0 = performance.now(); let gt = 0, off = false; const u = P.update.bind(P); P.update = (dt, ...r) => { gt += dt; return u(dt, ...r); }; for (const k of keys) P.keys.add(k);
+      const held = () => (game ? gt * 1000 >= ms : performance.now() - t0 >= ms), over = () => (game ? off !== false && (gt - off) * 1000 >= after : performance.now() - t0 >= ms + after);
+      while (!over() && performance.now() - t0 < 15000) { await raf(); if (off === false && held()) { for (const k of keys) P.keys.delete(k); off = gt; } S.push([gt, P.speed, P.camera.position.y - P.pos.y]); }
       P.update = u; return { S, off, top: Math.max(...S.map((s) => s[1])) }; };
     me(0.5, 16); await wait(250);
     { const w = await pace(['KeyW'], 900, 600), first = w.S.find((s) => s[0] > 0)?.[1] ?? 0, at = (f) => (w.S.find((s) => s[1] >= w.top * f) || [9])[0], stop = (w.S.find((s) => s[0] > w.off && s[1] < 0.15) || [9])[0] - w.off;
       out.walk = { top: r2(w.top), firstFrame: r2(first), to95: r2(at(0.95)), stopsIn: r2(stop), want: PLAYER.walk }; }
     me(0.5, 16); await wait(250);
-    { const w = await pace(['KeyW', 'ShiftLeft'], 1300, 200), ys = w.S.filter((s) => s[0] > 0.6 && s[0] < w.off).map((s) => s[2]); out.run = { top: r2(w.top), bob: r3(Math.max(...ys) - Math.min(...ys)), want: PLAYER.run }; }
+    { const w = await pace(['KeyW', 'ShiftLeft'], 1300, 200, true), ys = w.S.filter((s) => s[0] > 0.6 && s[0] < w.off).map((s) => s[2]); out.run = { top: r2(w.top), bob: r3(Math.max(...ys) - Math.min(...ys)), want: PLAYER.run }; }
     me(0.5, 0); await wait(250); out.back = r2((await pace(['KeyS'], 800, 100)).top);
     me(0.5, 0); await wait(250); out.backRun = r2((await pace(['KeyS', 'ShiftLeft'], 800, 100)).top);
     me(0.5, 0); await wait(250); out.side = r2((await pace(['KeyD'], 800, 100)).top);
-    P.bob.on = false; me(0.5, 16); await wait(250); { const w = await pace(['KeyW', 'ShiftLeft'], 1000, 100), ys = w.S.filter((s) => s[0] > 0.5 && s[0] < w.off).map((s) => s[2]); out.bobOff = r3(Math.max(...ys) - Math.min(...ys)); } P.bob.on = true;
+    P.bob.on = false; me(0.5, 16); await wait(250); { const w = await pace(['KeyW', 'ShiftLeft'], 1000, 100, true), ys = w.S.filter((s) => s[0] > 0.5 && s[0] < w.off).map((s) => s[2]); out.bobOff = r3(Math.max(...ys) - Math.min(...ys)); } P.bob.on = true;
     // a jump: how high, how long, and the dip of the view on landing; let go in the air and you keep your way
     me(0.5, 0); await wait(350);
     { const y0 = P.pos.y, eye = P.camera.position.y - P.pos.y; let gt = 0, hi = 0, air = 0, dip = 0, up = false; const u = P.update.bind(P); P.update = (dt, ...r) => { gt += dt; if (!P.grounded) air += dt; return u(dt, ...r); };

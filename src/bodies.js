@@ -1,6 +1,6 @@
 // Bodies that stay (phase 4, build 1, D-119): the dead and the knocked out are kept where they lie, in the place you
 // leave and in the save; what is in their pockets is theirs until it is taken; a body in town is collected by the
-// Mouton sisters once someone has found it; one nobody finds, or one outside town, is gone after a few days.
+// Mouton sisters once someone has found it; one nobody finds stays; one outside town is gone after a few days.
 //
 // Matt's cards (Dec 21): bodies stay; the knocked out and the dog are remembered across doors and saves; looting the
 // dead and the knocked out, "what they really own", free from enemies and theft under step 6's rule if seen; in town

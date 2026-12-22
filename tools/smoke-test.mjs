@@ -2076,7 +2076,10 @@ try {
     check(o8.sheet === 'Pamphlets for Faye' && o8.facts?.includes('2 pamphlets left to hand out.') && o8.pq === 'none' && o8.stack,
       `and played on in this build, the favor that save had under way has its sheet in the handbook (${o8.sheet}: ${(o8.facts || [])[0] || ''}) and the pamphlets quest is there to be asked`);
     await pg.evaluate(() => { __wl.hud.menu(true); });
-    await pg.click('#btnReset'); const asks = await pg.textContent('#btnReset'); await pg.click('#btnReset');
+    // (Both clicks are the page's own, one straight after the other: the button asks again after four seconds, and
+    // beside the other page, late in a long run, the test browser's own clicks came more than four seconds apart.)
+    const asks = await pg.evaluate(() => { const b = document.getElementById('btnReset'); b.click(); return b.textContent; });
+    await pg.evaluate(() => { document.getElementById('btnReset').click(); }).catch(() => {});
     await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
     const n = await pg.evaluate(() => ({ saves: __wl.saves.list().length, look: __wl.save.look, creator: __wl.creator.isOpen, area: __wl.area.id, box: document.getElementById('savebox').textContent, pamphlets: __wl.player.sheet.count('pamphlet') }));
     check(/Click again/.test(asks) && n.saves === 1 && n.look === null && n.creator && /New game/.test(n.box) && n.pamphlets === 0,
