@@ -61,8 +61,11 @@
     await __wl.go('town'); __wl.director.setEnabled(false); __wl.area.setFillers(0, true);
     P.pos.set(0.5, 0.95, 10); P.body.setTranslation(P.pos, true); P.yaw = 0; P.sheet.health = P.sheet.maxHealth; if (!P.sheet.count('revolver')) P.sheet.add('revolver'); await wait(300); P.draw(true); P.gun.loaded = 6; P.gun.reloading = 0;
     // (What the world says by itself in the meantime, a sign creaking in the wind, is left out of what was heard.)
-    const logFrom = () => s.count || 0, sinceAll = (n) => { const k = (s.count || 0) - n; return k > 0 ? s.log.slice(-k) : []; }, since = (n) => sinceAll(n).filter((x) => x !== 'signCreak').join(' ');
-    let n = logFrom(); P.gun.cool = 0; P.pitch = -0.5; P.syncCamera(); const m1 = P.fire(); await wait(450); out.ground = { dist: Math.round(m1.dist * 10) / 10, heard: since(n), gain: s.lastGain, near: __wl.heardAt(m1.dist) };
+    const logFrom = () => s.count || 0, sinceAll = (n) => { const k = (s.count || 0) - n; return k > 0 ? s.log.slice(-k) : []; }, GUN = ['shot', 'shotFar', 'impact', 'whiz', 'click'], since = (n) => sinceAll(n).filter((x) => GUN.includes(x)).join(' ');
+    // (Only a gun's own sounds are counted here: a sign creaking or a crate settling somewhere in the street at the same
+    // moment was the "shot-sound line" that failed by chance, D-119. And the round's loudness is read when it is heard.)
+    const gainOf = async (kind, ms) => { let g = null; for (let t = 0; t < ms; t += 15) { await new Promise((r) => setTimeout(r, 15)); if (g == null && s.last === kind) g = s.lastGain; } return g; };
+    let n = logFrom(); P.gun.cool = 0; P.pitch = -0.5; P.syncCamera(); const m1 = P.fire(); const g1 = await gainOf('impact', 450); out.ground = { dist: Math.round(m1.dist * 10) / 10, heard: since(n), gain: g1 ?? s.lastGain, near: __wl.heardAt(m1.dist) };
     n = logFrom(); P.gun.cool = 0; P.pitch = 1.2; P.syncCamera(); const m2 = P.fire(); await wait(450); out.sky = { dist: Math.round(m2.dist), heard: since(n) }; P.pitch = 0; P.holster();
     const from = (d) => ({ obj: { position: new V(P.pos.x, 0, P.pos.z - d) } });
     n = logFrom(); __wl.area.onShot(from(10), P, { hit: false }); await wait(200); out.missed = since(n);
