@@ -19,6 +19,7 @@ import { kindOf, item } from './items.js';
 import { breaks, SHARDS } from './shards.js';
 import { sees, hears, notice } from './senses.js';
 import { gunMesh } from './gun.js';
+import { ragKeeper, PAST_BODIES } from './ragdoll.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -157,6 +158,7 @@ export class Area {
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up
     this.env = { bg: 0xaab7b0, fogNear: 30, fogFar: 110, hemi: 1.0, sun: 1.6 };
+    ragKeeper(this);          // limp bodies that are moving (src/ragdoll.js)
   }
 
   /** A static box: drawn (merged into one mesh), solid, and part of the navigation input unless switched off. */
@@ -458,13 +460,23 @@ export class Area {
       const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
       if (F.t > 2.5 || sp < 2.2) { d.flying = null; continue; }
       const p = d.body.translation(), f = this.flyingOn(d, p);
-      if (!f) continue;
+      if (!f) { this.flyingOnBody(p, v, Math.max(...d.half)); continue; }
       this.thrownBlow(d, f, p, sp);
       if (this.breakOf(d)) (broke ??= []).push([d, { x: -v.x * 0.2, y: Math.abs(v.y) * 0.2, z: -v.z * 0.2 }, f]);
       else d.body.setLinvel({ x: -v.x * 0.25, y: Math.abs(v.y) * 0.2 + 1, z: -v.z * 0.25 }, true);
       d.flying = null;
     }
     if (broke) for (const [d, v, f] of broke) this.shatter(d, v, f);
+  }
+  /** A thing flying at `p` going `v` comes down on someone lying limp and at rest (D-119): they are made of solid
+   *  parts again, so it lands on them and they move with it. */
+  flyingOnBody(p, v, size) {
+    for (const n of this.npcs) {
+      if (!n.limpNow || n.rag?.active || !n.obj.visible) continue;
+      const c = n.fightPos(_fp);
+      if (Math.hypot(p.x - c.x, p.z - c.z) < 0.9 + size && Math.abs(p.y - c.y) < 0.7 + size) n.limpKnock('body', { x: v.x * 0.04, y: 0, z: v.z * 0.04 });
+    }
+    for (const c of this.creatures) if (c.limpNow && !c.rag?.active && c.obj.visible) { const q = c.obj.position; if (Math.hypot(p.x - q.x, p.z - q.z) < 0.8 + size && Math.abs(p.y - q.y) < 0.8 + size) c.limpKnock('body', { x: v.x * 0.04, y: 0, z: v.z * 0.04 }); }
   }
   /** The fighter a flying thing at `p` has reached (not whoever threw it), or null. */
   flyingOn(d, p) {
@@ -661,7 +673,8 @@ export class Area {
    * person or creature it stopped in (null: a wall, the ground, nothing), part where on them. `by` is not hit.
    */
   shoot(from, dir, gun, by) {
-    const hit = this.world.castRay(new RAPIER.Ray(from, dir), gun.range, true, undefined, undefined, by.collider ?? undefined, by.body ?? by.rigid ?? undefined);
+    // (A ragdoll's parts do not stop a round, D-119: what it does to a body is worked out from the body's bones, below.)
+    const hit = this.world.castRay(new RAPIER.Ray(from, dir), gun.range, true, undefined, PAST_BODIES, by.collider ?? undefined, by.body ?? by.rigid ?? undefined);
     const dist = hit ? (hit.timeOfImpact ?? hit.toi) : gun.range;
     const out = { who: null, part: null, dist, point: new THREE.Vector3(from.x + dir.x * dist, from.y + dir.y * dist, from.z + dir.z * dist), swung: !!this.pokeSwinger(from, dir, dist, gun.push), knocked: false };
     // A body on the ground has no solid shape any more, so the round is tried against where its head, arms, legs and
@@ -830,7 +843,8 @@ export class Area {
     // (`all`: a head count for the benchmark and for tests: everyone is out whatever the hour, the six are away.)
     // (Whoever was killed stays dead: their place in the town is not filled again. A head count ignores this.)
     if (!all && this.deadFillers?.size) this.fillerList = this.fillerList.filter((i) => !this.deadFillers.has(i));
-    for (const i of this.fillerList) if (all || this.fillerOut(i, clock.hour)) this.npcs.push(new NPC(i, this));
+    // (Nor is someone who lies knocked out somewhere given a second body, D-119: src/bodies.js keeps who.)
+    for (const i of this.fillerList) if (all || (this.fillerOut(i, clock.hour) && !this.outFillers?.has(i))) this.npcs.push(new NPC(i, this));
   }
   fillerOut(i, hour) { const [from, to] = this.fillers.hours(i); return from <= to ? hour >= from && hour < to : hour >= from || hour < to; }
   /** A few times a second: send home whoever's day is over, and bring out whoever's has begun, through their door. */
@@ -841,7 +855,7 @@ export class Area {
     let made = 0;
     for (const i of this.fillerList) {
       const out = this.fillerOut(i, hour), n = here.get(i);
-      if (out && !n && made < 1) { const d = this.fillers.door(i); this.npcs.push(new NPC(i, this, { at: d })); made++; }   // one a tick: no hitch
+      if (out && !n && made < 1 && !this.outFillers?.has(i)) { const d = this.fillers.door(i); this.npcs.push(new NPC(i, this, { at: d })); made++; }   // one a tick: no hitch
       else if (!out && n && !n.leaving && n.canBeSent()) n.goHome(this.fillers.door(i));
     }
   }
@@ -902,7 +916,9 @@ export class Area {
     prof.mark('anim');
 
     this.acc = Math.min(this.acc + dt, STEP * 3);   // never more than 3 physics steps in one frame
+    if (this.rags.size) this.ragBefore(dt);         // (limp bodies: joints kept inside their limits, the living on the ground)
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
+    if (this.rags.size) this.ragAfter(dt);          // (their bones turned to where the physics has them)
     let broke = null;
     for (const d of this.dynamics) {
       if (d.body.isSleeping()) continue;
@@ -962,7 +978,7 @@ export class Area {
     return this.dynamics.filter((d) => !d.job && !d.gore && !d.stall).map((d) => {
       const t = d.body.translation(), q = d.body.rotation();
       // (free: it was somebody's and you made off with it, D-092: it is not theirs to steal from them twice.)
-      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined };
+      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined, m: d.marks || undefined };
     }).concat([...(this.taken || [])].map((id) => (this.brokenAt?.has(id) ? { id, gone: true, broke: this.brokenAt.get(id) } : { id, gone: true })));
   }
 
@@ -986,6 +1002,7 @@ export class Area {
       if (!d && s.thrown) { d = this.crate(s.id, s.p, 0.45, { thrown: true, color: s.c }); this.thrown++; }
       if (!d) continue;
       if (s.free) { d.free = true; d.owner = null; }
+      if (s.m) d.marks = s.m;                                      // (stolen stays stolen while it lies about, D-119)
       d.body.setTranslation({ x: s.p[0], y: s.p[1], z: s.p[2] }, true);
       d.body.setRotation({ x: s.q[0], y: s.q[1], z: s.q[2], w: s.q[3] }, true);
       d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); d.body.setAngvel({ x: 0, y: 0, z: 0 }, true);

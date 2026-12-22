@@ -217,7 +217,9 @@
       out.dogHit = { hit: !!seen?.res?.hit, target: seen?.who === dog, took: r2(d0 - dog.sheet.health), fistFromDog: r2(fist.distanceTo(dc)), fistHeight: r2(fist.y - (P.pos.y - 0.9)), dipped: r2(seen?.stoop ?? 0), knockedBack: r2(Math.hypot(a1.x - a0[0], a1.z - a0[1])), reels: !!dog.reel };
       B.freeze = 0;
       // Dead, it lies still: its head where the fall left it, not winding round (Matt's videos, Dec 17), its shape whole.
-      dog.sheet.health = 1; const kill = strike(P, dog, ATTACKS.light); dog.onStruck(kill, P); await wait(2600);
+      dog.sheet.health = 1; const kill = strike(P, dog, ATTACKS.light); dog.onStruck(kill, P);
+      // (Since D-119 it goes limp and falls as the physics has it: it is looked at once it has come to rest.)
+      await until(() => dog.rag ? !dog.rag.active : false, 15000); await wait(600);
       const q1 = headBone.getWorldQuaternion(new T.Quaternion()), p1 = at(headBone); await wait(1300);
       const q2 = headBone.getWorldQuaternion(new T.Quaternion()), p2 = at(headBone);
       out.deadDog = { dead: dog.state === 'dead', headTurned: r2(q1.angleTo(q2)), headMoved: r2(p1.distanceTo(p2)), whole: Number.isFinite(p2.x) && p2.distanceTo(dog.obj.position) < 2.5 };
@@ -342,6 +344,8 @@
   } catch (e) { out.error = String(e?.stack || e).slice(0, 800); }
   Math.random = dice; __wl.sound.on = soundWas; __wl.melee.guardUp(); __wl.melee.attackUp(); __wl.body.fists = false; __wl.player.unlock(); __wl.rumbling.on = true; navigator.getGamepads = Object.getPrototypeOf(navigator).getGamepads?.bind(navigator) || navigator.getGamepads;
   const P = __wl.player; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
+  // (Nor who it left lying, the dead dog among them: D-119.)
+  __wl.bodies.forget();
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);
   // (What the town saw you do in this test is not to be remembered by the tests that follow: D-080.)
   { const S = __wl.witness.state; S.word = null; S.knows = {}; S.standing = null; S.dead.named = []; S.dead.fillers = []; __wl.director.dead?.clear(); }

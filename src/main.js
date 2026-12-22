@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle, LOOK_GUARD, CLIMB, HAUL } from './player.js';
+import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle, LOOK_GUARD, CLIMB, HAUL, DRAG } from './player.js';
 import { Benchmark } from './bench.js';
-import { SAVES, blank, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
+import { SAVES, blank, migrate, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS } from './areas/town.js';
-import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, BURN, DISTRACT, WOKEN } from './npc.js';
+import { NPC, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, LIMP_FALL, BURN, DISTRACT, WOKEN } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { makeStanding, STANDING, GROUPS, MEMBERS } from './standing.js';
 import { makeLaw, OWN, STALL } from './owners.js';
@@ -48,7 +48,10 @@ import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof, summarise } from './prof.js';
 import { Character, newPlayer, fullName, nameFor } from './character.js';
-import { item, kindOf } from './items.js';
+import { item, kindOf, TOWN_ID, stackKey, marksOf, markWords } from './items.js';
+import { makeBodies, BODIES, POCKETS, SISTERS, whoOf } from './bodies.js';
+import { makeSearch, SEARCH_WORDS } from './search.js';
+import { RAG, HUMAN, DOG } from './ragdoll.js';
 import { makePack } from './pack.js';
 import { makeHandbook, betty } from './handbook.js';
 import { makeNav } from './menunav.js';
@@ -295,7 +298,8 @@ function wound(who, res, by) {
     if (res.shot && limb && part !== 'head' && human && Math.random() < GORE.sever.living * g && cut()) res.maimed = part;
     return;
   }
-  gore.pool(p.x + dx * 0.45, area.floorAt(p.x + dx * 0.45, p.y, p.z + dz * 0.45), p.z + dz * 0.45);
+  // (The blood pools under them where they come to rest, not where they stood when it happened: D-119, src/bodies.js.)
+  if (who.limp) who.poolOwed = true; else gore.pool(p.x + dx * 0.45, area.floorAt(p.x + dx * 0.45, p.y, p.z + dz * 0.45), p.z + dz * 0.45);
   if (res.shot && limb && human && Math.random() < odds) cut();
 }
 /** Someone bleeding from a lost limb: a mark on the ground where they are now and then, and a pool where it ends. */
@@ -317,6 +321,8 @@ player.onGun = (what, arg) => {
       hud.foe(arg.who, whoIs(arg.who), `shot ${part}: ${Math.round(res.damage)}${res.down ? (arg.who.kindName ? ': it is dead' : ': dead') : arg.who.kindName ? '' : res.maimed ? (arg.part.endsWith('Leg') ? ': their leg is off' : ': their arm is off') : arg.part.endsWith('Leg') ? ': they limp' : arg.part.endsWith('Arm') ? ': their arm is useless' : ''}`.replace('shot :', 'shot:'));
       wronged(arg.who, res, arg.saw);
     } else {
+      // (A round into a body lying there moves it, D-119.)
+      if (arg.who && arg.corpse) { player.forward(_fwd); arg.who.limpKnock?.(arg.part || 'body', { x: _fwd.x * RAG.push.shot * 0.45, y: 0.25, z: _fwd.z * RAG.push.shot * 0.45 }); }
       puff.position.copy(arg.point); puff.visible = true; puffT = 0.25;
       // (What the round struck is heard from where it struck: later and quieter the further off. Nothing, if it met nothing.)
       if (arg.dist < GUNS.revolver.range - 0.5) setTimeout(() => playSound('impact', heardAt(arg.dist)), Math.min(300, arg.dist / 340 * 1000));
@@ -520,7 +526,47 @@ const blaze = {
     this.live = null; this.dead = null; this.place = null; this.told = null; fire.clear(); shards.clear(); gore.clear();
   },
 };
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, blaze, go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
+// The benchmark's bodies (v12, D-119): limp bodies at their limits, in the middle of the street. Ten lie dead and
+// at rest; of the living round them one after another is knocked limp, so that as many ragdolls are moving as may
+// (RAG.most) all the while it is measured, each frozen where it ends as the next falls. Nobody is told: nothing of
+// it reaches the save or anyone's memory.
+const limpBench = {
+  begin() {
+    gore.clear(); this.t = 0; this.next = 0; this.fell = 0;
+    const mid = { x: 0, z: -12 }, near = area.npcs.filter((n) => !n.person && !n.gunman && n.mesh).sort((a, b) => Math.hypot(a.obj.position.x - mid.x, a.obj.position.z - mid.z) - Math.hypot(b.obj.position.x - mid.x, b.obj.position.z - mid.z));
+    const up = near.filter((n) => n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot && n.spot.type !== 'sit' && n.spot.type !== 'sleep')).slice(0, 26);
+    const ring = (n, i, count, r) => {
+      const a = i / count * 6.283, q = area.onNav(mid.x + Math.sin(a) * r, 0, mid.z + Math.cos(a) * r * 1.6), yaw = Math.atan2(mid.x - q.x, mid.z - q.z);
+      if (n.spot && !n.spot.temp) n.spot.claimedBy = null;
+      n.agent.teleport({ x: q.x, y: q.y, z: q.z }); n.agent.resetMoveTarget(); n.obj.position.set(q.x, q.y, q.z); n.yaw = yaw; n.obj.rotation.y = yaw; n.target = null; n.going = null;
+      n.spot = n.constructor.point(q, 'stand', yaw); n.state = 'act'; n.timer = 60; n.play('Idle_Loop', { fade: 0 });
+    };
+    this.dead = up.slice(0, 10); this.live = up.slice(10);
+    this.dead.forEach((n, i) => ring(n, i, this.dead.length, 1.6)); this.live.forEach((n, i) => ring(n, i + 0.5, this.live.length, 3.3));
+    this.place = area; this.hooks = [area.onDeath, area.onLimp, area.onLimpRest, area.onComeRound];
+    area.onDeath = area.onLimp = area.onLimpRest = area.onComeRound = null;
+    for (const n of this.dead) { n.sheet.health = 0; n.die(); }
+  },
+  tick(dt) {
+    if (!this.live?.length) return;
+    // (One down every 0.8 s, and up again 3.5 s later: with RAG.most moving at once the oldest is frozen for each new one.)
+    for (const n of this.live) if (n.state === 'down' && !n.rising && n.limpAt != null && this.t - n.limpAt > 3.5 && n.timer > 0.2) n.timer = 0.01;
+    this.t += dt;
+    if (this.t < (this.nextAt || 0)) return;
+    this.nextAt = this.t + 0.8;
+    for (let k = 0; k < this.live.length; k++) {
+      const n = this.live[this.next++ % this.live.length];
+      if (n.state === 'down' || n.state === 'dead' || n.gone || n.rising) continue;
+      const a = Math.random() * 6.283, p = n.obj.position;
+      n.goDown({ fightPos: (o) => o.set(p.x + Math.sin(a) * 1.2, p.y + 1, p.z + Math.cos(a) * 1.2) }); n.limpAt = this.t; this.fell++;
+      break;
+    }
+  },
+  /** How many lie limp and how many of them are moving, for the benchmark's report. */
+  count() { const A = this.place || area; return { lying: A.npcs.filter((n) => n.limpNow).length, moving: A.rags.size, fell: this.fell || 0 }; },
+  end() { if (this.place) { [this.place.onDeath, this.place.onLimp, this.place.onLimpRest, this.place.onComeRound] = this.hooks; } this.live = null; this.dead = null; this.place = null; gore.clear(); },
+};
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, blaze, limpBench, camera, fogFar: () => scene.fog.far, heap: () => (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null), go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
   setHour: (h) => { clock.held = h * 60; clock.advance(0); applyLight(); } };
 
 function resize() {
@@ -585,6 +631,9 @@ const sceneLine = (n, text) => {
 const law = makeLaw({ player, area: () => area, witness, memory: save.memory, dead: () => director.dead, say: narrate, speak, worth, crateJob: CRATE_JOB,
   hostile: () => !!area?.npcs.some((n) => n.gunman && n.state === 'gun' && n.sheet.alive) });
 const favors = makeFavors({ memory: save.memory, player, area: () => area, witness, standing, dead: () => director.dead, table: FAYE_TABLE, quests, say: narrate, speak, heard: (kind) => playSound(kind) });
+// Bodies that stay, what people carry, and the sisters who collect the dead (src/bodies.js, D-119).
+const bodies = makeBodies({ save, player, area: () => area, witness, director, gore, say: narrate });
+NPC.onMade = (n) => bodies.fill(n);
 // The pamphlets quest (src/pamphlets.js) and conversations (src/talk.js; what the data's names mean: src/talkrules.js).
 /** The six's days as they now are: what the quest's ending has changed, and what a death has (the Story tab, "If
  *  someone dies": with Amos gone, Junie leaves the harbor and serves at the store counter, and the crate job stops). */
@@ -650,14 +699,19 @@ function drawMap() {
 }
 const book = makeHandbook({ $: hud.$, nav, name: () => fullName(player.sheet.name), pad: () => input.pad,
   pages: { cover: {}, pack: { render: () => pack.renderPack() }, you: { render: () => pack.renderYou() }, assignments: { render: () => quests.render() },
-    standing: { render: () => pack.renderStanding() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
+    standing: { render: () => pack.renderStanding() }, search: { render: () => search.render(), leave: () => search.left() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; guardUp(); attackHeld = 0; },
   onClose: () => {} });
-hud.book = pack.book = quests.book = book;
+hud.book = pack.book = quests.book = book; book.nav = nav;
+// Searching a body (src/search.js, D-119): a page of the handbook that is not on its tabs.
+/** What a body is called: one of the six by name, the drifter, anyone else a townsperson. */
+const bodyName = (n) => (n.kindName ? `The ${n.name.toLowerCase()}` : n.person ? n.person.name : n.gunman ? 'The drifter' : n.sister ? n.name : 'Townsperson');
+const search = makeSearch({ $: hud.$, player, bodies, book, name: bodyName, heard: (kind) => playSound(kind) });
+search.close = () => play();
 input.onChange = () => { if (book.open) book.foot(); };
 pack.lookSet = () => (save.look || DEFAULT_PLAYER_LOOK).set;     // the You page's picture: the man's or the woman's (D-106)
 // (The ring coming onto a line of the pack picks that thing, so what it is shows beside the list.)
-nav.onMove = (el) => { if (el?.classList?.contains('it') && el.dataset.kind) pack.pick(el.dataset.kind); };
+nav.onMove = (el) => { if (el?.classList?.contains('it') && el.dataset.kind) { if (el.closest('#searchbody')) search.pick(el.dataset.kind); else pack.pick(el.dataset.kind); } };
 const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness.attitude(n), regard: (n) => witness.regard(n),
   canTalk: (n) => favors.can(n) && !n.kindName && !!n.agent && !busy && !passing && !player.down && !player.gone,
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; },
@@ -832,7 +886,8 @@ async function goNow(id, spawn) {
   const t0 = performance.now();
   if (area) {
     gore.clear(); shards.clear(); fire.clear();
-    if (!restoring) save.bodies[area.id] = area.dynamicState();      // (a save being loaded already says how this place was left)
+    if (!restoring) { save.bodies[area.id] = area.dynamicState(); bodies.snapshot(true); }      // (a save being loaded already says how this place was left)
+    bodies.leave();
     director.detach();
     scene.remove(area.group);
     player.leave();
@@ -843,8 +898,15 @@ async function goNow(id, spawn) {
   area = await builders[id](settings);
   area.now = () => clock.total;                             // (when a thing broke, and how long ago: src/area.js, REPLACED)
   witness.sync(area);                                       // who is dead stays dead; what it sees is remembered
+  bodies.told(area);                                        // who lies knocked out somewhere is given no second body here
+  // (Not in a benchmark, whose crowd is nobody's neighbours: nothing of it is kept.)
+  area.onLimp = (n) => { if (player.lock === n) player.unlock(); if (!bench.active) bodies.note(n); };
+  area.onLimpRest = (n) => { if (!bench.active) bodies.rested(n); else n.poolOwed = false; };
+  area.onComeRound = (n) => { if (player.dragging === n) player.letGo(); bodies.cameRound(n); };
+  area.collect ??= null;
   area.onDeath = (n) => {
     witness.death(n); if (n.person) { director.dead.add(n.person.id); applyHabits(); }
+    if (!bench.active) bodies.died(n);
     if (n.gunman) {                                         // his revolver and what rounds he had left lie where he fell
       const p = n.obj.position; n.gunTaken = true;
       area.drop('revolver', [p.x + 0.3, p.y + 0.3, p.z + 0.2]); area.drop('ammo_box', [p.x - 0.2, p.y + 0.3, p.z + 0.3]);
@@ -880,6 +942,7 @@ async function goNow(id, spawn) {
   director.attach(area);                                    // the six who are in this place right now (src/routines.js)
   job.sync(area);
   pq.sync(area);
+  if (!benchClock) bodies.restore(area);                    // whoever lay here lies here still (or has been seen to)
   area.onWoke = (n, by) => { if (by === player) hud.toast('You woke someone.', 2600); };
   favors.sync(area); if (!benchClock) law.stall(area);       // a banner taken down stays down; Amos's goods are out in his hours
   // A creature that is warning you off says so in words too (there is no sound yet), at most every 8 seconds.
@@ -899,7 +962,7 @@ async function goNow(id, spawn) {
  *  and everything the game keeps in `save` as it goes (memories, standing, the favors, the job, other places). */
 function snapshot() {
   save.area = area.id;
-  save.bodies[area.id] = area.dynamicState();
+  save.bodies[area.id] = area.dynamicState(); bodies.snapshot();
   save.player = { p: player.feet().map((n) => Math.round(n * 100) / 100), yaw: player.yaw, pitch: player.pitch };
   save.character = player.sheet.toJSON();
   save.clock = clock.toJSON();
@@ -984,7 +1047,7 @@ async function restore(id, said = '') {
     if (player.armed) player.holster(); body.fists = false; if (player.crouched) player.crouch();
     player.gun.loaded = save.gun?.loaded ?? 0;
     clock.load(save.clock);
-    director.dead = new Set(witness.state.dead.named);
+    director.dead = new Set(witness.state.dead.named); bodies.reload();
     talk.close(); quests.toggle(false); skillsSeen = null;
     applyHabits(); director.resync(); favors.forgetGreetings();
     const p = save.player;
@@ -1033,6 +1096,9 @@ async function startBench(opts) {
   if (area.id !== 'town') await go('town');
   player.enabled = false;
   law.stall(area, true);
+  bodies.snapshot(); if (player.dragging) player.letGo();      // (whoever lies about is kept, and lies there again afterwards)
+  for (const n of [...area.npcs]) if (n.limpNow && (n.person || n.sister)) area.removeNpc(n);
+  bodies.leave();
   benchClock = { ...clock.toJSON(), held: clock.held }; clock.held = 12 * 60; director.setEnabled(false);   // only the counted crowd is measured      // every run is measured at noon; the time is put back after
   bench.start(ctx, opts && !(opts instanceof Event) ? opts : {});
 }
@@ -1230,16 +1296,24 @@ const padButtons = {
 const HOLD_E = 0.35;
 let eHold = null;
 const takeNow = (d) => {
-  const owner = law.owned(d), what = player.takeIntoPack(d);
+  const owner = law.owned(d);
+  if (owner) d.marks = { ...(d.marks || {}), s: TOWN_ID };      // (somebody's: it is stolen goods from here on, seen or not: D-119)
+  const what = player.takeIntoPack(d);
   if (what !== 'took') return;
   playSound('pickup'); const it = item(player.lastTaken);
   const theft = law.took(d, owner);                         // (somebody's: that was theft, if anyone saw. src/owners.js)
   hud.toast(theft ? `Stole the ${it.name.toLowerCase()} (${it.lb} lb).${theft.seen ? '' : ' Nobody saw.'}`
     : `Took the ${it.name.toLowerCase()} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`, theft ? 4200 : 2600);
 };
-const eHeld = () => { if (!eHold) return; const d = eHold.d; eHold = null; player.pickUp(d); };
+const eHeld = () => {
+  if (!eHold) return;
+  const { d, n } = eHold; eHold = null;
+  // (Held on a body: you take hold of it, to drag. D-119.)
+  if (n) { if (bodies.lies(n) || (n.kindName && n.limpNow)) { if (player.drag(n)) playSound('pickup'); else hud.toast('You can\'t get hold of them from here.', 1800); } return; }
+  player.pickUp(d);
+};
 addEventListener('keyup', (e) => {
-  if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const d = eHold.d; eHold = null; takeNow(d); }
+  if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const { d, n } = eHold; eHold = null; if (n) { if (!n.kindName && bodies.lies(n) && playing()) search.show(n); } else takeNow(d); }
 });
 addEventListener('keydown', (e) => {
   // The on-screen keyboard is up: a real key puts it away and types in the box itself (D-106).
@@ -1279,6 +1353,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') { player.reload(); return; }
   if (e.code === 'KeyF') { if (player.armed) player.holster(); body.fists = !body.fists; hud.toast(body.fists ? 'Fists up: click to punch, hold for a heavy blow, right click to block, Q to dodge, X to lock on. F lowers them.' : 'Hands down: click to shove.'); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
+  // Dragging a body (D-119): E lets go of it; at a door, E takes it through with you.
+  if (e.code === 'KeyE' && player.dragging && !nearDoor) { player.letGo(); return; }
+  if (e.code === 'KeyE' && !player.dragging && bodyAt) { eHold = { n: bodyAt, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
   if (e.code === 'KeyE' && paperAt === 'stack' && pq.takeGuide()) { hud.toast('Took a pamphlet. Read it from your pack.', 2600); return; }
   if (e.code === 'KeyE' && paperAt === 'box' && pq.takeBox()) { hud.toast(`${pq.boxOwned ? 'Stole' : 'Took'} the pamphlet box (${item('pamphlet_box').lb} lb).`, 3200); return; }
   if (e.code === 'KeyE' && talkTo && talk.start(talkTo)) return;
@@ -1292,7 +1369,11 @@ addEventListener('keydown', (e) => {
     // A hand out to the door, then through it.
     const d = nearDoor; body.play('door'); busyDoor = true; playSound('doorOpen');
     notePursuit(d.to);
-    setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => { playSound('doorClose'); autosave('at a door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms.`); }); }, 230);
+    // (Whoever you are dragging comes through with you: Matt's card, Dec 21. A creature does not.)
+    const hauled = player.dragging && !player.dragging.kindName ? bodies.carry(player.dragging) : null; player.letGo();
+    setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => {
+      if (hauled) { const n = bodies.bring(area, d.spawn || area.spawn); if (n) player.drag(n); }
+      playSound('doorClose'); autosave('at a door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms.`); }); }, 230);
     return;
   }
   if (e.code === 'KeyE') { const seat = player.seatNear(); if (seat && player.sit(seat)) return; }
@@ -1317,8 +1398,10 @@ let mindsMe = null;
 // What the play screen says at a ladder, on one, and in the water at a boat's side (D-110; Matt, Dec 20: "We should
 // make sure that there is a prompt to climb up and down ladders"). The build chat's own words.
 const LADDER_PROMPT = { up: 'Ladder: <kbd>E</kbd> climb up', down: 'Ladder: <kbd>E</kbd> climb down', on: 'Ladder: forward climbs, back goes down, <kbd>Space</kbd> lets go', haul: '<kbd>Space</kbd> pull yourself up' };
+/** What the play screen says at a body, and while you drag one (D-119). The build chat's own words. */
+const BODY_PROMPT = { search: '{who}: <kbd>E</kbd> search, hold <kbd>E</kbd> drag', creature: '{who}: hold <kbd>E</kbd> drag', dragging: 'Dragging {who}: <kbd>E</kbd> let go', door: '<kbd>E</kbd> {door}, with the body' };
 const LADDER_KEYS = new Set(['KeyE', 'KeyQ', 'KeyC', 'Digit2', 'KeyR', 'KeyF', 'KeyX', 'KeyT']);
-let last = performance.now(), nearDoor = null, talkTo = null, paperAt = null, awake = 0, busyDoor = false;
+let last = performance.now(), nearDoor = null, talkTo = null, paperAt = null, awake = 0, busyDoor = false, bodyAt = null;
 let compassMarks = [], compassPlaces = []; const _fwd = new THREE.Vector3();
 const info = { people: 0, animated: 0, calls: 0, tris: 0, dynamics: 0, awake: 0, place: '', loadMs: 0, save: '' };
 
@@ -1424,6 +1507,7 @@ function tick(now) {
     powerTick(dt); applyPower(area);
     area.update(dt, camera, frustum, frame, settings.animLod);
     gore.tick(dt); prof.mark('blood'); shards.tick(dt); fireTick(dt); prof.mark('fire'); area.glowTick(dt, frame, worth);
+    if (!bench.active) { bodies.tick(dt); prof.mark('people'); }
   }
 
   if (settings.shadows) {
@@ -1445,12 +1529,14 @@ function tick(now) {
     // Someone you can speak to comes before a loose thing behind them.
     // (Faye's stack and her box, looked at squarely, come before her: she sits just behind them.)
     paperAt = player.held || book.open || player.sitting || still ? null : pq.stackNear() ? 'stack' : pq.boxNear() ? 'box' : null;
-    const who = player.held || book.open || player.sitting || paperAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
-    const talks = !!who && !!tone && tone !== 'refuse' && favors.can(who) && !body.fists && !player.armed;
+    // (Someone lying dead or knocked out, or the dead dog: to search or to drag, before anything behind them. D-119.)
+    bodyAt = player.held || player.dragging || book.open || player.sitting || paperAt || still || player.down ? null : bodies.near();
+    const who = player.held || player.dragging || book.open || player.sitting || paperAt || bodyAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
+    const talks = !!who && !!tone && tone !== 'refuse' && favors.can(who) && !body.fists && !player.armed && !who.lying;
     talkTo = talks ? who : null;
     mindsMe = !talks && who && who.state !== 'down' && who.state !== 'dead' && tone === 'refuse' ? who : null;
     if (who && !passing && !body.fists && !player.down && !still) favors.greet(who);     // the first look at someone close by: they say something (D-092)
-    const look = talks || paperAt || player.held || book.open || player.sitting ? null : player.lookAtLoose();
+    const look = talks || paperAt || player.held || book.open || player.sitting || bodyAt || player.dragging ? null : player.lookAtLoose();
     const theirs = look && law.owned(look) ? 'steal' : 'take';
     const banner = look || talks || paperAt || book.open ? null : favors.bannerNear();
     const ladderAt = look || talks || paperAt || player.held || book.open || player.sitting ? null : player.ladderNear();
@@ -1461,6 +1547,8 @@ function tick(now) {
     const Name = (id) => { const t = thingName(id); return t[0].toUpperCase() + t.slice(1); }, STEAL = '<b class="steal">Steal</b>';
     if (player.down && !book.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
     else hud.prompt(book.open || still || reader.open ? '' : player.ladder ? (player.ladder.mode === 'on' ? LADDER_PROMPT.on : '') : player.held ? `${Name(player.held.id)}: <kbd>Click</kbd> throw, <kbd>E</kbd> put down`
+      : player.dragging ? (nearDoor && !player.dragging.kindName ? BODY_PROMPT.door.replace('{door}', nearDoor.label) : BODY_PROMPT.dragging.replace('{who}', bodyName(player.dragging)))
+      : bodyAt ? (bodyAt.kindName ? BODY_PROMPT.creature : bodies.free(bodyAt) ? BODY_PROMPT.search : BODY_PROMPT.search).replace('{who}', bodyName(bodyAt))
       : look ? (big ? `${Name(look.id)}: <kbd>E</kbd> pick up` : `${Name(look.id)}: <kbd>E</kbd> ${theirs === 'steal' ? STEAL : 'take'}, hold <kbd>E</kbd> carry`)
       : paperAt === 'stack' ? 'Pamphlets: <kbd>E</kbd> take one'
       : paperAt === 'box' ? `Pamphlet box: <kbd>E</kbd> ${pq.boxOwned ? STEAL : 'take'}`
@@ -1520,7 +1608,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

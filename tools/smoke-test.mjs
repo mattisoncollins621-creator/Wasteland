@@ -599,7 +599,8 @@ try {
       const W = __wl.area.world, R = __wl.RAPIER;
       const low = W.createCollider(R.ColliderDesc.cuboid(1.5, 0.45, 0.15).setTranslation(3, 0.45, 5.4));
       W.step();
-      const P = __wl.player, before = P.feet(), ok = P.tryVault(), why = P.vaultWhy; await wait(900);
+      // (Waited for until it is over, not for a count of milliseconds: the test machine's frames vary.)
+      const P = __wl.player, before = P.feet(), ok = P.tryVault(), why = P.vaultWhy; for (let t = 0; t < 60 && P.vaulting; t++) await wait(100); await wait(300);
       const after = P.feet();
       W.removeCollider(low, false);
       const high = W.createCollider(R.ColliderDesc.cuboid(1.5, 1.0, 0.15).setTranslation(3, 1.0, after[2] - 1.1)); W.step();
@@ -1326,14 +1327,14 @@ try {
     const r = await page2.evaluate(fs.readFileSync(new URL('./ground-check.js', import.meta.url), 'utf8'));
     const F = r.falls || {}, D = r.deaths || {}, T = r.trip || {}, G = r.ground || {}, O = r.groundOut || {}, A = r.fresh || {}, B = r.tired || {}, S = r.struckDown || {};
     check(!r.error && F.front?.clip === 'Hit_Knockback' && !F.front.prone && F.front.away > 0.4 && F.front.headUp < 0.4 && F.behind?.clip === 'Fall_Front' && F.behind.prone && F.behind.away > 0.5 && F.behind.headUp < 0.45 && F.side?.away > 0.4 && F.side.headUp < 0.4
-      && D.behind?.clip === 'Fall_Front' && D.behind.away > 0.5 && D.front?.clip === 'Death01' && D.front.away > 0.5 && D.behind.state === 'dead',
-      `people fall the way the blow goes: knocked down from in front they land on their back with their head ${F.front?.away} m beyond their feet away from it, from the side ${F.side?.away} m, and from behind forward onto their face, ${F.behind?.away} m; killed from behind they fall forward (${D.behind?.away} m), from in front back (${D.front?.away} m)${r.error ? ' ' + r.error : ''}`);
+      && D.behind?.limp && D.behind.away > 0.1 && D.behind.headUp < 0.6 && D.front?.limp && D.front.away > 0.3 && D.front.headUp < 0.6 && D.behind.state === 'dead',
+      `people fall the way the blow goes: knocked down from in front they land on their back with their head ${F.front?.away} m beyond their feet away from it, from the side ${F.side?.away} m, and from behind forward onto their face, ${F.behind?.away} m; killed, they go limp, and their head comes to lie away from whoever did it: from behind ${D.behind?.away} m forward of where they stood, from in front ${D.front?.away} m back${r.error ? ' ' + r.error : ''}`);
     check(r.rise?.up && r.rise.headUp > 1.3 && !r.rise.prone && F.behind?.up === 'Rise_Front' && F.front?.up === 'LayToIdle', `someone lying face down gets up again from there (head ${r.rise?.headUp} m up afterwards)`);
     check(T.ran && T.tripped && T.clip === 'Fall_Front' && T.on > 0.5 && T.headUp < 0.45 && T.hurt > 1 && T.hurt < 6 && T.up,
       `a mug thrown at the legs of someone running trips them: forward onto their face ${T.on} m further on, ${T.hurt} health off, and they get up again (${JSON.stringify(T)})`);
     check(F.front?.touchable && F.front.low && G.locked && G.pitch < -0.6 && G.stoop && G.drop >= 0.5 && G.tall === 0.3 && G.midUp < 0.4 && G.landed && G.damage > 2 && G.hits >= 1 && G.stillDown,
       `locked on to someone knocked down, your view goes down to them (${G.pitch} radians) and you stoop over them (eyes ${G.drop} m lower); your fist lands on them on the ground (${G.damage} health off) and they stay down longer (${JSON.stringify({ ...G, touchable: F.front?.touchable, low: F.front?.low })})`);
-    check(O.state === 'down' && !O.dead && !O.alive && O.clip === G.clip, `the blow that takes the last health of someone on the ground leaves them lying where they are, knocked out and not dead (${JSON.stringify(O)})`);
+    check(O.state === 'down' && !O.dead && !O.alive && O.limp && O.moved < 0.5, `the blow that takes the last health of someone on the ground leaves them lying where they are, limp, knocked out and not dead (${JSON.stringify(O)})`);
     check(A.down && A.drop > 1.1 && A.roll > 0.4 && !A.canFight && A.low && A.helpless && A.moved < 0.1 && !A.attack && A.rose && A.dropAfter < 0.1 && A.spare && r.spared && r.guarded,
       `knocked down, your eyes go ${A.drop} m down and your view lies over; you cannot walk or strike; you get up, and for a moment after nothing floors you again; a blow taken on your guard never does (${JSON.stringify(A)})`);
     check(A.count >= 3 && A.count <= 8 && B.down && B.rose && B.count >= A.count * 1.6, `getting up takes ${A.count} taps of Space fresh and ${B.count} with no stamina left`);
@@ -1494,7 +1495,7 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 3 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 4 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
@@ -1513,8 +1514,8 @@ try {
       && De.wentBack && De.leftBehind && De.playing,
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
-    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 3 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
-      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 3 && Fi.oldWho === 'Bare Old Save Marlowe' && Fi.oldClean,
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 4 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 4 && Fi.oldWho === 'Bare Old Save Marlowe' && Fi.oldClean,
       `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and a bare save of the old kind is converted on the way in`);
     const Se = r.settings || {}, Br = r.broken || {};
     check(Se.loaded && Se.bob && Se.characters === 25 && Se.sameObject && Se.benchKept && Se.visits,
@@ -1743,11 +1744,6 @@ try {
     if (r.error || r.cleanup) console.log('  build 3 check error:', r.error || r.cleanup, 'at', r.stage);
     fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-build3-check.json'), JSON.stringify(r, null, 1));
     check(!r.error && !r.cleanup && r.stage === 'done', `the build 3 check ran to its end (${r.stage})`);
-    const Fp = r.falls?.pub || {}, Ft = r.falls?.town || {};
-    check(Fp.walls >= 2 && Fp.inSolid === 0 && Ft.walls >= 5 && Ft.crates >= 2 && Ft.inSolid === 0 && Fp.turned + Fp.moved + Ft.turned + Ft.moved >= 6,
-      `knocked out or shot beside a wall, a post or a crate, nobody comes to lie in it: in the pub ${Fp.walls} falls, ${Fp.inSolid} with any part in something solid (${Fp.turned} turned to a clear side, ${Fp.moved} eased over the floor, ${Fp.worst} m at most); in the street ${Ft.walls} beside walls and ${Ft.crates} beside crates, ${Ft.inSolid} in something solid (${Ft.turned} turned, ${Ft.moved} eased, ${Ft.nowhere} with no room anywhere near)${(Fp.bad?.length || Ft.bad?.length) ? ' ' + JSON.stringify([...(Fp.bad || []), ...(Ft.bad || [])]).slice(0, 900) : ''}`);
-    check(Ft.open >= 2 && Ft.openTurned === 0 && Ft.openMoved === 0 && Ft.openAway === Ft.open,
-      `in the open a fall is as it was: of ${Ft.open}, ${Ft.openTurned} turned and ${Ft.openMoved} moved, and ${Ft.openAway} fell the way the blow went`);
     const H = r.haul || {}, hw = H.work || {}, hr = H.row || {}, hp = H.pier || {}, hq = H.quay || {};
     check(hw.started && hw.grounded && !hw.swimAfter && Math.abs(hw.above - 0.56) < 0.1 && hw.inSolid === 0 && hw.handOff < 0.05 && hw.prompt === H.want
       && hr.started && hr.grounded && !hr.swimAfter && Math.abs(hr.above - 0.19) < 0.1 && hr.inSolid === 0 && hr.handOff < 0.05 && hr.prompt === H.want,
@@ -1777,6 +1773,61 @@ try {
       `further off they cost less: ${Fl.mid} flames past ${20} m, none past ${36} m, where the skin of fire alone is drawn`);
     check(Su.noon > 0.95 && Su.night === 0 && Su.inside === 0 && Su.down > 0.2 && Su.down < 0.5,
       `in full sun the flames are turned down by ${Su.down} of their brightness (sunlit ${Su.noon}); not at night (${Su.night}) or indoors (${Su.inside})`);
+  }
+  // Phase 4, build 1 (D-119): limp bodies, bodies that stay, pockets and searching, dragging, the sisters. tools/bodies-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./bodies-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  bodies check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-bodies-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o);
+    check(!r.error && !r.cleanup && r.stage === 'done', `the bodies check ran to its end (${r.stage})`);
+    const Ft = r.town || {}, Fp = r.pub || {};
+    check(Ft.cases >= 10 && Ft.solid >= 5 && Ft.inSolid === 0 && Ft.notLimp === 0 && Ft.nan === 0 && Ft.high === 0 && Fp.cases >= 4 && Fp.solid >= 2 && Fp.inSolid === 0 && Fp.notLimp === 0 && Fp.nan === 0,
+      `knocked out or killed, people go limp and fall against what is really there: in the street ${Ft.cases} (${Ft.solid} of them beside a wall or a post) and in the pub ${Fp.cases} (${Fp.solid}), and no bone of any of them came to rest inside something solid (${Ft.inSolid} and ${Fp.inSolid}${Ft.worst || Fp.worst ? ': ' + (Ft.worst || Fp.worst) : ''}); every one lies low and still, each pushed the way with room to lie (${Ft.clear} and ${Fp.clear} had room)`);
+    const Cp = r.cap || {}, Ri = r.rise || {};
+    check(Cp.most === Cp.limit && Ft.moving <= Cp.limit && Fp.moving <= Cp.limit && Cp.allLimp && Cp.low === 8 && Cp.clipFalls === 4 && Cp.timers && Cp.down?.[0] >= 100 && Cp.down[1] <= 140,
+      `eight knocked out in the same moment: ${Cp.most} fall as ragdolls (never more than ${Cp.limit} move at a time) and the other ${Cp.clipFalls} by the fall's clip, nobody is stopped half way down (${Cp.low} of 8 lie low), and they are out for about two minutes (${Cp.down?.join(' to ')} s; Matt's card)`);
+    check(Ri.up === Ri.of && Ri.of === 8 && Ri.clipsRight && Ri.headUp > 1.2 && Ri.far < 1.7 && Ri.health,
+      `the knocked out get up from where they landed: ${Ri.up} of ${Ri.of} on their feet again (${Ri.backs} from their backs, the rest from their faces, each by the clip for how they lay), heads ${Ri.headUp} m up, standing within ${Ri.far} m of where their hips lay`);
+    const Cr = r.crate || {}, St = r.stairs || {};
+    check(Cr.hard >= Cr.flatAt && Cr.state === 'down' && Cr.flat && Cr.limp && Cr.alive && Cr.low < 0.7 && Cr.upAgain && Cr.after !== 'down' && Cr.mug && !Cr.mug.limp && Cr.mug.hard < Cr.flatAt,
+      `a thrown crate that lands (as hard as ${Cr.hard}; ${Cr.flatAt} or more knocks flat) puts someone on the ground limp, alive, their head ${Cr.low} m up; they get up and go on (${Cr.after}); a mug (${Cr.mug?.hard}) does not`);
+    check(St.top && St.fell > 0.45 && St.along > 0.6 && St.limp, `killed on the pub's stairs and sent down them, a body tumbles down: ${St.fell} m lower and ${St.along} m along (${J(St)})`);
+    const Dg = r.dog || {}, Fo = r.follow || {};
+    check(Dg.none || (Dg.state === 'dead' && Dg.began && Dg.rested && Dg.finite && Dg.highest < 0.8 && Dg.kept?.dead && Dg.kept.limp && Dg.kept.at < 0.3 && Dg.kept.saved === 1),
+      `the dog goes limp too (${Dg.parts} parts), comes to rest whole and low (${Dg.highest} m at its highest), and lies there still, as it lay, after you have been through a door and back (${J(Dg)})`);
+    check(Fo.fireAt != null && Fo.fireAt < 1.2 && Fo.pooled && Fo.marks >= 1 && Fo.legless && Fo.limp,
+      `fire, blood and a lost limb follow the body: someone alight and killed burns where they come to lie (the fire ${Fo.fireAt} m from their hips), the blood pools there, and a leg taken off a body is no longer a part of it when it is moved again (${J(Fo)})`);
+    const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {}, Ol = r.old || {};
+    check(Sy.kept === 2 && Sy.one && Sy.dead && Sy.out && Sy.where?.[0] < 0.35 && Sy.where[1] < 0.35 && Sy.out2,
+      `bodies stay: through a door and back, the dead one and the one knocked out lie where they lay, as they lay (heads ${Sy.where?.join(' and ')} m from where they were), each there once (${J(Sy)})`);
+    check(Sv.ok && Sv.v === 4 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35 && Ol?.v === 4 && Ol.lying === '{}' && Ol.pack === '{"bottle":2,"bandage":1}' && Ol.pockets,
+      `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m); a save of version 3 is converted, with nobody lying anywhere and its pack as it was (${Ol?.pack})`);
+    check(La.outUp && La.recGone && La.deadThere && La.notOut, `two game hours later the one knocked out is up and about, and the dead one lies there still (${J(La)})`);
+    const Lo = r.loot || {};
+    check(Lo.table?.odessa?.money === 8 && Lo.table.odessa.items?.join(',') === 'key_seabreeze,catch_tally,folding_knife,gull_feather' && Lo.table.drifter?.money === 20 && Lo.table.names === 7 && Lo.onSheet === Lo.had?.money && Lo.had.money <= 4,
+      `people carry what is theirs: the Story lock's table for the named (Odessa: ${Lo.table?.odessa?.money} Betties, ${Lo.table?.odessa?.items?.join(', ')}; the drifter ${Lo.table?.drifter?.money}), a few Betties for anyone else (${Lo.had?.money})`);
+    check(/Townsperson: E search, hold E drag/.test(Lo.prompt || '') && Lo.at && Lo.open && Lo.paused && Lo.steal && Lo.lines?.length === 2 && Lo.pad?.walk?.n >= 3 && Lo.pad.walk.unreachable?.length === 0 && Lo.pad.walk.skipped === 0 && Lo.pad.on === 'money' && Lo.pad.money === Lo.betties && Lo.pad.left?.join() === 'bottle',
+      `looking at someone knocked out the play screen says "${Lo.prompt}"; a tap of E opens the page on their pockets, with the game paused; a controller reaches everything on it (${Lo.pad?.walk?.n} things, none skipped) and A on a line takes it (${Lo.pad?.money} Betties)`);
+    check(Lo.took >= 1 && Lo.stolen === 2 && Lo.plain === 0 && Lo.count === 2 && Lo.unseen && /Nobody saw/.test(Lo.told || '') && Lo.empty === 0 && Lo.words === 'stolen' && Lo.packSays && Lo.dropped && Lo.again === 2,
+      `what is taken from a townsperson is marked stolen ("${Lo.words}": 2 bottles on a line of their own in the pack, which says so), unseen it costs nothing ("${Lo.told}"), and a stolen thing put down and picked up again is still stolen (${Lo.again})`);
+    check(Lo.seen?.seen >= 1 && /Someone saw/.test(Lo.seen.told || '') && Lo.seen.moved < 0 && Lo.seen.stolen === 1 && Lo.free?.had === 20 && Lo.free.take && !Lo.free.theft && Lo.free.goods === 1 && Lo.free.marked === 0 && /drifter/i.test(Lo.free.name || '') && Lo.padShut && Lo.robbed === 0 && Lo.refilled === Lo.had?.money,
+      `seen at it, it is theft (standing ${Lo.seen?.moved}); from the drifter, who was trying to kill you, it is free and unmarked; B shuts the page; someone robbed has no Betties for ${3} days, then ${Lo.refilled} again`);
+    const Dr = r.drag || {}, Th = Dr.through || {};
+    check(Dr.atBody && Dr.held && /Dragging Townsperson: E let go/.test(Dr.prompt || '') && Dr.went > 2 && Dr.still && Dr.came > 1.2 && Dr.behind < 1.9 && Dr.pace < Dr.walk * 0.6 && Dr.pace > Dr.walk * 0.25,
+      `E held takes hold of a body ("${Dr.prompt}"): walking ${Dr.went} m with it, it came ${Dr.came} m along behind (${Dr.behind} m from you at the end), at ${Dr.pace} m/s (a walk is ${Dr.walk}; no running)`);
+    check(/with the body/.test(Dr.doorPrompt || '') && Dr.stillAtDoor && Th.place === 'pub' && Th.there && Th.dead && Th.dragging && Th.near < 2.2 && Th.pubList === 1 && Th.townList === 0 && Dr.rested,
+      `at a door the play screen says "${Dr.doorPrompt}", and E takes them through with you: in the pub they lie ${Th.near} m from you, still in your hold, kept with the pub and no longer with the town; let go, they come to rest (${J(Th)})`);
+    const Co = r.collect || {}, Dn = Co.done || {}, Aw = r.away || {};
+    check(Co.rec && Co.unseen && Co.stillThere && Co.found && Co.called && Co.wait >= Co.range?.[0] && Co.wait <= Co.range[1],
+      `a body nobody has seen stays where it lies (five game hours, and nobody came); when someone comes by and sees it, it is found and the sisters are called (${Co.wait} game minutes on; Matt's card: "Stays until someone finds it")`);
+    check(Co.sisters?.two === 2 && Co.sisters.women && Co.sisters.cart && Dn.phases?.join() === 'come,wash,go' && Dn.gone && Dn.rec && Dn.sistersLeft && Dn.cartMoved > 10 && Dn.wrapped && Dn.solidCart === 1 && Dn.cartGone,
+      `the Mouton sisters come in at the end of the lane with their handcart (it is solid, and rolls ${Dn.cartMoved} m), kneel over the body, and wheel it away wrapped: the body is gone, nothing is kept of it, and they leave with the cart (${J(Dn)})`);
+    check(Aw.plainSoon && !Aw.plainLater && Aw.hidden && Aw.hiddenDays && Aw.wild && !Aw.wildDays && Aw.out && !Aw.outUp,
+      `while you are elsewhere: a body in plain view is found and taken within hours; a hidden one stays until someone finds it, three days on too (Matt's card); one outside town is gone after three days; someone knocked out is up when their time is (${J(Aw)})`);
+    const Wi = r.wild || {};
+    check(Wi.watched && Wi.gone && Wi.dropped && Wi.townStays && Wi.far > 30,
+      `in front of you: a body outside town that has lain three days is still there while you look at it, and is gone once you are ${Wi.far} m off; one in town that nobody has found lies there still (${J(Wi)})`);
   }
   // The view when the game takes the mouse back (D-099). tools/look-check.js.
   {
@@ -1936,8 +1987,8 @@ try {
       `the beach's stones are wet where a wave has just been and dry off as it pulls back; above its reach they stay dry (${JSON.stringify(r)})`);
   }
   // The benchmark (quick mode) runs every step to the end and puts the game back as it was, so Matt's run can't hang.
-  await page2.evaluate(() => { window.__deadWas = JSON.stringify(__wl.witness.state.dead); __wl.startBench({ quick: true }); });
-  await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 240000 });
+  await page2.evaluate(() => { window.__deadWas = JSON.stringify(__wl.witness.state.dead); window.__lyingWas = JSON.stringify(Object.values(__wl.save.memory.lying || {}).flat()); __wl.startBench({ quick: true }); });
+  await page2.waitForFunction(() => !document.getElementById('bench').classList.contains('hidden'), null, { timeout: 420000 });
   // (D-101; Matt, Dec 19: with the results up "I can still move my persons camera in the background so I can't scroll
   // through the menu". The game let the mouse go for them and took it straight back. Here the mouse is let go as the
   // results do it.)
@@ -1952,10 +2003,12 @@ try {
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
+    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
+    ragMost: __wl.RAG.most, limpLeft: __wl.area.npcs.filter((n) => n.limpNow).length, ragsLeft: __wl.area.rags.size, lyingSame: JSON.stringify(Object.values(__wl.save.memory.lying || {}).flat()) === window.__lyingWas, farNow: __wl.camera.far, farFull: __wl.bench.farWas ?? __wl.camera.far,
     playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms/g) || []).length === 19,
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 25,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
   // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
@@ -1965,7 +2018,7 @@ try {
     check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)
       && /^  Every part inside its budget: (yes, in the benchmark and in play|NO - over: .+)\.$/m.test(T) && bench.playAgain,
       `the benchmark has a figure for every row of the brief's time budget, twice over: in its own 50 people step and in the ${play?.[1]} s of play before the run (${play?.[2]}); it answers the brief's line for phase 1; and play is being timed again after it`); }
-  // (19 steps since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (25 steps since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
@@ -1974,9 +2027,20 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v11/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v12/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
-  check(bench.steps === 19 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  // (v12, D-119: limp bodies, and D-118's three tests: drawn only to the fog's end, the same steps again hot, and
+  // memory over the door trips. Quick mode: 4 trips, not 50.)
+  { const L = bench.limp, Rg = bench.range, H = bench.hot, D = bench.doors || {}, T = bench.text;
+    check(L && !L.failed && L.people === 50 && L.bodies?.lying >= 4 && L.bodies.moving >= 1 && L.bodies.moving <= bench.ragMost && /^With limp bodies \(50 people, steady 30; \d+ lying limp, \d+ of them moving/m.test(T) && bench.limpLeft === 0 && bench.ragsLeft === 0 && bench.lyingSame && bench.deadSame,
+      `the benchmark has limp bodies in it: 50 people, ${L?.bodies?.lying} lying limp and ${L?.bodies?.moving} of them moving (never more than ${bench.ragMost}) while it was measured; afterwards nobody is left lying and no body is kept`);
+    check(Rg.length === 2 && Rg.every((x) => !x.failed && x.far > 60 && x.far < bench.farFull) && bench.farNow === bench.farFull && (T.match(/^Drawn to the fog’s end \(\d+ m, not \d+ m\)/gm) || []).length === 2,
+      `the benchmark draws two of its steps only as far as the fog's end (${Rg.map((x) => x.far).join(' and ')} m, not ${bench.farFull} m) beside the same steps drawn in full, and puts the drawing range back (${bench.farNow} m)`);
+    check(H.length === 3 && H.every((x) => !x.failed && x.people === 50) && H[1].blood?.marks > 20 && H[2].bodies?.lying >= 4 && (T.match(/^Hot, 50 people/gm) || []).length === 3,
+      `the benchmark runs three steps a second time at the end of the run (hot): ${H.map((x) => x.label).join('; ')}`);
+    check(D.trips === 4 && D.at?.length === 2 && D.pub?.length === 2 && D.town?.length === 2 && D.at.every((x) => x.geo > 50 && x.tex > 50) && D.at[1].geo < D.at[0].geo * 1.25 && /^Through the doors 4 times \(town and pub\): memory in use /m.test(T),
+      `the benchmark goes through the pub's door and back (${D.trips} times here, 50 in a real run) and reads out the memory: ${D.at?.map((x) => `${x.n}: ${x.heap?.toFixed(0)} MB, ${x.geo} shapes, ${x.tex} pictures`).join('; ')}; loading the pub ${D.pub?.join(', ')} ms, the town ${D.town?.join(', ')} ms`); }
+  check(bench.steps === 25 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   // (D-095: death now loads the last save, which would throw a check that did not mean to die into another game.)
   { const deaths = await page2.evaluate(() => __wl.saves.deaths);
@@ -1996,12 +2060,12 @@ try {
     const o = await pg.evaluate(() => {
       const L = __wl.saves.list(), P = __wl.player, blob = L[0] ? JSON.parse(localStorage.getItem('wasteland.save.' + L[0].id)) : {};
       return { box: document.getElementById('savebox').textContent, saves: L.length, name: L[0]?.name, kind: L[0]?.kind, v: L[0]?.v, who: L[0]?.who, day: L[0]?.day, minutes: L[0]?.minutes,
-        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 3,
+        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 4,
         area: __wl.area.id, feet: P.feet().map((n) => Math.round(n * 10) / 10), sheet: P.sheet.name, pamphlets: P.sheet.count('pamphlet'), bandages: P.sheet.count('bandage'),
         favor: __wl.favors.state.pamphlets.state, given: __wl.favors.state.pamphlets.given.length, council: __wl.standing.value('council'), clock: [__wl.clock.day, Math.round(__wl.clock.minutes)],
         dropped: __wl.area.dynamics.some((d) => d.dropped === 'bandage'), visits: __wl.save.launches, device: !!localStorage.getItem('wasteland.device'), characters: __wl.settings.characters };
     });
-    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 3 && o.who === 'Old Save Sam Marlowe' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
+    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 4 && o.who === 'Old Save Sam Marlowe' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
       && o.area === 'town' && Math.hypot(o.feet[0] - 2.5, o.feet[2] + 9.5) < 0.4 && o.sheet === 'Jonah' && o.pamphlets === 2 && o.favor === 'on' && o.given === 1 && o.council === 6 && o.clock[0] === 5 && o.dropped && o.device && errs.length === 0,
       `a save from before step 7 loads in this build: it is converted and kept as "${o.name}", the old one is left where it was, and the game is as it was, its player taking the fixed name for his body, D-108 (${o.sheet}, in ${o.area}, day ${o.clock[0]}, Faye's favor ${o.favor} with ${o.given} placed and ${o.pamphlets} pamphlets in the pack, the bandage still on the ground)${errs.length ? ' ' + errs[0] : ''}`);
     // (Step 8, D-096: that save has Faye's favor under way, from before favors had sheets. Played on, its sheet is in

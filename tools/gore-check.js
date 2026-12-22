@@ -87,7 +87,8 @@
     stand(n1, X, Z, 0); me(X, Z + 4, 0); await frames(3);
     { const m = await fireAt(n1, 1.15, -0.24); blood.arm = { who: m?.who === n1, part: m?.part, hurt: n1.sheet.hurtArms, alive: n1.sheet.alive }; stand(n1, X, Z, 0); await frames(2); }
     // a killing round with the odds at nothing: a pool, and nothing comes off
-    n1.sheet.health = 3; { const m = await fireAt(n1, 1.62 * n1.scale); await frames(3); const pool = gore.stains.slice(0, GORE.pools).find(Boolean);
+    // (Since D-119 the body goes limp, and the pool spreads under it where it comes to rest.)
+    n1.sheet.health = 3; { const m = await fireAt(n1, 1.62 * n1.scale); await until(() => n1.rag && !n1.rag.active, 15000); await frames(3); const pool = gore.stains.slice(0, GORE.pools).find(Boolean);
       blood.kill = { who: m?.who === n1, part: m?.part, down: !!m?.res?.down, state: n1.state, off: !!n1.severed, head: n1.headMesh?.visible !== false, lying: lying().length, pool: !!pool, growsTo: r2(pool?.R || 0), from: r2(pool?.r || 0) };
       await wait(1200); blood.kill.grew = r2(gore.stains.slice(0, GORE.pools).find(Boolean)?.r || 0); }
     // with the odds certain: the head, an arm, a leg
@@ -132,8 +133,13 @@
       GORE.head.burst = [0, 0]; const shape0 = n5.headMesh.geometry, hc = await fireP(headMid); await frames(2);
       const cave = { part: hc?.part, caved: !!n5.caved, off: !!n5.severed?.head, shown: n5.headMesh.visible !== false, ownShape: n5.headMesh.geometry !== shape0, pits: bone(n5, 'Head').children.filter((c) => c.userData.stump).length, marks: n5._wounds?.length || 0,
         moved: (() => { const p0 = shape0.attributes.position, p1 = n5.headMesh.geometry.attributes.position; let far = 0, n = 0; for (let i = 0; i < p0.count; i++) { const d = Math.hypot(p1.getX(i) - p0.getX(i), p1.getY(i) - p0.getY(i), p1.getZ(i) - p0.getZ(i)); if (d > 0.002) n++; far = Math.max(far, d); } return { points: n, of: p0.count, most: r3(far) }; })() };
-      const h = await fireP(headMid); await frames(2); cave.then = !!n5.severed?.head; blood.cave = cave;
+      // (A round into a body moves it, D-119: the head is found again where it now lies.)
+      await until(() => !n5.rag?.active, 12000); await frames(2);
+      const neck2 = wpos(n5, 'neck_01'), hd2 = wpos(n5, 'Head'), headMid2 = hd2.clone().add(hd2.clone().sub(neck2).normalize().multiplyScalar(0.09));
+      const h = await fireP(headMid2); await frames(2); cave.then = !!n5.severed?.head; blood.cave = cave;
+      await until(() => !n5.rag?.active, 12000); await frames(2);
       const fore = await fireP(midOf(n5, 'lowerarm_l', 'hand_l')); await frames(2);
+      await until(() => !n5.rag?.active, 12000); await frames(2);
       const upper = await fireP(wpos(n5, 'upperarm_l')); await frames(2);
       blood.apart = { head: h?.part, headOff: !!n5.severed?.head, fore: fore?.part, foreOff: !!n5.severed?.leftArm, upper: upper?.part, upperOff: !!n5.severed?.leftArmHigh, corpse: !!(h?.corpse && fore?.corpse && upper?.corpse), pieces: lying().length, wounds: n5._wounds?.length || 0 }; }
     // an arm off someone alive: they stay on their feet, bleed, run, and die of it

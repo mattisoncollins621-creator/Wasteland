@@ -15,7 +15,7 @@
     { "id": "weapons", "label": "Weapons", "small": "Tools Of The Trade", "kinds": ["weapon", "ammo"] },
     { "id": "clothing", "label": "Clothing", "small": "Looking Your Best", "kinds": ["gear"] },
     { "id": "food", "label": "Food and medicine", "small": "Snacks And Wellness", "kinds": ["aid", "food"] },
-    { "id": "junk", "label": "Junk", "small": "Odds And Ends", "kinds": ["junk", "tool"] },
+    { "id": "junk", "label": "Junk", "small": "Odds And Ends", "kinds": ["junk", "tool", "key", "keepsake"] },
     { "id": "notes", "label": "Notes", "small": "Required Reading", "kinds": ["note"] }
   ],
   "heavy": { "company": "“Please lift only what you were issued.”", "plain": "Too heavy to run or jump." },

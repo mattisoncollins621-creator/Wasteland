@@ -155,7 +155,8 @@ let talkLines = 0;
   // The handbook's own words (D-097): a tab for every page and a page for every tab; every kind of thing has a group
   // in the pack; every place on the map is a place in the town, and the other way round; assignments name real places.
   const book = JSON.parse(fs.readFileSync('src/data/handbook.json', 'utf8')), page = fs.readFileSync('index.html', 'utf8');
-  const pages = [...page.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'cover');
+  // (The cover, and the page for searching a body, D-119, are pages no tab turns to.)
+  const pages = [...page.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'cover' && p !== 'search');
   for (const t of book.tabs) { if (!pages.includes(t.id)) fail(`src/data/handbook.json: the tab "${t.id}" has no page in index.html`); if (!t.name || !t.heading || !t.aside) fail(`src/data/handbook.json: the tab "${t.id}" needs a name, a heading and an aside`); }
   for (const p of pages) if (!book.tabs.some((t) => t.id === p)) fail(`index.html has a handbook page "${p}" with no tab in src/data/handbook.json`);
   const items = fs.readFileSync('src/items.js', 'utf8'), kinds = new Set([...items.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])), grouped = new Set(book.groups.flatMap((g) => g.kinds));
@@ -164,7 +165,10 @@ let talkLines = 0;
   // (D-098: what the pack says of a thing, the favors' closing lines and the names the creator suggests are the Story
   // tab's words, as written: each must be in the repo's copy of it, docs/STORY.md.)
   const storyCopy = fs.readFileSync('docs/STORY.md', 'utf8');
-  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (!storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
+  // (D-119: what people carry was named by the Story lock on Dec 21, and its words for the pack are still to be
+  // written. Each such line says so itself, `standIn: true`, and is let by until the Story tab has its words.)
+  const standIns = [...items.matchAll(/^\s+(\w+): \{ name: [^\n]*standIn: true/gm)].map((m) => m[1]);
+  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (!standIns.includes(m[1]) && !storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
   for (const id of ['favor-pamphlets', 'favor-banner']) { const e = quests.sheets[id].ends.over; if (!storyCopy.includes(`“${e.company}” *Plain:* ${e.plain}`)) fail(`src/data/quests.json: ${id}'s closing line for a dead giver is not the Story tab's (docs/STORY.md)`); }
   // (D-108: the player's first name is fixed, Jonah for a man and Wren for a woman, as the plan has it; nothing is typed.)
   { const m = fs.readFileSync('src/character.js', 'utf8').match(/PLAYER_NAMES = \{ m: '(\w+)', f: '(\w+)' \}/), plan = fs.readFileSync('docs/PLAN.md', 'utf8');

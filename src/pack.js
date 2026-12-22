@@ -10,7 +10,7 @@ import BOOK from './data/handbook.json';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
-import { ITEMS, SLOTS, item } from './items.js';
+import { ITEMS, SLOTS, item, markWords } from './items.js';
 import { seal, betty } from './handbook.js';
 /** The seal beside each line of the Standing page (D-106): the harbor's fish scales, the company's wheat, the town's star. */
 const STAND_SEAL = { council: 'fish', cult: 'wheat', town: 'star' };
@@ -37,7 +37,7 @@ export function makePack({ player, hud }) {
     toggle(on = !pack.open) { if (on) pack.book.show('pack'); else pack.book.hide(); },
     /** Use one of a kind: bandages heal and mend limbs, more with Medicine (which they train). */
     use(kind) {
-      const s = player.sheet, it = ITEMS[kind];
+      const s = player.sheet, it = item(kind);
       if (!it?.heals || !s.count(kind)) return false;
       s.remove(kind);
       s.heal(it.heals * (1 + s.skills.medicine / 100));
@@ -48,7 +48,7 @@ export function makePack({ player, hud }) {
     /** What you carry, in the page's order: [{ group, label, small, items: [{ kind, name, n, lb, worth, worn }] }], empty groups left out. */
     groups() {
       const s = player.sheet, worn = new Set(Object.values(s.gear).filter(Boolean));
-      const all = [...s.pack].map(([k, n]) => { const it = item(k); return { kind: k, name: it.name, n, lb: it.lb * n, worth: (it.worth || 0) * n, worn: worn.has(k), group: GROUP_OF[it.kind] || 'junk' }; });
+      const all = [...s.pack].map(([k, n]) => { const it = item(k); return { kind: k, name: it.name, marks: markWords(k), n, lb: it.lb * n, worth: (it.worth || 0) * n, worn: worn.has(k), group: GROUP_OF[it.kind] || 'junk' }; });
       return BOOK.groups.map((g) => ({ group: g.id, label: g.label, small: g.small, items: all.filter((x) => x.group === g.id).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.items.length);
     },
     /** What can be done with a kind of thing: [[act, label]]. */
@@ -62,7 +62,7 @@ export function makePack({ player, hud }) {
       if (!body) return;
       const s = player.sheet, over = s.overloaded, groups = pack.groups(), kinds = groups.flatMap((g) => g.items.map((x) => x.kind));
       if (!kinds.includes(pack.sel)) pack.sel = kinds[0] || null;
-      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ' <small>(worn)</small>' : ''}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
+      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ' <small>(worn)</small>' : ''}${x.marks ? ` <small class="mark">(${esc(x.marks)})</small>` : ''}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
       body.innerHTML = `
         <div class="top"><span class="${over ? 'hurt' : ''}">${esc(P.carrying.replace('{lb}', num(s.weight)).replace('{limit}', s.carryLimit))}</span>
           <span><img class="coin" src="${COIN}" alt="">${cash(s.money)}</span></div>
@@ -78,10 +78,10 @@ export function makePack({ player, hud }) {
     renderAbout() {
       const box = hud.$('packabout'); if (!box) return;
       const k = pack.sel, s = player.sheet;
-      if (!k || !s.count(k)) { box.innerHTML = `<p><small>${esc(P.pick)}</small></p>`; return; }
-      const it = item(k), n = s.count(k);
+      if (!k || !s.stack(k)) { box.innerHTML = `<p><small>${esc(P.pick)}</small></p>`; return; }
+      const it = item(k), n = s.stack(k), marks = markWords(k);
       box.innerHTML = `<h4>${esc(it.name)}${n > 1 ? ` × ${n}` : ''}</h4>
-        <p>${esc(it.about || '')}</p>
+        <p>${esc(it.about || '')}${marks ? ` <b class="mark">${esc(marks[0].toUpperCase() + marks.slice(1))}.</b>` : ''}</p>
         <p><small>${esc(P.weight)} ${lb(it.lb)}${n > 1 ? ` each, ${lb(it.lb * n)} in all` : ''} · ${esc(P.worth)} ${it.worth ? cash(it.worth) + (n > 1 ? ' each' : '') : 'nothing'}${it.armour ? ` · Armour ${it.armour}` : ''}${it.carry ? ` · Carries ${it.carry} lb more` : ''}</small></p>
         <div class="acts">${pack.acts(k).map(([act, label]) => `<button class="${act === 'drop' ? 'quiet' : ''}" data-act="${act}" data-kind="${k}">${label}</button>`).join('')}</div>`;
     },

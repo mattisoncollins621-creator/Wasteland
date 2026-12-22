@@ -531,6 +531,9 @@ export async function buildTown(settings) {
 
 
   a.spawn = { pos: [0.5, 0, -21], yaw: Math.PI };
+  // Where the Mouton sisters come in with their handcart, and wheel the dead away to (D-119: the west end of the
+  // lane, the stand-in until the smokehouse and the ice house are built in phase 5).
+  a.collect = { from: [-38.5, 0, QUAY - 1.0], cart: true };
 
   // For the benchmark only: up to 42 more buildings in three side streets on each side of the town, nearest first,
   // merged in blocks of up to three (as a full-size town would be, so blocks out of view are skipped). Not solid,

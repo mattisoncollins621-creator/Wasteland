@@ -1,0 +1,429 @@
+// Bodies that stay (phase 4, build 1, D-119): the dead and the knocked out are kept where they lie, in the place you
+// leave and in the save; what is in their pockets is theirs until it is taken; a body in town is collected by the
+// Mouton sisters once someone has found it; one nobody finds, or one outside town, is gone after a few days.
+//
+// Matt's cards (Dec 21): bodies stay; the knocked out and the dog are remembered across doors and saves; looting the
+// dead and the knocked out, "what they really own", free from enemies and theft under step 6's rule if seen; in town
+// "a collector with the handcart takes the dead to a stand-in spot" (the ice house is phase 5); and, in the build
+// chat: "Stays until someone finds it", "About 2 minutes" knocked out, a body dragged through a door "comes with you".
+// The Story lock's "Lore: the dead, and what people carry" (Dec 21): the Mouton sisters, Tide-sworn, bring their
+// handcart, wash and wrap the body and take it to the ice house, "quietly and at any hour"; what the named people
+// carry is its table, as written. The watch looking first waits for crime and law (there is no watch yet).
+//
+// Kept in the save, with the memories (save.memory, src/witness.js: who is dead for good is there too, and a check
+// that puts the memories back puts the bodies back with them):
+//   memory.lying[place] = [{ who, dead, at, up, p, yaw, pose, cut, found, call, wild, hid, left, pool, sea }]   (see `note`)
+//   memory.creatures[place] = [{ kind, health, dead, at, p, yaw, pose }]
+//   memory.pockets[who] = { gone: [kinds taken for good], robbed: the day their Betties were taken }
+//   memory.out = [numbers of ordinary townsfolk who lie knocked out somewhere: nobody else is put in their place]
+import * as THREE from 'three';
+import { NPC, GUNMAN } from './npc.js';
+import { clock, DAY_MINUTES } from './clock.js';
+import { SENSES, light } from './senses.js';
+import { groupOf, groupOfId } from './standing.js';
+import { TOWN_ID, kindOfKey, item } from './items.js';
+import { makeHandcart } from './models/market.js';
+import { M as MAT } from './models/materials.js';
+import { mergedByMaterial } from './area.js';
+
+/**
+ * reach      metres from your eyes within which a body can be searched or taken hold of, and how far off the line
+ *            you look along its hips, chest or head may be
+ * seen       the share of the day's seeing distance at which someone lying on the ground is seen by a passer-by
+ * call       game minutes between a body being found and the sisters setting out (Matt's reading: "within about
+ *            two game hours", at any hour)
+ * away       game minutes within which a body lying in plain view is found while you are somewhere else
+ * hidFrom    a body is hidden when nowhere people stand, sit or work within this many metres has a line to it
+ * clear      game days before a body nobody collects is gone: one outside town, or one in the sea (in town, one
+ *            nobody has found stays until someone does: Matt's card)
+ * unseen     metres off (or out of your view) a body must be to be cleared away
+ * wild       metres from anywhere people stand, sit or work beyond which a body is "outside town"
+ * purse      game days before someone robbed has Betties again (what else was taken is gone for good)
+ * wash       seconds the sisters kneel over a body before they lift it
+ * beside     metres from the body the sisters stand
+ * few        an ordinary townsperson carries 0 to this many Betties ("Betties are scarce, so purses are small")
+ */
+export const BODIES = { reach: [2.4, 0.55], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, wash: 7, beside: 0.9, few: 4 };
+
+/** What the named people carry (the Story lock's table, Dec 21: Betties, keys, tools and goods, one personal thing).
+ *  Only those who are in the test settlement have bodies to carry it; the rest are here for when they are built.
+ *  Story items are never carried (Matt): they are hidden in places until their part comes. */
+export const POCKETS = {
+  odessa: { money: 8, items: ['key_seabreeze', 'catch_tally', 'folding_knife', 'gull_feather'] },
+  eli: { money: 3, items: ['net_needle', 'pamphlet', 'flask'] },
+  lottie: { money: 15, items: ['key_pub', 'bottle_opener', 'bar_rag', 'wooden_die'] },
+  amos: { money: 12, items: ['key_store', 'pencil_stub', 'sweets'] },
+  junie: { money: 4, items: ['work_gloves', 'crate_hook', 'chalk', 'first_betty'] },
+  faye: { money: 2, items: ['key_room', 'pamphlet', 'pen', 'associate_badge', 'tea_tin'] },
+  g: { money: 20, items: ['trade_goods', 'photograph'] },        // the drifter (his revolver and rounds fall where he does)
+};
+/** The two who collect the dead: stand-in looks from the bodies and heads there are (their own come with the town,
+ *  phase 5), and the numbers they go by. */
+export const SISTERS = [{ index: 9101, look: { outfit: 'pub_cook', head: 'grey_beanie', colour: 0, tint: 1, build: 'heavy' } }, { index: 9102, look: { outfit: 'market_seller', head: 'braids', colour: 1, tint: 0, build: 'slim' } }];
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3();
+/** The name a body is kept under: one of the six by who they are, the drifter, anyone else by their number. */
+export const whoOf = (n) => (n.person ? 'p:' + n.person.id : n.gunman ? 'g' : 'f:' + n.index);
+const seeded = (n) => { let s = (n * 2654435761) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+
+export function makeBodies({ save, player, area, witness, director, gore, say, slip = null }) {
+  const mem = () => { const m = (save.memory ??= {}); m.pockets ??= {}; m.out ??= []; m.lying ??= {}; m.creatures ??= {}; return m; };
+  const L = () => mem().lying;
+  let forgot = false;
+  const here = () => (L()[area().id] ??= []);
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  let acc = 0, C = null, carried = null;
+
+  /** Whether a lying person can be searched or dragged: dead, or knocked out (not just knocked flat for a moment). */
+  const lies = (n) => !!n.limpNow && !n.gone && (n.state === 'dead' || (n.state === 'down' && !n.flat && !n.rising));
+  const recOf = (n, list = here()) => { const w = n.kindName ? null : whoOf(n); return w ? list.find((r) => r.who === w) || null : null; };
+  const drop = (rec, list = here()) => { const i = list.indexOf(rec); if (i >= 0) list.splice(i, 1); const m = mem(); if (rec.who[0] === 'f') m.out = m.out.filter((x) => x !== +rec.who.slice(2)); if (rec.who[0] === 'p') director.out?.delete(rec.who.slice(2)); };
+  const sync = () => { const A = area(); if (A) A.outFillers = new Set(mem().out); };
+
+  /** What `who` has on them now: the table's for one of the named, a few Betties for anyone else, less what has
+   *  been taken from them (for good) and their Betties if they were robbed in the last few days. */
+  const pockets = (who) => {
+    const base = who[0] === 'p' ? POCKETS[who.slice(2)] : who === 'g' ? POCKETS.g : null, took = mem().pockets[who];
+    const money = base ? base.money : who[0] === 'f' ? Math.floor(seeded(+who.slice(2) + 77)() * (BODIES.few + 1)) : 0, items = [...(base?.items || [])];
+    for (const k of took?.gone || []) { const i = items.indexOf(k); if (i >= 0) items.splice(i, 1); }
+    return { money: took?.robbed != null && clock.day - took.robbed < BODIES.purse ? 0 : money, items };
+  };
+
+  /** Is a body at `p` seen by `n` (someone awake and on their feet)? Nearer than a standing person would have to be. */
+  const seenBy = (n, p, A) => {
+    const w = n.fightPos(_a), dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
+    if (d > SENSES.far * light.now * BODIES.seen || Math.abs(p.y - w.y) > 3) return false;
+    if (d > SENSES.beside) { const want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - n.facing), Math.cos(want - n.facing))); if (off > SENSES.view) return false; }
+    return A.lineOfSight([w.x, w.y + 0.6, w.z], [p.x, p.y + 0.25, p.z]);
+  };
+  /** Who sees the body `n` this moment (never the sisters at their work, the hostile, the body itself). */
+  const seers = (n, A = area()) => { const p = n.fightPos(_b).clone(); return A.npcs.filter((m) => m !== n && m.senses && !m.gunman && !m.hostile && !m.sister && seenBy(m, p, A)); };
+  /** A body's place is outside town when nowhere people stand, sit or work is near it. */
+  const wild = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.seat.x - p[0], s.seat.z - p[2]) < BODIES.wild);
+  /** Hidden: no place people stand, sit or work has a line to it (so nobody finds it while you are elsewhere). */
+  const hidden = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
+  const found = (rec, quiet = false) => { if (rec.found != null) return; rec.found = Math.round(clock.total); rec.call = rec.found + Math.round(rand(...BODIES.call)); if (!quiet) (slip || say)('Someone has found the body.'); api.lastFound = rec; };
+
+  const api = {
+    BODIES, lies, recOf, pockets, seers,
+    get list() { return here(); },
+    get all() { return L(); },
+    get collecting() { return C; },
+    get carried() { return carried; },
+
+    /** A place has just been built, before it is peopled: it is told who lies knocked out somewhere. */
+    told(A) { A.outFillers = new Set(mem().out); },
+    /** Someone has just been made (src/npc.js): what they carry goes onto their own sheet. */
+    fill(n) {
+      if (n.script || n.sister) return;
+      const P = pockets(whoOf(n));
+      n.sheet.money = P.money;
+      for (const k of P.items) n.sheet.add(k, 1);
+    },
+    /** What can be taken from `n`: their Betties and what is in their pack but for what they wear. */
+    loot(n) {
+      const s = n.sheet, worn = new Set(Object.values(s.gear).filter(Boolean));
+      return { money: s.money || 0, items: [...s.pack].filter(([k]) => !worn.has(k)).map(([key, count]) => ({ key, n: count })) };
+    },
+    /** Free to take from: someone who was trying to kill you (the drifter; anyone hostile). Otherwise it is theirs,
+     *  or their family's once they are dead, and taking it is theft if it is seen (step 6's rule). */
+    free(n) { return !!n.gunman || !!n.hostile; },
+    /** `count` of a line of `n`'s pack (or their Betties: key 'money') goes to you. Returns what was taken, or null. */
+    take(n, key, count = 1) {
+      const s = n.sheet, mine = player.sheet, who = whoOf(n), P = (mem().pockets[who] ??= { gone: [] });
+      if (key === 'money') { const m = s.money || 0; if (!m) return null; s.money = 0; mine.money += m; P.robbed = clock.day; return { key, n: m }; }
+      const have = s.stack(key); count = Math.min(count, have); if (!count) return null;
+      s.remove(key, count);
+      mine.add(key, count, api.free(n) ? null : { s: TOWN_ID });
+      for (let i = 0; i < count; i++) P.gone.push(kindOfKey(key));
+      return { key, n: count };
+    },
+    /** You have taken from `n`'s pockets (once for each time their pockets are opened): theft, if anyone sees. */
+    theft(n) {
+      if (api.free(n)) return null;
+      return witness.offence('theft', { group: groupOf(n) || 'town', owner: n.person && n.state !== 'dead' ? n.person.id : null });
+    },
+
+    // ---- Keeping them ----
+    /** Someone lying is written down where they are (made afresh, or brought up to date). */
+    write(n) {
+      const A = area(), list = here(), p = n.obj.position;
+      let rec = recOf(n, list);
+      if (!rec) { rec = { who: whoOf(n), at: Math.round(clock.total), found: null }; list.push(rec); }
+      rec.dead = n.state === 'dead' ? 1 : 0;
+      rec.up = rec.dead ? null : r3(clock.total + Math.max(0, n.timer) / clock.secondsPerMinute);
+      rec.p = [r3(p.x), r3(p.y), r3(p.z)]; rec.yaw = r3(n.yaw);
+      rec.wild = wild(rec.p, A) ? 1 : 0;
+      const m = mem();
+      if (!rec.dead) { if (rec.who[0] === 'f' && !m.out.includes(n.index)) m.out.push(n.index); if (n.person) director.out?.add(n.person.id); }
+      else { if (rec.who[0] === 'f') m.out = m.out.filter((x) => x !== n.index); if (n.person) director.out?.delete(n.person.id); }
+      sync();
+      return rec;
+    },
+    /** Someone has gone limp: if they are knocked out (not dead, and not just knocked flat) they are written down.
+     *  (The dead are written down when the place says they have died, `died`: who is dead for good is the
+     *  witnesses' to keep, src/witness.js, and a body is kept only for someone who is.) */
+    note(n) {
+      if (n.kindName || n.script || n.sister || n.flat || n.state !== 'down') return null;
+      return api.write(n);
+    },
+    /** Someone has died: the body is written down, and if anyone saw it fall it is found from that moment. */
+    died(n) {
+      if (n.kindName || n.script || n.sister || n.state !== 'dead') return null;
+      const rec = api.write(n);
+      if (!rec.wild && seers(n).length) found(rec, true);
+      return rec;
+    },
+    /** A body has come to rest: where and how it lies is kept, and the blood it was owed is pooled under it. */
+    rested(n) {
+      const owed = !!n.poolOwed;
+      if (owed) { n.poolOwed = false; if (gore?.on && !n.rag?.inSea) { const c = n.fightPos(_a), A = area(); gore.pool(c.x, A.floorAt(c.x, c.y, c.z), c.z); } }
+      const rec = n.kindName ? null : recOf(n); if (!rec) return;
+      if (owed) rec.pool = 1;
+      const p = n.obj.position;
+      rec.p = [r3(p.x), r3(p.y), r3(p.z)]; rec.yaw = r3(n.yaw); rec.pose = n.rag && !n.rag.active ? n.rag.pose() : null; rec.sea = n.rag?.inSea ? 1 : 0;
+      rec.wild = wild(rec.p, area()) ? 1 : 0;
+    },
+    /** Someone knocked out is coming round: they are no longer kept as lying. Where their day is elsewhere (they
+     *  were dragged here), they leave by the door once they are up. */
+    cameRound(n) {
+      const A = area(), rec = recOf(n); if (rec) drop(rec);
+      if (C?.n === n) api.stopCollecting();
+      sync();
+      if (n.person) {
+        const p = director.byId?.[n.person.id];
+        if (p && p.npc !== n) { if (director.enabled && p.place === A.id && !p.npc) director.adopt(p, n); else n.onFree = () => { n.onFree = null; n.goHome(A.arrivedAt?.pos || A.spawn.pos); }; }
+      } else if (!n.gunman && A.fillers && !A.fillerList.includes(n.index)) n.onFree = () => { n.onFree = null; n.goHome(A.arrivedAt?.pos || A.spawn.pos); };
+    },
+    /** How things lie in this place now, written into what is kept (before a save, and before the place is left).
+     *  (Someone still falling, or being dragged, is kept without a pose: they fall afresh where they are.) */
+    snapshot(leaving = false) {
+      const A = area(); if (!A) return;
+      if (forgot) { if (leaving) forgot = false; return; }
+      const list = here();
+      for (const n of A.npcs) {
+        if (n.sister || n.script || n.kindName) continue;
+        const rec = recOf(n, list);
+        if (!lies(n)) { if (rec && !(n.state === 'down' && n.flat)) drop(rec, list); continue; }
+        const R = rec || api.note(n); if (!R) continue;             // (dead, and never written down: nobody was told of it, as in a benchmark)
+        const p = n.obj.position;
+        R.p = [r3(p.x), r3(p.y), r3(p.z)]; R.yaw = r3(n.yaw); R.pose = n.rag && !n.rag.active ? n.rag.pose() : null; R.sea = n.rag?.inSea ? 1 : 0;
+        R.up = R.dead ? null : r3(clock.total + Math.max(0, n.timer) / clock.secondsPerMinute);
+        R.cut = []; if (n.rag) for (const b of n.rag.order) if (b.scale.x < 0.01) R.cut.push(b.name);
+        if (!R.cut.length) delete R.cut;
+        if (leaving && R.dead && R.found == null) { R.hid = hidden(R.p, A) ? 1 : 0; R.left = Math.round(clock.total); }
+      }
+      api.dogs(A);
+    },
+    /** The creatures of a place, kept: a dead one where and how it lies, a hurt one's health. */
+    dogs(A) {
+      if (!A.creatures.length) return;
+      mem().creatures[A.id] = A.creatures.map((c) => ({ kind: c.kindName, health: r3(c.sheet.health), dead: c.state === 'dead' ? 1 : 0, at: c.diedAt ?? (c.state === 'dead' ? (c.diedAt = Math.round(clock.total)) : null),
+        p: c.state === 'dead' ? [r3(c.obj.position.x), r3(c.obj.position.y), r3(c.obj.position.z)] : null, yaw: r3(c.obj.rotation.y), pose: c.state === 'dead' && c.rag ? c.rag.pose() : null }));
+    },
+
+    /** What time has done to a body nobody was watching: gone (collected, cleared away, or up and about), or still there. */
+    stillThere(rec, place) {
+      const now = clock.total;
+      if (!rec.dead) return now < rec.up;
+      if (rec.found == null && !rec.wild && !rec.sea && rec.hid === 0 && rec.left != null && now - rec.left >= BODIES.away) { rec.found = rec.left + BODIES.away; rec.call = rec.found + Math.round(rand(...BODIES.call)); }
+      if (rec.found != null && !rec.wild && !rec.sea && now >= rec.call && !(C && C.rec === rec)) return false;                // the sisters have been
+      if ((rec.wild || rec.sea) && now - rec.at >= BODIES.clear * DAY_MINUTES) return false;                // outside town, or in the sea: gone in a few days
+      return true;
+    },
+    /** A place has just been built and peopled: whoever is kept as lying here lies here again. */
+    restore(A) {
+      sync();
+      const list = (L()[A.id] ??= []);
+      for (const rec of [...list]) {
+        if (!api.stillThere(rec, A.id)) { drop(rec, list); continue; }
+        if (A.npcs.some((n) => !n.kindName && whoOf(n) === rec.who)) continue;
+        const n = api.spawn(A, rec);
+        if (!n) drop(rec, list);
+      }
+      sync();
+      // (Creatures: a dead dog lies where it died for a few days; a hurt one is as hurt as it was.)
+      const kept = mem().creatures[A.id];
+      if (kept) A.creatures.forEach((c, i) => {
+        const k = kept[i]; if (!k || k.kind !== c.kindName) return;
+        if (k.dead) {
+          if (clock.total - (k.at ?? clock.total) >= BODIES.clear * DAY_MINUTES) { c.obj.visible = false; c.sheet.health = 0; c.state = 'dead'; c.untouchable = true; c.collider.setEnabled(false); if (c.agent) { A.crowd.removeAgent(c.agent); c.agent = null; } c.clearedAway = true; return; }
+          c.sheet.health = 0; c.diedAt = k.at; c.layAs?.(k);
+        } else c.sheet.health = Math.min(c.sheet.maxHealth, k.health);
+      });
+    },
+    /** A body for a record, lying as it says. */
+    spawn(A, rec, at = rec.p, pool = true) {
+      const w = rec.who; let n = null;
+      if (w === 'g') n = new NPC(GUNMAN.look, A, { at, gunman: { loaded: 0, health: 1 } });
+      else if (w[0] === 'p') { const p = director.byId?.[w.slice(2)]; if (!p) return null; n = new NPC(p.index, A, { person: p, at }); }
+      else n = new NPC(+w.slice(2), A, { at });
+      A.npcs.push(n);
+      n.layAs({ ...rec, p: at }, rec.dead ? 0 : Math.max(0.5, (rec.up - clock.total) * clock.secondsPerMinute));
+      if (n.gunman) n.gunTaken = true;
+      // (The blood that pooled under them is there still.)
+      if (pool && rec.pool && gore?.on && !rec.sea) gore.pool(at[0], A.floorAt(at[0], at[1] + 0.3, at[2]), at[2], true);
+      return n;
+    },
+
+    /** A save has just been loaded: who lies knocked out is told to whoever would otherwise give them a second body. */
+    /** For the checks (tools/): nothing is remembered of who lies anywhere, the dog included, and nothing is written
+     *  down of this place as you leave it, so the next place is as a new game finds it. */
+    forget() { const m = mem(); m.lying = {}; m.creatures = {}; m.out = []; m.pockets = {}; api.reload(); forgot = true; },
+    reload() {
+      const m = mem(); m.out = []; director.out?.clear();
+      for (const recs of Object.values(L())) for (const rec of recs) if (!rec.dead) { if (rec.who[0] === 'f') m.out.push(+rec.who.slice(2)); else if (rec.who[0] === 'p') director.out?.add(rec.who.slice(2)); }
+      C = null; carried = null; sync();
+    },
+
+    // ---- Who you are looking at ----
+    /** The body you could search or take hold of: the nearest lying person (or dead creature) whose hips, chest
+     *  or head is close to where you look, within reach. */
+    near() {
+      const A = area(); if (!A || player.swimming || player.ladder || player.gone) return null;
+      const cam = player.camera.position; player.forward(_d);
+      let best = null, bd = Infinity;
+      const tryAt = (who, x, y, z) => {
+        const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, along = dx * _d.x + dy * _d.y + dz * _d.z;
+        if (along < 0.1 || along > BODIES.reach[0]) return;
+        const off = Math.hypot(dx - _d.x * along, dy - _d.y * along, dz - _d.z * along);
+        if (off < BODIES.reach[1] && off + along * 0.1 < bd) { bd = off + along * 0.1; best = who; }
+      };
+      const points = (who, names) => { const B = who.rag?.bones; if (!B) return; for (const nm of names) { const b = B[nm]; if (!b || b.scale.x < 0.01) continue; const e = b.matrixWorld.elements; tryAt(who, e[12], e[13], e[14]); } };
+      for (const n of A.npcs) if (lies(n) && n.obj.visible) points(n, ['pelvis', 'spine_02', 'Head', 'calf_l', 'calf_r']);
+      for (const c of A.creatures) if (c.state === 'dead' && c.limpNow && c.obj.visible) points(c, ['hips', 'spine2', 'head']);
+      return best;
+    },
+
+    // ---- Through a door with a body ----
+    /** You are going through a door dragging `n`: they are taken out of this place's keeping and come with you. */
+    carry(n) {
+      if (n.kindName) return null;
+      const list = here(), rec = recOf(n, list) || (n.state === 'dead' ? api.write(n) : api.note(n)); if (!rec) return null;
+      rec.pose = null; rec.yaw = r3(n.yaw);                       // (dragged: they come to rest afresh where you bring them)
+      rec.up = rec.dead ? null : r3(clock.total + Math.max(0, n.timer) / clock.secondsPerMinute);
+      const i = list.indexOf(rec); if (i >= 0) list.splice(i, 1);
+      if (C?.n === n) api.stopCollecting();
+      carried = rec;
+      return rec;
+    },
+    /** In the place you have come into: the body you brought lies behind you, and is yours to take hold of again. */
+    bring(A, spawn) {
+      const rec = carried; carried = null; if (!rec) return null;
+      const yaw = spawn.yaw || 0, q = A.onNav(spawn.pos[0] + Math.sin(yaw) * 0.9, spawn.pos[1], spawn.pos[2] + Math.cos(yaw) * 0.9);
+      rec.p = [r3(q.x), r3(q.y), r3(q.z)]; rec.wild = wild(rec.p, A) ? 1 : 0; rec.sea = 0; rec.pool = 0; rec.hid = undefined; rec.left = undefined;
+      (L()[A.id] ??= []).push(rec);
+      if (!rec.dead) { const m = mem(); if (rec.who[0] === 'f' && !m.out.includes(+rec.who.slice(2))) m.out.push(+rec.who.slice(2)); if (rec.who[0] === 'p') director.out?.add(rec.who.slice(2)); }
+      sync();
+      return api.spawn(A, rec);
+    },
+
+    // ---- Each frame ----
+    tick(dt) {
+      const A = area(); if (!A) return;
+      if (C) api.collectTick(dt);
+      if ((acc += dt) < 0.5) return;
+      acc = 0;
+      const now = clock.total, list = here();
+      // Places you are not in: what time does to their bodies is settled when you come back (restore), but the
+      // sisters' call is settled as it falls due, so a body is not kept for ever by never going back.
+      for (const [place, recs] of Object.entries(L())) if (place !== A.id) for (const rec of [...recs]) if (!api.stillThere(rec, place)) drop(rec, recs);
+      for (const rec of [...list]) {
+        const n = A.npcs.find((m) => !m.gone && !m.kindName && whoOf(m) === rec.who);
+        // (Written down as lying here, and not in the place: the place was peopled afresh, as after a wait. They
+        // lie here again, unless time has seen to them meanwhile.)
+        if (!n) { if (!api.stillThere(rec, A.id) || !api.spawn(A, rec, rec.p, false)) drop(rec, list); continue; }
+        // (Whoever it is, they are not lying as it says: up and about again, or never dead. It is let go.)
+        if (rec.dead ? n.state !== 'dead' : n.state !== 'down') { drop(rec, list); continue; }
+        if (!rec.dead) continue;
+        const far = () => { const p = n.obj.position; return Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > BODIES.unseen || !A.lineOfSight([player.camera.position.x, player.camera.position.y, player.camera.position.z], [p.x, p.y + 0.3, p.z]); };
+        if (rec.found == null && !rec.wild && !n.rag?.inSea) { const s = seers(n, A); if (s.length) { found(rec); for (const m of s) m.lookAtBody?.(n); } }
+        // (Never found, outside town, or in the sea: gone after a few days, when you are not there to see it go.)
+        // (In town a body nobody has found stays until someone does: Matt's card.)
+        if ((rec.wild || n.rag?.inSea) && now - rec.at >= BODIES.clear * DAY_MINUTES && far()) { A.removeNpc(n); drop(rec, list); continue; }
+        if (rec.found != null && !rec.wild && !n.rag?.inSea && now >= rec.call && !C && player.dragging !== n) api.collect(rec, n);
+      }
+      for (const c of A.creatures) if (c.state === 'dead' && c.obj.visible && !c.clearedAway) {
+        c.diedAt ??= Math.round(now);
+        const p = c.obj.position;
+        if (now - c.diedAt >= BODIES.clear * DAY_MINUTES && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > BODIES.unseen) { c.obj.visible = false; c.clearedAway = true; c.rag?.freeze(false); }
+      }
+    },
+
+    // ---- The Mouton sisters ----
+    /** The sisters set out for a body: in at the edge of the street with the handcart (a place's `collect.from`), or
+     *  in at the door of a building, on foot (the cart waits outside). */
+    collect(rec, n) {
+      const A = area(), from = A.collect?.from || A.arrivedAt?.pos || A.spawn.pos, cart = !!A.collect?.cart;
+      const at = (dx) => { const q = A.onNav(from[0] + dx, from[1], from[2]); return [q.x, q.y, q.z]; };
+      const two = SISTERS.map((S, i) => { const m = new NPC(S.index, A, { look: S.look, at: at(i ? 0.9 : 0) }); m.sister = true; m.name = 'One of the Mouton sisters'; m.sheet.name = m.name; A.npcs.push(m); return m; });
+      C = { rec, n, two, phase: 'come', t: 0, cart: null, from, load: null };
+      if (cart) {
+        const g = mergedByMaterial(makeHandcart(), 'sisters-handcart'); A.group.add(g);
+        const body = A.world.createRigidBody(NPC.RAPIER.RigidBodyDesc.kinematicPositionBased());
+        A.world.createCollider(NPC.RAPIER.ColliderDesc.cuboid(0.42, 0.4, 0.62).setTranslation(0, 0.45, 0).setCollisionGroups(NPC.PEOPLE_GROUPS), body);
+        C.cart = { g, body };
+      }
+      api.sendSisters();
+      api.lastCollect = { who: rec.who, at: Math.round(clock.total) };
+      return C;
+    },
+    /** Both to the body: one each side of it. */
+    sendSisters() {
+      const A = area(), p = C.n.fightPos(_a).clone();
+      C.two.forEach((m, i) => {
+        const ang = (C.n.yaw || 0) + (i ? -1 : 1) * Math.PI / 2, q = A.onNav(p.x + Math.sin(ang) * BODIES.beside, p.y, p.z + Math.cos(ang) * BODIES.beside);
+        m.timer = 1e9; m.sendTo(NPC.point(q, 'stand', Math.atan2(p.x - q.x, p.z - q.z)), { carry: !!C.cart && i === 0 });
+        if (m.carried) m.carried.visible = false;                 // (her arms are out for the cart's handles, not round a crate)
+      });
+    },
+    collectTick(dt) {
+      const A = area(), [a, b] = C.two; C.t += dt;
+      // (Something has gone wrong with one of them: a fight, a fire, a death. The body stays, and they are called again.)
+      if (C.two.some((m) => m.gone || !m.sheet.alive || ['hit', 'fight', 'flee', 'down', 'burn', 'dead'].includes(m.state))) { api.stopCollecting(true); return; }
+      const cartFollows = () => { if (!C.cart) return; const o = a.obj.position, f = 1.2 * a.scale; C.cart.g.position.set(o.x + Math.sin(a.yaw) * f, o.y, o.z + Math.cos(a.yaw) * f); C.cart.g.rotation.y = a.yaw; C.cart.body.setNextKinematicTranslation(C.cart.g.position); C.cart.body.setNextKinematicRotation(C.cart.g.quaternion); };
+      const there = (m) => m.state === 'act' && m.spot?.temp;
+      if (C.phase === 'come') {
+        if (a.state === 'walk' || a.state === 'stroll') cartFollows();
+        for (const m of C.two) m.timer = 1e9;
+        // (The body has been moved since they set out: they follow it.)
+        if (C.t > 4 && (C.re = (C.re || 0) + dt) > 3) { C.re = 0; const p = C.n.fightPos(_a); if (C.two.some((m) => there(m) && Math.hypot(m.obj.position.x - p.x, m.obj.position.z - p.z) > BODIES.beside + 1.2)) api.sendSisters(); }
+        if (there(a) && there(b)) { C.phase = 'wash'; C.t = 0; a.play('Fixing_Kneeling'); b.play('Fixing_Kneeling'); if (player.dragging === C.n) player.letGo?.(); }
+      } else if (C.phase === 'wash') {
+        for (const m of C.two) m.timer = 1e9;
+        if (player.dragging === C.n) { C.phase = 'come'; C.t = 0; api.sendSisters(); return; }
+        if (C.t >= BODIES.wash) {
+          // Washed and wrapped: the body is a wrapped bundle on the cart (or in their arms, out of a building).
+          const rec = C.rec, n = C.n;
+          drop(rec); A.removeNpc(n); C.n = null; sync();
+          const wrap = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.25, 3, 8), MAT.linen()); wrap.name = 'wrapped-body'; wrap.rotation.x = Math.PI / 2;
+          if (C.cart) { wrap.position.set(0, 0.68, -0.05); C.cart.g.add(wrap); } else { wrap.rotation.set(0, 0, Math.PI / 2); wrap.position.set(0, 1.0 * a.scale, 0.3 * a.scale); a.obj.add(wrap); }
+          C.load = wrap; C.phase = 'go'; C.t = 0;
+          const out = NPC.point(A.onNav(C.from[0], C.from[1], C.from[2]), 'exit');
+          a.leaving = b.leaving = true;
+          a.sendTo(out, { carry: true }); if (a.carried) a.carried.visible = false;
+          b.sendTo(NPC.point(A.onNav(C.from[0] + 0.9, C.from[1], C.from[2]), 'exit'));
+          api.lastCollect = { who: rec.who, at: Math.round(clock.total), taken: true };
+        }
+      } else if (C.phase === 'go') {
+        cartFollows();
+        if ((a.left || a.gone) && (b.left || b.gone)) api.stopCollecting();
+        else if (a.left || a.gone) { if (C.cart) { C.cart.g.removeFromParent(); A.world.removeRigidBody(C.cart.body); C.cart = null; } }
+      }
+    },
+    /** The collection is over (or broken off): the cart goes with them. `again`: the body stays and they are called again later. */
+    stopCollecting(again = false) {
+      if (!C) return;
+      const A = area();
+      if (C.cart) { C.cart.g.removeFromParent(); C.cart.g.traverse((o) => o.geometry?.dispose()); A.world.removeRigidBody(C.cart.body); }
+      if (C.load && !C.cart) C.load.removeFromParent();
+      if (again && C.n && C.rec) C.rec.call = Math.round(clock.total + rand(...BODIES.call) * 0.5);
+      for (const m of C.two) if (!m.gone && m.sheet.alive && !m.left) { m.leaving = true; if (m.canBeSent()) m.sendTo(NPC.point(A.onNav(C.from[0], C.from[1], C.from[2]), 'exit')); }
+      C = null;
+    },
+    /** The place is being left: nothing is half done when you come back (a body they had not yet lifted waits for them). */
+    leave() { if (C) { const A = area(); if (C.cart) { C.cart.g.removeFromParent(); A.world.removeRigidBody(C.cart.body); } C = null; } },
+  };
+  return api;
+}

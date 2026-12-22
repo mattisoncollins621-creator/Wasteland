@@ -45,10 +45,13 @@
     out.deaths = {};
     for (const [name, bz, n] of [['behind', -2, folk[1]], ['front', 2, folk[2]]]) {
       put(n, home.x + 3, home.z + (name === 'front' ? 3 : 0), 0); await raf();
+      const stood = n.obj.position.clone();
       n.sheet.health = 0; n.onStruck({ hit: true, lethal: true, shot: true, damage: 30, push: 0.2 }, by(home.x + 3, home.z + (name === 'front' ? 3 : 0) + bz));
-      const clip = n.currentName; await wait(1500);
-      const h = head(n), f = feet(n);
-      out.deaths[name] = { clip, state: n.state, away: r2((h.z - f.z) * -Math.sign(bz)), headUp: r2(h.y - f.y) };
+      // (Since phase 4's ragdolls, D-119: they go limp and fall as the physics has them. Measured once they lie still:
+      // how far their head lies from where they stood, away from whoever did it.)
+      const limp = !!n.limpNow; await until(() => n.rag && !n.rag.active, 12000);
+      const h = head(n);
+      out.deaths[name] = { limp, state: n.state, away: r2((h.z - stood.z) * -Math.sign(bz)), headUp: r2(h.y - stood.y) };
     }
     // 3. Someone running, hit on the leg by a thrown mug, trips: forward onto their face, further on than where
     //    they were hit, and gets up again. Standing still, the same mug on the leg does not bring them down.
@@ -91,7 +94,8 @@
       n.sheet.health = 1; P.punchCool = 0; P.lastPunch = null; n.timer = Math.max(n.timer, 2.5); if (n.floored) n.floored.rise = false;
       await wait(450); P.punchCool = 0; P.attack('light'); await until(() => P.lastPunch, 2000);
       await raf();
-      out.groundOut = { state: n.state, clip: n.currentName, alive: n.sheet.alive, dead: !!n.dead, locked: !!P.lock };
+      const lay = n.fightPos(new V());
+      out.groundOut = { state: n.state, limp: !!n.limpNow, moved: r2(Math.hypot(lay.x - n.obj.position.x, lay.z - n.obj.position.z)), alive: n.sheet.alive, dead: !!n.dead, locked: !!P.lock };      // (limp where they lay: D-119)
       P.unlock(); n.sheet.health = n.sheet.maxHealth;
     }
     // 5. The player knocked down: eyes to the ground, nothing to be done but get up; each tap of Space brings you

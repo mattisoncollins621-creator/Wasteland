@@ -1,6 +1,7 @@
 // First-person player on Rapier's built-in character controller (walking, stairs, slopes, pushing loose objects).
 import * as THREE from 'three';
-import { kindOf, item } from './items.js';
+import { kindOf, item, kindOfKey, marksOf } from './items.js';
+import { PAST_BODIES } from './ragdoll.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
@@ -95,6 +96,12 @@ export const THROW = {
 };
 /** Which way a thing is thrown: a plate or a bowl is flicked from across the body, anything else small goes overhand, and what takes both hands is heaved. */
 export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(kindOf(d.id)) ? 'flick' : 'overhand');
+/**
+ * Dragging a body (phase 4, build 1, D-119; Matt's card: "Yes, drag them", by holding E, at a slow walk). pace: the
+ * share of your walk you go at. ahead, side, up: where the hand that has hold of them is, from your feet (metres
+ * ahead of you, to your right, over the ground). No running, and both fists down, while you have hold.
+ */
+export const DRAG = { pace: 0.45, ahead: 0.55, side: 0.16, up: 0.62 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -224,7 +231,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.dragging = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -296,10 +303,10 @@ export class Player {
     const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight') || pad.run;
     // (You run forward, not backward or straight sideways; backing up and side-stepping are a little slower than going ahead.)
     const l0 = Math.hypot(fx, fz) || 1, backing = Math.max(0, fz) / l0, sideways = Math.abs(fx) / l0;
-    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched && fz < -0.1 * l0;
+    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched && !this.dragging && fz < -0.1 * l0;
     // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
     const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
-    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1)
+    const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1) * (this.dragging ? DRAG.pace : 1)
       * (1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
     // (Running breaks a lock: it is how you turn your back on a fight.)
@@ -364,7 +371,7 @@ export class Player {
     let m, onGround; const fell = this.vy, wasUp = !this.grounded, meant = Math.hypot(mx, mz);
     if (still && this.stillN % STILL.ask !== 0) { m = STILL.none; onGround = true; }
     else {
-    C.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, undefined, notHeld);
+    C.computeColliderMovement(this.collider, { x: mx, y: this.vy * dt, z: mz }, undefined, PLAYER_GROUPS, notHeld);
     m = C.computedMovement(); onGround = C.computedGrounded();
     // On open, flat ground the solid world now and then answers "no movement" for one frame (about one frame in
     // forty at a run): the capsule is already touching the floor, the step also pushes it down into the floor, and
@@ -374,7 +381,7 @@ export class Player {
     // normal", with no drop in the frame rate. D-090.)
     if (meant > 1e-5 && this.vy <= 0 && Math.hypot(m.x, m.z) < meant * 0.9 && this.onlyFloor()) {
       const first = { x: m.x, y: m.y, z: m.z };
-      C.computeColliderMovement(this.collider, { x: mx, y: 0, z: mz }, undefined, undefined, notHeld);
+      C.computeColliderMovement(this.collider, { x: mx, y: 0, z: mz }, undefined, PLAYER_GROUPS, notHeld);
       const again = C.computedMovement();
       if (Math.hypot(again.x, again.z) > Math.hypot(first.x, first.z)) { m = { x: again.x, y: again.y, z: again.z }; onGround = true; this.askedAgain = (this.askedAgain || 0) + 1; } else m = first;
     }
@@ -408,7 +415,32 @@ export class Player {
     this.posWas.copy(this.pos);
     this.syncCamera();
     if (this.held) this.carry(dt);
+    if (this.dragging) this.dragTick(dt);
     this.tellSwingers(dt);
+  }
+
+  // ---- Dragging a body (D-119) ----
+  /** Where the hand that drags is: ahead of you and to the right, low. */
+  dragHand(out) {
+    const f = this.feet(), sin = -Math.sin(this.yaw), cos = -Math.cos(this.yaw);
+    return out.set(f[0] + sin * DRAG.ahead - cos * DRAG.side, f[1] + DRAG.up, f[2] + cos * DRAG.ahead + sin * DRAG.side);
+  }
+  /** Take hold of someone lying limp (src/ragdoll.js), by the wrist or ankle nearest your hand. */
+  drag(who) {
+    if (!who?.rag || this.held || this.dragging || this.swimming || this.ladder || this.vaulting || this.down || this.sitting) return false;
+    if (this.armed) this.holster();
+    if (!who.rag.grab(this.dragHand(_hp))) return false;
+    this.dragging = who; this.unlock();
+    this.onAct?.('drag', who);
+    return true;
+  }
+  /** Let go of whoever you are dragging. */
+  letGo() { const who = this.dragging; if (!who) return false; this.dragging = null; who.rag?.release(); this.onAct?.('letgo', who); return true; }
+  dragTick(dt) {
+    const who = this.dragging, R = who.rag;
+    if (!R || who.gone || !R.hold || this.swimming || this.ladder || this.down) { this.letGo(); return; }
+    this.dragHand(_hp);
+    if (!R.dragTo(_hp.x, _hp.y, _hp.z, dt)) { this.dragging = null; this.onAct?.('letgo', who); this.onSnag?.(); }
   }
 
   /** A free seat you are standing by and facing (a chair, a stool, a bench), or null. The player can use what the
@@ -473,7 +505,7 @@ export class Player {
     if (item(kind).handsOnly) return this.pickUp(d) ? 'hands' : '';
     // (A box of rounds goes into the pack as its rounds.)
     const gives = item(kind).gives;
-    if (!(gives ? this.sheet.add(gives[0], gives[1]) : this.sheet.add(kind))) return '';
+    if (!(gives ? this.sheet.add(gives[0], gives[1], d.marks || null) : this.sheet.add(kind, 1, d.marks || null))) return '';      // (its marks go into the pack with it: stolen, D-119)
     const at = d.body.translation(); this.onAct?.('reach', { x: at.x, y: at.y, z: at.z });
     this.area.take(d);
     this.lastTaken = kind;
@@ -486,8 +518,9 @@ export class Player {
     if (!this.sheet?.count(kind) || !this.area || this.down || this.sitting || this.swimming || this.vaulting || this.ladder) return false;
     if (this.held) return 'hands';
     this.forward(_dir);
-    const p = this.camera.position, d = this.area.drop(kind, [p.x + _dir.x * 0.45, p.y - 0.3, p.z + _dir.z * 0.45]);
+    const p = this.camera.position, d = this.area.drop(kindOfKey(kind), [p.x + _dir.x * 0.45, p.y - 0.3, p.z + _dir.z * 0.45]);
     if (!d) return 'full';
+    this.markLoose(d, kind);
     this.sheet.remove(kind);
     this.pickUp(d);
     return true;
@@ -500,9 +533,11 @@ export class Player {
     this.forward(_dir);
     const p = this.camera.position;
     this.sheet.remove(kind);
-    this.area.drop(kind, [p.x + _dir.x * 0.7, p.y - 0.4, p.z + _dir.z * 0.7]);
+    this.markLoose(this.area.drop(kindOfKey(kind), [p.x + _dir.x * 0.7, p.y - 0.4, p.z + _dir.z * 0.7]), kind);
     return true;
   }
+  /** A thing put down out of the pack keeps the marks its line had (stolen stays stolen, D-119). */
+  markLoose(d, key) { const m = marksOf(key); if (d && Object.keys(m).length) d.marks = m; return d; }
 
   /** One frame in deep water: held up at the surface, slower, bobbing; out by the beach or a ladder. */
   swim(dt, fx, fz, fast, pressed, level) {
@@ -516,7 +551,7 @@ export class Player {
     const target = level + SWIM.eyes - this.eye;          // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
     this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;
-    this.controller.computeColliderMovement(this.collider, { x: fx * sp, y: this.vy * dt, z: fz * sp });
+    this.controller.computeColliderMovement(this.collider, { x: fx * sp, y: this.vy * dt, z: fz * sp }, undefined, PLAYER_GROUPS);
     const m = this.controller.computedMovement();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     // Kept inside the harbor.
@@ -763,7 +798,7 @@ export class Player {
   lookAtLoose() {
     if (!this.area || this.swimming || this.ladder) return null;      // nothing picked up while swimming, or on a ladder
     this.forward(_dir);
-    const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, undefined, this.collider);
+    const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, PAST_BODIES, this.collider);      // (through a limp body's parts: what lies under an arm can be reached)
     const body = hit?.collider.parent();
     if (!body || !body.isDynamic()) return null;
     const d = this.area.dynamics.find((x) => x.body.handle === body.handle);
@@ -1059,7 +1094,7 @@ export class Player {
   onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
-  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && !this.held && !this.down && !!this.sheet?.alive; }
+  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && !this.held && !this.dragging && !this.down && !!this.sheet?.alive; }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
   punch() { return this.attack('light'); }

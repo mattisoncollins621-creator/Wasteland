@@ -28,6 +28,7 @@
   #prompt { position: fixed; left: 50%; top: 54%; transform: translateX(-50%); display: none; white-space: nowrap; pointer-events: none; font-size: calc(var(--ui) * .84); }
   #prompt kbd, #help kbd { display: inline-block; min-width: 1.1em; text-align: center; border: 1px solid var(--brass); border-radius: 3px; padding: 0 .28em; margin: 0 .1em; font: inherit; font-size: .86em; font-weight: 700; background: rgba(18, 16, 12, .55); color: var(--cream); text-shadow: none; }
   #prompt .steal { color: #ff7a5c; font-weight: 700; }
+  #searchbody .steal, .paper .mark { color: var(--red); } #searchbody .it { cursor: pointer; } #searchbody .acts button { margin-right: 6px; }
   /* With a controller in use (D-106: body.pad) the keys are its buttons: A, B, X and Y round and in their colours. */
   kbd.pad { white-space: nowrap; } kbd.pA, kbd.pB, kbd.pX, kbd.pY { border-radius: 50% !important; min-width: 1.15em; padding: 0 !important; color: #fff !important; border-color: rgba(0, 0, 0, .35) !important; }
   kbd.pA { background: #3f8f3a !important; } kbd.pB { background: #b5372c !important; } kbd.pX { background: #2f62a8 !important; } kbd.pY { background: #c49a1c !important; }
@@ -152,15 +153,15 @@
   .bettyline { display: flex; align-items: center; gap: 12px; } .bettyline .betty { margin: 0; flex: 0 0 auto; width: 110px; height: 136px; }
   .youpic { float: right; width: 112px; height: 112px; margin: 0 0 6px 14px; background: var(--art-you) calc(var(--i) * 100%) 0 / 200% 100% no-repeat; }
   /* The pack: a sorted list in groups on the left, the thing picked on the right. */
-  #packbody .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
-  #packbody .cols { display: flex; gap: 18px; align-items: flex-start; }
-  #packbody .list { flex: 1.35; min-width: 0; } #packbody .about { flex: 1; min-width: 0; position: sticky; top: 0; border: 1px solid var(--rule); border-left: 4px solid var(--green); padding: 8px 12px 10px; background: rgba(63, 107, 71, .06); }
-  #packbody h3 { margin-top: .55em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } #packbody h3 small { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .72em; color: #5c5542; }
-  #packbody .it { display: flex; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; } #packbody .it span:first-child { flex: 1; min-width: 0; }
-  #packbody .it span + span { flex: 0 0 4.6em; text-align: right; color: #504938; font-size: .88em; } #packbody .it.on { background: rgba(63, 107, 71, .16); box-shadow: inset 4px 0 0 var(--green); }
-  #packbody .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #5f563f; } #packbody .head span:first-child { flex: 1; } #packbody .head span + span { flex: 0 0 5.9em; text-align: right; }
-  #packbody .about h4 { font-size: 1.05em; } #packbody .about .acts { margin-top: 8px; } #packbody .about .acts button { margin: 3px 6px 3px 0; }
-  #packbody .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
+  :is(#packbody, #searchbody) .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  :is(#packbody, #searchbody) .cols { display: flex; gap: 18px; align-items: flex-start; }
+  :is(#packbody, #searchbody) .list { flex: 1.35; min-width: 0; } :is(#packbody, #searchbody) .about { flex: 1; min-width: 0; position: sticky; top: 0; border: 1px solid var(--rule); border-left: 4px solid var(--green); padding: 8px 12px 10px; background: rgba(63, 107, 71, .06); }
+  :is(#packbody, #searchbody) h3 { margin-top: .55em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } :is(#packbody, #searchbody) h3 small { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .72em; color: #5c5542; }
+  :is(#packbody, #searchbody) .it { display: flex; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; } :is(#packbody, #searchbody) .it span:first-child { flex: 1; min-width: 0; }
+  :is(#packbody, #searchbody) .it span + span { flex: 0 0 4.6em; text-align: right; color: #504938; font-size: .88em; } :is(#packbody, #searchbody) .it.on { background: rgba(63, 107, 71, .16); box-shadow: inset 4px 0 0 var(--green); }
+  :is(#packbody, #searchbody) .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #5f563f; } :is(#packbody, #searchbody) .head span:first-child { flex: 1; } :is(#packbody, #searchbody) .head span + span { flex: 0 0 5.9em; text-align: right; }
+  :is(#packbody, #searchbody) .about h4 { font-size: 1.05em; } :is(#packbody, #searchbody) .about .acts { margin-top: 8px; } :is(#packbody, #searchbody) .about .acts button { margin: 3px 6px 3px 0; }
+  :is(#packbody, #searchbody) .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
   #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
   #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody td .seal { margin-right: 10px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
   #mapcanvas { display: block; margin: 0 auto; }
@@ -292,6 +293,7 @@
         <small id="coverbuild">Wasteland · the phase 1 test town</small>
       </div></section>
       <section class="page hidden" data-page="pack" id="pack"><div id="packbody"></div></section>
+      <section class="page hidden" data-page="search" id="search"><div id="searchbody"></div></section>
       <section class="page hidden" data-page="you"><div id="youbody"></div></section>
       <section class="page hidden" data-page="assignments" id="quests"><div id="questsbody"></div></section>
       <section class="page hidden" data-page="standing"><div id="standingbody"></div></section>

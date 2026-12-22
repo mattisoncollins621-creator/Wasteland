@@ -1,7 +1,7 @@
 // One character sheet for everyone (phase 1 step 3, D-063): the player, the townsfolk and creatures all have the
 // same five attributes, ten skills that grow with use, one health bar plus four limbs that can be hurt, a pack
 // limited by weight (pounds), and gear in four slots. The numbers are a first pass, to be tuned in play.
-import { ITEMS, SLOTS, item } from './items.js';
+import { ITEMS, SLOTS, item, stackKey, kindOfKey } from './items.js';
 
 /**
  * The player's family (the Story tab, "Lore: the Marlowes"; Matt, Dec 19): the surname is fixed, so that people can
@@ -104,28 +104,44 @@ export class Character {
 
   // --- Pack and gear ---
   get carryLimit() {
-    const bag = this.gear.pack ? (ITEMS[this.gear.pack]?.carry || 0) : 0;
+    const bag = this.gear.pack ? (item(this.gear.pack).carry || 0) : 0;
     return RULES.carry.base + RULES.carry.perStrength * this.attributes.strength + bag;
   }
   get weight() { let w = 0; for (const [k, n] of this.pack) w += item(k).lb * n; return Math.round(w * 100) / 100; }
   get overloaded() { return this.weight > this.carryLimit; }
-  get armour() { let a = 0; for (const id of Object.values(this.gear)) if (id) a += ITEMS[id]?.armour || 0; return a; }
-  count(kind) { return this.pack.get(kind) || 0; }
-  /** Put `n` of a kind in the pack. Things too big for a pack (crates) are refused. */
-  add(kind, n = 1) {
-    if (item(kind).handsOnly) return false;
-    this.pack.set(kind, this.count(kind) + n); return true;
+  get armour() { let a = 0; for (const id of Object.values(this.gear)) if (id) a += item(id).armour || 0; return a; }
+  // (Since D-119 a line of the pack is a kind with its marks, src/items.js: "bottle", or "bottle|s=goodhaven".)
+  /** How many of a kind there are, whatever their marks; of a key with marks, how many of exactly that. */
+  count(kind) {
+    if (String(kind).includes('|')) return this.pack.get(kind) || 0;
+    let n = 0; for (const [k, c] of this.pack) if (k === kind || kindOfKey(k) === kind) n += c;
+    return n;
   }
+  /** How many there are on exactly this line (a kind with no marks: only those with none). */
+  stack(key) { return this.pack.get(key) || 0; }
+  /** Put `n` of a kind in the pack, with `marks` if it has any. Things too big for a pack (crates) are refused. */
+  add(kind, n = 1, marks = null) {
+    if (item(kind).handsOnly) return false;
+    const key = stackKey(kind, marks);
+    this.pack.set(key, (this.pack.get(key) || 0) + n); return true;
+  }
+  /** Take `n` out: from exactly that line if `kind` is a key with marks or has a line of its own with enough;
+   *  otherwise of that kind from any line, those without marks first. False (and nothing taken) if there are too few. */
   remove(kind, n = 1) {
-    const have = this.count(kind);
-    if (have < n) return false;
-    if (have === n) { this.pack.delete(kind); for (const s of SLOTS) if (this.gear[s] === kind) this.gear[s] = null; } else this.pack.set(kind, have - n);
+    if (this.count(kind) < n) return false;
+    const base = kindOfKey(kind), lines = this.pack.has(kind) && (this.pack.get(kind) >= n || String(kind).includes('|')) ? [kind]
+      : [...this.pack.keys()].filter((k) => kindOfKey(k) === base).sort((a, b) => a.length - b.length);
+    for (const k of lines) {
+      const have = this.pack.get(k) || 0, take = Math.min(have, n); if (!take) continue;
+      if (have === take) { this.pack.delete(k); for (const s of SLOTS) if (this.gear[s] === k) this.gear[s] = null; } else this.pack.set(k, have - take);
+      if (!(n -= take)) break;
+    }
     return true;
   }
   /** Wear something from the pack in its slot (what was there goes back in the pack). */
   equip(kind) {
-    const it = ITEMS[kind];
-    if (!it?.slot || !this.count(kind)) return false;
+    const it = item(kind);
+    if (!it?.slot || !this.pack.get(kind)) return false;
     this.gear[it.slot] = kind; return true;
   }
   unequip(slot) { this.gear[slot] = null; }

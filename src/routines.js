@@ -156,6 +156,7 @@ export class Director {
     this.people = Object.entries(PEOPLE).map(([id, d]) => new Person(id, d));
     this.byId = Object.fromEntries(this.people.map((p) => [p.id, p]));
     this.area = null; this.enabled = true; this.synced = false; this.tick = 0;
+    this.out = new Set();     // who lies knocked out somewhere: given no other body until they come round (src/bodies.js)
   }
 
   // --- by the clock alone ---
@@ -232,6 +233,7 @@ export class Director {
   /** Give `p` a body in the loaded place: at their spot if they have arrived, or part-way along their leg. */
   embody(p) {
     if (this.dead?.has(p.id)) return;                                           // killed (src/witness.js): their day is over for good
+    if (this.out?.has(p.id)) return;                                            // lying knocked out somewhere (src/bodies.js): they are where they lie
     const a = this.area, s = p.steps[p.step];
     if (p.arrived) {
       const spot = a.named[s.spot];
@@ -249,6 +251,14 @@ export class Director {
     p.npc.onArrive = (spot) => this.arrived(p, spot);
     p.npc.onFree = () => this.command(p);                       // after a fight: back to the day
     if (!p.arrived) this.command(p);
+  }
+
+  /** A body that was made for `p` elsewhere (they lay knocked out, src/bodies.js, and have come round in the place
+   *  their day has them in): it is theirs from here on. */
+  adopt(p, n) {
+    if (p.npc && p.npc !== n) return false;
+    p.npc = n; n.onArrive = (spot) => this.arrived(p, spot); n.onFree = () => this.command(p);
+    return true;
   }
 
   /** Send `p`'s body towards the end of the leg they are on (or to their spot, if they have arrived). */

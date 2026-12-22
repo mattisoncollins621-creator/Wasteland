@@ -6,6 +6,8 @@ export const DAY_MINUTES = 1440;
 export const RATE = DAY_MINUTES / 3600;
 
 export const clock = {
+  /** Real seconds in one game minute (2.5). */
+  secondsPerMinute: 1 / RATE,
   minutes: 8 * 60,       // since midnight, 0 .. 1440
   day: 1,
   held: null,            // tests and the benchmark hold the clock at a time (minutes), or null to let it run

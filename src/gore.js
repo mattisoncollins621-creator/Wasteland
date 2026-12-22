@@ -276,7 +276,8 @@ export function makeGore(scene) {
       return mark({ x, y: floor + 0.012 + (GORE.pools + next) * 0.00012, z, r, R: 0, rate: 0, q: lying(vx / l, vz / l), sx: rand(0.55, 0.8), sy: Math.min(3.2, 1.2 + low * 0.9), cell: 1 });
     },
     /** The blood that spreads under a body lying at (x, floor, z). */
-    pool(x, floor, z) { return api.stain(x, floor, z, 0.1, rand(...GORE.pool.radius), GORE.pool.grow); },
+    // (`old`: it spread long ago, under a body that was here before you came back: full size at once. D-119.)
+    pool(x, floor, z, old = false) { const R = rand(...GORE.pool.radius); return old ? api.stain(x, floor, z, R * 0.98, R, 1) : api.stain(x, floor, z, 0.1, R, GORE.pool.grow); },
     /**
      * The marks a round leaves on a body: blood where it went in and, bigger and running, where it came out. The
      * places are found on the body's own shape as it is posed this instant (a line through it along the round's way),
@@ -373,6 +374,10 @@ export function makeGore(scene) {
       if (head?.geometry?.attributes?.position) {
         const g = head.geometry.clone(), pos = g.attributes.position, k = 1 / (head.getWorldScale(_s).x || 1), c = head.worldToLocal(mid.clone());
         const dents = [[head.worldToLocal(inAt.clone()), H.dent[0] * big * k, H.dent[1] * big * k], [head.worldToLocal(outAt.clone()), H.dent[2] * big * k, H.dent[3] * big * k]];
+        // (A head lying on its side, as a limp body's does, is not the shape the places above were reckoned for: a dent
+        // that would touch nothing is moved to the head's nearest point, D-119.)
+        for (const dn of dents) { let near = Infinity, at = -1; for (let i = 0; i < pos.count; i++) { const dd = _v.fromBufferAttribute(pos, i).distanceTo(dn[0]); if (dd < near) { near = dd; at = i; } }
+          if (near > dn[1] * 0.5 && at >= 0) dn[0].fromBufferAttribute(pos, at); }
         for (let i = 0; i < pos.count; i++) {
           _v.fromBufferAttribute(pos, i);
           for (const [p, R, deep] of dents) { const dd = _v.distanceTo(p); if (dd >= R) continue;

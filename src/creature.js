@@ -13,6 +13,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Character } from './character.js';
 import { ATTACKS, FIGHT, strike, tire, inReach } from './combat.js';
 import { M } from './models/materials.js';
+import { Ragdoll, DOG, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 
 /**
  * Each kind of creature. sheet: its attributes and skills (the same sheet as a person's). size: its solid shape
@@ -127,6 +128,9 @@ function fileBody(kind) {
       a.play(); current = a; name = n;
     },
     update(dt) { mixer.update(dt); bend(dt); },
+    /** Its skeleton, and the clips letting go of it for good (it has gone limp: src/ragdoll.js). */
+    get skeleton() { let s = null; inner.traverse((o) => { if (o.isSkinnedMesh) s ||= o.skeleton; }); return s; },
+    letGo() { mixer.stopAllAction(); current = null; name = ''; },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(inner); inner.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); },
   };
 }
@@ -201,7 +205,7 @@ export class Creature {
     this.warned = false; this.mood = 0; this.reel = null; this.lunge = null; this.slide = new THREE.Vector3();
     this.agent = area.crowd.addAgent(p, { radius: 0.4, height: 1, maxAcceleration: 14, maxSpeed: K.walk, collisionQueryRange: 2.5, pathOptimizationRange: 8, separationWeight: 1.5 });
     this.rigid = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + K.size.mid, p.z));
-    this.collider = area.world.createCollider(RAPIER.ColliderDesc.ball(K.size.radius), this.rigid);
+    this.collider = area.world.createCollider(RAPIER.ColliderDesc.ball(K.size.radius).setCollisionGroups(PEOPLE_GROUPS), this.rigid);
     this.fightRadius = K.size.radius; this.fightTall = K.size.height * 0.6;
     this.body.play('idle');
   }
@@ -224,7 +228,7 @@ export class Creature {
     if (this.state === 'dead') return;
     this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
     if (res.hit) { this.voice('yelp'); this.voiceT = 1.2; }
-    if (!this.sheet.alive) { this.die(); return; }
+    if (!this.sheet.alive) { this.die(by); return; }
     this.foe = by; this.mood = 14;
     if (res.hit) this.knock(res, by);
     if (this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow) this.setState('flee');
@@ -268,13 +272,43 @@ export class Creature {
     if (s === 'flee') { this.fleeT = 0; this.runFrom(); }
   }
 
-  die() {
+  die(by = null) {
     this.state = 'dead'; this.blow = null; this.foe = null;
-    this.body.play('die', { once: true, fade: 0.1 });
+    // (Its own file's body goes limp and falls as the physics has it, D-119; the stand-in of blocks plays its fall.)
+    if (!this.limp(by)) this.body.play('die', { once: true, fade: 0.1 });
     this.area.crowd.removeAgent(this.agent); this.agent = null;
     this.collider.setEnabled(false);                         // a body on the ground is stepped over, not walked round
     this.untouchable = true;
   }
+
+  /** Limp (src/ragdoll.js): from the pose it is in, pushed away from whoever killed it. Returns false with no bones. */
+  limp(by = null) {
+    const sk = this.body.skeleton; if (!sk) return false;
+    const R = (this.rag ??= new Ragdoll(this.area, this.obj, sk, DOG, { onRest: () => this.area.onLimpRest?.(this) }));
+    if (R.active) return true;
+    const p = this.obj.position, b = by?.fightPos?.(_r), d = b ? Math.hypot(p.x - b.x, p.z - b.z) : 0, sp = d > 0.05 ? RAG.push.blow : 0;
+    const ux = sp ? (p.x - b.x) / d : 0, uz = sp ? (p.z - b.z) / d : 0, v = this.agent?.velocity?.();
+    this.obj.rotation.set(0, this.obj.rotation.y, 0);
+    if (!R.start((P) => { const k = P.bone === 'spine2' || P.bone === 'neck_01' ? 1 : 0.5; return { x: (v?.x || 0) + ux * sp * k, y: sp ? RAG.up : 0, z: (v?.z || 0) + uz * sp * k }; })) return false;
+    this.body.letGo();
+    for (const bone of R.order) bone.quaternion.copy(R.locals[bone.name]);
+    R.sync();
+    this.limpNow = true;
+    return true;
+  }
+  /** Lying dead as it was kept (bodies stay, src/bodies.js): where and how it lay. */
+  layAs(k) {
+    this.state = 'dead'; this.blow = null; this.foe = null; this.untouchable = true;
+    if (this.agent) { this.area.crowd.removeAgent(this.agent); this.agent = null; }
+    this.collider.setEnabled(false);
+    const sk = this.body.skeleton;
+    if (!sk || !k.pose || !k.p) { this.body.play('die', { once: true, fade: 0 }); if (k.p) this.obj.position.set(k.p[0], k.p[1], k.p[2]); return; }
+    this.obj.position.set(k.p[0], k.p[1], k.p[2]); this.obj.rotation.set(0, k.yaw || 0, 0); this.yaw = k.yaw || 0;
+    const R = (this.rag ??= new Ragdoll(this.area, this.obj, sk, DOG, { onRest: () => this.area.onLimpRest?.(this) }));
+    this.body.letGo();
+    if (R.setPose(k.pose)) this.limpNow = true; else this.body.play('die', { once: true, fade: 0 });
+  }
+  limpKnock(hit, v) { const R = this.rag; if (!R || !this.limpNow) return false; if (!R.active && !R.start()) return false; R.knock(hit, v); return true; }
 
   /** A point to run to: away from whoever hurt it, as far as its leash allows. */
   runFrom() {
@@ -294,7 +328,7 @@ export class Creature {
   update(dt, area, hero) {
     const K = this.kind, B = this.body, o = this.obj;
     this.sheet.tick(dt); this.sheet.breathe(dt);
-    if (this.state === 'dead') { B.update(dt); return; }
+    if (this.state === 'dead') { if (!this.limpNow) B.update(dt); return; }
     const p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z);
     o.position.set(p.x, p.y, p.z);
     this.cool -= dt; this.mood -= dt;
@@ -438,6 +472,7 @@ export class Creature {
     this.gone = true;
     if (this.agent) area.crowd.removeAgent(this.agent);
     area.world.removeRigidBody(this.rigid);
+    this.rag?.dispose();
     this.body.dispose();
     area.group.remove(this.obj);
   }

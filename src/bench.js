@@ -6,6 +6,12 @@
 // to find the town's stutter (D-045).
 //   Town size   - the whole town in view from high up, with 0, 14, 28 and 42 extra buildings (9 to 51 in all).
 //   Clutter     - the pub with 0, 25, 75 and 175 extra loose objects, some knocked about all the time.
+// v12 (phase 4, build 1, D-119): limp bodies at their limits, and three tests the map-limits reviews asked for
+// (Matt's card, Dec 21, D-118):
+//   Bodies      - 50 people with ten lying dead and as many ragdolls moving as may, at the game's steady 30.
+//   Drawing range - the street and the whole town again with nothing drawn past where the fog ends.
+//   Hot         - the steady 30 steps once more at the end of the run, when the machine is at its warmest.
+//   Doors       - in and out of the pub 25 times (50 loads), with the memory in use read out as it goes.
 // Each step warms up, then measures for a few seconds. The result block is what Matt pastes back.
 import { hud } from './hud.js';
 import { prof, summarise, profLine } from './prof.js';
@@ -53,7 +59,7 @@ export class Benchmark {
 
   /** quick: very short steps, for the automated test (frame rates from it mean nothing). */
   start(ctx, { quick = false } = {}) {
-    [WARMUP, MEASURE] = quick ? [0.3, 0.6] : [2.5, 7];
+    [WARMUP, MEASURE] = quick ? [0.3, 0.6] : [2.5, 7]; this.quick = quick; this.farWas = null; this.farNow = null;
     this.ctx = ctx; this.active = true; this.results = []; this.step = -1; this.t = 0; this.angle = 0;
     this.restore = { characters: ctx.settings.characters, detail: ctx.settings.detail || 'high', resolution: ctx.settings.resolution };
     const p = ctx.player, f = p.feet();
@@ -91,12 +97,25 @@ export class Benchmark {
     // alight and running, and something breaking three times a second.
     S.push({ part: 'fire', label: '50 people with fire and breakage, steady 30', cap: 30, cam: fight, each: (dt) => ctx.blaze.tick(dt), fire: () => ctx.blaze.count(),
       setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.blaze.begin(); this.cleanup = () => ctx.blaze.end(); } });
+    // Limp bodies (v12, D-119): ten lying and as many moving as may (main.js `limpBench`), from the same close camera.
+    const bodiesStep = (hot = false) => ({ part: hot ? 'hot' : 'bodies', label: `50 people with limp bodies, steady 30${hot ? ' (again, hot)' : ''}`, cap: 30, cam: fight, each: (dt) => ctx.limpBench.tick(dt), bodies: () => ctx.limpBench.count(),
+      setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.limpBench.begin(); this.cleanup = () => ctx.limpBench.end(); } });
+    S.push(bodiesStep());
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
-        this.detail(this.restore.detail); ctx.area.populate(50);
+        this.far(null); this.detail(this.restore.detail); ctx.area.populate(50);
         this.cleanup?.(); this.cleanup = extra ? ctx.area.benchBuildings(extra) : null;
       } });
     }
+    // The drawing range trimmed to where the fog ends (D-118): what lies between the fog's end and the camera's far
+    // edge is drawn and cannot be seen. The street at the game's setting, and the whole town with every extra building.
+    S.push({ part: 'range', label: '50 people, steady 30, drawn to the fog’s end', cap: 30, cam: street, setup: async () => { this.cleanup?.(); this.cleanup = null; this.detail(this.restore.detail); ctx.area.populate(50); this.far('fog'); } });
+    S.push({ part: 'range', label: '51 buildings, drawn to the fog’s end', cam: wide, setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); this.cleanup = ctx.area.benchBuildings(42); this.far('fog'); } });
+    // Hot (D-118): the game's own steps once more, now that the machine has been at full work for some minutes.
+    S.push({ part: 'hot', label: '50 people, steady 30 (again, hot)', cap: 30, cam: street, setup: async () => { this.far(null); this.cleanup?.(); this.cleanup = null; this.detail(this.restore.detail); ctx.area.populate(50); } });
+    S.push({ part: 'hot', label: '50 people in a gunfight, steady 30 (again, hot)', cap: 30, cam: fight, each: (dt) => ctx.gunfight.tick(dt), blood: () => ctx.gunfight.count(),
+      setup: async () => { this.detail(this.restore.detail); ctx.area.populate(50); ctx.gunfight.begin(); this.cleanup?.(); this.cleanup = () => ctx.gunfight.end(); } });
+    S.push(bodiesStep(true));
     for (const extra of [0, 25, 75, 175]) {
       S.push({ part: 'clutter', label: '', extra, cam: room, setup: async () => {
         if (ctx.area.id !== 'pub') {
@@ -114,6 +133,33 @@ export class Benchmark {
   }
 
   detail(level) { this.ctx.settings.detail = level; this.ctx.area.setDetail?.(level); }
+  /** How far the camera draws: 'fog' stops it where the fog ends; null puts it back as the game has it. */
+  far(how) {
+    const cam = this.ctx.camera; if (!cam) return;
+    this.farWas ??= cam.far;
+    const to = how === 'fog' ? Math.min(this.farWas, Math.ceil(this.ctx.fogFar() + 2)) : this.farWas;
+    if (cam.far !== to) { cam.far = to; cam.updateProjectionMatrix(); }
+    this.farNow = to;
+  }
+  /**
+   * In and out of the pub (D-118): `trips` loads in all, the memory in use and what is on the graphics card read out
+   * before, every tenth load and after, and each place's first and last loading time. A place that leaked would show
+   * here as memory that climbs with every trip.
+   */
+  async doors(trips) {
+    const { ctx } = this, info = () => ({ heap: ctx.heap(), geo: ctx.renderer.info.memory.geometries, tex: ctx.renderer.info.memory.textures });
+    // (Shapes and pictures are counted once they have been drawn: a few frames first.)
+    for (let k = 0; k < 4; k++) await new Promise((r) => requestAnimationFrame(r));
+    const D = { trips, at: [{ n: 0, ...info() }], pub: [], town: [] };
+    for (let i = 1; i <= trips; i++) {
+      const to = i % 2 ? 'pub' : 'town';
+      hud.toast(`Benchmark: through the door, ${i} of ${trips}… (hands off)`, 3000);
+      await ctx.go(to); D[to].push(ctx.loadMs); ctx.player.enabled = false;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (i % 10 === 0 || i === trips) D.at.push({ n: i, ...info() });
+    }
+    return D;
+  }
   /** Drawing resolution (1 = every pixel of the window). */
   res(r) { if (this.ctx.settings.resolution !== r) { this.ctx.settings.resolution = r; this.ctx.resize(); } }
 
@@ -136,7 +182,7 @@ export class Benchmark {
   }
 
   /** Which part of the frame's timing a step's own doings are counted as (main.js). */
-  get doing() { const p = this.steps?.[this.step]?.part; return p === 'fight' ? 'combat' : p === 'fire' ? 'fire' : 'input'; }
+  get doing() { const s = this.steps?.[this.step], p = s?.part; return p === 'fight' || (p === 'hot' && s.blood) ? 'combat' : p === 'fire' ? 'fire' : p === 'bodies' || (p === 'hot' && s.bodies) ? 'physics' : 'input'; }
 
   /** Called every frame instead of player movement. */
   update(dt, camera, info) {
@@ -157,7 +203,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, yard: yardstick(),
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, bodies: s.bodies?.() || null, far: this.farNow || null, yard: yardstick(),
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -210,10 +256,33 @@ export class Benchmark {
     const fr = R.find((x) => x.part === 'fire' && x.prof);
     if (fr) out.push(`In a fire (50 people, steady 30${fr.fire ? `; ${fr.fire.fires} fires on the ground, ${fr.fire.alight} people alight, ${fr.fire.cards} pieces of fire (tongues of flame, lumps of smoke, sparks), ${fr.fire.skins ?? 0} skins of fire, ${fr.fire.burns} patches of burned flesh, ${fr.fire.shards} broken pieces` : ''}): work ${f(fr.prof.typical.work)} ms (${f(fr.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(fr.prof.typical.parts.draw || 0)} of 11 and fire ${f(fr.prof.typical.parts.fire || 0)}${fr.prof.typical.gpu != null ? `; graphics chip ${f(fr.prof.typical.gpu)} ms of 22` : ''}; ${fr.prof.beats[1] + fr.prof.beats[0]}% on the beat, ${fr.prof.beats[2]}% late`);
+    const bd = R.find((x) => x.part === 'bodies' && x.prof);
+    if (bd) out.push(`With limp bodies (50 people, steady 30${bd.bodies ? `; ${bd.bodies.lying} lying limp, ${bd.bodies.moving} of them moving, ${bd.bodies.fell} knocked down while it was measured` : ''}): work ${f(bd.prof.typical.work)} ms (${f(bd.prof.slow.work)}) of 24`
+      + `, of it sending the picture ${f(bd.prof.typical.parts.draw || 0)} of 11 and the bodies with the rest of the physics ${f(bd.prof.typical.parts.physics || 0)} of 1.5${bd.prof.typical.gpu != null ? `; graphics chip ${f(bd.prof.typical.gpu)} ms of 22` : ''}; ${bd.prof.beats[1] + bd.prof.beats[0]}% on the beat, ${bd.prof.beats[2]}% late`);
+    // The drawing range trimmed to the fog's end (D-118), each beside the same step drawn as far as the game draws.
+    for (const [trim, full] of [['50 people, steady 30, drawn to the fog’s end', '50 people, steady 30'], ['51 buildings, drawn to the fog’s end', '51 buildings']]) {
+      const a = R.find((x) => x.label === trim && x.prof), b = R.find((x) => x.label === full && x.prof);
+      if (a && b) out.push(`Drawn to the fog’s end (${a.far} m, not ${this.farWas} m), ${full}: ${a.calls} draw calls (${b.calls} before), ${(a.tris / 1000).toFixed(0)}k triangles (${(b.tris / 1000).toFixed(0)}k), sending the picture ${f(a.prof.typical.parts.draw || 0)} ms (${f(b.prof.typical.parts.draw || 0)})${a.prof.typical.gpu != null && b.prof.typical.gpu != null ? `, graphics chip ${f(a.prof.typical.gpu)} ms (${f(b.prof.typical.gpu)})` : ''}, ${a.fps.toFixed(1)} fps (${b.fps.toFixed(1)})`);
+    }
+    // Hot (D-118): the same steps at the end of the run, beside themselves at its start.
+    for (const h of R.filter((x) => x.part === 'hot' && x.prof)) {
+      const c = R.find((x) => x.part !== 'hot' && x.label === h.label.replace(' (again, hot)', '') && x.prof); if (!c) continue;
+      out.push(`Hot, ${c.label}: ${h.prof.beats[1] + h.prof.beats[0]}% on the beat (${c.prof.beats[1] + c.prof.beats[0]}% the first time), work ${f(h.prof.typical.work)} ms (${f(c.prof.typical.work)}), sending the picture ${f(h.prof.typical.parts.draw || 0)} (${f(c.prof.typical.parts.draw || 0)})${h.prof.typical.gpu != null && c.prof.typical.gpu != null ? `, graphics chip ${f(h.prof.typical.gpu)} (${f(c.prof.typical.gpu)})` : ''}, yardstick ${h.yard.toFixed(1)} ms (${c.yard.toFixed(1)})`);
+    }
     const pub = R.find((x) => x.part === 'clutter' && x.prof);
     if (pub) out.push(`In the pub with its lights (${pub.label}): work ${f(pub.prof.typical.work)} ms (${f(pub.prof.slow.work)})`
       + `${pub.prof.typical.gpu != null ? `, graphics chip ${f(pub.prof.typical.gpu)} ms` : ''}, ${pub.prof.beats[0]}% of frames at 17 ms (uncapped)`);
     return out;
+  }
+
+  /** The door trips (D-118): memory as it went, and the first and last loading time of each place. */
+  doorLine() {
+    const D = this.doorRun; if (!D) return 'Through the doors: not run.';
+    if (D.failed) return `Through the doors: FAILED (${D.failed.slice(0, 80)})`;
+    const mb = (v) => (v == null ? '?' : v.toFixed(0)), a = D.at[0], z = D.at[D.at.length - 1], most = Math.max(...D.at.map((x) => x.heap ?? 0));
+    const ends = (l) => (l.length ? `${l[0]} ms the first time, ${l[l.length - 1]} the last, ${Math.max(...l)} at most` : 'none');
+    return `Through the doors ${D.trips} times (town and pub): memory in use ${a.heap == null ? 'not offered by this browser' : `${mb(a.heap)} MB before, ${mb(z.heap)} after, ${mb(most)} at most (${D.at.map((x) => `${x.n}: ${mb(x.heap)}`).join(', ')})`}; `
+      + `on the graphics card ${a.geo} shapes and ${a.tex} pictures before, ${z.geo} and ${z.tex} after; loading the pub ${ends(D.pub)}; the town ${ends(D.town)}`;
   }
 
   loadLine() {
@@ -227,7 +296,10 @@ export class Benchmark {
     this.pending = true;
     this.cleanup?.(); this.cleanup = null;
     prof.stop();
-    this.detail(this.restore.detail); this.res(this.restore.resolution); ctx.area.benchPlain?.(false);
+    this.detail(this.restore.detail); this.res(this.restore.resolution); ctx.area.benchPlain?.(false); this.far(null);
+    // Through the doors (v12, D-118): from the town, in and out of the pub.
+    if (ctx.area.id !== 'town') await ctx.go('town');
+    this.doorRun = await this.doors(this.quick ? 4 : 50).catch((e) => ({ failed: String(e?.message || e) }));
     // The new insides' loading times (the brief: an inside under 1 s), then back to town.
     for (const id of ['store', 'house-0']) { await ctx.go(id); this.loads[id] = ctx.loadMs; }
     await ctx.go('town', this.back); this.loads.town = ctx.loadMs; this.loads.townParts = ctx.area.loadParts;
@@ -249,7 +321,7 @@ export class Benchmark {
     ];
     const table = (p, title, extra = '') => `<h3>${title}</h3><table><tr><th></th><th>Average FPS</th><th>Slowest 1%</th><th>Worst frame</th><th>Draw calls</th><th>Triangles</th>${extra ? '<th>Awake</th>' : ''}</tr>${
       part(p).map((r) => `<tr><td>${r.label}</td><td>${r.fps.toFixed(1)}</td><td>${r.low.toFixed(1)}</td><td>${r.worst.toFixed(0)} ms</td><td>${r.calls}</td><td>${(r.tris / 1000).toFixed(0)}k</td>${extra ? `<td>${r.awake}</td>` : ''}</tr>`).join('')}</table>`;
-    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('fire', 'A fire (flames and breakage at their limits)') + table('town', 'Town size, whole town in view') + table('clutter', 'Cluttered room (the pub)', 1);
+    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('fire', 'A fire (flames and breakage at their limits)') + table('bodies', 'Limp bodies (as many moving as may)') + table('town', 'Town size, whole town in view') + table('range', 'Drawn only as far as the fog') + table('hot', 'Again, hot (the end of the run)') + table('clutter', 'Cluttered room (the pub)', 1);
     const at50 = R.find((r) => r.label === '50 people') || { fps: 0 };
     const pass = at50.fps >= 30;
     hud.$('benchverdict').innerHTML = (pass
@@ -263,15 +335,19 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v11',
+      'WASTELAND BENCHMARK v12',
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),
+      'Limp bodies (as many moving as may):', ...part('bodies').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
+      'Drawn only as far as the fog (D-118):', ...part('range').map(line),
+      'Again, hot (the end of the run):', ...part('hot').map(line),
       'Cluttered room (the pub):', ...part('clutter').map(line),
       ...summary,
       ...this.systemLines(R),
       this.loadLine(),
+      this.doorLine(),
       `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked), sound ${s.sound === false ? 'off' : 'on'}, blood ${s.gore === false ? 'off' : 'on'}`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu} (graphics timer ${prof.gpuTimer ? 'available' : 'not offered by the browser'})`,

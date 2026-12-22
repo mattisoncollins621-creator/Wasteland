@@ -1,6 +1,5 @@
 // Phase 2, build 3 (D-110), played out in the page and judged in tools/smoke-test.mjs: someone knocked out or shot
-// beside a wall, a post or a crate does not come to lie in it (the fall is turned, or the body eased clear), and in
-// the open falls as before; a swimmer hauls out over a boat's side and not onto the pier or the quay; a ladder is
+// beside a wall, a post or a crate does not come to lie in it (now tried by tools/bodies-check.js, D-119); a swimmer hauls out over a boat's side and not onto the pier or the quay; a ladder is
 // climbed by the player (up from the water, hanging, down, over the top, down from the top with a turn round, let go
 // of), with a hand on a real rung all the way and the view never inside anything. Each part writes what it found
 // under its own name.
@@ -17,75 +16,7 @@
     hud.menu(false); __wl.view(null); __wl.drifter.dead = true; __wl.saves.calmNow(); __wl.director.setEnabled(false); __wl.setTime(12);
     P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.crouch(false); P.holster(); B.fists = false; P.unlock(); P.keys.clear();
 
-    // ---- 1. Falls: knocked out or shot beside something solid ----
-    out.stage = 'falls';
-    const BONES = ['head', 'neck_01', 'spine_03', 'spine_01', 'pelvis', 'hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'foot_l', 'foot_r', 'calf_l', 'calf_r', 'thigh_l', 'thigh_r'];
-    const fallsIn = async (place, { crates = 0, open = 0, most = 12 } = {}) => {
-      if (__wl.area.id !== place) { await __wl.go(place); await wait(700); }
-      const a = __wl.area, W = a.world, ball = new R.Ball(0.04); a.onDeath = null;
-      if (place === 'town') { a.setFillers(most, true); await wait(500); }
-      const inside = (p) => { let hit = null; W.intersectionsWithShape({ x: p.x, y: p.y, z: p.z }, ID, ball, (c) => { const b = c.parent(); if (c.isSensor()) return true; if (b && (b.handle === P.body.handle || a.npcs.some((n) => n.body?.handle === b.handle))) return true; if (b && b.isDynamic()) { const d = a.dynamics.find((q) => q.body.handle === b.handle); if (!d || Math.max(...d.half) < LIE.loose) return true; hit = 'loose ' + d.id; return false; } const sh = c.shape, t = c.translation(); hit = `${b ? (b.isFixed() ? 'fixed' : 'moved') : 'fixed'} ${sh.halfExtents ? [sh.halfExtents.x, sh.halfExtents.y, sh.halfExtents.z].map(r2).join('x') : 'r' + r2(sh.radius || 0)} at ${[t.x, t.y, t.z].map(r2).join(',')}`; return false; }); return hit; };
-      const ray = (x, y, z, dx, dz, len) => { const h = W.castRay(new R.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), len, true, undefined, undefined, undefined, undefined, fixed); return h ? h.timeOfImpact : null; };
-      // Places to stand: beside something solid (0.3 to 0.9 m off, at the shins or the chest), and out in the open.
-      const near = [], clear = [];
-      for (let x = -30; x <= 30; x += 0.5) for (let z = -30; z <= 22; z += 0.5) {
-        const n = a.onNav(x, 0, z); if (!n || Math.hypot(n.x - x, n.z - z) > 0.1 || Math.abs(n.y) > 0.3) continue;
-        let least = 9, way = 0;
-        for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4, dx = Math.sin(an), dz = Math.cos(an), d = Math.min(ray(n.x, n.y + 1.0, n.z, dx, dz, 3) ?? 9, ray(n.x, n.y + 0.3, n.z, dx, dz, 3) ?? 9); if (d < least) { least = d; way = an; } }
-        if (least > 0.3 && least < 0.9) near.push({ x: n.x, y: n.y, z: n.z, dx: Math.sin(way), dz: Math.cos(way), d: r2(least) });
-        else if (least > 2.9 && (place !== 'town' || Math.abs(n.x) < 3)) clear.push({ x: n.x, y: n.y, z: n.z, dx: 1, dz: 0, d: 9 });
-      }
-      const apart = (list, n, gap) => { const got = []; for (let i = 0; i < list.length && got.length < n; i++) { const s = list[Math.floor((i * 7919) % list.length)]; if (got.every((g) => Math.hypot(g.x - s.x, g.z - s.z) > gap) && used.every((g) => Math.hypot(g.x - s.x, g.z - s.z) > gap)) got.push(s); } used.push(...got); return got; };
-      const used = [];
-      const men = a.npcs.filter((n) => n.state !== 'dead' && !n.gunman).slice(0, most);
-      const nOpen = Math.min(open, Math.max(0, men.length - 1)), nCrate = Math.min(crates, Math.max(0, men.length - 1 - nOpen));
-      const setups = [
-        ...apart(clear, nCrate, 5).map((s) => ({ ...s, kind: 'crate' })),
-        ...apart(clear, nOpen, 5).map((s) => ({ ...s, kind: 'open' })),
-      ];
-      setups.unshift(...apart(near, men.length - setups.length, 3).map((s) => ({ ...s, kind: 'wall' })));
-      const cases = [], crateList = [];
-      // (Everyone is stood out of the way and held still first: someone strolling by shoves a crate. Then the crates,
-      // and time to come to rest: a body is asked where there is room at the moment it falls.)
-      const real = new Map(men.map((m) => [m, m.update]));
-      if (crates) men.forEach((m, i) => { m.update = () => {}; m.offSpot?.(); m.agent.teleport({ x: 36 + i * 1.4, y: 0, z: -34 }); m.agent.resetMoveTarget(); m.obj.position.set(36 + i * 1.4, 0, -34); });
-      for (const [i, s] of setups.entries()) if (s.kind === 'crate') { s.crate = a.crate('b3c-' + i, [s.x + s.dx * 0.8, s.y + 0.32, s.z + s.dz * 0.8], 0.6); crateList.push(s.crate); }
-      if (crateList.length) await wait(900);
-      for (const [m, u] of real) m.update = u;
-      for (const [i, s] of setups.entries()) {
-        const n = men[i]; if (!n) break;
-        // Even ones stand with their back to it and are struck from in front (they go over backwards into it); odd
-        // ones face it and are struck from behind (onto their face, into it). Half are knocked out, half shot dead.
-        const back = i % 2 === 0, yaw = Math.atan2(back ? -s.dx : s.dx, back ? -s.dz : s.dz) + ((i % 3) - 1) * 0.4;
-        n.offSpot?.(); n.agent.teleport({ x: s.x, y: s.y, z: s.z }); n.agent.resetMoveTarget(); n.obj.position.set(s.x, s.y, s.z); n.yaw = yaw; n.obj.rotation.set(0, yaw, 0); n.state = 'idle'; n.play('Idle_Loop', { fade: 0 });
-        cases.push({ i, n, s, kind: s.kind, how: i % 4 < 2 ? 'out' : 'dead', back });
-      }
-      await frames(3);
-      for (const c of cases) {
-        const { n, s } = c, by = { fightPos: (v) => (v || new V()).set(s.x - s.dx * 2, s.y, s.z - s.dz * 2) };
-        if (c.how === 'out') { n.goDown(by); n.timer = 1e9; /* (they do not come round and walk off before they are measured) */ } else n.die(by);
-        c.fell = { ...n.fellTo }; c.clip = n.lieClip;
-      }
-      for (let k = 0; k < 900 && cases.some((c) => c.n.current && c.n.current.time < c.n.current.getClip().duration - 0.03 || c.n.rest); k++) await raf();
-      await frames(4);
-      const res = { men: men.length, walls: 0, crates: 0, open: 0, inSolid: 0, turned: 0, moved: 0, nowhere: 0, worst: null, openTurned: 0, openMoved: 0, openAway: 0, bad: [] }, v = new V();
-      for (const c of cases) {
-        const n = c.n; n.obj.updateMatrixWorld(true); const In = {};
-        for (const b of BONES) { const o = n.obj.getObjectByName(b); if (!o) continue; o.getWorldPosition(v); const h = inside(v); if (h) In[b] = h; }
-        res[c.kind === 'wall' ? 'walls' : c.kind === 'crate' ? 'crates' : 'open']++;
-        if (Object.keys(In).length) { res.inSolid++; res.bad.push({ i: c.i, kind: c.kind, how: c.how, at: [r2(c.s.x), r2(c.s.z)], lies: [r2(n.obj.position.x), r2(n.obj.position.z)], d: c.s.d, in: In, fell: c.fell, crates: crateList.map((d) => { const t = d.body.translation(); return [d.id, r2(t.x), r2(t.y), r2(t.z)].join(' '); }), spots: setups.map((q) => `${q.kind} ${r2(q.x)},${r2(q.z)}`) }); }
-        if (!c.fell.clear) res.nowhere++;
-        if (c.kind === 'open') {
-          if (c.fell.turned) res.openTurned++; if (c.fell.moved) res.openMoved++;
-          // (Still the way the blow goes: the head ends further from where it came from than the feet.)
-          const head = n.obj.getObjectByName('head').getWorldPosition(new V()), foot = n.obj.getObjectByName('foot_l').getWorldPosition(new V()), bx = c.s.x - c.s.dx * 2, bz = c.s.z - c.s.dz * 2;
-          if (Math.hypot(head.x - bx, head.z - bz) > Math.hypot(foot.x - bx, foot.z - bz)) res.openAway++;
-        } else { if (c.fell.turned) res.turned++; if (c.fell.moved) res.moved++; res.worst = Math.max(res.worst || 0, r2(c.fell.moved)); }
-      }
-      for (const d of crateList) a.removeLoose(d);
-      return res;
-    };
-    out.falls = { pub: await fallsIn('pub'), town: await fallsIn('town', { crates: 3, open: 2, most: 12 }) };
+    // (1. Falls beside something solid: since phase 4's ragdolls, D-119, tools/bodies-check.js tries them.)
 
     // ---- 2. Hauling out of the water ----
     out.stage = 'haul';

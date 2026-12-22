@@ -14,6 +14,7 @@ import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
 import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
 import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
+import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
@@ -23,7 +24,17 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const _sphere = new THREE.Sphere(), _fv = new THREE.Vector3();
 // Fighting (D-070): jog: metres a second running at or from someone; down: seconds knocked out; upWith: the share
 // of full health they come round with; calm: seconds without a blow before a fight is forgotten.
-export const BRAWL = { jog: 3.0, down: [28, 40], upWith: 0.35, calm: 14 };
+export const BRAWL = { jog: 3.0, down: [105, 135], upWith: 0.35, calm: 14 };
+/**
+ * Limp bodies (phase 4, build 1, D-119): what a ragdoll's fall is given, and getting up from wherever it ended.
+ *   flatAt    a thrown thing that lands this hard (src/combat.js thrownHard: a crate is about 13, a jug 6) knocks
+ *             whoever it lands on flat, every time (Matt, Dec 18: "A thrown crate that knocks someone flat is the goal")
+ *   flat      seconds someone knocked flat lies before they start to get up
+ *   blend     seconds the pose they lie in is eased into the first of getting up
+ *   slide     the share of getting up over which they are eased back onto ground they can walk on, if they lay off it
+ *   noRoom    the share of the push a fall is given where nowhere near has room to lie (they crumple where they stand)
+ */
+export const LIMP_FALL = { flatAt: 10, flat: [2.2, 3.4], blend: 0.45, slide: 0.6, noRoom: 0.3 };
 // How a townsperson's blows are made to land (step 5a, D-075). Each blow is a clip: `at` is the moment in it the
 // fist is furthest out, `far` how far in front of their feet the fist then is, `slow` plays the start slower so a
 // heavy blow can be seen coming. They step in (drawn, not walked) by whatever brings that fist onto the other's
@@ -67,8 +78,9 @@ export const FALLS = { front: 1.3, turn: 12, ground: 0.7, again: 0.68, trip: 0.9
  * face (`front`). lift, tall: the slab of air over the floor that must be empty of walls, posts, furniture, crates
  * and barrels. turns: how far round from the way the blow goes the fall may be turned, nearest first. rings: metres
  * the body may be eased over the floor as it lands, when there is no room where they stood. loose: a loose thing
- * with a half-size under this (a bottle, a mug) is no obstacle. ease: seconds the easing is drawn over.
- * The stopgap until phase 4's ragdolls; `fallRoom` (which way is clear) is the part they keep.
+ * with a half-size under this (a bottle, a mug) is no obstacle. ease: no longer used.
+ * Since phase 4's ragdolls (D-119) nobody is turned or eased as they fall: `fallRoom` (which way is clear) gives the
+ * ragdoll the way of its first push, and what is solid does the rest.
  */
 export const LIE = { back: [-1.42, 0.5, 0.58], front: [-0.62, 1.34, 0.5], lift: 0.14, tall: 0.4, turns: [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.25, -2.25, 2.7, -2.7, Math.PI], rings: [0.3, 0.6, 0.9, 1.2, 1.6], loose: 0.18, ease: 0.55 };
 const MELEE = { chest: 0.13, stand: 0.98, heavy: 0.33, guard: [0.22, 0.45], shoves: 3, shoveMemory: 20, onGround: 0.9, fall: 1.0, rest: [1.0, 1.6], sprint: 4.6, near: 9, winded: 0.18, breath: 0.5 };
@@ -121,10 +133,11 @@ const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldAr
 export class NPC {
   /** at: where to appear ([x, y, z], a door) instead of at a free spot. person: one of the six (src/routines.js);
    *  startSpot: the spot they are already at. */
-  constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null, gunman = null } = {}) {
+  constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null, gunman = null, look = null } = {}) {
     this.index = index; this.area = area; this.person = person; this.aware = 0;
     // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
-    const { obj, body, headMesh, scale, set } = person?.look ? makePerson(validLook(person.look)) : makeCharacter(index);
+    // (`look`: someone who is not one of the six but has a look of their own: the Mouton sisters, src/bodies.js.)
+    const { obj, body, headMesh, scale, set } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false;
@@ -141,7 +154,7 @@ export class NPC {
     area.group.add(obj);
 
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
-    area.world.createCollider(RAPIER.ColliderDesc.capsule(CFG.height / 2 - CFG.radius, CFG.radius), this.body);
+    area.world.createCollider(RAPIER.ColliderDesc.capsule(CFG.height / 2 - CFG.radius, CFG.radius).setCollisionGroups(PEOPLE_GROUPS), this.body);
 
     if (script) {
       this.untouchable = true;                   // the two who spar for show are not part of any real fight
@@ -163,6 +176,7 @@ export class NPC {
     }
     obj.rotation.y = this.yaw;
     if (gunman) this.makeGunman(gunman);
+    NPC.onMade?.(this);                                          // (what they carry goes onto their sheet: src/bodies.js)
   }
 
   // ---- Senses, witnesses, death (step 5b, D-080) ----
@@ -238,14 +252,14 @@ export class NPC {
     const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
     // (Dying does not put a fire out: the body burns on. One that was rolling comes to rest flat.)
     if (this.burning) { this.burning.dead = true; this.burning.phase = 'dead'; }
-    if (this.rolledOver && this.agent) { const q = this.agent.position(), a = this.obj.rotation.z; this.settleRoll = { from: a, to: Math.round(a / Math.PI) * Math.PI, t: 0, x: q.x, y: q.y, z: q.z }; this.rolledOver = false; }
-    this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null;
+    this.rolledOver = false;                                     // (one that was rolling goes limp as it lies)
+    this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null; this.flat = false;
     this.fightMode(false);
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
     this.agent?.resetMoveTarget();
-    // (They fall the way the blow or the round goes; someone already on the ground dies where they lie.)
-    if (!wasLying) this.fallInto(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01'); else if (rising) this.lieDown(0.3);
-    this.floored = null; this.rising = 0;
+    // (They fall limp, the way the blow or the round goes; someone already on the ground goes limp where they lie.)
+    this.limp(by, { still: wasLying && !rising });
+    this.floored = null; this.rising = 0; this.blend = null; this.riseSlide = null;
     this.body.setEnabled(false);
     this.area.onDeath?.(this);
   }
@@ -390,6 +404,7 @@ export class NPC {
   }
 
   play(name, { once = false, fade = 0.2 } = {}) {
+    if (this.limpNow) return;                                   // (limp: the bones are the ragdoll's, no clip moves them)
     if (this.currentName === name && !once) return;
     const a = this.actions[name] ??= this.mixer.clipAction(clips[name]);
     a.reset();
@@ -659,6 +674,8 @@ export class NPC {
       if (this.state !== 'fight' && this.state !== 'flee') { this.state = 'hit'; this.timer = 0.2; this.agent.resetMoveTarget(); }
       return;
     }
+    // (Something as heavy as a crate, thrown and landed: flat on the ground, limp, whatever is behind them. D-119.)
+    if (res.thrown && res.hit && !res.blocked && (res.hard || 0) >= LIMP_FALL.flatAt) { res.floored = true; this.tumble(res, by); return; }
     // (Knocked down only where there is room to fall: against a wall or a drop they are thrown back onto it and stay up.)
     if (res.tripped && this.roomAlong(Math.sin(this.yaw), Math.cos(this.yaw), FALLS.trip + MELEE.fall)) this.floor(res, by);
     else if (res.floored && !res.tripped && this.roomBehind(by, (res.push || 0) + MELEE.fall)) this.floor(res, by);
@@ -690,19 +707,6 @@ export class NPC {
     this.play(name, { once: true, fade: way.front ? 0.08 : 0.05 });
     return name;
   }
-  /** A fall they do not get up from at once (knocked out, or dead): the way the blow goes where there is room to lie
-   *  that way; if not, turned to the nearest way that is clear; if there is none where they stand, eased over the
-   *  floor to the nearest place with room as they come down (LIE; Matt's card, Dec 20: "Slide it clear"). */
-  fallInto(way, back) {
-    const to = this.fallRoom(way);
-    if (to.at) {
-      const p = this.obj.position;
-      this.rest = { x0: p.x, z0: p.z, x: to.at.x, y: to.at.y, z: to.at.z, t: 0 };
-      this.agent?.teleport(to.at); this.agent?.resetMoveTarget();
-    }
-    this.fellTo = { turned: to.turned || 0, moved: to.at ? Math.hypot(to.at.x - this.obj.position.x, to.at.z - this.obj.position.z) : 0, clear: to.clear };
-    return this.fallClip(to, back);
-  }
   /** Is the floor a body would cover clear, lying from (x, y, z) turned to `yaw`, on its face (`front`) or its back?
    *  Clear: floor under all of it at their own level, and no wall, post, furniture, door, crate or barrel in the slab
    *  of air just over it. People and small loose things do not count. */
@@ -725,8 +729,8 @@ export class NPC {
   }
   /** Where and which way a fall that would go `way` ({ front, yaw }) has room: { front, yaw, turned, at, clear }.
    *  turned: radians it was turned from the way the blow goes; at: where they are eased to, if not where they stand;
-   *  clear: false when nowhere near had room (the fall is then as it was asked for). Phase 4's ragdolls use this for
-   *  the way of their first push. */
+   *  clear: false when nowhere near had room (the fall is then as it was asked for). The ragdoll's first push goes
+   *  the way this finds (`limp`); the turn and the place to be eased to were build 3's stopgap and are not used. */
   fallRoom(way) {
     const p = this.obj.position, lay = way.front ? way.yaw : way.yaw + Math.PI;
     const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -755,6 +759,153 @@ export class NPC {
     }
     return { front: way.front, yaw: way.yaw, turned: 0, clear: false };
   }
+  // ---- Limp (phase 4, build 1, D-119): the ragdoll (src/ragdoll.js) ----
+  /**
+   * They go limp: from the pose they are in this moment their body is the physics', and falls against what is really
+   * there. Knocked out, killed, or knocked flat by something heavy thrown at them.
+   *   by      whoever did it (the push goes away from them), or null: they drop where they are
+   *   push    what kind of push: 'blow', 'thrown', 'shot' or 'none' (RAG.push)
+   *   hit     the part a round or a thrown thing landed on: it gets a knock of its own
+   *   still   already lying (knocked down, and dying there): no push at all
+   * The way of the push is the way `fallRoom` finds clear (build 3's room test, kept): toward room to lie, not into
+   * the wall. Returns the ragdoll.
+   */
+  limp(by = null, { push = by ? 'blow' : 'none', hit = null, still = false } = {}) {
+    const R = (this.rag ??= new Ragdoll(this.area, this.obj, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
+    R.alive = this.state !== 'dead';                             // (knocked out or knocked flat: kept on ground people walk on)
+    const p = this.obj.position;
+    let ux = 0, uz = 0, sp = 0;
+    if (!still && !this.limpNow) {
+      const to = this.fallRoom(by ? this.fallWay(by) : { front: false, yaw: this.yaw }), lay = to.front ? to.yaw : to.yaw + Math.PI;
+      ux = Math.sin(lay); uz = Math.cos(lay); sp = RAG.push[push] * (to.clear ? 1 : LIMP_FALL.noRoom);
+      this.fellTo = { turned: to.turned || 0, clear: to.clear, lay };
+    }
+    // (The knock on the part that was hit goes the way the blow went, whichever way the fall is turned.)
+    const b = by?.fightPos?.(_fv), bl = b ? Math.hypot(p.x - b.x, p.z - b.z) : 0, bx = bl > 0.05 ? (p.x - b.x) / bl : 0, bz = bl > 0.05 ? (p.z - b.z) / bl : 0;
+    if (R.active) { if (hit && bl) R.knock(hit, { x: bx * RAG.push[push] * 0.5, y: 0.3, z: bz * RAG.push[push] * 0.5 }); return R; }
+    const vel = this.agent?.velocity?.();
+    const vx = vel && !this.lying ? vel.x : 0, vz = vel && !this.lying ? vel.z : 0;
+    const high = new Set(['spine_02', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']);
+    const began = R.start((P) => {
+      const k = high.has(P.bone) ? 1 : P.bone === 'pelvis' ? RAG.push.hips : RAG.push.legs, own = hit && P.hit === hit ? 0.5 * RAG.push[push] : 0;
+      return { x: vx + ux * sp * k + bx * own, y: sp ? RAG.up * k : 0, z: vz + uz * sp * k + bz * own };
+    });
+    if (!began) {
+      // As many ragdolls are in the middle of their falls as the place may have (RAG.most: several people down in
+      // the same moment). This one falls by the library's clip, turned the way that is clear, and is limp from
+      // where the clip leaves them. Someone already lying stays as they lie.
+      if (still || this.lying && this.floored) { this.limpAfter = 0.01; return R; }
+      const lay = this.fellTo?.lay ?? this.yaw + Math.PI, front = Math.abs(Math.atan2(Math.sin(lay - this.yaw), Math.cos(lay - this.yaw))) < FALLS.front;
+      const name = this.fallClip({ front, yaw: front ? lay : lay + Math.PI }, 'Death01');
+      this.limpAfter = clips[name].duration + 0.05;
+      return R;
+    }
+    // (The clips let go of the bones, which keep the pose they were in: the ragdoll turns them from here on.)
+    this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.queued = null; this.spin = null; this.blend = null; this.riseSlide = null;
+    for (const bone of R.order) bone.quaternion.copy(R.locals[bone.name]);
+    R.sync();
+    this.limpNow = true; this.obj.rotation.set(0, this.yaw, 0);
+    this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);       // (lying, they reach further from where they are than standing)
+    this.setCarry(false);
+    this.area.onLimp?.(this);
+    return R;
+  }
+  /** The ragdoll has come to rest: their place in the crowd is where they lie (or the nearest ground to it). */
+  limpRest() {
+    const p = this.obj.position;
+    if (this.agent) { const q = this.area.onNav(p.x, p.y, p.z); if (Math.hypot(q.x - p.x, q.z - p.z) < 2.5 && Math.abs(q.y - p.y) < 1.5) this.agent.teleport(q); }
+    this.area.onLimpRest?.(this);
+  }
+  /**
+   * Lying as a kept body says (bodies stay, src/bodies.js): dead, or knocked out with `upIn` seconds to go, where it
+   * lay and in the pose it lay in, with whatever had been taken off it still off. Frozen: it is solid parts again
+   * only when something moves it.
+   */
+  layAs(rec, upIn = 0) {
+    const o = this.obj, s = this.spot; if (s) { if (s.claimedBy === this) s.claimedBy = null; this.spot = null; }
+    this.sheet.health = rec.dead ? 0 : Math.max(1, this.sheet.maxHealth * 0.1);
+    this.state = rec.dead ? 'dead' : 'down'; this.dead = !!rec.dead; this.timer = upIn; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.rising = 0; this.flat = false; this.floored = null;
+    this.fightMode(false); this.setCarry(false);
+    if (this.agent) { const q = this.area.onNav(rec.p[0], rec.p[1], rec.p[2]); this.agent.teleport(q); this.agent.resetMoveTarget(); }
+    this.body.setEnabled(false);
+    this.yaw = rec.yaw || 0; o.position.set(rec.p[0], rec.p[1], rec.p[2]); o.rotation.set(0, this.yaw, 0);
+    const R = (this.rag ??= new Ragdoll(this.area, o, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
+    R.alive = !rec.dead;
+    this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.queued = null;
+    for (const name of rec.cut || []) R.bones[name]?.scale.setScalar(0.0001);
+    this.limpNow = true;
+    this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);
+    // (No pose kept, as for someone who was still falling when the place was left: they fall where they are.)
+    if (!R.setPose(rec.pose)) { this.limpNow = false; this.play('Idle_Loop', { fade: 0 }); this.mixer.update(0); this.limp(null, { push: 'none' }); }
+    return this;
+  }
+  /** They have just seen a body lying there: they stop and look at it for a moment. */
+  lookAtBody(n) { if (this.senses && (this.state === 'walk' || this.state === 'stroll' || this.state === 'act')) this.heardCrash?.(n.obj.position); }
+  /** A knock on someone lying limp (a round into a body, a thing thrown onto one): the body moves with it. */
+  limpKnock(hit, v) {
+    const R = this.rag; if (!R || !this.limpNow) return false;
+    if (!R.active && !R.start()) return false;
+    R.knock(hit, v);
+    return true;
+  }
+  /**
+   * Knocked flat by something heavy (a thrown crate): limp like a knockout, but they have their wits, and get up
+   * after a moment and go on with the fight, or run.
+   */
+  tumble(res, by) {
+    this.state = 'down'; this.flat = true; this.timer = rand(...LIMP_FALL.flat); this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true; this.rising = 0;
+    this.fightMode(false); this.agent.resetMoveTarget();
+    this.limp(by, { push: 'thrown', hit: res.part || 'body' });
+    this.floored = null;
+    this.body.setEnabled(false);
+    this.area.onFall?.(this, res, by);
+  }
+  /**
+   * Getting up from wherever the ragdoll left them: on their back or their face as they lie, turned the way they
+   * lie, the pose they lie in eased into the first of getting up (LIMP_FALL.blend), and eased back onto ground they
+   * can walk on if they ended off it. Returns the seconds it takes.
+   */
+  riseFromLimp() {
+    const R = this.rag, o = this.obj, A = this.area;
+    R.freeze(false);
+    const L = R.lie(), up = L.back ? 'LayToIdle' : 'Rise_Front', hips = R.bones[HUMAN.root];
+    const hq = hips.getWorldQuaternion(new THREE.Quaternion()), from = {};
+    for (const b of R.order) from[b.name] = b.quaternion.clone();
+    this.limpNow = false; this.prone = !L.back;
+    this.yaw = L.back ? L.yaw + Math.PI : L.yaw; o.rotation.set(0, this.yaw, 0);
+    this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.9, 0), 1.3);
+    this.mixer.stopAllAction(); this.current = null; this.currentName = '';
+    this.play(up, { once: true, fade: 0 }); this.mixer.update(0);
+    // (Where they must stand for the clip's first moment to have their hips where the hips lie.)
+    const k = o.scale.x, off = _fv.copy(hips.position).multiplyScalar(k).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.yaw);
+    const x = L.hips.x - off.x, z = L.hips.z - off.z, y = A.floorAt(x, L.hips.y, z);
+    o.position.set(x, y, z); o.updateMatrixWorld(true);
+    const clip = {}; for (const b of R.order) clip[b.name] = b.quaternion.clone();
+    from[HUMAN.root] = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hq);
+    this.blend = { t: 0, dur: LIMP_FALL.blend, from, clip, last: {}, fromP: hips.parent.worldToLocal(L.hips.clone()), clipP: hips.position.clone(), lastP: null, bones: R.order, hips };
+    this.blendPose(0);
+    const q = A.onNav(x, y, z);
+    this.agent.teleport(q);
+    this.riseSlide = Math.hypot(q.x - x, q.z - z) > 0.02 || Math.abs(q.y - y) > 0.02 ? { x0: x, y0: y, z0: z, x: q.x, y: q.y, z: q.z, t: 0, dur: clips[up].duration * LIMP_FALL.slide } : null;
+    return clips[up].duration;
+  }
+  /** The pose between lying limp and the clip, `u` of the way (0: as they lay; 1: the clip's own). Called after the
+   *  clips have moved the bones: a bone the clip has just turned afresh is taken as the clip's, and eased to. */
+  blendPose(u) {
+    const B = this.blend; if (!B) return;
+    for (const b of B.bones) {
+      const n = b.name, last = B.last[n];
+      if (last && !b.quaternion.equals(last)) B.clip[n].copy(b.quaternion);
+      if (u >= 1) b.quaternion.copy(B.clip[n]); else b.quaternion.copy(B.from[n]).slerp(B.clip[n], u);
+      (B.last[n] ??= new THREE.Quaternion()).copy(b.quaternion);
+    }
+    const h = B.hips;
+    if (B.lastP && !h.position.equals(B.lastP)) B.clipP.copy(h.position);
+    if (u >= 1) h.position.copy(B.clipP); else h.position.copy(B.fromP).lerp(B.clipP, u);
+    (B.lastP ??= new THREE.Vector3()).copy(h.position);
+    if (u >= 1) this.blend = null;
+  }
+
   /** Flat on the ground again in the pose their fall ended in (from `from`, a share of the fall: a little bounce). */
   lieDown(fade = 0.12, from = 1) {
     const name = this.lieClip || (this.prone ? 'Fall_Front' : 'Hit_Knockback');
@@ -990,12 +1141,12 @@ export class NPC {
 
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
   goDown(by = null) {
-    const wasLying = this.lying;
-    this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0;
+    const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
+    this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0; this.flat = false;
     this.fightMode(false);
     this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace * this.sheet.moveFactor;
-    if (!wasLying) this.fallInto(by ? this.fallWay(by) : { front: false, yaw: this.yaw }, 'Death01');
-    this.floored = null;
+    this.limp(by, { still: wasLying && !rising });               // (limp where they stood, or where they already lay)
+    this.floored = null; this.blend = null; this.riseSlide = null;
     this.body.setEnabled(false);                             // stepped over, not walked round
   }
 
@@ -1053,13 +1204,21 @@ export class NPC {
     const o = this.obj;
     if (this.state === 'down') {
       if ((this.timer -= dt) <= 0 && !this.rising) {
-        // Coming round: up off the ground, with a third of their health back.
-        this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * BRAWL.upWith); this.sheet.mendLimbs(0.2);
-        const up = this.prone ? 'Rise_Front' : 'LayToIdle';
-        this.play(up, { once: true, fade: 0.5 }); this.rising = clips[up].duration;
-      } else if (this.rising && (this.rising -= dt) <= 0) {
-        this.rising = 0; this.untouchable = false; this.prone = false; this.body.setEnabled(true);
-        if (this.burning && !this.burning.out) this.burnGo(area); else this.settle(area);
+        // Coming round: up off the ground from where they lie, with a third of their health back. (Whoever has
+        // hold of them loses it: nobody is dragged about awake.)
+        this.rag?.release(); this.area.onComeRound?.(this);
+        if (!this.flat) { this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * BRAWL.upWith); this.sheet.mendLimbs(0.2); }
+        this.rising = this.riseFromLimp();
+      } else if (this.rising) {
+        const S = this.riseSlide;
+        if (S) { S.t = Math.min(1, S.t + dt / S.dur); const u = ease(S.t); o.position.set(S.x0 + (S.x - S.x0) * u, S.y0 + (S.y - S.y0) * u, S.z0 + (S.z - S.z0) * u); if (S.t >= 1) this.riseSlide = null; }
+        if ((this.rising -= dt) <= 0) {
+          this.rising = 0; this.untouchable = false; this.prone = false; this.blend = null; this.riseSlide = null; this.body.setEnabled(true);
+          const flat = this.flat; this.flat = false;
+          if (this.burning && !this.burning.out) this.burnGo(area);
+          else if (flat && this.foe) { this.state = 'hit'; this.timer = 0.05; }      // (knocked flat: on with the fight, or away)
+          else this.settle(area);
+        }
       }
       return;
     }
@@ -1168,19 +1327,19 @@ export class NPC {
 
     // (Turned as they fall, so the fall goes the way the blow did: FALLS.)
     if (this.spin) { const S = this.spin, d = Math.atan2(Math.sin(S.to - this.yaw), Math.cos(S.to - this.yaw)); this.yaw += d * Math.min(1, dt * FALLS.turn); o.rotation.y = this.yaw; if ((S.t -= dt) <= 0) this.spin = null; }
-    // (Eased over the floor to where there is room to lie, as they come down: fallInto.)
-    if (this.rest) {
-      const R = this.rest; R.t = Math.min(1, R.t + dt / LIE.ease);
-      if (this.state !== 'dead' && this.state !== 'down') this.rest = null;
-      else { const u = ease(R.t); o.position.set(R.x0 + (R.x - R.x0) * u, R.y, R.z0 + (R.z - R.z0) * u); if (R.t >= 1) this.rest = null; }
-    }
-    // (Alight: the fire spreads, alive or dead; a body that died rolling comes to rest flat.)
-    const rollNow = this.burning ? this.burnStep(dt) : 0;
-    if (this.settleRoll) {
-      const S = this.settleRoll, h = BURN.thick * this.scale; S.t = Math.min(1, S.t + dt / 0.35);
-      const a = S.from + (S.to - S.from) * ease(S.t);
-      o.rotation.set(0, this.yaw, a); o.position.set(S.x + Math.cos(this.yaw) * h * Math.sin(a), S.y + h * (1 - Math.cos(a)), S.z - Math.sin(this.yaw) * h * Math.sin(a));
-      if (S.t >= 1) this.settleRoll = null;
+    // (Alight: the fire spreads, alive or dead.)
+    const rolled = this.burning ? this.burnStep(dt) : 0, rollNow = this.limpNow ? 0 : rolled;
+    // (Fallen by a clip because no ragdoll could be had, `limp`: at the clip's end they are limp where it left them.)
+    if (this.limpAfter > 0 && (this.limpAfter -= dt) <= 0) {
+      this.limpAfter = 0;
+      if ((this.state === 'dead' || this.state === 'down') && !this.limpNow && !this.rising) {
+        const R = this.rag, keep = R.order.map((b) => b.quaternion.clone()), hp = R.bones[HUMAN.root].position.clone();
+        this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.queued = null; this.spin = null;
+        R.order.forEach((b, i) => b.quaternion.copy(keep[i])); R.bones[HUMAN.root].position.copy(hp);
+        this.limpNow = true; this.obj.rotation.set(0, this.yaw, 0);
+        this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);
+        this.setCarry(false); this.area.onLimp?.(this); this.limpRest();
+      }
     }
     if (this.state === 'dead') return;
     // The drifter away from his camp to look at a crash (DISTRACT): when his time is up, or the moment he has
@@ -1287,7 +1446,7 @@ export class NPC {
     this.lookTick(dt);
     // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
     const lame = this.sheet.hurtLegs > 0 && this.agent && this.state !== 'down' && this.state !== 'dead';
-    if ((lame || this.obj.rotation.z) && !this.burning) {
+    if ((lame || this.obj.rotation.z) && !this.burning && !this.limpNow) {
       const v = lame ? this.agent.velocity() : null, sp = v ? Math.hypot(v.x, v.z) : 0;
       this.limpT = (this.limpT || 0) + dt * (4 + sp * 2.4);
       const want = sp > 0.25 ? Math.max(0, Math.sin(this.limpT)) * LIMP * (this.sheet.isHurt('rightLeg') ? -1 : 1) : 0;
@@ -1322,7 +1481,11 @@ export class NPC {
       shown = frustum.intersectsSphere(_sphere) && !((frame + this.index) % every);       // off screen: not animated at all
     }
     if (this.woken > 0) this.woken -= dt;
-    if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.mixer.update(this.animAcc); this.animAcc = 0; this.applyLook(); }
+    // (Limp, the bones are the ragdoll's: no clip moves them and the head does not turn to look. Getting up from
+    // limp, the pose they lay in is eased into the clip's.)
+    if (this.blend) this.blend.t += dt;
+    if (this.limpNow) { this.animAcc = 0; shown = false; }
+    else if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.mixer.update(this.animAcc); this.animAcc = 0; if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook(); }
     this.stepTick(dt, dd, shown);
     return shown;
   }
@@ -1347,6 +1510,7 @@ export class NPC {
     this.gone = true;                            // anyone still fighting this person stops (src/combat.js)
     if (this.agent) area.crowd.removeAgent(this.agent);
     area.world.removeRigidBody(this.body);
+    this.rag?.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);
     area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
@@ -1355,3 +1519,5 @@ export class NPC {
     this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });
   }
 }
+// (For src/bodies.js, which makes a cart's solid shape and may not import the physics twice over.)
+NPC.RAPIER = RAPIER; NPC.PEOPLE_GROUPS = PEOPLE_GROUPS;

@@ -298,7 +298,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     const wantBack = !own || swim ? 0 : BACK.level + ((handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4, -1.2, pitch);
     this.back += (wantBack - this.back) * Math.min(1, dt * 10);
@@ -484,6 +484,12 @@ export class PlayerBody {
         // Treading water: the hands scull out and in just under the surface.
         both((sg) => { const o = Math.sin(st * Math.PI * 2); return { p: at(V, sg * (0.3 + 0.1 * o), -0.2, 0.4), f: dirn(V, sg * 0.4, 0, 1), n: dirn(V, sg * 0.35 * o, -1, 0), hand: 'cup' }; });
       }
+      return out;
+    }
+    if (player.dragging) {
+      // Dragging a body (D-119): the right hand is down and ahead, closed over the wrist or ankle it has hold of.
+      const V = frame(0), h = player.dragHand(new THREE.Vector3());
+      out.r = palmOn(1, h, dirn(V, 0, -0.25, 1), new THREE.Vector3(0, -1, 0), 'cup');
       return out;
     }
     const held = player.held;

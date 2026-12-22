@@ -53,6 +53,12 @@ export function migrate(s) {
   // memories (memory.pq, memory.quests, memory.met, memory.likes). An older save has none of it, and none is needed:
   // each part starts from nothing, and a favor or a shift that was under way has its sheet opened when the game runs.
   if (s.v < 3) s.v = 3;
+  // 4 (phase 4, build 1, D-119): bodies stay, so the memories say who lies where (memory.lying, memory.creatures),
+  // what has been taken from whom (memory.pockets) and who lies knocked out (memory.out). An older save has nobody
+  // lying anywhere, as it was then: whoever was dead is still dead, and is not put back as a body.
+  // A line of the pack may now carry marks ("bottle|s=goodhaven": stolen); an older pack's lines are kinds with no
+  // marks, which is what they still mean, so they are kept as they are.
+  if (s.v < 4) { if (s.memory) { s.memory.lying = s.memory.lying || {}; s.memory.creatures = s.memory.creatures || {}; s.memory.pockets = s.memory.pockets || {}; s.memory.out = s.memory.out || []; } s.v = 4; }
   const b = blank();
   for (const k of Object.keys(b)) if (!(k in s)) s[k] = b[k];
   s.bodies = s.bodies || {};
