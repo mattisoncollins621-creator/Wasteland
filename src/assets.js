@@ -266,7 +266,14 @@ function townsfolkClips(fisher) {
       for (let i = 0; i < t.times.length; i++) { q.fromArray(t.values, i * 4).premultiply(r).toArray(t.values, i * 4); }
     }
   };
-  for (const n of ['Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop']) if (clips[n]) { clips[n] = clips[n].clone(); lift(clips[n], WALK_LIFT); }
+  // (The library's carrier staggers, bent right back under a boulder and looking at the sky. Carrying a crate is the
+  // ordinary walk in shorter, slower steps with the arms he holds it in, leaning back a little to balance it: D-122.)
+  if (clips.Walk_Carry_Loop) {
+    const own = clips.Walk_Carry_Loop, c = clips.Walk_Loop.clone(); c.name = 'Walk_Carry_Loop';
+    for (const t of c.tracks) { const [name, prop] = t.name.split('.'), from = prop === 'quaternion' && ARM.test(name) ? own.tracks.find((o) => o.name === t.name) : null; if (from) { const m = mean(from); for (let i = 0; i < t.times.length; i++) m.toArray(t.values, i * 4); } }
+    clips.Walk_Carry_Loop = c;
+  }
+  for (const n of ['Walk_Loop', 'Walk_Formal_Loop', 'Walk_Carry_Loop']) if (clips[n]) { clips[n] = clips[n].clone(); lift(clips[n], n === 'Walk_Carry_Loop' ? CARRY_LIFT : WALK_LIFT); }
 
   // Runs (D-076, D-088). The library's jog and sprint are a hero's bounding leap: he lands in a deep lunge (hips a
   // quarter of a metre down, knee bent near a right angle, chest thrown forward), has a foot on the ground for a
@@ -345,15 +352,42 @@ function townsfolkClips(fisher) {
     //    and as much higher or lower as puts the foot's lowest point where it is wanted.
     const legs = keys.map((k) => k.P.y - k.f), mid = legs.reduce((a, v) => a + v, 0) / legs.length;
     let base = Infinity; const straight = M.straight ?? RUN.straight;
+    // (Walking, whatever part of the sole is on the ground, the heel, then all of it, then the ball, goes straight back
+    // at one pace, M.pace: each ankle is placed for that, out from the middle of its step, and what it is moved by is
+    // eased away while the foot is in the air.)
+    const plant = (s) => {
+      const g = (j) => keys[((j % K) + K) % K][s], on = (j) => keys[((j % K) + K) % K].raw[s] < 0.012, dt = M.seconds / K;
+      const z = (j, c) => _v3.copy(g(j).pts[c][0]).applyQuaternion(g(j).Qf).z, low = (j) => g(j).pts.reduce((b, [q, y], c, all) => (_v3.copy(q).applyQuaternion(g(j).Qf).y - y < _v3.copy(all[b][0]).applyQuaternion(g(j).Qf).y - all[b][1] ? c : b), 0);
+      const was = Array.from({ length: K }, (_, j) => g(j).to.z), moved = new Array(K).fill(null);
+      let a = 0; while (a < K && !(on(a) && !on(a - 1))) a++;          // (where this foot comes down)
+      let b = a; while (on(b + 1) && b - a < K) b++;
+      // (The library's heel is already under the street when its toes are still coming up: it is down when they start to
+      // come down after it.)
+      const toes = (j) => { const [h, , t] = g(j).pts; return Math.asin(Math.max(-1, Math.min(1, _v3.copy(t[0]).sub(h[0]).normalize().applyQuaternion(g(j).Qf).y))); };
+      for (let n = 0; n < K / 6 && toes(a + 1) > toes(a) + 1e-4; n++) a++;
+      for (let j = a; j <= b; j++) g(j).on = true;
+      for (let j = b + 1; j < a + K; j++) { const u = (j - b) / (a + K - b), more = Math.max(g(j).want, M.clear * Math.sin(Math.PI * u) ** 0.8); g(j).to.y += more - g(j).want; g(j).want = more; }
+      keys[K][s].on = keys[0][s].on; (LANDS[src.name] ??= []).push((a % K) / K);
+      const mid = Math.round((a + b) / 2), at = { [mid]: was[((mid % K) + K) % K] };
+      for (let j = mid; j < b; j++) { const c = low(j); at[j + 1] = at[j] - M.pace * dt + z(j, c) - z(j + 1, c); }
+      for (let j = mid; j > a; j--) { const c = low(j); at[j - 1] = at[j] + M.pace * dt + z(j, c) - z(j - 1, c); }
+      for (let j = a; j <= b; j++) moved[j % K] = at[j] - was[j % K];
+      const from = moved[b % K], to = moved[a % K], air = a + K - b;
+      for (let j = b + 1; j < a + K; j++) moved[j % K] = from + (to - from) * smooth01((j - b) / air);
+      for (let j = 0; j < K; j++) g(j).to.z += moved[j];
+      keys[K][s].to.copy(keys[0][s].to); keys[K][s].want = keys[0][s].want;
+    };
+    for (const k of keys) for (const s of ['l', 'r']) {
+      const g = k[s], want = k.f * M.air + (k.h[s] - k.f) * M.lift; g.want = want; g.len = [g.Kn.distanceTo(g.H), g.A.distanceTo(g.Kn)];
+      g.to = new THREE.Vector3(g.A.x * (M.apart ?? 1), g.A.y + want - (k.raw?.[s] ?? k.h[s]), k.P.z + (g.A.z - k.P.z) * M.reach + M.set);
+    }
+    if (M.pace) { plant('l'); plant('r'); }
     for (const [j, k] of keys.entries()) {
       k.most = Infinity;                                              // (walking: as high as the legs that are on the ground let the hips be)
       k.rel = (legs[j] - mid) * M.bob + k.f * M.air;
       for (const s of ['l', 'r']) {
-        const g = k[s], want = k.f * M.air + (k.h[s] - k.f) * M.lift;
-        g.want = want;
-        g.to = new THREE.Vector3(g.A.x * (M.apart ?? 1), g.A.y + want - (k.raw?.[s] ?? k.h[s]), k.P.z + (g.A.z - k.P.z) * M.reach + M.set);
-        g.len = [g.Kn.distanceTo(g.H), g.A.distanceTo(g.Kn)];
-        if (k.h[s] >= RUN.down) continue;
+        const g = k[s];
+        if (M.pace ? !g.on : k.h[s] >= RUN.down) continue;
         const high = g.to.y + Math.sqrt(Math.max(0, ((g.len[0] + g.len[1]) * straight) ** 2 - (g.to.x - g.H.x) ** 2 - (g.to.z - g.H.z) ** 2)) - (g.H.y - k.P.y);
         base = Math.min(base, high - k.rel); k.most = Math.min(k.most, high);
       }
@@ -361,11 +395,15 @@ function townsfolkClips(fisher) {
     // (A walk, D-122: the hips ride over the leg that is standing, nearly straight, and sink a little from one to the
     // other, as a person's do: as high as the legs allow, smoothed over M.ease seconds, `bob` of the rise and fall kept.)
     if (M.ease) {
+      // (Between one foot leaving and the other landing: from the one height to the other.)
+      for (let j = 0; j < K; j++) if (keys[j].most === Infinity) { let a = 1, b = 1; const at = (i) => keys[((i % K) + K) % K].most; while (at(j - a) === Infinity && a < K) a++; while (at(j + b) === Infinity && b < K) b++; keys[j].gap = (at(j - a) * b + at(j + b) * a) / (a + b); }
+      for (const k of keys) if (k.gap != null) k.most = k.gap;
+      keys[K].most = keys[0].most;
       const per = Math.round(M.ease / M.seconds * K), at = (j) => keys[((j % K) + K) % K].most;
       const soft = keys.map((_, j) => { let a = 0, b = 0; for (let d = -per * 2; d <= per * 2; d++) { const g = Math.exp(-0.5 * (d / per) ** 2); a += g * at(j + d); b += g; } return a / b; });
-      const lo = Math.min(...soft); let over = 0;
-      const want = soft.map((v) => lo + (v - lo) * M.bob); want.forEach((v, j) => { over = Math.max(over, v - keys[j].most); });
-      base = 0; keys.forEach((k, j) => { k.rel = want[j] - over; });
+      const lo = Math.min(...soft);
+      
+      base = 0; keys.forEach((k, j) => { k.rel = Math.min(lo + (soft[j] - lo) * M.bob, k.most); });
     }
     // 6. Bend each leg to put its ankle there (the knee keeps pointing the way the library has it), and write it down.
     const track = (name) => clip.tracks.find((t) => t.name === name), hip = track('pelvis.position');
@@ -379,7 +417,7 @@ function townsfolkClips(fisher) {
         const line = V().copy(g.A).sub(g.H).normalize(), side = V().copy(g.Kn).sub(g.H); side.addScaledVector(line, -side.dot(line)); if (side.length() < 0.02) side.copy(fwd);
         // (Walking, a foot swinging through keeps the turn it has at the ankle, not the one it has over the ground: the
         // shin over it is more upright than the library's. That moves its lowest point, so it is put right and tried again.)
-        const swing = M.sole ? smooth01((k.raw[s] - 0.01) / 0.07) : 0;
+        const swing = M.sole && !g.on ? smooth01((k.raw[s] - 0.01) / 0.07) : 0;
         for (let again = swing > 0 ? 4 : 1; again > 0; again--) {
           const v = b3.copy(g.to).sub(H), D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(v.length(), (L1 + L2) * 0.995)); v.normalize();
           pole.copy(side).addScaledVector(v, -side.dot(v)).normalize();
@@ -498,8 +536,9 @@ function townsfolkClips(fisher) {
   // people's steps (src/npc.js stepTick, D-088).
   for (const name of ['Walk_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {
     const c = clips[name]; if (!c) continue;
+    if (LANDS[name]) { STEPS[name] = [...LANDS[name]].sort((x, y) => x - y); continue; }      // (the walks: where their making put the heels down)
     const n = c.tracks[0].times.length - 1, up = { l: [], r: [] }, at = [];
-    for (let i = 0; i < n; i++) { poseAt(c, i); for (const k of ['l', 'r']) up[k].push((WALK[name] ? sole(k) : low(SIDE[k].feet) - ground) > (WALK[name] ? 0.012 : RUN.down)); }
+    for (let i = 0; i < n; i++) { poseAt(c, i); for (const k of ['l', 'r']) up[k].push(low(SIDE[k].feet) - ground > RUN.down); }
     for (const k of ['l', 'r']) for (let i = 0; i < n; i++) if (up[k][i] && !up[k][(i + 1) % n]) { at.push(((i + 1) % n) / n); break; }
     STEPS[name] = at.sort((x, y) => x - y);
   }
@@ -526,23 +565,24 @@ export const RUN = {
   down: 0.035, straight: 0.975, jog: 3.0, sprint: 4.6,
 };
 /**
- * The walks (made in townsfolkClips by the same code; D-122). sole: a foot's height is its sole's, heel and all.
+ * The walks (made in townsfolkClips by the same code; D-122). pace: metres a second a foot on the ground goes back at. clear: metres a foot is lifted over the ground at least as it swings through. sole: a foot's height is its sole's, heel and all.
  * straight: how nearly straight (1) a leg on the ground may get; ease: the hips' path over the legs is smoothed over
  * this many seconds; apart: the share kept of how far apart the feet are set; the rest as for the runs. (The women's walk is made from the ordinary one, after.)
  */
 export const WALK = {
-  Walk_Loop: { sole: true, reach: 0.96, set: 0.03, air: 1, lift: 0.35, bob: 0.75, turn: 1, straight: 0.996, ease: 0.07, apart: 0.78 },
-  Walk_Formal_Loop: { sole: true, reach: 0.96, set: 0.03, air: 1, lift: 0.35, bob: 0.75, turn: 1, straight: 0.996, ease: 0.07, apart: 0.78 },
-  Walk_Carry_Loop: { sole: true, seconds: 1.5, reach: 0.72, set: 0.05, air: 1, lift: 0.35, bob: 0.6, turn: 0.6, straight: 0.992, ease: 0.09, apart: 0.8 },
+  Walk_Loop: { sole: true, pace: 0.9, reach: 0.88, set: 0.03, air: 1, lift: 0.35, clear: 0.03, bob: 0.95, turn: 1, straight: 0.998, ease: 0.05, apart: 0.78 },
+  Walk_Formal_Loop: { sole: true, pace: 0.9, reach: 0.88, set: 0.03, air: 1, lift: 0.35, clear: 0.03, bob: 0.95, turn: 1, straight: 0.998, ease: 0.05, apart: 0.78 },
+  Walk_Carry_Loop: { sole: true, seconds: 1.4, pace: 0.7, reach: 0.72, set: 0.04, air: 1, lift: 0.35, clear: 0.03, bob: 0.9, turn: 0.6, straight: 0.994, ease: 0.06, apart: 0.8 },
 };
 /** When each foot comes down in each walk and run: the share of the clip gone by, one number for each foot (filled
  *  in by townsfolkClips; D-088). */
-export const STEPS = {};
+export const STEPS = {}, LANDS = {};
 /** The pace each walk's feet are made for, metres a second for a body of scale 1 (measured, D-083: the ball of the
  *  foot on the ground goes back this fast under a body held still; `tools/walk-check.js` measures it again). */
-export const PACE = { Walk_Loop: 1.02, Walk_F_Loop: 1.05, Walk_Carry_Loop: 0.68, Crouch_Fwd_Loop: 0.76 };
+export const PACE = { Walk_Loop: 0.9, Walk_F_Loop: 0.9, Walk_Carry_Loop: 0.7, Crouch_Fwd_Loop: 0.76 };
 // How far the walks are straightened (radians; negative leans back): back, then neck and head.
 const WALK_LIFT = { spine_01: -0.04, spine_02: -0.03, neck_01: -0.05, Head: -0.07 };
+const CARRY_LIFT = { spine_01: -0.09, spine_02: -0.07, neck_01: 0.0, Head: -0.02 };       // (and carrying, a little further back)
 
 /**
  * The women's walk, made from the ordinary walk (the animation library has no other): the hips sway over the
