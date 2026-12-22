@@ -144,6 +144,41 @@ Run it again for every head after changing the tool: `for h in art/heads/*/; do 
 public/assets/characters/fisher.glb public/assets/characters/heads/$(basename $h).glb; done`.
 Check it with `/preview.html?model=lineup&heads=1` (every head, untweaked; add `&only=<name>` for one).
 
+### Jonah and Wren (the base man and the base woman, D-121)
+
+Six pictures each: body front, back and side; head front, back and side. No hair and no beard: those are pieces of
+their own later. Start with the first prompt, then ask for the others in the same Gemini chat, so it stays one person.
+
+Body, front (Jonah):
+
+```
+Stylized low-poly 3D game character, flat muted colors, chunky simple shapes, hand-painted look, no fine detail, no text. Realistic adult body proportions, not cartoon or big-headed. A 29-year-old man, lean and fit from outdoor work, average height, light tan skin, natural eyebrows, completely bald with a smooth clean-shaven face. No beard, no stubble, no scars, no tattoos, no jewelry. He wears only a plain fitted grey sleeveless undershirt and plain fitted grey knee-length shorts. Bare arms, bare feet, neck and collarbones clearly visible. Full body, standing straight, facing the camera directly, A-pose with arms held out from the sides at 45 degrees, hands open and empty with fingers slightly apart, legs slightly apart, neutral expression. Plain white background, soft even lighting, no shadows, no ground, no other objects.
+```
+
+Body, front (Wren): the same, with "A 29-year-old woman, lean and fit from outdoor work, average height, light tan skin,
+natural eyebrows, completely bald. No makeup, no scars, no tattoos, no jewelry. She wears only".
+
+Then, for each of them:
+
+```
+The same person, exactly the same, same pose and same size in the picture, seen from directly behind.
+```
+```
+The same person, exactly the same, same pose and same size in the picture, seen from exactly their left side, a true side view at 90 degrees.
+```
+```
+The same person, head and neck only, large in the picture, like a sculpted bust cut off at the base of the neck. Facing the camera directly, neutral expression, mouth closed, eyes open. Plain white background, soft even lighting, no shadows, no other objects.
+```
+```
+The same head and neck, same size in the picture, seen from directly behind.
+```
+```
+The same head and neck, same size in the picture, seen from exactly their left side, a true profile at 90 degrees, the whole ear visible.
+```
+
+Good ones: the side view shows one eye and one ear, not a three-quarter view; the white is paper white all round; the
+face is the same face in all of them.
+
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
 whatever is just under the chin at the front, so heads with thin necks and no beard still fit.

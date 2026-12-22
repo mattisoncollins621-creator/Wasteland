@@ -3573,6 +3573,29 @@ air. Then when they stand up the crate floats in front of them while they Chase 
 - *Not tested (Claude saw stills and numbers only):* any of it in motion; the feel of the drag's weight; the
   Chromebook's frame rate; a controller.
 
+**D-121. A fix pass before build 2, and new bodies for Jonah and Wren after it (Matt's cards, Dec 22).**
+
+Matt played `a751a76` on his work PC and sent four videos and five photos. Nothing was changed while they were
+gone through. His cards: the new bodies "After build 2", the fix pass "Yes, in a fresh chat".
+
+- **The order now:** the fix pass, then build 2 (water), then the new Jonah and Wren with a new creator, then builds
+  3 and 4 and the rest as planned. The new bodies come before builds 3 and 4 because those put wounds, blood and
+  lost limbs on bodies, which would otherwise be done twice.
+- **One base man and one base woman (Matt):** "Maybe instead of picking between each of the characters we come up with
+  one base model for the male and female main character and allow the player to adjust their hair, face, body, and
+  clothes. They could also add scars, tattoos, etc." This is the shared body that "Tops and bottoms" (Parked) already
+  needs, brought forward for the player only. Hair and beards are pieces of their own; scars and tattoos are laid
+  on one skin; build goes in steps, slim to heavy, so clothes still fit. The townsfolk move onto the same
+  bodies in phase 5, when their outfits are remade anyway, so the old outfits' necks are not rebuilt now.
+- **Jonah and Wren are about 29** (Story, "Ages"). Matt: "you can pick an old person for that". The ponytail, scarred,
+  elder and silver-bun faces leave the player's choices in the fix pass; the townsfolk keep them.
+- **Side pictures.** Every head and outfit was painted from a front and a back picture only, so what faces sideways
+  is stretched from the two edges: smeared cheeks and jaws, stripes down sleeves. The new bodies get a side picture of
+  the body and of the head (prompts: `docs/ART.md`, "Jonah and Wren"); the old ones are left as they are.
+- **What the videos and photos showed, for the fix pass:** in `docs/HANDOFF.md`, "The fix pass".
+- **Waits:** tuning running, falling and fighting moves, until after build 4 (builds 2 to 4 add to them); where frightened
+  people run to, until the real town (phase 5). The walk does not wait: everybody shares it.
+
 ## Open items
 
 - **After D-120, for Matt's eyes:** the sisters pushing, washing, wrapping, lifting and leaving, outdoors and in the pub;
