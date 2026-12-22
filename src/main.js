@@ -34,7 +34,7 @@ import { clock } from './clock.js';
 import { makeWait, REST } from './wait.js';
 import { Director } from './routines.js';
 import { makeJob, CRATE_JOB, DAYS_PAY, MONEY } from './job.js';
-import { sound, play as playSound, loadSounds, warm as warmSound, ambience, ambienceTick, airMix, AIR, AMBIENCE, SOUND_LIST, AMBIENCE_LIST } from './sound.js';
+import { sound, play as playSound, hold as holdSound, loadSounds, warm as warmSound, ambience, ambienceTick, airMix, AIR, AMBIENCE, SOUND_LIST, AMBIENCE_LIST } from './sound.js';
 import { PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pick as pickMusic } from './music.js';
 import { makeSoundRoom } from './soundroom.js';
 for (const ev of ['keydown', 'mousedown']) addEventListener(ev, warmSound, { once: true });
@@ -164,7 +164,8 @@ player.onImpact = (res, who, kind) => {
   const landed = res && res.hit && !res.parried && !res.dodged, big = kind === 'heavy' || !!res?.combo;
   playSound(!res ? 'knock' : !landed ? 'miss' : res.blocked ? 'block' : big ? 'heavy' : 'hit');
   if (!res) rumble('knock'); else if (landed) rumble(res.blocked ? 'blocked' : res.combo ? 'combo' : big ? 'heavy' : 'hit');
-  if (res?.floored) setTimeout(() => playSound('fall'), 380);           // they hit the ground a moment after the blow
+  // (They hit the ground a moment after the blow. Someone gone limp makes the sound when they really land: D-119.)
+  if (res?.floored && !who?.rag?.active) setTimeout(() => playSound('fall'), 380);
 };
 // The revolver (D-080): what a shot does on screen and in your ears, and the counter of rounds.
 const puff = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8cdb8, transparent: true, opacity: 0, depthWrite: false }));
@@ -347,7 +348,7 @@ player.onThrownHit = (res, who, d) => {
   const then = res.down || res.out ? (who.kindName ? ': it is dead' : ': knocked out') : res.tripped ? ': tripped' : res.floored ? ': down they go' : '';
   hud.foe(who, whoIs(who), res.hit ? `your ${thingName(d.id)} hit for ${Math.round(res.damage)}${then}` : `your ${thingName(d.id)} missed`);
   playSound('hit');
-  if (res.floored || res.out) setTimeout(() => soundAt('fall', who.obj?.position || player.pos, 1, 30), 380);
+  if ((res.floored || res.out) && !who.rag?.active) setTimeout(() => soundAt('fall', who.obj?.position || player.pos, 1, 30), 380);
 };
 // Knocked down (D-091): the thud of it, what to do about it (said once), and the bar that fills as you get up.
 let downTold = false, downShown = -1;
@@ -544,7 +545,7 @@ const limpBench = {
     this.dead = up.slice(0, 10); this.live = up.slice(10);
     this.dead.forEach((n, i) => ring(n, i, this.dead.length, 1.6)); this.live.forEach((n, i) => ring(n, i + 0.5, this.live.length, 3.3));
     this.place = area; this.hooks = [area.onDeath, area.onLimp, area.onLimpRest, area.onComeRound];
-    area.onDeath = area.onLimp = area.onLimpRest = area.onComeRound = null;
+    area.onDeath = area.onLimp = area.onLimpRest = area.onComeRound = area.onLimpLand = null;
     for (const n of this.dead) { n.sheet.health = 0; n.die(); }
   },
   tick(dt) {
@@ -706,6 +707,22 @@ hud.book = pack.book = quests.book = book; book.nav = nav;
 // Searching a body (src/search.js, D-119): a page of the handbook that is not on its tabs.
 /** What a body is called: one of the six by name, the drifter, anyone else a townsperson. */
 const bodyName = (n) => (n.kindName ? `The ${n.name.toLowerCase()}` : n.person ? n.person.name : n.gunman ? 'The drifter' : n.sister ? n.name : 'Townsperson');
+// The sounds that go on for as long as something does (D-119): a body dragged, while you move; the sisters' handcart,
+// while it rolls, by how near it is.
+const HELD_SOUNDS = { drag: { from: 0.2, full: 1.0 }, cart: { from: 0.25, reach: 40 } };
+const cartWas = new THREE.Vector3(); let cartHad = false;
+function heldSounds(dt) {
+  const D = HELD_SOUNDS.drag;
+  holdSound('bodyDrag', player.dragging && player.speed > D.from ? Math.min(1, player.speed / D.full) : 0);
+  const g = bodies.collecting?.cart?.g; let roll = 0;
+  if (g) {
+    const p = g.position, went = cartHad && dt > 0 ? Math.hypot(p.x - cartWas.x, p.z - cartWas.z) / dt : 0, d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+    if (went > HELD_SOUNDS.cart.from && went < 8) roll = heardAt(d) * Math.max(0, 1 - d / HELD_SOUNDS.cart.reach);
+    cartWas.copy(p);
+  }
+  cartHad = !!g;
+  holdSound('cartRoll', roll);
+}
 const search = makeSearch({ $: hud.$, player, bodies, book, name: bodyName, heard: (kind) => playSound(kind) });
 search.close = () => play();
 input.onChange = () => { if (book.open) book.foot(); };
@@ -901,6 +918,8 @@ async function goNow(id, spawn) {
   bodies.told(area);                                        // who lies knocked out somewhere is given no second body here
   // (Not in a benchmark, whose crowd is nobody's neighbours: nothing of it is kept.)
   area.onLimp = (n) => { if (player.lock === n) player.unlock(); if (!bench.active) bodies.note(n); };
+  // A limp body lands (src/ragdoll.js): its thud, louder the harder it came down, a dog's lighter.
+  area.onLimpLand = (R, hard) => { const p = R.parts[0]?.body.translation(); if (p) soundAt('fall', p, Math.min(1, Math.max(0.45, hard / 3.5)) * (R.spec === DOG ? 0.55 : 1), 30); };
   area.onLimpRest = (n) => { if (!bench.active) bodies.rested(n); else n.poolOwed = false; };
   area.onComeRound = (n) => { if (player.dragging === n) player.letGo(); bodies.cameRound(n); };
   area.collect ??= null;
@@ -1508,6 +1527,7 @@ function tick(now) {
     area.update(dt, camera, frustum, frame, settings.animLod);
     gore.tick(dt); prof.mark('blood'); shards.tick(dt); fireTick(dt); prof.mark('fire'); area.glowTick(dt, frame, worth);
     if (!bench.active) { bodies.tick(dt); prof.mark('people'); }
+    heldSounds(dt);
   }
 
   if (settings.shadows) {
@@ -1608,7 +1628,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { THREE, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

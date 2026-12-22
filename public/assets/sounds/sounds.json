@@ -593,6 +593,33 @@
    }
   ]
  },
+ "bodyDrag": {
+  "gain": 0.5,
+  "vary": 0,
+  "takes": [
+   {
+    "file": "ludo_body_drag.ogg"
+   }
+  ]
+ },
+ "cartRoll": {
+  "gain": 0.5,
+  "vary": 0,
+  "takes": [
+   {
+    "file": "ludo_cart_roll.ogg"
+   }
+  ]
+ },
+ "search": {
+  "gain": 0.6,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_search.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

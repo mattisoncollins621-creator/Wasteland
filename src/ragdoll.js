@@ -22,6 +22,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * still     a ragdoll is at rest when every part is slower than `lin` m/s and `ang` rad/s for `time` seconds
  * longest   seconds a ragdoll may move before it is frozen where it is (never an endless twitch)
  * least     seconds it moves at least (the fall itself)
+ * lands     the hips must have been falling this fast (m/s) for their stopping to count as landing (its sound)
  * ripe      a moving ragdoll may be frozen to make room for another once it has moved [this long and is all but
  *           still, or this long whatever it is doing]: before that it is in the middle of its fall and is left to it
  * cone      how hard a joint past its limit is brought back (a rate, 1/s), and the most it is turned back in a second
@@ -36,7 +37,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  */
 export const RAG = {
   most: 4, density: 8, friction: 0.9, bounce: 0.02, linDamp: 0.3, angDamp: 2.4,
-  still: { lin: 0.14, ang: 0.6, time: 0.6 }, longest: 7, least: 0.7, ripe: [0.9, 1.8],
+  still: { lin: 0.14, ang: 0.6, time: 0.6 }, longest: 7, least: 0.7, ripe: [0.9, 1.8], lands: 1.2,
   cone: { rate: 14, most: 9 },
   push: { blow: 2.3, thrown: 2.8, shot: 3.2, none: 0.9, hips: 0.45, legs: 0.1 }, up: 0.5,
   edge: { off: 0.32, back: 9 },
@@ -182,7 +183,7 @@ export class Ragdoll {
       this.joints.push(joint);
     }
     if (!this.parts.length) return false;
-    this.frozen = false; this.t = 0; this.stillT = 0; this.byBone = byBone;
+    this.frozen = false; this.t = 0; this.stillT = 0; this.byBone = byBone; this.down = 0; this.landed = false;
     A.rags.add(this);
     this.sync();
     return true;
@@ -255,6 +256,8 @@ export class Ragdoll {
     for (const p of this.parts) { const v = p.body.linvel(), w = p.body.angvel(); if (Math.hypot(v.x, v.y, v.z) > RAG.still.lin || Math.hypot(w.x, w.y, w.z) > RAG.still.ang) { fast = true; break; } }
     this.stillT = fast ? 0 : this.stillT + dt;
     const y = this.parts[0].body.translation().y;
+    // The moment it lands (for its sound): the hips were falling, and have been stopped. Once for each fall.
+    if (!this.landed) { const vy = this.parts[0].body.linvel().y; if (vy < this.down) this.down = vy; else if (this.down < -RAG.lands && vy > this.down * 0.35) { this.landed = true; this.area.onLimpLand?.(this, -this.down); } }
     if (this.hold) return;
     // (In the sea it never quite lies still: it is frozen where it floats once it has stopped going anywhere.)
     if ((this.t > RAG.least && this.stillT > RAG.still.time) || this.t > (this.wet ? RAG.longest * 0.7 : RAG.longest) || y < -15) this.freeze();

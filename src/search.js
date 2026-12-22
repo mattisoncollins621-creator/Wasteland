@@ -24,7 +24,7 @@ export function makeSearch({ $, player, bodies, book, name, heard = null }) {
     who: null, sel: null, told: '', stole: false, last: null,
     get open() { return book.is('search'); },
     /** Open the page on `n`'s pockets. */
-    show(n) { if (!n?.sheet || n.kindName) return false; api.who = n; api.sel = null; api.told = ''; api.stole = false; api.last = null; return book.show('search'); },
+    show(n) { if (!n?.sheet || n.kindName) return false; api.who = n; api.sel = null; api.told = ''; api.stole = false; api.last = null; const shown = book.show('search'); heard?.('search'); return shown; },
     /** What is on them, as the page lists it: [{ key, name, n, lb, worth }], their Betties first. */
     lines() {
       const n = api.who; if (!n) return [];

@@ -248,13 +248,18 @@
       put(v, 0, 0, -8, 0); put(w, 30, 0, -30, 0); for (const o of people()) if (o !== v && o !== w) put(o, 32, 0, -32, 0);
       me(0, 1.2, -5.6, Math.PI, 0); await wait(300);
       v.sheet.add('bottle', 2); v.sheet.money = Math.max(1, v.sheet.money);
+      // (The sounds, D-119: the thud when they land, once; the rustle when their pockets are opened.)
+      const snd = W.sound; snd.on = true; W.warmSound(); await until(() => ['fall', 'search', 'bodyDrag', 'cartRoll'].every((k) => snd.takes(k).some((t) => t.ready)), 20000);
+      out.sounds = { ready: ['fall', 'search', 'bodyDrag', 'cartRoll'].filter((k) => snd.takes(k).some((t) => t.ready)).join(' ') }; snd.log.length = 0;
       v.sheet.health = 0; v.goDown(from(0, -6.5));
       await until(() => a.rags.size === 0, 30000);
+      out.sounds.falls = snd.log.filter((k) => k === 'fall').length; out.sounds.landed = v.rag.landed; snd.log.length = 0;
       const h = bone(v, 'spine_02'); me(h.x, h.y + 0.95, h.z + 1.2, 0, -0.8); await until(() => W.bodyAt === v, 6000, 60);
       const prompt = promptNow(), at = W.bodyAt === v;
       // (A tap of E opens the page on their pockets; the game is paused while it is open.)
       key('KeyE', 'keydown'); await new Promise((r) => setTimeout(r, 60)); key('KeyE', 'keyup'); await new Promise((r) => setTimeout(r, 250));
       const open = W.search.open, lines = W.search.lines().map((l) => [l.key, l.n]), paused = W.book.open, text = document.getElementById('searchbody').textContent;
+      out.sounds.search = snd.log.filter((k) => k === 'search').length;
       const money0 = S.money, betties = v.sheet.money;
       // (With a controller: every line and button can be reached, A on a line takes it.)
       W.useController(true); await new Promise((r) => setTimeout(r, 80));
@@ -313,9 +318,11 @@
       const p0 = P.pos.clone(), t0 = performance.now(); let gt = 0; const upd = P.update; P.update = function (dt, ...r) { gt += dt; return upd.call(this, dt, ...r); };
       P.yaw = Math.atan2(P.pos.x - door.pos.x, P.pos.z - door.pos.z) + Math.PI; P.pitch = -0.4;
       P.keys.add('KeyS'); P.keys.add('ShiftLeft');
-      await until(() => Math.hypot(P.pos.x - p0.x, P.pos.z - p0.z) > 2.6 || !P.dragging, 40000, 50);
+      let dragHeard = 0; const hadBefore = 'bodyDrag' in W.sound.held();
+      await until(() => { dragHeard = Math.max(dragHeard, W.sound.held().bodyDrag || 0); return Math.hypot(P.pos.x - p0.x, P.pos.z - p0.z) > 2.6 || !P.dragging; }, 40000, 50);
       P.keys.clear(); const went = Math.hypot(P.pos.x - p0.x, P.pos.z - p0.z), pace = went / Math.max(gt, 1e-3); P.update = upd;
-      await wait(400);
+      await wait(400); await new Promise((r) => setTimeout(r, 500));
+      if (out.sounds) out.sounds.drag = { standing: hadBefore, moving: r2(dragHeard), stopped: 'bodyDrag' in W.sound.held(), stillHeld: P.dragging === v };
       const h1 = bone(v, 'pelvis');
       out.drag = { atBody, held, prompt, went: r2(went), pace: r2(pace), walk: r2(W.PLAYER.walk * P.sheet.moveFactor), still: P.dragging === v, came: r2(Math.hypot(h1.x - h0.x, h1.z - h0.z)), behind: r2(Math.hypot(h1.x - P.pos.x, h1.z - P.pos.z)), moving: a.rags.size };
       // (At a door, E takes them through with you.)
@@ -352,10 +359,11 @@
       rec.call = clock.total; W.pace = 3;
       await until(() => !!B.collecting, 20000);
       const C = B.collecting; out.collect.sisters = C ? { two: C.two.length, women: C.two.every((m) => m.sister), cart: !!C.cart, from: C.two.map((m) => r2(Math.hypot(m.obj.position.x - a.collect.from[0], m.obj.position.z - a.collect.from[2]))) } : null;
-      let phases = new Set(), cartMoved = 0, c0 = null, wrapped = false, solidCart = 0;
-      await until(() => { const c = B.collecting; if (c) { phases.add(c.phase); if (c.cart) { c0 ??= c.cart.g.position.clone(); cartMoved = Math.max(cartMoved, c.cart.g.position.distanceTo(c0)); solidCart = c.cart.body.numColliders(); if (c.load) wrapped = true; } } return !c; }, 240000, 100);
+      let phases = new Set(), cartMoved = 0, c0 = null, wrapped = false, solidCart = 0, cartHeard = 0, washHeard = 0;
+      await until(() => { const c = B.collecting; if (c) { phases.add(c.phase); const hr = W.sound.held().cartRoll || 0; if (c.phase === 'wash') { if (c.t > 1) washHeard = Math.max(washHeard, hr); } else cartHeard = Math.max(cartHeard, hr); if (c.cart) { c0 ??= c.cart.g.position.clone(); cartMoved = Math.max(cartMoved, c.cart.g.position.distanceTo(c0)); solidCart = c.cart.body.numColliders(); if (c.load) wrapped = true; } } return !c; }, 240000, 100);
       W.pace = 1;
       await until(() => a.npcs.filter((m) => m.sister).length === 0, 60000);
+      await new Promise((r) => setTimeout(r, 600)); if (out.sounds) out.sounds.cart = { rolling: r2(cartHeard), washing: r2(washHeard), after: 'cartRoll' in W.sound.held() };
       out.collect.done = { phases: [...phases], gone: !a.npcs.includes(v), rec: !B.list.includes(rec), sistersLeft: a.npcs.filter((m) => m.sister).length === 0, npcs: [npcs0, a.npcs.length], cartMoved: r2(cartMoved), wrapped, solidCart, cartGone: !a.group.getObjectByName('sisters-handcart') };
       W.view(null);
       // (While you are elsewhere: one in plain view is found and taken within hours; one hidden is not, however long

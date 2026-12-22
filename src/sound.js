@@ -30,7 +30,7 @@ export const SOUND_LIST = [
   { kind: 'hurt', group: 'Fighting', name: 'A blow you take', when: 'You are hit or bitten' },
   { kind: 'counter', group: 'Fighting', name: 'Counter', when: 'You turn a blow aside at the last moment' },
   { kind: 'dodge', group: 'Fighting', name: 'Dodge', when: 'You step out of the way (Q)' },
-  { kind: 'fall', group: 'Fighting', name: 'Body hitting the ground', when: 'Someone is knocked off their feet' },
+  { kind: 'fall', group: 'Fighting', name: 'Body hitting the ground', when: 'Someone is knocked off their feet, or a limp body lands' },
   { kind: 'knock', group: 'Fighting', name: 'Fist on wood', when: 'You punch a sign, a crate or a wall' },
   { kind: 'shot', group: 'Guns', name: 'Revolver shot', when: 'You fire, or someone within 30 m of you does' },
   { kind: 'shotFar', group: 'Guns', name: 'Gunshot far off', when: 'Someone fires more than 30 m away' },
@@ -62,6 +62,10 @@ export const SOUND_LIST = [
   { kind: 'breakPlate', group: 'The world', name: 'Dinner plate shattering', when: 'A plate breaks' },
   { kind: 'breakLantern', group: 'The world', name: 'Oil lantern breaking', when: 'An oil lantern breaks' },
   { kind: 'breakLanternFire', group: 'The world', name: 'Oil lantern breaking, causing a fire', when: 'An oil lantern breaks and its oil catches' },
+  // Phase 4's build 1 (D-119), made with Ludo from the build chat's prompts (Matt, Dec 22): recordings only.
+  { kind: 'bodyDrag', group: 'The world', name: 'Dragging a body', when: 'You drag someone along the ground: it goes on for as long as you move' },
+  { kind: 'cartRoll', group: 'The world', name: 'Handcart wheels', when: 'The Mouton sisters wheel their handcart near you: it goes on while it rolls' },
+  { kind: 'search', group: 'The world', name: 'Searching pockets', when: 'You open the search page on someone lying' },
   { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
@@ -297,6 +301,33 @@ export function play(kind, vol = 1) {
   // (A kind may be a recording with nothing made up behind it: with its takes switched off it is silent.)
   try { sound.last = kind; sound.lastWas = sample(kind, vol) ? 'recorded' : KINDS[kind] ? 'made' : 'none'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
 }
+/** A recording kept going for as long as something lasts (a body dragged, the cart's wheels: D-119). Call it every
+ *  frame with how loud it should be now (`vol`, 0: stop); it eases there over HELD.ease seconds, and stops by itself
+ *  HELD.left seconds after the last call (the game paused, the place left). Nothing happens for a kind with no
+ *  recording in use. */
+export const HELD = { ease: 0.12, left: 0.3, out: 0.25 };
+const held = {}; let heldWatch = null;
+function heldStop(kind) { const H = held[kind]; if (!H) return; delete held[kind]; try { H.g.gain.setTargetAtTime(0, ctx.currentTime, HELD.out / 3); H.src.stop(ctx.currentTime + HELD.out); } catch { /* already stopped */ } }
+export function hold(kind, vol = 0) {
+  let H = held[kind];
+  if (!(vol > 0.004) || !sound.on) { if (H) heldStop(kind); return; }
+  try {
+    if (!H) {
+      if (!kinds[kind] || !ready()) return;
+      const K = kinds[kind], t = K.takes.find((x) => x.data && used(kind, x));
+      if (!t) { if (waiting.length) decode(kind); return; }
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = t.data; src.loop = true; src.playbackRate.value = K.rate * t.rate; g.gain.value = 0; src.connect(g); g.connect(master); src.start();
+      H = held[kind] = { src, g, base: K.gain * t.gain, file: t.file };
+      sound.last = kind; sound.lastWas = 'recorded'; sound.lastFile = t.file; sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift();
+      if (!heldWatch) heldWatch = setInterval(() => { for (const k of Object.keys(held)) if (ctx.currentTime - held[k].at > HELD.left) heldStop(k); }, 100);
+    }
+    H.at = ctx.currentTime; H.vol = vol;
+    H.g.gain.setTargetAtTime(H.base * level(kind) * vol, ctx.currentTime, HELD.ease / 3);
+  } catch { /* a sound is never worth an error */ }
+}
+/** For tests: the kinds being held now, and how loud each was last asked to be. */
+sound.held = () => Object.fromEntries(Object.entries(held).map(([k, H]) => [k, Math.round(H.vol * 1000) / 1000]));
 /** The sound test room: play take number `which` of a kind exactly as it was recorded, the made-up sound ('made'),
  *  or whatever the game would play now ('game'). False if there was nothing to play. */
 export function audition(kind, which = 'game') {

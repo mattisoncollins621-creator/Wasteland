@@ -21,7 +21,9 @@
     const takes = Object.fromEntries(listed.map((k) => [k, s.takes(k)]));
     out.takes = { yours: listed.filter((k) => takes[k].some((t) => /^ludo_/.test(t.file) && t.used)).join(' '), kenney: listed.filter((k) => takes[k].some((t) => /^impact/.test(t.file) && t.used)).join(' '), none: listed.filter((k) => !takes[k].length).join(' '),
       spare: Object.values(takes).flat().filter((t) => t.spare).length, notReady: Object.values(takes).flat().filter((t) => !t.ready).map((t) => t.file).join(' '), buttons: document.querySelectorAll('#soundrows [data-play]').length,
-      reload: takes.reload?.[0]?.seconds, reloadTime: __wl.GUNS.revolver.reload, longest: Math.max(...Object.values(takes).flat().map((t) => t.seconds)) };
+      reload: takes.reload?.[0]?.seconds, reloadTime: __wl.GUNS.revolver.reload, longest: Math.max(...Object.entries(takes).filter(([k]) => !['bodyDrag', 'cartRoll'].includes(k)).flatMap(([, v]) => v).map((t) => t.seconds)),
+      // (The two that are kept going, D-119: a few seconds each, made to go round.)
+      held: ['bodyDrag', 'cartRoll'].map((k) => takes[k]?.[0]?.seconds || 0) };
     // ---- 3. Every row's buttons play what they say ----
     const played = {};
     for (const k of listed) { click(`${row(k)} [data-play="game"]`); played[k] = s.last === k ? s.lastWas : 'nothing'; }
