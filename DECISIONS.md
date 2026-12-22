@@ -3514,7 +3514,7 @@ kneel in the dirt, flap their arms a little, then walk away with the cart." "The
 little weight to it when you're dragging it." "I think the player should need to use both hands to drag the body".
 "since the player would need to use both hands, they need to be able to look behind them for obstacles while
 dragging it." "I noticed that if I hit someone carrying a crate they fall down and the crate just floats in the
-air. Then when they stand up the crate floats in front of them while they Chase me."
+air. Then when they stand up the crate floats in front of them while they Chase me." Published as `a751a76` (387 checks, none failed).
 
 - **The standing rule from it (Matt, Dec 22):** "For the future we need to try and make it so that people actually
   look like they are doing the task they are doing, we can fine tune it as we go but I don't want the game to look
@@ -3575,6 +3575,9 @@ air. Then when they stand up the crate floats in front of them while they Chase 
 
 ## Open items
 
+- **After D-120, for Matt's eyes:** the sisters pushing, washing, wrapping, lifting and leaving, outdoors and in the pub;
+  the weight and pace of the two-handed drag, and looking behind while you do it; the crate held and dropped. All of it
+  was seen by Claude in stills only.
 - **After D-119, for Matt's eyes and ears (Claude saw stills and numbers only):** how a limp fall, getting up, a
   body tumbling down the stairs, the drag, the sisters with their cart and the dog look in motion; whether two
   minutes knocked out is right; the Chromebook's frame rate with bodies and benchmark v12's new steps; how loud

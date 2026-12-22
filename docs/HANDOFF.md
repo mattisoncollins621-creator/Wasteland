@@ -106,7 +106,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
   thud, the drag, the cart, the search).
-- **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `PUBLISHED`. Hands on the cart's
+- **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
   handles, on the body and on a carried crate (`npc.handsOn`, `src/reach.js`); the sisters' whole work done over
   (`src/sisters.js`); a two-handed drag with weight and a free view; a dropped crate is real. His standing rule from
   it: "make it so that people actually look like they are doing the task they are doing". Still to go through by
