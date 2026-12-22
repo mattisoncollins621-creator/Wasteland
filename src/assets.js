@@ -298,16 +298,23 @@ function townsfolkClips(fisher) {
     fisher.updateMatrixWorld(true);
   };
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  // The lowest point of a foot's sole over the ground: the heel (which has no bone of its own: 5 cm behind the ankle and
+  // under it), the ball and the toes, each against where it is when the foot is flat.
+  const flat = Object.fromEntries(['l', 'r'].map((s) => [s, [[SIDE[s].leg[2], V().set(0, -bones['foot_' + s].getWorldPosition(V()).y / up, -0.05)], ...SIDE[s].feet.slice(1).map((b) => [b, V()])].map(([b, p]) => [b, p, b.localToWorld(p.clone()).y])]));
+  const sole = (s) => Math.min(...flat[s].map(([b, p, y]) => b.localToWorld(_v3.copy(p)).y - y));
   const upright = (src, lean, M) => {
     const n = src.tracks[0].times.length, N = n - 1;
+    // (How high a foot is off the ground: by its ball and toes for the runs; by its sole, heel and all, for the walks,
+    // which come down on the heel with the toes up. D-122.)
+    const off = M.sole ? sole : (s) => low(SIDE[s].feet) - ground;
     // 1. The library's run, key by key: how high each foot is off the ground.
     const hL = [], hR = [];
-    for (let i = 0; i < n; i++) { poseAt(src, i); hL.push(low(SIDE.l.feet) - ground); hR.push(low(SIDE.r.feet) - ground); }
+    for (let i = 0; i < n; i++) { poseAt(src, i); hL.push(off('l')); hR.push(off('r')); }
     // 2. Time. Each stretch between two keys is a step (a foot down at both ends), a leap, or half of each; steps
     //    are lengthened and leaps shortened until a foot is down for M.ground of the time, and all takes M.seconds.
     const down = (i) => (Math.min(hL[i], hR[i]) < RUN.down ? 1 : 0);
     const w = Array.from({ length: N }, (_, i) => (down(i) + down(i + 1)) / 2);
-    const W = w.reduce((a, v) => a + v, 0), longer = M.ground * (N - W) / ((1 - M.ground) * W);
+    const W = w.reduce((a, v) => a + v, 0), longer = M.ground == null ? 1 : M.ground * (N - W) / ((1 - M.ground) * W);
     const len = w.map((v) => 1 + (longer - 1) * v), total = len.reduce((a, v) => a + v, 0);
     const when = [0]; for (let i = 0; i < N; i++) when.push(when[i] + len[i] / total * M.seconds);   // the new moment of each library key
     // 3. New keys, 60 a second, each read from the library at the moment that now falls there.
@@ -326,8 +333,10 @@ function townsfolkClips(fisher) {
     const pelvis = bones.pelvis, keys = [];
     for (let j = 0; j <= K; j++) {
       poseAt(clip, j);
-      const k = { P: pelvis.getWorldPosition(V()), Qp: pelvis.getWorldQuaternion(Q()), h: { l: Math.max(0, low(SIDE.l.feet) - ground), r: Math.max(0, low(SIDE.r.feet) - ground) } };
-      for (const s of ['l', 'r']) { const [th, ca, fo] = SIDE[s].leg; k[s] = { H: th.getWorldPosition(V()), Kn: ca.getWorldPosition(V()), A: fo.getWorldPosition(V()), Qt: th.getWorldQuaternion(Q()), Qc: ca.getWorldQuaternion(Q()), Qf: fo.getWorldQuaternion(Q()) }; }
+      const k = { P: pelvis.getWorldPosition(V()), Qp: pelvis.getWorldQuaternion(Q()), h: { l: Math.max(0, off('l')), r: Math.max(0, off('r')) } };
+      if (M.sole) k.raw = { l: off('l'), r: off('r') };               // (the library's heel goes under the street as it comes down)
+      for (const s of ['l', 'r']) { const [th, ca, fo] = SIDE[s].leg; k[s] = { H: th.getWorldPosition(V()), Kn: ca.getWorldPosition(V()), A: fo.getWorldPosition(V()), Qt: th.getWorldQuaternion(Q()), Qc: ca.getWorldQuaternion(Q()), Qf: fo.getWorldQuaternion(Q()) };
+        if (M.sole) { const inv = k[s].Qf.clone().invert(); k[s].pts = flat[s].map(([b, p, y]) => [b.localToWorld(p.clone()).sub(k[s].A).applyQuaternion(inv), y]); } }
       k.f = Math.min(k.h.l, k.h.r);                                   // how far the library has him off the ground
       keys.push(k);
     }
@@ -335,15 +344,28 @@ function townsfolkClips(fisher) {
     //    it, plus what is kept of the flight. Each ankle: the library's place under the hips, less far fore and aft,
     //    and as much higher or lower as puts the foot's lowest point where it is wanted.
     const legs = keys.map((k) => k.P.y - k.f), mid = legs.reduce((a, v) => a + v, 0) / legs.length;
-    let base = Infinity;
+    let base = Infinity; const straight = M.straight ?? RUN.straight;
     for (const [j, k] of keys.entries()) {
+      k.most = Infinity;                                              // (walking: as high as the legs that are on the ground let the hips be)
       k.rel = (legs[j] - mid) * M.bob + k.f * M.air;
       for (const s of ['l', 'r']) {
         const g = k[s], want = k.f * M.air + (k.h[s] - k.f) * M.lift;
-        g.to = new THREE.Vector3(g.A.x, g.A.y + want - k.h[s], k.P.z + (g.A.z - k.P.z) * M.reach + M.set);
+        g.want = want;
+        g.to = new THREE.Vector3(g.A.x * (M.apart ?? 1), g.A.y + want - (k.raw?.[s] ?? k.h[s]), k.P.z + (g.A.z - k.P.z) * M.reach + M.set);
         g.len = [g.Kn.distanceTo(g.H), g.A.distanceTo(g.Kn)];
-        if (k.h[s] < RUN.down) base = Math.min(base, g.to.y + Math.sqrt(Math.max(0, ((g.len[0] + g.len[1]) * RUN.straight) ** 2 - (g.to.x - g.H.x) ** 2 - (g.to.z - g.H.z) ** 2)) - (g.H.y - k.P.y) - k.rel);
+        if (k.h[s] >= RUN.down) continue;
+        const high = g.to.y + Math.sqrt(Math.max(0, ((g.len[0] + g.len[1]) * straight) ** 2 - (g.to.x - g.H.x) ** 2 - (g.to.z - g.H.z) ** 2)) - (g.H.y - k.P.y);
+        base = Math.min(base, high - k.rel); k.most = Math.min(k.most, high);
       }
+    }
+    // (A walk, D-122: the hips ride over the leg that is standing, nearly straight, and sink a little from one to the
+    // other, as a person's do: as high as the legs allow, smoothed over M.ease seconds, `bob` of the rise and fall kept.)
+    if (M.ease) {
+      const per = Math.round(M.ease / M.seconds * K), at = (j) => keys[((j % K) + K) % K].most;
+      const soft = keys.map((_, j) => { let a = 0, b = 0; for (let d = -per * 2; d <= per * 2; d++) { const g = Math.exp(-0.5 * (d / per) ** 2); a += g * at(j + d); b += g; } return a / b; });
+      const lo = Math.min(...soft); let over = 0;
+      const want = soft.map((v) => lo + (v - lo) * M.bob); want.forEach((v, j) => { over = Math.max(over, v - keys[j].most); });
+      base = 0; keys.forEach((k, j) => { k.rel = want[j] - over; });
     }
     // 6. Bend each leg to put its ankle there (the knee keeps pointing the way the library has it), and write it down.
     const track = (name) => clip.tracks.find((t) => t.name === name), hip = track('pelvis.position');
@@ -352,19 +374,26 @@ function townsfolkClips(fisher) {
       const dy = base + k.rel - k.P.y;
       hip.values[j * 3 + 1] += dy / up;
       for (const s of ['l', 'r']) {
-        const g = k[s], H = a3.copy(g.H).setY(g.H.y + dy), [L1, L2] = g.len;
-        const v = b3.copy(g.to).sub(H), D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(v.length(), (L1 + L2) * 0.995)); v.normalize();
+        const g = k[s], H = a3.copy(g.H).setY(g.H.y + dy), [L1, L2] = g.len; let Qt, Qc, Qf = g.Qf;
         // the knee's side of the leg: where the library has it, off the line from hip to ankle (forward if the leg is straight)
-        const line = V().copy(g.A).sub(g.H).normalize();
-        pole.copy(g.Kn).sub(g.H); pole.addScaledVector(line, -pole.dot(line)); if (pole.length() < 0.02) pole.copy(fwd);
-        pole.addScaledVector(v, -pole.dot(v)).normalize();
-        const along = (L1 * L1 - L2 * L2 + D * D) / (2 * D), out = Math.sqrt(Math.max(0, L1 * L1 - along * along));
-        const knee = V().copy(H).addScaledVector(v, along).addScaledVector(pole, out), ankle = V().copy(H).addScaledVector(v, D);
-        const Qt = turn.setFromUnitVectors(V().copy(g.Kn).sub(g.H).normalize(), V().copy(knee).sub(H).normalize()).multiply(g.Qt).clone();
-        const Qc = turn.setFromUnitVectors(V().copy(g.A).sub(g.Kn).normalize(), V().copy(ankle).sub(knee).normalize()).multiply(g.Qc).clone();
+        const line = V().copy(g.A).sub(g.H).normalize(), side = V().copy(g.Kn).sub(g.H); side.addScaledVector(line, -side.dot(line)); if (side.length() < 0.02) side.copy(fwd);
+        // (Walking, a foot swinging through keeps the turn it has at the ankle, not the one it has over the ground: the
+        // shin over it is more upright than the library's. That moves its lowest point, so it is put right and tried again.)
+        const swing = M.sole ? smooth01((k.raw[s] - 0.01) / 0.07) : 0;
+        for (let again = swing > 0 ? 4 : 1; again > 0; again--) {
+          const v = b3.copy(g.to).sub(H), D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(v.length(), (L1 + L2) * 0.995)); v.normalize();
+          pole.copy(side).addScaledVector(v, -side.dot(v)).normalize();
+          const along = (L1 * L1 - L2 * L2 + D * D) / (2 * D), out = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+          const knee = V().copy(H).addScaledVector(v, along).addScaledVector(pole, out), ankle = V().copy(H).addScaledVector(v, D);
+          Qt = turn.setFromUnitVectors(V().copy(g.Kn).sub(g.H).normalize(), V().copy(knee).sub(H).normalize()).multiply(g.Qt).clone();
+          Qc = turn.setFromUnitVectors(V().copy(g.A).sub(g.Kn).normalize(), V().copy(ankle).sub(knee).normalize()).multiply(g.Qc).clone();
+          if (!swing) break;
+          Qf = g.Qf.clone().slerp(Q().copy(Qc).multiply(Q().copy(g.Qc).invert().multiply(g.Qf)), swing);
+          g.to.y += g.want - Math.min(...g.pts.map(([q, y]) => _v3.copy(q).applyQuaternion(Qf).y + ankle.y - y));
+        }
         inv.copy(k.Qp).invert().multiply(Qt).toArray(track(`thigh_${s}.quaternion`).values, j * 4);
         inv.copy(Qt).invert().multiply(Qc).toArray(track(`calf_${s}.quaternion`).values, j * 4);
-        inv.copy(Qc).invert().multiply(g.Qf).toArray(track(`foot_${s}.quaternion`).values, j * 4);     // the foot stays turned as the library has it: flat while it is down
+        inv.copy(Qc).invert().multiply(Qf).toArray(track(`foot_${s}.quaternion`).values, j * 4);     // the foot stays turned as the library has it: flat while it is down
       }
     }
     lift(clip, lean);
@@ -391,6 +420,11 @@ function townsfolkClips(fisher) {
     fisher.updateMatrixWorld(true);
     return clip;
   };
+  // The walks (D-122; Matt's videos, Dec 22). The library's walker is an action hero stalking: his knees never come
+  // nearer straight than 14 degrees with his weight on them and are bent 35 for most of each step, his hips are up to
+  // 8 cm under where he stands, and each foot is swung through at the height of the other's shin. A person's leg is all
+  // but straight as they pass over it. The legs are made again as the runs' are, and the hips ride on them (`WALK`).
+  for (const [n, M] of Object.entries(WALK)) if (clips[n]) { const c = upright(clips[n], {}, { ...M, seconds: M.seconds ?? clips[n].duration }); c.name = n; clips[n] = c; }
   if (clips.Jog_Fwd_Loop) clips.Jog_Fwd_Loop = upright(clips.Jog_Fwd_Loop, { spine_01: -0.1, spine_02: -0.08, neck_01: -0.04, Head: -0.06 }, RUN.jogMake);
   if (clips.Sprint_Loop) clips.Sprint_Loop = upright(clips.Sprint_Loop, { spine_01: -0.06, spine_02: -0.05, Head: -0.05 }, RUN.sprintMake);
   // Falling forward, and getting up from lying face down (D-091: "people should fall in the direction you hit them";
@@ -465,7 +499,7 @@ function townsfolkClips(fisher) {
   for (const name of ['Walk_Loop', 'Walk_Carry_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {
     const c = clips[name]; if (!c) continue;
     const n = c.tracks[0].times.length - 1, up = { l: [], r: [] }, at = [];
-    for (let i = 0; i < n; i++) { poseAt(c, i); for (const k of ['l', 'r']) up[k].push(low(SIDE[k].feet) - ground > RUN.down); }
+    for (let i = 0; i < n; i++) { poseAt(c, i); for (const k of ['l', 'r']) up[k].push((WALK[name] ? sole(k) : low(SIDE[k].feet) - ground) > (WALK[name] ? 0.012 : RUN.down)); }
     for (const k of ['l', 'r']) for (let i = 0; i < n; i++) if (up[k][i] && !up[k][(i + 1) % n]) { at.push(((i + 1) % n) / n); break; }
     STEPS[name] = at.sort((x, y) => x - y);
   }
@@ -474,7 +508,7 @@ function townsfolkClips(fisher) {
   for (const [name, r] of Object.entries(rest)) { bones[name].quaternion.copy(r.q); bones[name].position.copy(r.p); }
   fisher.updateMatrixWorld(true);
 }
-const _v3 = new THREE.Vector3();
+const _v3 = new THREE.Vector3(), smooth01 = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
 /**
  * The runs (made in townsfolkClips; D-088). jogMake, sprintMake: how each is made from the library's. `ground`: the
  * share of each step a foot is on the ground (the library's: 0.36 jogging, 0.35 sprinting; a person's: about 0.68
@@ -490,6 +524,16 @@ export const RUN = {
   jogMake: { ground: 0.68, seconds: 0.74, reach: 0.73, set: -0.04, air: 0.3, lift: 0.7, bob: 0.35, turn: 0.4 },
   sprintMake: { ground: 0.47, seconds: 0.65, reach: 0.63, set: -0.04, air: 0.35, lift: 0.8, bob: 0.4, turn: 0.55 },
   down: 0.035, straight: 0.975, jog: 3.0, sprint: 4.6,
+};
+/**
+ * The walks (made in townsfolkClips by the same code; D-122). sole: a foot's height is its sole's, heel and all.
+ * straight: how nearly straight (1) a leg on the ground may get; ease: the hips' path over the legs is smoothed over
+ * this many seconds; apart: the share kept of how far apart the feet are set; the rest as for the runs. (The women's walk is made from the ordinary one, after.)
+ */
+export const WALK = {
+  Walk_Loop: { sole: true, reach: 0.96, set: 0.03, air: 1, lift: 0.35, bob: 0.75, turn: 1, straight: 0.996, ease: 0.07, apart: 0.78 },
+  Walk_Formal_Loop: { sole: true, reach: 0.96, set: 0.03, air: 1, lift: 0.35, bob: 0.75, turn: 1, straight: 0.996, ease: 0.07, apart: 0.78 },
+  Walk_Carry_Loop: { sole: true, seconds: 1.5, reach: 0.72, set: 0.05, air: 1, lift: 0.35, bob: 0.6, turn: 0.6, straight: 0.992, ease: 0.09, apart: 0.8 },
 };
 /** When each foot comes down in each walk and run: the share of the clip gone by, one number for each foot (filled
  *  in by townsfolkClips; D-088). */

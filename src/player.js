@@ -12,7 +12,7 @@ import { SENSES } from './senses.js';
  *  less than `moved` metres each way. */
 export const STILL = { ask: 6, moved: 1e-4, none: Object.freeze({ x: 0, y: 0, z: 0 }) };
 const _dir = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Vector3();
-const _hp = new THREE.Vector3();          // (where a small thing is held this frame, D-108)
+const _hp = new THREE.Vector3(), _hq = new THREE.Vector3();          // (where a small thing is held this frame, D-108; and from its middle to the hand)
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const VIEW_STEP = 1 / 120;     // the longest step the view's springs are worked in
 // Your own blows (step 5a, D-075). arm: how far from your eyes your fist reaches at full stretch, with the shoulder
@@ -80,7 +80,10 @@ export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 
 export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.6, least: 0.6, own: 0.14, tap: 0.17, weak: 0.4, rise: 0.75, spare: 3, drop: 1.25, roll: 0.5 };
 /** stoop: how near (m, flat) someone lying on the ground you are locked to must be for you to go down over them. */
 export const GROUND = { stoop: 1.9 };
-export const twoHanded = (d) => Math.max(...d.half) > 0.15 && !d.mesh?.userData.hold;
+export const twoHanded = (d) => { const hold = d.mesh?.userData.hold; return hold ? !!hold.across : Math.max(...d.half) > 0.15; };
+// (How a thing you hold is turned: with you, and by its own `turn`, then its `tilt`; what lies across both arms, its long side from left to right.)
+const ACROSS = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+const heldTurn = (q, yaw, hold) => { q.setFromAxisAngle(_up, yaw + (hold?.turn || 0)); if (hold?.tilt) q.multiply(hold.tilt); else if (hold?.across) q.multiply(ACROSS); return q; };
 /**
  * How things are thrown (D-091; Matt, Dec 18: "If I throw a plate it can be like a frisbee toss. If I throw a mug
  * it's overhand, a bottle is overhand too"). A throw is drawn back, brought forward and let go: `wind` seconds from
@@ -110,7 +113,7 @@ export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(
  *   heave     you go in pulls: seconds for each, how far your pace swings with it, and metres your view dips
  *   drop      metres your eyes come down as you bend to it
  */
-export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.24, far: 0.36, apart: 0.12, up: 0.8, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.36 };
+export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.26, far: 0.35, apart: 0.12, up: 0.8, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.36 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -460,9 +463,10 @@ export class Player {
     const f = this.feet(), G = R.grips(), mx = (G[0].x + G[1].x) / 2 - f[0], mz = (G[0].z + G[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
     // (Which way it is from you: eased, and left as it was while it is right under you.)
     if (d > 0.12) { const k = Math.min(1, dt * 7), x = H.x + (mx / d - H.x) * k, z = H.z + (mz / d - H.z) * k, l = Math.hypot(x, z); if (l > 0.05) { H.x = x / l; H.z = z / l; } }
-    const reach = Math.max(D.near, Math.min(D.far, d));
-    H.to[0].set(f[0] + H.x * reach + H.z * D.apart, f[1] + D.up, f[2] + H.z * reach - H.x * D.apart);         // (your left)
-    H.to[1].set(f[0] + H.x * reach - H.z * D.apart, f[1] + D.up, f[2] + H.z * reach + H.x * D.apart);
+    // (As high and as far out as you are tall and your arms are long: a small woman's hands fell short of it, D-122.)
+    const reach = Math.max(D.near, Math.min(D.far * Math.min(1, (this.armLen || 0.47) / 0.47), d)), up = D.up * Math.min(1, this.bodyScale || 1);
+    H.to[0].set(f[0] + H.x * reach + H.z * D.apart, f[1] + up, f[2] + H.z * reach - H.x * D.apart);         // (your left)
+    H.to[1].set(f[0] + H.x * reach - H.z * D.apart, f[1] + up, f[2] + H.z * reach + H.x * D.apart);
     if (!R.dragTo(H.to, dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(); }
   }
 
@@ -834,7 +838,7 @@ export class Player {
     const b = d.body, c = b.collider(0);
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
-    this.held = d; this.holdAt = CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
+    this.held = d; this.holdAt = d.mesh?.userData.hold?.reach ?? CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
     this.onAct?.('pick', d);
     return true;
   }
@@ -873,8 +877,10 @@ export class Player {
       const wall = this.area.world.castRay(ray, len, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
       const r = Math.max(...this.held.half), go = wall ? Math.max(0.12, wall.timeOfImpact - r - 0.02) / len : 1;
       _hp.set(cam.x + ox * go, cam.y + oy * go, cam.z + oz * go);
+      const hold = this.held.mesh?.userData.hold; heldTurn(_q, this.yaw, hold);
+      // (A long thing held by one end: that end is where the hand is, not its middle. D-122.)
+      if (hold?.reach) _hp.sub(_hq.fromArray(hold.at).applyQuaternion(_q));
       b.setTranslation(_hp, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); this.stuck = 0;
-      _q.setFromAxisAngle(_up, this.yaw + (this.held.mesh?.userData.hold?.turn || 0));
       b.setRotation(_q, true);
       this.held.mesh.position.copy(_hp); this.held.mesh.quaternion.copy(_q);
       return;
@@ -886,8 +892,7 @@ export class Player {
     const k = Math.min(CARRY.pull, CARRY.maxSpeed / Math.max(dist, 1e-3));
     b.setLinvel({ x: dx * k, y: dy * k, z: dz * k }, true);
     // (A thing with a handle is turned so the handle comes to your hand: `turn` on its hold, src/models/furniture.js.)
-    _q.setFromAxisAngle(_up, this.yaw + (this.held.mesh?.userData.hold?.turn || 0));
-    b.setRotation(_q, true);
+    b.setRotation(heldTurn(_q, this.yaw, this.held.mesh?.userData.hold), true);
   }
 
   /** Let go of what is carried; `v` is its velocity as it leaves the hands. */

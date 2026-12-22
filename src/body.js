@@ -39,7 +39,11 @@ const NAT = { walk: PACE.Walk_Loop, jog: RUN.jog, sprint: RUN.sprint, creep: PAC
 // How far the camera is ahead of the neck. Level, it is at the eyes. Looking down it moves out as far as bowing your
 // head would take your eyes, so you look down the front of your coat at your feet instead of out through your chest.
 // With your hands full it stays nearer, so the shoulders are close enough for the hands to reach what they hold.
-const BACK = { level: 0.075, down: 0.3, busy: 0.22 };
+const BACK = { level: 0.075, down: 0.3, busy: 0.22, drag: [0.2, 0.25] };      // drag: hauling a body: looking at it, and looking away over your shoulder (D-122)
+// Your hands round a wrist or an ankle you drag by (D-122). over, fore: how far the palm comes from above and from in
+// front instead of straight in from the side; square: how far your wrist bends (radians) before the fingers slant
+// across the limb instead; slant: the most they do; open: how far past `wide` the fingers open for a thick limb.
+const GRIP = { over: -0.45, fore: 0.1, square: 0.45, slant: 0.9, open: 1.15 };
 const CUT = 0.010;       // the outfit's drawn hand is taken off this far past the wrist joint; the jointed hand covers the end
 
 /**
@@ -301,7 +305,10 @@ export class PlayerBody {
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
     const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
-    const wantBack = !own || swim ? 0 : BACK.level + ((handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4, -1.2, pitch) * Math.max(0, Math.cos(off));
+    // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
+    // open collar that way too, not over it, looking into the coat. D-122.)
+    const away = player.dragging ? smooth(0.5, 1.3, Math.abs(off)) : 0;
+    const wantBack = !own || swim ? 0 : BACK.level + ((player.dragging ? BACK.drag[0] + (BACK.drag[1] - BACK.drag[0]) * away : handsBusy ? BACK.busy : BACK.down) - BACK.level) * smooth(-0.4 + 0.4 * away, -1.2 + 0.65 * away, pitch);
     this.back += (wantBack - this.back) * Math.min(1, dt * 10);
     const wantLean = swim ? (player.stroking ? 0.8 : 0.25) : 0;
     this.lean += (wantLean - this.lean) * Math.min(1, dt * 4);
@@ -489,15 +496,23 @@ export class PlayerBody {
       return out;
     }
     if (player.dragging) {
-      // Dragging a body (D-119): each hand is closed over the wrist or ankle it has hold of, from above, the fingers
-      // across the limb and round it (both hands on the one, one behind the other, where there is only one: D-120).
+      // Dragging a body: each hand is closed round the wrist or ankle it has hold of (both hands on the one, one
+      // behind the other, where there is only one: D-120). The palm comes to it from the outside and a little over
+      // it, thumb towards the end of the limb, and the fingers go on round it (D-122; Matt's videos: your hands were
+      // inside his sleeves). The limb hangs nearly in line with your own arm when you pull, which no hand can hold
+      // squarely: past GRIP.square your fingers lie slanting across it, as in a climber's grip, so the wrist is not bent back.
       const G = player.dragging.rag?.grips(), H = player.tow; if (!G || !H) return out;
-      const F = new THREE.Vector3(H.x, 0, H.z), one = G[0] === G[1];
+      const F = new THREE.Vector3(H.x, 0, H.z), Rt = new THREE.Vector3(-F.z, 0, F.x), one = G[0] === G[1];
       both((sg) => {
-        const g = G[sg < 0 ? 0 : 1], u = _hv.set(g.ux, g.uy, g.uz), c = new THREE.Vector3(g.x, g.y, g.z).addScaledVector(u, one ? (sg < 0 ? -0.02 : -0.12) : -0.03);
-        // (Fingers: ahead and down over it, turned in; the palm faces down the limb's top side.)
-        const f = F.clone().multiplyScalar(0.8).add(_hv2.set(-F.z, 0, F.x).multiplyScalar(-sg * 0.35)); f.y = -0.45; f.normalize();
-        return { ...palmOn(sg, c.addScaledVector(UP, 0.035), f, new THREE.Vector3(0, -1, 0).addScaledVector(F, -0.35).normalize(), 'cup'), firm: true };
+        const g = G[sg < 0 ? 0 : 1], A = this.arm[sg < 0 ? 'l' : 'r'], u = new THREE.Vector3(g.ux, g.uy, g.uz), c = new THREE.Vector3(g.x, g.y, g.z).addScaledVector(u, g.at + (one ? (sg < 0 ? 0.02 : -0.08) : 0));
+        const n = Rt.clone().multiplyScalar(-sg).addScaledVector(UP, GRIP.over).addScaledVector(F, GRIP.fore); n.addScaledVector(u, -n.dot(u)).normalize();
+        const f = sg > 0 ? new THREE.Vector3().crossVectors(n, u) : new THREE.Vector3().crossVectors(u, n);
+        // (Your arm's own line, seen flat against the palm; the fingers turn towards it by what the wrist will not bend.)
+        const arm = c.clone().sub(A.upper.getWorldPosition(_a)); arm.addScaledVector(n, -arm.dot(n)).normalize();
+        const bend = Math.acos(Math.max(-1, Math.min(1, f.dot(arm)))), more = Math.min(GRIP.slant, bend - GRIP.square);
+        if (more > 0) f.multiplyScalar(Math.sin(bend - more)).addScaledVector(arm, Math.sin(more)).normalize();
+        this.dragPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.min(GRIP.open, (g.r - 0.016) / 0.016), this.dragPose);
+        return { ...palmOn(sg, c.addScaledVector(n, -g.r), f, n, this.dragPose, 1, gripAlong(g.r)), firm: true };
       });
       return out;
     }
@@ -507,7 +522,8 @@ export class PlayerBody {
       const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = twoHanded(held);
       // (The palms are flat on the crate's sides near the top, thumbs along its top edge: where they show from above.)
       const hold = held.mesh?.userData.hold;
-      if (big) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[0]).addScaledVector(V.U, h[1] - 0.05).addScaledVector(V.F, -0.01), dirn(V, 0, 0.22, 1), V.R.clone().multiplyScalar(-sg), 'cup'));
+      if (hold?.across) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[1] * 0.55).addScaledVector(V.U, -hold.r), dirn(V, -sg * 0.45, 0.1, 1), dirn(V, 0, 1, -0.1), 'cup'));      // (lying across both hands: a thigh)
+      else if (big) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[0]).addScaledVector(V.U, h[1] - 0.05).addScaledVector(V.F, -0.01), dirn(V, 0, 0.22, 1), V.R.clone().multiplyScalar(-sg), 'cup'));
       else if (hold) {
         // Held the way it is made to be (D-090; src/models/furniture.js HOLDS): a mug or a jug by its handle, two
         // fingers through it; a bowl, a plate or a candle in its dish on the open hand. The hand is set by the
@@ -515,7 +531,9 @@ export class PlayerBody {
         const q = held.body.rotation(), Q = _hq.set(q.x, q.y, q.z, q.w), k = this.arm.r.size || this.scale;
         const vec = (a) => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(Q);
         const a = vec(hold.palm).normalize(), f = vec(hold.fingers).normalize(), n = a.clone().negate(), thumb = new THREE.Vector3().crossVectors(f, n);
-        out.r = palmOn(1, O.clone().add(vec(hold.at)).addScaledVector(a, hold.tube - 0.001).addScaledVector(thumb, -hold.off * k), f, n, hold.pose, 1, hold.along);
+        // (`round`: a wrist or an ankle, closed on as in a drag. D-122.)
+        const pose = hold.pose === 'round' ? (this.gripPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.min(GRIP.open, (hold.tube - 0.016) / 0.016), this.gripPose)) : hold.pose;
+        out.r = palmOn(1, O.clone().add(vec(hold.at)).addScaledVector(a, hold.tube - 0.001).addScaledVector(thumb, -hold.off * k), f, n, pose, 1, hold.along ?? gripAlong(hold.tube)); if (hold.reach) out.r.firm = true;
       } else {
         // A small thing: the right hand is round it from the right and a little behind, thumb up, the fingers
         // closing round its far side; open as wide as the thing is (a mug wide, a candle tight).

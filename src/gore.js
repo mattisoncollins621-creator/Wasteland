@@ -4,6 +4,7 @@
 // gun in src/combat.js: 1 for the revolver, a little for a heavy fist or a bite), so a blade or a shotgun added
 // later says for itself how bloody it is (Matt: melee weapons "will need to cause more gore depending on the weapon").
 import * as THREE from 'three';
+import { RAG } from './ragdoll.js';
 
 /**
  * drops: how many drops a wound of gore 1 throws; speed: how fast, slowest to fastest (m/s); size: their radius (m).
@@ -40,6 +41,18 @@ const CUT = { head: 'Head', leftArm: 'lowerarm_l', rightArm: 'lowerarm_r', leftL
 // (A second round into what is left of an arm or a leg takes the rest: at the shoulder, at the hip.)
 const CUT_HIGH = { leftArm: 'upperarm_l', rightArm: 'upperarm_r', leftLeg: 'thigh_l', rightLeg: 'thigh_r' };
 const THICK = { Head: 0.05, lowerarm: 0.042, upperarm: 0.05, calf: 0.058, thigh: 0.075 };      // how thick each is where it is cut (m)
+const THICKEST = { lowerarm: 0.066, upperarm: 0.08, calf: 0.08, thigh: 0.105 };      // and the most of its sleeve or trouser leg, with a coat's tail round it (m)
+// How a cut-off forearm or shin is held (D-122): its own y (from the cut to the hand or foot) points down and back
+// towards you, so the raw end stands up, ahead and a little to the left, as you would hold a club.
+const HELD_LIMB = (() => { const y = new THREE.Vector3(0.34, -0.72, 0.6).normalize(), x = new THREE.Vector3(1, 0, 0).addScaledVector(y, -y.x).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); })();
+const RAG_GRIP = (name) => RAG.grip[name.startsWith('lowerarm') ? 'arm' : 'leg'];
+/** Smooth shading for a shape whose triangles share no points: points in the same place get the same way out. */
+function smooth(g) {
+  g.computeVertexNormals();
+  const p = g.attributes.position, n = g.attributes.normal, at = new Map();
+  for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, a = at.get(k); if (a) { a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); a[3].push(i); } else at.set(k, [n.getX(i), n.getY(i), n.getZ(i), [i]]); }
+  for (const [x, y, z, list] of at.values()) { const l = Math.hypot(x, y, z) || 1; for (const i of list) n.setXYZ(i, x / l, y / l, z / l); }
+}
 const MAX = 320, G = 9.8, CELLS = 4;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
@@ -417,44 +430,82 @@ export function makeGore(scene) {
       const b = bones[name]; if (!b || !body) return null;
       npc.obj.updateWorldMatrix(true, true); body.skeleton.update();
       const cut = b.getWorldPosition(new THREE.Vector3()), piece = new THREE.Group(), box = new THREE.Box3(), center = new THREE.Vector3();
-      let own = null;
+      const r = (THICK[name.replace(/_[lr]$/, '')] || 0.05) * (npc.scale || 1), big = npc.scale || 1;
+      // The piece's own axes (D-122): y along the limb from the cut to its far end (for a head, up), so that it is a
+      // long thin thing that lies and is held as one, whichever way it was turned when it came off.
+      const turn = new THREE.Quaternion(), back = new THREE.Quaternion(), along = new THREE.Vector3(0, 1, 0);
+      let own = null, hold = null;
       if (part === 'head') {
         // The head (and whatever is on it: a hat, glasses, the blood of an earlier wound) is a rigid thing on the neck's last bone: it is lifted off whole.
         const kids = b.children.filter((c) => !c.isBone && c.visible && !c.userData.stump);
         if (!kids.length) return null;
-        for (const k of kids) if (!k.userData.wound) box.expandByObject(k);
+        const hi = body.skeleton.bones.indexOf(b);
+        if (hi >= 0) turn.copy(b.getWorldQuaternion(_q2)).multiply(_q.setFromRotationMatrix(_m.copy(body.skeleton.boneInverses[hi]).invert()).invert()).normalize();
+        back.copy(turn).invert(); const flat = new THREE.Matrix4().makeRotationFromQuaternion(back), one = new THREE.Box3();
+        for (const k of kids) if (!k.userData.wound && k.geometry) { if (!k.geometry.boundingBox) k.geometry.computeBoundingBox(); box.union(one.copy(k.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(flat, k.matrixWorld))); }
         if (box.isEmpty()) return null;
-        box.getCenter(center);
-        for (const k of kids) { const c = k.clone(); _m.copy(k.matrixWorld); _m.elements[12] -= center.x; _m.elements[13] -= center.y; _m.elements[14] -= center.z; _m.decompose(c.position, c.quaternion, c.scale); piece.add(c); k.visible = false; }
+        const mid = box.getCenter(new THREE.Vector3()); center.copy(mid).applyQuaternion(turn); box.translate(mid.clone().negate());
+        for (const k of kids) { const c = k.clone(); _m.multiplyMatrices(flat, k.matrixWorld); _m.elements[12] -= mid.x; _m.elements[13] -= mid.y; _m.elements[14] -= mid.z; _m.decompose(c.position, c.quaternion, c.scale); piece.add(c); k.visible = false; }
+        // (By the hair, from above.)
+        hold = { at: [0, box.max.y, 0], palm: [0, 1, 0], fingers: [0, 0, -1], tube: -0.012, pose: 'grip', off: 0, along: 0.095, turn: 0.3 };
       } else {
-        // A limb: every triangle of the body's skin that hangs wholly on the bones below the cut, where it is now.
+        // A limb: the body's skin that hangs on the bones below the cut, where it is now, cut off clean across the
+        // joint. (D-122: only triangles that hung wholly below it were taken, which left the sleeve in ribbons.)
+        const kid = b.children.find((c) => c.isBone), far = kid ? kid.getWorldPosition(new THREE.Vector3()) : cut.clone().add(UP); along.copy(far).sub(cut).normalize();
+        // (Its front: the way the foot points; for an arm, the back of the hand.)
+        const toe = name.startsWith('calf') ? bones[name.replace('calf', 'ball')] || bones[name.replace('calf', 'ball_leaf')] : null, side = new THREE.Vector3();
+        if (toe) side.copy(far).sub(toe.getWorldPosition(_v)); else side.set(name.endsWith('_l') ? 1 : -1, 0, 0).applyQuaternion((kid || b).getWorldQuaternion(_q));
+        side.addScaledVector(along, -side.dot(along)); if (side.lengthSq() < 1e-6) side.set(along.y, -along.x, 0); side.normalize();
+        turn.setFromRotationMatrix(_m.makeBasis(side, along, new THREE.Vector3().crossVectors(side, along))); back.copy(turn).invert();
         const set = new Set(); b.traverse((o) => { const i = body.skeleton.bones.indexOf(o); if (i >= 0) set.add(i); });
         const g = body.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, uv = g.attributes.uv, idx = g.index, nv = g.attributes.position.count;
-        const inPart = new Uint8Array(nv);
+        const inPart = new Uint8Array(nv);           // (below the cut, by the bone each point hangs on most)
         for (let v = 0; v < nv; v++) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > bw) { bw = w; best = si.getComponent(v, k); } } inPart[v] = set.has(best) ? 1 : 0; }
-        const pos = [], uvs = [], nt = idx ? idx.count : nv;
+        const pos = [], uvs = [], nt = idx ? idx.count : nv, grip = kid && !b.name.startsWith('upperarm') && !b.name.startsWith('thigh') ? RAG_GRIP(name) : null, end = far.distanceTo(cut), thick = (THICKEST[name.replace(/_[lr]$/, '')] || 0.09) * big;
+        // (A corner in the piece's own axes, from the cut. Near the cut the cloth is drawn in to the raw end, so no one
+        // sees into an empty sleeve; where a hand goes round it, it is drawn in to that.)
+        const corner = (v) => { body.getVertexPosition(v, _v).applyMatrix4(body.matrixWorld).sub(cut).applyQuaternion(back); return [_v.x, _v.y, _v.z, uv ? uv.getX(v) : 0, uv ? uv.getY(v) : 0]; };
+        const draw = (c) => {
+          const R = Math.hypot(c[0], c[2]); let to = R;
+          // (The tail of a coat hangs on the leg's bones too, and is all there is of the leg behind it: it is wrapped round.)
+          if (R > thick) { const u = grip ? Math.min(1, Math.max(0, (end - 0.02 * big - c[1]) / (0.06 * big))) : 1; to += (thick + (R - thick) * 0.08 - R) * u; }
+          if (c[1] < 0.06 * big && to > r) { const u = Math.max(0, c[1] / (0.06 * big)); to = r + (to - r) * u * u * (3 - 2 * u); }
+          if (grip) { const off = Math.abs(c[1] - end - grip.at * big), u = 1 - Math.min(1, Math.max(0, (off - grip.half) / grip.fade)), rg = grip.r * big; if (u > 0 && to > rg) to += (rg + (to - rg) * 0.1 - to) * u * u * (3 - 2 * u); }
+          const k = R > 1e-5 ? to / R : 1; pos.push(c[0] * k, c[1], c[2] * k); box.expandByPoint(_v.set(c[0] * k, c[1], c[2] * k)); if (uv) uvs.push(c[3], c[4]);
+        };
         for (let t = 0; t < nt; t += 3) {
-          const a = idx ? idx.getX(t) : t, c = idx ? idx.getX(t + 1) : t + 1, d = idx ? idx.getX(t + 2) : t + 2;
-          if (!(inPart[a] && inPart[c] && inPart[d])) continue;
-          for (const v of [a, c, d]) { body.getVertexPosition(v, _v).applyMatrix4(body.matrixWorld); pos.push(_v.x, _v.y, _v.z); box.expandByPoint(_v); if (uv) uvs.push(uv.getX(v), uv.getY(v)); }
+          const t3 = [0, 1, 2].map((k) => (idx ? idx.getX(t + k) : t + k));
+          if (!t3.some((v) => inPart[v])) continue;
+          const poly = t3.map(corner), out = [];
+          for (let k = 0; k < 3; k++) {
+            const p = poly[k], q = poly[(k + 1) % 3];
+            if (p[1] >= 0) out.push(p);
+            if ((p[1] >= 0) !== (q[1] >= 0)) { const u = p[1] / (p[1] - q[1]); out.push(p.map((x, n) => x + (q[n] - x) * u)); }
+          }
+          for (let k = 2; k < out.length; k++) { draw(out[0]); draw(out[k - 1]); draw(out[k]); }
         }
         if (pos.length < 9) return null;
-        box.getCenter(center);
-        for (let i = 0; i < pos.length; i += 3) { pos[i] -= center.x; pos[i + 1] -= center.y; pos[i + 2] -= center.z; }
-        own = new THREE.BufferGeometry(); own.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uvs.length) own.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); own.computeVertexNormals();
+        const mid = box.getCenter(new THREE.Vector3()); center.copy(mid).applyQuaternion(turn).add(cut); box.translate(mid.clone().negate());
+        for (let i = 0; i < pos.length; i += 3) { pos[i] -= mid.x; pos[i + 1] -= mid.y; pos[i + 2] -= mid.z; }
+        own = new THREE.BufferGeometry(); own.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uvs.length) own.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); smooth(own);
         const m = new THREE.Mesh(own, body.material); m.castShadow = true; piece.add(m);
+        // A forearm or a shin is held in one hand, round the wrist or the ankle, the raw end up and away from you. (Whole
+        // upper arms and thighs, too thick to go round, lie across both arms.)
+        hold = grip ? { at: [-mid.x, end + grip.at * big - mid.y, -mid.z], palm: [1, 0, 0], fingers: [0, 0, 1], tube: grip.r * big, pose: 'round', off: 0, along: null, turn: 0, tilt: HELD_LIMB, reach: 0.44 } : { across: true, r: Math.max(0.04, (box.max.x - box.min.x) / 2) };
         b.scale.setScalar(0.0001);                                   // what is left of it on the body closes to nothing at the joint
       }
       // The two raw ends: on the body where it came off (facing out along the limb), and on the part (facing back).
-      const r = (THICK[name.replace(/_[lr]$/, '')] || 0.05) * (npc.scale || 1), on = part === 'head' ? b : b.parent;
+      const on = part === 'head' ? b : b.parent;
       const out = part === 'head' ? b.position.clone().normalize().applyQuaternion(b.quaternion.clone().invert()) : b.position.clone().normalize();
       if (out.lengthSq() < 0.5) out.set(0, 1, 0);
       const stump = rawEnd(on, part === 'head' ? new THREE.Vector3() : b.position, out, r);
-      const back = cut.clone().sub(center), end = rawEnd(piece, back, back.lengthSq() > 1e-6 ? back.clone().normalize() : new THREE.Vector3(0, -1, 0), r * 0.95);
+      const end = rawEnd(piece, cut.clone().sub(center).applyQuaternion(back), new THREE.Vector3(0, -1, 0), r * 0.95);
+      piece.userData.hold = hold;
       (npc.severed ??= {})[high ? part + 'High' : part] = true;
       const size = box.getSize(new THREE.Vector3()), half = [Math.max(0.05, size.x * 0.45), Math.max(0.05, size.y * 0.45), Math.max(0.05, size.z * 0.45)];
       piece.name = part === 'head' ? 'head' : part.endsWith('Arm') ? 'arm' : 'leg';
       const d = area._addDynamic(`${piece.name}-${Date.now() % 100000}${pieces.length}`, piece, half, [center.x, center.y, center.z], { density: 0.9 });
+      d.body.setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w }, true); piece.quaternion.copy(turn);
       d.gore = true; d.onRemove = () => own?.dispose();
       const mass = d.body.mass();
       // (Up, on the way the round was going, and off to one side: not straight back to where the body will fall.)

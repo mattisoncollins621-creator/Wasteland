@@ -34,6 +34,11 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * float     a dead body in the sea: how far under its parts ride, how fast the water slows them
  * drag      being dragged (src/player.js): the hold's stiffness is the joint's own; `far` metres from the hand and
  *           the hold lets go; `speed` is the fastest the hand moves a wrist or ankle to where it is held (m/s)
+ * grip      where a hand closes on what it holds, by the limb (D-122): `at` metres on from the wrist or ankle (less
+ *           than none: back up the limb), `r` how thick it is in the hand. A cuff or a trouser leg wider than that
+ *           is drawn in to it for `half` metres either side, easing out over `fade`: cloth, squeezed.
+ * droop     a wrist that is held has a limp hand on it: how far it hangs over (radians), the way it bends easily,
+ *           and any other way
  */
 export const RAG = {
   most: 4, density: 8, friction: 0.9, bounce: 0.02, linDamp: 0.3, angDamp: 2.4,
@@ -43,6 +48,8 @@ export const RAG = {
   edge: { off: 0.32, back: 9 },
   float: { under: 0.1, slow: 2.2 },
   drag: { far: 1.3, speed: 3.2 },
+  grip: { arm: { at: -0.012, r: 0.036, half: 0.05, fade: 0.06 }, leg: { at: -0.05, r: 0.039, half: 0.05, fade: 0.07 }, paw: { at: -0.05, r: 0.02 } },
+  droop: [1.05, 0.6],
 };
 // Who meets whom in the physics (membership << 16 | what it meets). The player is 0x0002 and what you carry 0x0004
 // (src/player.js); a person's or a creature's own solid body is 0x0010; a ragdoll's parts are 0x0008 and meet neither
@@ -99,6 +106,9 @@ export const DOG = {
   ],
 };
 
+/** How a limb of this part is held (RAG.grip). */
+const gripOf = (P) => RAG.grip[/arm/.test(P.bone) ? 'arm' : /calf/.test(P.bone) ? 'leg' : 'paw'];
+
 /** The rest pose of a skeleton, once for each kind: bone name -> { p: where it is, q: how it is turned } in the model's own space. */
 function restOf(spec, skeleton) {
   if (spec._rest) return spec._rest;
@@ -115,7 +125,7 @@ export class Ragdoll {
    *   onRest   called when it comes to rest and is frozen
    */
   constructor(area, obj, skeleton, spec = HUMAN, { alive = false, onRest = null } = {}) {
-    this.area = area; this.obj = obj; this.spec = spec; this.alive = alive; this.onRest = onRest;
+    this.area = area; this.obj = obj; this.skeleton = skeleton; this.spec = spec; this.alive = alive; this.onRest = onRest;
     this.rest = restOf(spec, skeleton);
     this.bones = {}; for (const b of skeleton.bones) this.bones[b.name] = b;
     const depth = (b) => { let d = 0; for (let p = b.parent; p?.isBone; p = p.parent) d++; return d; };
@@ -282,8 +292,27 @@ export class Ragdoll {
         w.set(r.x, r.y, r.z, r.w).multiply(R[b.name].q);
         b.quaternion.copy(_q2.copy(pw).invert()).multiply(w);
         if (b.name === S.root) { b.parent.updateWorldMatrix(true, false); b.position.copy(b.parent.worldToLocal(_v.set(t.x, t.y, t.z))); }
-      } else w.copy(pw).multiply(b.quaternion);
+      } else {
+        if (this.hold && b.parent?.isBone && this.byBone[b.parent.name]?.P.to === b.name) this.droop(b, this.byBone[b.parent.name], pw);
+        w.copy(pw).multiply(b.quaternion);
+      }
     }
+  }
+
+  /** A hand on a wrist that is held hangs limp over whatever holds it (D-122): down, and in towards the other one.
+   *  It is only bent, never wrung round, and goes the way a wrist bends easily further than any other. */
+  droop(b, part, pw) {
+    const H = this.hold, i = H.hands.findIndex((h) => h.part === part); if (i < 0 || !/^hand/.test(b.name)) return;
+    const R = this.rest, other = H.hands[1 - i]?.part.body.translation(), t = part.body.translation();
+    const u = _v.copy(part.end).normalize().applyQuaternion(_q2.copy(pw).multiply(R[part.P.bone].qi));                          // along the forearm, out of the wrist
+    const way = _v2.set(0, -1, 0); if (other) { const dx = other.x - t.x, dz = other.z - t.z, d = Math.hypot(dx, dz) || 1; way.x += dx / d * 0.45; way.z += dz / d * 0.45; }
+    way.addScaledVector(u, -way.dot(u)); if (way.lengthSq() < 0.01) return; way.normalize();
+    // (Which side of the hand is the palm: at rest it faces the thigh.)
+    const palm = _p.set(b.name.endsWith('_l') ? -1 : 1, 0, 0).applyQuaternion(_q2); const easy = Math.max(0, palm.dot(way)), [far, less] = RAG.droop;
+    _q3.setFromAxisAngle(_n.crossVectors(u, way).normalize(), less + (far - less) * easy);
+    // As it is at rest on this forearm, bent over that much; eased, so it swings to it.
+    const want = _q.copy(pw).invert().multiply(_q3.multiply(_q2).multiply(R[b.name].q));
+    b.quaternion.slerp(want, 0.18);
   }
 
   /** At rest: no longer solid parts. The bones keep the pose. */
@@ -324,13 +353,53 @@ export class Ragdoll {
       W.createImpulseJoint(RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: h.part.end.x, y: h.part.end.y, z: h.part.end.z }), hand, h.part.body, true);
       return { hand, part: h.part };
     }) };
+    this.squeeze(true);
     return true;
   }
-  /** Where the wrists or ankles being held are now: [left, right], each { x, y, z, ux, uy, uz } (u: along the limb,
-   *  toward its end); the same one twice when there is only one to hold. */
+  /**
+   * What is held is closed on (D-122; Matt's videos, Dec 22: your hands were inside his sleeves): the outfits' cuffs
+   * stand 6 to 8 cm out from the wrist, more than a hand goes round, so while a limb is held its cuff (or trouser
+   * leg, or boot top) is drawn in under the hand. The shape is this person's own for that long; everything but the
+   * places of its points is still shared.
+   */
+  squeeze(on) {
+    const was = this.squeezed;
+    if (was) { this.squeezed = null; const m = was.mesh; if (m.geometry === was.geo) m.geometry = was.from; if (m.userData.lods?.[0] === was.geo) m.userData.lods = was.lods; was.geo.dispose(); }
+    if (!on || !this.hold) return;
+    const parts = this.hold.hands.map((h) => h.part).filter((p) => gripOf(p.P).half), sk = this.skeleton;
+    let mesh = null; this.obj.traverse((o) => { if (!mesh && o.isSkinnedMesh && o.skeleton === sk) mesh = o; });
+    if (!mesh || !parts.length) return;
+    const from = mesh.geometry, src = from.attributes.position, si = from.attributes.skinIndex, sw = from.attributes.skinWeight, pos = src.clone(), size = this.obj.scale.x || 1;
+    for (const part of parts) {
+      const G = gripOf(part.P), i0 = sk.bones.findIndex((b) => b.name === part.P.bone), i1 = sk.bones.findIndex((b) => b.name === part.P.to), mine = new Set([i0]);
+      if (i0 < 0 || i1 < 0) continue;
+      sk.bones[i1].traverse((o) => { const i = sk.bones.indexOf(o); if (i >= 0) mine.add(i); });
+      // (In the pose the shape was drawn in: from the limb's own joint to the wrist or ankle, and on.)
+      const a = new THREE.Vector3().setFromMatrixPosition(_m.copy(sk.boneInverses[i0]).invert()), b = new THREE.Vector3().setFromMatrixPosition(_m.copy(sk.boneInverses[i1]).invert());
+      const d = b.clone().sub(a).normalize(), r1 = G.r / size;
+      for (let i = 0; i < pos.count; i++) {
+        let w = 0; for (let k = 0; k < 4; k++) if (mine.has(si.getComponent(i, k))) w += sw.getComponent(i, k);
+        if (w < 0.5) continue;
+        _v.fromBufferAttribute(src, i).sub(b);
+        const along = _v.dot(d), off = Math.abs(along - G.at), near = 1 - Math.min(1, Math.max(0, (off - G.half) / G.fade));
+        if (near <= 0) continue;
+        _v.addScaledVector(d, -along); const r = _v.length(); if (r <= r1) continue;
+        const k = near * near * (3 - 2 * near), to = r + (r1 + (r - r1) * 0.1 - r) * k;         // (a tenth of the folds is left, so that no two layers of cloth meet)
+        _v.multiplyScalar(to / r).addScaledVector(d, along).add(b); pos.setXYZ(i, _v.x, _v.y, _v.z);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const [k, v] of Object.entries(from.attributes)) geo.setAttribute(k, k === 'position' ? pos : v);
+    geo.setIndex(from.index); geo.boundingSphere = from.boundingSphere; geo.boundingBox = from.boundingBox;
+    this.squeezed = { mesh, geo, from, lods: mesh.userData.lods };
+    mesh.geometry = geo; if (mesh.userData.lods) mesh.userData.lods = [geo, mesh.userData.lods[1]];
+  }
+  /** Where the wrists or ankles being held are now: [left, right], each { x, y, z, ux, uy, uz, at, r } (u: along the
+   *  limb, toward its end; at, r: RAG.grip); the same one twice when there is only one to hold. */
   grips() {
     const H = this.hold; if (!H) return null;
     const at = H.hands.map(({ part }) => { const t = part.body.translation(), r = part.body.rotation(); _v.copy(part.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); const l = _v.length() || 1; return { x: t.x + _v.x, y: t.y + _v.y, z: t.z + _v.z, ux: _v.x / l, uy: _v.y / l, uz: _v.z / l }; });
+    H.hands.forEach(({ part }, i) => Object.assign(at[i], gripOf(part.P)));
     return at.length > 1 ? at : [at[0], at[0]];
   }
   /** Where the hands that drag are to be next, `to` = [left, right] (they let go by themselves when the body is
@@ -351,7 +420,10 @@ export class Ragdoll {
     this.stillT = 0;
     return true;
   }
-  release() { const H = this.hold; if (!H) return; this.hold = null; for (const { hand } of H.hands) this.area.world.removeRigidBody(hand); this.t = Math.max(this.t, RAG.least); this.stillT = 0; }
+  release() { const H = this.hold; if (!H) return; this.hold = null; for (const { hand } of H.hands) this.area.world.removeRigidBody(hand); this.squeeze(false);
+    // (Its time begins again: what was held up has yet to fall. The time it was dragged for counted before D-122, so
+    // one let go of after 7 seconds froze at once, with its arms in the air.)
+    this.t = RAG.least; this.stillT = 0; }
 
   // ---- The pose, to keep (bodies stay, src/bodies.js) ----
   /** The pose the bones are in: every bone's own turn (thousandths), and where the hips are from the group. */
