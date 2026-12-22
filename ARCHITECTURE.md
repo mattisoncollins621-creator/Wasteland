@@ -67,6 +67,16 @@ src/
   burn.js             the sums of a burn, once, for the game and the tuning alike: what it costs a second, how fast it spreads,
                       how often a roll puts it out, by the old rules or by the table's; and a burn played out on paper
   soundroom.js        the sound test room: every sound on demand, takes switched and levelled by ear, the choices written out
+  ragdoll.js          limp bodies (phase 4, build 1, D-119): a body as solid parts joined at the joints, made from the pose
+                      its bones are in, moved by the place's physics and drawn by turning those bones; frozen once at
+                      rest (no parts, the pose kept) and woken when something moves it; at most RAG.most moving in a
+                      place. HUMAN and DOG say what each kind is made of. Dragging (grab, dragTo), the pose to keep
+  bodies.js           bodies that stay (D-119): who lies dead or knocked out in each place and how (save.memory.lying), a
+                      place's creatures (save.memory.creatures), what people carry (POCKETS, the Story lock's table) and what
+                      has been taken from them, who has found a body, the Mouton sisters collecting the dead with
+                      their handcart, bodies outside town cleared after three days, a body brought through a door;
+                      forget() is for the checks (nothing remembered, the next place as a new game finds it)
+  search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
                       or a stand-in of blocks), and how it behaves: wander, watch, warn, bite, run, die

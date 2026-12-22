@@ -36,7 +36,7 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 ## Publishing
 
 1. Commit the code first. Then `npm run deploy` (build, `node tools/lint.mjs`, `node tools/smoke-test.mjs`, then
-   `node tools/deploy.mjs`, which publishes to gh-pages and stamps the short commit). About 37 minutes for 331
+   `node tools/deploy.mjs`, which publishes to gh-pages and stamps the short commit). About 50 minutes for some 380
    checks, so run it in the background, writing to a log, and poll the log for `^ok`, `^FAIL`, `Published`, `exit`.
 2. Then `git push origin HEAD`. Hold docs commits until the run has finished, so the published commit is the code
    that was tested. Publish only from a full pass.
@@ -94,11 +94,30 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Where things stand (2026-12-21)
+## Where things stand (2026-12-21, after phase 4's build 1)
 
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
+- **Phase 4, build 1 (ragdolls and bodies) is published** (D-119): `e816cff`, 381 checks, none failed; benchmark
+  v12, saves version 4. Waiting on Matt's
+  Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
+  steps (limp bodies, drawn to the fog's end, hot, 50 door trips); sounds for a body landing, dragging, the cart
+  and searching are his to choose.
+- **Stop before build 2 (Matt, Dec 21):** "When build 1 is published, stop before build 2. If I ask you to move on,
+  remind me first that the Story chat has to split the Plan tab into phase tabs. Don't start build 2 or write to
+  the doc until I tell you the split is done, then re-read the doc, because the Phase 4 section will have moved to
+  its own tab." Build 1's "as built" is in D-119 and goes into the plan doc only after the split.
+- **Build 1's pieces:** `src/ragdoll.js` (`RAG`, `HUMAN`, `DOG`, the groups, `Ragdoll`, `ragKeeper`), `src/bodies.js`
+  (`BODIES`, `POCKETS`, `SISTERS`, records in `save.memory`), `src/search.js` (the search page), `npc.limp`,
+  `riseFromLimp`, `tumble` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).
+  For build 2 (water): the living are held back at a drop by `RAG.edge` and the dead float by `RAG.float`; both
+  are stand-ins for swimming and drowning. For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
+  build 8 (condition): the `f` (fresh) and `d` (dirty) marks have words and no effect.
+- **Story chat still owes** (ask Matt to fetch each when its build gets close): bribe, threat and caught lines
+  (build 6); Lottie's room, bath and washing, and the condition lines (build 8); perk names (build 9). Tell the
+  Opus chat for builds 7 to 9 that the player's condition must cover drugs (Bile) as well as drinking. Do not
+  change the Story tab or the Story lock.
 - **Next:** phase 4's story-free half, beside the Story chat's phase 3 (D-115), planned with Matt in D-116 and hole-checked in D-117: nine
   builds, in the plan doc's "Phase 4, first half: the plan". Builds 1 to 6 on Fable, high (ragdolls and bodies,
   into the water, fuller combat in two, stealth, trading); builds 7 to 9 on Opus, high (lockpicking, the player's
@@ -116,10 +135,19 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   (D-114). Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
 - **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),
-  `tools/build2-check.js` and `tools/build3-check.js`. In a check, wait on what is measured, not on a count of
+  `tools/build2-check.js`, `tools/build3-check.js` and `tools/bodies-check.js` (D-119; its `fresh(place, count)`
+  empties a place of people and memory before each part, because main's `populate` puts the six back). A check
+  that kills or knocks someone out waits for the body to come to rest (`!n.rag?.active`) before measuring it. In a check, wait on what is measured, not on a count of
   frames, and keep knocked-out people down until they are measured (both bit build 3's check).
 - **Known chance failures in a full run:** the pub stairs line, the shot-sound line, and "locked on to someone
   knocked down" (`tools/ground-check.js`, once in build 3; its line prints what it measured).
+  Four more were found and fixed in D-119, all from a wait counted on the wall's clock on a slow test machine: the
+  air's mix read before a frame had passed (now three frames are waited as well), the vault
+  (waited 900 ms; now waits for the vault to end), the view's bob (read from too few frames; now timed on the
+  game's clock) and the new game's two clicks (the test browser's own clicks came more than the button's four
+  seconds apart; now the page's own). A check that leaves the dog dead or anyone lying calls `__wl.bodies.forget()`
+  before it goes back to town, or the next check finds them so. A fifth was the game's own: a private room's visit was not over
+  if you went out and back in within a moment (`src/owners.js`; a door trip now always starts a new visit).
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from

@@ -3408,7 +3408,97 @@ changing the repo. Matt had two other AIs review it; the build chat checked both
   (marsh reeds with lamps and fire, far landmarks, a stutter test at a region edge, people off screen, a cold first
   download) are in Parked for phase 5, before loading by region is built.
 
+**D-119. Phase 4, build 1: ragdolls and bodies (Dec 21).**
+
+The first of phase 4's nine builds (D-116), by the plan row and the Story lock's "Lore: the dead, and what people
+carry". Published as `e816cff` (381 checks, none failed). Benchmark v12. Saves are version 4. The plan doc is not written to for this build until the Story chat has
+split its Plan tab into phase tabs and Matt says so (his instruction, Dec 21): the "as built" is here until then.
+
+- *Matt's four cards:* the search screen is a "Paper page, game paused"; a body nobody has seen "Stays until someone
+  finds it"; the knocked out stay down "About 2 minutes" (`BRAWL.down` 105 to 135 s, was 28 to 40); a body dragged
+  to a door "Yes, it comes with you".
+- *Limp bodies (`src/ragdoll.js`):* someone knocked out or killed goes limp and falls against what is really there.
+  A person is 11 solid parts (hips, chest, head, upper and lower arms, thighs, shins) joined at the bones' own
+  places, a dog 7 (hips, chest, head, four legs). Elbows and knees are hinges with stops; the other joints are free within a cone the code holds
+  them to each frame (Rapier's own limits on a free joint were unreliable in a test). The parts meet the place and
+  loose things, not the player and not anyone standing: a body is stepped over and never shoves or is shoved. The
+  push at the start goes the way `fallRoom` finds clear (kept from build 3; the eased slide and the settling roll
+  it fed are gone). Once still a ragdoll is frozen: its parts leave the physics and the pose is kept. A knock (a
+  round, a thrown thing, a hand taking hold) wakes it.
+- *The cap:* `RAG.most` (4) ragdolls move at once. A new one freezes the oldest that has had time to land
+  (`RAG.ripe`); if none has, the newcomer falls by the old clip and goes limp where the clip leaves it. Eight
+  knocked out in the same moment: four ragdolls, four clips, nobody stopped half way down.
+- *Getting up:* the knocked out rise where they landed. The limp pose is blended into the get-up clip over
+  `LIMP_FALL.blend` (0.45 s), and the body is eased back onto walkable ground if it slid off it. The living are
+  kept on the walking map and held back at a drop (the pier's edge: `RAG.edge`) until build 2's water; the dead
+  can go over, and float (`RAG.float`).
+- *Also limp:* the dog; someone hit by a thrown thing of a crate's weight (`LIMP_FALL.flatAt`), who is knocked flat
+  for 2 to 3.5 s and gets up; a body on the pub's stairs, which tumbles down them. Fire, blood and lost limbs follow
+  the body because they are on its bones; the pool of blood is laid where it comes to rest, not where it was hit.
+  A round into a body on the ground moves it. Rays that look or shoot as the player pass through ragdoll parts
+  (`PAST_BODIES`): what a round does to a body is still worked out from its bones.
+- *Bodies stay (`src/bodies.js`):* who lies where, in what pose, with which limbs gone, is kept in the save's
+  memory (`memory.lying` by place, `memory.creatures` for the dog, `memory.out` for townsfolk who must not be made
+  again while they lie). Through a door and back, or saved and loaded, they lie as they lay. A knocked-out person
+  left behind is up when their time has passed. A fight is remembered as before (the witness memory).
+- *Found and collected:* in town a body is found when someone sees it (half the day's seeing distance, in their
+  view, with a clear line), or, while you are elsewhere, after three game hours if it lies in plain view. One
+  that is hidden, and nobody passes, stays until someone finds it (Matt's card). 40 to 110 game minutes after it is
+  found the Mouton sisters come from the smokehouse end of the quay with the handcart, at any hour, kneel by the
+  body, wrap it, load it and wheel it back; if you are elsewhere when they are due it is simply gone when you
+  return. Outside town (nowhere people stand or work within 18 m) and in the sea, a body is cleared after three
+  game days, when you are not looking. The dead dog likewise.
+- *Dragging (`src/player.js`):* hold E on a body to take it by the nearest wrist or ankle; E lets go. You walk at
+  0.45 of a walk, cannot run, and have no weapon out. The hold is lost if the body catches on something. At a
+  door the play screen says "E Enter the pub, with the body" and the body comes through and lies by you.
+- *Looting (`src/search.js`):* tap E on the dead or the knocked out opens a handbook page (no tab; the game
+  paused) listing what they really carry: the Story lock's pocket table for the six and the drifter, 0 to 4
+  Betties for everyone else. Taking from the drifter or anyone who attacked you is free. Taking from anyone else
+  says Steal in red and is theft under step 6's rule, once per opening, only if seen. Keys open nothing until
+  build 7. Story items are never carried. Someone robbed has Betties again after three days; the rest stays gone.
+- *Marks:* a pack line's key is the kind, or the kind with marks (`bottle|s=goodhaven`): `s` stolen (and where),
+  `f` fresh, `d` dirty. Only stolen does anything in this build: the pack shows it, and things taken from someone's
+  stall, room or pockets carry it, dropped and picked up again too. Fresh and dirty wait for build 8. A version 3
+  save converts with its pack as it was (no marks) and nobody lying anywhere.
+- *Benchmark v12:* 25 steps (were 19). New: "50 people with limp bodies, steady 30" (ten killed at once, then one
+  knocked down every 0.8 s and up 3.5 s later, never more than four moving); D-118's three tests: two steps drawn
+  only to the fog's end beside the same steps in full, three steps run again at the end of the run (hot), and
+  50 trips between the town and the pub with memory in use, shapes and pictures on the graphics card and loading
+  times read out. Nothing of it is left afterwards and nobody is kept lying or dead.
+- *Readings taken, Matt can overrule any:* the watch looking at a body first waits for crime and law; the sisters
+  are two existing women's looks until phase 5 and come and go at a stand-in spot (`collect.from` in
+  `src/areas/town.js`, the quay's end); they can be hurt like anyone, the collection stops if one is, and two come
+  again when next called, even if one was killed; a knockdown in a fistfight that is not a knockout still plays its clip; thrown things
+  of a crate's weight always knock flat; the dog can be dragged but not through a door; someone knocked out cannot
+  be shot or struck again; the play screen line "Someone has found the body." tells you when one is found.
+- *The build chat's own words (stand-ins for the Story chat):* the descriptions of the 23 things in pockets
+  (`standIn: true` in `src/items.js`), the search page's lines (`SEARCH_WORDS`), "Someone has found the body.", the
+  pointing lines for a body (`BODY_PROMPT`).
+- *Not built:* the protection of key people (knocked down, never killed, until their part ends): none of them is
+  in the test settlement and their names wait for the story lock (the plan's "By D-115 these wait"); children,
+  who come with the town; sounds for a body landing, being dragged, the cart and searching (Matt's to choose);
+  swimming and drowning (build 2); the Mouton sisters' own looks and lines; where the dead are taken (the stand-in
+  spot); a grave or a burial; townsfolk reacting to a body beyond looking at it and it being found.
+- *Fixed on the way:* a round to the head of a body lying on its side pressed nothing in (the dent was placed for
+  an upright head); it is now moved to the head's nearest point. A private room's visit was not over if you went
+  out through the door and straight back in, so the owner did not catch you the second time (`src/owners.js`: a door
+  trip now always starts a new visit). Four old checks that waited on the wall's clock, and failed by chance on a
+  slow test machine, now wait on the game (the vault, the view's bob, the air's mix, the new game's two clicks).
+- *Checks:* `tools/bodies-check.js` (new: falls in the open and by walls, the cap, getting up, the crate, the
+  stairs, the dog, fire, blood and limbs, staying across a door and a save, time passing, searching, theft, marks,
+  dragging and through the door, found and collected, cleared outside town and kept in it). Build 3's fall lines are replaced.
+  `ground-check`, `melee-check` and `gore-check` measure a body once it has come to rest.
+- *Not tested (Claude saw stills and numbers only):* how the falls, the getting up, the drag, the sisters and the
+  dog look in motion; the Chromebook's frame rate with bodies, and benchmark v12 on it; a real controller; sound.
+
 ## Open items
+
+- **After D-119, for Matt's eyes and ears (Claude saw stills and numbers only):** how a limp fall, getting up, a
+  body tumbling down the stairs, the drag, the sisters with their cart and the dog look in motion; whether two
+  minutes knocked out is right; the Chromebook's frame rate with bodies and benchmark v12's new steps; sounds for a
+  body landing, being dragged, the cart's wheels and a search (none yet); the 23 pocket things' descriptions and
+  the search page's words are the build chat's own until the Story chat writes them; key people's protection waits
+  for the story lock's names (none of them is in the test settlement).
 
 - **One clean look for every menu (Matt, Dec 16):** "I would like the UI to be cleaned up and used across the game
   menus. The pause, inventory, health, and character creator side bar ... and I'd like to make sure that future
