@@ -3567,7 +3567,9 @@ air. Then when they stand up the crate floats in front of them while they Chase 
 - *Checks:* `tools/bodies-check.js` measures how far hands are from what they hold (the handles, the body, the
   crate), the steps of the sisters' work in order, that the body is laid straight and rides on the cart, that they
   can be stopped, that dragging takes two hands, and that the body stays where it is while you look round.
-  The falls' line counts a bone as inside something from 2 cm deep (an elbow on a kerb is 2 mm into the ground).
+  Two old checks tidied up after themselves less well than they should: the fire check could leave you with a hurt leg
+  (and nobody jumps on one), and it sent a dead person walking, which stopped the game; nobody dead or limp can be sent
+  walking now (`npc.settle`). The falls' line counts a bone as inside something from 2 cm deep (an elbow on a kerb is 2 mm into the ground).
 - *Not tested (Claude saw stills and numbers only):* any of it in motion; the feel of the drag's weight; the
   Chromebook's frame rate; a controller.
 

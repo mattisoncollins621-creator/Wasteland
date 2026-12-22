@@ -86,7 +86,7 @@
     out.keyboard = { kb, creator: ckb };
 
     // ---- 5. A shuts a conversation without a jump; A let go and pressed again jumps ----
-    out.stage = 'jump';
+    out.stage = 'jump'; P.sheet.mendLimbs(1);          // (nobody jumps on a hurt leg)
     await wait(600);
     const faye = D.byId.faye?.npc, p = faye.obj.position;
     // (Beside Faye, wherever she is just now, on the side with clear ground, nothing overhead and nothing in front to climb.)
@@ -100,7 +100,7 @@
     T.state.sel = T.state.items.length - 1; P.stick.jump = true;               // (A held: the stick's jump is A)
     press('A'); await raf(); jump.shut = !T.open;
     jump.held = await rise(25);
-    P.stick.jump = false; for (let i = 0; i < 80 && !P.grounded; i++) await raf(); await frames(4); P.stick.jump = true; jump.again = await rise(20); P.stick.jump = false; await frames(30);
+    P.stick.jump = false; for (let i = 0; i < 80 && !P.grounded; i++) await raf(); await frames(4); P.stick.jump = true; jump.again = await rise(20); jump.why = { can: P.sheet.canJump, over: P.sheet.overloaded, legs: P.sheet.hurtLegs, on: P.enabled, down: !!P.down, ground: P.grounded, vault: !!P.vaulting, swim: !!P.swimming, open: T.open, at: [P.pos.x, P.pos.y, P.pos.z].map((v) => Math.round(v * 10) / 10), pace: __wl.pace }; P.stick.jump = false; await frames(30);
     // The same with Space on the keyboard: it picks "walk away", is still held, and does not jump.
     T.start(faye); await frames(3); T.state.sel = T.state.items.length - 1;
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); await raf();

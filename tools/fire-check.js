@@ -166,7 +166,7 @@
     P.pos.copy(start); P.body.setTranslation(P.pos, true); P.yaw = yaw0;
   } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }
   Math.random = dice; __wl.sound.on = soundWas; __wl.fireDice = null; FIRE.life = lifeWas; FIRE.corpse = corpseWas; DISTRACT.time = timeWas; fire.clear();
-  P.fallRnd = fallWas; P.down = null; P.sheet.health = P.sheet.maxHealth; P.sheet.stamina = P.sheet.maxStamina; delete P.update;
+  P.fallRnd = fallWas; P.down = null; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1); P.sheet.stamina = P.sheet.maxStamina; delete P.update;
   { const W = __wl.witness.state; W.word = null; W.knows = {}; W.standing = null; W.dead.named = []; W.dead.fillers = []; __wl.director.dead?.clear(); }
   for (const k of Object.keys(__wl.drifter)) delete __wl.drifter[k]; Object.assign(__wl.drifter, drifterWas);
   __wl.director.setEnabled(true); await __wl.go('town'); __wl.hud.menu(menuWas);

@@ -1276,7 +1276,8 @@ export class NPC {
   guard() { this.play(this.guardUp > 0 ? 'Idle_Shield_Loop' : 'Idle_Ready_Loop'); }
 
   /** The fight is over for this person: back to an ordinary day. */
-  settle(area) { if (this.gunman) { if (this.floored) { this.floored = null; this.untouchable = false; } this.standDown(); return; } this.foe = null; this.blow = null; this.lunge = null; this.winded = false; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
+  // (Nobody dead or lying limp settles: no clip moves them, so nothing may send them walking.)
+  settle(area) { if (this.state === 'dead' || this.limpNow) return; if (this.gunman) { if (this.floored) { this.floored = null; this.untouchable = false; } this.standDown(); return; } this.foe = null; this.blow = null; this.lunge = null; this.winded = false; if (this.floored) { this.floored = null; this.untouchable = false; } this.guardUp = 0; this.onlyShoved = false; this.fightMode(false); this.agent.maxSpeed = this.pace; this.stroll(area); this.onFree?.(); }
 
   /** Run somewhere well away from whoever they are afraid of. */
   runFrom(area) {

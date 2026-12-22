@@ -61,6 +61,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - `/tmp/rev/runchk.sh <check name>`: runs `tools/<name>.js` alone and judges it by the suite's own lines.
 - `/tmp/rev/s8/run.sh <script.js> [parts]`: runs any check-style script alone and prints what it returned.
 - `/tmp/rev/s8/shot.mjs <evalFile> <out prefix>`: screenshots of the page, to look at.
+- `tools/dev/chain.mjs`, `tools/dev/film.mjs`, `tools/dev/sheet.py` (run from anywhere): checks one after another on one
+  page; a run of stills of something happening, with the camera and the readings yours to set; the stills on one sheet.
 - `/tmp/rev/plan-refresh2.py <exported plan> docs/PLAN.md '<first header line>'`: refreshes the repo's copy.
 - `/tmp/rev/s8/chk/words.py <story.md> <json...>`: every quoted line of the Story's sections against the data.
 
@@ -169,6 +171,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
   seconds apart; now the page's own). A check that leaves the dog dead or anyone lying calls `__wl.bodies.forget()`
   before it goes back to town, or the next check finds them so. A fifth was the game's own: a private room's visit was not over
   if you went out and back in within a moment (`src/owners.js`; a door trip now always starts a new visit).
+- **A line that fails only in the full run** is usually something an earlier check left behind: all of them share one
+  page. `tools/dev/chain.mjs '<expression>' <checks...>` runs checks one after another on one page and prints the
+  expression after each (D-120: the fire check left the player with a hurt leg, and nobody jumps on one).
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
