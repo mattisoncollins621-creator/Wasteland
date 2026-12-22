@@ -41,7 +41,7 @@ export const STALL = { owner: 'amos', place: 'town', hours: [7, 18], goods: ['ba
 export function makeLaw({ player, area, witness, memory, dead, say, speak, worth, crateJob, hostile }) {
   const S = () => { const s = (memory.standing ??= {}); s.warned ??= {}; s.stall ??= { day: 0, gone: [] }; return s; };
   const alive = (id) => !dead().has(id);
-  let visit = null, shotAt = -1e9, acc = 0;
+  let visit = null, visitIn = null, shotAt = -1e9, acc = 0;
   const gone = (kind) => { const st = S().stall; if (!st.gone.includes(kind)) st.gone.push(kind); };
 
   const law = {
@@ -96,6 +96,9 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
     /** A few times a second: an owner who sees you in their room tells you to go; if you stay, or have been told
      *  before and are caught there again, it costs you with their group, once for each time you go in. */
     trespass(dt, A) {
+      // (Through a door and back is going in again, however quickly: the place is a new one. Before D-119 a visit
+      // was only over once this had run somewhere that is not private, which a quick turn at the door could miss.)
+      if (A !== visitIn) { visitIn = A; visit = null; }
       const z = law.roomAt(A);
       if (!z) { visit = null; return null; }
       if (visit?.id !== z.id) visit = { id: z.id, grace: null, done: false };
