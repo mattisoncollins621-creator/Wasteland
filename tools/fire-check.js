@@ -73,13 +73,15 @@
     {
       const n = folk[0], m = folk[1]; put(n, home.x, home.z + 3.2, Math.PI); put(m, home.x + 2.6, home.z + 4.4, Math.PI);
       m.state = 'act'; m.spot = { type: 'stand', approach: m.obj.position.clone(), seat: m.obj.position.clone(), yaw: 0, temp: true, claimedBy: m }; m.timer = 60;
+      // (Nobody else in the way of the throw: on Dec 22 a passer-by took the lantern meant for this one, and burned instead.)
+      folk.forEach((o, i) => { if (o !== n && o !== m && o.sheet.alive && !o.burning) put(o, home.x - 9 - (i % 3) * 1.2, home.z - 9 - Math.floor(i / 3) * 1.2, 0); });
       stand(home.x, home.z - 0.4, Math.PI, 0.03); await wait(400);
       n.sheet.health = n.sheet.maxHealth; n.burnDice = () => 0;
       const hp = n.sheet.health, b = a.broken || 0, firesWas = fire.fires.length, at0 = n.obj.position.clone();
       // (The lantern is a blow as well, and a blow can knock someone down, who then rolls where they lie: here the
       // dice are held so that it does not, and they are seen to run first.)
       await give('lantern'); Math.random = () => 0.99; P.throwHeld(); await until(() => (a.broken || 0) > b, 5000); await raf(); Math.random = dice; await raf();
-      const B = n.burning, first = { alight: !!B, state: n.state, phase: B?.phase, water: !!B?.goal, spread0: r2(B?.spread ?? -1), cards0: fire.cards, flames: fire.people.some((x) => x.npc === n), fires: fire.fires.length - firesWas };
+      const B = n.burning, first = { alight: !!B, other: a.npcs.filter((o) => o !== n && o.burning && !o.burning.out).length, state: n.state, phase: B?.phase, water: !!B?.goal, spread0: r2(B?.spread ?? -1), cards0: fire.cards, flames: fire.people.some((x) => x.npc === n), fires: fire.fires.length - firesWas };
       let roll = 0, untouchable = true, ran = false, ranFar = 0, clip = null, cardsMost = 0, spreadMost = 0;
       const g2 = gt; while (gt - g2 < 14 && n.burning && !n.burning.out) { await raf(); const Bn = n.burning; if (!Bn) break; roll = Math.max(roll, Math.abs(n.obj.rotation.z)); if (Bn.phase === 'run') { clip = n.currentName; ranFar = Math.max(ranFar, Math.hypot(n.obj.position.x - at0.x, n.obj.position.z - at0.z)); } if (Bn.phase === 'roll' && n.floored && n.floored.t >= n.floored.fall && !n.untouchable) untouchable = false; if (m.state === 'flee') ran = true; cardsMost = Math.max(cardsMost, fire.cards); spreadMost = Math.max(spreadMost, Bn.spread); }
       const how = n.burning?.how || null, outAt = { hurt: r2(hp - n.sheet.health), char: r2(n._char?.k || 0), burns: n._burns?.n || 0, alive: n.sheet.alive };
