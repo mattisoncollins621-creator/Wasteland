@@ -601,6 +601,7 @@ const waterBench = {
   count() { const L = (this.live || []).filter((n) => n.swim); return { swimming: L.filter((n) => n.swim.afloat).length, climbing: L.filter((n) => /mount|climb|over/.test(n.swim.phase)).length, over: this.over || 0 }; },
   end() {
     for (const n of this.live || []) if (n.swim && !n.gone) { n.swim.putOut(); n.swim?.end(); n.state = 'act'; n.spot = n.constructor.point(n.obj.position, 'stand', n.yaw); n.timer = 0; }
+    for (const n of this.live || []) if (!n.gone) { n.leaving = false; n.dest = null; area.changing?.delete(n.index); if (n.state === 'walk' && n.spot?.type === 'exit') { n.agent.resetMoveTarget(); n.state = 'act'; n.spot = n.constructor.point(n.obj.position, 'stand', n.yaw); n.timer = 0; } n.dryT = 0.01; }
     if (this.place) WATER_HOOKS.forEach((k, i) => { this.place[k] = this.hooks[i]; }); this.live = null; this.place = null;
   },
 };

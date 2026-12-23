@@ -2122,12 +2122,12 @@ try {
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
-    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
+    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, water: __wl.save.lastBench.results.find((r) => r.part === 'water') || null, wetLeft: __wl.area.npcs.filter((n) => n.swim).length, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
     ragMost: __wl.RAG.most, limpLeft: __wl.area.npcs.filter((n) => n.limpNow).length, ragsLeft: __wl.area.rags.size, lyingSame: JSON.stringify(Object.values(__wl.save.memory.lying || {}).flat()) === window.__lyingWas, farNow: __wl.camera.far, farFull: __wl.bench.farWas ?? __wl.camera.far,
     playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 25,
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 26,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
   // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
@@ -2137,7 +2137,7 @@ try {
     check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)
       && /^  Every part inside its budget: (yes, in the benchmark and in play|NO - over: .+)\.$/m.test(T) && bench.playAgain,
       `the benchmark has a figure for every row of the brief's time budget, twice over: in its own 50 people step and in the ${play?.[1]} s of play before the run (${play?.[2]}); it answers the brief's line for phase 1; and play is being timed again after it`); }
-  // (25 steps since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (26 steps since v13's people in the water; 25 since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
@@ -2151,6 +2151,9 @@ try {
   // (v12, D-119: limp bodies, and D-118's three tests: drawn only to the fog's end, the same steps again hot, and
   // memory over the door trips. Quick mode: 4 trips, not 50.)
   { const L = bench.limp, Rg = bench.range, H = bench.hot, D = bench.doors || {}, T = bench.text;
+    const Wt = bench.water;
+    check(Wt && !Wt.failed && Wt.people === 50 && Wt.water?.over >= 6 && Wt.water.swimming + Wt.water.climbing >= 1 && /^With people in the water \(50 people, steady 30; \d+ swimming, \d+ on the ladders, \d+ over the edge/m.test(T) && bench.wetLeft === 0,
+      `the benchmark has a step with people in the harbor (${Wt?.water?.over} went over the pier's edge, ${Wt?.water?.swimming} swimming and ${Wt?.water?.climbing} on the ladders as it ended) and nobody is left in the water after it`);
     check(L && !L.failed && L.people === 50 && L.bodies?.lying >= 4 && L.bodies.moving >= 1 && L.bodies.moving <= bench.ragMost && /^With limp bodies \(50 people, steady 30; \d+ lying limp, \d+ of them moving/m.test(T) && bench.limpLeft === 0 && bench.ragsLeft === 0 && bench.lyingSame && bench.deadSame,
       `the benchmark has limp bodies in it: 50 people, ${L?.bodies?.lying} lying limp and ${L?.bodies?.moving} of them moving (never more than ${bench.ragMost}) while it was measured; afterwards nobody is left lying and no body is kept`);
     check(Rg.length === 2 && Rg.every((x) => !x.failed && x.far > 60 && x.far < bench.farFull) && bench.farNow === bench.farFull && (T.match(/^Drawn to the fog’s end \(\d+ m, not \d+ m\)/gm) || []).length === 2,
@@ -2159,7 +2162,7 @@ try {
       `the benchmark runs three steps a second time at the end of the run (hot): ${H.map((x) => x.label).join('; ')}`);
     check(D.trips === 4 && D.at?.length === 2 && D.pub?.length === 2 && D.town?.length === 2 && D.at.every((x) => x.geo > 50 && x.tex > 50) && D.at[1].geo < D.at[0].geo * 1.25 && /^Through the doors 4 times \(town and pub\): memory in use /m.test(T),
       `the benchmark goes through the pub's door and back (${D.trips} times here, 50 in a real run) and reads out the memory: ${D.at?.map((x) => `${x.n}: ${x.heap?.toFixed(0)} MB, ${x.geo} shapes, ${x.tex} pictures`).join('; ')}; loading the pub ${D.pub?.join(', ')} ms, the town ${D.town?.join(', ')} ms`); }
-  check(bench.steps === 25 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  check(bench.steps === 26 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   // (D-095: death now loads the last save, which would throw a check that did not mean to die into another game.)
   { const deaths = await page2.evaluate(() => __wl.saves.deaths);
