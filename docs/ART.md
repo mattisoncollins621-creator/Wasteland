@@ -215,6 +215,24 @@ The navy sweater and the brown canvas trousers with their boots, front, back and
 
 Both fit Wren the way the apron did: about a tenth narrower from the shoulders to the waist, a tenth wider at the hips, and the same length in the arms and legs.
 
+#### The other 18 clothes, the vest, the helmet and the diver's jacket passed too (Dec 23)
+
+27 pictures, checked the same way. **Nothing needs redrawing.** The Art chat's own measurements are in the Art tab under its three hand-offs, and they held up.
+
+- **Lift-off:** every piece comes off whole in every view. The shirt is two parts from the side, because his bare arm crosses it. A few small specks lie between his fingers or on his throat: keep parts of 400 pixels and more, and add the coat's and the
+  diver's jacket's bits of hem between the fingers by hand (258 and 53 pixels). The scuffs of bare gray metal on the vest look like the undershirt, so fill holes under 3,000 pixels.
+- **The views agree** to 1.5 cm at the collar and 1 cm everywhere else. The coat's, the shirt's and the jacket's collars match at the throat, unlike the sweater's. The boot tops (rows 1758 and 1759) and the turn-ups (1972 to 1974) are level all round.
+  The cuffs come out 2 to 3 cm longer from the side again, on every sleeve: **go by the front and back** (21 to 22 cm from the fingertips).
+- **Any top over any trousers:** 16 pairs measured from the waistband to the hem. The coat and the shirt clear all four. The sweater lets the patched trousers through by 0.5 cm at the waistband and the wool and the denim by 0.3 cm, and the jacket the patched
+  ones by 0.2 cm. The build's rule covers it: hide the trousers under the top, and let its hem out to half a centimeter outside them.
+- **Armor over any top:** the vest clears the sweater by 1 cm and the coat, shirt and jacket by 0.2 to 0.4 cm at the back of the waist, where they stand 2.5 cm off. The diver's jacket clears them by 0.3 cm or more. **Still push armor out to 1 cm outside what is under it.**
+- **Soles** are 1 to 1.3 cm below his bare feet on all four pairs, so take 1.1 cm for all of them.
+- **The helmet** stands 2 to 2.6 cm off the scalp. All six of Jonah's haircuts fit under the shell, so only the hair above the rim has to be hidden: what hangs below it (the shaggy hair, the bob, the tail) can stay. Not measured on Wren's three. Hide the strap
+  under a big beard.
+
+**What is used when (the Art chat and D-126):** the build starts with two of each, the sweater, the coat, the canvas trousers and the wool trousers (12 pictures). The other four pieces go in once the bodies work. The apron, the vest, the helmet and the
+diver's jacket wait for the gear build.
+
 **One rule for hair, beards, face scars and clothes: draw the new piece on the finished picture of Jonah or Wren, and change nothing else.** Attach the finished picture, ask for the same picture with only the new piece added, and keep the size at 1728 x 2304. The game then compares the two pictures, takes what is new, and knows where it sits. The Art chat lays only the new piece onto the finished picture, as it did for the test set, so nothing outside the piece changes at all.
 
 **The new piece has to stand out from what is behind it.** Everywhere along its edge it is at least 30 levels out of 255 lighter or darker than the skin, the gray underclothes and the white background. So no white cloth, and no faint paint.
@@ -282,7 +300,7 @@ Both fit Wren the way the apron did: about a tenth narrower from the shoulders t
 | Work coat, rust brown canvas (`top-coat-...`) | A top like any other: over the undershirt, never over the sweater. Buttoned all the way up, so no undershirt shows, with one row of flat, dark, painted buttons. 1 to 1.5 cm off the chest, back and arms, 1.5 to 2 cm from the waistband down. Hem level and closed, with no split and no flap. The collar is folded flat on the shoulders. At the nape it is no higher than the sweater's (level with his chin), and at the throat it ends at least 5 cm below the chin, so the longest hair and the big beard clear it. Pockets are flat patches, whole in the front view, and not behind his hand in the side view. Keep the brown dark: about RGB 110, 55, 35, and never lighter than 130, 70, 45 at the collar and cuffs. His skin in shade there is about 157, 98, 79 |
 | Wool trousers, near black, in sea boots (`trousers-wool-...`) | Wool about RGB 55, 55, 60, with facets between about 35 and 85. Boots at least 20 levels lighter than the wool, for example a dark olive gray, with no shine. The boot tops are level, at the same height in all three views, about 5 cm below the kneecap (row 1760), so the knee can bend. The boot stands 1.5 to 2 cm off the leg, outside the cloth. The cloth goes straight in: it puffs out at most 2.5 cm just above, and never folds down over the edge. No straps, buckles or turned-down tops. Folds at the ankle are paint. The soles are like the first pair's |
 
-**The rest of the starter clothes need no more stops (Dec 23).** They come before the Company's vest and helmet, because the new Jonah and Wren can't go into the game without them. Matt picked four tops and four pairs of trousers with their boots, 24 pictures, all drawn on Jonah. The sweater and the canvas trousers are done. The coat and the wool trousers are next. With those six pictures there are two of each, which is what the build needs to start (D-126), and the build chat checks them as it starts. The last twelve are drawn while the bodies are built: the dark red shirt with rolled sleeves, the dark green oiled jacket, the dark blue denim turned up over leather boots, and the olive patched trousers. The vest and helmet come after. Ask the build chat only about something these rules don't cover.
+**The rest of the starter clothes need no more stops (Dec 23).** They come before the Company's vest and helmet, because the new Jonah and Wren can't go into the game without them. Matt picked four tops and four pairs of trousers with their boots, 24 pictures, all drawn on Jonah. **All 24 are drawn and checked (Dec 23), and so are the vest, the helmet and the diver's jacket.** The build starts with two of each, the sweater, the coat, the canvas trousers and the wool trousers (D-126). The dark red shirt with rolled sleeves, the dark green oiled jacket, the dark blue denim turned up over leather boots, and the olive patched trousers go in once the bodies work.
 
 #### Verna, and anyone else whose skin follows the player's
 
@@ -298,7 +316,7 @@ One thing went wrong: in the dark shades, brown hair came out blotched, because 
 
 The same goes for the found parent and any other blood relative of the player's who should match. Not built yet: today's shades (`skinShade`) darken or lighten a head's whole picture, eyes and hair too. The new creator's shades, for the skin alone and in a wider range, come with the new Jonah and Wren, and Verna's face uses them in phase 5.
 
-#### The pictures so far (69, all in `art/jonah-and-wren/`)
+#### The pictures so far (96, all in `art/jonah-and-wren/`)
 
 Read from the Art tab on Dec 23, and every file matches the plan doc's byte for byte. Heads and bodies are 1728 x 2304, sheets 2496 x 1664. "f, b, s" means the names end in `-front.jpg`, `-back.jpg` and `-side.jpg`. All the hair, beards and face scars lift off cleanly too: outside a piece no pixel differs by more than 10 levels.
 
@@ -324,7 +342,16 @@ Read from the Art tab on Dec 23, and every file matches the plan doc's byte for 
 | `marks-hooks.jpg` | The law's two marks on gray: the exile's hook (back of the hand), the thief's small hook (wrist) | |
 | `apron-` (f, b, s) | Leather apron, armor | `jonah-body-` |
 | `top-sweater-` (f, b, s) | Navy sweater | `jonah-body-` |
+| `top-coat-` (f, b, s) | Rust brown work coat | `jonah-body-` |
+| `top-shirt-` (f, b, s) | Dark red work shirt, sleeves rolled to above the elbow | `jonah-body-` |
+| `top-jacket-` (f, b, s) | Dark green oiled jacket, short | `jonah-body-` |
 | `trousers-canvas-` (f, b, s) | Brown canvas trousers over laced boots | `jonah-body-` |
+| `trousers-wool-` (f, b, s) | Near-black wool trousers in tall sea boots | `jonah-body-` |
+| `trousers-denim-` (f, b, s) | Dark blue denim turned up over brown leather boots | `jonah-body-` |
+| `trousers-patched-` (f, b, s) | Olive trousers with knee patches over dark laced boots | `jonah-body-` |
+| `armor-vest-` (f, b, s) | Company security vest (gear build) | `jonah-body-` |
+| `armor-helmet-` (f, b, s) | Company security helmet (gear build) | `jonah-head-` |
+| `armor-diver-` (f, b, s) | Diver's padded jacket (gear build) | `jonah-body-` |
 
 **Before planning the creator (the Art chat's notes, Dec 23):**
 

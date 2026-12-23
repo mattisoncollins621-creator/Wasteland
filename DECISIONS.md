@@ -3804,6 +3804,8 @@ drawn while the bodies are built.
 - **Verna's skin can follow the player's.** A trial on three finished heads in five shades worked, for the skin alone. It needs a picture of her without her hair, because light facets of brown hair are the same color as
   shaded skin: six pictures for her, not three. Not chosen: finding the hair by color (it came out blotched in the dark shades). It is built with the new creator.
 - All 51 new pictures are in `art/jonah-and-wren/`, listed in `docs/ART.md` with the Art chat's notes for the creator.
+- **The same evening:** the other 18 clothes, the Company vest and helmet, and the diver's padded jacket were drawn, checked the same way and passed (27 pictures, 96 in all). The build starts with two of each, the other four pieces go in once
+  the bodies work, and the armor waits for the gear build. Only benchmark v13, and Matt's word on how build 2 plays, are left before it starts.
 
 ## Open items
 
