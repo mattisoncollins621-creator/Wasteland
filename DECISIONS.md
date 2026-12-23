@@ -3809,7 +3809,8 @@ drawn while the bodies are built.
 
 - **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
   player and loose things do. It goes with build 3 because that is where people chase, circle, back away and flee. Most of the time they should go round it or duck, but
-  not always: "People don't always pay attention." Somebody who hits their head on wood groans and rubs it, only groans in a fight, and is too angry to notice while chasing. What to change is in `docs/HANDOFF.md`, "What build 2 left for later builds".
+  not always: "People don't always pay attention." Somebody who hits their head on wood groans and rubs it, only groans in a fight, and is too angry to notice while chasing. Drunk townsfolk
+  (new: only the player was to get drunk) groan, maybe swear, rub their head and stumble off, in build 8. What to change is in `docs/HANDOFF.md`, "What build 2 left for later builds".
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
   "An axe splitting a log" and "Split wood knocking down"), taking a crate out of a handcart, and the new search page.
 - **After D-122, for Matt's eyes and ears:** the walk in motion, and its footfalls; letting go of a body after a long drag;

@@ -126,12 +126,15 @@ tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth
   the push comes from their speed, so a run swings it harder. Look only at people close by, so 100 in town cost next to nothing, and add a check to the smoke test (a runner through a sign and through a banner).
   **They try not to (Matt, the same day):** "In real life people would duck or go around it but they don't always have to in the game. People don't always pay attention." So, once for each hanging thing as somebody
   comes up to it: go round it if the walking map has room beside it (as `npc.js` steps round people), or else dip the head and shoulders under it as they pass, or else not notice and hit it. First guesses, for Matt to
-  overrule: walking, about 1 in 6 doesn't notice; chasing, running scared, drunk or talking as they walk, about half. The dip is a bend of the neck and back made in code, in stride, and never the crouch clip: Matt
+  overrule: walking, about 1 in 6 doesn't notice; chasing, running scared or talking as they walk, about half (drunk too, from build 8). The dip is a bend of the neck and back made in code, in stride, and never the crouch clip: Matt
   has already disliked people who "get into a crouch to run away" (DECISIONS.md, "Running away"). Look at it close up and from the side. Check that the hits still happen, so the swing is seen.
   **Hitting their head hurts (Matt, the same day):** a wooden sign or a lantern, never a banner or other cloth. Calm: a groan, a stop of a second or two with one hand rubbing the head (`npc.handsOn`, as Junie's pointing
   uses it: `src/reach.js`), then on their way. In a fight: only the groan. Chasing the player: nothing, they are too angry to notice (the sign still swings). Running scared: only the groan. Somebody with both hands full
   or a missing arm doesn't rub. People hit in a fight groan as well. The groans are the pain sounds this build makes anyway (Matt picks them by ear): ask for one or two soft ones for this, with the Ludo cost first.
   No new words are needed. He said it can be left out if it costs too much: it draws nothing new, so only the sounds playing at once need a cap.
+- **Build 8, small (Matt, Dec 23): drunk townsfolk.** "When they are drunk they groan, maybe swear, then rub their head and stumble off." Only the player was going to get drunk, so this adds a few background townsfolk
+  leaving Lottie's late at night, weaving on their way home, who miss hanging things about half the time. Not the named people (the build chat's reading: Matt can overrule). It builds on build 3's groan and head rub.
+  The weave is made in code on the ordinary walk: there is no stumbling clip in the library (look again, free ones first). The Story chat writes the few drunk lines before build 8. **Ask Matt for them if they are not in "Phase 4 words".**
 - **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
 - **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
 - **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
