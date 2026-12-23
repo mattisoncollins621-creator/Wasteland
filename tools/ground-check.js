@@ -35,6 +35,7 @@
       // (Twelve seconds, not four: on a slow test machine the fall once outlasted the wait, and they were measured
       // before they lay low: the "locked on to someone knocked down" line's chance failure, D-119.)
       await until(() => n.floored && n.floored.t > n.floored.fall + 0.15, 12000); await raf();
+      n.fightPos(new V());      // (How low they lie is told when somebody looks at them: with nobody near it was still what it had been, the chance failure of Dec 22.)
       const h = head(n), f = feet(n), away = ((h.x - f.x) * -bx + (h.z - f.z) * -bz) / 2;       // metres the head lies beyond the feet, away from the blow
       out.falls[name] = { clip, prone, away: r2(away), headUp: r2(h.y - f.y), touchable: !n.untouchable, low: n.fightTall < 0.6, up: n.floored?.up || null };
       if (name === 'behind') {
