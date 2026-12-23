@@ -79,7 +79,7 @@ export const TOWN_SPOTS = {
   'betty-bench-a': onBench(bettyBench, -0.45), 'betty-bench-b': onBench(bettyBench, 0.45),
   'faye-chair': { type: 'sit', pos: [FAYE_TABLE[0], 0, FAYE_TABLE[1] - 0.85], yaw: 0, approach: [FAYE_TABLE[0] - 0.85, 0, FAYE_TABLE[1] - 0.95], seatH: 0.45 },
   'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 0.85], yaw: Math.PI, anim: 'Idle_Talking_Loop',
-    work: { do: 'papers', at: [FAYE_TABLE[0] + 0.22, 0.78, FAYE_TABLE[1] + 0.18] }, slots: [{ x: -0.28, y: 0.76, z: 0.66 }] },   // across the table from her
+    work: { do: 'papers', at: [FAYE_TABLE[0] + 0.22, 0.78, FAYE_TABLE[1] + 0.18] }, slots: [{ x: -0.6, y: 0, z: 0.16 }] },      // (on the ground by it: on the table it hid the table from Lottie)   // across the table from her
   'quay-talk': { type: 'stand', pos: [-11, 0, QUAY - 1.9], yaw: 0.4, anim: 'Idle_Talking_Loop' },                           // Faye among the harbor workers
   'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0.6, y: 0, z: 0.14 }, { x: 0.6, y: 0.28, z: 0.14 }] },
   'pub-handcart': inCart([-9.3, -23.9], 0.5),

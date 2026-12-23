@@ -96,37 +96,26 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## The fix pass (Matt's videos and photos of Dec 22, D-121): next, before build 2
+## Next: build 2 (water), when Matt says so
 
-Found by looking at his videos and reading the code; nothing is changed yet. Causes marked "sure" were read in the code.
+**The fix pass is published** (D-122, `@@HASH@@`, @@N@@ checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
+Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (Matt makes
+their pictures during build 2), then builds 3 and 4 and the rest as planned.
 
-1. **A body let go of freezes with its arms in the air.** Sure: a ragdoll is frozen once `t` passes `RAG.longest` (7 s);
-   `t` goes on counting during a drag, and `release()` in `src/ragdoll.js` keeps it, so any drag longer than 7 s
-   freezes on the next tick. Start its time again on release, and check it with a drag of 10 s.
-2. **Looking behind while dragging, and down:** you see your own coat from the back as torn pieces (`src/body.js`: the
-   body faces `player.towYaw`, so looking back the camera is over your own open collar). Level, it is clear.
-   Photograph it at several pitches, not only level.
-3. **The drag's grip:** your hands are mostly inside his sleeves, and his wrists bend back too far. Your fingers should
-   be seen closed round the wrist (`ragdoll.grips()`, `src/reach.js`, the finger poses in `src/hands.js`).
-4. **A severed arm in your hands** floats between two open hands (`twoHanded` goes by size, and holds it as a box),
-   and its sleeve is left in ribbons where it was cut (`src/gore.js`: the piece takes the triangles that hang wholly on
-   the bones below the cut).
-5. **The walk.** Everybody walks with deep-bent knees and low hips, like a lunge. `WALK_LIFT` in `src/assets.js` only
-   straightens the back; the legs are the library's own. The jog and sprint already have their legs made again
-   (`RUN.jogMake`): the walk wants the same. The women's walk, the carrying walk, `PACE` and the footfalls (`STEPS`) follow
-   from it, so measure them again.
-6. **People inside one another:** two men walk on the same spot by the pub while others run from a drawn gun.
-   And someone stopped by a person in a narrow gap goes to and fro before it (seen in the pub; worked round for the
-   sisters only, `there()` in `src/sisters.js`).
-7. **The player's faces:** take ponytail, scarred, elder and silver_bun out of `CREATOR.faces` (townsfolk keep them; a
-   save that has one keeps it until the player changes it). The dark gap under the chin, where the neck meets an open
-   collar: closed as far as is cheap, since the bodies are being replaced.
-8. **Hands on things, from D-120:** a crate is picked up and set down at an errand's two ends, and the town's other tasks
-   (nets, stove, sweeping, the counter) are looked at from close up, one at a time.
+What it left that a later build will meet:
 
-Then build 2 (water), and after it the new Jonah and Wren (D-121). Matt makes their pictures during build 2.
+- **Work with the hands** is in `src/work.js`. A new place where somebody works gets `work: { do, at }` in `addSpot` (a task
+  from `TASKS`, and the point of the thing it is done to); a place an errand begins or ends gets `slots`. Look at it close
+  up from three sides before it is published; `tools/fixes-check.js` then measures it with the rest by itself.
+- **A crate that somebody may see** never comes or goes (`Errands.seen`). A crate at an errand's end is fixed until you
+  take hold of it (`d.placed`), so it can stand in a cart, whose solid shape is a plain box.
+- **The walks** are made in code from `WALK` (`src/assets.js`). If a clip changes, `PACE` and `STEPS` follow from it:
+  `tools/fixes-check.js` measures the leg, the hips and the planted foot off the clip itself.
+- **The creator's Cancel goes back to the menu**, which pauses the game: a check that opens the creator must shut the menu.
+- **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
+  `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-21, after phase 4's build 1)
+## Where things stand (2026-12-22, after the fix pass)
 
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
@@ -136,12 +125,13 @@ Then build 2 (water), and after it the new Jonah and Wren (D-121). Matt makes th
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
   thud, the drag, the cart, the search).
+- **The fix pass is published** (D-122): `@@HASH@@`, @@N@@ checks. Waiting on Matt's Chromebook: the walk and its footfalls, the end of a
+  drag, the tasks and the crates in motion, and the frame rate in town.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
   handles, on the body and on a carried crate (`npc.handsOn`, `src/reach.js`); the sisters' whole work done over
   (`src/sisters.js`); a two-handed drag with weight and a free view; a dropped crate is real. His standing rule from
-  it: "make it so that people actually look like they are doing the task they are doing". Still to go through by
-  that rule, a few at a time: the older tasks (nets, stove, sweeping, the counter), and picking up and putting down
-  the crate at an errand's two ends. Benchmark v12 on his Chromebook is read in D-120 (steady 30 everywhere; drawing
+  it: "make it so that people actually look like they are doing the task they are doing". (Every place
+  where somebody works was gone through by that rule in the fix pass, D-122.) Benchmark v12 on his Chromebook is read in D-120 (steady 30 everywhere; drawing
   only to the fog's end is not worth building).
 - **Matt, Dec 22:** the sisters' uniform and faces wait for phase 5 (the Story chat has decided them). **Ludo is
   connected to the build chat** (`mcp__Ludo__*`): Matt would rather the build chat wrote the prompts and made the

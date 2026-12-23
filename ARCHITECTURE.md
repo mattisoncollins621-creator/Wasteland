@@ -79,6 +79,8 @@ src/
   sisters.js          the Mouton sisters at their work (D-120): one body collected, from their setting out to their going:
                       the cart pushed by its handles, the body laid straight, washed, wrapped, carried and loaded; or
                       carried out by its ends indoors; stopped half way (breakOff). bodies.js decides when they come
+  work.js             what people do with their hands at their places (D-122): the tasks, the tools in them, and the crates
+                      that stand at the two ends of an errand
   reach.js            hands put to things, on top of any clip (D-120): the arm solver the player's body and the townsfolk
                       share, and Reach, which holds a townsperson's two hands to two points (npc.handsOn) and leans them
   search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen

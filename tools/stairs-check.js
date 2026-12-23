@@ -12,19 +12,20 @@
   const go = async (from, yaw, done, secs) => {
     P.pos.set(...from); P.body.setTranslation(P.pos, true); P.vy = 0; P.vel.set(0, 0); P.yaw = yaw; P.pitch = -0.2; P.syncCamera();
     await wait(400); gdt = 0;
-    let t = 0, stall = 0, worst = 0, frames = 0;
+    let t = 0, stall = 0, worst = 0, frames = 0, met = 0;
     P.keys.add('KeyW');
     while (t < secs && !done()) {
       await raf(); const d = gdt; gdt = 0; if (!d) continue;
       t += d; frames++;
-      if (P.speed < 0.3) { stall += d; worst = Math.max(worst, stall); } else stall = 0;
+      if (P.speed < 0.3) { stall += d; worst = Math.max(worst, stall); if (__wl.area.npcs.some((n) => Math.hypot(n.obj.position.x - P.pos.x, n.obj.position.z - P.pos.z) < 1.1 && Math.abs(n.obj.position.y + 0.9 - P.pos.y) < 1.4)) met += d; } else stall = 0;
     }
     P.keys.delete('KeyW'); await wait(200);
-    return { done: !!done(), secs: +t.toFixed(2), stall: +worst.toFixed(2), step: +(t / Math.max(1, frames)).toFixed(3), feet: +P.feet()[1].toFixed(2) };
+    return { done: !!done(), secs: +t.toFixed(2), stall: +worst.toFixed(2), step: +(t / Math.max(1, frames)).toFixed(3), feet: +P.feet()[1].toFixed(2), met: +met.toFixed(2) };
   };
-  // (People are solid and use the same stairs: if someone is in the way, wait and try again.)
-  for (let n = 0; n < 3; n++) { out.up = await go([-5.2, 0.9, 4.3], 0, () => P.feet()[1] > 3.1 && P.pos.z < -1.2, 8); out.up.tries = n + 1; if (out.up.done) break; await wait(2500); }
-  for (let n = 0; n < 3; n++) { out.down = await go([-5.2, 4.15, -1.6], Math.PI, () => P.feet()[1] < 0.1 && P.pos.z > 3.8, 8); out.down.tries = n + 1; if (out.down.done) break; await wait(2500); }
+  // (People are solid and use the same stairs: if someone is in the way, or was for more than a moment (met), wait and try
+  // again. More of them do since D-122, when the upstairs became somewhere a stroll can be to.)
+  for (let n = 0; n < 5; n++) { out.up = await go([-5.2, 0.9, 4.3], 0, () => P.feet()[1] > 3.1 && P.pos.z < -1.2, 8); out.up.tries = n + 1; if (out.up.done && out.up.met < 0.5) break; await wait(2500); }
+  for (let n = 0; n < 5; n++) { out.down = await go([-5.2, 4.15, -1.6], Math.PI, () => P.feet()[1] < 0.1 && P.pos.z > 3.8, 8); out.down.tries = n + 1; if (out.down.done && out.down.met < 0.5) break; await wait(2500); }
   __wl.pace = paceWas; delete P.update;
   return out;
 })()

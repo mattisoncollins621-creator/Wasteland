@@ -177,7 +177,7 @@ export function makeNetHeap(high = 1) {
  *  on the ground by whoever is splitting them (they stand at +z). */
 export function makeFirewood() {
   const g = new THREE.Group(); g.name = 'firewood';
-  const cut = shared('cut-wood', () => lambert({ color: 0xb08d5e }));
+  const cut = M.woodTop();
   add(g, rod(0.085, 0.095, 0.46, M.bark(), 9)).position.set(0, 0.57, 0); add(g, rod(0.078, 0.078, 0.006, cut, 9)).position.set(0, 0.802, 0);
   for (const [x, y, z, ry, rz] of [[-0.72, 0.055, 0.72, 0.4, 0], [-0.62, 0.055, 0.92, 0.1, 0], [-0.68, 0.14, 0.82, 0.9, 0.06], [-0.95, 0.055, 0.9, 1.5, 0]]) {
     const h = add(g, new THREE.Group()); h.position.set(x, y, z); h.rotation.set(0, ry, rz);

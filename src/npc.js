@@ -673,6 +673,15 @@ export class NPC {
       if (m.state === 'walk' || m.state === 'stroll' || m.state === 'flee') { if (m.aside) continue; const u = m.agent.desiredVelocity(); if (u.x * w.x + u.z * w.z < 0.1 * ws * Math.hypot(u.x, u.z)) { who = m; bd = d; } }
       else if (m.state === 'act' && m.spot?.type === 'stand' && !m.person && !m.gunman) still = m;
     }
+    // (You, coming the other way: they always give way to you. You take no part in the giving, so you are seen as a walker is.)
+    const H = area.hero;
+    if (H && !H.gone && H.pos && !H.swimming) {
+      const dx = H.pos.x - p.x, dz = H.pos.z - p.z, d = Math.hypot(dx, dz), fx = -Math.sin(H.yaw), fz = -Math.cos(H.yaw);
+      if (d < bd && Math.abs(H.pos.y - 0.9 - p.y) < 0.9 && dx * w.x + dz * w.z > 0.2 * d * ws && fx * -dx + fz * -dz > 0.3 * d) {
+        const as = (area.heroAsWalker ??= { hero: H, get gone() { return this.hero.gone; }, get state() { return this.hero.speed > 0.3 ? 'walk' : 'act'; }, obj: { get position() { return H.pos; } }, agent: { desiredVelocity: () => ({ x: -Math.sin(H.yaw), z: -Math.cos(H.yaw) }), corners: () => [] }, passT: 0 });
+        this.heldT = 0; return this.standAside(as);
+      }
+    }
     if (who) { if (this.right < who.right) { if (this.standAside(who) || who.standAside(this)) this.heldT = 0; } else if (who.standAside(this) || this.standAside(who)) this.heldT = 0; return !!this.aside; }
     // (Somebody with nothing to do standing in the way moves on when someone has stood behind them for a moment.)
     if (still && this.heldT > YIELD.ask) { still.timer = Math.min(still.timer, 0.05); this.heldT = 0; }

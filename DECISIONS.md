@@ -3596,8 +3596,59 @@ gone through. His cards: the new bodies "After build 2", the fix pass "Yes, in a
 - **Waits:** tuning running, falling and fighting moves, until after build 4 (builds 2 to 4 add to them); where frightened
   people run to, until the real town (phase 5). The walk does not wait: everybody shares it.
 
+**D-122. The fix pass (Dec 22): Matt's videos and photos of build 1, put right.** Published as `@@HASH@@` (@@N@@ checks, none failed).
+
+The eight things in `docs/HANDOFF.md`, "The fix pass" (D-121). No credits were spent (no Meshy, no Ludo).
+
+- **A body let go of falls.** `release()` in `src/ragdoll.js` starts the ragdoll's time again. After eleven seconds of dragging
+  nothing of them is left more than 0.2 m off the ground (it was 0.75 m, frozen).
+- **Looking behind and down while dragging** shows the body and the street, not your own torn coat: the camera moves
+  back and out over your shoulder as you turn (`BACK.drag`, `src/body.js`).
+- **The grip.** The fingers close round the wrist or the ankle, thumb towards its end, palms from outside. His cuffs and
+  boot tops are drawn in under your hands while you hold them (`Ragdoll.squeeze`, a copy of his shape, put back on
+  letting go), and his own hands hang from the wrists (`RAG.droop`). Every hand and foot in the 5 pairs looked at.
+- **Severed parts** are cut flat across at the joint and the cloth is drawn in to the cut (`src/gore.js`), so there are no
+  ribbons. Each says how it is held: a forearm or a shin in one hand by its wrist or ankle, a thigh or upper arm across both,
+  a head by the hair (`userData.hold`).
+- **The walk** is made again as the jog and sprint were (`WALK` in `src/assets.js`): the leg they stand on is bent 11 degrees
+  (men), 12 (women) and 15 (carrying), where it was 16 to 37, the hips are 4 cm higher, and the foot that is down stays
+  where it is put. Everybody's pace is now 0.9 m/s for a walk and 0.7 carrying (`PACE`), and the footfalls are the new
+  steps' (`STEPS`).
+- **People and narrow gaps.** Three causes, all found by measuring four runs of 200 seconds with 48 people and a gun drawn
+  by the pub. The crowd's steering pushed people to a stop 1.7 m apart (`separationWeight`, 2 to 0.3); two who met in a gap
+  one wide each waited for the other (now one steps aside: `YIELD`, `wayFor`, `standAside`); and people were sent
+  for strolls to floor inside buildings that nobody can reach. Seconds spent going to and fro went from 751 to 69, stopped
+  dead from 391 to 143, treading on the spot from 2.8 to 0.2, and nobody ended inside anybody.
+- **The faces.** ponytail, scarred, elder and silver_bun are the townsfolk's only. A save that has one keeps it, shown as
+  "your own", until another is chosen. In the creator your neck now goes down into the collar and the clothes have an
+  inside, so the dark gap is gone. Only the creator pays for it.
+- **Hands on the work (`src/work.js`, new).** Every place where somebody works says what is done and where the thing is:
+  wiping the bar, the store's counter and the stalls; resting on a counter or a cart; smoothing linen on the drawers;
+  straightening the bottles on the store's shelves; stirring a pot on the stove (a pot was added to it); washing up; washing
+  hands; the poker in the fire; splitting firewood with an axe (a log on the stump was added); Eli mending a net (a
+  net was added before him); squaring Faye's pamphlets. The tools are small shapes made in code. Where there was nothing to
+  do (the pier's edge, the plant's doors) they waved at the air; now they stand. Stallkeepers stand behind their stalls.
+- **Crates have two ends.** A crate stands where an errand begins, is lifted from there (crouching to the ground, bending into
+  a cart or to a counter) and set down in its place at the other end (`Errands`, `LOAD`, `npc.startLoad`). They are real:
+  you can take one, and then whoever came for it goes without. None comes or goes while you can see it. How many
+  stand where follows the routines (`Director.crateAt`).
+
+Readings the build chat took, which Matt can overrule: **nobody sweeps anywhere in the game yet**, so there was nothing to
+put right there, and no sweeping was added; Junie waits at the pier if you watch her long enough to see all her crates carried
+off (more come when you look away); a person who carries something as their day changes sets it down where they are.
+
+Left as it is, with the plan's reason: people fighting you can still overlap you a little (fighting moves are tuned after build 4);
+where frightened people run to (phase 5); streaked sleeves and side pictures (the new bodies). Seen and left: a small woman
+dragging a big man, standing still and looking straight down behind her, can see his head at the edge of her coat.
+
+Checked by `tools/fixes-check.js` (new) with the older checks. **Not tested:** all of it in motion (seen in stills and numbers),
+the sound of the new footfalls, the Chromebook's frame rate with tools and crates about, and the controller.
+
 ## Open items
 
+- **After D-122, for Matt's eyes and ears:** the walk in motion, and its footfalls; letting go of a body after a long drag;
+  looking behind while dragging; the axe, the pot, the net and the poker as they move; a crate taken up and set down (Junie
+  on the quay from 6:45, Amos at his stall at 6:30 and 18:12); the Chromebook's frame rate in town.
 - **After D-120, for Matt's eyes:** the sisters pushing, washing, wrapping, lifting and leaving, outdoors and in the pub;
   the weight and pace of the two-handed drag, and looking behind while you do it; the crate held and dropped. All of it
   was seen by Claude in stills only.

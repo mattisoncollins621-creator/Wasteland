@@ -671,7 +671,7 @@ try {
     const r = await page2.evaluate(async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       await __wl.go('town', { pos: [-12, 0, 22], yaw: Math.PI }); await wait(1500);
-      const a = __wl.area, crates = a.dynamics.filter((d) => d.id.startsWith('crate')).slice(-2);
+      const a = __wl.area, crates = a.dynamics.filter((d) => d.id.startsWith('crate') && !d.placed).slice(-2);
       const home = crates.map((d) => ({ ...d.body.translation() }));
       crates.forEach((d, i) => { d.body.setTranslation({ x: -14 + i * 3, y: 1.5, z: 31 }, true); d.body.setLinvel({ x: 0, y: 0, z: 0 }, true); });
       crates[1].floats = false;                    // stands in for a bottle or a tin: it sinks
