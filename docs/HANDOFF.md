@@ -235,6 +235,9 @@ What it left that a later build will meet:
 - **Never ask the test browser for the mouse in a check** (D-125): it gives it late and takes it back when it likes, and each time it is taken the handbook opens and the game stands
   still for whatever check comes next. To press the mouse button, tell the game it has the mouse: `Object.defineProperty(P, 'locked', { value: true, configurable: true })`, and `delete P.locked`
   after. The suite says a page error, with where it came from, when it happens.
+- **One error not explained** (D-125): the first full run of build 2 ended with "Cannot read properties of undefined (reading 'length')" three times or more in the browser's console, with
+  nothing to say where from. It was the run the handbook kept opening in. The two full runs after it had none, nor did the water check with the handbook opened and shut all through it. If it comes
+  back, the suite now prints where it came from.
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his "Copy my choices" paste from the sound test room, his ear on the breaking sounds, and the playtest log of the
