@@ -75,7 +75,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     st.mixer?.stopAllAction();
     dispose(st.person);
     st.look = validLook(st.look);
-    const p = makePerson(st.look);
+    const p = makePerson(st.look, { neck: true });
     st.builtHeight = st.look.height;
     p.obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     turntable.add(p.obj);
@@ -114,7 +114,7 @@ export function makeCreator({ hud, canvas, onDone }) {
       </section>
       <section data-focus="face">
         <h3>Face</h3>
-        ${row('Face', stepper('face', `${fi + 1} of ${faces.length}`))}
+        ${row('Face', stepper('face', fi < 0 ? 'your own' : `${fi + 1} of ${faces.length}`))}
         ${CREATOR.morphs.map((m, i) => row(MORPH_NAMES[m], `<input type="range" data-morph="${i}" min="-1" max="1" step="0.05" value="${L.face[i]}">`)).join('')}
         ${row(`Skin <small>${L.skin === 0 ? 'the face’s own' : `${Math.abs(L.skin)} ${L.skin < 0 ? 'darker' : 'lighter'}`}</small>`, `<input type="range" data-range="skin" min="${-CREATOR.skin}" max="${CREATOR.skin}" step="1" value="${L.skin}">`)}
         ${row('', '<button class="quiet small" data-act="faceReset">Reset the face’s shape</button>')}
@@ -180,7 +180,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     if (b.dataset.choose === 'build') { L.build = b.dataset.v; rebuild(); render(); return; }
     if (b.dataset.step) {
       const d = +b.dataset.d, wrap = (i, n) => (i + d + n) % n;
-      if (b.dataset.step === 'face') { const f = CREATOR.faces[L.set]; L.head = f[wrap(f.indexOf(L.head), f.length)]; if (L.hair && !(headHairs(L.head) || []).includes(L.hair)) L.hair = null; st.focus = 'face'; }
+      if (b.dataset.step === 'face') { const f = CREATOR.faces[L.set], at = f.indexOf(L.head); L.head = at < 0 ? f[d > 0 ? 0 : f.length - 1] : f[wrap(at, f.length)]; if (L.hair && !(headHairs(L.head) || []).includes(L.hair)) L.hair = null; st.focus = 'face'; }
       if (b.dataset.step === 'outfit') { const o = CREATOR.outfits[L.set]; L.outfit = o[wrap(o.indexOf(L.outfit), o.length)]; L.colour = 0; }
       if (b.dataset.step === 'colour') L.colour = wrap(L.colour, outfitColours(L.outfit));
       rebuild(); render(); return;
@@ -225,7 +225,8 @@ export function makeCreator({ hud, canvas, onDone }) {
       st.mode = mode; st.open = true;
       st.look = validLook(start.look || randomLook(Math.random() < 0.5 ? 'm' : 'f'));
       // A look from before the creator (a hatted head, a uniform) is moved to the nearest the creator offers.
-      if (!CREATOR.faces[st.look.set].includes(st.look.head)) st.look.head = CREATOR.faces[st.look.set][0];
+      // (One of the four older faces a save may have, no longer offered, is kept until another is chosen: D-121.)
+      if (!CREATOR.faces[st.look.set].includes(st.look.head) && !CREATOR.kept.includes(st.look.head)) st.look.head = CREATOR.faces[st.look.set][0];
       if (!CREATOR.outfits[st.look.set].includes(st.look.outfit)) st.look.outfit = CREATOR.outfits[st.look.set][0];
       st.name = nameFor(st.look.set);
       st.attrs = Object.fromEntries(ATTRS.map((a) => [a, start.attributes?.[a] ?? RULES.attr.base]));
