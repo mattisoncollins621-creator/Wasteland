@@ -105,7 +105,7 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 
 1. Read his benchmark v13. Separate hair, tops and trousers are more to draw.
 2. Check the first top with sleeves and the first pair of trousers (six pictures by the Art chat) as the test set was checked (`docs/ART.md`), then the other two pieces.
-3. Then build, with all the hair (Matt finishes it before the clothes). The beards, scars and tattoos go in together later. Ask before any Meshy credits, with the total (2,876 there on Dec 23).
+3. Then build, with all the hair, beards, scars and tattoos (Matt finishes them before the clothes). Ask before any Meshy credits, with the total (2,876 there on Dec 23).
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
