@@ -119,9 +119,9 @@ export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.26, far: 0.35,
  * Swimming somebody in (phase 4, build 2, D-125; Matt's card, Dec 23: "Yes, swim them to the beach"): you have them by both
  * shoulders, on their back, their head toward you. pace: the share of your own swimming you make with them; near, far:
  * metres from your middle to your hands (as in DRAG); apart: metres from the middle to each hand; ground: with less water
- * than this under you, you drag them on by the wrists as anywhere.
+ * than this under you, you drag them on by the wrists as anywhere; eyes: metres higher you ride, on your back and kicking.
  */
-export const TOW = { pace: 0.55, near: 0.4, far: 0.52, apart: 0.19, ground: 0.75 };
+export const TOW = { pace: 0.55, eyes: 0.08, near: 0.62, far: 0.68, apart: 0.19, ground: 0.75 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -466,16 +466,18 @@ export class Player {
     // Out of your depth with them, or your feet on the ground again: the hold changes with it (D-125).
     if (this.swimming && !H.sea) {
       if (who.kindName || !(R.release(), R.buoy())) { this.letGo(); return; }
-      H.sea = true; if (who.sheet?.alive) who.downBy = this;
+      H.sea = true; H.at = null; H.reach = null; if (who.sheet?.alive) who.downBy = this;
     } else if (H.sea && !this.swimming && this.area.water.surface(this.pos.x, this.pos.z) - f[1] < TOW.ground) {
       R.release(); if (!R.grab(_hp.set(f[0] + H.x * D.far, f[1] + 0.3, f[2] + H.z * D.far), -H.z, H.x)) { this.letGo(); return; }
       H.sea = false;
     }
     if (H.sea) {
-      const S = R.shoulders(), mx = (S[0].x + S[1].x) / 2 - f[0], mz = (S[0].z + S[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
-      if (d > 0.15) { const k = Math.min(1, dt * 4), x = H.x + (mx / d - H.x) * k, z = H.z + (mz / d - H.z) * k, l = Math.hypot(x, z); if (l > 0.05) { H.x = x / l; H.z = z / l; } }
-      const T = TOW, k = Math.min(1, (this.armLen || 0.47) / 0.47), reach = Math.max(T.near, Math.min(T.far * k, d)); H.dip = 0;
-      _hp.set(f[0] + H.x * reach, 0, f[2] + H.z * reach);
+      // (Something on a short rope: where you hold them stays where it is as you move, until it is at the end of your arms. It is
+      // kept as a point of its own, so that the swell and their dead weight do not swing the two of you round.)
+      const T = TOW, k = Math.min(1, (this.armLen || 0.47) / 0.47), P0 = (H.at ??= (([a, b]) => ({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }))(R.shoulders())), mx = P0.x - f[0], mz = P0.z - f[2], d = Math.hypot(mx, mz);
+      if (d > 0.1) { H.x = mx / d; H.z = mz / d; }
+      H.reach = Math.max(T.near, Math.min(H.reach ?? d, d)); if (H.reach > T.far * k) H.reach = Math.max(T.far * k, H.reach - dt * 1.3); H.dip = 0;
+      P0.x = f[0] + H.x * H.reach; P0.z = f[2] + H.z * H.reach; _hp.set(P0.x, 0, P0.z);
       if (!R.buoyTo(_hp, H.x, H.z, this.area.water.surface(_hp.x, _hp.z), dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(who); }
       return;
     }
@@ -594,7 +596,7 @@ export class Player {
     const sheet = this.sheet, ath = sheet ? sheet.skills.athletics : 15;
     const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * (this.dragging ? TOW.pace : 1) * dt;
     if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', sp * 0.03);       // swimming trains Athletics too
-    const target = level + SWIM.eyes - this.eye;          // body height that puts the eyes just above the water
+    const target = level + SWIM.eyes + (this.dragging ? TOW.eyes : 0) - this.eye;          // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
     this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;
     this.controller.computeColliderMovement(this.collider, { x: fx * sp, y: this.vy * dt, z: fz * sp }, undefined, PLAYER_GROUPS);

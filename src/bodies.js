@@ -40,7 +40,7 @@ import { Collection } from './sisters.js';
  * purse      game days before someone robbed has Betties again (what else was taken is gone for good)
  * few        an ordinary townsperson carries 0 to this many Betties ("Betties are scarce, so purses are small")
  */
-export const BODIES = { reach: [2.4, 0.55], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, few: 4 };
+export const BODIES = { reach: [2.4, 0.55, 1.35], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, few: 4 };
 
 /** What the named people carry (the Story lock's table, Dec 21: Betties, keys, tools and goods, one personal thing).
  *  Only those who are in the test settlement have bodies to carry it; the rest are here for when they are built.
@@ -289,7 +289,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       let best = null, bd = Infinity;
       const tryAt = (who, x, y, z) => {
         const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, along = dx * _d.x + dy * _d.y + dz * _d.z;
-        if (along < 0.1 || along > BODIES.reach[0]) return;
+        if (along < 0.1 || along > (sea ? BODIES.reach[2] : BODIES.reach[0])) return;
         const off = Math.hypot(dx - _d.x * along, dy - _d.y * along, dz - _d.z * along);
         if (off < BODIES.reach[1] && off + along * 0.1 < bd) { bd = off + along * 0.1; best = who; }
       };

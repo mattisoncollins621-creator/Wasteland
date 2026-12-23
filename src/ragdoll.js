@@ -50,7 +50,7 @@ export const RAG = {
   push: { blow: 2.3, thrown: 2.8, shot: 3.2, none: 0.9, hips: 0.45, legs: 0.1 }, up: 0.5,
   edge: { off: 0.32, back: 9 },
   float: { under: [-0.1, 0.02], slow: 2.2 },
-  tow: { up: 0.17, ride: 0.05, tilt: 0.16, pull: 5, most: 2.6, turn: 3.2, spin: 2.4, far: 0.85, slack: 2.2 },
+  tow: { up: 0.17, ride: 0.06, tilt: 0.04, pull: 7, most: 2.6, turn: 6, spin: 3.2, far: 0.85, slack: 2.2 },
   drag: { far: 1.3, speed: 3.2 },
   grip: { arm: { at: -0.012, r: 0.036, half: 0.05, fade: 0.06 }, leg: { at: -0.05, r: 0.039, half: 0.05, fade: 0.07 }, paw: { at: -0.05, r: 0.02 } },
   droop: [1.05, 0.6],
@@ -252,6 +252,7 @@ export class Ragdoll {
         const q = p.body.translation(), level = W.bounds && q.x > W.bounds[0] && q.x < W.bounds[2] && q.z > W.bounds[1] && q.z < W.bounds[3] ? W.surface(q.x, q.z) : -Infinity;
         if (q.y >= level - 0.02) continue;
         wet++;
+        if (this.hold?.sea && p === this.byBone[this.spec.chest]) continue;           // (held up: `buoyTo` says how that goes)
         const v = p.body.linvel();
         // (Going in with their wits about them, they go right under before they come up: src/swim.js.)
         if (this.over === 'swims') { const k = Math.min(1, dt * 3); p.body.setLinvel({ x: v.x * (1 - k), y: v.y + (-1.9 - v.y) * k, z: v.z * (1 - k) }, true); continue; }
@@ -420,18 +421,35 @@ export class Ragdoll {
   buoyTo(at, hx, hz, level, dt) {
     const H = this.hold, T = RAG.tow; if (!H?.sea) return false;
     H.t += dt; this.stillT = 0;
-    // (On their back, head toward you: up the body is back toward you and a little up, and their front is the sky's.)
-    const c = Math.cos(T.tilt), sn = Math.sin(T.tilt); _v.set(hz, 0, -hx); _v2.set(-hx * c, sn, -hz * c); _n.crossVectors(_v, _v2).normalize();
-    const want = _q2.setFromRotationMatrix(_m.makeBasis(_v, _v2, _n)), k = this.obj.scale.x || 1, chest = this.byBone[this.spec.chest].body, t = chest.translation();
-    const x = at.x - _v2.x * T.up * k, y = level - T.ride, z = at.z - _v2.z * T.up * k, dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dz), sp = Math.min(T.most, d * T.pull) / (d || 1);
+    const k = this.obj.scale.x || 1, chest = this.byBone[this.spec.chest].body, t = chest.translation();
+    // (Their chest is on past where you hold them, their head back toward you.)
+    const x = at.x + hx * T.up * k, y = level - T.ride, z = at.z + hz * T.up * k, dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dz), sp = Math.min(T.most, d * T.pull) / (d || 1);
+    // (As fast as your hands go, and what it still lacks on top: it keeps up with you, it does not trail after.)
+    const W = (H.was ??= { x, z, vx: 0, vz: 0 }), q = Math.min(1, dt * 12); W.vx += (Math.max(-3, Math.min(3, (x - W.x) / (dt || 1))) - W.vx) * q; W.vz += (Math.max(-3, Math.min(3, (z - W.z) / (dt || 1))) - W.vz) * q; W.x = x; W.z = z;
     H.off = d; H.slack = d > T.far ? (H.slack || 0) + dt : 0;
     if (H.slack > (H.t < 2.5 ? T.slack : 0.35)) { this.release(); return false; }          // (caught on something, and left behind)
-    chest.setLinvel({ x: dx * sp, y: Math.max(-1.5, Math.min(1.5, dy * 6)), z: dz * sp }, true);
-    for (const name of [this.spec.chest, this.spec.head, this.spec.root]) {
-      const p = this.byBone[name]; if (!p) continue;
-      const r = p.body.rotation(); _q3.set(r.x, r.y, r.z, r.w).invert().premultiply(want); if (_q3.w < 0) { _q3.x = -_q3.x; _q3.y = -_q3.y; _q3.z = -_q3.z; _q3.w = -_q3.w; }
-      const s = Math.hypot(_q3.x, _q3.y, _q3.z), a = 2 * Math.atan2(s, _q3.w), w = s > 1e-5 ? Math.min(T.spin, a * T.turn) / s : 0;
-      p.body.setAngvel({ x: _q3.x * w, y: _q3.y * w, z: _q3.z * w }, true);
+    chest.setLinvel({ x: dx * sp + W.vx, y: Math.max(-1.5, Math.min(1.5, dy * 6)), z: dz * sp + W.vz }, true);
+    // How it is turned to lie so: round on the water till their head is toward you, level, and over onto their back, all three at
+    // once. (The shortest way between the two would throw their legs over their head.)
+    const main = this.byBone[this.spec.chest], cv = main.body.linvel(), most = (a) => Math.max(-T.spin, Math.min(T.spin, a * T.turn)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    let round = 0, rolled = 0;
+    const spin = (p) => {
+      const r = p.body.rotation(), up = _p.set(0, 1, 0).applyQuaternion(_q3.set(r.x, r.y, r.z, r.w)), front = _s.set(0, 0, 1).applyQuaternion(_q3), flat = Math.hypot(up.x, up.z);
+      let y = flat > 0.15 ? wrap(Math.atan2(-hx, -hz) - Math.atan2(up.x, up.z)) : 0; if (Math.abs(y) > 2.6) { H.way ??= Math.sign(y) || 1; y = Math.abs(y) * H.way; }
+      const tip = Math.atan2(up.y, flat) - T.tilt, k = flat > 0.05 ? 1 / flat : 0, over = Math.atan2(up.z * front.x - up.x * front.z, front.y - up.y * (front.x * up.x + front.y * up.y + front.z * up.z));      // (off level; and off their back, about the line of the body)
+      const w = [most(over), most(tip)];
+      if (p === main) { round = y; rolled = Math.abs(over); }
+      return { x: up.x * w[0] + up.z * k * w[1], y: up.y * w[0] + most(y), z: up.z * w[0] - up.x * k * w[1] };
+    };
+    const w = spin(main); main.body.setAngvel(w, true);
+    // (All of them goes round together while there is far to turn, or their legs would be left lying where you are; then the rest
+    // floats after the chest, and the head and hips are only kept in line with it.)
+    const all = Math.min(1, Math.abs(round) / 0.5) * 0.45, turnt = Math.max(all, Math.min(1, rolled / 0.8) * 0.4), wy = most(round);
+    for (const p of this.parts) {
+      if (p === main) continue;
+      if (all > 0.05) { const q = p.body.translation(), v = p.body.linvel(), vx = cv.x + wy * (q.z - t.z), vz = cv.z - wy * (q.x - t.x); p.body.setLinvel({ x: v.x + (vx - v.x) * all, y: v.y, z: v.z + (vz - v.z) * all }, true); }
+      if (turnt > 0.05) { const g = p.body.angvel(); p.body.setAngvel({ x: g.x + (w.x - g.x) * turnt, y: g.y + (w.y - g.y) * turnt, z: g.z + (w.z - g.z) * turnt }, true); }
+      else if (p.P.bone === this.spec.head || p.P.bone === this.spec.root) p.body.setAngvel(spin(p), true);
     }
     return true;
   }
