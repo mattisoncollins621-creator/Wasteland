@@ -26,11 +26,10 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
   planning chat push to it too: if a push is refused, fetch, look at what came in, rebase, push. Never force-push.
 - Live site: https://mattisoncollins621-creator.github.io/Wasteland/ . The workspace cannot reach it, so the live
   page is never confirmed from here. The handbook's cover shows the build number; Matt reloads once if it is old.
-- Plan doc: https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt (tabs Plan, Story, Design brief). The Story chat
-  writes final scripts into the Story tab and keeps editing the doc. After step 9 the Plan tab is to be split into
-  tabs by phase (plan doc, "To do after step 9 is published"): read the doc again before writing to it, since
-  every block id will have changed. `docs/PLAN.md` and `docs/STORY.md` are copies; their first lines say of which
-  revision.
+- Plan doc: https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt. Since Dec 22 each phase has its own tab under Plan ("Phase 4" is the build
+  chat's: the plan, the parked notes and each build's "as built" record). The Story chat writes the Story tab and its sub-tabs, the Art
+  chat the Art tab: read those, never write to them. Read a tab again before writing to it. `docs/PLAN.md` and `docs/STORY.md` are copies;
+  their first lines say of which revision. `docs/PLAN.md` is from before the split (revision 385): read the doc, not the copy.
 - The plan's "Which model to use for each part" table says which model and thinking level each piece is for.
 
 ## Publishing
@@ -71,7 +70,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - New content and exact fixes are saved directly. Never tick or edit the "Phase 1 sound checklist": it is Matt's.
 - Insert markdown after or before a block by its id; replace quoted words inside one text node; tick list items
   by setting `checked`. Replacing a whole block needs both guards, `ifHash` and `ifRev`, from a read of it.
-- After a change, export the Plan tab as markdown into its own new folder, refresh `docs/PLAN.md`, commit, push.
+- A build's record goes at the end of its phase's tab, and in `DECISIONS.md`. Words the game takes from the Story side are copied into
+  `docs/STORY.md`, where the lint holds the game to them.
 
 ## Limits still in force
 
@@ -88,8 +88,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Art:** pictures at most 1024 by 1536; draw and triangle limits per place; no flat colour over 0.05 m² that is
   strongly coloured or near black or white; 120 texels a metre. The art hold is over (D-104); the menu art is in
   (D-106).
-- **Fire-damage table:** `ENABLE_FIRE_DAMAGE_TABLE` stays `false` until Matt says to switch it on (his words are in
-  D-091 and D-093); the lint fails the build if it is true. It waits for phase 2's fire pass.
+- **Fire-damage table:** on since phase 2's build 4 (Matt, D-113), and it stays on unless he says otherwise: the lint fails the build if
+  `ENABLE_FIRE_DAMAGE_TABLE` is false.
 - **Mouths:** "don't change the heads in a way that would make adding mouth shapes harder" (Matt, Dec 19).
 - **Lip sync later:** Rhubarb Lip Sync's licence is to be checked on its own page and entered in the assets list
   when it is first used.
@@ -104,11 +104,22 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
 
 **Read these before planning (Matt, Dec 22; all in the plan doc):**
 
-- **Build 2 (water):** the water and fire lines in "Phase 4 words" (parts 3, 4 and 6): what people say when they are
-  pushed in, swim, climb out or burn. They are final (the tab: Matt read them on Dec 22 and took three fixes). The rest of those parts is not:
-  a line is used only once its heading or its row says final.
+- **Build 2 (water), what it does:** the Phase 4 tab: its row in "The nine builds", and under "Parked for phase 4" the note "Pushing people into
+  the water" (Matt's four choices: off the edge, in the water, drowning, a crime) and "Water needs townsfolk who can swim". From build 1,
+  `RAG.edge` and `RAG.float` are the stand-ins it replaces.
+- **Build 2, what people say:** the "Phase 4 words" tab. Final (Matt, Dec 22): every "Out of the water" line in part 3, "On fire" and "In the
+  water" in part 4, and two lines in part 6 (in the water; the first push). Nothing else in those parts is final, Jonah's and Wren's "On fire"
+  line included. A line is used only once its heading or its row says final. The rules for the lines are easy to miss:
+  - They stand at the end of part 2, "How often a line is heard". Each of the fifteen says their own line once in the whole game, then
+    "Again?", then only a look. Any other line rests three game days. Six cold lines play only in the cold months (act one is late fall, so
+    all of them play now).
+  - "Who fights back", at the top of part 3, holds here too: whoever climbs out may come after you, but Hester, Faye, Eli, Amos, Price, Verna
+    and Corwin never do. Odessa uses only the shared lines with no swearing.
+  - Nobody in Goodhaven says "drown". They say "gone out".
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
-  after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4).
+  after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4; build 2 too).
+- **Before build 7:** remind Matt about a second builder. The publish guard has to be built first (the Plan tab, "Two builders at once",
+  says what `tools/deploy.mjs` must refuse). It is not built.
 - **The stealth build:** the Game needs tab, under "Quest 6: Company Property". Four rows are marked for stealth: moving by sound, throwing
   something or whistling, somebody else's noise, and fighting from behind a gate. The watch hounds cannot see, so they
   test hearing on its own. (Quest 6 itself is final and is phase 6 work.)
@@ -116,8 +127,9 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
   halfway along, but the porch is 15 m from the grate at its end: they do not line up yet. Bring Matt the options.
 - **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`. Matt needs two
   answers for the Art chat when they are planned: how to draw hair, beards, scars and tattoos, and how to draw clothes.
-- **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4; the rest come
-  with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`.
+- **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4 (the
+  drifter carries one); the rest come with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`. The Art chat is
+  drawing the small items of builds 3 to 8 next (molotov, bandage, oil can, lockpicks, padlock, food): look in the Art tab before making one.
 
 What it left that a later build will meet:
 
@@ -141,14 +153,12 @@ What it left that a later build will meet:
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
 - **Phase 4, build 1 (ragdolls and bodies) is published** (D-119): `c0965ae` with its sounds (382 checks, none
-  failed; first published as `e816cff`); benchmark v12, saves version 4. Waiting on Matt's
-  Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
-  steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
-  thud, the drag, the cart, the search).
+  failed; first published as `e816cff`); benchmark v12, saves version 4. Matt has heard its sounds ("good") and
+  run the benchmark (read in D-120), and what he saw of the falls, the drag and the sisters became D-120 and D-122.
 - **Its touch-up is published** (D-123): `a265907`, 400 checks: Lottie's firewood, the errands' crates with E, the final words of build 1. Waiting on Matt:
   the splitting in motion, the two axe sounds, the search page.
-- **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Waiting on Matt's Chromebook: the walk and its footfalls, the end of a
-  drag, the tasks and the crates in motion, and the frame rate in town.
+- **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Matt played it on Dec 22: "It seems like everything is working."
+  The two things he saw (Lottie's firewood, the errands' crates) became D-123.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
   handles, on the body and on a carried crate (`npc.handsOn`, `src/reach.js`); the sisters' whole work done over
   (`src/sisters.js`); a two-handed drag with weight and a free view; a dropped crate is real. His standing rule from
@@ -177,14 +187,14 @@ What it left that a later build will meet:
   For build 2 (water): the living are held back at a drop by `RAG.edge` and the dead float by `RAG.float`; both
   are stand-ins for swimming and drowning. For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
   build 8 (condition): the `f` (fresh) and `d` (dirty) marks have words and no effect.
-- **Story chat still owes** (ask Matt to fetch each when its build gets close): bribe, threat and caught lines
-  (build 6); Lottie's room, bath and washing, and the condition lines (build 8); perk names (build 9). Tell the
+- **The Story chat's words for later builds** are in the "Phase 4 words" tab (Dec 22): caught, bribe and threat (build 6), haggling, the bath
+  and the laundry (6 and 8), the condition lines (8). All are drafted and wait for Matt to read them aloud. The perks' names (9) wait for the
+  build chat to send each perk's effect. Tell the
   Opus chat for builds 7 to 9 that the player's condition must cover drugs (Bile) as well as drinking. Do not
   change the Story tab or the Story lock.
 - **Next:** phase 4's story-free half, beside the Story chat's phase 3 (D-115), planned with Matt in D-116 and hole-checked in D-117: nine
-  builds, in the plan doc's "Phase 4, first half: the plan". Builds 1 to 6 on Fable, high (ragdolls and bodies,
-  into the water, fuller combat in two, stealth, trading); builds 7 to 9 on Opus, high (lockpicking, the player's
-  condition, skills and perks). Backgrounds, crime and law, and gear wait for the story lock. A new build chat reads
+  builds, in the plan doc's "Phase 4, first half: the plan" (which model runs each is above): builds 1 to 6 (ragdolls and bodies,
+  into the water, fuller combat in two, stealth, trading); builds 7 to 9 (lockpicking, the player's condition, skills and perks). Backgrounds, crime and law, and gear wait for the story lock. A new build chat reads
   this file, `DECISIONS.md` from D-110 on, that plan section, and phase 4's rows in the plan's Game needs tab (the
   Story chat's sub-tab, Dec 20: when the build chat starts a phase, it reads that phase's rows).
 - **Fire:** the fire-damage table is on (`ENABLE_FIRE_DAMAGE_TABLE` true; the lint fails if it is false). Checks
@@ -218,8 +228,7 @@ What it left that a later build will meet:
   expression after each (D-120: the fire check left the player with a hurt leg, and nobody jumps on one).
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
-- Still open and Matt's: his ear on the breaking sounds and the fire crackle; his "Copy my choices" paste from
-  the sound test room; unticked checklist items for the fire, step 7 and step 8 (builds 1 to 3 are signed off, D-112; the playtest
-  log of the pamphlets quest is still to be pasted to the Story chat).
+- Still open and Matt's: his "Copy my choices" paste from the sound test room, his ear on the breaking sounds, and the playtest log of the
+  pamphlets quest, to be pasted to the Story chat. (The fire is signed off, D-114; phases 1 and 2 are done.)
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").
