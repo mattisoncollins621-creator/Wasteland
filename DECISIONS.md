@@ -3645,8 +3645,47 @@ dragging a big man, standing still and looking straight down behind her, can see
 Checked by `tools/fixes-check.js` (new) with the older checks. **Not tested:** all of it in motion (seen in stills and numbers),
 the sound of the new footfalls, the Chromebook's frame rate with tools and crates about, and the controller.
 
+**D-123. Lottie's firewood, crates you can take, and the final words for build 1 (Dec 22).** Published as `a265907` (400 checks, none failed).
+
+Matt, Dec 22, after playing the fix pass: "The motion of lottie splitting wood could look a little better. Also it doesn't look
+like the wood is actually splitting and then she never picks up another log and she doesn't make a pile either", and "the crates
+Junie is hauling aren't the same crates you can pick up. Should we make all crates able to be picked up?" His cards: both now, in
+this chat, before build 2; the errands' crates now; both axe sounds (Ludo, 2 credits). The same evening he sent the final on-screen
+words for build 1 and word that Jonah's and Wren's pictures are done; the words went into the same build.
+
+- **The wood is real (`src/firewood.js`, new).** The log breaks in two and the halves fall to either side. Whoever is there frees the axe
+  from the block, swings, sinks it in the block again, takes a half in each hand to the pile on their left, turns to the whole logs
+  on their right, and stands the next one up. A round takes about 13 seconds. Lottie splits about seven logs between 6:00 and 6:45, and
+  the pile grows from 6 halves to 20. Both heaps are solid, as high as they are. They are put right again only when nobody can see.
+- **Legs that belong to the work (`src/stance.js`, new).** Feet planted apart, stepping one after the other as they turn or step up to
+  the block; hips down and knees bent for the blow and to the ground. For any task that wants it (`npc.stand`).
+- **Interrupted, it still looks right.** Sent on, she sees the log through first. Talked to, she brings it to where it can wait and
+  turns to you. Frightened or hit, the axe and the wood fall, and lie there while you look.
+- **The errands' crates can be taken with E,** off the ground, a stack, a counter or out of a handcart. In D-122 Matt was told they
+  could be, and they could not: the key looked only for things that move, and these stand still until taken. The check
+  had called the game's own function instead of pressing the key. It presses the key now (`takeByE`, `tools/fixes-check.js`).
+- **Things on the pub's bar and the store's counter stay on them.** Found on the way: the beer taps made the whole bar's solid box half a
+  metre too tall, so since phase 1 the jugs, mugs and lantern set on them were pushed off behind as the place loaded.
+  A part of a model marked `thin` is left out of its one box, and is solid by itself.
+- **The final words for build 1** (plan doc, "Phase 4 words", part 1; Matt, Dec 22), as written: the 23 things in pockets ("Twist of
+  hard candy"; its key is still `sweets`), the search page with the Company's heading and three notes (theirs, dead, came after you
+  first), the prompts, the first drag, the door ("and bring them with you"), and the slip when a body is found, by name for the
+  named, with "Housekeeping is on the way!" "Something's in the way. You lost your grip." is in: a dragged body does catch and is
+  lost. For a crate, the older line stays. "Most of them went out from that pier." The Seabreeze is a house: only the key's line called it a boat. The lint
+  holds all of it to `docs/STORY.md`, and the exception for stand-ins is gone.
+- **Two turns in one frame.** Someone standing aside while still moving turned twice in a frame, up to 7.4 radians a second (the
+  limit is 6). It came with D-122 and showed in this build's first full run.
+
+Rule for phase 5, agreed with Matt: anything that looks like a loose crate can be taken. The six cargo stacks with sacks and rope (one on
+the pier, one by a stall, four at the drifter's camp) are one piece each and stay so until the town is rebuilt.
+
+**Not tested:** the splitting and the crates in motion (seen in stills and numbers), both sounds by ear, the Chromebook's frame rate, and
+the controller.
+
 ## Open items
 
+- **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
+  "An axe splitting a log" and "Split wood knocking down"), taking a crate out of a handcart, and the new search page.
 - **After D-122, for Matt's eyes and ears:** the walk in motion, and its footfalls; letting go of a body after a long drag;
   looking behind while dragging; the axe, the pot, the net and the poker as they move; a crate taken up and set down (Junie
   on the quay from 6:45, Amos at his stall at 6:30 and 18:12); the Chromebook's frame rate in town.

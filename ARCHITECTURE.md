@@ -81,6 +81,10 @@ src/
                       carried out by its ends indoors; stopped half way (breakOff). bodies.js decides when they come
   work.js             what people do with their hands at their places (D-122): the tasks, the tools in them, and the crates
                       that stand at the two ends of an errand
+  firewood.js         splitting firewood (D-123): the logs, halves, pile and axe at a chopping block (Woodpile), and somebody at work on
+                      them, part by part (Splitter; SPLIT says how long each part takes and how they stand in it)
+  stance.js           legs that belong to the work (D-123): two planted feet that step one at a time, hips and knees to suit
+                      (npc.stand); goes on top of any clip, before reach.js
   reach.js            hands put to things, on top of any clip (D-120): the arm solver the player's body and the townsfolk
                       share, and Reach, which holds a townsperson's two hands to two points (npc.handsOn) and leans them
   search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen

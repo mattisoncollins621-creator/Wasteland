@@ -98,11 +98,28 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: build 2 (water), when Matt says so
 
-**The fix pass is published** (D-122, `1e6d1f5`, 396 checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
+**The fix pass and its touch-up are published** (D-122, D-123, `a265907`, 400 checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
 Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (Matt makes
 their pictures during build 2), then builds 3 and 4 and the rest as planned.
 
+**Read these before planning (Matt, Dec 22; all in the plan doc):**
+
+- **Build 2 (water):** the water and fire lines in "Phase 4 words" (parts 3, 4 and 6). Matt said in chat that he would say when the water lines
+  are ready; the tab marked them final the same evening. Ask him if he has not said so. A part of that tab is used only once its heading
+  or its row says final.
+- **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
+  after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4).
+- **The stealth build:** the Game needs tab, under "Quest 6: Company Property". Four rows are marked for stealth: moving by sound, throwing
+  something or whistling, somebody else's noise, and fighting from behind a gate. The watch hounds cannot see, so they
+  test hearing on its own. (Quest 6 itself is final and is phase 6 work.)
+- **Before the tunnels are laid out (phases 5 and 6):** the Map lock tab, "What quest 6 adds". The long tunnel should pass under the Brooms' porch about
+  halfway along, but the porch is 15 m from the grate at its end: they do not line up yet. Bring Matt the options.
+- **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`.
+
 What it left that a later build will meet:
+
+- **A thing worked on in many parts** (a log split, stacked and replaced) has a file of its own: `live` in `TASKS` (`src/work.js`) hands the whole
+  round to it (`src/firewood.js`). Legs come from `npc.stand` (`src/stance.js`). `hold()` puts what is carried where the palms have really got to.
 
 - **Work with the hands** is in `src/work.js`. A new place where somebody works gets `work: { do, at }` in `addSpot` (a task
   from `TASKS`, and the point of the thing it is done to); a place an errand begins or ends gets `slots`. Look at it close
@@ -115,7 +132,7 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-22, after the fix pass)
+## Where things stand (2026-12-22, after the fix pass and its touch-up)
 
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
@@ -125,6 +142,8 @@ What it left that a later build will meet:
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
   thud, the drag, the cart, the search).
+- **Its touch-up is published** (D-123): `a265907`, 400 checks: Lottie's firewood, the errands' crates with E, the final words of build 1. Waiting on Matt:
+  the splitting in motion, the two axe sounds, the search page.
 - **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Waiting on Matt's Chromebook: the walk and its footfalls, the end of a
   drag, the tasks and the crates in motion, and the frame rate in town.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
