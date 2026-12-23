@@ -3807,6 +3807,8 @@ drawn while the bodies are built.
 
 ## Open items
 
+- **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
+  player and loose things do. It goes with build 3 because that is where people chase, circle, back away and flee. What to change is in `docs/HANDOFF.md`, "What build 2 left for later builds".
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
   "An axe splitting a log" and "Split wood knocking down"), taking a crate out of a handcart, and the new search page.
 - **After D-122, for Matt's eyes and ears:** the walk in motion, and its footfalls; letting go of a body after a long drag;

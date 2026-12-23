@@ -121,6 +121,9 @@ tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth
 - **Builds 3 and 4:** the six (and later the fifteen) can go under for good until the protection switch is in. `NEVER_FIGHT` (`src/swim.js`) is the seven who never hit back: so far
   only climbing out of the water asks it. **Their words are final (Matt, Dec 23): use them exactly as written, and write no stand-ins.** What to take is under "The words are final" below. They go into
   `src/data/barks.json`; `overboard.js` shows how a line is asked for (`barks.say(group, who, { after, alive })`).
+- **Build 3, small (Matt, Dec 23):** townsfolk who walk or run into a hanging sign, a lantern or a banner make it swing or wave, as you do. Somebody he had chasing him ran through a banner and a sign, and neither
+  moved. Today `updateSwingers` (`src/swing.js`) looks only at the player's body (`area.swingPlayer`) and at loose things. Give it everybody near a hanging thing, and limp bodies, with the same reach and `cool`;
+  the push comes from their speed, so a run swings it harder. Look only at people close by, so 100 in town cost next to nothing, and add a check to the smoke test (a runner through a sign and through a banner).
 - **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
 - **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
 - **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
