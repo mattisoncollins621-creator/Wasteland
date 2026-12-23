@@ -324,6 +324,7 @@
           <p><button id="btnCreator" class="quiet">Change character</button> <button id="btnReset" class="quiet">New game</button></p>
         </div><div>
           <h3>Picture</h3>
+          <label class="row" id="rowFull">Full screen <select id="setFull"><option value="off">Off</option><option value="on">On</option></select></label>
           <label class="row">Graphics <select id="setPreset"><option value="chromebook">Chromebook</option><option value="stronger">Stronger computer</option><option value="custom" disabled>Custom</option></select></label>
           <label class="row">Frame rate <select id="setFps"><option value="30">Steady 30</option><option value="0">As fast as it can</option></select></label>
           <label class="row">Resolution <select id="setRes"><option value="1">Full</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
@@ -340,7 +341,7 @@
         <details id="keysbox"><summary>Keys and controller</summary>
           <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch<br>
           <kbd>E</kbd> take, talk, sit, use a door, sleep at a free bed · hold <kbd>E</kbd> carry · click to shove, or throw what you carry · <kbd>T</kbd> wait<br>
-          <kbd>Tab</kbd> the handbook (<kbd>J</kbd> opens it at Assignments) · <kbd>M</kbd> or <kbd>Esc</kbd> pause · <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave<br>
+          <kbd>Tab</kbd> the handbook (<kbd>J</kbd> opens it at Assignments) · <kbd>M</kbd> or <kbd>Esc</kbd> pause (in full screen, hold <kbd>Esc</kbd> to leave it) · <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave<br>
           In the handbook: <kbd>1</kbd> to <kbd>7</kbd> turn to a page, the arrows move, <kbd>Enter</kbd> chooses, <kbd>Tab</kbd> or <kbd>Esc</kbd> closes it<br>
           Talking: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away<br>
           Fighting: <kbd>F</kbd> fists up · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>

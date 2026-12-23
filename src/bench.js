@@ -335,7 +335,7 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      'WASTELAND BENCHMARK v12',
+      `WASTELAND BENCHMARK v12, build ${__BUILD__}`,        // (which build ran it: D-124)
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),
@@ -348,7 +348,7 @@ export class Benchmark {
       ...this.systemLines(R),
       this.loadLine(),
       this.doorLine(),
-      `render ${c.width}x${c.height}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked), sound ${s.sound === false ? 'off' : 'on'}, blood ${s.gore === false ? 'off' : 'on'}`,
+      `render ${c.width}x${c.height}${document.fullscreenElement ? ' (full screen)' : ''}, resolution ${s.resolution}, shadows ${s.shadows ? 'on' : 'off'}, anim LOD ${s.animLod ? 'on' : 'off'}, detail ${s.detail || 'high'}, frame rate ${s.fps ? 'steady ' + s.fps : 'uncapped'} (steps uncapped unless marked), sound ${s.sound === false ? 'off' : 'on'}, blood ${s.gore === false ? 'off' : 'on'}`,
       `screen ${screen.width}x${screen.height} dpr ${devicePixelRatio}`,
       `gpu: ${gpu} (graphics timer ${prof.gpuTimer ? 'available' : 'not offered by the browser'})`,
       `cores ${navigator.hardwareConcurrency}, memory ${navigator.deviceMemory ?? '?'} GB`,

@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   bob: true,            // the view sinks and sways a little with your steps, and dips when you land (src/player.js BOB)
   detail: 'high',       // ground and water: high = blended ground with small details, rippling water with foam
   fps: 30,              // frame-rate cap: 30 = a steady 30 (every other 60 Hz refresh, D-048), 0 = as fast as it can
+  full: false,          // full screen (src/fullscreen.js, D-124): wanted or not; the browser grants it at a click or a key
   filter: true,         // the colour filter, Goodhaven grade (src/grade.js, D-058): a look, not a cost, so presets leave it
 };
 
