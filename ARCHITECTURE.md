@@ -466,10 +466,8 @@ by `earHandle` (a tube along a curve), sized for two fingers.
   fore), `carry` counts the wind and calls `letFly`, which is the old throw with the style's lift and spin.
   `PlayerBody.play('throw', …, { windup, swing: style })` covers the wind and the follow-through; until the thing
   leaves, the hand is on it by the ordinary carrying rule.
-- *The fire-damage table is off.* `FIRE_DAMAGE_TABLE` in `src/fire.js` (a molotov's and the oil lantern's chances
-  to set alight and to engulf, and how many should die with and without water) is stored behind
-  `ENABLE_FIRE_DAMAGE_TABLE = false` and read by nothing; `TODO(FIRE_DAMAGE_TABLE)` comments mark where it will plug
-  in. Matt turns it on, nobody else (D-091).
+- *The fire-damage table is on* since phase 2's build 4 (Matt, D-113; it was stored and off from D-091). `FIRE_DAMAGE_TABLE` in
+  `src/fire.js`: a molotov's and the oil lantern's chances to set alight and to engulf, and how many should die with and without water.
 - *Fire* (`src/fire.js`; `setFire`, `fireTick` in `src/main.js`; `ignite`, `burnGo`, `burnRun`, `burnDrop`,
   `burnStep` in `src/npc.js`). `broke()` in `main.js` rolls `FIRE.chance` for a kind with `fire: true` in `BREAKS`
   and calls `setFire(at, floor, by, on)`: on a person, `on.ignite(by, part)` and `fire.ignite(on)`; otherwise
@@ -500,8 +498,8 @@ by `earHandle` (a tube along a curve), sized for two fingers.
 
 ### The fire-damage table (D-093)
 
-- *Off unless turned on.* `fireRules.on` (`src/fire.js`) is `ENABLE_FIRE_DAMAGE_TABLE || settings.fireTable`, set
-  at start and by the menu's "Fire damage table (testing)". Only `broke()` in `main.js` asks it: on, a thing that
+- *On since D-113.* `fireRules.on` (`src/fire.js`) is `ENABLE_FIRE_DAMAGE_TABLE`, set at start (a check may turn it off while it
+  runs; the menu's testing switch is gone). Only `broke()` in `main.js` asks it: on, a thing that
   breaks into fire is given `burnRules(FIRE_SOURCES[kind])` (its row of `FIRE_DAMAGE_TABLE` and its dials from
   `FIRE_TUNING`); off, it is given none.
 - *A burn carries its rules.* `setFire(at, floor, by, on, rules)` tosses the row's chances and calls
