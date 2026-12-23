@@ -28,6 +28,7 @@ AI-generated content section. Source files are in `art/`.
 
 | Asset | Made with | Files | Rights |
 | --- | --- | --- | --- |
+| Act one's weapons and lights (21), and new paint for the revolver: 8 pictures, 2496 x 1664, finished Dec 22; nothing made from them yet | Google Gemini, prompts and small clean-ups by the Art chat (plan doc, Art tab) | `art/weapons/` (the `.jpg` files) | Matt's output under Google's terms |
 | Jonah and Wren, the base man and woman: body and head, each from the front, the back and the left side (12 pictures, 1728 x 2304, finished Dec 22; no model made from them yet) | Google Gemini, prompts and small clean-ups by the Art chat (plan doc, Art tab) | `art/jonah-and-wren/` | Matt's output under Google's terms |
 | Fisherman pictures (front, back) | Google Gemini | `art/characters/fisher/front.jpg`, `back.jpg` | Matt's output under Google's terms |
 | The Betty, Goodhaven's money (front, back) | Google Gemini | `art/money/betty-front.jpg`, `betty-back.jpg`; the pack's icon `public/assets/ui/betty.png` is the front, cut out and shrunk to 128 px | Matt's output under Google's terms. Shipped in the game since step 5a (AI-made art a player sees: Steam disclosure) |

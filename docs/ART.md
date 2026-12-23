@@ -171,8 +171,11 @@ chat" again, plan the bodies, and ask Matt before spending any Meshy credits, wi
 - The underclothes stop at the knee. Someone stripped of their clothes is left in an undershirt and long drawers (the card of
   Dec 20), so the cloth has to be painted down to the ankle.
 
-When the creator is planned, tell Matt how hair, beards, scars and tattoos should be drawn (which views, what size, how they
-attach to the head), for him to give to the Art chat: its stage 3 waits for that.
+**Two answers Matt needs when these bodies are planned, for the Art chat** (Dec 22 and 23):
+
+1. How hair, beards, scars and tattoos should be drawn: which views, what size, how they attach to the head. Its stage 3 waits for that.
+2. How clothes should be drawn for the new bodies. Armor is the first of it: a leather apron, a diver's padded jacket, a Company
+   security vest and a helmet. (The Art chat draws small items until then.)
 
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
@@ -189,6 +192,34 @@ messy dark hair), `scarred` (shaved head, grey stubble), `ponytail` (grey ponyta
 
 In the game, each person draws a head from the library and a random mix of six shape tweaks (wide, tall, jaw,
 chin, nose, brow), seeded by their number, so the same person always looks the same.
+
+## Weapons and lights (act one; pictures done, nothing built yet)
+
+**The eight pictures are done (Matt, Dec 23)** and are in `art/weapons/`, 2496 x 1664 on white: 21 weapons and lights, and new paint for
+the revolver. The prompts, the real sizes (stage 4's list), each picture's id and what to watch for are in the plan doc's Art tab,
+"Stage 4: Weapons and gear" and "Notes for the Build chat" (https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt). Read both before
+planning any of them.
+
+| Picture | What is on it | When it is built |
+|---|---|---|
+| `pry-bar.jpg` | Pry bar, 60 cm | First: the melee weapon for phase 4's builds 3 and 4 |
+| `weapons-1-work-tools.jpg` | Gutting knife, boat hook, gaff, saltwheat sickle, shovel | With gear |
+| `weapons-2-clubs-and-torch.jpg` | Belaying pin, watch club, pipe, machete, Company baton, torch (drawn unlit) | With gear |
+| `weapons-3-guns.jpg` | Break-action shotgun, bolt-action rifle, speargun, flare gun | With gear |
+| `weapons-4-more-guns.jpg` | Lever-action rifle, sawn-off shotgun, homemade one-shot gun | With gear |
+| `company-pistol.jpg` | Company security pistol | With gear |
+| `revolver-paint.jpg` | New paint for the revolver in the game | With gear |
+| `rangers-rifle.jpg` | The Rangers' rifle | With quest 6 (phase 6) |
+
+- **Not out of turn, and ask Matt before spending any Meshy credits,** with the total first.
+- Use these files, not Gemini's originals: some were cleaned up.
+- Everything on a sheet is drawn the same height or length, so go by the size list. Most handles and barrels are drawn too thick: the
+  notes give the thickness to build (the pry bar 2.5 cm, tool shafts 3 cm, pipe, baton and club grip 3.5 cm).
+- The revolver only gets new paint. Its shape stays, and the cylinder must still turn and swing out.
+- Look in the Quaternius gun pack for a close shape before building a gun from scratch. The pack is not in the repo (ASSETS.md): ask
+  Matt to attach `Gunpack.zip` again.
+- Leave room for attachments on every gun, for phase 7: mark the muzzle, the top for a sight, and the stock or grip.
+- The brass discs on the baton, the pistol and the Rangers' rifle are blank. The GGG mark goes on in the game.
 
 ## Variety (hair colours and add-ons)
 

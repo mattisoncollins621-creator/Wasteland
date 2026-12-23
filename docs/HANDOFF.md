@@ -104,9 +104,9 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
 
 **Read these before planning (Matt, Dec 22; all in the plan doc):**
 
-- **Build 2 (water):** the water and fire lines in "Phase 4 words" (parts 3, 4 and 6). Matt said in chat that he would say when the water lines
-  are ready; the tab marked them final the same evening. Ask him if he has not said so. A part of that tab is used only once its heading
-  or its row says final.
+- **Build 2 (water):** the water and fire lines in "Phase 4 words" (parts 3, 4 and 6): what people say when they are
+  pushed in, swim, climb out or burn. They are final (the tab: Matt read them on Dec 22 and took three fixes). The rest of those parts is not:
+  a line is used only once its heading or its row says final.
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
   after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4).
 - **The stealth build:** the Game needs tab, under "Quest 6: Company Property". Four rows are marked for stealth: moving by sound, throwing
@@ -114,7 +114,10 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
   test hearing on its own. (Quest 6 itself is final and is phase 6 work.)
 - **Before the tunnels are laid out (phases 5 and 6):** the Map lock tab, "What quest 6 adds". The long tunnel should pass under the Brooms' porch about
   halfway along, but the porch is 15 m from the grate at its end: they do not line up yet. Bring Matt the options.
-- **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`.
+- **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`. Matt needs two
+  answers for the Art chat when they are planned: how to draw hair, beards, scars and tattoos, and how to draw clothes.
+- **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4; the rest come
+  with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`.
 
 What it left that a later build will meet:
 
