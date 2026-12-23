@@ -200,7 +200,7 @@ export const hud = {
   },
   /** A short line at the foot of the view. html: the text is markup already made safe (a line with its directions in italics). */
   toast(text, ms = 2600, html = false) {
-    const t = $('toast'); if (html) t.innerHTML = text; else t.textContent = text; t.style.opacity = 1;
+    const t = $('toast'); if (html) t.innerHTML = text; else t.textContent = text; t.style.opacity = 1; this.toastAt = performance.now(); this.toastFor = ms;
     clearTimeout(this._tt); this._tt = setTimeout(() => (t.style.opacity = 0), ms);
   },
 

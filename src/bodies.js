@@ -172,6 +172,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       if (!rec.wild && seers(n).length) found(rec, true);
       return rec;
     },
+    /** Someone has gone under for good (D-125): there is no body, and nothing is kept as lying. */
+    lost(n) { const rec = recOf(n); if (rec) drop(rec); if (C?.n === n) api.stopCollecting(); sync(); },
     /** A body has come to rest: where and how it lies is kept, and the blood it was owed is pooled under it. */
     rested(n) {
       const owed = !!n.poolOwed;
@@ -198,6 +200,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     snapshot(leaving = false) {
       const A = area(); if (!A) return;
       if (forgot) { if (leaving) forgot = false; return; }
+      // (Left out cold in the water: nobody is there to swim them in. D-125.)
+      if (leaving) for (const n of [...A.npcs]) if (n.state === 'down' && n.limpNow && !n.kindName && n.rag?.inSea && !n.flat) n.drown?.();
       const list = here();
       for (const n of A.npcs) {
         if (n.sister || n.script || n.kindName) continue;
@@ -206,6 +210,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         const R = rec || api.note(n); if (!R) continue;             // (dead, and never written down: nobody was told of it, as in a benchmark)
         const p = n.obj.position;
         R.p = [r3(p.x), r3(p.y), r3(p.z)]; R.yaw = r3(n.yaw); R.pose = n.rag && !n.rag.active ? n.rag.pose() : null; R.sea = n.rag?.inSea ? 1 : 0;
+        // (Out cold in the water: how long they have left, and whether it is your doing. D-125.)
+        delete R.air; delete R.mine; if (!R.dead && R.sea) { R.air = r3(n.air ?? 30); if (n.downBy === player) R.mine = 1; }
         R.up = R.dead ? null : r3(clock.total + Math.max(0, n.timer) / clock.secondsPerMinute);
         R.cut = []; if (n.rag) for (const b of n.rag.order) if (b.scale.x < 0.01) R.cut.push(b.name);
         if (!R.cut.length) delete R.cut;

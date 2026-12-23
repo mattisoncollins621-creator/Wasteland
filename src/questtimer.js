@@ -10,6 +10,8 @@
 // quest played over several sittings adds up: memory.timer = { played: ms, quests: { id: { start, end, skipped,
 // steps: [{ fact, at }], optional: [fact ids], how } } }, every time in ms of play since the first sitting.
 
+import { cash } from './job.js';
+
 /** optional: facts in src/data/quests.json marked as an optional part of their assignment ("optional": [fact ids]). */
 export function makeQuestTimer({ memory, quests }) {
   const T = () => (memory.timer ??= { played: 0, quests: {} });
@@ -29,6 +31,8 @@ export function makeQuestTimer({ memory, quests }) {
       r.steps.push({ fact, at: T().played - r.start });
       if ((quests.data.sheets[id]?.optional || []).includes(fact)) r.optional.push(fact);
     },
+    /** Something counted along the way ({ crates, paid }), for work that is paid by the piece. */
+    tally(id, t) { const r = T().quests[id]; if (r && r.end == null) r.tally = { ...r.tally, ...t }; },
     end(id, how) { const r = T().quests[id]; if (!r || r.end != null) return; r.end = T().played; r.how = how; },
     /** Game minutes passed by waiting or sleeping: counted against every assignment open now. */
     skipped(gameMinutes) { for (const r of Object.values(T().quests)) if (r.end == null) r.skipped += Math.round(gameMinutes); },
@@ -37,7 +41,7 @@ export function makeQuestTimer({ memory, quests }) {
       const S = quests.data.sheets;
       return Object.entries(T().quests).map(([id, r]) => {
         const sheet = S[id] || {}, of = sheet.optional || [];
-        return { id, name: sheet.plain || id, done: r.end != null, how: r.how, minutes: mins((r.end ?? T().played) - r.start), skipped: r.skipped,
+        return { id, name: sheet.plain || id, done: r.end != null, how: r.how, tally: r.tally || null, minutes: mins((r.end ?? T().played) - r.start), skipped: r.skipped,
           steps: r.steps.map((s) => ({ name: String(sheet.facts?.[s.fact] ?? s.fact).replace(/\{n\}/g, '#'), minutes: mins(s.at) })), optional: { done: r.optional.length, of: of.length } };
       });
     },
@@ -50,7 +54,7 @@ export function makeQuestTimer({ memory, quests }) {
     log(build = '') {
       const lines = [`Wasteland playtest log${build ? ` · build ${build}` : ''} · ${mins(T().played)} minutes played in all`, ''];
       for (const r of api.rows()) {
-        lines.push(`${r.name}: ${r.done ? `finished (${r.how}) in` : 'open,'} ${r.minutes} min of play${r.skipped ? `, ${r.skipped} game minutes skipped by waiting or sleeping` : ''}${r.optional.of ? `, optional parts ${r.optional.done} of ${r.optional.of}` : ''}`);
+        lines.push(`${r.name}: ${r.done ? `finished (${r.how}) in` : 'open,'} ${r.minutes} min of play${r.skipped ? `, ${r.skipped} game minutes skipped by waiting or sleeping` : ''}${r.optional.of ? `, optional parts ${r.optional.done} of ${r.optional.of}` : ''}${r.tally ? `, ${r.tally.crates} crate${r.tally.crates === 1 ? '' : 's'} counted, ${cash(r.tally.paid || 0)} paid` : ''}`);
         for (const s of r.steps) lines.push(`  ${s.minutes} min: ${s.name}`);
       }
       if (lines.length === 2) lines.push('No assignments taken on yet.');

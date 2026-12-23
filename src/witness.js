@@ -42,16 +42,17 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
   const api = {
     state: M,
     /** The player has attacked ('assault') or killed ('killing') `victim`, who had done them no harm. */
-    crime(kind, victim, saw = null) {
+    crime(kind, victim, saw = null, calm = false) {
       const A = area(); if (!A) return null;
       const now = performance.now();
       if (kind === 'assault' && victim && now - (victim.wrongedAt || -1e9) < MEMORY.again * 1000) return null;
       if (victim) victim.wrongedAt = now;
       if (kind === 'killing' && victim?.person && !more().dead.byPlayer.includes(victim.person.id)) M.dead.byPlayer.push(victim.person.id);
       // (One crime, however many saw it: the first of them to tell is the one that costs you.)
-      // (`saw`: who was looking when a shot was fired, taken before its noise sent them running.)
-      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false };
-      for (const n of seen) { n.witness(kind); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
+      // (`saw`: who was looking when a shot was fired, taken before its noise sent them running. `calm`: they saw it and
+      // will tell of it, but nobody runs for their life from a push into the water: D-125.)
+      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false, push: calm };
+      for (const n of seen) { n.witness(kind, calm); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }
       api.last = { kind, seen: seen.length, victim, rec };
@@ -65,7 +66,7 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
       if (rec.told) return;
       rec.told = true;
       const [own, town] = STANDING.moves[rec.kind] || STANDING.moves.assault;
-      say(rec.kind === 'killing' ? 'Word is going round Goodhaven that you killed someone.' : 'Word is going round Goodhaven that you beat someone.', 6000);
+      say(rec.kind === 'killing' ? 'Word is going round Goodhaven that you killed someone.' : rec.push ? 'Word is going round Goodhaven that you pushed someone into the harbor.' : 'Word is going round Goodhaven that you beat someone.', 6000);
       standing.move(rec.group, own);
       if (rec.group !== 'town') standing.move('town', town);
     },

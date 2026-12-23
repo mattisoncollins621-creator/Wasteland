@@ -2,6 +2,8 @@
 // an interior that loads at its door, and a save that survives closing the browser.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { makeOverboard, ONLOOK, WATER_SOUNDS } from './overboard.js';
+import { BARKS, BARK_WORDS } from './barks.js';
 import { Swim, SWIMMER, LADDER, ASHORE, NEVER_FIGHT } from './swim.js';
 import { WaterMap, brinkAlong } from './watermap.js';
 import { init as initRecast } from 'recast-navigation';
@@ -129,6 +131,7 @@ player.onAct = (kind, arg) => {
   else if (kind === 'land') { playSound('land', Math.min(1, 0.4 + arg / 10)); }
   else if (kind === 'splash') playSound('splash', 0.5 + 0.5 * arg);
   else if (kind === 'stroke') playSound('swim', arg);
+  else if (kind === 'rung') playSound('rung', arg);
   else if (kind === 'pick') playSound('pickup', 0.7);
   else if (kind === 'throw') body.play('throw', null, 1, { windup: arg.wind, swing: arg.style });     // (drawn back, brought forward, let go: D-091)
   else if (kind === 'threw') playSound('miss', arg.style === 'heave' ? 0.7 : 0.45);                 // the swish of it leaving the hand
@@ -618,7 +621,8 @@ quests.onEnd = (id, how) => timer.end(id, how);
 hud.questLine = () => timer.overlay();
 const job = makeJob({ state: save.job, director, player, say: (text) => hud.toast(text, 6500), area: () => area, heard: (kind) => playSound(kind), quests,
   minds: (n) => witness.minds(n) || (witness.attitude(n) === 'refuse' ? 'hated' : null),
-  result: (how) => standing.move('town', how === 'full' ? STANDING.moves.job : STANDING.moves.jobFail) });
+  result: (how) => standing.move('town', how === 'full' ? STANDING.moves.job : STANDING.moves.jobFail),
+  tally: (crates, paid) => timer.tally('crates', { crates, paid }) });
 // Standing with the Council, the Cult and the townsfolk (src/standing.js, D-092), and beside it witnesses and
 // memory (src/witness.js, D-080): who saw what you did, who has been told, who is dead for good.
 save.memory ??= {};
@@ -630,10 +634,10 @@ director.dead = new Set(witness.state.dead.named);
 const speak = (n, line) => { const who = n.person ? n.person.name.split(' ')[0] : 'Townsperson'; hud.toast(`${who}: “${line}”`, 5200); n.say?.(mouthFor(line)); speak.last = { who: n.person?.id || null, line }; };
 /** A line of a scene people play out between themselves (src/pamphlets.js), said near you: who, and the line with
  *  its directions in italics. With no one named it is a direction alone. */
-const sceneLine = (n, text) => {
-  const who = n ? (n.person ? n.person.name.split(' ')[0] : 'Townsperson') : '';
+const sceneLine = (n, text, ms = 5600) => {
+  const who = n ? (n.person ? n.person.name.split(' ')[0] : n.gunman ? 'The drifter' : 'Townsperson') : '';
   const html = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/\*([^*]+)\*/g, '<i>$1</i>');
-  hud.toast((who ? `${who}: ` : '') + html, 5600, true); n?.say?.(mouthFor(text)); speak.last = { who: n?.person?.id || null, line: text };
+  hud.toast((who ? `${who}: ` : '') + html, ms, true); n?.say?.(mouthFor(text)); speak.last = { who: n?.person?.id || null, line: text };
 };
 // Owners, theft, private rooms and a gun in town (src/owners.js); the two favors and greetings (src/favors.js).
 const law = makeLaw({ player, area: () => area, witness, memory: save.memory, dead: () => director.dead, say: narrate, speak, worth, crateJob: CRATE_JOB,
@@ -641,6 +645,9 @@ const law = makeLaw({ player, area: () => area, witness, memory: save.memory, de
 const favors = makeFavors({ memory: save.memory, player, area: () => area, witness, standing, dead: () => director.dead, table: FAYE_TABLE, quests, say: narrate, speak, heard: (kind) => playSound(kind) });
 // Bodies that stay, what people carry, and the sisters who collect the dead (src/bodies.js, D-119).
 const bodies = makeBodies({ save, player, area: () => area, witness, director, gore, say: narrate, slip: (name) => quests.slip(name ? 'bodyNamed' : 'body', { name }) });
+// Somebody in the water, and everybody else (src/overboard.js, D-125); a line of it is shown as any line is (your own, to yourself, with no name).
+const overboard = makeOverboard({ save, player, area: () => area, witness, bodies, soundAt, hold: holdSound, on: () => !bench.active, show: (n, text, ms) => sceneLine(n, text, ms),
+  busy: (ours) => hud.toastAt > ours + 1 && performance.now() - hud.toastAt < Math.min(2400, hud.toastFor) });
 NPC.onMade = (n) => bodies.fill(n);
 // The pamphlets quest (src/pamphlets.js) and conversations (src/talk.js; what the data's names mean: src/talkrules.js).
 /** The six's days as they now are: what the quest's ending has changed, and what a death has (the Story tab, "If
@@ -682,7 +689,7 @@ function questMarks() {
     if (gone('odessa')) add(player.sheet.count('pamphlet_box') ? person('eli') : s.box === 'table' ? { area: 'town', at: FAYE_TABLE } : null);
     else add(s.box === 'table' && s.asked !== 'pass' && !gone('faye') ? { area: 'town', at: FAYE_TABLE } : person('odessa'));
   }
-  if (job.state.on) add({ area: 'town', at: player.held?.job ? [CRATE_JOB.drop[0], CRATE_JOB.drop[2]] : [CRATE_JOB.stack[0], CRATE_JOB.stack[2]] });
+  if (job.state.on) add({ area: 'town', at: player.held && /^crate/.test(player.held.id) ? [CRATE_JOB.drop[0], CRATE_JOB.drop[2]] : [CRATE_JOB.stack[0], CRATE_JOB.stack[2]] });
   const F = favors.state;
   if (favors.pamphletsReady) add(person('faye'));
   if (F.banner?.state === 'on') { if (F.banner.taken == null) for (const b of [[-13, -25.2], [13, -25.2]]) add({ area: 'town', at: b }); else add(person('odessa')); }
@@ -719,6 +726,7 @@ const bodyName = (n) => (n.kindName ? `The ${n.name.toLowerCase()}` : n.person ?
 const HELD_SOUNDS = { drag: { from: 0.2, full: 1.0 }, cart: { from: 0.25, reach: 40 } };
 const cartWas = new THREE.Vector3(); let cartHad = false;
 function heldSounds(dt) {
+  if (!bench.active) overboard.tick(dt);                    // (what is said and heard of whoever is in the water: D-125)
   const D = HELD_SOUNDS.drag;
   holdSound('bodyDrag', player.dragging && !player.tow?.sea && player.speed > D.from ? Math.min(1, player.speed / D.full) : 0);
   const g = bodies.collecting?.cart?.g; let roll = 0;
@@ -740,6 +748,8 @@ const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness
   canTalk: (n) => favors.can(n) && !n.kindName && !!n.agent && !busy && !passing && !player.down && !player.gone,
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; },
   onClose: () => { if (!book.open) lockMouse(); },
+  // (Junie shows you where: "up the hill to Dad's stall", and her arm goes up that way. Matt, Dec 23.)
+  onSay: (n, text) => { if (n.person?.id === CRATE_JOB.giver && /up the hill/i.test(text)) n.pointAt(CRATE_JOB.drop[0], CRATE_JOB.drop[2]); },
   speak });
 applyHabits();
 /** A note you can read (a pamphlet): its pages, on paper. Reading the pamphlet is something the quest knows. */
@@ -880,7 +890,7 @@ async function passTime(mins, asleep = false) {
   passing = true; player.gone = true;                     // nobody lands a blow or minds you while the hours go by
   hud.loading(true, asleep ? 'You sleep.' : 'You wait.', '');
   await new Promise((r) => setTimeout(r, 700));
-  clock.skip(mins); timer.skipped(mins);
+  clock.skip(mins); timer.skipped(mins); overboard.passed(mins);
   director.resync(); populate();                          // people go to where their day puts them now
   player.sheet.rest(mins, asleep ? REST.sleepHeals : 1);
   if (asleep) player.sheet.mendLimbs(mins / 480);         // a full night mends a limb from nothing
@@ -932,17 +942,18 @@ async function goNow(id, spawn) {
   area.collect ??= null;
   area.onDeath = (n) => {
     witness.death(n); if (n.person) { director.dead.add(n.person.id); applyHabits(); }
-    if (!bench.active) bodies.died(n);
-    if (n.gunman) {                                         // his revolver and what rounds he had left lie where he fell
+    if (!bench.active) { if (n.drowned) bodies.lost(n); else bodies.died(n); }
+    if (n.gunman && !n.drowned) {                                         // his revolver and what rounds he had left lie where he fell
       const p = n.obj.position; n.gunTaken = true;
       area.drop('revolver', [p.x + 0.3, p.y + 0.3, p.z + 0.2]); area.drop('ammo_box', [p.x - 0.2, p.y + 0.3, p.z + 0.3]);
     }
   };
+  overboard.attach(area);                                   // (somebody in the water, or alight: src/overboard.js, D-125)
   area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z); gore.land = (x, y, z) => area.landAt(x, y, z);
   area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
   // (Into the water alight: a hiss of steam and a splash.)
-  area.onBurnedOut = (n, how) => { if (how !== 'water') return; const q = n.obj.position; fire.steam({ x: q.x, y: (area.water?.surface(q.x, q.z) ?? q.y) + 0.2, z: q.z }); soundAt('splash', q, 0.9, 35); };
+  area.onBurnedOut = (n, how) => { if (!bench.active) overboard.doused(n, how); if (how !== 'water') return; const q = n.obj.position; fire.steam({ x: q.x, y: (area.water?.surface(q.x, q.z) ?? q.y) + 0.2, z: q.z }); soundAt('splash', q, 0.9, 35); };
   area.wetSpots?.();                                      // (where someone alight can run to: found now, not when it is first needed)
   area.onBreak = broke; shards.ground = gore.ground; shards.land = gore.land; shards.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
@@ -1648,7 +1659,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { full, Swim, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { full, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

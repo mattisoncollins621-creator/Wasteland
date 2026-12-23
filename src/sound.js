@@ -68,6 +68,12 @@ export const SOUND_LIST = [
   { kind: 'search', group: 'The world', name: 'Searching pockets', when: 'You open the search page on someone lying' },
   { kind: 'axeChop', group: 'The world', name: 'An axe splitting a log', when: 'Someone splits firewood near you (Lottie, by the pub in the early morning)' },
   { kind: 'woodFall', group: 'The world', name: 'Split wood knocking down', when: 'Each half of a split log falls, or is laid on the pile' },
+  // Phase 4's build 2 (D-125), made the same way (Matt's card, Dec 23: "Yes, all five for 5 credits").
+  { kind: 'bodyIn', group: 'Movement', name: 'Somebody falling into the water', when: 'Anyone goes over an edge into the harbor' },
+  { kind: 'thrash', group: 'The world', name: 'Struggling in the water', when: 'Somebody too badly hurt to swim beats at the water: it goes on while they do' },
+  { kind: 'rung', group: 'Movement', name: 'Ladder rung', when: 'Each rung as you or anyone near you climbs a ladder' },
+  { kind: 'waterOff', group: 'Movement', name: 'Water running off someone', when: 'Somebody climbs or wades out of the harbor' },
+  { kind: 'goUnder', group: 'The world', name: 'Going under', when: 'Somebody who was floating out cold goes under' },
   { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },

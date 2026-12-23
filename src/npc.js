@@ -128,7 +128,12 @@ export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocke
 // for `away` seconds; all the time while you are within `close` metres, have a gun out, or they have noticed you
 // sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
 // the rest); ease: how quickly the head comes round.
-export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75 };
+/** Pointing the way (`pointAt`): up, down: seconds between which the arm goes out, and comes back; look: seconds they look
+ *  that way before they look back at you; arm: radians the arm goes out to the side; out, high: metres from the shoulder,
+ *  and over the ground [at the start, raised]. */
+export const POINT = { up: [0.25, 0.8], down: [3.4, 4.1], look: 1.9, arm: 0.85, out: 0.62, high: [1.15, 1.52] };
+const smoothly = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75, down: 0.8 };
 /**
  * Giving way (D-122; Matt's video of Dec 22: two men walking on the spot against one another at the corner of the pub).
  * Two people who meet where there is room for one stop dead, each with somewhere to be, and tread on the spot. Now
@@ -234,13 +239,35 @@ export class NPC {
     const live = this.work?.live; if (live) live.wait = true;
     if (live && !live.canTurn) { this.yaw = turnBy(this.yaw, live.yaw, dt, 6, 2.7); o.rotation.y = this.yaw; }
     else if (!seated) { const e = hero.camera.position; this.yaw = turnBy(this.yaw, Math.atan2(e.x - o.position.x, e.z - o.position.z), dt, 6); o.rotation.y = this.yaw; }
-    this.looking = true; this.lookT = 2; this.lookTick(dt);
+    this.looking = true; this.lookT = 2; const point = !live && !seated && this.pointTick(dt, hero); if (!point) this.lookTick(dt);
     this.mouthTick(dt);
     // (In the middle of a piece of work with a thing in their hands, they bring it to where it can wait: src/firewood.js.)
     if (live) { this.playOn(dt); live.W.tick(dt); return; }
+    if (point || (this.reach && !this.reach.idle)) { this.playOn(dt); return; }
     this.mixer.update(dt); this.applyLook();
   }
-  talkEnd() { const w = this.talkWas; this.talkWas = null; if (this.work?.live) this.work.live.wait = false; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
+  /** Show whoever they are talking to where something is (D-125; Matt, Dec 23: "She doesn't point out where you need to go
+   *  very well"): they turn part of the way to it with an arm out and up along the way, look there, and come back. */
+  pointAt(x, z) { this.pointing = { x, z, t: 0, H: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true } }; }
+  /** One frame of it. True while their arm is out. */
+  pointTick(dt, hero) {
+    const P = this.pointing; if (!P) return false;
+    const T = POINT, o = this.obj.position, e = hero.camera.position, k = this.scale, on = smoothly(T.up[0], T.up[1], P.t) * (1 - smoothly(T.down[0], T.down[1], P.t));
+    if ((P.t += dt) > T.down[1] + 0.2) { this.pointing = null; this.handsOn(null); return false; }
+    const way = Math.atan2(P.x - o.x, P.z - o.z), you = Math.atan2(e.x - o.x, e.z - o.z), off = Math.atan2(Math.sin(way - you), Math.cos(way - you)), sg = off >= 0 ? 1 : -1;
+    // (Their body goes far enough round for the arm to be out to its own side, never their back to you unless it must be.)
+    const body = you + sg * Math.max(0, Math.abs(off) - T.arm) * on;
+    this.yaw = turnBy(this.yaw, body, dt, 7); this.obj.rotation.y = this.yaw;
+    const fx = Math.sin(way), fz = Math.cos(way), bx = Math.sin(this.yaw), bz = Math.cos(this.yaw), lx = bz, lz = -bx, H = P.H;
+    H.p.set(o.x + lx * sg * 0.17 * k + fx * T.out * k, o.y + (T.high[0] + (T.high[1] - T.high[0]) * on) * k, o.z + lz * sg * 0.17 * k + fz * T.out * k);
+    H.f.set(fx, 0.5, fz).normalize(); H.n.set(lx * -sg, -0.45, lz * -sg).normalize();              // (thumb up, the hand held up a little: its fingers are half closed)
+    const out = on > 0.15; this.handsOn(out && sg > 0 ? H : null, out && sg < 0 ? H : null, 0, 'point');
+    // (They look that way first, then back at you.)
+    const at = P.t < T.look ? way : you, rel = Math.atan2(Math.sin(at - this.yaw), Math.cos(at - this.yaw)), q = Math.min(1, dt * LOOK.ease);
+    this.lookYaw = (this.lookYaw || 0) + (Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)) - (this.lookYaw || 0)) * q; this.lookPitch = (this.lookPitch || 0) + ((P.t < T.look ? 0.08 : 0) - (this.lookPitch || 0)) * q;
+    return true;
+  }
+  talkEnd() { if (this.pointing) { this.pointing = null; this.handsOn(null); } const w = this.talkWas; this.talkWas = null; if (this.work?.live) this.work.live.wait = false; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
   /** Whether they mean the player harm without being given a reason (the gunman). */
   get hostile() { return !!this.gunman && this.sheet.alive; }
   /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
@@ -270,10 +297,10 @@ export class NPC {
     return true;
   }
   /** They saw the player attack or kill someone: they run, they know, and unless stopped they tell (area.onTold). */
-  witness(kind) {
+  witness(kind, calm = false) {
     if (this.knows !== 'killing') this.knows = kind;
     this.saw = { kind, tell: WITNESS.tell };
-    this.scare(this.area.hero, 16);
+    if (!calm) this.scare(this.area.hero, 16);
   }
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
   die(by = null) {
@@ -397,15 +424,18 @@ export class NPC {
 
   /** Go to `spot` now, whatever you were doing (a routine's next step, or home for the night). anim: what to do
    *  there; carry: walk with a crate in your arms. A sitter stands up and steps out from the chair first. */
-  sendTo(spot, { anim = null, carry = false, now = false, sure = false } = {}) {
+  sendTo(spot, { anim = null, carry = false, now = false, sure = false, run = false } = {}) {
     // (carry: they take up the crate that stands where they are, and go without if there is none, D-122. now: they come
     // in at a door with it in their arms. What they still carry when they are sent on without it is set down first.)
+    this.setHurry(run);
     this.dest = spot; this.actAnim = anim; this.fetch = carry && !this.carried && !now; this.sure = sure; this.shed = !carry && !!this.carried;
     if (carry && now) this.setCarry(true);
     if (this.state === 'load' || this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn' || this.state === 'swim' || this.state === 'dead') return;   // goes on from there when that is over
     if (this.state === 'act' && this.spot?.type === 'sit' && !this.spot.noGlide && this.spot !== spot) this.leave(this.area);
     else this.next(this.area);
   }
+  /** At a jog, until they get there (coming to see who is in the water: D-125), or at their own walk again. */
+  setHurry(on) { if (!!on === !!this.hurry || !this.agent) return; this.hurry = !!on; this.agent.maxSpeed = (on ? BRAWL.jog : this.pace) * this.sheet.moveFactor; if (!on) this.gait = null; }
   /** Leave this place by the door at `door` (then the area takes this person out). */
   goHome(door) { this.leaving = true; this.sendTo(NPC.point(door, 'exit')); }
   /** True when this person can be sent somewhere (not in the middle of a fight or of sitting down). */
@@ -584,7 +614,7 @@ export class NPC {
   }
 
   arrive(instant = false) {
-    const s = this.spot;
+    const s = this.spot; this.setHurry(false);
     this.agent.resetMoveTarget();
     this.queued = null;
     if (s.type === 'exit') { this.left = true; this.state = 'act'; this.timer = 1e9; this.onArrive?.(s); return; }     // through the door: gone
@@ -772,6 +802,14 @@ export class NPC {
           yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, Math.atan2(e.y - headY, Math.max(0.4, d))));
         }
       } else { this.looking = false; this.lookT = undefined; }
+    }
+    // (Somebody in the water, or alight: they watch them, and turn on their feet to if a neck does not reach. D-125.)
+    const E = this.eyes;
+    if (E && ((E.t -= dt) <= 0 || E.who.gone)) this.eyes = null;
+    else if (E && this.agent && !this.left && this.spot?.type !== 'sleep' && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll')) {
+      const q = E.who.obj.position, sea = E.who.swim?.low || E.who.rag?.inSea, dx = q.x - p.x, dz = q.z - p.z, want = Math.atan2(dx, dz), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)), y = q.y + (sea ? 0.1 : 1.5);
+      if (this.state === 'act' && this.spot?.temp && this.spot.type === 'stand') this.spot.yaw = want;
+      if (Math.abs(rel) < 2) { yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.down, Math.min(LOOK.pitch, Math.atan2(y - p.y - 1.62 * this.scale, Math.max(0.8, Math.hypot(dx, dz))))); }
     }
     // (A crash a moment ago: their head goes that way, as far as a neck turns, unless they are already looking at you.)
     const H = this.crashAt;
@@ -1124,7 +1162,7 @@ export class NPC {
     this.body.setEnabled(false);
     this.yaw = rec.yaw || 0; o.position.set(rec.p[0], rec.p[1], rec.p[2]); o.rotation.set(0, this.yaw, 0);
     const R = (this.rag ??= new Ragdoll(this.area, o, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
-    R.alive = !rec.dead;
+    R.alive = !rec.dead; R.inSea = !!rec.sea; this.air = rec.air ?? null; this.downBy = rec.mine ? this.area.hero : null;
     this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.queued = null;
     for (const name of rec.cut || []) R.bones[name]?.scale.setScalar(0.0001);
     this.limpNow = true;
@@ -1294,7 +1332,8 @@ export class NPC {
    * burnRules), engulfed: whether they burn the worse way, tossed once by whoever set them alight }. Without it
    * the burn goes by FIRE and BURN alone, as before the table.
    */
-  ignite(by = null, part = 'body', how = null) {
+  ignite(by = null, part = 'body', how = null) { const lit = this.catchFire(by, part, how); if (lit) this.area.onAlight?.(this, by); return lit; }
+  catchFire(by, part, how) {
     if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone || (this.swim && this.swim.phase !== 'ashore') || (this.limpNow && this.rag?.inSea)) return false;
     this.swim?.end();
     const rules = how?.rules || null, engulfed = !!rules && !!how.engulfed;
@@ -1756,7 +1795,7 @@ export class NPC {
       o.position.set(p.x, p.y, p.z);
       const speed = Math.hypot(v.x, v.z);
       if (speed > 0.15) this.yaw = turnBy(this.yaw, Math.atan2(v.x, v.z), dt);
-      this.stepAt(speed);
+      if (!this.hurry || !this.runAt(speed)) this.stepAt(speed);
       this.stuck += dt;
       const a = this.spot.approach;
       const on = this.getOn(dt, area, p, a);
@@ -1832,7 +1871,7 @@ export class NPC {
   /** Advances the skeleton. Returns true if the animation was actually updated this frame. */
   animate(dt, camera, frustum, frame, lod) {
     if (this.hitStop > 0) this.hitStop -= dt;                    // held for a beat as a blow lands (src/combat.js)
-    else this.animAcc = Math.min(this.animAcc + dt, 0.5);
+    else this.animAcc = Math.min(this.animAcc + dt, this.swim || this.dryT > 0 ? 2 : 0.5);      // (out of the water, longer fades: seen again, they are over)
     const p = this.obj.position;
     this.lookTick(dt);
     // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
@@ -1891,7 +1930,7 @@ export class NPC {
     this.mixer.update(dt);
     S?.after(dt, this.yaw); this.swim?.after();
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook();
-    if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }          // (holding: what is in their hands goes where they have just gone)
+    if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }
   }
 
   /**

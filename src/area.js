@@ -284,7 +284,7 @@ export class Area {
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(half[0], half[1], half[2]).setDensity(density).setFriction(0.8).setRestitution(0.05), body);
     mesh.position.set(pos[0], pos[1], pos[2]);
     this.group.add(mesh);
-    const d = { id, body, mesh, half, thrown, color };
+    const d = { id, body, mesh, half, thrown, color, from: [pos[0], pos[2]] };      // (from: where it was put. Which crates are the quay's: src/job.js)
     this.dynamics.push(d);
     return d;
   }
@@ -332,6 +332,12 @@ export class Area {
     this.dynamics.splice(i, 1); this.unglow(d); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
   }
 
+  /** Taken in by whoever it was brought to (Junie's crates, src/job.js): gone from here, and in a few days there is
+   *  another where it stood, as when one is broken. */
+  takeIn(d) {
+    if (d.job || d.dropped || d.stall || d.thrown || /-e\d+$/.test(d.id)) { this.removeLoose(d); return; }
+    this.take(d); (this.brokenAt ??= new Map()).set(d.id, Math.round(this.now?.() ?? 0));
+  }
   /** The crates that stand at the two ends of people's errands (D-122, src/work.js). `errandsWant` is given by main.js. */
   get errands() {
     return (this._errands ??= new Errands(this, (id, s) => {
@@ -1030,7 +1036,7 @@ export class Area {
     return this.dynamics.filter((d) => !d.job && !d.gore && !d.stall && d.spill === undefined).map((d) => {
       const t = d.body.translation(), q = d.body.rotation();
       // (free: it was somebody's and you made off with it, D-092: it is not theirs to steal from them twice.)
-      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined, m: d.marks || undefined };
+      return { id: d.id, p: [r(t.x), r(t.y), r(t.z)], q: [r(q.x), r(q.y), r(q.z), r(q.w)], thrown: d.thrown || undefined, c: d.color, dropped: d.dropped || undefined, free: d.free || undefined, m: d.marks || undefined, del: d.delivered || undefined };
     }).concat([...(this.taken || [])].map((id) => (this.brokenAt?.has(id) ? { id, gone: true, broke: this.brokenAt.get(id) } : { id, gone: true })));
   }
 
@@ -1054,6 +1060,7 @@ export class Area {
       if (!d && s.thrown) { d = this.crate(s.id, s.p, 0.45, { thrown: true, color: s.c }); this.thrown++; }
       if (!d) continue;
       if (s.free) { d.free = true; d.owner = null; }
+      if (s.del) d.delivered = true;                               // (carried up for Junie and counted, D-125)
       if (s.m) d.marks = s.m;                                      // (stolen stays stolen while it lies about, D-119)
       d.body.setTranslation({ x: s.p[0], y: s.p[1], z: s.p[2] }, true);
       d.body.setRotation({ x: s.q[0], y: s.q[1], z: s.q[2], w: s.q[3] }, true);

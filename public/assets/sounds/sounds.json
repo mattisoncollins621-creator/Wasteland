@@ -593,6 +593,51 @@
    }
   ]
  },
+ "bodyIn": {
+  "gain": 0.9,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_body_in_water.ogg"
+   }
+  ]
+ },
+ "thrash": {
+  "gain": 0.75,
+  "vary": 0,
+  "takes": [
+   {
+    "file": "ludo_thrash_water.ogg"
+   }
+  ]
+ },
+ "rung": {
+  "gain": 0.45,
+  "vary": 0.09,
+  "takes": [
+   {
+    "file": "ludo_ladder_rung.ogg"
+   }
+  ]
+ },
+ "waterOff": {
+  "gain": 0.6,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_water_off.ogg"
+   }
+  ]
+ },
+ "goUnder": {
+  "gain": 0.7,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_go_under.ogg"
+   }
+  ]
+ },
  "bodyDrag": {
   "gain": 0.5,
   "vary": 0,

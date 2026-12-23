@@ -709,6 +709,7 @@ export class Player {
       else if (A.feet <= I.low) { A.feet = I.low; A.going = 0; if (go < -0.3) { this.dropLadder(0.2); return true; } }
       // (Each rung comes as a pull: the view rises faster as a hand draws you up and slower as the next one reaches.)
       const q = (A.feet - I.low) / CLIMB.rung, fr = q - Math.floor(q);
+      if (Math.floor(q + 0.5) !== A.rungAt) { if (A.rungAt != null) this.onAct?.('rung', 0.45); A.rungAt = Math.floor(q + 0.5); }
       this.pos.set(lx, A.feet - CLIMB.pulse * CLIMB.rung * Math.sin(fr * Math.PI * 2) / (Math.PI * 2) + base, lz);
       // You can look round as far as your neck turns with both hands on the rungs.
       const turn = Math.atan2(Math.sin(this.yaw - I.face), Math.cos(this.yaw - I.face));

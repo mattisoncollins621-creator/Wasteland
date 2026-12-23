@@ -41,9 +41,9 @@ export const mouthFor = (text) => Math.min(TALK.mouth[1], 0.6 + spoken(text).len
  * $: document.getElementById; player; rules: { cond(token, ctx), act(token, ctx), vars(ctx) } (src/talkrules.js);
  * tone(npc): 'warm' | 'neutral' | 'cold' | 'refuse' | null; regard(npc): what they remember of you themselves
  * ('minds', 'likes' or null); canTalk(npc); onOpen(npc), onClose(npc); speak(npc, line): a line said in passing;
- * heard(kind): a sound.
+ * heard(kind): a sound. onSay(npc, text): each thing they say in the conversation, as they begin it.
  */
-export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null }) {
+export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null }) {
   const box = $('talk'), elWho = $('talkwho'), elText = $('talktext'), elList = $('talkreplies');
   let S = null;                     // the open conversation
   const ctx = () => ({ npc: S.npc, id: S.id, tone: S.tone, talk: api });
@@ -101,7 +101,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     return [...own, ...more];
   };
   const leaveOf = () => S.node.leave || (S.isHub || S.node.then === 'hub' ? hub().leave : null) || { you: DATA.walkAway };
-  const talkFor = (text) => { S.npc.say?.(mouthFor(text)); };
+  const talkFor = (text) => { S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
 
   function render() {
     elWho.textContent = nameOf(S.npc);
