@@ -86,15 +86,15 @@ export async function buildStore() {
   // Spots: behind the counter, at the shelves, at the stove and the sink, the back-room table and beds, and places to
   // stand and browse.
   // The back room is Amos's and Junie's (src/routines.js): their chairs, their beds, and Amos's place at the counter.
-  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: ['back-a', 'back-b'][i] }));
+  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: ['back-a', 'back-b'][i], slots: i ? undefined : [{ x: -0.1, y: 0, z: 0.62 }] }));
   a.addSpot('sleep', [beds[0][0], 0.42, BED_Z], Math.PI, { approach: [-2.2, 0, BED_Z + 0.9], name: 'bed-amos', owner: 'amos' });
   a.addSpot('sleep', [beds[1][0], 0.42, BED_Z], Math.PI, { approach: [-0.4, 0, BED_Z + 0.6], name: 'bed-junie', owner: 'junie' });
-  a.addSpot('work', [-0.3, 0, -0.6], 0, { anim: 'Interact', name: 'counter' });                           // the storekeeper, facing the shop
-  a.addSpot('work', [W / 2 - 0.75, 0, 1.9], Math.PI / 2, { anim: 'PickUp_Table' });       // the right shelves
-  a.addSpot('work', [-W / 2 + 0.75, 0, 1.9], -Math.PI / 2, { anim: 'Interact' });        // the left shelves
-  a.addSpot('work', [sx, 0, sz + 0.95], Math.PI, { anim: 'Interact' });                   // cooking at the stove
-  a.addSpot('work', [2.75, 0, PZ - 1.25], 0, { anim: 'Interact' });                       // washing up at the sink
-  a.addSpot('stand', [0.2, 0, 1.4], Math.PI, { name: 'shop-front', anim: 'Interact' });     // a customer at the counter (Lottie fetching stock)
+  a.addSpot('work', [-0.3, 0, -0.62], 0, { name: 'counter', work: { do: 'wipe', at: [-0.4, 1.03, -0.02] }, slots: [{ x: -0.62, y: 1.03, z: 0.6 }] });                           // the storekeeper, facing the shop
+  a.addSpot('work', [W / 2 - 0.82, 0, 1.9], Math.PI / 2, { work: { do: 'shelve', at: [W / 2 - 0.2, 1.165, 1.9] } });       // the right shelves
+  a.addSpot('work', [-W / 2 + 0.82, 0, 1.9], -Math.PI / 2, { work: { do: 'shelve', at: [-W / 2 + 0.2, 1.165, 1.9] } });        // the left shelves
+  a.addSpot('work', [sx - 0.1, 0, sz + 0.93], Math.PI, { work: { do: 'stir', at: [sx + H_.STOVE_POT[0], H_.STOVE_POT[1], sz - H_.STOVE_PIPE[1] + H_.STOVE_POT[2]] } });                   // cooking at the stove
+  a.addSpot('work', [2.98, 0, PZ - 1.06], 0, { work: { do: 'dishes', at: [2.75 - H_.SINK_BASIN[0], H_.SINK_BASIN[1], PZ - 0.4 - H_.SINK_BASIN[2]] } });                       // washing up at the sink
+  a.addSpot('stand', [-0.1, 0, 0.92], Math.PI, { name: 'shop-front', work: { do: 'rest', at: [-0.1, 1.03, 0.46] }, slots: [{ x: 0.47, y: 1.03, z: 0.58 }] });     // a customer at the counter (Lottie fetching stock)
   a.addSpot('stand', [-1.6, 0, 2.8], 2.4);
 
   // Whose it is (step 6, D-092; src/owners.js): what is of value is Amos's; the back room is private at all hours,

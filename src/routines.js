@@ -250,7 +250,7 @@ export class Director {
     a.npcs.push(p.npc);
     p.npc.onArrive = (spot) => this.arrived(p, spot);
     p.npc.onFree = () => this.command(p);                       // after a fight: back to the day
-    if (!p.arrived) this.command(p);
+    if (!p.arrived) this.command(p, true);
   }
 
   /** A body that was made for `p` elsewhere (they lay knocked out, src/bodies.js, and have come round in the place
@@ -261,14 +261,15 @@ export class Director {
     return true;
   }
 
-  /** Send `p`'s body towards the end of the leg they are on (or to their spot, if they have arrived). */
-  command(p) {
+  /** now: they have just come in here (at a door, or part-way along), with whatever they carry in their arms already.
+   *  Send `p`'s body towards the end of the leg they are on (or to their spot, if they have arrived). */
+  command(p, now = false) {
     const a = this.area, n = p.npc, s = p.steps[p.step];
     if (!n || !a || n.left) return;
     p.blocked = null;
     const leg = p.arrived ? null : p.legs[p.leg];
     if (leg && leg.place !== a.id) return;
-    if (leg && leg.to.door) { n.sendTo(NPC.point(this.pos(leg, 'to'), 'exit'), { carry: s.carry && !s.haul }); return; }
+    if (leg && leg.to.door) { n.sendTo(NPC.point(this.pos(leg, 'to'), 'exit'), { carry: !!s.carry && !s.haul, now, sure: s.sure }); return; }
     const name = leg ? leg.to.spot : (s.haul && p.haulAt === 'from' ? s.haul.spot : s.spot), spot = a.named[name];
     if (!spot) { console.warn(`Routine: no spot named ${name} in ${a.id} (${p.name})`); return; }
     const carry = s.haul ? p.haulAt === 'to' && n.state !== 'act' || (p.haulAt === 'to' && !!p.hauling) : !!s.carry;
@@ -279,7 +280,7 @@ export class Director {
       if (!(n.spot?.temp && n.spot.for === spot)) { const w = NPC.point(spot.approach); w.for = spot; n.sendTo(w); }
       return;
     }
-    n.sendTo(spot, { anim: s.haul && name !== s.spot ? null : s.anim || null, carry });
+    n.sendTo(spot, { anim: s.haul && name !== s.spot ? null : s.anim || null, carry, now, sure: s.sure });
   }
 
   /** `p`'s body reached where it was sent. */
@@ -321,12 +322,33 @@ export class Director {
           if (!p.haulT) p.haulT = performance.now() + ROUTINE.dwell * 1000 * (0.8 + Math.random() * 0.5);     // a moment at each end
           else if (performance.now() > p.haulT) {
             const to = p.haulAt === 'to' ? 'from' : 'to', spot = a.named[to === 'to' ? s.spot : s.haul.spot];
-            if (spot && (!spot.claimedBy || spot.claimedBy === n)) { p.haulT = 0; p.haulAt = to; n.sendTo(spot, { anim: null, carry: to === 'to' }); }
+            // (Nothing to take, or nowhere to put it, D-122: a while longer here.)
+            if (to === 'to' && (!a.errands.top(n.spot) || !a.errands.free(spot))) p.haulT = performance.now() + 3000;
+            else if (spot && (!spot.claimedBy || spot.claimedBy === n)) { p.haulT = 0; p.haulAt = to; n.sendTo(spot, { anim: null, carry: to === 'to' }); }
           }
         }
       }
     }
     if (a && this.tick++ % 4 === 0) this.reserve();
+  }
+
+  /** How many crates should be standing at a place now (D-122; src/work.js Errands): one where somebody will fetch one
+   *  in the next three hours, one where somebody has brought one (it is put away after a few), and some at both ends
+   *  of Junie's hauling. */
+  crateAt(place, name, m = clock.minutes) {
+    let n = 0;
+    for (const p of this.people) {
+      if (this.dead?.has(p.id) || this.out?.has(p.id)) continue;
+      const is = (r) => r && r.place === place && r.spot === name;
+      p.steps.forEach((s, i) => {
+        if (s.haul) { if (is(s.haul)) n = Math.max(n, p.step === i ? 4 : 2); if (is(s)) n = Math.max(n, 1); return; }
+        if (!s.carry) return;
+        const due = (s.t - m + DAY_MINUTES) % DAY_MINUTES, since = (m - s.t + DAY_MINUTES) % DAY_MINUTES;
+        if ((due < 180 || since < 15) && is(p.steps[(i + p.steps.length - 1) % p.steps.length])) n++;
+        if (since >= 30 && since < 240 && is(s)) n++;
+      });
+    }
+    return n;
   }
 
   /** Keep the spots the six are in, or will need soon, free of everyone else (who move on if they are in one). */

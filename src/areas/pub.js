@@ -120,7 +120,7 @@ export async function buildPub() {
     // [0, 0.1, 0.12], a spot in the middle of the floor, and the crackle was measured from there.)
     a.sounds = { fire: [W / 2 - 0.35 - F.FIRE_SPOT[2], F.FIRE_SPOT[1], -2.6] };         // the fire is heard from near it (src/sound.js airMix)
   }
-  a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 });
+  a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 }); look(F.makeLinen(), [W / 2 - 0.27, 0.94, 2.5], -Math.PI / 2);
   for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);
   const tables = [[-1.9, 0.7], [2.5, 0.7]];
   for (const [tx, tz] of tables) {
@@ -162,7 +162,7 @@ export async function buildPub() {
     loose('lantern', tx + 0.05, TOP, tz + 0.02);
   }
   const BAR = 1.03;
-  loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.2, BAR, -2.75); loose('mug', 2.45, BAR, -2.8); loose('bottle', 3.4, BAR, -2.95);
+  loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.2, BAR, -2.75); loose('mug', 2.45, BAR, -2.8); loose('bottle', 3.8, BAR, -2.95);
   loose('candle', 0.65, H + 0.58, -D / 2 + 0.3); loose('candle', 2.95, H + 0.58, -D / 2 + 0.3);
   loose('bowl', 1.2, H + TOP, 2.6); loose('mug', 1.45, H + TOP, 2.45);
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
@@ -176,10 +176,10 @@ export async function buildPub() {
   // Seats the six people's routines use (src/routines.js) have names: three stools, the corner table (the west one:
   // its north, south and west chairs) and the table by the fire (the east one: its west and east chairs).
   const SEAT_NAMES = { 0: 'stool-end', 1: 'stool-mid', 2: 'stool-far', 3: 'corner-a', 4: 'corner-b', 5: 'table-a', 9: 'fire-a', 10: 'fire-b' };
-  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: SEAT_NAMES[i] }));
-  a.addSpot('work', [2.75, 0, -4.05], 0, { anim: 'Interact', name: 'bar' });              // behind the bar, facing the room
-  a.addSpot('work', [4.55, 0, -2.6], Math.PI / 2, { anim: 'Interact', name: 'fire' });     // tending the fire
-  a.addSpot('work', [5.0, 0, 2.5], Math.PI / 2, { anim: 'PickUp_Table' });   // at the drawers
+  seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: SEAT_NAMES[i], slots: i === 0 || i === 2 ? [{ x: 0.45, y: 0, z: 0.42 }] : undefined }));      // (a crate brought, or to be taken, beside those two stools)
+  a.addSpot('work', [2.75, 0, -3.66], 0, { name: 'bar', work: { do: 'wipe', at: [2.68, 1.03, -3.02] }, slots: [{ x: -0.62, y: 1.03, z: 0.64 }] });              // behind the bar, facing the room
+  a.addSpot('work', [4.22, 0, -2.6], Math.PI / 2, { name: 'fire', work: { do: 'fire', at: [W / 2 - 0.35 - 0.1, 0.24, -2.6] }, slots: [{ x: 0.62, y: 0, z: 0.32 }] });     // tending the fire
+  a.addSpot('work', [5.08, 0, 2.5], Math.PI / 2, { work: { do: 'fold', at: [W / 2 - 0.27, 0.94, 2.5] } });   // at the drawers
   // Faye rents the first bed and the third is Lottie's own; the middle one is free (you can sleep in it).
   beds.forEach(([x, z], i) => a.addSpot('sleep', [x, H + 0.42, z], Math.PI, { approach: [x + 0.95, H, z + 0.6], ...(i === 0 ? { name: 'bed-faye', owner: 'faye' } : i === 2 ? { name: 'bed-lottie', owner: 'lottie' } : {}) }));   // seat = mattress top, yaw = towards the headboard
   for (const [x, y, z] of [[-3, 0, -2], [4.5, 0, 0.8], [-3.6, 0, 2.6], [-1.5, H, 0], [3.4, H, 0.3], [-4, H, -3.5]]) a.addSpot('stand', [x, y, z], ((x * 7.3 + z * 3.1 + y) % 6.28 + 6.28) % 6.28);   // a fixed facing per spot, the same on every load

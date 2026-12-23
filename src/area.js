@@ -12,7 +12,8 @@ import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
-import { NPC, CARRIED } from './npc.js';
+import { NPC, CARRIED, crateMesh } from './npc.js';
+import { Errands } from './work.js';
 import { clock } from './clock.js';
 import { ATTACKS, strike, partAt, thrownStrike } from './combat.js';
 import { kindOf, item } from './items.js';
@@ -328,14 +329,25 @@ export class Area {
     this.dynamics.splice(i, 1); this.unglow(d); this.world.removeRigidBody(d.body); d.mesh.removeFromParent(); d.onRemove?.();
   }
 
+  /** The crates that stand at the two ends of people's errands (D-122, src/work.js). `errandsWant` is given by main.js. */
+  get errands() {
+    return (this._errands ??= new Errands(this, (id, s) => {
+      const d = this._addDynamic(id, crateMesh(), CARRIED.half, [s.x, s.y + CARRIED.half[1], s.z], { density: 0.5 });
+      // (It stands still where it was put, on a counter or down in a cart, until somebody takes hold of it.)
+      d.body.setRotation({ x: 0, y: Math.sin(s.yaw / 2), z: 0, w: Math.cos(s.yaw / 2) }, true); d.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
+      return d;
+    }));
+  }
+  errandTick(all = false) { if (this.errandsWant) this.errands.tick(this.errandsWant, all); }
+
   /** Crates people have dropped (npc.js dropCarried, D-120) are cleared away: one that has lain its time, once you are
    *  well off or cannot see it, and the oldest of too many as soon as you cannot. Never the one in your hands. */
   spillTick(dt) {
-    let n = 0; for (const d of this.dynamics) if (d.spill !== undefined) { d.spill += dt; n++; }
+    let n = 0; for (const d of this.dynamics) if (d.spill !== undefined && !d.placed) { d.spill += dt; n++; }
     if (!n) return;
     const cam = this.hero?.camera?.position;
     for (const d of this.dynamics) {
-      if (d.spill === undefined || d === this.hero?.held || (d.spill < CARRIED.stay && n <= CARRIED.most)) continue;
+      if (d.spill === undefined || d.placed || d === this.hero?.held || (d.spill < CARRIED.stay && n <= CARRIED.most)) continue;
       const t = d.body.translation(), dx = cam ? t.x - cam.x : 1e3, dz = cam ? t.z - cam.z : 0, far = Math.hypot(dx, dz), y = this.hero?.yaw || 0;
       const ahead = (-Math.sin(y) * dx - Math.cos(y) * dz) / (far || 1) > 0.35;       // (within what you can see, turned as you are)
       if (far < CARRIED.far * (d.spill < CARRIED.stay ? 0.5 : 1) || (ahead && far < 60 && this.lineOfSight([cam.x, cam.y, cam.z], [t.x, t.y + 0.2, t.z]))) continue;
@@ -902,7 +914,7 @@ export class Area {
     prof.mark('scene');
     this.crowd.update(dt);
     prof.mark('crowd');
-    if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this.spillTick(this._fillT); this._fillT = 0; this.tickFillers(); }
+    if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this.errandTick(); this.spillTick(this._fillT); this._fillT = 0; this.tickFillers(); }
     prof.mark('people');
     this.flyingTick(dt);      // (thrown things reaching people: combat, D-100)
     prof.mark('combat');

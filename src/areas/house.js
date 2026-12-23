@@ -47,7 +47,7 @@ export async function buildHouse(index = 0) {
     const back = toWorld([0, -0.75], [p[0], p[2]], rot);
     seats.push([p, rot, [back[0], 0, back[1]], 0.45]);
   }
-  a.place(F.makeDrawers(), [-s * 0.7, 0, -D / 2 + 0.25]);   // past the stove, clear of the stairs
+  a.place(F.makeDrawers(), [-s * 0.7, 0, -D / 2 + 0.25]); look(F.makeLinen(), [-s * 0.7, 0.94, -D / 2 + 0.27]);   // past the stove, clear of the stairs
   a.place(F.makeShelves(1.1, 1.9, 7), [s * (W / 2 - 0.2), 0, 2.55], { collider: 'parts', rotY: -s * Math.PI / 2, pad: -0.05 });   // between the side window and the front wall
   // Eli sleeps downstairs (the Story tab: his sister Odessa has the upstairs): a bed in the back corner.
   const ex = s * (W / 2 - 0.6), ez = -D / 2 + 1.1;
@@ -63,7 +63,7 @@ export async function buildHouse(index = 0) {
   a.place(F.makeDoubleBed(), [bx, H, bz]);
   a.place(F.makeNightstand(), [s * 1.65, H, -D / 2 + 0.3]);
   a.place(F.makeChest(), [s * (W / 2 - 0.6), H, 0.3]);      // by the side wall, clear of the stove pipe coming up through the floor
-  a.place(F.makeDrawers(), [s * (W / 2 - 0.25), H, 2.6], { rotY: -s * Math.PI / 2 });
+  a.place(F.makeDrawers(), [s * (W / 2 - 0.25), H, 2.6], { rotY: -s * Math.PI / 2 }); look(F.makeLinen(), [s * (W / 2 - 0.27), H + 0.94, 2.6], -s * Math.PI / 2);
   a.place(F.makeWashstand(), [s * 1.2, H, D / 2 - 0.3], { rotY: Math.PI });           // between two front windows
   a.place(HM.makeTinTub(), [-s * 0.25, H, D / 2 - 0.5], { rotY: s > 0 ? Math.PI : 0, collider: [1.4, 0.5, 0.8] });   // its bucket away from the washstand
   { const m = wearMark('water_ring', 0.8); m.rotation.x = -Math.PI / 2; m.position.set(-s * 0.3, H + 0.004, D / 2 - 1.15); look(m, [0, 0, 0]); }   // splashes in front of the tub
@@ -87,11 +87,11 @@ export async function buildHouse(index = 0) {
   seats.forEach(([seat, rot, approach, seatH], i) => a.addSpot('sit', seat, rot, { approach, seatH, name: ['kitchen-a', 'kitchen-b'][i] }));
   a.addSpot('sleep', [bx - s * 0.35, H + 0.42, bz], Math.PI, { approach: [bx - s * 1.25, H, bz + 0.6], name: 'bed-odessa', owner: 'odessa' });   // Odessa's side; a second sleeper would take bx + s * 0.35
   a.addSpot('sleep', [ex, 0.42, ez], Math.PI, { approach: [ex - s * 0.95, 0, ez + 0.6], name: 'bed-eli', owner: 'eli' });
-  a.addSpot('work', [-s * 0.7, 0, -D / 2 + 0.85], Math.PI, { anim: 'PickUp_Table' });
-  a.addSpot('work', [chx, 0, chz - HM.STOVE_PIPE[1] + 0.85], Math.PI, { anim: 'Interact' });   // cooking at the stove
-  a.addSpot('work', [s * (W / 2 - 1.15), 0, 0.0], s * Math.PI / 2, { anim: 'Interact' });      // washing up at the sink
-  a.addSpot('work', [s * (W / 2 - 0.85), H, 2.6], s * Math.PI / 2, { anim: 'Interact' });
-  a.addSpot('work', [s * 1.2, H, D / 2 - 0.95], 0, { anim: 'Interact' });                    // washing at the washstand
+  a.addSpot('work', [-s * 0.7, 0, -D / 2 + 0.88], Math.PI, { work: { do: 'fold', at: [-s * 0.7, 0.94, -D / 2 + 0.27] } });
+  a.addSpot('work', [chx - 0.1, 0, chz - HM.STOVE_PIPE[1] + 0.76], Math.PI, { work: { do: 'stir', at: [chx + HM.STOVE_POT[0], HM.STOVE_POT[1], chz - HM.STOVE_PIPE[1] + HM.STOVE_POT[2]] } });   // cooking at the stove
+  { const r = -s * Math.PI / 2, c = [s * (W / 2 - 0.3), 0.0], b = toWorld([HM.SINK_BASIN[0], HM.SINK_BASIN[2]], c, r), p = toWorld([HM.SINK_BASIN[0] + 0.04, 0.63], c, r); a.addSpot('work', [p[0], 0, p[1]], r + Math.PI, { work: { do: 'dishes', at: [b[0], HM.SINK_BASIN[1], b[1]] } }); }      // washing up at the sink
+  a.addSpot('work', [s * (W / 2 - 0.88), H, 2.6], s * Math.PI / 2, { work: { do: 'fold', at: [s * (W / 2 - 0.27), H + 0.94, 2.6] } });      // at the drawers
+  a.addSpot('work', [s * 1.2, H, D / 2 - 0.87], 0, { work: { do: 'hands', at: [s * 1.2, H + 0.895, D / 2 - 0.3] } });                    // washing at the washstand
   for (const [x, y, z, yaw] of [[s * 0.3, 0, 1.6, 2.2], [s * 0.6, H, 0.8, -1.2]]) a.addSpot('stand', [x, y, z], yaw);
 
   // Nobody lives here but the Pruitts (src/routines.js), so there is nobody else to fill it with.

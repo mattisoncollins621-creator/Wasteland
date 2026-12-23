@@ -1,4 +1,5 @@
 // Loads the trimmed CC0 packs and turns them into cheap, shareable templates.
+import { toolShapes } from './work.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -164,7 +165,7 @@ async function loadPeople() {
   await MeshoptSimplifier.ready;
   townsfolkClips(people[0].scene);
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
-  addonShapes = makeAddonShapes();
+  addonShapes = [...makeAddonShapes(), ...toolShapes()];
   const extraHeads = await Promise.all(headFiles);
   const texLoader = new THREE.TextureLoader();
   // Bare skin on hands and forearms (tools/skin_mask.py, D-065): coloured per person to match the head on top.

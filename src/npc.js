@@ -16,6 +16,7 @@ import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
 import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
 import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 import { Reach } from './reach.js';
+import { Work, TASKS, TASK, LOAD } from './work.js';
 import { handsInfo } from './hands.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
@@ -27,8 +28,10 @@ const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
  * stay: seconds one lies there at least; it is cleared after that once you are `far` metres off or cannot see it.
  */
 export const CARRIED = { at: [1.02, 0.31], grip: [-0.05, 0.03], half: [0.2, 0.14, 0.16], toss: 0.7, most: 5, stay: 90, far: 14 };
-const CALM = new Set(['walk', 'stroll', 'act', 'glide', 'rise', 'script']);
+const CALM = new Set(['walk', 'stroll', 'act', 'glide', 'rise', 'script', 'load']);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
+/** A crate of the size people carry (the same shape and picture in their arms and out of them). */
+export function crateMesh() { const m = new THREE.Mesh(CARRY_GEO, (carryMat ??= new THREE.MeshLambertMaterial({ color: 0xe6dccb, map: texture('crate_side.jpg') }))); m.castShadow = true; m.receiveShadow = true; return m; }
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -148,7 +151,6 @@ export const WOKEN = { awake: 25 };
 // seconds without seeing you before he goes back to his camp. guns: his Guns skill. duck: how high his head is,
 // in metres, when he gets down behind something (cargo is 1.1 m high: he cannot hide behind it standing).
 export const GUNMAN = { range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
-const WORK_ANIMS = ['Interact', 'PickUp_Table', 'Chest_Open'];
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 export class NPC {
@@ -387,9 +389,12 @@ export class NPC {
 
   /** Go to `spot` now, whatever you were doing (a routine's next step, or home for the night). anim: what to do
    *  there; carry: walk with a crate in your arms. A sitter stands up and steps out from the chair first. */
-  sendTo(spot, { anim = null, carry = false } = {}) {
-    this.dest = spot; this.actAnim = anim; this.setCarry(carry);
-    if (this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn') return;   // goes on from there when that is over
+  sendTo(spot, { anim = null, carry = false, now = false, sure = false } = {}) {
+    // (carry: they take up the crate that stands where they are, and go without if there is none, D-122. now: they come
+    // in at a door with it in their arms. What they still carry when they are sent on without it is set down first.)
+    this.dest = spot; this.actAnim = anim; this.fetch = carry && !this.carried && !now; this.sure = sure; this.shed = !carry && !!this.carried;
+    if (carry && now) this.setCarry(true);
+    if (this.state === 'load' || this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn') return;   // goes on from there when that is over
     if (this.state === 'act' && this.spot?.type === 'sit' && !this.spot.noGlide && this.spot !== spot) this.leave(this.area);
     else this.next(this.area);
   }
@@ -403,7 +408,8 @@ export class NPC {
     if (!!on === !!this.carried) return;
     if (on) {
       this.carried = new THREE.Mesh(CARRY_GEO, (carryMat ??= new THREE.MeshLambertMaterial({ color: 0xe6dccb, map: texture('crate_side.jpg') })));
-      this.carried.position.set(0, CARRIED.at[0] * this.scale, CARRIED.at[1] * this.scale); this.carried.castShadow = true;
+      // (As big as any other crate, whoever has it: a woman is drawn smaller, what she carries is not.)
+      this.carried.position.set(0, ...CARRIED.at); this.carried.scale.setScalar(1 / this.scale); this.carried.castShadow = true;
       this.obj.add(this.carried);
     } else { this.obj.remove(this.carried); this.carried = null; if (this.handsFor === 'crate') this.handsOn(null); }
   }
@@ -414,8 +420,7 @@ export class NPC {
     const A = this.area, p = c.getWorldPosition(new THREE.Vector3()), v = this.agent?.velocity?.() || { x: 0, z: 0 };
     this.setCarry(false);
     if (!A?._addDynamic || A.full) return null;
-    const mesh = new THREE.Mesh(CARRY_GEO, carryMat); mesh.castShadow = true; mesh.receiveShadow = true;
-    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, mesh, CARRIED.half, [p.x, p.y, p.z], { density: 0.5 });
+    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, crateMesh(), CARRIED.half, [p.x, p.y, p.z], { density: 0.5 });
     d.spill = 0;                                                  // (not kept with the place: A.spillTick clears it away)
     const s = Math.sin(this.yaw), k = Math.cos(this.yaw);
     d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true);
@@ -432,16 +437,85 @@ export class NPC {
     if (!l && !r && !lean && !this.reach) return;
     (this.reach ??= new Reach(this.obj, handsInfo()?.outfits?.[this.look?.outfit] || null, this.scale)).to(l, r, lean);
   }
-  /** Both palms on the sides of the crate in their arms, wherever the clip has them: walking or standing still. */
-  carryHands() {
-    const y = this.yaw, s = Math.sin(y), k = Math.cos(y), q = this.obj.position, m = this.scale, G = CARRIED, H = (this._crateHands ??= [-1, 1].map((sg) => ({ sg, p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true })));
+  /** Both palms on the sides of a crate: the one in their arms, wherever it is on its way, or the one they reach for
+   *  (`at` x, y, z and the way it is turned). lean: how far they bend to it. */
+  carryHands(at = null, lean = 0) {
+    const G = CARRIED, m = this.scale, H = (this._crateHands ??= [-1, 1].map((sg) => ({ sg, p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true })));
+    let y = this.yaw, cx, cy, cz;
+    if (at) { y = at.yaw; cx = at.x; cy = at.y; cz = at.z; } else {
+      const c = this.carried.position, s = Math.sin(this.yaw), k = Math.cos(this.yaw), q = this.obj.position;
+      y += this.carried.rotation.y; cx = q.x + (k * c.x + s * c.z) * m; cy = q.y + c.y * m; cz = q.z + (k * c.z - s * c.x) * m;
+    }
+    const s = Math.sin(y), k = Math.cos(y);
     for (const h of H) {
       // (Their left is +x of the body: the right hand's palm faces their left, and the other way about.)
-      const x = h.sg * G.half[0], up = (G.at[0]) * m + G.grip[0], z = G.at[1] * m - G.grip[1];
-      h.p.set(q.x + k * x + s * z, q.y + up, q.z - s * x + k * z);
-      h.f.set(s, 0.35, k).normalize(); h.n.set(-h.sg * k, 0, h.sg * s);
+      const x = h.sg * G.half[0], z = -G.grip[1];
+      h.p.set(cx + k * x + s * z, cy + G.grip[0], cz - s * x + k * z);
+      h.f.set(s, 0.35 - lean * 1.1, k).normalize(); h.n.set(-h.sg * k, 0, h.sg * s);
     }
-    this.handsOn(H[1], H[0], 0, 'crate');
+    this.handsOn(H[1], H[0], lean, 'crate');
+  }
+
+  // ---- Taking a crate up and setting it down (D-122; the crates that stand at errands' ends: src/work.js Errands) ----
+  /** Begin to take up the crate that stands where they are, or (up false) to set down the one they carry: at its place
+   *  here, or with none free, on the ground before them. Returns false if there is nothing to take. then: 'next',
+   *  'arrive' or 'walk' (what they do after it). */
+  startLoad(up, then) {
+    const E = this.area.errands, o = this.obj.position; let slot = up ? E.top(this.spot) : this.shed ? null : E.free(this.spot);
+    const far = slot ? Math.hypot(slot.x - o.x, slot.z - o.z) : 9;
+    if (far > 1.5) slot = null;
+    if (up && !slot) return false;
+    if (!slot) { const y = this.yaw; slot = { x: o.x + Math.sin(y) * 0.55, y: o.y, z: o.z + Math.cos(y) * 0.55, yaw: y, up: 0, d: null, loose: true }; }
+    this.agent.resetMoveTarget(); this.aside = null; this.going = null;
+    this.load = { up, slot, then, t: 0, more: Math.max(0, 1 - this.scale) * 2, low: slot.up < LOAD.low, at: { x: slot.x, y: slot.y + CARRIED.half[1], z: slot.z, yaw: slot.yaw } };
+    this.state = 'load'; this.play('Idle_Loop', { fade: 0.25 });
+    return true;
+  }
+  stepLoad(dt, area) {
+    const L = this.load, o = this.obj.position, p = this.agent.position(), D = (L.up ? LOAD.up : LOAD.down) * (L.low ? 1.25 : 1);
+    o.set(p.x, p.y, p.z);
+    const want = Math.atan2(L.at.x - o.x, L.at.z - o.z), off = Math.abs(Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)));
+    this.yaw = turnBy(this.yaw, want, dt, 6);
+    if (off < 0.35 || L.t > 0) L.t += dt;
+    const u = L.t / D;
+    // (Somebody has taken it from under their hands: they straighten up and go without.)
+    if (L.up && !this.carried && !area.errands.has(L.slot)) { this.endLoad(); this.next(area); return; }
+    if (L.low) this.play(u > 0.02 && u < (L.up ? 0.55 : 0.68) ? 'Crouch_Idle_Loop' : 'Idle_Loop', { fade: 0.35 });
+    if (L.up && !this.carried && u >= 0.42) { area.errands.take(L.slot); this.setCarry(true); }
+    if (!L.up && this.carried && u >= 0.62) { this.setCarry(false); if (L.slot.loose) this.leaveCrate(L.at); else area.errands.put(L.slot); }
+    this.loadHands();
+    if (u >= 1) { const then = L.then; this.endLoad(); if (then === 'arrive') this.arrive(); else if (then === 'next') this.next(area); else { this.state = 'walk'; this.agent.requestMoveTarget({ ...this.spot.approach }); } }
+  }
+  /** The crate between where it stands and their arms, and the hands on it all the way. */
+  loadHands() {
+    const R = this.reach?.arm, L = this.load, D = (L.up ? LOAD.up : LOAD.down) * (L.low ? 1.25 : 1), u = L.t / D;
+    if (R && R.l.w > 0.8 && Math.max(R.l.short || 0, R.r.short || 0) > 0.005) L.more = Math.min(LOAD.more, (L.more || 0) + 0.02);
+    const bend = (L.more || 0) + (L.low ? LOAD.deep : L.slot.up < 0.7 ? LOAD.over : LOAD.bend);
+    const k = L.up ? ease(Math.min(1, Math.max(0, (u - 0.42) / 0.46))) : 1 - ease(Math.min(1, u / (L.low ? 0.44 : 0.62)));          // 0 where it stands, 1 in their arms
+    if (this.carried) {
+      const m = this.scale, s = Math.sin(this.yaw), c = Math.cos(this.yaw), o = this.obj.position, dx = (L.at.x - o.x) / m, dz = (L.at.z - o.z) / m, C = this.carried.position;
+      const lift = 0.06 * Math.sin(Math.PI * Math.min(1, k * 1.6));                       // (up off what it stands on before it comes in to them)
+      C.set((c * dx - s * dz) * (1 - k), ((L.at.y - o.y) / m) * (1 - k) + CARRIED.at[0] * k + lift, (s * dx + c * dz) * (1 - k) + CARRIED.at[1] * k + (L.low ? 0.12 * Math.sin(Math.PI * k) : 0));      // (and out past their knees and their face)
+      this.carried.rotation.y = Math.atan2(Math.sin(L.at.yaw - this.yaw), Math.cos(L.at.yaw - this.yaw)) * (1 - k);
+      this.carryHands(null, bend * (1 - k));
+    } else if (L.up ? u > 0.06 : u < 0.72) this.carryHands(L.at, bend); else this.handsOn(null);
+  }
+  endLoad() { this.load = null; this.fetch = false; this.shed = false; if (this.carried) { this.carried.position.set(0, ...CARRIED.at); this.carried.rotation.y = 0; } else if (this.handsFor === 'crate') this.handsOn(null); }
+  /** A crate set down where there is no place of its own: it lies about like one that was dropped. */
+  leaveCrate(at) {
+    const A = this.area; if (!A?._addDynamic || A.full) return null;
+    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, crateMesh(), CARRIED.half, [at.x, at.y + 0.004, at.z], { density: 0.5 });
+    d.body.setRotation({ x: 0, y: Math.sin(at.yaw / 2), z: 0, w: Math.cos(at.yaw / 2) }, true); d.spill = 0; return d;
+  }
+
+  // ---- At work (D-122, src/work.js) ----
+  /** Whether what they do at `spot` is its work, with their hands on it: not while they talk, or are there for something else. */
+  works(spot) { const a = this.actAnim ?? spot?.anim; return !!spot?.work && !spot.temp && (!a || a === 'Interact'); }
+  workTick(dt, near) {
+    const s = this.spot, on = near && this.state === 'act' && !this.talkWas && !this.limpNow && this.works(s) && Math.abs(Math.atan2(Math.sin(s.yaw - this.yaw), Math.cos(s.yaw - this.yaw))) < 0.3;
+    if (!on) { if (this.work) { this.work.end(); this.work = null; } return; }
+    if (this.work?.spot !== s) { this.work?.end(); this.work = new Work(this, s); }
+    this.work.tick(dt);
   }
 
   /** A random place they can walk to (or, failing that, any spot's approach point). (The walking map also has floor
@@ -500,7 +574,8 @@ export class NPC {
     // (Into a seat or a bed the body is placed, facing as it must. At a place to stand or work they turn to face
     // it over the next moment, in `update`: they used to be turned there in one frame.)
     if (instant || s.type === 'sit' || s.type === 'sleep') this.yaw = s.yaw;
-    const held = this.carried; if (held) this.setCarry(false);          // whatever was carried is put down on arriving
+    // Whatever was carried is set down in its place here, before anything else (D-122).
+    if (this.carried) { if (!instant && this.startLoad(false, 'arrive')) return; this.setCarry(false); }
     if (s.type === 'sit') {
       // The sit pose moves the hips behind the feet, so stand that far in front of the seat.
       // Rest the seat of the trousers on the seat (s.seatH above the floor); a smaller person sits a little higher.
@@ -523,10 +598,11 @@ export class NPC {
       this.play('Lie_Idle', { fade: instant ? 0 : 0.4 });
       this.timer = rand(25, 60);
     } else if (s.type === 'work') {
-      this.play(this.actAnim || s.anim || pick(WORK_ANIMS));
+      // (Hands on the work itself, D-122: `workTick`. Somewhere with nothing to do to it, they stand.)
+      this.play(this.works(s) ? TASKS[s.work.do].clip : this.actAnim || s.anim || pick(STAND_ANIMS));
       this.timer = rand(8, 18);
     } else {
-      this.play(this.actAnim || s.anim || (this.person ? 'Idle_Loop' : pick(STAND_ANIMS)));
+      this.play(this.works(s) ? TASKS[s.work.do].clip : this.actAnim || s.anim || (this.person ? 'Idle_Loop' : pick(STAND_ANIMS)));
       this.timer = rand(2.5, 7);
     }
     if (instant) this.timer *= Math.random();
@@ -729,6 +805,10 @@ export class NPC {
   }
 
   next(area) {
+    // (First the crate they are to take from here, or the one they no longer carry, D-122.)
+    if ((this.shed && this.carried && this.startLoad(false, 'next')) || (this.fetch && !this.carried && this.startLoad(true, 'next'))) return;
+    if (this.fetch && this.sure && !this.carried) this.setCarry(true);         // (what the story has them carry, they carry)
+    this.fetch = this.shed = false;
     const from = this.spot;
     const to = this.dest || area.freeSpot(from) || from || NPC.point(this.randomPlace(area));
     this.dest = null;
@@ -1510,6 +1590,7 @@ export class NPC {
     if (this.bleed) this.bleedTick(dt);
     const o = this.obj;
     // (Their arms full when something happened to them: it falls. D-120.)
+    if (this.load && this.state !== 'load') this.endLoad();
     if (this.carried && !CALM.has(this.state)) this.dropCarried();
     this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
@@ -1569,10 +1650,13 @@ export class NPC {
       // (A door they are at, they go through.)
       if (on === 'near') { if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') { this.arrive(); return; } if (!this.person) { this.going = null; this.next(area); return; } }
       const dist = Math.hypot(p.x - a.x, p.z - a.z);
-      if (dist < 0.45 && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
+      // (To work at a thing, or to set something down in its place, they go right up to it: hands reach only so far.)
+      const close = this.carried || this.works(this.spot) ? 0.1 : 0.45, there = dist < close || (dist < 0.45 && speed < 0.12 && (this.slow = (this.slow || 0) + dt) > 0.35); if (speed > 0.12) this.slow = 0;
+      if (there && this.carried && this.spot.type === 'sit' && this.startLoad(false, 'walk')) return;
+      if (there && Math.abs(p.y - a.y) < 1 && this.spot.type === 'sit' && !this.spot.noGlide) { this.agent.resetMoveTarget(); this.glide(o.position, this.seatFront(this.spot, new THREE.Vector3()), false); }
       // (The last resort: half a minute of getting nowhere, and they are counted as there. It used to be 45 s of
       // walking at all, which ended every walk of more than 55 m short of where it was going: D-083.)
-      else if ((dist < 0.45 && Math.abs(p.y - a.y) < 1) || (this.going?.since ?? 0) > GAIT.lost) this.arrive();
+      else if ((there && Math.abs(p.y - a.y) < 1) || (this.going?.since ?? 0) > GAIT.lost) this.arrive();
     } else if (this.state === 'stroll') {
       const p = this.agent.position(), v = this.agent.velocity();
       o.position.set(p.x, p.y, p.z);
@@ -1589,7 +1673,8 @@ export class NPC {
           this.state = 'walk'; this.stuck = 0;
         } else this.stroll(area);
       }
-    } else if (this.state === 'act') {
+    } else if (this.state === 'load') this.stepLoad(dt, area);
+    else if (this.state === 'act') {
       if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
         const p = this.agent.position();
         o.position.set(p.x, p.y, p.z);
@@ -1658,7 +1743,7 @@ export class NPC {
       this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0];
       if (this.headMesh) this.headMesh.geometry = this.headMesh.userData.lods[far ? 1 : 0];
     }
-    let shown = true;
+    let shown = true; this.near = dd < TASK.near ** 2;
     if (lod) {
       _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
       const d2 = camera.position.distanceToSquared(p);
@@ -1673,7 +1758,7 @@ export class NPC {
     // (Limp, the bones are the ragdoll's: no clip moves them and the head does not turn to look. Getting up from
     // limp, the pose they lay in is eased into the clip's.)
     if (this.blend) this.blend.t += dt;
-    if (this.limpNow) { this.animAcc = 0; shown = false; }
+    if (this.limpNow) { this.animAcc = 0; shown = false; this.workTick(0, false); }
     else if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.playOn(this.animAcc); this.animAcc = 0; }
     this.stepTick(dt, dd, shown);
     return shown;
@@ -1681,12 +1766,13 @@ export class NPC {
 
   /** The clips played on by `dt`, and what goes on top of them: getting up, a look, hands put to something. */
   playOn(dt) {
-    if (this.carried && this.carried.visible) this.carryHands();
+    if (this.load) this.loadHands(); else if (this.carried && this.carried.visible) this.carryHands();
+    this.workTick(dt, this.near);
     const R = this.reach && !this.reach.idle ? this.reach : null;
     this.reachWas?.before(); this.reachWas = R;
     this.mixer.update(dt);
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook();
-    if (R) { this.holding?.(); R.after(dt, this.yaw); }          // (holding: what is in their hands goes where they have just gone)
+    if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }          // (holding: what is in their hands goes where they have just gone)
   }
 
   /**
@@ -1713,6 +1799,7 @@ export class NPC {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);
     area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
+    this.work?.end(); this.work = null;
     this.mesh?.skeleton.dispose();
     // This person's own add-on shapes (people.js fuse) and skin-matched body material (assets.js skinMaterial).
     this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });

@@ -66,23 +66,32 @@ const onBench = ([x, z, rot], side) => { const [sx, sz] = toWorld([side, 0], [x,
 /** Amos's stall in the square (step 6, D-092): where it stands [x, z] and how high its counter is. His goods lie
  *  on it in his hours (src/owners.js). */
 export const AMOS_STALL = { pos: [7.6, -20.4], top: 0.93 };
+/** Somebody at the back of a handcart: their hands on its side, and room in it for four crates (D-122). */
+const inCart = (at, rot) => {
+  const p = (x, z) => { const [a, b] = toWorld([x, z], at, rot); return [a, b]; }, [px, pz] = p(0, 1.02), [hx, hz] = p(0, 0.6);
+  return { type: 'work', pos: [px, 0, pz], yaw: Math.atan2(at[0] - px, at[1] - pz), work: { do: 'rest', at: [hx, 0.8, hz] },
+    slots: [[0, 0.4, 0], [0, 0.04, 0], [0, 0.4, 0.28], [0, 0.04, 0.28]].map(([x, z, up]) => { const [a, b] = p(x, z); return { at: [a, 0.44 + up, b], yaw: rot + Math.PI }; }) };
+};
 export const TOWN_SPOTS = {
   'pier-boats': { type: 'stand', pos: [PIER_X + 0.9, 0, QUAY + 5], yaw: -Math.PI / 2, anim: 'Idle_Talking_Loop' },          // Odessa and her crews
   'quay-bench': onBench(QUAY_BENCH, -0.45),
   'stall-talk': { type: 'stand', pos: [6.1, 0, -22.3], yaw: 0.9, anim: 'Idle_Talking_Loop' },                               // by the stalls at the square
   'betty-bench-a': onBench(bettyBench, -0.45), 'betty-bench-b': onBench(bettyBench, 0.45),
   'faye-chair': { type: 'sit', pos: [FAYE_TABLE[0], 0, FAYE_TABLE[1] - 0.85], yaw: 0, approach: [FAYE_TABLE[0] - 0.85, 0, FAYE_TABLE[1] - 0.95], seatH: 0.45 },
-  'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 1.05], yaw: Math.PI, anim: 'Idle_Talking_Loop' },   // across the table from her
+  'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 0.85], yaw: Math.PI, anim: 'Idle_Talking_Loop',
+    work: { do: 'papers', at: [FAYE_TABLE[0] + 0.22, 0.78, FAYE_TABLE[1] + 0.18] }, slots: [{ x: -0.28, y: 0.76, z: 0.66 }] },   // across the table from her
   'quay-talk': { type: 'stand', pos: [-11, 0, QUAY - 1.9], yaw: 0.4, anim: 'Idle_Talking_Loop' },                           // Faye among the harbor workers
-  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, anim: 'TreeChopping_Loop' },
-  'pub-handcart': { type: 'work', pos: [-9.1, 0, -22.75], yaw: Math.PI, anim: 'Interact' },
-  'amos-stall': { type: 'work', pos: [7.6, 0, -21.3], yaw: 0, anim: 'Interact' },
+  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0.6, y: 0, z: 0.14 }, { x: 0.6, y: 0.28, z: 0.14 }] },
+  'pub-handcart': inCart([-9.3, -23.9], 0.5),
+  'amos-stall': { type: 'work', pos: [7.6, 0, -21.3], yaw: 0, work: { do: 'wipe', at: [7.78, AMOS_STALL.top, -20.69] }, slots: [{ x: 0.38, y: AMOS_STALL.top, z: 0.67 }] },
   'bollard-seat': { type: 'sit', pos: [4, 0, QUAY - 0.45], yaw: Math.PI, approach: [4.2, 0, QUAY - 1.55], seatH: 0.62 },    // Junie eats on a mooring bollard
-  'quay-stack': { type: 'work', pos: [2.55, 0, 21.0], yaw: Math.PI / 2, anim: 'PickUp_Table' },                             // the crate stack on the quay
-  'pier-crates': { type: 'work', pos: [PIER_X + 0.35, 0, QUAY + 6.5], yaw: -Math.PI / 2, anim: 'PickUp_Table' },            // the cargo off the boats
-  'quay-handcart': { type: 'work', pos: [6.0, 0, 14.75], yaw: 2.0, anim: 'PickUp_Table' },
+  'quay-stack': { type: 'work', pos: [2.55, 0, 21.0], yaw: Math.PI / 2, anim: 'Idle_Loop',                                 // the crate stack on the quay
+    slots: [[0.62, 0], [0.62, 0.28], [-0.62, 0], [-0.62, 0.28]].map(([x, y]) => ({ x, y, z: 0.16 })) },
+  'pier-crates': { type: 'work', pos: [PIER_X + 0.35, 0, QUAY + 6.5], yaw: -Math.PI / 2, anim: 'Idle_Loop',            // the cargo off the boats
+    slots: [[0.62, 0], [0.62, 0.28], [-0.62, 0], [-0.62, 0.28]].map(([x, y]) => ({ x, y, z: 0.12 })) },
+  'quay-handcart': inCart([7.2, 14.2], -1.2),
   'pier-end': { type: 'sit', pos: [PIER_X - 0.6, -0.02, QUAY + PIER_L - 0.42], yaw: 0, approach: [PIER_X - 0.6, 0, QUAY + PIER_L - 1.3], seatH: 0.02, noGlide: true },   // on the edge, legs over the water
-  'drying-rack': { type: 'work', pos: [-31.1, beachAt(QUAY + 2.75), QUAY + 2.75], yaw: Math.PI, anim: 'Fixing_Kneeling' },  // Eli mends nets
+  'drying-rack': { type: 'work', pos: [-31.1, beachAt(QUAY + 2.75), QUAY + 2.75], yaw: Math.PI, work: { do: 'net', at: [-31.1, beachAt(QUAY + 2.75) + 0.42, QUAY + 2.33] } },  // Eli mends nets
 };
 /** Where each place's door lets out onto the street: people on their way in walk here and are gone; on their way out
  *  they appear here. */
@@ -96,6 +105,8 @@ export const HOME_DOORS = [...HOUSES.map((_, i) => houseExit(i).pos), PUB_EXIT.p
 // { place, x, z, w, d } as it stands (w along x, d along z).
 const VISITOR_Z = -54.5, PLANT_AT = [22, QUAY + 9];
 const STALLS = [[-5.2, 14], [5.2, 16.5], [-5.2, 19], [5.2, 12], AMOS_STALL.pos, [-14, 21], [18, 21.5]];
+/** The way a stall faces (its front). */
+const stallFace = (x, i) => (Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4);
 const PLANK_FENCES = [[-18, 17.2, 5, true, 0.3], [17, 17.2, 4, false, -0.25]];       // x, z, length, has a gate, turned
 const BENCHES = [45, 90, 135, 225, 270, 315].map((deg) => { const t = deg * Math.PI / 180; return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI]; });
 const asBuilt = (place, [x, z], m, rot) => (Math.abs(Math.sin(rot)) > 0.5 ? { place, x, z, w: m.d, d: m.w } : { place, x, z, w: m.w, d: m.d });
@@ -200,6 +211,7 @@ export async function buildTown(settings) {
   a.place(K.makeCargoStack(), [PX - 1.0, 0, QUAY + 6.5], { rotY: -0.4, collider: [1.3, 1.1, 1.0] });
   const beachY = (z) => -(z - QUAY) * 3 / 16;
   a.place(K.makeDryingRack(), [-31, beachY(QUAY + 1.6), QUAY + 1.6], { rotY: 0.15, collider: [2.2, 2, 0.9] });
+  { const n = K.makeNetHeap(0.16); n.rotation.x = -Math.atan(3 / 16); a.place(n, [-31.1, beachY(QUAY + 2.75), QUAY + 2.75], { rotY: Math.PI, collider: 'none' }); }      // the net Eli is mending, off the rack
   a.place(K.makeLobsterPots(), [-26.5, beachY(QUAY + 1.2), QUAY + 1.2], { rotY: -0.5, collider: [1.2, 0.6, 0.9] });
   a.place(K.makeHandcart(), [-35, 0, QUAY - 1.4], { rotY: 1.9, collider: [0.9, 0.8, 1.3] });
 
@@ -327,6 +339,7 @@ export async function buildTown(settings) {
   // already in the town). From the cart, Lottie can see Faye's table (checked by the smoke test).
   a.place(K.makeHandcart(), [-9.3, 0, -23.9], { rotY: 0.5, collider: [0.9, 0.8, 1.3] });
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [-11.2, 0, -23.7], { scale: 1.2, collider: 'bounds' }); spotShade(-11.2, -23.7, 0.8);
+  a.place(K.makeFirewood(), [-11.2, 0, -23.6], { collider: 'none' });                    // a log stood on it, and what is split already (src/work.js, `chop`)
   mark('pub_handcart', -9.3, 0, -23.9); mark('chopping_block', -11.2, 0, -23.7);
   // A bench by the quay for Odessa's catch tally: on the grass at the quay's east end, looking out over the harbor
   // towards the pier (Matt, Dec 16: moved off the cobbles onto the grass he was looking at).
@@ -377,7 +390,7 @@ export async function buildTown(settings) {
   const stalls = STALLS;
   // Market stalls from Matt's picture, facing the street; a handcart or a stack of cargo by some of them.
   stalls.forEach(([x, z], i) => {
-    const face = Math.abs(x) < 6.5 ? (x < 0 ? Math.PI / 2 : -Math.PI / 2) : (i % 4) * 0.4;
+    const face = stallFace(x, i);
     // Amos's (D-092) is solid as what it is, so his goods can lie on the counter and be reached: the counter, the
     // four posts and the awning, with the space between left open. The others stay one solid block.
     const amos = i === 4;
@@ -493,14 +506,15 @@ export async function buildTown(settings) {
   });
   stalls.forEach(([x, z], i) => {
     if (i === 4) return;                       // Amos's stall (TOWN_SPOTS)
-    const ax = Math.abs(x) < 6 ? x - Math.sign(x) * 0.9 : x, az = Math.abs(x) < 6 ? z : z - 0.9;
-    a.addSpot('work', [ax, 0, az], Math.atan2(x - ax, z - az));
+    // (Behind the counter, as whoever keeps it stands, D-122: they used to stand out in front of it, or askew.)
+    const [ax, az] = toWorld([0.1, -0.94], [x, z], stallFace(x, i)), [wx, wz] = toWorld([0.1, -0.24], [x, z], stallFace(x, i));
+    a.addSpot('work', [ax, 0, az], stallFace(x, i), { work: { do: 'wipe', at: [wx, 0.93, wz] } });
   });
-  for (const [name, t] of Object.entries(TOWN_SPOTS)) a.addSpot(t.type, t.pos, t.yaw, { approach: t.approach, seatH: t.seatH, anim: t.anim, noGlide: t.noGlide, name });
+  for (const [name, t] of Object.entries(TOWN_SPOTS)) a.addSpot(t.type, t.pos, t.yaw, { approach: t.approach, seatH: t.seatH, anim: t.anim, noGlide: t.noGlide, work: t.work, slots: t.slots, name });
   const plantDoor = toWorld([TIDAL.doorX, TIDAL.d / 2 + 1.2], [22, QUAY + 9], Math.PI);
-  a.addSpot('work', [plantDoor[0], 0, plantDoor[1]], Math.PI);                          // at the plant's doors
+  a.addSpot('work', [plantDoor[0], 0, plantDoor[1]], Math.PI, { anim: 'Idle_FoldArms_Loop' });                          // at the plant's doors
   for (const [x, z, yaw] of [[PX - 1.6, QUAY + 6, -Math.PI / 2], [PX + 1.6, QUAY + 11, Math.PI / 2], [PX, QUAY + PL - 0.6, 0]]) {
-    a.addSpot('work', [x, 0, z], yaw);                                                   // looking over the water from the pier
+    a.addSpot('work', [x, 0, z], yaw, { anim: yaw ? 'Idle_FoldArms_Loop' : 'Idle_Loop' });             // looking over the water from the pier
   }
   // Places to stand, never closer than 3.1 m to one another, so idle people don't bunch up (the smoke test checks it).
   const standing = [];

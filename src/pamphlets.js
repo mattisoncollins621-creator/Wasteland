@@ -342,7 +342,7 @@ export function makePamphlets({ memory, player, area, director, quests, standing
       stack = box = card = null;
       if (!A || A.id !== 'town') return;
       const t = A.floorAt(table[0], 1.4, table[1]); top = t > 0.5 && t < 1.1 ? t : 0.78;
-      stack = makeStack(); stack.position.set(table[0] + 0.22, top, table[1] + 0.18); stack.rotation.y = 0.2; A.group.add(stack);
+      stack = makeStack(); stack.position.set(table[0] + 0.22, top, table[1] + 0.18); stack.rotation.y = 0.2; A.group.add(stack); A.papers = stack;
       box = pamphletBox().mesh; box.position.set(table[0] - 0.12, 0.12, table[1] - 0.02); box.rotation.y = -0.15; A.group.add(box);
       card = makeCard(); card.position.set(table[0] - 0.2, top + 0.075, table[1] + 0.26); A.group.add(card);
       api.show();
@@ -367,7 +367,7 @@ export function makePamphlets({ memory, player, area, director, quests, standing
       // Faye carrying the box up to her room, now: there, and back to her chair.
       if (api.errandAt != null && clock.total - api.errandAt < 30 && clock.total >= api.errandAt) {
         const t = (m) => { const x = ((clock.minutes + m) % DAY_MINUTES + DAY_MINUTES) % DAY_MINUTES; return `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`; };
-        v.push({ who: 'faye', add: [t(0), 'pub:bed-faye', { carry: true, anim: 'Interact' }] }, { who: 'faye', add: [t(16), 'town:faye-chair', { anim: SIT }] });
+        v.push({ who: 'faye', add: [t(0), 'pub:bed-faye', { carry: true, sure: true, anim: 'Interact' }] }, { who: 'faye', add: [t(16), 'town:faye-chair', { anim: SIT }] });
       }
       return v;
     },

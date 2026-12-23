@@ -836,6 +836,7 @@ export class Player {
   pickUp(d) {
     if (!d || d.gone || this.held) return false;       // (gone: it left the world between the key going down and now)
     const b = d.body, c = b.collider(0);
+    if (d.placed) { d.placed = null; d.spill = 0; b.setBodyType(b.bodyType() === 1 ? 0 : b.bodyType(), true); }        // (a crate of somebody's errand, D-122: loose from here on)
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
     this.held = d; this.holdAt = d.mesh?.userData.hold?.reach ?? CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;

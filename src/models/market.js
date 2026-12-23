@@ -161,6 +161,32 @@ export function makeDryingRack() {
   return g;
 }
 
+/** A net off the rack for mending, spread before whoever kneels at it (their place at 0, ahead of them +z), with a fold
+ *  of it raised to where a hand holds it: 0.42 up and 0.42 ahead. `high` 0.16: the net as it lies there. */
+export function makeNetHeap(high = 1) {
+  const g = new THREE.PlaneGeometry(1.15, 1.0, 20, 18).rotateX(-Math.PI / 2), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i) + 0.62, r = Math.hypot((x - 0.05) * 1.15, z - 0.42), lift = 0.40 * Math.exp(-((r / 0.13) ** 1.1));
+    p.setXYZ(i, x * (1 - 0.35 * lift), 0.03 + lift + 0.028 * (1 + Math.sin(x * 17 + z * 5) * Math.cos(z * 14 - x * 6)), z); if (high < 1) p.setY(i, p.getY(i) * high); uv.setXY(i, uv.getX(i) * 1.6, uv.getY(i) * 1.4);
+  }
+  g.computeVertexNormals();
+  const o = new THREE.Group(); o.name = 'net_heap'; add(o, new THREE.Mesh(g, net())); return o;
+}
+
+/** Firewood at a chopping block: a log stood on the block to be split (its top 0.8 up, at 0, 0) and a few split pieces
+ *  on the ground by whoever is splitting them (they stand at +z). */
+export function makeFirewood() {
+  const g = new THREE.Group(); g.name = 'firewood';
+  const cut = shared('cut-wood', () => lambert({ color: 0xb08d5e }));
+  add(g, rod(0.085, 0.095, 0.46, M.bark(), 9)).position.set(0, 0.57, 0); add(g, rod(0.078, 0.078, 0.006, cut, 9)).position.set(0, 0.802, 0);
+  for (const [x, y, z, ry, rz] of [[-0.72, 0.055, 0.72, 0.4, 0], [-0.62, 0.055, 0.92, 0.1, 0], [-0.68, 0.14, 0.82, 0.9, 0.06], [-0.95, 0.055, 0.9, 1.5, 0]]) {
+    const h = add(g, new THREE.Group()); h.position.set(x, y, z); h.rotation.set(0, ry, rz);
+    const half = add(h, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 7, 1, false, 0, Math.PI), M.bark())); half.rotation.set(0, 0, Math.PI / 2); half.rotation.x = -Math.PI / 2;
+    add(h, box(0.42, 0.006, 0.165, cut, { pos: [0, -0.002, 0] }));
+  }
+  return g;
+}
+
 /** Lobster pots: wooden bases, bent-wood hoops, slats and netting, three stacked (two below, one on top). */
 export function makeLobsterPots() {
   const g = new THREE.Group(); g.name = 'lobster_pots';

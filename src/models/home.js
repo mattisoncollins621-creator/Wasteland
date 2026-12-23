@@ -15,6 +15,10 @@ const cyl = (r, h, mat, seg = 10) => new THREE.Mesh(new THREE.CylinderGeometry(r
  * STOVE_PIPE (x, z) in the stove's frame, so a stove can be placed under a building's chimney.
  */
 export const STOVE_PIPE = [0, -0.18];
+/** The middle of the rim of the pot on it, in the stove's frame. */
+export const STOVE_POT = [-0.17, 0.952, 0.05];
+/** The middle of the rim of the dry sink's basin, in its frame. */
+export const SINK_BASIN = [-0.29, 1.03, 0.02];
 export function makeStove(pipeTop = 2.4) {
   const g = new THREE.Group(); g.name = 'stove';
   const iron = M.stoveIron(), w = 0.72, d = 0.52, h = 0.62, lift = 0.16;
@@ -29,6 +33,9 @@ export function makeStove(pipeTop = 2.4) {
   const kettle = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.09, 0], [0.1, 0.05], [0.08, 0.11], [0.03, 0.14], [0, 0.14]].map(([r, y]) => new THREE.Vector2(r, y)), 10), M.tinShine()));
   kettle.position.set(0.17, lift + h + 0.062, 0.05);
   add(g, cyl(0.012, 0.1, M.tinShine(), 6)).position.set(0.27, lift + h + 0.14, 0.05);
+  // A pot on the other lid, with somebody's dinner in it: stirred from the front, its handle towards them (src/work.js, STOVE_POT).
+  const pot = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.1, 0.02], [0.102, 0.105], [0.108, 0.11], [0.094, 0.11], [0.092, 0.075], [0, 0.075]].map(([r, y]) => new THREE.Vector2(r, y)), 14), iron)); pot.position.set(STOVE_POT[0], lift + h + 0.062, STOVE_POT[2]);
+  const grip = add(g, box(0.026, 0.018, 0.17, M.iron(), { pos: [STOVE_POT[0] - 0.105, STOVE_POT[1] - 0.012, STOVE_POT[2] + 0.17] })); grip.rotation.y = -0.45;
   // The pipe: up from the back of the top, a collar where it leaves the stove.
   const y0 = lift + h + 0.05, len = Math.max(0.3, pipeTop - y0);
   add(g, cyl(0.07, len, M.rust(), 10)).position.set(STOVE_PIPE[0], y0 + len / 2, STOVE_PIPE[1]);

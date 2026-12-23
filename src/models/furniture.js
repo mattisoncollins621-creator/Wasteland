@@ -3,7 +3,7 @@
 // bar 1.05 m, stools 72 cm, beds 42 cm to the top of the mattress, mugs 10 cm, bowls 15 cm, plates 22 cm.
 // Every piece faces +z, origin on the floor at its centre.
 import * as THREE from 'three';
-import { box } from './kit.js';
+import { box, shared, lambert } from './kit.js';
 import { M } from './materials.js';
 
 const add = (g, m) => (g.add(m), m);
@@ -229,6 +229,13 @@ export function makeDrawers() {
     add(g, box(0.66, 0.21, 0.03, M.bleached(), { pos: [0, y, 0.235] }));
     add(g, box(0.14, 0.025, 0.03, M.iron(), { pos: [0, y, 0.26] }));
   }
+  return g;
+}
+
+/** Folded linen lying on a chest of drawers (somebody smooths and squares it: src/work.js, `fold`). 0.36 wide, 5 cm deep. */
+export function makeLinen() {
+  const g = new THREE.Group(); g.name = 'linen'; const c = (hex) => shared(`linen-${hex}`, () => lambert({ color: hex }));
+  for (const [w, d, x, y, z, hex] of [[0.36, 0.26, 0, 0.008, 0, 0xb3a78c], [0.35, 0.25, 0.004, 0.0245, -0.003, 0xa2967b], [0.34, 0.245, -0.004, 0.041, 0.002, 0xb8ac91]]) add(g, box(w, 0.016, d, c(hex), { pos: [x, y, z] }));
   return g;
 }
 

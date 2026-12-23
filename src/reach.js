@@ -120,6 +120,8 @@ export class Reach {
     }
     this.bones.forEach((b, i) => this.mine[i].copy(b.quaternion));
   }
+  /** Where the middle of a palm is just now (what they hold goes there). */
+  palm(s, out) { const A = this.arm[s]; return A.hand.getWorldPosition(out).addScaledVector(A.f, REACH.palm * this.scale).addScaledVector(A.n, REACH.thick * this.scale); }
   /** For the checks: how far each hand is from what it was put to (metres), or null. */
   off() {
     const o = {};
