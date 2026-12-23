@@ -826,9 +826,8 @@ export class Player {
     if (!this.area || this.swimming || this.ladder) return null;      // nothing picked up while swimming, or on a ladder
     this.forward(_dir);
     const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, PAST_BODIES, this.collider);      // (through a limp body's parts: what lies under an arm can be reached)
-    const body = hit?.collider.parent();
-    if (!body || !body.isDynamic()) return null;
-    const d = this.area.dynamics.find((x) => x.body.handle === body.handle);
+    // (A crate that stands at an errand's end is held still, not loose: until D-123 it was not seen here, and could not be taken.)
+    const d = this.area.inCart(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, hit) || this.area.looseOf(hit?.collider.parent());
     return d && Math.max(...d.half) <= CARRY.maxHalf ? d : null;
   }
 
@@ -836,7 +835,14 @@ export class Player {
   pickUp(d) {
     if (!d || d.gone || this.held) return false;       // (gone: it left the world between the key going down and now)
     const b = d.body, c = b.collider(0);
-    if (d.placed) { d.placed = null; d.spill = 0; b.setBodyType(b.bodyType() === 1 ? 0 : b.bodyType(), true); }        // (a crate of somebody's errand, D-122: loose from here on)
+    if (d.placed) {                                    // (a crate of somebody's errand, D-122: loose from here on)
+      if (d.placed.within) {
+        // (Out of a cart: lifted clear of its side and of the crates beside it.)
+        const t = b.translation(), over = this.area.dynamics.reduce((y, o) => { const p = o.placed?.within && o !== d ? o.body.translation() : null; return p && Math.hypot(p.x - t.x, p.z - t.z) < 0.8 ? Math.max(y, p.y + o.half[1]) : y; }, d.placed.rim);
+        b.setTranslation({ x: t.x, y: Math.max(t.y, over + d.half[1] + 0.03), z: t.z }, true);
+      }
+      d.placed = null; d.spill = 0; b.setBodyType(b.bodyType() === 1 ? 0 : b.bodyType(), true);
+    }
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
     this.held = d; this.holdAt = d.mesh?.userData.hold?.reach ?? CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
@@ -1001,6 +1007,7 @@ export class Player {
     const ray = new RAPIER.Ray(this.camera.position, _dir);
     const hit = this.area.world.castRay(ray, 3.5, true, undefined, undefined, this.collider);
     const body = hit?.collider.parent();
+    this.area.looseOf(body, true);
     if (!body || !body.isDynamic()) return false;
     const f = 6 * body.mass();
     body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.35) * f, z: _dir.z * f }, true);
@@ -1328,6 +1335,7 @@ export class Player {
       const ray = new RAPIER.Ray(cam, _dir);
       const hit = this.area.world.castRay(ray, 1.6, true, undefined, undefined, this.collider);
       const body = hit?.collider.parent();
+      this.area.looseOf(body, true);
       if (body?.isDynamic()) { const f = 3.5 * force * body.mass(); body.applyImpulse({ x: _dir.x * f, y: (_dir.y + 0.2) * f, z: _dir.z * f }, true); this.lastPunch.knocked = true; }
     }
     if (this.lastPunch.swung || this.lastPunch.knocked) this.onImpact?.(null, null, b.kind);

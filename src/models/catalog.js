@@ -65,7 +65,6 @@ export const CATALOG = [
   ['Market', 'Body cart', 'K.makeBodyCart()', K.makeBodyCart, 'The Mouton sisters\' cart (src/sisters.js): long bed, open at +z, handles to -z at hand height'],
   ['Market', 'Wrapped body', 'K.makeWrapped(1.8)', () => K.makeWrapped(1.8), 'Linen and cord, head to +z; userData.show(u, loose) draws it up from the feet'],
   ['Market', 'Net spread for mending', 'K.makeNetHeap(0.16)', () => K.makeNetHeap(0.16), '1: with a fold of it raised to the hand (src/work.js)'],
-  ['Market', 'Firewood at a chopping block', 'K.makeFirewood()', K.makeFirewood, 'A log to stand on a block, split pieces beside it'],
   ['Market', 'Drying rack with nets', 'K.makeDryingRack()', K.makeDryingRack, 'Nets see-through; fish on hooks'],
   ['Market', 'Lobster pots', 'K.makeLobsterPots()', K.makeLobsterPots, 'Three, stacked'],
   ['Market', 'Crates and sacks', 'K.makeCargoStack()', K.makeCargoStack, 'Rope coil on top'],

@@ -214,7 +214,9 @@ export class Area {
     this.placed.push({ name: holder.name || 'unnamed', box, size: size.x * size.y * size.z, x: pos[0], z: pos[2] });
     if (soft || tree) this.softZones.push(box);      // a tree is solid at its trunk (its collider); twigs and leaves give way
     if (collider === 'bounds') {
-      const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+      let thick = box, thin = false; obj.traverse((o) => { thin ||= !!o.userData.thin; });
+      if (thin) { thick = new THREE.Box3(); obj.traverse((o) => { if (o.isMesh && !o.userData.thin) thick.expandByObject(o); }); }
+      const size = thick.getSize(new THREE.Vector3()), c = thick.getCenter(new THREE.Vector3());
       this.box([size.x + pad, size.y, size.z + pad], [c.x, c.y, c.z], { visible: false, nav });
     } else if (Array.isArray(collider)) {
       const [w, h, d] = collider;
@@ -337,6 +339,20 @@ export class Area {
       d.body.setRotation({ x: 0, y: Math.sin(s.yaw / 2), z: 0, w: Math.cos(s.yaw / 2) }, true); d.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
       return d;
     }));
+  }
+  /** What is loose of what a ray or a blow has met (`body`): a loose thing, or a crate standing at an errand's end, which
+   *  is held still until somebody takes hold of it. free: it is let go to move (not one down in a cart: it stays). */
+  looseOf(body, free = false) {
+    if (!body) return null;
+    const d = body.isDynamic() || body.isFixed() ? this.dynamics.find((x) => x.body.handle === body.handle) : null;
+    if (d?.placed && free) { if (d.placed.within) return null; d.placed = null; d.spill = 0; body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); }
+    return d || null;
+  }
+  /** The crate down in a cart that a ray meets within `reach`, though the cart's own plain box stands in its way. */
+  inCart(ray, reach, first) {
+    let best = null, at = Math.min(reach, first ? first.timeOfImpact + 0.9 : reach);
+    for (const d of this.dynamics) if (d.placed?.within) { const t = d.body.collider(0).castRay(ray, reach, true); if (t >= 0 && t < at) { at = t; best = d; } }
+    return best;
   }
   errandTick(all = false) { if (this.errandsWant) this.errands.tick(this.errandsWant, all); }
 
@@ -726,8 +742,8 @@ export class Area {
     const body = hit?.collider.parent();
     if (!body) return out;
     // (A round breaks what breaks: a bottle, a mug, a lantern. Anything else is knocked by it.)
-    const loose = body.isDynamic() ? this.dynamics.find((d) => d.body.handle === body.handle) : null;
-    if (loose && this.breakOf(loose)) { loose.thrownBy = by; this.shatter(loose, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; return out; }
+    const loose = this.looseOf(body, true);
+    if (loose && body.isDynamic() && this.breakOf(loose)) { loose.thrownBy = by; this.shatter(loose, { x: dir.x * 2.5, y: 0.8, z: dir.z * 2.5 }); out.broke = true; return out; }
     else if (body.isDynamic()) { const f = gun.push * Math.min(4, body.mass()); body.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; return out; }
     const h = body.handle;
     for (const n of this.npcs) if (n.body.handle === h && n !== by) {

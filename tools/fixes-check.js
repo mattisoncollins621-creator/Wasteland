@@ -2,7 +2,8 @@
 // comes to rest instead of freezing; the hands on it are round its wrists; a limb comes off clean, with a place to hold
 // it by; people walk on straight legs that stay where they are put; two who meet in a narrow gap get by; nobody is sent
 // for a stroll to somewhere they cannot get; the player's faces; at every place somebody works, their hands are on it;
-// and a crate stands somewhere before it is carried and after. Each part writes what it found under its own name.
+// and a crate stands somewhere before it is carried and after, for you to take with E (D-123: this used to call the
+// game's own function for it, and so never saw that the key did nothing). Splitting firewood, D-123, is here too. Each part writes what it found under its own name.
 (async () => {
   const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms)));
   const W = __wl, P = W.player, hud = W.hud, T = W.THREE, B = W.bodies, { RAG, witness, clock } = W, out = { stage: 'start' };
@@ -24,6 +25,11 @@
   };
   // Somebody at a place of the area's, looked at from `off` (right, up, ahead of where they face).
   const at = (a, spot, index = 9400) => { const n = new W.NPC(index, a, { startSpot: spot, person: { id: `check-${index}`, name: 'Someone', steps: [] } }); a.npcs.push(n); n.timer = 1e9; n.actAnim = 'Interact'; return n; };
+  // The real key, looking at the middle of a loose thing from where somebody can stand by it.
+  const takeByE = async (d, from) => {
+    const c = d.mesh.position; me(from.x, from.y ?? 1.2, from.z, 0, 0); await wait(200); const cam = P.camera.position; P.yaw = Math.atan2(-(c.x - cam.x), -(c.z - cam.z)); P.pitch = Math.atan2(c.y - cam.y, Math.hypot(c.x - cam.x, c.z - cam.z)); await wait(150);
+    const seen = P.lookAtLoose() === d; for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'KeyE', bubbles: true })); await game(1.2); return { seen, held: P.held === d, off: r2(d.mesh.position.distanceTo(cam)), placed: !!d.placed };
+  };
   const watch = (n, side = 1.6, back = 1.2, up = 1.5) => { const s = Math.sin(n.yaw), c = Math.cos(n.yaw), o = n.obj.position; W.view([o.x - c * side - s * back, o.y + up, o.z + s * side - c * back], [o.x + s * 0.4, o.y + 0.9, o.z + c * 0.4]); };
   try {
     hud.menu(false); W.view(null); W.drifter.dead = true; W.saves.calmNow(); W.setTime(12); P.keys.clear(); P.holster(); W.body.fists = false; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
@@ -121,7 +127,9 @@
       await until(() => { look(); watch(n, 2, 1); return n.state === 'load'; }, 60000, 60); o.sets = n.state === 'load'; await until(() => { look(); return n.state !== 'load'; }, 20000, 30);
       o.after = [count(A), count(Z), !!n.carried]; Object.assign(o, { both, off: r2(off), bent, seen, at: n.spot?.name, state: n.state });
       // Yours to take: then it is not there for them, and they go without.
-      const d = E.top(A).d; o.took = P.pickUp(d); o.gone = count(A); P.keys.clear(); P.drop?.(); await wait(200); if (P.held) P.held = null; a.removeLoose(d);
+      W.view(null); const d = E.top(A).d; o.byE = [await takeByE(d, { x: d.mesh.position.x - 1.2, z: d.mesh.position.z })]; o.took = P.held === d; o.gone = count(A); P.keys.clear(); P.putDown(); await wait(200); a.removeLoose(d);
+      // (Out of a handcart, over its side, and from between the other crates in it.)
+      const C = a.named['pub-handcart']; while (E.free(C)) E.put(E.free(C)); await wait(200); const e = E.top(C).d; o.inCart = count(C); o.byE.push(await takeByE(e, { x: e.mesh.position.x + 1.2, z: e.mesh.position.z + 0.35 })); o.cartLeft = count(C); P.putDown(); await wait(100); a.removeLoose(e); while (E.top(C)) E.take(E.top(C));
       put(n, A.approach.x, 0, A.approach.z, A.yaw); n.spot = A; n.sendTo(Z, { carry: true }); await wait(400); o.without = [n.state, !!n.carried];
       // One comes only where you are not looking.
       a.errandsWant = (name) => (name === 'quay-stack' ? 1 : 0); while (E.top(A)) E.take(E.top(A)); E.slots(A).forEach((s) => { s.took = -1e9; }); W.view(null);
@@ -130,6 +138,29 @@
       const D = W.director; o.day = [D.crateAt('town', 'chopping-block', 6.5 * 60), D.crateAt('pub', 'fire', 7.5 * 60), D.crateAt('town', 'pier-crates', 8 * 60), D.crateAt('town', 'chopping-block', 14 * 60)];
       a.errandsWant = wantWas;
     }
+
+    // ---- 8. Splitting firewood: the log breaks in two, the halves go on the pile, and another log is stood up ----
+    out.stage = 'wood';
+    {
+      const a = await fresh('town', 0), w = a.wood, o = out.wood = { phases: [] }, sounds = {}, was = a.onSound; a.onSound = (k, ...r) => { sounds[k] = (sounds[k] || 0) + 1; return was?.(k, ...r); };
+      w.tidy(); o.start = [w.whole.length, w.halves.length, !!w.log]; const C = a.named['chopping-block']; let n = at(a, C, 9409); const see = () => { me(-10.6, 1.2, -26.6, Math.PI, 0); W.view([-9.6, 1.5, -25.4], [-11.2, 0.7, -23]); }; see();
+      let slip = 0, off = 0, knees = 0, turns = 0, floats = 0, on = 0; const holds = ['free', 'raise', 'strike', 'stuck', 'work', 'lift', 'toPile', 'raiseLog', 'toBlock'];
+      const look = () => {
+        const L = n.work?.live, s = n.stance?.state(), f = n.reach?.off(); if (!L) return; on++; if (o.phases[o.phases.length - 1] !== L.phase) o.phases.push(L.phase);
+        if (s && n.stance.w > 0.98) for (const k of ['l', 'r']) { if (!s[k].up) slip = Math.max(slip, s[k].off); knees = Math.max(knees, s[k].knee); }
+        if (f && holds.includes(L.phase) && L.t > 0.12) off = Math.max(off, f.l || 0, f.r || 0); turns = Math.max(turns, Math.abs(L.face()));
+        if (w.pair) { o.two = true; o.apart = Math.max(o.apart || 0, r2(w.pair[0].p.distanceTo(w.pair[1].p))); o.flat = Math.min(o.flat ?? 9, r2(Math.max(...w.pair.map((h) => h.p.y)))); }
+        if (w.held.length && L.phase !== 'stand') { const l = n.reach.palm('l', new T.Vector3()), r = n.reach.palm('r', new T.Vector3()); for (const h of w.held) floats = Math.max(floats, h.kind === 'whole' ? h.p.distanceTo(l.add(r).multiplyScalar(0.5)) : L.phase === 'lay' ? 0 : h.p.distanceTo(h.side < 0 ? l : r)); }
+      };
+      await until(() => { look(); return (n.work?.live?.splits || 0) >= 2; }, 90000, 25); o.after = [w.whole.length, w.halves.length]; Object.assign(o, { splits: n.work?.live?.splits, slip: r2(slip), off: r2(off), knees: Math.round(knees * 57.3), turns: r2(turns), floats: r2(floats), on }); o.sounds = { ...sounds };
+      // Sent away with the axe in the block's middle and two halves lying there: that is seen to first.
+      n.sendTo(a.named['drying-rack']); await wait(100); o.stays = n.state; await until(() => n.state !== 'act', 30000, 50); o.leaves = [n.state, w.held.length, !!w.pair, w.axeAt.sunk, w.halves.length]; a.removeNpc(n);
+      // Frightened off in the middle of it: what they held falls, and is put right only once nobody can see.
+      w.tidy(); n = at(a, C, 9409); see(); await until(() => n.work?.live?.phase === 'raise' && n.work.live.t > 0.5, 20000, 25); n.scare(a.hero, 8); await game(1.5); o.dropped = [n.state, !!w.axeDown, r2(w.axe.position.y - 0.05), w.user === null];
+      await game(3); o.lies = !!w.axeDown; W.view(null); me(-30, 1.2, -12, Math.PI / 2, 0); await until(() => !w.axeDown, 40000, 200); o.tidied = !w.axeDown && w.axeAt.sunk && !!w.log;
+      a.onSound = was; a.removeNpc(n); o.drawn = Object.values(w.meshes).map((m) => m.count);
+    }
+    W.view(null);
     out.stage = 'done';
   } catch (e) { out.error = `${out.stage}: ${e.stack || e}`; }
   Math.random = dice; W.view(null); P.keys.clear(); if (P.dragging) P.letGo(); for (const k of Object.keys(witness.state)) delete witness.state[k]; Object.assign(witness.state, JSON.parse(memoryWas)); W.director.setEnabled(true); if (menuWas) hud.menu(true);

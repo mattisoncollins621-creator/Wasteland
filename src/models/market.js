@@ -173,20 +173,6 @@ export function makeNetHeap(high = 1) {
   const o = new THREE.Group(); o.name = 'net_heap'; add(o, new THREE.Mesh(g, net())); return o;
 }
 
-/** Firewood at a chopping block: a log stood on the block to be split (its top 0.8 up, at 0, 0) and a few split pieces
- *  on the ground by whoever is splitting them (they stand at +z). */
-export function makeFirewood() {
-  const g = new THREE.Group(); g.name = 'firewood';
-  const cut = M.woodTop();
-  add(g, rod(0.085, 0.095, 0.46, M.bark(), 9)).position.set(0, 0.57, 0); add(g, rod(0.078, 0.078, 0.006, cut, 9)).position.set(0, 0.802, 0);
-  for (const [x, y, z, ry, rz] of [[-0.72, 0.055, 0.72, 0.4, 0], [-0.62, 0.055, 0.92, 0.1, 0], [-0.68, 0.14, 0.82, 0.9, 0.06], [-0.95, 0.055, 0.9, 1.5, 0]]) {
-    const h = add(g, new THREE.Group()); h.position.set(x, y, z); h.rotation.set(0, ry, rz);
-    const half = add(h, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 7, 1, false, 0, Math.PI), M.bark())); half.rotation.set(0, 0, Math.PI / 2); half.rotation.x = -Math.PI / 2;
-    add(h, box(0.42, 0.006, 0.165, cut, { pos: [0, -0.002, 0] }));
-  }
-  return g;
-}
-
 /** Lobster pots: wooden bases, bent-wood hoops, slats and netting, three stacked (two below, one on top). */
 export function makeLobsterPots() {
   const g = new THREE.Group(); g.name = 'lobster_pots';

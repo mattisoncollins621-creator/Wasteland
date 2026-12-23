@@ -85,10 +85,14 @@ export function makeBar(len) {
   const rail = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, len - 0.2, 8), M.iron()));
   rail.rotation.z = Math.PI / 2; rail.position.set(0, 0.2, 0.42);
   for (const x of [-len / 2 + 0.3, 0, len / 2 - 0.3]) add(g, box(0.04, 0.04, 0.16, M.iron(), { pos: [x, 0.2, 0.35] }));
-  // Beer taps near the middle.
+  // Beer taps near the middle. (`thin`: left out of the bar's one plain box, which was as tall as they are from end to end:
+  // it pushed whatever stood on a bar off behind it, and hid it from your hand. They are solid by themselves. D-123.)
+  const t0 = g.children.length;
   add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), M.rust())).position.set(0.3, 1.19, -0.05);
   add(g, box(0.3, 0.05, 0.05, M.rust(), { pos: [0.3, 1.32, 0.0] }));
   for (const x of [0.2, 0.3, 0.4]) add(g, box(0.025, 0.14, 0.025, M.drift(), { pos: [x, 1.42, 0.02] }));
+  for (const o of g.children.slice(t0)) o.userData.thin = true;
+  g.userData.solids = [[0.3, 0.46, 0.1, 0.3, 1.26, 0]];
   return g;
 }
 

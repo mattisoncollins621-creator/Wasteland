@@ -162,7 +162,7 @@ export async function buildPub() {
     loose('lantern', tx + 0.05, TOP, tz + 0.02);
   }
   const BAR = 1.03;
-  loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.2, BAR, -2.75); loose('mug', 2.45, BAR, -2.8); loose('bottle', 3.8, BAR, -2.95);
+  loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.18, BAR, -2.7); loose('mug', 2.5, BAR, -2.64); loose('bottle', 3.8, BAR, -2.95);
   loose('candle', 0.65, H + 0.58, -D / 2 + 0.3); loose('candle', 2.95, H + 0.58, -D / 2 + 0.3);
   loose('bowl', 1.2, H + TOP, 2.6); loose('mug', 1.45, H + TOP, 2.45);
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);

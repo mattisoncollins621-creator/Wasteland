@@ -620,6 +620,24 @@
    }
   ]
  },
+ "axeChop": {
+  "gain": 0.55,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_axe_chop.ogg"
+   }
+  ]
+ },
+ "woodFall": {
+  "gain": 0.4,
+  "vary": 0.14,
+  "takes": [
+   {
+    "file": "ludo_wood_fall.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

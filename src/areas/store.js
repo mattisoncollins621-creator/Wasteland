@@ -75,7 +75,7 @@ export async function buildStore() {
   let c = 0;
   const loose = (kind, x, y, z) => { const { mesh, half } = F.tableware(kind); a._addDynamic(`${kind}-${c++}`, mesh, half, [x, y + half[1] + 0.003, z], { density: 0.6 }); };
   const TOP = 1.03;
-  loose('jug', -1.3, TOP, cz + 0.05); loose('bottle', -0.2, TOP, cz - 0.05); loose('lantern', 0.8, TOP, cz); loose('bowl', -0.7, TOP, cz + 0.05);
+  loose('jug', -1.55, TOP, cz + 0.05); loose('bottle', -1.2, TOP, cz - 0.03); loose('lantern', 0.95, TOP, cz); loose('bowl', -0.93, TOP, cz + 0.12);      // (clear of where Amos wipes)
   loose('mug', TX - 0.2, 0.76, TZ + 0.1); loose('candle', TX + 0.15, 0.76, TZ - 0.2);
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);

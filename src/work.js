@@ -6,6 +6,7 @@
 // errand, is picked up from there and set down there (Errands, and `load` in src/npc.js).
 import * as THREE from 'three';
 import { makeNetHeap } from './models/market.js';
+import { Splitter } from './firewood.js';
 
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -43,7 +44,7 @@ const MAKE = {
   linen: () => join([block(0.36, 0.016, 0.26, 0, 0.008, 0, 0xc9bfa6), block(0.35, 0.016, 0.25, 0.004, 0.024, -0.003, 0xb8ad93), block(0.34, 0.016, 0.245, -0.004, 0.04, 0.002, 0xc4b99f)]),
 };
 const shapes = {}; let toolMat = null;
-function toolMesh(name) {
+export function toolMesh(name) {
   const m = new THREE.Mesh((shapes[name] ??= MAKE[name]()), (toolMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
   m.name = `tool-${name}`; m.castShadow = true; return m;
 }
@@ -124,18 +125,8 @@ export const TASKS = {
     K.p(H.l.p, -0.12, 0.585, -1.2); K.d(H.l.f, 0.35, -1, 0.25); K.d(H.l.n, 0, -0.25, -1);
     H.lean = 0.5 + 0.05 * jab;
   } },
-  /** Splitting firewood: both hands on the axe, up over the shoulder, and down on the log. at: the top of the log. */
-  chop: { clip: 'Idle_Loop', tools: { l: 'axe' }, do(T, K, H) {
-    const P = 3.1, u = (T % P) / P, up = smooth(0.18, 0.5, u), fall = u < 0.56 ? 0 : Math.min(1, ((u - 0.56) / 0.075) ** 2), s = up * (1 - fall);
-    // The butt's hand: by the belt as the blade is on the log, over the head as it is raised. th: how far up the axe points from straight ahead.
-    const th = mix(-0.2, 2.35, s), arc = Math.sin(Math.PI * s), y = Math.sin(th), z = Math.cos(th), L = 0.585;
-    const bx = 0.0, by = mix(-L * Math.sin(-0.2) + 0.12, 0.82, s) + 0.1 * arc, bz = mix(-L * Math.cos(-0.2), -0.66, s) + 0.14 * arc;
-    K.d(H.tools.l.z, 0, y, z); K.d(H.tools.l.y, 0, z, -y);                               // (its edge is on the under side)
-    K.p(H.l.p, bx, by, bz); K.p(H.r.p, bx, by + y * mix(0.2, 0.3, s), bz + z * mix(0.2, 0.3, s));
-    // (Fingers over the handle from each side, palms on it.)
-    K.d(H.l.f, 0.55, z * 0.8, -y * 0.8); K.d(H.l.n, 0.8, -z * 0.5, y * 0.5); K.d(H.r.f, -0.55, z * 0.8, -y * 0.8); K.d(H.r.n, -0.8, -z * 0.5, y * 0.5);
-    H.lean = mix(0.36, -0.06, s) + 0.1 * fall * (1 - smooth(0.68, 0.9, u)); H.quick = u > 0.55 && u < 0.7;
-  } },
+  /** Splitting firewood (src/firewood.js, D-123): a round of many parts, with the wood itself, so it has a file of its own. */
+  chop: { clip: 'Idle_Loop', tools: {}, live: (npc) => (npc.area.wood ? new Splitter(npc, npc.area.wood) : null) },
   /** Mending a net on their knees: a fold of it held up in the left hand, the needle through and drawn tight with the right. at: that fold. */
   net: { clip: 'Fixing_Kneeling', tools: { r: 'needle' }, do(T, K, H) {
     const u = (T % 2.8) / 2.8, thru = smooth(0, 0.25, u) * (1 - smooth(0.25, 0.4, u)), draw = smooth(0.4, 0.62, u) * (1 - smooth(0.78, 1, u)), step = 0.02 * Math.sin(Math.floor(T / 2.8) * 2.1);
@@ -181,6 +172,7 @@ export class Work {
     // (Nothing left on the shelf: they lean on it. Kneeling at a net, the fold of it they hold comes up with their hand.)
     this.o = spot.work; if (spot.work.do === 'shelve' && !(this.o = shelf(npc.area, spot.work.at, this.K))) { this.o = spot.work; this.task = TASKS.rest; }
     if (spot.work.do === 'net') { const m = (this.drape = makeNetHeap()); m.position.set(spot.approach.x, spot.approach.y, spot.approach.z); m.rotation.y = spot.yaw; m.visible = false; npc.area.group.add(m); }
+    if (this.task.live) this.live = this.task.live(npc);
     this.tools = {};
     for (const [s, name] of Object.entries(this.task.tools)) { const m = toolMesh(name); m.visible = false; npc.area.group.add(m); this.tools[s] = m; }
   }
@@ -188,17 +180,18 @@ export class Work {
     this.t += dt; const H = this.H, pl = this.L.p, pr = this.R.p;
     // (`needs`: a thing of the place's that comes and goes. Without it they lean there.)
     const t = this.task.needs && !this.npc.area[this.task.needs]?.visible ? TASKS.rest : this.task;
-    t.do(this.t, this.K, H, this.o);
+    if (this.live) { this.live.tick(dt, H); H.quick = true; } else if (t.do) t.do(this.t, this.K, H, this.o); else { H.l.p = H.r.p = null; H.lean = 0; }
     const l = H.l.p ? H.l : null, r = H.r.p ? H.r : null;
     if (l) l.firm = !!H.quick; if (r) r.firm = !!H.quick;
     // (They bend as far as it takes to get to it: somebody short, or a table one cannot stand close to.)
     const A = this.npc.reach?.arm, short = A ? Math.max(l && A.l.w > 0.9 ? A.l.short || 0 : 0, r && A.r.w > 0.9 ? A.r.short || 0 : 0) : 0;
-    this.more = Math.min(TASK.bend, Math.max(0, (this.more || 0) + (short > 0.004 ? 0.9 : short < 0.001 ? -0.02 : 0) * dt));
+    this.more = Math.min(this.live ? 0 : TASK.bend, Math.max(0, (this.more || 0) + (short > 0.004 ? 0.9 : short < 0.001 ? -0.02 : 0) * dt));
     this.npc.handsOn(l, r, H.lean + this.more, 'work');
     H.l.p = pl; H.r.p = pr;                                       // (a task that has no use for a hand sets its point to null)
   }
   /** What they hold goes where the hand has just gone (called after the hands are placed). */
   hold() {
+    this.live?.hold();
     if (this.drape) { const w = smooth(0.1, 0.9, this.npc.reach?.arm.l.w ?? 0); this.drape.visible = w > 0.02; this.drape.scale.y = Math.max(0.02, w); }
     for (const s of ['l', 'r']) {
       const m = this.tools[s]; if (!m) continue;
@@ -209,6 +202,7 @@ export class Work {
     }
   }
   end() { for (const m of Object.values(this.tools)) m.removeFromParent();
+    this.live?.end();
     if (this.drape) { this.drape.traverse((m) => m.geometry?.dispose()); this.drape.removeFromParent(); }
     if (this.npc.handsFor === 'work') this.npc.handsOn(null); }
 }
@@ -232,14 +226,14 @@ export class Errands {
     if (!spot?.slots) return null;
     let S = this.at.get(spot); if (S) return S;
     const b = spot.type === 'sit' ? spot.approach : spot.seat, s = Math.sin(spot.yaw), c = Math.cos(spot.yaw);
-    S = spot.slots.map(({ x, y, z, yaw, at }) => (at ? { x: at[0], y: at[1], z: at[2], yaw, up: at[1] - b.y, d: null } : { x: b.x - c * x + s * z, y: b.y + y, z: b.z + s * x + c * z, yaw: spot.yaw - Math.atan2(x, z) * (y < 0.4 ? 1 : 0.7), up: y, d: null }));        // (square to whoever sets it down, more or less)
+    S = spot.slots.map(({ x, y, z, yaw, at, rim }) => (at ? { x: at[0], y: at[1], z: at[2], yaw, up: at[1] - b.y, within: rim !== undefined, rim, d: null } : { x: b.x - c * x + s * z, y: b.y + y, z: b.z + s * x + c * z, yaw: spot.yaw - Math.atan2(x, z) * (y < 0.4 ? 1 : 0.7), up: y, d: null }));        // (square to whoever sets it down, more or less)
     this.at.set(spot, S); return S;
   }
   has(slot) { if (slot.d && (slot.d.gone || slot.d.placed !== slot)) slot.d = null; return !!slot.d; }
   /** The crate to take from here (the last one set down), or the place for the next one, or null. */
   top(spot) { const S = this.slots(spot); if (!S) return null; for (let i = S.length - 1; i >= 0; i--) if (this.has(S[i])) return S[i]; return null; }
   free(spot) { const S = this.slots(spot); if (!S) return null; let i = S.length; while (i > 0 && !this.has(S[i - 1])) i--; return S[i] || null; }
-  put(slot) { if (this.A.full) return null; const d = this.make(`crate-e${this.n++}`, slot); d.placed = slot; d.spill = 0; slot.d = d; return d; }
+  put(slot) { if (this.A.full) return null; const d = this.make(`crate-e${this.n++}`, slot); d.placed = slot; d.spill = 0; slot.d = d; this.A.onErrandCrate?.(d); return d; }
   take(slot) { slot.took = this.A.time; const d = slot.d; slot.d = null; if (d && !d.gone) { d.placed = null; this.A.removeLoose(d); } }
   /** Whether you could see a thing come or go there. */
   seen(p) {

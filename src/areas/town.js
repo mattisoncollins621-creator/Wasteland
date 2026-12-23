@@ -27,6 +27,8 @@ import { Splashes } from '../splash.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 import { loadCreatures } from '../creature.js';
 import { makeStreetLights } from '../lamps.js';
+import { Woodpile } from '../firewood.js';
+import { toolMesh } from '../work.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-13, -16], PUB_ROT = Math.PI / 2;     // front on the same line as the houses (x = -8), 3 m from the next house
@@ -70,7 +72,7 @@ export const AMOS_STALL = { pos: [7.6, -20.4], top: 0.93 };
 const inCart = (at, rot) => {
   const p = (x, z) => { const [a, b] = toWorld([x, z], at, rot); return [a, b]; }, [px, pz] = p(0, 1.02), [hx, hz] = p(0, 0.6);
   return { type: 'work', pos: [px, 0, pz], yaw: Math.atan2(at[0] - px, at[1] - pz), work: { do: 'rest', at: [hx, 0.8, hz] },
-    slots: [[0, 0.4, 0], [0, 0.04, 0], [0, 0.4, 0.28], [0, 0.04, 0.28]].map(([x, z, up]) => { const [a, b] = p(x, z); return { at: [a, 0.44 + up, b], yaw: rot + Math.PI }; }) };
+    slots: [[0, 0.4, 0], [0, 0.04, 0], [0, 0.4, 0.28], [0, 0.04, 0.28]].map(([x, z, up]) => { const [a, b] = p(x, z); return { at: [a, 0.44 + up, b], yaw: rot + Math.PI, rim: 0.8 }; }) };
 };
 export const TOWN_SPOTS = {
   'pier-boats': { type: 'stand', pos: [PIER_X + 0.9, 0, QUAY + 5], yaw: -Math.PI / 2, anim: 'Idle_Talking_Loop' },          // Odessa and her crews
@@ -81,7 +83,7 @@ export const TOWN_SPOTS = {
   'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 0.85], yaw: Math.PI, anim: 'Idle_Talking_Loop',
     work: { do: 'papers', at: [FAYE_TABLE[0] + 0.22, 0.78, FAYE_TABLE[1] + 0.18] }, slots: [{ x: -0.6, y: 0, z: 0.16 }] },      // (on the ground by it: on the table it hid the table from Lottie)   // across the table from her
   'quay-talk': { type: 'stand', pos: [-11, 0, QUAY - 1.9], yaw: 0.4, anim: 'Idle_Talking_Loop' },                           // Faye among the harbor workers
-  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0.6, y: 0, z: 0.14 }, { x: 0.6, y: 0.28, z: 0.14 }] },
+  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0.44, y: 0, z: -0.44 }, { x: 0.44, y: 0.28, z: -0.44 }] },
   'pub-handcart': inCart([-9.3, -23.9], 0.5),
   'amos-stall': { type: 'work', pos: [7.6, 0, -21.3], yaw: 0, work: { do: 'wipe', at: [7.78, AMOS_STALL.top, -20.69] }, slots: [{ x: 0.38, y: AMOS_STALL.top, z: 0.67 }] },
   'bollard-seat': { type: 'sit', pos: [4, 0, QUAY - 0.45], yaw: Math.PI, approach: [4.2, 0, QUAY - 1.55], seatH: 0.62 },    // Junie eats on a mooring bollard
@@ -339,7 +341,6 @@ export async function buildTown(settings) {
   // already in the town). From the cart, Lottie can see Faye's table (checked by the smoke test).
   a.place(K.makeHandcart(), [-9.3, 0, -23.9], { rotY: 0.5, collider: [0.9, 0.8, 1.3] });
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [-11.2, 0, -23.7], { scale: 1.2, collider: 'bounds' }); spotShade(-11.2, -23.7, 0.8);
-  a.place(K.makeFirewood(), [-11.2, 0, -23.6], { collider: 'none' });                    // a log stood on it, and what is split already (src/work.js, `chop`)
   mark('pub_handcart', -9.3, 0, -23.9); mark('chopping_block', -11.2, 0, -23.7);
   // A bench by the quay for Odessa's catch tally: on the grass at the quay's east end, looking out over the harbor
   // towards the pier (Matt, Dec 16: moved off the cobbles onto the grass he was looking at).
@@ -510,7 +511,9 @@ export async function buildTown(settings) {
     const [ax, az] = toWorld([0.1, -0.94], [x, z], stallFace(x, i)), [wx, wz] = toWorld([0.1, -0.29], [x, z], stallFace(x, i));
     a.addSpot('work', [ax, 0, az], stallFace(x, i), { work: { do: 'wipe', at: [wx, 0.93, wz] } });
   });
+  // (Where the firewood is split: its logs, its pile and its axe, D-123. The ground there is 5 cm up.)
   for (const [name, t] of Object.entries(TOWN_SPOTS)) a.addSpot(t.type, t.pos, t.yaw, { approach: t.approach, seatH: t.seatH, anim: t.anim, noGlide: t.noGlide, work: t.work, slots: t.slots, name });
+  { const c = a.named['chopping-block']; a.wood = new Woodpile(a, { x: c.approach.x, y: 0.05, z: c.approach.z }, c.yaw, toolMesh('axe')); a.tickers.push((dt) => a.wood.tick(dt)); a.onDispose.push(() => a.wood.dispose()); }
   const plantDoor = toWorld([TIDAL.doorX, TIDAL.d / 2 + 1.2], [22, QUAY + 9], Math.PI);
   a.addSpot('work', [plantDoor[0], 0, plantDoor[1]], Math.PI, { anim: 'Idle_FoldArms_Loop' });                          // at the plant's doors
   for (const [x, z, yaw] of [[PX - 1.6, QUAY + 6, -Math.PI / 2], [PX + 1.6, QUAY + 11, Math.PI / 2], [PX, QUAY + PL - 0.6, 0]]) {

@@ -16,6 +16,7 @@ import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
 import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
 import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 import { Reach } from './reach.js';
+import { Stance } from './stance.js';
 import { Work, TASKS, TASK, LOAD } from './work.js';
 import { handsInfo } from './hands.js';
 
@@ -228,12 +229,16 @@ export class NPC {
   talkTick(dt, hero) {
     const o = this.obj, seated = this.state === 'act' && (this.spot?.type === 'sit' || this.spot?.type === 'sleep');
     if (!this.talkWas) { this.talkWas = { name: this.currentName, moving: this.state === 'walk' || this.state === 'stroll' }; if (this.talkWas.moving) this.play('Idle_Loop'); }
-    if (!seated) { const e = hero.camera.position; this.yaw = turnBy(this.yaw, Math.atan2(e.x - o.position.x, e.z - o.position.z), dt, 6); o.rotation.y = this.yaw; }
+    const live = this.work?.live; if (live) live.wait = true;
+    if (live && !live.canTurn) { this.yaw = turnBy(this.yaw, live.yaw, dt, 6, 2.7); o.rotation.y = this.yaw; }
+    else if (!seated) { const e = hero.camera.position; this.yaw = turnBy(this.yaw, Math.atan2(e.x - o.position.x, e.z - o.position.z), dt, 6); o.rotation.y = this.yaw; }
     this.looking = true; this.lookT = 2; this.lookTick(dt);
     this.mouthTick(dt);
+    // (In the middle of a piece of work with a thing in their hands, they bring it to where it can wait: src/firewood.js.)
+    if (live) { this.playOn(dt); live.W.tick(dt); return; }
     this.mixer.update(dt); this.applyLook();
   }
-  talkEnd() { const w = this.talkWas; this.talkWas = null; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
+  talkEnd() { const w = this.talkWas; this.talkWas = null; if (this.work?.live) this.work.live.wait = false; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
   /** Whether they mean the player harm without being given a reason (the gunman). */
   get hostile() { return !!this.gunman && this.sheet.alive; }
   /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
@@ -437,6 +442,8 @@ export class NPC {
     if (!l && !r && !lean && !this.reach) return;
     (this.reach ??= new Reach(this.obj, handsInfo()?.outfits?.[this.look?.outfit] || null, this.scale)).to(l, r, lean);
   }
+  /** Their feet stood where the work wants them, and the hips over them (src/stance.js); off, they are the clip's again. */
+  stand(on) { if (on || this.stance) (this.stance ??= new Stance(this.obj, this.scale)).on = on; return this.stance; }
   /** Both palms on the sides of a crate: the one in their arms, wherever it is on its way, or the one they reach for
    *  (`at` x, y, z and the way it is turned). lean: how far they bend to it. */
   carryHands(at = null, lean = 0) {
@@ -511,8 +518,15 @@ export class NPC {
   // ---- At work (D-122, src/work.js) ----
   /** Whether what they do at `spot` is its work, with their hands on it: not while they talk, or are there for something else. */
   works(spot) { const a = this.actAnim ?? spot?.anim; return !!spot?.work && !spot.temp && (!a || a === 'Interact'); }
+  /** In the middle of something that wants finishing (a log half split): they see it through before they go. Only while it
+   *  is there to be seen. */
+  finishing(area) {
+    const w = this.work?.live; if (!w || this.state !== 'act') return false;
+    if (w.done || !w.busy || area.time - (w.seen ?? -9) > 0.5) return false;
+    w.leaving = true; this.quit = true; return true;
+  }
   workTick(dt, near) {
-    const s = this.spot, on = near && this.state === 'act' && !this.talkWas && !this.limpNow && this.works(s) && Math.abs(Math.atan2(Math.sin(s.yaw - this.yaw), Math.cos(s.yaw - this.yaw))) < 0.3;
+    const s = this.spot, on = near && this.state === 'act' && (!this.talkWas || this.work?.live) && !this.limpNow && this.works(s) && (this.work?.live || Math.abs(Math.atan2(Math.sin(s.yaw - this.yaw), Math.cos(s.yaw - this.yaw))) < 0.3);
     if (!on) { if (this.work) { this.work.end(); this.work = null; } return; }
     if (this.work?.spot !== s) { this.work?.end(); this.work = new Work(this, s); }
     this.work.tick(dt);
@@ -814,6 +828,7 @@ export class NPC {
   }
 
   next(area) {
+    if (this.finishing(area)) return; this.quit = false;
     // (First the crate they are to take from here, or the one they no longer carry, D-122.)
     if ((this.shed && this.carried && this.startLoad(false, 'next')) || (this.fetch && !this.carried && this.startLoad(true, 'next'))) return;
     if (this.fetch && this.sure && !this.carried) this.setCarry(true);         // (what the story has them carry, they carry)
@@ -1687,8 +1702,9 @@ export class NPC {
       if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
         const p = this.agent.position();
         o.position.set(p.x, p.y, p.z);
-        this.yaw = turnBy(this.yaw, this.spot.yaw, dt, 6);
+        const live = this.work?.live; this.yaw = live ? turnBy(this.yaw, live.yaw, dt, 6, 2.7) : turnBy(this.yaw, this.spot.yaw, dt, 6);
       }
+      if (this.quit && !this.finishing(area)) { this.next(area); return; }
       // One of the six stays until their day sends them on; anyone else moves on after a while.
       if (!this.person && !this.left && (this.timer -= dt) <= 0) this.leave(area);
     } else if (this.state === 'rise') {
@@ -1778,8 +1794,10 @@ export class NPC {
     if (this.load) this.loadHands(); else if (this.carried && this.carried.visible) this.carryHands();
     this.workTick(dt, this.near);
     const R = this.reach && !this.reach.idle ? this.reach : null;
-    this.reachWas?.before(); this.reachWas = R;
+    const S = this.stance && !this.stance.idle ? this.stance : null;
+    this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S;
     this.mixer.update(dt);
+    S?.after(dt, this.yaw);
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook();
     if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }          // (holding: what is in their hands goes where they have just gone)
   }

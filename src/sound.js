@@ -66,6 +66,8 @@ export const SOUND_LIST = [
   { kind: 'bodyDrag', group: 'The world', name: 'Dragging a body', when: 'You drag someone along the ground: it goes on for as long as you move' },
   { kind: 'cartRoll', group: 'The world', name: 'Handcart wheels', when: 'The Mouton sisters wheel their handcart near you: it goes on while it rolls' },
   { kind: 'search', group: 'The world', name: 'Searching pockets', when: 'You open the search page on someone lying' },
+  { kind: 'axeChop', group: 'The world', name: 'An axe splitting a log', when: 'Someone splits firewood near you (Lottie, by the pub in the early morning)' },
+  { kind: 'woodFall', group: 'The world', name: 'Split wood knocking down', when: 'Each half of a split log falls, or is laid on the pile' },
   { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
