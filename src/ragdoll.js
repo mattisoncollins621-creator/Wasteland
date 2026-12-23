@@ -31,7 +31,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * up        a little lift with the push, so the feet leave the ground and do not trip the fall (m/s)
  * edge      someone alive is kept on ground people can walk on (until build 2's water): metres off it they may lie,
  *           and how hard they are brought back (1/s)
- * float     a limp body in the sea: how far under the trunk and head ride, and the limbs; how fast the water slows them
+ * float     a limp body in the sea: how far under the trunk and head ride, and the limbs; how fast the water slows them, and
+ *           lays a limb flat on it (lay: per second)
  * tow       held up in the sea by the shoulders (src/player.js, `buoyTo`): up: metres from the middle of the chest to them;
  *           ride: how far under the chest is; tilt: head up (radians); pull, most: how fast it comes to your hands (per
  *           second, m/s); turn, spin: how fast it is turned on its back; far: left this far behind for `slack` seconds, it is lost
@@ -49,7 +50,7 @@ export const RAG = {
   cone: { rate: 14, most: 9 },
   push: { blow: 2.3, thrown: 2.8, shot: 3.2, none: 0.9, hips: 0.45, legs: 0.1 }, up: 0.5,
   edge: { off: 0.32, back: 9 },
-  float: { under: [-0.1, 0.02], slow: 2.2 },
+  float: { under: [-0.1, 0.02], slow: 2.2, lay: 2.4 },
   tow: { up: 0.17, ride: 0.06, tilt: 0.04, pull: 7, most: 2.6, turn: 6, spin: 3.2, far: 0.85, slack: 2.2 },
   drag: { far: 1.3, speed: 3.2 },
   grip: { arm: { at: -0.012, r: 0.036, half: 0.05, fade: 0.06 }, leg: { at: -0.05, r: 0.039, half: 0.05, fade: 0.07 }, paw: { at: -0.05, r: 0.02 } },
@@ -249,10 +250,18 @@ export class Ragdoll {
     if (W && t.y < W.level + 0.6) {
       let wet = 0;
       for (const p of this.parts) {
-        const q = p.body.translation(), level = W.bounds && q.x > W.bounds[0] && q.x < W.bounds[2] && q.z > W.bounds[1] && q.z < W.bounds[3] ? W.surface(q.x, q.z) : -Infinity;
+        // (Where the middle of it is: a limb's own place is its joint.)
+        const q0 = p.body.translation(), r0 = p.body.rotation(), mid = p.P.to && p.end ? _p.copy(p.end).multiplyScalar(0.5).applyQuaternion(_q.set(r0.x, r0.y, r0.z, r0.w)) : _p.set(0, 0, 0), q = { x: q0.x + mid.x, y: q0.y + mid.y, z: q0.z + mid.z }, level = W.bounds && q.x > W.bounds[0] && q.x < W.bounds[2] && q.z > W.bounds[1] && q.z < W.bounds[3] ? W.surface(q.x, q.z) : -Infinity;
+        const held = this.hold?.sea;
+        // (And a limb comes to lie flat on it, a knee or an elbow opening as it does: held up by its middle alone, a shin floated on end with its boot in the air.)
+        if (p.P.to && p.end && this.over !== 'swims' && !held && q.y < level + 0.35) {
+          const along = (o, out) => { const r = o.body.rotation(); return out.copy(o.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)).normalize(); }, d = along(p, _v), to = p.P.hinge && p.parent?.end ? along(p.parent, _v2) : _v2.copy(d); to.y *= 0.15; to.normalize();
+          _n.crossVectors(d, to); const sn = _n.length(), a = Math.atan2(sn, d.dot(to));
+          if (a > 0.15 && sn > 1e-4) { const g = p.body.angvel(), w = a * RAG.float.lay / sn, k = Math.min(1, dt * 6); p.body.setAngvel({ x: g.x + (_n.x * w - g.x) * k, y: g.y + (_n.y * w - g.y) * k, z: g.z + (_n.z * w - g.z) * k }, true); }
+        }
         if (q.y >= level - 0.02) continue;
         wet++;
-        if (this.hold?.sea && p === this.byBone[this.spec.chest]) continue;           // (held up: `buoyTo` says how that goes)
+        if (held && p === this.byBone[this.spec.chest]) continue;           // (held up: `buoyTo` says how that goes)
         const v = p.body.linvel();
         // (Going in with their wits about them, they go right under before they come up: src/swim.js.)
         if (this.over === 'swims') { const k = Math.min(1, dt * 3); p.body.setLinvel({ x: v.x * (1 - k), y: v.y + (-1.9 - v.y) * k, z: v.z * (1 - k) }, true); continue; }

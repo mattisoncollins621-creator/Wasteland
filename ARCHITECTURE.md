@@ -82,6 +82,14 @@ src/
   work.js             what people do with their hands at their places (D-122): the tasks, the tools in them, and the crates
                       that stand at the two ends of an errand
   fullscreen.js       full screen (D-124): wanted or not, asked for at a click or a key, Esc lent to the game, the setting kept true
+  swim.js             townsfolk in the water (phase 4, build 2, D-125): one person from going over the edge to walking off (Swim, a
+                      small state machine of its own: fall, tread, swim, wait, struggle, mount, climb, over, stand, wade, ashore), their
+                      feet on the rungs (Feet), what they do about being wet, and whoever floats out cold (afloat)
+  watermap.js         where open water is, the way from any of it to the nearest ladder or beach, and the edges people go in by (D-125);
+                      worked out once from what is solid, when a place with water is loaded
+  ladders.js          what a ladder is: its rungs, rails and way up, for you and for townsfolk (D-125; it was src/player.js's own)
+  overboard.js        somebody in the water, and everybody else (D-125): the lines and sounds of it, who comes to look, what it costs you
+  barks.js            short lines said in passing (D-125): which may be said, when each rests, one at a time; words in data/barks.json
   firewood.js         splitting firewood (D-123): the logs, halves, pile and axe at a chopping block (Woodpile), and somebody at work on
                       them, part by part (Splitter; SPLIT says how long each part takes and how they stand in it)
   stance.js           legs that belong to the work (D-123): two planted feet that step one at a time, hips and knees to suit

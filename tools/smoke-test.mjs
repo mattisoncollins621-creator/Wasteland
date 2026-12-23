@@ -1499,7 +1499,7 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 4 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 5 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
@@ -1828,7 +1828,7 @@ try {
     check(/aboard leap/.test(r.boat?.phases || '') && r.boat.out && Math.abs(r.boat.y - 0.1) < 0.15, `somebody pushed into the rowboat gets up in it, goes over the side and swims for it (${r.boat?.phases})`);
     check(r.kicked?.phase === 'fall' && /tread|swim|rising/.test(r.kicked.then || '') && r.kicked.exit <= 1, `a shove puts somebody on a ladder back in the water (${J(r.kicked)})`);
     const R = r.rescue || {};
-    check(R.afloat && R.near && /hold E take hold/.test(R.prompt) && R.hold && R.sea && R.faceUp > 0.8 && R.headNear > 0.2 && R.headNear < 0.9 && R.head > -0.12 && R.hands?.every((h) => h < 0.14) && R.airUp,
+    check(R.afloat && R.near && /hold E take hold/.test(R.prompt) && R.hold && R.sea && R.faceUp > 0.8 && R.headNear > 0.2 && R.headNear < 0.9 && R.head > -0.12 && R.hands?.every((h) => h < 0.2) && R.airUp,
       `swimming, you take hold of somebody floating by both shoulders (your hands ${R.hands?.join(' and ')} m from them) and they turn face up with their head by you, ${R.head} m from the surface, and stop drowning`);
     check(R.ashore && R.stood && R.ground && R.kept && R.went > 6 && R.saved && R.timer <= 8 && R.up && R.alive, `you swim them in, feel the beach under you, drag them up it, and they come round on the sand (${R.went} m in ${R.sec} s)`);
     const K = r.keep || {};

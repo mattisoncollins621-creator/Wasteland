@@ -96,30 +96,27 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build 2 (water), when Matt says so
+## Next: the new Jonah and Wren, when Matt says so
 
-**The live build is `8501962`** (402 checks, none failed): the fix pass, its touch-up and full screen (D-122, D-123, D-124). Matt, Dec 22: "When the fix pass is published, stop.
-Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (their
-pictures are done), then builds 3 and 4 and the rest as planned.
+**The live build is `PENDING`** (PENDINGCHECKS checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
+come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), and the rest as planned.
 
-**Read these before planning (Matt, Dec 22; all in the plan doc):**
+**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built"; a benchmark v13 run (its water step is new; sending the picture had
+0.4 to 0.5 ms left of its 11); the five sounds by ear; and whether Opus 5.6 goes on with builds 3 to 6 ("Matt plays it to decide").
 
-- **Build 2 (water), what it does:** the Phase 4 tab: its row in "The nine builds", and under "Parked for phase 4" the note "Pushing people into
-  the water" (Matt's four choices: off the edge, in the water, drowning, a crime) and "Water needs townsfolk who can swim". From build 1,
-  `RAG.edge` and `RAG.float` are the stand-ins it replaces.
-- **Build 2, what people say:** the "Phase 4 words" tab. Final (Matt, Dec 22): every "Out of the water" line in part 3, "On fire" and "In the
-  water" in part 4, and two lines in part 6 (in the water; the first push). Nothing else in those parts is final, Jonah's and Wren's "On fire"
-  line included. A line is used only once its heading or its row says final. The rules for the lines are easy to miss:
-  - They stand at the end of part 2, "How often a line is heard". Each of the fifteen says their own line once in the whole game, then
-    "Again?", then only a look. Any other line rests three game days. Six cold lines play only in the cold months (act one is late fall, so
-    all of them play now).
-  - "Who fights back", at the top of part 3, holds here too: whoever climbs out may come after you, but Hester, Faye, Eli, Amos, Price, Verna
-    and Corwin never do. Odessa uses only the shared lines with no swearing.
-  - Nobody in Goodhaven says "drown". They say "gone out".
-- **Build 2 and the Chromebook:** sending the picture has 0.4 to 0.5 ms left of its 11 (Dec 23), so add few draws.
-- **Keep the screen awake while playing (goes in with build 2, unless Matt says no):** his phone went to sleep during a benchmark, and a Chromebook played with a
-  controller may do the same. The browser's Screen Wake Lock (`navigator.wakeLock`), held while the game is being played, let go in the menus and
-  asked for again when the page comes back to the front.
+**What build 2 left for later builds:**
+
+- **Builds 3 and 4:** the six (and later the fifteen) can go under for good until the protection switch is in. `NEVER_FIGHT` (`src/swim.js`) is the seven who never hit back: so far
+  only climbing out of the water asks it. The "On fire", "Bumped" and "Hit" lines go into `src/data/barks.json` as their headings turn final; `overboard.js` shows how a line is
+  asked for (`barks.say(group, who, { after, alive })`).
+- **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
+- **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
+- **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
+- **Warm months:** `cold` in `makeBarks` says yes always (act one is late in the fall): it needs the calendar when there is one.
+- **A quick look at anything:** `tools/dev/step.mjs <script.js> <out folder>` steps the game by hand and draws only the pictures asked for (the header says how).
+
+**Read these before planning (all in the plan doc):**
+
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
   after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4; build 2 too).
 - **Before build 7:** remind Matt about a second builder. The publish guard has to be built first (the Plan tab, "Two builders at once",
@@ -153,8 +150,9 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-22, after the fix pass and its touch-up)
+## Where things stand (2026-12-23, after build 2)
 
+- **Phase 4, build 2 (water) is published** (D-125): `PENDING`, PENDINGCHECKS checks; benchmark v13, saves version 5.
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
@@ -192,8 +190,7 @@ What it left that a later build will meet:
 - **Build 1's pieces:** `src/ragdoll.js` (`RAG`, `HUMAN`, `DOG`, the groups, `Ragdoll`, `ragKeeper`), `src/bodies.js`
   (`BODIES`, `POCKETS`, `SISTERS`, records in `save.memory`), `src/search.js` (the search page), `npc.limp`,
   `riseFromLimp`, `tumble`, `dropCarried`, `handsOn`, `layOut` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).
-  For build 2 (water): the living are held back at a drop by `RAG.edge` and the dead float by `RAG.float`; both
-  are stand-ins for swimming and drowning. For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
+  For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
   build 8 (condition): the `f` (fresh) and `d` (dirty) marks have words and no effect.
 - **The Story chat's words for later builds** are in the "Phase 4 words" tab (Dec 22): caught, bribe and threat (build 6), haggling, the bath
   and the laundry (6 and 8), the condition lines (8). All are drafted and wait for Matt to read them aloud. The perks' names (9) wait for the

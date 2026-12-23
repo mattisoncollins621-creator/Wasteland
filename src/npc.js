@@ -1770,7 +1770,7 @@ export class NPC {
       else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' }); }
     }
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
-    if (this.saw && this.senses && (this.saw.tell -= dt) <= 0) { const s = this.saw; this.saw = null; area.onTold?.(this, s.kind, s); }
+    if (this.saw && this.senses && !this.swim && (this.saw.tell -= dt) <= 0) { const s = this.saw; this.saw = null; area.onTold?.(this, s.kind, s); }
     if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down' && this.state !== 'burn') {
       const hero = area.hero;
       if (this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);
