@@ -1327,7 +1327,7 @@ function meleeTick() {
 }
 canvas.addEventListener('mousedown', (e) => {
   if (hud.menuOpen() || soundRoom.open || bench.active || creator.isOpen || wait.open || passing) return;
-  if (!player.locked) { canvas.requestPointerLock?.(); return; }
+  if (!player.locked) { lockMouse(); return; }
   if (e.button === 2) guardDown(); else if (e.button === 0) attackDown(); else if (e.button === 1) { e.preventDefault(); lockKey(); }
 });
 /** The lock key (X, a middle click, a click of the right stick): take hold of whoever you look at, or let go. */

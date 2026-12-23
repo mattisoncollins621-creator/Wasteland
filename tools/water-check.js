@@ -45,9 +45,11 @@
       runs.push(R); a.removeNpc(n);
     }
     out.runs = runs;
-    // (By your own hands: a click with them down. RULES: a check of something the player does presses the player's button.)
-    { const n = make(7, -7.5, 34); W.view(null); me(-6.45, 0.97, 34, Math.PI / 2, -0.1); await wait(500); me(-6.45, 0.97, 34, Math.PI / 2, -0.1); await wait(200); const c = document.querySelector('canvas'), before = P.lastShove; for (let i = 0; i < 4 && n.state !== 'swim'; i++) { c.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); await wait(900); }
-      out.click = { shoved: P.lastShove !== before && P.lastShove?.who === n, in: n.state === 'swim' }; a.removeNpc(n); W.view([-13, 1.5, 40], [-6, -1, 33], true); }
+    // (By your own hands: a click with them down. RULES: a check of something the player does presses the player's button.
+    //  The game is told that it has the mouse: asked for it here, the test browser gives it and takes it back when it likes,
+    //  and each time it does the handbook opens and the world stands still for whatever check comes next.)
+    { const n = make(7, -7.5, 34); W.view(null); me(-6.45, 0.97, 34, Math.PI / 2, -0.1); await wait(500); me(-6.45, 0.97, 34, Math.PI / 2, -0.1); await wait(200); const c = document.querySelector('canvas'), before = P.lastShove; Object.defineProperty(P, 'locked', { value: true, configurable: true }); for (let i = 0; i < 4 && n.state !== 'swim'; i++) { c.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })); await wait(900); }
+      out.click = { shoved: P.lastShove !== before && P.lastShove?.who === n, in: n.state === 'swim' }; delete P.locked; a.removeNpc(n); W.view([-13, 1.5, 40], [-6, -1, 33], true); }
     // (From further off than a shove carries, they only stagger.)
     { const n = make(6, -6.2, 34); out.far = shove(n, -1, 0); step(1); a.removeNpc(n); }
 
