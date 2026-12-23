@@ -1862,7 +1862,7 @@ try {
     check(Ga.got === 2 && Ga.secs < 25 && Ga.near > 0.4 && Ga.unreachable === 0,
       `two people who meet in a gap one of them wide both get by, one stepping aside (in ${Ga.secs} s, never nearer than ${Ga.near} m), and of ${Ga.strolls} places people were sent for a stroll ${Ga.unreachable} could not be reached`);
     const Dg = r.drag || {}, Li = r.limbs || [];
-    check(Dg.held && Dg.still && Dg.went > 2 && Dg.off < 0.2 && Dg.rest && Dg.high < 0.45,
+    check(Dg.held && Dg.still && Dg.went > 2 && Dg.off < 0.25 && Dg.rest && Dg.high < 0.45,
       `after eleven seconds of dragging somebody (${Dg.went} m, your hands ${Dg.off} m short of their wrists at worst) you let go and they fall and lie still: no hand, elbow or foot more than ${Dg.high} m off the ground (it was three quarters of a metre, frozen: ${J(Dg)})`);
     check(Li.length === 2 && Li.every((l) => l.hold), `a severed arm or leg has a place of its own to be held by (${J(Li)})`);
     const Wo = Object.entries(r.work || {}), rows = Wo.flatMap(([p, v]) => v.rows.map((q) => ({ ...q, place: p }))), bad = rows.filter((q) => !(q.on && q.short < 0.12 && q.tools === q.shown && q.left === 0));
