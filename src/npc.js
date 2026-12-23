@@ -123,6 +123,16 @@ export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocke
 // sneaking. yaw, pitch: how far a head turns and tilts (radians); neck: the share of it the neck takes (the head
 // the rest); ease: how quickly the head comes round.
 export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75 };
+/**
+ * Giving way (D-122; Matt's video of Dec 22: two men walking on the spot against one another at the corner of the pub).
+ * Two people who meet where there is room for one stop dead, each with somewhere to be, and tread on the spot. Now
+ * one of them stands aside until the other is by. slow: the share of the pace they want under which they are held up;
+ * after: seconds of that before anything is done; meet: metres to whoever is in the way; back, side: how far back and
+ * to the side of the other's way the places to stand are, nearest first; clear: metres that place is off the other's way;
+ * past: metres beyond where they met the other has gone when the way is free; most: the longest anyone waits (s);
+ * ask: seconds behind somebody standing about before they are made to move on.
+ */
+export const YIELD = { slow: 0.4, after: 0.25, meet: 1.25, back: [0.5, 0.9, 1.4, 2, 2.7], side: [0.8, 1.15, 1.5], clear: 0.78, past: 0.7, most: 5, ask: 1.1 };
 const _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _ax = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
 const turnBy = (yaw, want, dt, quick = 8, cap = GAIT.turn) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)), most = cap * dt; return yaw + Math.max(-most, Math.min(most, d * Math.min(1, dt * quick))); };
 /** How far (radians) someone with a hurt leg leans onto it at each step. */
@@ -178,7 +188,7 @@ export class NPC {
       const p = at ? (({ x, y, z }) => new THREE.Vector3(x, y, z))(area.onNav(at[0] ?? at.x, at[1] ?? at.y, at[2] ?? at.z)) : spot ? spot.approach : this.randomPlace(area);
       this.agent = area.crowd.addAgent({ x: p.x, y: p.y, z: p.z }, {
         radius: CFG.radius, height: CFG.height, maxAcceleration: 6, maxSpeed: (this.pace = CFG.walkSpeed * rand(0.85, 1.15)),
-        collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 2,
+        collisionQueryRange: 2.5, pathOptimizationRange: 9, separationWeight: 0.3,
       });
       obj.position.copy(p);
       if (spot) { spot.claimedBy = this; this.spot = spot; this.arrive(true); }
@@ -434,9 +444,12 @@ export class NPC {
     this.handsOn(H[1], H[0], 0, 'crate');
   }
 
-  /** A random walkable point (or, failing that, any spot's approach point). */
+  /** A random place they can walk to (or, failing that, any spot's approach point). (The walking map also has floor
+   *  inside the buildings and on some roofs, which nobody can get to: until D-122 somebody out for a stroll could be
+   *  sent there, and went to and fro in front of the wall it was behind for up to a minute and a half.) */
   randomPlace(area) {
-    const r = area.query.findRandomPoint();
+    const from = this.agent ? this.agent.position() : area.spots[0]?.approach;
+    const r = from ? area.query.findRandomPointAroundCircle({ x: from.x, y: from.y, z: from.z }, 45) : area.query.findRandomPoint();
     if (r.success) return new THREE.Vector3(r.randomPoint.x, r.randomPoint.y, r.randomPoint.z);
     const s = area.spots[Math.floor(Math.random() * area.spots.length)];
     return s.approach.clone();
@@ -447,7 +460,7 @@ export class NPC {
     this.spot = null;
     this.target = this.randomPlace(area);
     this.agent.requestMoveTarget({ x: this.target.x, y: this.target.y, z: this.target.z });
-    this.state = 'stroll'; this.stuck = 0; this.going = null;
+    this.state = 'stroll'; this.stuck = 0; this.going = null; this.aside = null;
   }
 
   play(name, { once = false, fade = 0.2 } = {}) {
@@ -532,9 +545,12 @@ export class NPC {
    */
   getOn(dt, area, p, to) {
     const G = (this.going ??= { x: p.x, z: p.z, t: 0, tries: 0, side: 1, round: 0, far: 0, since: 0 });
+    if (this.wayFor(dt, area, p, to)) { G.t = 0; G.round = 0; return null; }
     // (since: seconds since they last covered three metres of ground: the measure of getting nowhere at all.)
     G.since += dt;
-    if (Math.hypot(p.x - G.x, p.z - G.z) > GAIT.moved) { G.far += Math.hypot(p.x - G.x, p.z - G.z); G.x = p.x; G.z = p.z; G.t = 0; if (G.far > 3) { G.tries = 0; G.far = 0; G.since = 0; } } else G.t += dt;
+    if (Math.hypot(p.x - G.x, p.z - G.z) > GAIT.moved) { G.far += Math.hypot(p.x - G.x, p.z - G.z); G.x = p.x; G.z = p.z; G.t = 0; if (G.far > 3) { G.far = 0; G.since = 0; } } else G.t += dt;
+    // (Tried and failed is forgotten once they are well away from where it was: not for steps taken to one side and back, D-122.)
+    if (G.tries && Math.hypot(p.x - G.sx, p.z - G.sz) > 3) G.tries = 0;
     if (G.round > 0 && (G.round -= dt) <= 0) this.agent.requestMoveTarget({ x: to.x, y: to.y, z: to.z });     // round them: on to where they were going
     const left = Math.hypot(to.x - p.x, to.z - p.z);
     if (G.t < GAIT.blocked || G.round > 0) return null;
@@ -544,6 +560,7 @@ export class NPC {
     // so nobody is looked for: stopped is stopped.)
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);              // ahead is the way they were walking when they were stopped
     G.t = 0;
+    if (!G.tries) { G.sx = p.x; G.sz = p.z; }
     if (++G.tries > GAIT.tries && !this.person) { this.going = null; return 'elsewhere'; }
     // (Their own right, seen from above, is (-fz, fx). A side with no floor a step that way is no way round.)
     const [side, on, hold] = GAIT.round;
@@ -554,6 +571,62 @@ export class NPC {
       break;
     }
     return null;
+  }
+
+  /** Whoever has the way keeps it: someone others already stand aside for, then those with work in hand (the sisters, a
+   *  crate), then the six, then by number. */
+  get right() { return (this.state === 'flee' ? 2000 : 0) + (this.passT > this.area.time ? 1000 : 0) + (this.sister || this.carried ? 500 : 0) + (this.person ? 300 : 0) + (this.index % 251) / 251; }
+  /** Held up by somebody (YIELD): true while they stand aside for them. */
+  wayFor(dt, area, p, to) {
+    const Y = this.aside;
+    if (Y) {
+      const o = Y.to.obj.position; Y.t += dt; Y.to.passT = area.time + 0.6;
+      const by = (o.x - Y.x) * Y.wx + (o.z - Y.z) * Y.wz > YIELD.past && Math.hypot(o.x - p.x, o.z - p.z) > 0.75, off = Math.hypot(o.x - p.x, o.z - p.z) > 3.2;
+      if (by || off || Y.t > YIELD.most || Y.to.gone || (Y.t > 1.5 && Y.to.state !== 'walk' && Y.to.state !== 'stroll' && Y.to.state !== 'flee')) { this.aside = null; this.heldT = 0; this.agent.requestMoveTarget({ x: to.x, y: to.y, z: to.z }); return false; }
+      if (!Y.there && Math.hypot(Y.at.x - p.x, Y.at.z - p.z) < 0.22) { Y.there = true; this.agent.resetMoveTarget(); }
+      if (Y.there) this.yaw = turnBy(this.yaw, Math.atan2(o.x - p.x, o.z - p.z), dt, 5);
+      return true;
+    }
+    const w = this.agent.desiredVelocity(), v = this.agent.velocity(), ws = Math.hypot(w.x, w.z);
+    if (ws < 0.4 || (v.x * w.x + v.z * w.z) / ws > ws * YIELD.slow) { this.heldT = 0; return false; }
+    if ((this.heldT = (this.heldT || 0) + dt) < YIELD.after) return false;
+    let who = null, bd = YIELD.meet, still = null;
+    for (const m of area.npcs) {
+      if (m === this || !m.agent) continue;
+      const q = m.obj.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > bd || Math.abs(q.y - p.y) > 0.8 || (dx * w.x + dz * w.z) < 0.2 * d * ws) continue;
+      if (m.state === 'walk' || m.state === 'stroll' || m.state === 'flee') { if (m.aside) continue; const u = m.agent.desiredVelocity(); if (u.x * w.x + u.z * w.z < 0.1 * ws * Math.hypot(u.x, u.z)) { who = m; bd = d; } }
+      else if (m.state === 'act' && m.spot?.type === 'stand' && !m.person && !m.gunman) still = m;
+    }
+    if (who) { if (this.right < who.right) { if (this.standAside(who) || who.standAside(this)) this.heldT = 0; } else if (who.standAside(this) || this.standAside(who)) this.heldT = 0; return !!this.aside; }
+    // (Somebody with nothing to do standing in the way moves on when someone has stood behind them for a moment.)
+    if (still && this.heldT > YIELD.ask) { still.timer = Math.min(still.timer, 0.05); this.heldT = 0; }
+    return false;
+  }
+  /** Step to a place out of `who`'s way, and wait there until they are past. False if there is none in reach. */
+  standAside(who) {
+    if (this.aside || !this.going || !this.agent || (this.state !== 'walk' && this.state !== 'stroll')) return false;
+    const A = this.area, p = this.obj.position, o = who.obj.position, u = who.agent.desiredVelocity(), us = Math.hypot(u.x, u.z) || 1, wx = u.x / us, wz = u.z / us;
+    // (The way they will take: from where they stand by the next corners of their path.)
+    const way = [o, ...who.agent.corners().slice(0, 3)]; if (way.length < 2) way.push({ x: o.x + wx * 3, z: o.z + wz * 3 });
+    const off = (x, z) => { let d = Infinity; for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], ex = b.x - a.x, ez = b.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / l2)); d = Math.min(d, Math.hypot(a.x + ex * t - x, a.z + ez * t - z)); } return d; };
+    const found = [];
+    for (const back of YIELD.back) for (const s of YIELD.side) for (const k of [1, -1]) {
+      const x = p.x + wx * back - wz * s * k, z = p.z + wz * back + wx * s * k, q = A.onNav(x, p.y, z), d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (Math.hypot(q.x - x, q.z - z) > 0.3 || Math.abs(q.y - p.y) > 0.5 || off(q.x, q.z) < YIELD.clear) continue;
+      if (A.npcs.some((m) => m !== this && m !== who && Math.hypot(m.obj.position.x - q.x, m.obj.position.z - q.z) < 0.55)) continue;
+      found.push([d, q]);
+    }
+    // (The nearest they can really walk to: not one the other side of a wall.)
+    let best = null;
+    for (const [d, q] of found.sort((a, b) => a[0] - b[0]).slice(0, 5)) {
+      const w = A.query.computePath({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z }), P = w?.success ? w.path : null; if (!P?.length) continue;
+      let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
+      const e = P[P.length - 1]; if (Math.hypot(e.x - q.x, e.z - q.z) < 0.25 && len < d * 1.6 + 0.3) { best = q; break; }
+    }
+    if (!best) return false;
+    this.aside = { to: who, at: best, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, wx, wz, t: 0, there: false }; who.passT = A.time + 0.6; this.stoodAside = (this.stoodAside || 0) + 1;
+    this.agent.requestMoveTarget({ x: best.x, y: best.y, z: best.z });
+    return true;
   }
 
   /** The legs for going at `speed`: the walk (or the carrying walk) played at the rate that keeps the foot on the
@@ -670,7 +743,7 @@ export class NPC {
       this.obj.position.copy(from.approach);
     }
     this.agent.requestMoveTarget({ x: to.approach.x, y: to.approach.y, z: to.approach.z });
-    this.state = 'walk'; this.stuck = 0; this.going = null;
+    this.state = 'walk'; this.stuck = 0; this.going = null; this.aside = null;
   }
 
   // --- a fighter (src/combat.js): hit by the same sum as everyone, and hitting back with it ---
@@ -1217,7 +1290,7 @@ export class NPC {
   onOpened(by) { if (this.sheet.alive && this.state !== 'down' && !this.floored) this.onParried(by); }
 
   /** Leave a spot at once (struck while sitting, sleeping or working): back on the floor, the spot free for others. */
-  offSpot() {
+  offSpot() { this.aside = null;
     const s = this.spot; if (!s) return;
     if ((s.type === 'sit' || s.type === 'sleep') && this.state !== 'walk') { this.agent.teleport({ x: s.approach.x, y: s.approach.y, z: s.approach.z }); this.obj.position.copy(s.approach); }
     s.claimedBy = null; this.spot = null; this.path = null; this.queued = null;
