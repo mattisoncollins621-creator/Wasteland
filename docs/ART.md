@@ -171,11 +171,75 @@ chat" again, plan the bodies, and ask Matt before spending any Meshy credits, wi
 - The underclothes stop at the knee. Someone stripped of their clothes is left in an undershirt and long drawers (the card of
   Dec 20), so the cloth has to be painted down to the ankle.
 
-**Two answers Matt needs when these bodies are planned, for the Art chat** (Dec 22 and 23):
+### How to draw hair, beards, scars, tattoos and clothes for Jonah and Wren (the build chat's answers, Dec 23)
 
-1. How hair, beards, scars and tattoos should be drawn: which views, what size, how they attach to the head. Its stage 3 waits for that.
-2. How clothes should be drawn for the new bodies. Armor is the first of it: a leather apron, a diver's padded jacket, a Company
-   security vest and a helmet. (The Art chat has nothing else to draw until these two are answered: Dec 23.)
+Matt's card, Dec 23: answered "now, on paper". Nothing is built for it before the bodies are. The same text is in the plan doc's Phase 4 tab, for the Art chat.
+
+**One rule for hair, beards, face scars and clothes: draw the new piece on the finished picture of Jonah or Wren, and change nothing else.** Attach the finished picture, ask for the same picture with only the new piece added, and keep the size at 1728 x 2304. The game then compares the two pictures, takes what is new, and knows where it sits. So nothing outside the new piece may move more than about 6 pixels, and the skin and light stay as they are.
+
+**Sizes to go by.** In a head picture 1 cm is about 52 pixels. In a body picture it is about 11.
+
+#### Hair
+
+- **Views:** front, back and left side, on the bald head pictures. Three pictures for each style.
+- **How it attaches:** as a separate piece on the head, so any hair goes with any beard. The game hides it under a hat.
+- **Color:** the same medium brown as the eyebrows, with soft light and dark only. The game dyes it. No gray streaks, no colored shine.
+- **Shape:** a few solid, chunky clumps with a closed edge. No loose strands, and no gaps that show white.
+- **Thickness:** at most 3 cm off the scalp. A bun can stand 4 cm.
+- **Length:** nothing below the jaw. Longer hair is tied up, or in a short tail that ends above the base of the neck.
+- **Face and ears:** the eyes and eyebrows stay clear. An ear is fully showing or fully covered. Sideburns end at the middle of the ear.
+- **Which head:** a style both can wear is drawn once, on either of them.
+- **Not needed:** bald and shaved. The game paints those.
+
+#### Beards (Jonah)
+
+- **Views:** front and left side, on the bald head pictures. No back.
+- **How it attaches:** as a separate piece on the face that moves with the jaw.
+- **Color and shape:** as for hair. The lips stay clear, because mouths will move later.
+- **Size:** at most 3 cm below the chin. The top ends at the middle of the ear, where sideburns end.
+- **Stubble** is drawn the same way, as flat paint.
+
+#### Scars
+
+- **On the face:** one scar for each picture, on Jonah's front head picture. One that runs onto the cheek or temple needs the left side too. The game can move it to Wren and flip it to the other side.
+- **On the arms and hands:** flat, straight on, by themselves, six on a wide sheet (2496 x 1664), on one flat mid-gray background. Draw them only in grays: lighter than the background where the scar is paler than skin, darker where it is darker. That way they work on every skin color.
+- **How they attach:** painted onto the skin. They have no thickness.
+
+#### Tattoos
+
+- **Views:** flat, straight on, by themselves, six on a wide sheet, on plain white. No skin and no arm in the picture.
+- **Color:** one faded blue-black ink, with bold lines. The white drops away and the ink darkens whatever skin is under it.
+- **How they attach:** painted onto the skin, like the scars.
+- **Sizes, at most:** forearm 14 x 7 cm, back of the hand 6 x 6, upper arm 12 x 8, side of the neck 6 x 5, calf 18 x 8. A band round an arm is a straight strip 28 x 3 cm whose two ends match.
+- **No letters or numbers.** The game flips them for the other arm.
+- **Forearms and hands first.** Those are the ones a player sees all the time. Leave out the chest and back, which clothes cover.
+
+#### Clothes
+
+- **Views:** front, back and left side, on the finished body pictures, one piece of clothing for each set of three. The arm stays where it is in the side view.
+- **How they attach:** each piece is its own shape on the shared body, and the game hides the skin under it. The head and body are one piece now, so a collar no longer has to hide a join: open necks and rolled sleeves are fine.
+- **Draw them on Jonah first.** The build chat expects to fit them to Wren, and will say if one needs its own set.
+- **Tops** reach the hip and cover the waistband. **Bottoms** sit at the waist with a plain flat waistband, and their boots are part of them. Then any top goes with any bottom.
+- **Close to the body.** Nothing hanging, swinging or see-through: no straps, tools, rope or loose ends.
+- **Hands stay bare,** and sleeves end at the wrist.
+- **Color:** one main color for the cloth. Not the gray of the underclothes and not the tan of the skin, or the game can't tell where the piece ends.
+- **Armor is worn over clothes,** so draw it about 2 cm off the body.
+
+| Armor | How to draw it |
+| --- | --- |
+| Leather apron | On the body. From the chest to just above the knee, flat, narrow enough that the outsides of the thighs show. Straps flat against the back, with no hanging ends |
+| Diver's padded jacket | On the body, as a top. Hip length, sleeves to the wrist, padding in a few big blocks. No hoses, rope or buckles hanging |
+| Company vest | On the body. No sleeves, ends at the waist, wide armholes so the arms can lift. A blank brass disc for the Company's mark |
+| Company helmet | On the bald head pictures, front, back and left side. About 2 cm off the scalp to leave room for hair, at most 3.5 cm above the crown. Face and eyes clear, chin strap flat |
+
+**Do one set first.** Draw one short haircut for Jonah (three pictures) and the leather apron (three pictures), and stop there. A build chat checks that both lift off the finished pictures cleanly before the rest are drawn. That check builds nothing and costs no credits.
+
+**What the pieces will cost.** Short hair, stubble, beards, scars and tattoos should need no Meshy credits. Buns, braids and most clothes probably will. Matt gets the total before any are spent.
+
+How the build chat means to use them (not proven yet; the first set is the proof): the new picture less the finished one gives the piece's outline and
+its paint. A close piece is made in code by pushing the skin's own surface out to the drawn outline; a bulky one is shaped in Meshy with its wearer and
+the wearer cut away. Hair is dyed by `hairMaterial` (`src/people.js`), which keeps light and dark between 0.45 and 1.5 of the mean. A beard takes
+its movement from the nearest points of the face.
 
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
@@ -248,8 +312,8 @@ for are in the plan doc's Art tab, "Stage 4: Weapons and gear" and "Notes for th
   against the beer bottle; the brass disc set flat into the lid of the Company tin, with the GGG mark on it, so that nobody takes it for a Betty.
 - **Separate pieces:** the padlock's loop, so it can open, and each lockpick, so one can be held and broken.
 - The food is drawn fresh: darken its colors when it spoils (build 8). The Company tin without its two rounds is the sealed one beside Weir's pistol in quest 6.
-- **How many rounds each gives** is not what is drawn. Matt asked for the build chat's numbers (Dec 23). Proposed, for him to change: the .38 box 6 (12
-  today), shells 4, rifle rounds 5, the Company tin 8, flares 2, spears 3, which can be pulled out and used again.
+- **How many rounds each gives (Matt's card, Dec 23):** the .38 box 6 (12 today: it changes when the guns are built), shells 4, rifle rounds 5, the Company
+  tin 8, flares 2, spears 3, which can be pulled out and used again.
 
 ## Variety (hair colours and add-ons)
 

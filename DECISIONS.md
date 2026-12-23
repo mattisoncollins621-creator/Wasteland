@@ -3720,6 +3720,18 @@ at the "Stronger computer" settings (real shadows, uncapped). For the plan's "Sa
 - *Two pauses, 2.7 and 17.4 seconds,* were the phone's screen going to sleep (Matt: it "dimmed a handful of times and I had to awaken it again"), not the game.
 - *Next time:* the phone's Desktop mode instead of Mirror, the Chromebook preset, full screen, a longer screen timeout.
 
+**The second run, in the phone's Desktop mode** (Matt, Dec 23, 09:14; `docs/bench/2026-12-23-phone-v12-tv-desktop.txt`, build `8501962`, real shadows on, not in full
+screen). It drew 1920 x 957: six times the first run's picture, and 1.8 times the Chromebook's.
+- Steady 30 in all ten capped steps (99 to 100 percent on the beat, worst frame 50 ms). 38 s of play with 49 people: 100 percent. No long pauses this time.
+- *Six times the picture cost next to nothing:* 100 people uncapped 35 frames a second in both runs, 51 buildings 47 and 48. So the size of the picture is not what
+  limits this phone, as the first reading guessed. What does is not known (the browser offers no timer for the graphics chip).
+- *No slowing with heat:* the yardstick stayed at 18.8 to 19.0 ms from first step to last.
+- *Least room:* sending the picture in the gunfight, 11.6 to 12.3 ms where the Chromebook's budget is 11, with real shadows on; the whole frame is 16 to 17 of 24.
+- *Still open for the plan's question (decided after phase 5):* how it plays there with a controller, starting with no mouse or keyboard, and an hour's heat.
+
+**Matt's two cards, Dec 23:** the Art chat's questions about hair and clothes are answered now, on paper (`docs/ART.md`, "How to draw hair, beards, scars, tattoos
+and clothes for Jonah and Wren"), and the ammunition gives .38 box 6, shells 4, rifle rounds 5, Company tin 8, flares 2, spears 3 (`docs/ART.md`, "Small items").
+
 ## Open items
 
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,

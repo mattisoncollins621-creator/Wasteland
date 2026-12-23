@@ -1,0 +1,41 @@
+(Matt pasted this run into the chat on Dec 23, 09:14. Kept here: each step's first line and the closing lines, as he sent them; the
+"typical", "slowest 1%" and "beats" lines under each step are left out.)
+WASTELAND BENCHMARK v12, build 8501962
+People, all on screen:
+  25 people: avg 60.0 fps, 1% low 59.1, worst 17 ms, 277 calls, 342k tris, yardstick 19.0 ms
+  50 people: avg 54.3 fps, 1% low 29.9, worst 34 ms, 383 calls, 433k tris, yardstick 19.0 ms
+  75 people: avg 43.4 fps, 1% low 29.9, worst 34 ms, 483 calls, 521k tris, yardstick 18.9 ms
+  100 people: avg 35.4 fps, 1% low 20.0, worst 50 ms, 552 calls, 585k tris, yardstick 18.9 ms   (typical: 27.3 ms apart, work 14.8)
+  50 people, low detail: avg 56.7 fps, 1% low 29.9, worst 34 ms, 384 calls, 423k tris, yardstick 18.9 ms
+  50 people, plain sea and sky: avg 54.8 fps, 1% low 29.9, worst 34 ms, 383 calls, 433k tris, yardstick 18.8 ms
+  50 people, steady 30: avg 30.0 fps, 1% low 29.9, worst 34 ms, 381 calls, 433k tris, yardstick 18.8 ms
+  100 people, steady 30: avg 30.0 fps, 1% low 29.9, worst 34 ms, 559 calls, 590k tris, yardstick 18.8 ms
+  50 people at night with the lamps lit, steady 30: avg 30.0 fps, 1% low 29.8, worst 34 ms, 375 calls, 427k tris, yardstick 18.9 ms
+  50 people in a gunfight, steady 30: avg 29.8 fps, 1% low 20.0, worst 50 ms, 445 calls, 661k tris, yardstick 18.8 ms
+  50 people with fire and breakage, steady 30: avg 30.0 fps, 1% low 29.8, worst 34 ms, 340 calls, 634k tris, yardstick 18.8 ms
+  50 people with limp bodies, steady 30: avg 29.9 fps, 1% low 23.8, worst 50 ms, 344 calls, 760k tris, yardstick 18.8 ms
+Town size, whole town in view (50 people):
+  9 buildings: avg 57.0 fps, 1% low 29.9, worst 34 ms, 343 calls, 371k tris, yardstick 18.9 ms
+  23 buildings: avg 54.7 fps, 1% low 29.9, worst 34 ms, 456 calls, 410k tris, yardstick 18.8 ms
+  37 buildings: avg 52.6 fps, 1% low 29.9, worst 34 ms, 572 calls, 447k tris, yardstick 18.9 ms
+  51 buildings: avg 47.3 fps, 1% low 29.8, worst 34 ms, 678 calls, 476k tris, yardstick 18.8 ms
+  50 people, steady 30, drawn to the fog's end: avg 29.9 fps, 1% low 23.9, worst 50 ms, 369 calls, 424k tris, yardstick 18.8 ms
+  51 buildings, drawn to the fog's end: avg 54.1 fps, 1% low 24.0, worst 50 ms, 678 calls, 476k tris, yardstick 18.8 ms
+Again, hot (the end of the run):
+  50 people, steady 30 (again, hot): avg 30.0 fps, 1% low 29.8, worst 34 ms, 371 calls, 424k tris, yardstick 18.9 ms
+  50 people in a gunfight, steady 30 (again, hot): avg 30.0 fps, 1% low 29.9, worst 34 ms, 446 calls, 672k tris, yardstick 18.8 ms
+  50 people with limp bodies, steady 30 (again, hot): avg 30.0 fps, 1% low 29.7, worst 34 ms, 349 calls, 770k tris, yardstick 18.8 ms
+Cluttered room (the pub):
+  27 loose objects: avg 60.0 fps, 1% low 59.3, worst 17 ms   52: avg 56.3, worst 34   102: avg 59.7, worst 33   202: avg 60.0, worst 17
+Processor speed: the yardstick took 18.8 ms at its fastest (23 buildings) and 19.0 ms at its slowest (25 people): 99% of full speed there.
+Per system, 50 people, steady 30: sending the picture 9.5 ms of 11; animation 0.7 of 1.5; crowd 0.3 of 1; physics 0.6 of 1.5; people 0.7 of 1.5; the game's own work in all 12.4 ms of 24
+Per system in play, the 38 s played before this run (Goodhaven, 49 people there at the end; 100% of frames on the beat, 0% late): sending the picture 7.3 ms; the game's own work in all 10.2 ms (17.6) of 24
+In a gunfight: work 16.1 ms (15.2) of 24, of it sending the picture 11.6 of 11; 99% on the beat, 1% late
+Hot, 50 people in a gunfight, steady 30: 100% on the beat (99% the first time), work 16.6 ms (16.1), sending the picture 12.3 (11.6)
+loading: pub 114 ms, store 66 ms, house 34 ms, town 378 ms
+Through the doors 50 times (town and pub): memory in use 257 MB before, 257 after, 257 at most; on the graphics card 252 shapes and 179 pictures before, 264 and 179 after
+render 1920x957, resolution 1, shadows on, anim LOD on, detail high, frame rate uncapped (steps uncapped unless marked), sound on, blood on
+screen 3072x1728 dpr 0.75
+gpu: ANGLE (Imagination Technologies, PowerVR D-Series DXT-48-1536, OpenGL ES 3.2) (graphics timer not offered by the browser)
+cores 8, memory 8 GB
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
