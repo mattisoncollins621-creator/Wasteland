@@ -96,7 +96,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: the new Jonah and Wren, once their starter clothes pass (D-126)
+## Next: the new Jonah and Wren, once the coat and the wool trousers are in (D-126, D-127)
 
 **The live build is `19acf26`** (424 checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
 come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
@@ -104,7 +104,9 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 **Before that build starts (Matt's cards, Dec 23, D-126):**
 
 1. Read his benchmark v13. Separate hair, tops and trousers are more to draw.
-2. Check the first top with sleeves and the first pair of trousers (six pictures by the Art chat) as the test set was checked (`docs/ART.md`), then the other two pieces.
+2. The sweater and the canvas trousers passed (Dec 23, D-127). The Art chat draws the work coat and the wool trousers in sea boots next (`top-coat-...`, `trousers-wool-...`, six pictures). When Matt says
+   they are done, read them from the Art tab, save them in `art/jonah-and-wren/`, and check them the same way: `docs/ART.md`, "The sweater and the trousers passed" says what was measured and what to mend.
+   With those there are two tops and two pairs of trousers, and the build can start. The last twelve pictures (four more pieces) arrive while it is under way.
 3. Then build, with all the hair, beards, scars and tattoos (Matt finishes them before the clothes). Ask before any Meshy credits, with the total (2,876 there on Dec 23).
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
@@ -153,8 +155,9 @@ send each perk's effect.
   halfway along, but the porch is 15 m from the grate at its end: they do not line up yet. Bring Matt the options.
 - **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`. How hair,
   beards, scars, tattoos and clothes are drawn is answered (Dec 23; `docs/ART.md`, under it). **The test set (one haircut and the leather apron) passed on Dec 23: they lift off cleanly, one apron fits both, and the Art chat is
-  drawing the rest. When Matt brings the first piece with sleeves and the first trousers (six pictures), check them the same way: the new picture less the finished one, at 12 and at 30
-  levels; parts and holes; the same marks at the same heights in the three views; what it does to Wren's pictures.** (`docs/ART.md`, "The test set passed", says what to mend as they are built.)
+  drawing the rest. All the hair, beards, scars, tattoos and the law's marks (48 pictures) and the first six clothes are drawn, checked and in the repo; `docs/ART.md` lists all 69 under "The pictures so far", with the notes to read before
+  planning the creator. New clothes are checked the same way: the new picture less the finished one, at 12 and at 30 levels; parts and holes; the same marks at the same heights in the three views; how far each stands off
+  the body and off the other pieces.** (`docs/ART.md`, "The test set passed" and "The sweater and the trousers passed", say what to mend as they are built.)
 - **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4 (the
   drifter carries one); the rest come with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`.
 - **Small items (Matt, Dec 23):** `docs/ART.md`, "Small items", says which build makes which: the molotov and the bandage in 3 and 4, the oil can in 5, the food and

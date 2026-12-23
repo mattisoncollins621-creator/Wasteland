@@ -3792,6 +3792,19 @@ belonged to nobody:
 - **Phase 4's other half** (crime and law, gear and changing clothes, backgrounds) waited for the story lock, which was finished Dec 21 and 22, and no build was planned for it. Card: "Before build 5,
   stealth". It is planned with Matt after builds 3 and 4.
 
+**D-127. The first six clothes pass, and a set face can take the player's skin (Dec 23).**
+
+The Art chat's navy sweater and brown canvas trousers were compared with the finished body pictures. Nothing was built and no credits were spent. Matt picked eight starter pieces, not four, and the last four are
+drawn while the bodies are built.
+
+- **Passed:** each comes off as one part in all three views, and the sleeves and legs can be built from them. The Art chat draws the other 18 pictures without another stop. The build can start once the work coat and the wool
+  trousers are in (two of each, D-126) and benchmark v13 is read.
+- **Changed, because the sweater was measured:** new armor stands 2.5 to 3 cm off the body, not 2, and the build pushes any armor, the finished apron too, out until it is 1 cm outside whatever is under it. A top hides the trousers under
+  it, and stands 1.5 to 2 cm off from the waistband down. Every sole has one thickness, 1 cm, so all boots lift the wearer the same.
+- **Verna's skin can follow the player's.** A trial on three finished heads in five shades worked, for the skin alone. It needs a picture of her without her hair, because light facets of brown hair are the same color as
+  shaded skin: six pictures for her, not three. Not chosen: finding the hair by color (it came out blotched in the dark shades). It is built with the new creator.
+- All 51 new pictures are in `art/jonah-and-wren/`, listed in `docs/ART.md` with the Art chat's notes for the creator.
+
 ## Open items
 
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,

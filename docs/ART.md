@@ -173,7 +173,7 @@ chat" again, plan the bodies, and ask Matt before spending any Meshy credits, wi
 
 ### How to draw hair, beards, scars, tattoos and clothes for Jonah and Wren (the build chat's answers, Dec 23)
 
-Matt's card, Dec 23: answered "now, on paper", and checked the same day on a test set of six pictures. Nothing is built for it before the bodies are. The same text is in the plan doc's Phase 4 tab, for the Art chat.
+Matt's card, Dec 23: answered "now, on paper", and checked the same day on a test set of six pictures, then on the first six clothes. Nothing is built for it before the bodies are. The same text is in the plan doc's Phase 4 tab, for the Art chat. Every finished picture is listed under "The pictures so far", with what to know before planning the creator.
 
 #### The test set passed (Dec 23)
 
@@ -200,11 +200,26 @@ Also for the build: the side of the hair is about a quarter darker in the front 
 
 This proves the pictures, not the finished pieces. Those can only be tried once the new bodies are built.
 
+#### The sweater and the trousers passed (Dec 23)
+
+The navy sweater and the brown canvas trousers with their boots, front, back and left side, checked against the finished body pictures. **The Art chat can draw the rest, all 18 pictures, without another stop.** Neither piece needs redrawing. The rules under "Clothes" below already hold the changes.
+
+1. **Both pieces lift off cleanly in all three views.** Each comes off as one part in every view, and still does when only differences above 30 levels count. Outside them no pixel differs by more than 10. The only holes are a few specks along the hem of the shorts underneath, 41 pixels at most, and the game fills those. From the side his hand leaves a hand-shaped gap in the sweater's hem and the trousers' hip. The game paints it over with the cloth around it.
+2. **The three views agree well enough to build the sleeves and the legs.** His arm's pose doesn't matter, because a sleeve is the arm's own shape made thicker. Measured along the arm, the cuff ends 21 to 22 cm from the fingertips from the front and the back, and his hand starts at the same place from the side. The sleeve stands 1 to 1.5 cm off the arm all the way round. Front and back agree to 0.9 cm in width everywhere above the boots, and the waistband and the sweater's hem to 3 pixels in height. The soles sit 1 cm below his bare feet in all three. Three small spots don't agree, and the build mends them:
+   - The collar sits 2.5 cm higher at the throat from the side (row 499) than from the front (row 527). **Go by the front.**
+   - From the side the cuff is drawn 2 to 3 cm longer, with his bare hand laid over it. **Go by the front and back.**
+   - The trousers end 1 to 2 cm lower from the back and the side (rows 2043 and 2047 to 2054) than from the front (row 2031). **Go by the side.**
+3. **The cloth is the right distance off for a top over trousers, except at the hem. Armor needs more room than it had.** At the waistband the sweater clears the trousers by up to 1.3 cm. Over its last 10 cm it is only 0 to 0.7 cm outside them, and at the very hem it lies flush. **Hide the trousers under a top, and let its hem out to half a cm outside them.** The sweater stands 1 cm off the body at the chest, belly and back, and up to 2.5 cm at the sides of the waist. Armor at 2 cm would touch it, and the finished apron does at the chest (0.9 to 1.2 cm off). **Push any armor out until it is 1 cm outside whatever is worn under it.** The rule for new armor is now 2.5 to 3 cm.
+4. **The changed rules** are about the hem of a top, the cuff in the side view, how loose cloth can be, the hips of trousers, the soles, rolled sleeves, very dark cloth and armor. The coat and the wool trousers have a table of their own.
+5. **Yes, a face with a set look can take the creator's skin shades,** so Verna can match the player. How to draw her is under "Verna, and anyone else whose skin follows the player's".
+
+Both fit Wren the way the apron did: about a tenth narrower from the shoulders to the waist, a tenth wider at the hips, and the same length in the arms and legs.
+
 **One rule for hair, beards, face scars and clothes: draw the new piece on the finished picture of Jonah or Wren, and change nothing else.** Attach the finished picture, ask for the same picture with only the new piece added, and keep the size at 1728 x 2304. The game then compares the two pictures, takes what is new, and knows where it sits. The Art chat lays only the new piece onto the finished picture, as it did for the test set, so nothing outside the piece changes at all.
 
 **The new piece has to stand out from what is behind it.** Everywhere along its edge it is at least 30 levels out of 255 lighter or darker than the skin, the gray underclothes and the white background. So no white cloth, and no faint paint.
 
-**The three views have to match.** The same marks (top, fringe, sideburns, belt, hem) sit at the same heights, within 15 pixels in a head picture and 10 in a body picture. The light is the same too.
+**The three views have to match.** The same marks (top, fringe, sideburns, collar at the throat, belt, hem, boot tops) sit at the same heights, within 15 pixels in a head picture and 10 in a body picture. The light is the same too.
 
 **Sizes to go by.** In a head picture 1 cm is about 52 pixels. In a body picture it is about 11.
 
@@ -245,14 +260,15 @@ This proves the pictures, not the finished pieces. Those can only be tried once 
 
 #### Clothes
 
-- **Views:** front, back and left side, on the finished body pictures, one piece of clothing for each set of three. The arm stays where it is in the side view.
+- **Views:** front, back and left side, on the finished body pictures, one piece of clothing for each set of three. The arm stays where it is in the side view. **Draw the whole cuff there, with the hand coming out of it:** lay the bare hand back only below the end of the sleeve.
 - **How they attach:** each piece is its own shape on the shared body, and the game hides the skin under it. The head and body are one piece now, so a collar no longer has to hide a join: open necks and rolled sleeves are fine.
 - **Draw them on Jonah first.** The game fits them to Wren. Don't draw a set for her unless a build chat asks for one.
-- **Tops** reach the hip and cover the waistband. **Bottoms** sit at the waist with a plain flat waistband, and their boots are part of them. Then any top goes with any bottom.
-- **Close to the body.** Shirts and trousers stand half a centimeter to 1 cm off it. Nothing hanging, swinging or see-through: no tools, rope or loose ends, and straps lie flat. A thin dark outline like the apron's is fine.
-- **Hands stay bare,** and sleeves end at the wrist.
-- **Color:** one main color for the cloth. Not the gray of the underclothes and not the tan of the skin, or the game can't tell where the piece ends.
-- **Armor is worn over clothes,** so draw it about 2 cm off the body all the way down, the hem included. From the side, a piece that hangs in front of the legs shows about 3 cm of its own side and no more, so that its back edge doesn't run into the thigh.
+- **Tops** reach the hip and cover the waistband. The hem is level all round and closed, 12 to 16 cm below the top of the waistband (rows 1216 to 1260), so it stays clear of the crotch when he sits or climbs. **From the waistband down a top stands 1.5 to 2 cm off the body,** so that it goes over any trousers.
+- **Bottoms** sit at the waist with a plain flat waistband at the height of the first pair (row 1082), and their boots are part of them. **From the waistband to 15 cm below it they stand at most 1 cm off:** no belt, buckle or bulging pocket there. **Every sole is as thick as the first pair's,** 1 cm below his bare feet, so all boots lift him by the same amount. Then any top goes with any bottom.
+- **Close to the body.** Shirts, sleeves and trousers stand half a centimeter to 1.5 cm off it. Loose cloth can reach 2.5 cm at the knees, the calves and the sides of the waist, and no more. Nothing hanging, swinging or see-through: no tools, rope or loose ends, and straps lie flat. A thin dark outline like the apron's is fine.
+- **Hands stay bare.** Long sleeves end at the wrist. Rolled ones end about 3 cm above the bend of the elbow, with the roll at most 2 cm off the arm, so the elbow can bend. A turned-up trouser end is at most 2.5 cm off the leg.
+- **Color:** one main color for the cloth. Not the gray of the underclothes and not the tan of the skin, or the game can't tell where the piece ends. Dark cloth is fine, but never pure black: its light and dark facets have to show by lamplight. Boots are at least 20 levels lighter or darker than the trousers, as in the first pair.
+- **Armor is worn over clothes,** so draw it 2.5 to 3 cm off the body all the way down, the hem included (it was 2 before the sweater was measured). From the side, a piece that hangs in front of the legs shows about 3 cm of its own side and no more, so that its back edge doesn't run into the thigh.
 
 | Armor | How to draw it |
 | --- | --- |
@@ -261,7 +277,66 @@ This proves the pictures, not the finished pieces. Those can only be tried once 
 | Company vest | On the body. No sleeves, ends at the waist, wide armholes so the arms can lift. A blank brass disc for the Company's mark |
 | Company helmet | On the bald head pictures, front, back and left side. About 2 cm off the scalp to leave room for hair, at most 3.5 cm above the crown. Face and eyes clear, chin strap flat |
 
-**One more stop, for clothes only.** The starter clothes come after all the hair, beards, scars and tattoos (Matt, Dec 23, D-126), and before the Company's vest and helmet, because the new Jonah and Wren can't go into the game without them: two tops and two pairs of trousers with their boots, 12 pictures, all drawn on Jonah. Draw one top with sleeves and one pair of trousers first (six pictures), and stop for a check like this one. Then draw the other two. The vest and helmet come after. Sleeves and trouser legs haven't been tried, and the arms hang down in the side view but stand out in the front and back views. That check builds nothing and costs no credits either.
+| The next two pieces | How to draw them |
+| --- | --- |
+| Work coat, rust brown canvas (`top-coat-...`) | A top like any other: over the undershirt, never over the sweater. Buttoned all the way up, so no undershirt shows, with one row of flat, dark, painted buttons. 1 to 1.5 cm off the chest, back and arms, 1.5 to 2 cm from the waistband down. Hem level and closed, with no split and no flap. The collar is folded flat on the shoulders. At the nape it is no higher than the sweater's (level with his chin), and at the throat it ends at least 5 cm below the chin, so the longest hair and the big beard clear it. Pockets are flat patches, whole in the front view, and not behind his hand in the side view. Keep the brown dark: about RGB 110, 55, 35, and never lighter than 130, 70, 45 at the collar and cuffs. His skin in shade there is about 157, 98, 79 |
+| Wool trousers, near black, in sea boots (`trousers-wool-...`) | Wool about RGB 55, 55, 60, with facets between about 35 and 85. Boots at least 20 levels lighter than the wool, for example a dark olive gray, with no shine. The boot tops are level, at the same height in all three views, about 5 cm below the kneecap (row 1760), so the knee can bend. The boot stands 1.5 to 2 cm off the leg, outside the cloth. The cloth goes straight in: it puffs out at most 2.5 cm just above, and never folds down over the edge. No straps, buckles or turned-down tops. Folds at the ankle are paint. The soles are like the first pair's |
+
+**The rest of the starter clothes need no more stops (Dec 23).** They come before the Company's vest and helmet, because the new Jonah and Wren can't go into the game without them. Matt picked four tops and four pairs of trousers with their boots, 24 pictures, all drawn on Jonah. The sweater and the canvas trousers are done. The coat and the wool trousers are next. With those six pictures there are two of each, which is what the build needs to start (D-126), and the build chat checks them as it starts. The last twelve are drawn while the bodies are built: the dark red shirt with rolled sleeves, the dark green oiled jacket, the dark blue denim turned up over leather boots, and the olive patched trousers. The vest and helmet come after. Ask the build chat only about something these rules don't cover.
+
+#### Verna, and anyone else whose skin follows the player's
+
+**Yes: a face with a set look can take the creator's skin shades.** Tried on the finished pictures (Dec 23): Wren's bald head, Jonah with the short beard, and Jonah with the braids, each in five shades from pale to very dark. Only the skin is recolored, and its painted light and shadow stay. The eyes stayed clean in every shade. It works because the finished pictures are painted in one light skin color, and a light color can be made any other. The hands take the same shade, as they do now (`skinMaterial` in `src/assets.js`).
+
+One thing went wrong: in the dark shades, brown hair came out blotched, because its lighter facets are the same color as shaded skin. The game can't find the edge of the hair by color. It has to know it from a picture without the hair. (The eyebrows had the same trouble at their edges. They are small, so the build marks them by hand on Jonah, Wren and Verna.) So for Verna:
+
+- **Draw her bald first:** front, back and left side, with her own face and eyebrows. Then draw the same three pictures with her hair added and nothing else changed, as for the player's haircuts. That is six pictures for her instead of three.
+- **Give her Wren's skin color exactly,** whatever the player will pick: cheeks about RGB 239, 183, 153, forehead about 248, 203, 172. Attach `wren-head-front.jpg` for it.
+- **Wrinkles are lighter and darker skin only.** No blush, freckles, age spots or red nose, and the lips only a little darker than the skin.
+- **Her hair is a cool, dark gray-brown** with the gray in it, and the wooden pin is darker than her skin. The hair isn't dyed or shaded by the game.
+- **No flour on her face or arms in the pictures.** White paint on skin would take the shade too. The game can dust it on afterwards.
+
+The same goes for the found parent and any other blood relative of the player's who should match. Not built yet: today's shades (`skinShade`) darken or lighten a head's whole picture, eyes and hair too. The new creator's shades, for the skin alone and in a wider range, come with the new Jonah and Wren, and Verna's face uses them in phase 5.
+
+#### The pictures so far (69, all in `art/jonah-and-wren/`)
+
+Read from the Art tab on Dec 23, and every file matches the plan doc's byte for byte. Heads and bodies are 1728 x 2304, sheets 2496 x 1664. "f, b, s" means the names end in `-front.jpg`, `-back.jpg` and `-side.jpg`. All the hair, beards and face scars lift off cleanly too: outside a piece no pixel differs by more than 10 levels.
+
+| Pictures | What they are | Compare with |
+| --- | --- | --- |
+| `jonah-body-`, `jonah-head-`, `wren-body-`, `wren-head-` (f, b, s) | The two finished people | |
+| `hair-cropped-` (f, b, s) | Short crop | `jonah-head-` |
+| `hair-combed-` (f, b, s) and `hair-combed-right.jpg` | Combed to one side | `jonah-head-`; the right one with `jonah-head-side.jpg` flipped |
+| `hair-slick-` (f, b, s) | Slicked back | `jonah-head-` |
+| `hair-curls-` (f, b, s) | Short curls | `jonah-head-` |
+| `hair-braids-` (f, b, s) | Braided rows | `jonah-head-` |
+| `hair-shaggy-` (f, b, s) | Shaggy to the jaw | `jonah-head-` |
+| `hair-bob-` (f, b, s) | Straight bob | `wren-head-` |
+| `hair-tail-` (f, b, s) | Short tail | `wren-head-` |
+| `hair-bun-` (f, b, s) | Low bun | `wren-head-` |
+| `beard-stubble-`, `beard-short-`, `beard-big-`, `beard-mustache-` (f, s) | Beards | `jonah-head-` |
+| `scar-cheek-`, `scar-jaw-` (f, s); `scar-eyebrow-front.jpg`, `scar-lip-front.jpg` | Face scars (the jaw's is a burn) | `jonah-head-` |
+| `scars-arms.jpg` | Six arm scars on gray: a long cut, a burn, a bite, a rope burn, a stitched cut, claw marks | |
+| `tattoos-1-harbor.jpg` | Anchor, eel, rope knot, compass, crossed oars, wave band | |
+| `tattoos-2-marsh.jpg` | Heron, crab, moth, cattails, snake, fish bones | |
+| `tattoos-3-home.jpg` | Lantern, saltwheat, candle, swallow, open hand, wreath | |
+| `tattoos-4-bands.jpg` | Three armbands and three patterns | |
+| `marks-hooks.jpg` | The law's two marks on gray: the exile's hook (back of the hand), the thief's small hook (wrist) | |
+| `apron-` (f, b, s) | Leather apron, armor | `jonah-body-` |
+| `top-sweater-` (f, b, s) | Navy sweater | `jonah-body-` |
+| `trousers-canvas-` (f, b, s) | Brown canvas trousers over laced boots | `jonah-body-` |
+
+**Before planning the creator (the Art chat's notes, Dec 23):**
+
+- **Use these copies, not the originals** from Gemini or Meshy. Many were mended by hand.
+- **Gray sheets** (`scars-arms`, `marks-hooks`): the background is gray 128. Lighter means paler than the skin, darker means darker.
+- **Things that go round an arm** (the wave band, the three armbands, the rope burn) are straight strips whose two ends match. The bands start 100 pixels from the left edge and are 2296 pixels long.
+- **Tattoo ink** is one color everywhere, about RGB 40, 54, 74, and the solid parts have no specks.
+- **Everything on a sheet is drawn about the same size.** Go by the sizes under "Tattoos" and "Scars".
+- **The law's marks are never offered in the creator.** They show on top of any tattoo or scar on the same spot. No tattoo or scar the player can pick looks like a hook.
+- **Stubble is flat paint.** The other three beards stand off the face. The lips are clear in all four.
+- **The bob hangs 2 to 3 cm off her neck.** The bob, the bun and the shaggy hair cover the ears, so hide the ears under them.
+- **Hair next to skin is found by the lift-off, never by color** (see Verna, above).
 
 **What the pieces will cost.** Short hair, stubble, beards, scars, tattoos and the leather apron should need no Meshy credits. Buns, braids and most clothes probably will. Matt gets the total before any are spent.
 
