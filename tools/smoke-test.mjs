@@ -158,7 +158,8 @@ try {
   const visitWas = await page.evaluate(() => __wl.save.launches);
   await page.close();
   const page2 = await context.newPage();
-  page2.on('pageerror', (e) => errors.push(String(e) + (process.env.STACKS ? '\n' + e.stack : '')));
+  // (The first few are said as they happen, with where in the build they came from: at the end nobody knows which check they fell in.)
+  page2.on('pageerror', (e) => { if (errors.length < 4) console.log('      page error: ' + String(e.stack || e).split('\n').slice(0, 9).join(' < ')); errors.push(String(e)); });
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   // (D-091: a blow that lands can knock the player down, by chance. The checks that follow were written for a
@@ -2146,14 +2147,14 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v12/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v13/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   // (v12, D-119: limp bodies, and D-118's three tests: drawn only to the fog's end, the same steps again hot, and
   // memory over the door trips. Quick mode: 4 trips, not 50.)
   { const L = bench.limp, Rg = bench.range, H = bench.hot, D = bench.doors || {}, T = bench.text;
     const Wt = bench.water;
-    check(Wt && !Wt.failed && Wt.people === 50 && Wt.water?.over >= 6 && Wt.water.swimming + Wt.water.climbing >= 1 && /^With people in the water \(50 people, steady 30; \d+ swimming, \d+ on the ladders, \d+ over the edge/m.test(T) && bench.wetLeft === 0,
-      `the benchmark has a step with people in the harbor (${Wt?.water?.over} went over the pier's edge, ${Wt?.water?.swimming} swimming and ${Wt?.water?.climbing} on the ladders as it ended) and nobody is left in the water after it`);
+    check(Wt && !Wt.failed && Wt.people === 50 && Wt.water?.over >= 6 && Wt.water.in >= 1 && /^People in the water \(/m.test(T) && /^With people in the water \(50 people, steady 30; \d+ swimming, \d+ on the ladders, \d+ over the edge/m.test(T) && bench.wetLeft === 0,
+      `the benchmark has a step with people in the harbor (${Wt?.water?.over} went over the pier's edge, ${Wt?.water?.in} still in it as the short step ended) and nobody is left in the water after it`);
     check(L && !L.failed && L.people === 50 && L.bodies?.lying >= 4 && L.bodies.moving >= 1 && L.bodies.moving <= bench.ragMost && /^With limp bodies \(50 people, steady 30; \d+ lying limp, \d+ of them moving/m.test(T) && bench.limpLeft === 0 && bench.ragsLeft === 0 && bench.lyingSame && bench.deadSame,
       `the benchmark has limp bodies in it: 50 people, ${L?.bodies?.lying} lying limp and ${L?.bodies?.moving} of them moving (never more than ${bench.ragMost}) while it was measured; afterwards nobody is left lying and no body is kept`);
     check(Rg.length === 2 && Rg.every((x) => !x.failed && x.far > 60 && x.far < bench.farFull) && bench.farNow === bench.farFull && (T.match(/^Drawn to the fog’s end \(\d+ m, not \d+ m\)/gm) || []).length === 2,
@@ -2208,7 +2209,7 @@ try {
       `a new game is asked for twice, starts with the character creator, and keeps every save (${n.saves} kept; the menu says "${n.box.slice(0, 60)}…")`);
     await ctx.close();
   }
-  check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  check(errors.length === 0, `no errors in the browser console${errors.length ? ': ' + errors.length + ' of them: ' + errors.slice(0, 3).join(' | ') : ''}`);
 } catch (e) { fail(e.stack || e); if (errors.length) console.error(errors.slice(0, 5)); }
 await browser.close();
 await server.close();

@@ -598,7 +598,7 @@ const waterBench = {
     const i = this.live.findIndex((n) => !n.gone && !n.swim && n.sheet.alive && n.state !== 'down'); if (i >= 0) this.put(this.live[i], i + this.over);
   },
   /** How many are in it and on the ladders, for the benchmark's report. */
-  count() { const L = (this.live || []).filter((n) => n.swim); return { swimming: L.filter((n) => n.swim.afloat).length, climbing: L.filter((n) => /mount|climb|over/.test(n.swim.phase)).length, over: this.over || 0 }; },
+  count() { const L = (this.live || []).filter((n) => n.swim); return { swimming: L.filter((n) => n.swim.afloat).length, climbing: L.filter((n) => /mount|climb|over/.test(n.swim.phase)).length, in: L.length, over: this.over || 0 }; },
   end() {
     for (const n of this.live || []) if (n.swim && !n.gone) { n.swim.putOut(); n.swim?.end(); n.state = 'act'; n.spot = n.constructor.point(n.obj.position, 'stand', n.yaw); n.timer = 0; }
     for (const n of this.live || []) if (!n.gone) { n.leaving = false; n.dest = null; area.changing?.delete(n.index); if (n.state === 'walk' && n.spot?.type === 'exit') { n.agent.resetMoveTarget(); n.state = 'act'; n.spot = n.constructor.point(n.obj.position, 'stand', n.yaw); n.timer = 0; } n.dryT = 0.01; }

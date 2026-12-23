@@ -349,6 +349,7 @@ export class Benchmark {
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),
       'Limp bodies (as many moving as may):', ...part('bodies').map(line),
+      'People in the water (going over, swimming, climbing out):', ...part('water').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Drawn only as far as the fog (D-118):', ...part('range').map(line),
       'Again, hot (the end of the run):', ...part('hot').map(line),
