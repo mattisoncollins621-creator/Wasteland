@@ -134,7 +134,7 @@ tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth
   No new words are needed. He said it can be left out if it costs too much: it draws nothing new, so only the sounds playing at once need a cap.
 - **Build 8, small (Matt, Dec 23): drunk townsfolk.** "When they are drunk they groan, maybe swear, then rub their head and stumble off." Only the player was going to get drunk, so this adds a few background townsfolk
   leaving Lottie's late at night, weaving on their way home, who miss hanging things about half the time. Not the named people (the build chat's reading: Matt can overrule). It builds on build 3's groan and head rub.
-  The weave is made in code on the ordinary walk: there is no stumbling clip in the library (look again, free ones first). The Story chat writes the few drunk lines before build 8. **Ask Matt for them if they are not in "Phase 4 words".**
+  The weave is made in code on the ordinary walk: there is no stumbling clip in the library (look again, free ones first). Their few lines are final (Matt, Dec 23): the plan doc's Story tab, "Phase 4 words", part 4, "Going home drunk". Use them exactly as written.
 - **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
 - **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
 - **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
