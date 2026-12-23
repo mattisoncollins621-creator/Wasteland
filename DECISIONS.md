@@ -3679,8 +3679,21 @@ words for build 1 and word that Jonah's and Wren's pictures are done; the words 
 Rule for phase 5, agreed with Matt: anything that looks like a loose crate can be taken. The six cargo stacks with sacks and rope (one on
 the pier, one by a stall, four at the drifter's camp) are one piece each and stay so until the town is rebuilt.
 
-**Not tested:** the splitting and the crates in motion (seen in stills and numbers), both sounds by ear, the Chromebook's frame rate, and
-the controller.
+**Not tested:** the splitting and the crates in motion (seen in stills and numbers), both sounds by ear, the Chromebook's frame rate (since
+measured, below), and the controller.
+
+**Benchmark v12 on the Chromebook, second run** (Matt, Dec 23, 06:58; `docs/bench/2026-12-23-chromebook-v12-run2.txt`; the run does not
+name its build, taken to be `a265907`). All ten steady-30 steps are 100% on the beat, worst frame 34 ms: 100 people, night, the gunfight,
+fire and limp bodies among them. **Every part is inside its budget, in the benchmark and in play:** physics in play is 1.2 ms of 1.5, where
+Dec 22's run had 1.6. 80 s of play in town with 24 people: 100% on the beat, the game's own work 11.5 ms of 24.
+- *What D-122 and D-123 cost:* 2 to 15 more draws a step (258 to 262 with 50 people, 165 to 178 in the fire, 153 to 167 with limp bodies).
+  Sending the picture is 10.5 ms of 11 (11.0 before) and 10.6 in the gunfight: still the line with least room, so build 2 adds as few
+  draws as it can.
+- *The three "hot" steps were not hot:* the processor was at full speed for them (yardstick 11.4 to 12.4 ms; 14 to 23 on Dec 22). So the
+  gunfight's 100% there (94% before) is not an improvement that was measured.
+- *Uncapped steps* are mostly a little lower than on Dec 22 (51 buildings 45 to 42 a second, 100 people 38 to 33). The processor's speed moved
+  about between steps in both runs, and the game is played at a steady 30, so nothing is read into it.
+- *Doors:* 50 trips leak nothing (memory 282 MB before, 198 after, 298 at most; 245 shapes to 248, 146 pictures to 145).
 
 ## Open items
 

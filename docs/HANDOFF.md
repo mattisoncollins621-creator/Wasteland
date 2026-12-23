@@ -116,6 +116,8 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
   - "Who fights back", at the top of part 3, holds here too: whoever climbs out may come after you, but Hester, Faye, Eli, Amos, Price, Verna
     and Corwin never do. Odessa uses only the shared lines with no swearing.
   - Nobody in Goodhaven says "drown". They say "gone out".
+- **Build 2 and the Chromebook:** sending the picture has 0.4 to 0.5 ms left of its 11 (Dec 23), so add few draws. When the benchmark gets its
+  water step, have its first line name the build (`__BUILD__`, as the handbook's cover does): today a pasted run does not say which it is.
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
   after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4; build 2 too).
 - **Before build 7:** remind Matt about a second builder. The publish guard has to be built first (the Plan tab, "Two builders at once",
@@ -156,7 +158,8 @@ What it left that a later build will meet:
   failed; first published as `e816cff`); benchmark v12, saves version 4. Matt has heard its sounds ("good") and
   run the benchmark (read in D-120), and what he saw of the falls, the drag and the sisters became D-120 and D-122.
 - **Its touch-up is published** (D-123): `a265907`, 400 checks: Lottie's firewood, the errands' crates with E, the final words of build 1. Waiting on Matt:
-  the splitting in motion, the two axe sounds, the search page.
+  the splitting in motion, the two axe sounds, the search page. Benchmark v12 run again on Dec 23 (read at the end of D-123): a steady 30
+  throughout, and every part inside its budget, in the benchmark and in play.
 - **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Matt played it on Dec 22: "It seems like everything is working."
   The two things he saw (Lottie's firewood, the errands' crates) became D-123.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
