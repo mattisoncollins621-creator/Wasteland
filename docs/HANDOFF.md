@@ -107,13 +107,28 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 **What build 2 left for later builds:**
 
 - **Builds 3 and 4:** the six (and later the fifteen) can go under for good until the protection switch is in. `NEVER_FIGHT` (`src/swim.js`) is the seven who never hit back: so far
-  only climbing out of the water asks it. The "On fire", "Bumped" and "Hit" lines go into `src/data/barks.json` as their headings turn final; `overboard.js` shows how a line is
-  asked for (`barks.say(group, who, { after, alive })`).
+  only climbing out of the water asks it. **Their words are final (Matt, Dec 23): use them exactly as written, and write no stand-ins.** What to take is under "The words are final" below. They go into
+  `src/data/barks.json`; `overboard.js` shows how a line is asked for (`barks.say(group, who, { after, alive })`).
 - **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
 - **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
 - **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
 - **Warm months:** `cold` in `makeBarks` says yes always (act one is late in the fall): it needs the calendar when there is one.
 - **A quick look at anything:** `tools/dev/step.mjs <script.js> <out folder>` steps the game by hand and draws only the pictures asked for (the header says how).
+
+**The words are final: parts 1 to 6 of "Phase 4 words" (Matt, Dec 23; the plan doc's Story tab, "Phase 4 words" sub-tab, revision 59).** Builds 3 to 8 use them exactly as written. No build
+writes stand-ins for anything they cover; if a line is missing or does not fit what is built, ask Matt (the Story chat writes it). Only part 7, the perks, is open: it waits for build 9 to
+send each perk's effect.
+
+- **Builds 3 and 4 take:** part 3, the fifteen's own "Bumped", "Hit", "If you keep hitting" and "Waking up" (all fifteen have all four); part 4, "Running into people", "In a fight", "On fire" (in the
+  game since build 2) and "Finding a body"; part 6, what goes with those (hurt, badly hurt, out of breath, out of rounds, on fire, bandaging, winning one, a first killing, finding a body alone, a dead
+  person's pockets, dragging somebody).
+- **How often a line is heard** is in part 2, under that heading: three game days' rest, the plainest one if all are resting, one own "Bumped" line a day, then "Hey." or "Watch it.", and a look the third time
+  in a row. `src/barks.js` has the rest rule already; the bump rule is new.
+- **Who fights back** is at the top of part 3. Hester, Faye, Eli, Amos, Price, Verna and Corwin never hit back (`NEVER_FIGHT`), and never use the shared fight lines. The other eight may, but Odessa only the ones
+  with no swearing. Amos, Faye, Hester, Price and Verna never swear. After you hurt one of the seven, you say nothing to yourself.
+- **Other builds:** getting caught, bribes and threats (part 2, build 6); a hand in a pocket and people looking for you in the dark (parts 3 and 4, build 5); haggling (part 5, build 6); the bath and
+  the laundry (part 5, build 8); filthy, bloody, drunk and worn out (parts 3, 4 and 6, build 8).
+- **When a build starts,** read the tab again, copy the parts it needs into `docs/STORY.md` (only part 1 and the water and fire lines are there now), and hold the game to them in the lint, as `barks.json` is.
 
 **Read these before planning (all in the plan doc):**
 
@@ -193,8 +208,7 @@ What it left that a later build will meet:
   `riseFromLimp`, `tumble`, `dropCarried`, `handsOn`, `layOut` (`src/npc.js`), `player.drag` (`src/player.js`), marks (`stackKey` in `src/items.js`).
   For build 7 (lockpicking): the keys in `POCKETS` open nothing yet. For
   build 8 (condition): the `f` (fresh) and `d` (dirty) marks have words and no effect.
-- **The Story chat's words for later builds** are in the "Phase 4 words" tab (Dec 22): caught, bribe and threat (build 6), haggling, the bath
-  and the laundry (6 and 8), the condition lines (8). All are drafted and wait for Matt to read them aloud. The perks' names (9) wait for the
+- **The Story chat's words for builds 3 to 8 are final** (Matt, Dec 23): see "The words are final" above. The perks' names (9) wait for the
   build chat to send each perk's effect. Tell the
   Opus chat for builds 7 to 9 that the player's condition must cover drugs (Bile) as well as drinking. Do not
   change the Story tab or the Story lock.
