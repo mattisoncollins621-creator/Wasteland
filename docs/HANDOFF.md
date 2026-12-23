@@ -96,10 +96,20 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: the new Jonah and Wren, when Matt says so
+## Next: the new Jonah and Wren, once their starter clothes pass (D-126)
 
 **The live build is `19acf26`** (424 checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
-come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), and the rest as planned.
+come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
+
+**Before that build starts (Matt's cards, Dec 23, D-126):**
+
+1. Read his benchmark v13. Separate hair, tops and trousers are more to draw.
+2. Check the first top with sleeves and the first pair of trousers (six pictures by the Art chat) as the test set was checked (`docs/ART.md`), then the other two pieces.
+3. Then build, with whatever hair is finished. The rest of the 48 hair, beard, scar and tattoo pictures go in together later. Ask before any Meshy credits, with the total (2,876 there on Dec 23).
+
+**After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
+(armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
+tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 
 **Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built"; a benchmark v13 run (its water step is new; sending the picture had
 0.4 to 0.5 ms left of its 11); the five sounds by ear; and whether Opus 5.6 goes on with builds 3 to 6 ("Matt plays it to decide").
@@ -254,7 +264,8 @@ What it left that a later build will meet:
   back, the suite now prints where it came from.
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
-- Still open and Matt's: his "Copy my choices" paste from the sound test room, his ear on the breaking sounds, and the playtest log of the
-  pamphlets quest, to be pasted to the Story chat. (The fire is signed off, D-114; phases 1 and 2 are done.)
+- Still open and Matt's: his "Copy my choices" paste from the sound test room, and his ear on the breaking sounds. (The fire is signed off, D-114; phases 1 and 2 are done.)
+- **The pamphlets quest gets a second pass** (Matt finished it in under three minutes, Dec 23): the Story tab's "Side quest 1: The Pamphlets". It is rebuilt in phase 5, when the quest moves into the real
+  square. Nothing to do before then.
 - Still the build chat's own words in the game: each item's worth in Betties (`src/items.js`) and the handbook's
   small plain labels (`src/data/handbook.json`, "plain").

@@ -261,7 +261,7 @@ This proves the pictures, not the finished pieces. Those can only be tried once 
 | Company vest | On the body. No sleeves, ends at the waist, wide armholes so the arms can lift. A blank brass disc for the Company's mark |
 | Company helmet | On the bald head pictures, front, back and left side. About 2 cm off the scalp to leave room for hair, at most 3.5 cm above the crown. Face and eyes clear, chin strap flat |
 
-**One more stop, for clothes only.** Hair, beards, scars, tattoos and the Company's vest and helmet can all be drawn now. When the first piece with sleeves (a shirt, or the diver's jacket) and the first pair of trousers are done (six pictures), stop for a check like this one. Sleeves and trouser legs haven't been tried, and the arms hang down in the side view but stand out in the front and back views. That check builds nothing and costs no credits either.
+**One more stop, for clothes only.** The starter clothes come first now, because the new Jonah and Wren can't go into the game without them (Matt's card, Dec 23, D-126): two tops and two pairs of trousers with their boots, 12 pictures, all drawn on Jonah. Draw one top with sleeves and one pair of trousers first (six pictures), and stop for a check like this one. Then draw the other two. Hair, beards, scars, tattoos and the Company's vest and helmet can be drawn any time. Sleeves and trouser legs haven't been tried, and the arms hang down in the side view but stand out in the front and back views. That check builds nothing and costs no credits either.
 
 **What the pieces will cost.** Short hair, stubble, beards, scars, tattoos and the leather apron should need no Meshy credits. Buns, braids and most clothes probably will. Matt gets the total before any are spent.
 
