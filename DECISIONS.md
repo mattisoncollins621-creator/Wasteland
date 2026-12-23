@@ -3786,7 +3786,8 @@ belonged to nobody:
 - **What the new Jonah and Wren wear.** Clothes as tops and bottoms were not due until phase 5, and only the apron was drawn. Card: "Starter clothes first": two tops and two pairs of
   trousers with boots, drawn on Jonah and fitted to Wren, 12 pictures. One top with sleeves and one pair of trousers come first and are checked (sleeves and trouser legs are untried), then the
   other two. Not chosen: keeping today's whole outfits (builds 3 and 4 would put wounds and blood on clothes that phase 5 replaces), or remaking all 13 now (about 78 pictures).
-- **When that build starts.** Card: "Once starter clothes pass". It uses whatever hair is finished by then; the rest of the 48 goes in together later. Benchmark v13 is read first: separate hair,
+- **When that build starts.** Card: "Once starter clothes pass". Matt, the same day: "I'm just going to finish the hair", so the order is
+  the hair (17 pictures left), then the starter clothes, then beards, scars and tattoos, which go in together after the build. Benchmark v13 is read first: separate hair,
   tops and trousers are more to draw, and sending the picture had about half a millisecond left.
 - **Phase 4's other half** (crime and law, gear and changing clothes, backgrounds) waited for the story lock, which was finished Dec 21 and 22, and no build was planned for it. Card: "Before build 5,
   stealth". It is planned with Matt after builds 3 and 4.
