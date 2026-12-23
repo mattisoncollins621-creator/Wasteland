@@ -3732,7 +3732,7 @@ screen). It drew 1920 x 957: six times the first run's picture, and 1.8 times th
 **Matt's two cards, Dec 23:** the Art chat's questions about hair and clothes are answered now, on paper (`docs/ART.md`, "How to draw hair, beards, scars, tattoos
 and clothes for Jonah and Wren"), and the ammunition gives .38 box 6, shells 4, rifle rounds 5, Company tin 8, flares 2, spears 3 (`docs/ART.md`, "Small items").
 
-**D-125. Phase 4, build 2: water (Dec 23).** Published as `PENDING`.
+**D-125. Phase 4, build 2: water (Dec 23).** Published as `19acf26` (424 checks, none failed).
 
 Matt's go, Dec 23: "Start phase 4's build 2 (water). This is my go." His three cards that day: somebody who goes under is "Gone under for good" (no body,
 nothing to search); "Yes, swim them to the beach"; "Yes, all five for 5 credits" (Ludo; spent, one take each).
@@ -3768,6 +3768,13 @@ nothing to search); "Yes, swim them to the beach"; "Yes, all five for 5 credits"
 
 *Readings Matt can overrule:* nobody who saw a push runs away; a person knocked out has 30 s; what you say to yourself going in, and "The Marlowe's in the water!", are not repeated at all while they
 rest (by the rule the plainest would be); "It's out. Oh, God." counts as swearing, so Odessa does not say it; Verna's "(brother)" stays as it is written until she is built (quest 1).
+
+*Found by the full run before it was published:* the benchmark's report left its water step out. The water check's own click asked the test browser for the mouse, which it gave and
+took back later: each time it was taken the handbook opened and the world stood still for whatever check came next (the sisters, a drag, the swim in). The click test now tells the
+game that it has the mouse, and a mouse the browser refuses is no longer an error (`lockMouse`).
+
+**The Art chat's test set (Matt, Dec 23), checked while the build was being tested:** one haircut and the leather apron lift off the finished pictures cleanly, and the rest can be
+drawn; `docs/ART.md`, "The test set passed". Six pictures added to `art/jonah-and-wren/`. Nothing built, no credits.
 
 *Not tested:* how any of it sounds; the motion as you play; the Chromebook's frame rate with people in the water; a controller in the water (E is the same button); the screen lock on ChromeOS.
 

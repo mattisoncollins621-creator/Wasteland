@@ -173,19 +173,48 @@ chat" again, plan the bodies, and ask Matt before spending any Meshy credits, wi
 
 ### How to draw hair, beards, scars, tattoos and clothes for Jonah and Wren (the build chat's answers, Dec 23)
 
-Matt's card, Dec 23: answered "now, on paper". Nothing is built for it before the bodies are. The same text is in the plan doc's Phase 4 tab, for the Art chat.
+Matt's card, Dec 23: answered "now, on paper", and checked the same day on a test set of six pictures. Nothing is built for it before the bodies are. The same text is in the plan doc's Phase 4 tab, for the Art chat.
 
-**One rule for hair, beards, face scars and clothes: draw the new piece on the finished picture of Jonah or Wren, and change nothing else.** Attach the finished picture, ask for the same picture with only the new piece added, and keep the size at 1728 x 2304. The game then compares the two pictures, takes what is new, and knows where it sits. So nothing outside the new piece may move more than about 6 pixels, and the skin and light stay as they are.
+#### The test set passed (Dec 23)
+
+Six pictures by the Art chat, in `art/jonah-and-wren/`, each a finished picture with only the new piece added (all 1728 x 2304; the files match the plan doc's byte for byte):
+
+| Picture | Compare it with | What lifts off (parts, share of the picture) |
+| --- | --- | --- |
+| `hair-cropped-front.jpg` | `jonah-head-front.jpg` | 1 part, 6.4% |
+| `hair-cropped-back.jpg` | `jonah-head-back.jpg` | 1 part, 20.8% |
+| `hair-cropped-side.jpg` | `jonah-head-side.jpg` | 1 part, 14.7% |
+| `apron-front.jpg` | `jonah-body-front.jpg` | 1 part, 8.0% |
+| `apron-back.jpg` | `jonah-body-back.jpg` | 2 parts (straps and belt, the piece between the legs), 2.4% |
+| `apron-side.jpg` | `jonah-body-side.jpg` | 2 parts (his arm crosses the belt), 2.4% |
+
+The Art chat can draw the rest. Neither piece needs redrawing. The rules below already hold the changes.
+
+1. **Both pieces lift off cleanly in all three views.** Outside them no pixel differs by more than 10 levels of 255, and they still come off whole when only differences above 30 count. The parts the arm hides are in the front and back views.
+2. **The three views agree well enough to build from.** The hair's outline matches to 11 pixels (0.2 cm) between front and back; its top, fringe, sideburns and neck edge sit within 17 pixels (0.3 cm) of the same heights. Wrapped round a rough stand-in head, the front and side hairlines met at the temples and it looked right from odd angles. The apron's bib, straps, belt and hem line up. One part does not: from the side its lower half is drawn about 8 cm deep, so its back edge would run 2 to 3 cm into the thighs. **When it is built, take its width from the front view and stop its edge at the thigh.**
+3. **The hair is thick enough, and the apron is close enough.** The hair stands 0.4 to 0.5 cm off the scalp for the most part (0.8 at most), and thins to nothing at the neck and sideburns: cut away the scalp under it, so that skin never shows through. That is as thin as a style should go. The apron stands 2 cm off at the chest and waist and 4.6 cm at the hem. **Bring the hem in to 2.**
+4. **One apron fits both of them.** Laid over Wren's pictures, the shoulders, belt and hem land at the right heights. It is taken in about a tenth at the waist and let out about a tenth at the hips.
+5. **The changed rules** are about how clearly a piece stands out, the light, the thickness of hair, one-sided haircuts, stubble and face scars, and how clothes look from the side.
+
+Also for the build: the side of the hair is about a quarter darker in the front view than in the side view (72 against 93), so even that out where the two meet. Its brown is the eyebrows' own. The apron has a thin dark outline painted on its edges.
+
+This proves the pictures, not the finished pieces. Those can only be tried once the new bodies are built.
+
+**One rule for hair, beards, face scars and clothes: draw the new piece on the finished picture of Jonah or Wren, and change nothing else.** Attach the finished picture, ask for the same picture with only the new piece added, and keep the size at 1728 x 2304. The game then compares the two pictures, takes what is new, and knows where it sits. The Art chat lays only the new piece onto the finished picture, as it did for the test set, so nothing outside the piece changes at all.
+
+**The new piece has to stand out from what is behind it.** Everywhere along its edge it is at least 30 levels out of 255 lighter or darker than the skin, the gray underclothes and the white background. So no white cloth, and no faint paint.
+
+**The three views have to match.** The same marks (top, fringe, sideburns, belt, hem) sit at the same heights, within 15 pixels in a head picture and 10 in a body picture. The light is the same too.
 
 **Sizes to go by.** In a head picture 1 cm is about 52 pixels. In a body picture it is about 11.
 
 #### Hair
 
-- **Views:** front, back and left side, on the bald head pictures. Three pictures for each style.
+- **Views:** front, back and left side, on the bald head pictures. Three pictures for each style. The game flips the left side for the right, so a style whose two sides differ needs a fourth picture, of the right side. A fringe that only sweeps to one side doesn't.
 - **How it attaches:** as a separate piece on the head, so any hair goes with any beard. The game hides it under a hat.
 - **Color:** the same medium brown as the eyebrows, with soft light and dark only. The game dyes it. No gray streaks, no colored shine.
-- **Shape:** a few solid, chunky clumps with a closed edge. No loose strands, and no gaps that show white.
-- **Thickness:** at most 3 cm off the scalp. A bun can stand 4 cm.
+- **Shape:** a few solid, chunky clumps with a closed edge, at the back of the head too. No loose strands, no gaps that show white, and no dark outline.
+- **Thickness:** half a centimeter to 3 cm off the scalp, thinning to nothing only at the neck and the sideburns. A bun can stand 4 cm. Say in the first side prompt that the hair stands off the scalp at the crown and the back, and that the fringe lies flat against the forehead.
 - **Length:** nothing below the jaw. Longer hair is tied up, or in a short tail that ends above the base of the neck.
 - **Face and ears:** the eyes and eyebrows stay clear. An ear is fully showing or fully covered. Sideburns end at the middle of the ear.
 - **Which head:** a style both can wear is drawn once, on either of them.
@@ -197,11 +226,11 @@ Matt's card, Dec 23: answered "now, on paper". Nothing is built for it before th
 - **How it attaches:** as a separate piece on the face that moves with the jaw.
 - **Color and shape:** as for hair. The lips stay clear, because mouths will move later.
 - **Size:** at most 3 cm below the chin. The top ends at the middle of the ear, where sideburns end.
-- **Stubble** is drawn the same way, as flat paint.
+- **Stubble** is drawn the same way, as flat paint. Make it clearly darker than the skin, or it can't be lifted off. The game can fade it.
 
 #### Scars
 
-- **On the face:** one scar for each picture, on Jonah's front head picture. One that runs onto the cheek or temple needs the left side too. The game can move it to Wren and flip it to the other side.
+- **On the face:** one scar for each picture, on Jonah's front head picture. One that runs onto the cheek or temple needs the left side too. The game can move it to Wren and flip it to the other side. Draw it stronger than it should look, clearly lighter or darker than the skin. The game can soften it.
 - **On the arms and hands:** flat, straight on, by themselves, six on a wide sheet (2496 x 1664), on one flat mid-gray background. Draw them only in grays: lighter than the background where the scar is paler than skin, darker where it is darker. That way they work on every skin color.
 - **How they attach:** painted onto the skin. They have no thickness.
 
@@ -218,25 +247,25 @@ Matt's card, Dec 23: answered "now, on paper". Nothing is built for it before th
 
 - **Views:** front, back and left side, on the finished body pictures, one piece of clothing for each set of three. The arm stays where it is in the side view.
 - **How they attach:** each piece is its own shape on the shared body, and the game hides the skin under it. The head and body are one piece now, so a collar no longer has to hide a join: open necks and rolled sleeves are fine.
-- **Draw them on Jonah first.** The build chat expects to fit them to Wren, and will say if one needs its own set.
+- **Draw them on Jonah first.** The game fits them to Wren. Don't draw a set for her unless a build chat asks for one.
 - **Tops** reach the hip and cover the waistband. **Bottoms** sit at the waist with a plain flat waistband, and their boots are part of them. Then any top goes with any bottom.
-- **Close to the body.** Nothing hanging, swinging or see-through: no straps, tools, rope or loose ends.
+- **Close to the body.** Shirts and trousers stand half a centimeter to 1 cm off it. Nothing hanging, swinging or see-through: no tools, rope or loose ends, and straps lie flat. A thin dark outline like the apron's is fine.
 - **Hands stay bare,** and sleeves end at the wrist.
 - **Color:** one main color for the cloth. Not the gray of the underclothes and not the tan of the skin, or the game can't tell where the piece ends.
-- **Armor is worn over clothes,** so draw it about 2 cm off the body.
+- **Armor is worn over clothes,** so draw it about 2 cm off the body all the way down, the hem included. From the side, a piece that hangs in front of the legs shows about 3 cm of its own side and no more, so that its back edge doesn't run into the thigh.
 
 | Armor | How to draw it |
 | --- | --- |
-| Leather apron | On the body. From the chest to just above the knee, flat, narrow enough that the outsides of the thighs show. Straps flat against the back, with no hanging ends |
+| Leather apron | Done Dec 23. On the body. From the chest to just above the knee, flat, narrow enough that the outsides of the thighs show. Straps flat against the back, with no hanging ends |
 | Diver's padded jacket | On the body, as a top. Hip length, sleeves to the wrist, padding in a few big blocks. No hoses, rope or buckles hanging |
 | Company vest | On the body. No sleeves, ends at the waist, wide armholes so the arms can lift. A blank brass disc for the Company's mark |
 | Company helmet | On the bald head pictures, front, back and left side. About 2 cm off the scalp to leave room for hair, at most 3.5 cm above the crown. Face and eyes clear, chin strap flat |
 
-**Do one set first.** Draw one short haircut for Jonah (three pictures) and the leather apron (three pictures), and stop there. A build chat checks that both lift off the finished pictures cleanly before the rest are drawn. That check builds nothing and costs no credits.
+**One more stop, for clothes only.** Hair, beards, scars, tattoos and the Company's vest and helmet can all be drawn now. When the first piece with sleeves (a shirt, or the diver's jacket) and the first pair of trousers are done (six pictures), stop for a check like this one. Sleeves and trouser legs haven't been tried, and the arms hang down in the side view but stand out in the front and back views. That check builds nothing and costs no credits either.
 
-**What the pieces will cost.** Short hair, stubble, beards, scars and tattoos should need no Meshy credits. Buns, braids and most clothes probably will. Matt gets the total before any are spent.
+**What the pieces will cost.** Short hair, stubble, beards, scars, tattoos and the leather apron should need no Meshy credits. Buns, braids and most clothes probably will. Matt gets the total before any are spent.
 
-How the build chat means to use them (not proven yet; the first set is the proof): the new picture less the finished one gives the piece's outline and
+How the build chat means to use them (the lifting off is proven, the making is not): the new picture less the finished one gives the piece's outline and
 its paint. A close piece is made in code by pushing the skin's own surface out to the drawn outline; a bulky one is shaped in Meshy with its wearer and
 the wearer cut away. Hair is dyed by `hairMaterial` (`src/people.js`), which keeps light and dark between 0.45 and 1.5 of the mean. A beard takes
 its movement from the nearest points of the face.

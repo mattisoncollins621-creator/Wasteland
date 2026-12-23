@@ -98,7 +98,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: the new Jonah and Wren, when Matt says so
 
-**The live build is `PENDING`** (PENDINGCHECKS checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
+**The live build is `19acf26`** (424 checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
 come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), and the rest as planned.
 
 **Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built"; a benchmark v13 run (its water step is new; sending the picture had
@@ -127,8 +127,9 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 - **Before the tunnels are laid out (phases 5 and 6):** the Map lock tab, "What quest 6 adds". The long tunnel should pass under the Brooms' porch about
   halfway along, but the porch is 15 m from the grate at its end: they do not line up yet. Bring Matt the options.
 - **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`. How hair,
-  beards, scars, tattoos and clothes are drawn is answered (Dec 23; `docs/ART.md`, under it). **The Art chat draws one haircut and the leather apron first:
-  when Matt brings them, check that both lift off the finished pictures cleanly (docs/ART.md says how they are to be used) before it draws the rest.**
+  beards, scars, tattoos and clothes are drawn is answered (Dec 23; `docs/ART.md`, under it). **The test set (one haircut and the leather apron) passed on Dec 23: they lift off cleanly, one apron fits both, and the Art chat is
+  drawing the rest. When Matt brings the first piece with sleeves and the first trousers (six pictures), check them the same way: the new picture less the finished one, at 12 and at 30
+  levels; parts and holes; the same marks at the same heights in the three views; what it does to Wren's pictures.** (`docs/ART.md`, "The test set passed", says what to mend as they are built.)
 - **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4 (the
   drifter carries one); the rest come with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`.
 - **Small items (Matt, Dec 23):** `docs/ART.md`, "Small items", says which build makes which: the molotov and the bandage in 3 and 4, the oil can in 5, the food and
@@ -152,7 +153,7 @@ What it left that a later build will meet:
 
 ## Where things stand (2026-12-23, after build 2)
 
-- **Phase 4, build 2 (water) is published** (D-125): `PENDING`, PENDINGCHECKS checks; benchmark v13, saves version 5.
+- **Phase 4, build 2 (water) is published** (D-125): `19acf26`, 424 checks; benchmark v13, saves version 5.
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.
 - **Phase 2 is done** (D-114): Matt signed off build 4 on the Chromebook, benchmark and play.
@@ -231,6 +232,9 @@ What it left that a later build will meet:
 - **A line that fails only in the full run** is usually something an earlier check left behind: all of them share one
   page. `tools/dev/chain.mjs '<expression>' <checks...>` runs checks one after another on one page and prints the
   expression after each (D-120: the fire check left the player with a hurt leg, and nobody jumps on one).
+- **Never ask the test browser for the mouse in a check** (D-125): it gives it late and takes it back when it likes, and each time it is taken the handbook opens and the game stands
+  still for whatever check comes next. To press the mouse button, tell the game it has the mouse: `Object.defineProperty(P, 'locked', { value: true, configurable: true })`, and `delete P.locked`
+  after. The suite says a page error, with where it came from, when it happens.
 - **Wait for the run to end** before starting another: `until grep -q "^exit" log`. A wait that times out has not
   seen the end; check `pgrep -fa "npm run deploy"` first. (Twice in build 2 a second run was started over one.)
 - Still open and Matt's: his "Copy my choices" paste from the sound test room, his ear on the breaking sounds, and the playtest log of the
