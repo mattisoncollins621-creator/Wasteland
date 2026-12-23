@@ -19,7 +19,9 @@ const PICK = {
     'Fixing_Kneeling', 'Punch_Jab', 'Punch_Cross', 'Hit_Chest', 'Hit_Head', 'Death01', 'Crouch_Idle_Loop', 'Push_Loop',
     'Idle_Torch_Loop', 'Roll',
     // step 5b (D-080): sneaking, and a gun in the hand
-    'Crouch_Fwd_Loop', 'Pistol_Idle_Loop', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Pistol_Reload'],
+    'Crouch_Fwd_Loop', 'Pistol_Idle_Loop', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Pistol_Reload',
+    // phase 4, build 2 (D-125): townsfolk in the water
+    'Swim_Fwd_Loop', 'Swim_Idle_Loop'],
   ual2: ['Idle_FoldArms_Loop', 'Idle_No_Loop', 'Yes', 'Consume', 'Farm_Harvest', 'Farm_PlantSeed', 'Farm_Watering',
     'TreeChopping_Loop', 'Walk_Carry_Loop', 'Chest_Open', 'Idle_Lantern_Loop', 'Idle_Rail_Loop', 'Idle_Rail_Call',
     'LayToIdle', 'OverhandThrow', 'Hit_Knockback',
@@ -28,7 +30,8 @@ const PICK = {
 };
 // Lying and falling clips keep their own height. (Hit_Knockback was missing from this until Dec 17: with its feet
 // in the air as it fell, "the lowest foot on the ground" pushed the whole body 30 cm under the street. Matt's video.)
-const NOT_GROUNDED = /^(Death|LayToIdle|Lie_|Hit_Knockback)/;
+// (Swimming, nobody's feet are on anything: D-125.)
+const NOT_GROUNDED = /^(Death|LayToIdle|Lie_|Hit_Knockback|Swim_)/;
 // Runs are put on the ground once for the whole clip, at the lowest point any foot reaches in it, not frame by frame:
 // between steps a runner has both feet off the ground, and frame by frame that time was pressed flat, so the foot
 // coming forward skimmed the street (D-088; Matt, Dec 18: people running look like they are "gliding or ice skating").

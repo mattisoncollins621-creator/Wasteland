@@ -29,7 +29,7 @@ export const FAVORS = {
   greet: 60,
 };
 const first = (n) => (n.person ? n.person.name.split(' ')[0] : null);
-const BUSY = new Set(['fight', 'attack', 'flee', 'down', 'dead', 'burn', 'hit', 'rise', 'gun', 'script']);
+const BUSY = new Set(['fight', 'attack', 'flee', 'down', 'dead', 'burn', 'hit', 'rise', 'gun', 'script', 'swim']);
 const _d = new THREE.Vector3();
 
 /**

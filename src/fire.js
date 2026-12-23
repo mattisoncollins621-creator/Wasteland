@@ -804,17 +804,30 @@ export function makeFire(scene) {
 /** Scorched: a person's own materials darkened towards char by `k` (0 none .. 1 burned black, with the red of raw
  *  flesh left in it). Their materials are made their own the first time, so nobody else who shares them changes. */
 export function char(npc, k) {
-  const C = (npc._char ??= (() => {
+  const C = skinOf(npc);
+  if (k <= C.k) return C.k;
+  C.k = Math.min(1, k); paintSkin(C);
+  return C.k;
+}
+/** This person's own materials, made the first time something has to show on them. */
+function skinOf(npc) {
+  return (npc._char ??= (() => {
     const list = [];
     npc.obj.traverse((o) => {
       if (!o.isMesh || o.userData.wound || o.userData.stump) return;
       const own = (m) => { const c = m.clone(); list.push({ m: c, base: m.color ? m.color.clone() : null }); return c; };
       o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
     });
-    return { list, k: 0 };
+    return { list, k: 0, wet: 0 };
   })());
-  if (k <= C.k) return C.k;
-  C.k = Math.min(1, k);
-  for (const { m, base } of C.list) if (base) m.color.setRGB(base.r * (1 - 0.85 * C.k), base.g * (1 - 0.93 * C.k), base.b * (1 - 0.95 * C.k));
-  return C.k;
+}
+/** Burned (k) and wet (wet), one on top of the other: wet cloth and hair are darker, the red of them more than the blue. */
+const paintSkin = (C) => { for (const { m, base } of C.list) if (base) m.color.setRGB(base.r * (1 - 0.85 * C.k) * (1 - WET_SKIN[0] * C.wet), base.g * (1 - 0.93 * C.k) * (1 - WET_SKIN[1] * C.wet), base.b * (1 - 0.95 * C.k) * (1 - WET_SKIN[2] * C.wet)); };
+/** How much of each colour being wet through takes (D-125). */
+const WET_SKIN = [0.36, 0.32, 0.27];
+/** Somebody is wet through (1), or drying (down to 0). */
+export function soak(npc, wet) {
+  if (!(wet > 0) && !npc._char) return;
+  const C = skinOf(npc); if (Math.abs(wet - C.wet) < 0.03 && !(wet === 0 && C.wet) && !(wet === 1 && C.wet !== 1)) return;
+  C.wet = wet; paintSkin(C);
 }

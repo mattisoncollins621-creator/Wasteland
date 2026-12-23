@@ -13,6 +13,7 @@ import { tableware, TABLEWARE } from './models/furniture.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC, CARRIED, crateMesh } from './npc.js';
+import { WaterMap } from './watermap.js';
 import { Errands } from './work.js';
 import { clock } from './clock.js';
 import { ATTACKS, strike, partAt, thrownStrike } from './combat.js';
@@ -669,9 +670,13 @@ export class Area {
     }
     return out;
   }
-  /** The nearest of them to `p` that is no more than `far` metres of running away, or null. */
+  /** Where there is room to swim here, the ways out of the water, and the edges there are to go in by (src/watermap.js, D-125):
+   *  worked out once for the place. Null where there is no water. */
+  get waterMap() { return this.water?.bounds && this.query ? (this._waterMap ??= new WaterMap(this)) : null; }
+  /** The nearest water to `p` for somebody alight, no more than `far` metres of running away, or null: a place in the
+   *  shallows, or an edge to go in off ({ ux, uz }: the way off it). */
   waterNear(p, far) {
-    const spots = this.wetSpots(); if (!spots.length) return null;
+    const spots = [...this.wetSpots(), ...(this.waterMap?.brinks || [])]; if (!spots.length) return null;
     const near = spots.map((s) => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter((e) => e[0] < far).sort((a, b) => a[0] - b[0]).slice(0, 3);
     for (const [, s] of near) {
       const way = this.query.computePath({ x: p.x, y: p.y, z: p.z }, s);
@@ -749,7 +754,7 @@ export class Area {
     for (const n of this.npcs) if (n.body.handle === h && n !== by) {
       // (How far to their own right of their middle it landed says body or arm, and which leg.)
       const p = n.obj.position, side = (out.point.x - p.x) * -Math.cos(n.yaw) + (out.point.z - p.z) * Math.sin(n.yaw);
-      out.who = n; out.part = partAt(out.point.y - p.y, 1.75 * n.scale, side); return out;
+      out.who = n; out.part = n.swim?.low ? (out.point.y - p.y > 0.02 ? 'head' : 'body') : partAt(out.point.y - p.y, 1.75 * n.scale, side); return out;
     }
     for (const c of this.creatures) if (c.rigid?.handle === h && c !== by) { out.who = c; out.part = 'body'; return out; }
     return out;
@@ -897,6 +902,8 @@ export class Area {
     for (const n of this.npcs) if (!n.person && !n.gunman) here.set(n.index, n);
     let made = 0;
     for (const i of this.fillerList) {
+      // (Gone home wet: they are out again once they have changed, D-125.)
+      if (this.changing?.has(i)) { const left = this.changing.get(i) - 0.5 / clock.secondsPerMinute; if (left > 0) this.changing.set(i, left); else this.changing.delete(i); if (left > 0 && !here.has(i)) continue; }
       const out = this.fillerOut(i, hour), n = here.get(i);
       if (out && !n && made < 1 && !this.outFillers?.has(i)) { const d = this.fillers.door(i); this.npcs.push(new NPC(i, this, { at: d })); made++; }   // one a tick: no hitch
       else if (!out && n && !n.leaving && n.canBeSent()) n.goHome(this.fillers.door(i));
@@ -944,7 +951,8 @@ export class Area {
       const n = this.npcs[i];
       if (n.animate(dt, camera, frustum, frame, lod)) animated++;
       if (n.stepped) { n.stepped = false; this.onStep?.(n); }       // a foot of theirs has come down near you (npc.js stepTick)
-      _m.makeTranslation(n.obj.position.x, n.obj.position.y + 0.04, n.obj.position.z);
+      // (Nobody in the water or on a ladder has a shadow on the ground under them.)
+      _m.makeTranslation(n.obj.position.x, (n.swim && n.swim.phase !== 'ashore') || (n.limpNow && n.rag?.inSea) ? -90 : n.obj.position.y + 0.04, n.obj.position.z);
       this.blobs.setMatrixAt(i, _m);
     }
     // Creatures get the same soft shadow under them (a dead one keeps it).

@@ -7,6 +7,7 @@ import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
 import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
+import { CLIMB, ladderInfo } from './ladders.js';
 
 /** Standing still (D-101): the solid world is asked one frame in `ask`; settled means the last answer moved you by
  *  less than `moved` metres each way. */
@@ -114,6 +115,13 @@ export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(
  *   drop      metres your eyes come down as you bend to it
  */
 export const DRAG = { pace: 0.33, dog: 0.6, strong: 0.05, near: 0.26, far: 0.35, apart: 0.12, up: 0.8, gather: 0.4, loose: 0.55, heave: { every: 0.78, swing: 0.42, dip: 0.024 }, drop: 0.36 };
+/**
+ * Swimming somebody in (phase 4, build 2, D-125; Matt's card, Dec 23: "Yes, swim them to the beach"): you have them by both
+ * shoulders, on their back, their head toward you. pace: the share of your own swimming you make with them; near, far:
+ * metres from your middle to your hands (as in DRAG); apart: metres from the middle to each hand; ground: with less water
+ * than this under you, you drag them on by the wrists as anywhere.
+ */
+export const TOW = { pace: 0.55, near: 0.4, far: 0.52, apart: 0.19, ground: 0.75 };
 export const CARRY = { reach: 2.6, maxHalf: 0.36, hold: 0.4, pull: 14, maxSpeed: 12, snag: 1.6, throwSmall: 10, throwBig: 7 };
 // Swimming (phase 1 step 2, D-061; Matt, Dec 15: "wade in, swim, tread water"): water over the knees slows you down;
 // deeper than SWIM.float you swim, the body held up so your eyes are just above the surface, bobbing as you tread
@@ -137,14 +145,7 @@ export const VAULT = { reach: 0.75, minH: 0.42, maxH: 1.25, time: 0.5, over: 0.1
  * climb over the top. look: radians you can look round to either side of the ladder. pulse: how much of each
  * rung's rise comes as one pull (0: a steady rise). cool: seconds after letting go before a ladder is taken again.
  */
-export const CLIMB = { off: 0.38, stand: 1.0, speed: 0.9, fast: 1.3, near: 1.15, grab: 0.9, on: 0.5, down: 1.15, over: 1.05, look: 1.25, pulse: 0.5, cool: 0.7, rung: 0.3, first: 0.15, rail: 0.24, out: 0.12 };
-/** What is worked out once for a ladder: the way out from its wall (nx, nz), the way you face on it, its lowest rung. */
-export function ladderInfo(L) {
-  if (L.info) return L.info;
-  const dx = L.x - L.out[0], dz = L.z - L.out[1], d = Math.hypot(dx, dz) || 1, h = L.h || 2.6;
-  const nx = dx / d, nz = dz / d, n = Math.floor((h - CLIMB.first - 0.001) / CLIMB.rung);
-  return L.info = { nx, nz, face: Math.atan2(nx, nz), low: L.top - CLIMB.first - n * CLIMB.rung, rungs: n + 1 };
-}
+export { CLIMB, ladderInfo };          // (in src/ladders.js since townsfolk climb them too: D-125)
 /**
  * Hauling yourself out of the water (phase 2, build 3, D-110; Matt, Dec 19: "I would also like the ability to pull
  * myself up onto objects like that if they're low enough to the water"; his card, Dec 20: "Boats only"). Space while
@@ -434,12 +435,13 @@ export class Player {
   // ---- Dragging a body (D-119, D-120) ----
   /** Take hold of someone lying limp (src/ragdoll.js) in both hands: the wrists or the ankles, whichever are nearer. */
   drag(who) {
-    if (!who?.rag || this.held || this.dragging || this.swimming || this.ladder || this.vaulting || this.down || this.sitting) return false;
+    if (!who?.rag || this.held || this.dragging || this.ladder || this.vaulting || this.down || this.sitting) return false;
+    if (this.swimming && (who.kindName || !who.rag.inSea)) return false;
     if (this.armed) this.holster();
     const f = this.feet(), sin = -Math.sin(this.yaw), cos = -Math.cos(this.yaw);
-    if (!who.rag.grab(_hp.set(f[0] + sin * DRAG.far, f[1] + 0.2, f[2] + cos * DRAG.far), -cos, sin)) return false;
+    if (!(this.swimming ? who.rag.buoy() : who.rag.grab(_hp.set(f[0] + sin * DRAG.far, f[1] + 0.2, f[2] + cos * DRAG.far), -cos, sin))) return false;
     this.dragging = who; this.unlock();
-    this.tow = { x: sin, z: cos, t: 0, going: 0, dip: 0, to: [new THREE.Vector3(), new THREE.Vector3()] };
+    this.tow = { x: sin, z: cos, t: 0, going: 0, dip: 0, to: [new THREE.Vector3(), new THREE.Vector3()], sea: this.swimming };
     this.onAct?.('drag', who);
     return true;
   }
@@ -459,8 +461,25 @@ export class Player {
   get towYaw() { const H = this.dragging ? this.tow : null; return H ? Math.atan2(-H.x, -H.z) : null; }
   dragTick(dt) {
     const who = this.dragging, R = who.rag, D = DRAG, H = this.tow;
-    if (!R || who.gone || !R.hold || this.swimming || this.ladder || this.down) { this.letGo(); return; }
-    const f = this.feet(), G = R.grips(), mx = (G[0].x + G[1].x) / 2 - f[0], mz = (G[0].z + G[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
+    if (!R || who.gone || !R.hold || this.ladder || this.down) { this.letGo(); return; }
+    const f = this.feet();
+    // Out of your depth with them, or your feet on the ground again: the hold changes with it (D-125).
+    if (this.swimming && !H.sea) {
+      if (who.kindName || !(R.release(), R.buoy())) { this.letGo(); return; }
+      H.sea = true; if (who.sheet?.alive) who.downBy = this;
+    } else if (H.sea && !this.swimming && this.area.water.surface(this.pos.x, this.pos.z) - f[1] < TOW.ground) {
+      R.release(); if (!R.grab(_hp.set(f[0] + H.x * D.far, f[1] + 0.3, f[2] + H.z * D.far), -H.z, H.x)) { this.letGo(); return; }
+      H.sea = false;
+    }
+    if (H.sea) {
+      const S = R.shoulders(), mx = (S[0].x + S[1].x) / 2 - f[0], mz = (S[0].z + S[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
+      if (d > 0.15) { const k = Math.min(1, dt * 4), x = H.x + (mx / d - H.x) * k, z = H.z + (mz / d - H.z) * k, l = Math.hypot(x, z); if (l > 0.05) { H.x = x / l; H.z = z / l; } }
+      const T = TOW, k = Math.min(1, (this.armLen || 0.47) / 0.47), reach = Math.max(T.near, Math.min(T.far * k, d)); H.dip = 0;
+      _hp.set(f[0] + H.x * reach, 0, f[2] + H.z * reach);
+      if (!R.buoyTo(_hp, H.x, H.z, this.area.water.surface(_hp.x, _hp.z), dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(who); }
+      return;
+    }
+    const G = R.grips(), mx = (G[0].x + G[1].x) / 2 - f[0], mz = (G[0].z + G[1].z) / 2 - f[2], d = Math.hypot(mx, mz);
     // (Which way it is from you: eased, and left as it was while it is right under you.)
     if (d > 0.12) { const k = Math.min(1, dt * 7), x = H.x + (mx / d - H.x) * k, z = H.z + (mz / d - H.z) * k, l = Math.hypot(x, z); if (l > 0.05) { H.x = x / l; H.z = z / l; } }
     // (As high and as far out as you are tall and your arms are long: a small woman's hands fell short of it, D-122.)
@@ -573,7 +592,7 @@ export class Player {
       if (this.held) this.putDown();                      // what you carry, you let go of
     }
     const sheet = this.sheet, ath = sheet ? sheet.skills.athletics : 15;
-    const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * dt;
+    const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * (this.dragging ? TOW.pace : 1) * dt;
     if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', sp * 0.03);       // swimming trains Athletics too
     const target = level + SWIM.eyes - this.eye;          // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
@@ -594,7 +613,7 @@ export class Player {
     // arms"). One clock runs the stroke: the body's arms follow it (src/body.js), and as the hands reach out and
     // enter the water ahead of you a ring spreads from each. Treading water, the hands scull and leave small rings.
     const before = this.stroke || 0, rate = (moving ? (fast ? 1.35 : 1) : 0.55) / SWIM.stroke;
-    this.stroke = this.strokeHold ?? (before + dt * rate) % 1; this.stroking = moving;      // (strokeHold: pictures and tests)
+    this.stroke = this.strokeHold ?? (before + dt * rate) % 1; this.stroking = moving && !this.dragging;      // (strokeHold: pictures and tests; with both hands full it is your legs that take you)
     if (before < STROKE_REACH && this.stroke >= STROKE_REACH || (before > this.stroke && STROKE_REACH === 0)) {
       const fwdX = -Math.sin(this.yaw), fwdZ = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       for (const s of [-1, 1]) {
@@ -608,18 +627,19 @@ export class Player {
     if (this.controller.computedGrounded() && level - feet < SWIM.stand) { this.swimming = false; this.vy = 0; }
     // (Swum into, or Space or E beside it, a ladder is taken hold of: from there you climb it yourself, D-110.)
     let took = false;
-    if (!(this.ladderCool > 0)) for (const L of this.area.water.ladders) {
+    if (!(this.ladderCool > 0) && !this.dragging) for (const L of this.area.water.ladders) {
       const d = Math.hypot(L.x - this.pos.x, L.z - this.pos.z);
       if (d > SWIM.ladder) continue;
       const toward = (L.x - this.pos.x) * fx + (L.z - this.pos.z) * fz > 0;
       if (pressed || toward) { this.grabLadder(L, 'up'); took = true; break; }
     }
     // An edge low enough to haul out onto (a boat's side): looked for a few times a second for the prompt, and Space does it.
-    if (!took && this.swimming) {
+    if (!took && this.swimming && !this.dragging) {
       if ((this.haulN = (this.haulN || 0) + 1) % 5 === 0 || pressed) this.haulAt = this.haulSpot(level);
       if (pressed && this.haulAt) this.haul(this.haulAt);
     } else this.haulAt = null;
     if (!this.swimming) this.haulAt = null;
+    if (this.dragging) this.dragTick(dt);
     this.tellSwingers(dt);
   }
 
@@ -982,7 +1002,7 @@ export class Player {
     // you, you go down over them as if crouched, so your fists reach.)
     const D = this.down, lying = D && !D.rising, L = this.lock;
     this.stoop = !!L && !D && (L.fightTall ?? 1) < 0.6 && !!L.sheet && !L.kindName && Math.hypot(L.fightPos(_c).x - this.pos.x, _c.z - this.pos.z) < GROUND.stoop;
-    const drop = lying ? FALL.drop : (this.crouched || this.stoop) && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    const drop = lying ? FALL.drop : (this.crouched || this.stoop) && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
     this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
   }

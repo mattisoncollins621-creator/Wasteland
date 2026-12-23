@@ -67,7 +67,7 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
     get left() { return CRATE_JOB.shift - state.done; },
     /** What looking at this person offers right now ('' for nothing): the prompt after the E key. */
     promptFor(n) {
-      if (!n?.person || n.person.id !== CRATE_JOB.giver || n.state === 'fight' || n.state === 'flee' || n.state === 'down' || n.state === 'dead') return '';
+      if (!n?.person || n.person.id !== CRATE_JOB.giver || n.state === 'fight' || n.state === 'flee' || n.state === 'down' || n.state === 'dead' || n.state === 'swim') return '';
       if (minds?.(n)) return 'Talk to Junie';                                    // she knows what you did (src/witness.js)
       newDay();
       if (state.owed > 0 && !state.on) return `Collect your pay from Junie (${cash(state.owed)})`;

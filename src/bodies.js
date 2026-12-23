@@ -278,7 +278,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** The body you could search or take hold of: the nearest lying person (or dead creature) whose hips, chest
      *  or head is close to where you look, within reach. */
     near() {
-      const A = area(); if (!A || player.swimming || player.ladder || player.gone) return null;
+      const A = area(), sea = player.swimming; if (!A || player.ladder || player.gone) return null;
       const cam = player.camera.position; player.forward(_d);
       let best = null, bd = Infinity;
       const tryAt = (who, x, y, z) => {
@@ -288,8 +288,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         if (off < BODIES.reach[1] && off + along * 0.1 < bd) { bd = off + along * 0.1; best = who; }
       };
       const points = (who, names) => { const B = who.rag?.bones; if (!B) return; for (const nm of names) { const b = B[nm]; if (!b || b.scale.x < 0.01) continue; const e = b.matrixWorld.elements; tryAt(who, e[12], e[13], e[14]); } };
-      for (const n of A.npcs) if (lies(n) && n.obj.visible) points(n, ['pelvis', 'spine_02', 'Head', 'calf_l', 'calf_r']);
-      for (const c of A.creatures) if (c.state === 'dead' && c.limpNow && c.obj.visible) points(c, ['hips', 'spine2', 'head']);
+      for (const n of A.npcs) if (lies(n) && n.obj.visible && (!sea || n.rag?.inSea)) points(n, ['pelvis', 'spine_02', 'Head', 'calf_l', 'calf_r']);
+      if (!sea) for (const c of A.creatures) if (c.state === 'dead' && c.limpNow && c.obj.visible) points(c, ['hips', 'spine2', 'head']);
       return best;
     },
 
@@ -364,7 +364,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     },
     collectTick(dt) {
       // (Something has gone wrong with one of them: a fight, a fire, a death. The body stays, and they are called again.)
-      if (C.n?.gone || C.two.some((m) => (m.gone && !m.left) || !m.sheet.alive || ['hit', 'fight', 'flee', 'down', 'burn', 'dead'].includes(m.state))) { api.stopCollecting(true); return; }
+      if (C.n?.gone || C.two.some((m) => (m.gone && !m.left) || !m.sheet.alive || ['hit', 'fight', 'flee', 'down', 'burn', 'dead', 'swim'].includes(m.state))) { api.stopCollecting(true); return; }
       C.tick(dt);
       if (C.done) api.stopCollecting();
     },

@@ -31,7 +31,10 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * up        a little lift with the push, so the feet leave the ground and do not trip the fall (m/s)
  * edge      someone alive is kept on ground people can walk on (until build 2's water): metres off it they may lie,
  *           and how hard they are brought back (1/s)
- * float     a dead body in the sea: how far under its parts ride, how fast the water slows them
+ * float     a limp body in the sea: how far under the trunk and head ride, and the limbs; how fast the water slows them
+ * tow       held up in the sea by the shoulders (src/player.js, `buoyTo`): up: metres from the middle of the chest to them;
+ *           ride: how far under the chest is; tilt: head up (radians); pull, most: how fast it comes to your hands (per
+ *           second, m/s); turn, spin: how fast it is turned on its back; far: left this far behind for `slack` seconds, it is lost
  * drag      being dragged (src/player.js): the hold's stiffness is the joint's own; `far` metres from the hand and
  *           the hold lets go; `speed` is the fastest the hand moves a wrist or ankle to where it is held (m/s)
  * grip      where a hand closes on what it holds, by the limb (D-122): `at` metres on from the wrist or ankle (less
@@ -46,7 +49,8 @@ export const RAG = {
   cone: { rate: 14, most: 9 },
   push: { blow: 2.3, thrown: 2.8, shot: 3.2, none: 0.9, hips: 0.45, legs: 0.1 }, up: 0.5,
   edge: { off: 0.32, back: 9 },
-  float: { under: 0.1, slow: 2.2 },
+  float: { under: [-0.1, 0.02], slow: 2.2 },
+  tow: { up: 0.17, ride: 0.05, tilt: 0.16, pull: 5, most: 2.6, turn: 3.2, spin: 2.4, far: 0.85, slack: 2.2 },
   drag: { far: 1.3, speed: 3.2 },
   grip: { arm: { at: -0.012, r: 0.036, half: 0.05, fade: 0.06 }, leg: { at: -0.05, r: 0.039, half: 0.05, fade: 0.07 }, paw: { at: -0.05, r: 0.02 } },
   droop: [1.05, 0.6],
@@ -193,7 +197,7 @@ export class Ragdoll {
       this.joints.push(joint);
     }
     if (!this.parts.length) return false;
-    this.frozen = false; this.t = 0; this.stillT = 0; this.byBone = byBone; this.down = 0; this.landed = false;
+    this.frozen = false; this.t = 0; this.stillT = 0; this.byBone = byBone; this.down = 0; this.landed = false; this.over = null; this.wetT = 0;
     A.rags.add(this);
     this.sync();
     return true;
@@ -230,12 +234,12 @@ export class Ragdoll {
       p.parent.body.setAngvel({ x: wa.x - _n.x * d * 0.15, y: wa.y - _n.y * d * 0.15, z: wa.z - _n.z * d * 0.15 }, true);
     }
     const A = this.area, root = this.parts[0].body, t = root.translation();
-    if (this.alive && A.query && !this.hold) {
-      // (Someone alive stays where people can walk: never off the pier, until build 2 has them swim.)
+    if (this.alive && A.query && !this.hold && !this.over && !this.inSea) {
+      // (Someone alive stays where people can walk, unless what lies beyond is open water: then they go in, D-125.)
       const q = A.query.findClosestPoint({ x: t.x, y: this.groundY ?? t.y, z: t.z }, { halfExtents: { x: 2, y: 1.5, z: 2 } });
       if (q.success) {
         const dx = t.x - q.point.x, dz = t.z - q.point.z, d = Math.hypot(dx, dz);
-        if (d > RAG.edge.off) {
+        if (d > RAG.edge.off && !this.waterBeyond(t, dx / d, dz / d)) {
           const ux = dx / d, uz = dz / d, back = (d - RAG.edge.off) * RAG.edge.back;
           for (const p of this.parts) { const v = p.body.linvel(), out = v.x * ux + v.z * uz, cut = Math.max(0, out) + back; p.body.setLinvel({ x: v.x - ux * cut, y: v.y, z: v.z - uz * cut }, true); }
         }
@@ -248,14 +252,23 @@ export class Ragdoll {
         const q = p.body.translation(), level = W.bounds && q.x > W.bounds[0] && q.x < W.bounds[2] && q.z > W.bounds[1] && q.z < W.bounds[3] ? W.surface(q.x, q.z) : -Infinity;
         if (q.y >= level - 0.02) continue;
         wet++;
-        const v = p.body.linvel(), under = Math.max(0, Math.min(1, (level - RAG.float.under - q.y) * 4)), slow = Math.max(0, 1 - dt * RAG.float.slow);
+        const v = p.body.linvel();
+        // (Going in with their wits about them, they go right under before they come up: src/swim.js.)
+        if (this.over === 'swims') { const k = Math.min(1, dt * 3); p.body.setLinvel({ x: v.x * (1 - k), y: v.y + (-1.9 - v.y) * k, z: v.z * (1 - k) }, true); continue; }
+        const under = Math.max(0, Math.min(1, (level - (p.P.hit === 'body' || p.P.hit === 'head' ? RAG.float.under[0] : RAG.float.under[1]) - q.y) * 4)), slow = Math.max(0, 1 - dt * RAG.float.slow);
         p.body.setLinvel({ x: v.x * slow, y: v.y * Math.max(0, 1 - dt * 4) + (under * 2.1) * 9.81 * dt, z: v.z * slow }, true);
       }
-      const was = this.wet; this.wet = wet > this.parts.length / 2;
-      if (this.wet && !was) { const v = root.linvel(); A.splash?.(t.x, t.z, Math.min(1, 0.6 - v.y / 12), v.y < -3); }
+      const was = this.wet; this.wet = wet > this.parts.length / (this.over ? 4 : 2); if (this.wet) this.wetT += dt;
+      if (this.wet && !was) { const v = root.linvel(), hard = Math.max(-v.y, -this.down); A.splash?.(t.x, t.z, Math.min(1, 0.6 + hard / 12), hard > 3 || this.over); if (hard > 1.5) A.onIntoWater?.(this, hard); }
     } else this.wet = false;
   }
 
+  /** Open water a step or so beyond `t` going (ux, uz), well below the ground it lies on. */
+  waterBeyond(t, ux, uz) {
+    const A = this.area; if (!A.water) return false;
+    const y = this.groundY ?? t.y;
+    return [0.3, 0.7, 1.1].some((s) => { const L = A.landAt(t.x + ux * s, y + 0.1, t.z + uz * s); return L.wet && y - L.y > 0.4; });
+  }
   /** After the physics has stepped: the bones are turned to the parts, the group follows the hips over the ground,
    *  and a body that has come to rest is frozen. */
   after(dt) {
@@ -394,10 +407,44 @@ export class Ragdoll {
     this.squeezed = { mesh, geo, from, lods: mesh.userData.lods };
     mesh.geometry = geo; if (mesh.userData.lods) mesh.userData.lods = [geo, mesh.userData.lods[1]];
   }
+  /**
+   * Taken hold of in the water (phase 4, build 2, D-125): by both shoulders, from behind their head, and turned on their
+   * back so their face is out of it. Nothing is jointed to your hands: their chest is brought to where you hold it.
+   */
+  buoy() {
+    if (this.frozen && !this.start(null, true)) return false;
+    if (!this.byBone[this.spec.chest] || !this.bones.upperarm_l) return false;
+    this.hold = { t: 0, hands: [], sea: true }; this.over = null; return true;
+  }
+  /** Where they are to be held up next: `at` is midway between your hands, (hx, hz) the way from you to them. */
+  buoyTo(at, hx, hz, level, dt) {
+    const H = this.hold, T = RAG.tow; if (!H?.sea) return false;
+    H.t += dt; this.stillT = 0;
+    // (On their back, head toward you: up the body is back toward you and a little up, and their front is the sky's.)
+    const c = Math.cos(T.tilt), sn = Math.sin(T.tilt); _v.set(hz, 0, -hx); _v2.set(-hx * c, sn, -hz * c); _n.crossVectors(_v, _v2).normalize();
+    const want = _q2.setFromRotationMatrix(_m.makeBasis(_v, _v2, _n)), k = this.obj.scale.x || 1, chest = this.byBone[this.spec.chest].body, t = chest.translation();
+    const x = at.x - _v2.x * T.up * k, y = level - T.ride, z = at.z - _v2.z * T.up * k, dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dz), sp = Math.min(T.most, d * T.pull) / (d || 1);
+    H.off = d; H.slack = d > T.far ? (H.slack || 0) + dt : 0;
+    if (H.slack > (H.t < 2.5 ? T.slack : 0.35)) { this.release(); return false; }          // (caught on something, and left behind)
+    chest.setLinvel({ x: dx * sp, y: Math.max(-1.5, Math.min(1.5, dy * 6)), z: dz * sp }, true);
+    for (const name of [this.spec.chest, this.spec.head, this.spec.root]) {
+      const p = this.byBone[name]; if (!p) continue;
+      const r = p.body.rotation(); _q3.set(r.x, r.y, r.z, r.w).invert().premultiply(want); if (_q3.w < 0) { _q3.x = -_q3.x; _q3.y = -_q3.y; _q3.z = -_q3.z; _q3.w = -_q3.w; }
+      const s = Math.hypot(_q3.x, _q3.y, _q3.z), a = 2 * Math.atan2(s, _q3.w), w = s > 1e-5 ? Math.min(T.spin, a * T.turn) / s : 0;
+      p.body.setAngvel({ x: _q3.x * w, y: _q3.y * w, z: _q3.z * w }, true);
+    }
+    return true;
+  }
+  /** The two shoulders you hold them up by, now: [your left hand's, your right's]. */
+  shoulders() {
+    if (!this.hold?.sea) return null; const b = this.bones, q = this.byBone[this.spec.chest].body.rotation(), k = this.obj.scale.x || 1;
+    _q.set(q.x, q.y, q.z, q.w);
+    return [['upperarm_l', 1], ['upperarm_r', -1]].map(([n, sg]) => b[n].getWorldPosition(new THREE.Vector3()).add(_v.set(sg * 0.035, 0.0, 0.055).multiplyScalar(k).applyQuaternion(_q)));
+  }
   /** Where the wrists or ankles being held are now: [left, right], each { x, y, z, ux, uy, uz, at, r } (u: along the
    *  limb, toward its end; at, r: RAG.grip); the same one twice when there is only one to hold. */
   grips() {
-    const H = this.hold; if (!H) return null;
+    const H = this.hold; if (!H || H.sea) return null;
     const at = H.hands.map(({ part }) => { const t = part.body.translation(), r = part.body.rotation(); _v.copy(part.end).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); const l = _v.length() || 1; return { x: t.x + _v.x, y: t.y + _v.y, z: t.z + _v.z, ux: _v.x / l, uy: _v.y / l, uz: _v.z / l }; });
     H.hands.forEach(({ part }, i) => Object.assign(at[i], gripOf(part.P)));
     return at.length > 1 ? at : [at[0], at[0]];

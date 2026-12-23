@@ -280,7 +280,7 @@ export class PlayerBody {
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
     if (sit) want.sit = 1;
     else if ((player.crouched || player.stoop) && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
-    else if (player.dragging) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
+    else if (player.dragging && !player.tow?.sea) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
     else if (climb) { want.walk = onLadder && Math.abs(onLadder.going) > 0.05 ? 1 : 0; want.idle = 1 - want.walk; }      // the legs step from rung to rung, and are still when you hang
     else if (sp < 0.15) want.idle = 1;
@@ -474,6 +474,13 @@ export class PlayerBody {
       // them. (With the body upright the wall's own top is out of the arms' reach; this is how it reads from the eyes.)
       const V = frame(0.3), u = v.t, press = smooth(0.12, 0.6, u);
       both((sg) => ({ p: at(V, sg * 0.23, -0.2 - 0.3 * press, 0.32 - 0.1 * press), f: dirn(V, -sg * 0.35, 0.05, 1), n: dirn(V, 0, -1, 0), w: u < 0.62 ? 1 : 0, hand: 'press' }));
+      return out;
+    }
+    // Swimming somebody in (D-125): a hand over each of their shoulders, from behind their head.
+    if (player.tow?.sea && player.dragging) {
+      const S = player.dragging.rag?.shoulders(), H = player.tow; if (!S) return out;
+      const F = new THREE.Vector3(H.x, 0, H.z), Rt = new THREE.Vector3(-F.z, 0, F.x);
+      both((sg) => { const n = Rt.clone().multiplyScalar(-sg * 0.8).addScaledVector(UP, -0.55).normalize(), f = F.clone().addScaledVector(UP, -0.45).normalize(); return { ...palmOn(sg, S[sg < 0 ? 0 : 1], f, n, 'grip', 1, 0.07), firm: true }; });
       return out;
     }
     if (swim) {

@@ -12,13 +12,15 @@ import { SENSES } from './senses.js';
 import { gunMesh, gunTurn, gunTick } from './gun.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
-import { FIRE, FIRE_BONES, burnMap, burnLevels } from './fire.js';
+import { FIRE, FIRE_BONES, burnMap, burnLevels, soak } from './fire.js';
 import { BURN, spreadRate, rollChance, caughtAt, fullKills } from './burn.js';
 import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 import { Reach } from './reach.js';
 import { Stance } from './stance.js';
 import { Work, TASKS, TASK, LOAD } from './work.js';
 import { handsInfo } from './hands.js';
+import { Swim, SWIMMER, ASHORE, afloat, stranded } from './swim.js';
+import { brinkAlong } from './watermap.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 /**
@@ -207,7 +209,7 @@ export class NPC {
   /** The way they face, as src/senses.js wants it. */
   get facing() { return this.yaw; }
   /** Whether they can notice anything right now: alive, on their feet, awake, and not one of the two who spar for show. */
-  get senses() { return this.sheet.alive && !this.gone && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.asleep && !(this.woken > 0)); }
+  get senses() { return this.sheet.alive && !this.gone && !this.swim?.under && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.asleep && !(this.woken > 0)); }
   /** In bed and asleep (someone woken by a noise lies awake a while: WOKEN). */
   get asleep() { return this.state === 'act' && this.spot?.type === 'sleep'; }
   /** A noise woke them: for a while they are awake where they lie, and see and hear as anyone does. */
@@ -261,7 +263,7 @@ export class NPC {
   /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
   scare(by, calm) {
     if (this.burning && !this.burning.out) return false;        // (they have troubles of their own)
-    if (!this.senses || !by?.fightPos || this.gunman || this.state === 'hit' || this.state === 'fight' || this.state === 'rise' || this.state === 'glide') { if (this.state === 'flee') this.calm = Math.max(this.calm, calm); return false; }
+    if (!this.senses || !by?.fightPos || this.gunman || this.swim || this.state === 'hit' || this.state === 'fight' || this.state === 'rise' || this.state === 'glide') { if (this.state === 'flee') this.calm = Math.max(this.calm, calm); return false; }
     if (this.state === 'flee') { this.calm = Math.max(this.calm, calm); return true; }
     this.offSpot(); this.foe = by; this.calm = calm; this.onlyShoved = false;
     this.runFrom(this.area);
@@ -278,6 +280,7 @@ export class NPC {
     if (this.state === 'dead') return;
     // (Someone who dies as they are getting up goes down again: they were left standing dead, D-091.)
     const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
+    this.swim?.end();
     // (Dying does not put a fire out: the body burns on. One that was rolling comes to rest flat.)
     if (this.burning) { this.burning.dead = true; this.burning.phase = 'dead'; }
     this.rolledOver = false;                                     // (one that was rolling goes limp as it lies)
@@ -399,7 +402,7 @@ export class NPC {
     // in at a door with it in their arms. What they still carry when they are sent on without it is set down first.)
     this.dest = spot; this.actAnim = anim; this.fetch = carry && !this.carried && !now; this.sure = sure; this.shed = !carry && !!this.carried;
     if (carry && now) this.setCarry(true);
-    if (this.state === 'load' || this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn') return;   // goes on from there when that is over
+    if (this.state === 'load' || this.state === 'rise' || this.state === 'glide' || this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down' || this.state === 'burn' || this.state === 'swim' || this.state === 'dead') return;   // goes on from there when that is over
     if (this.state === 'act' && this.spot?.type === 'sit' && !this.spot.noGlide && this.spot !== spot) this.leave(this.area);
     else this.next(this.area);
   }
@@ -759,7 +762,7 @@ export class NPC {
   /** Whether they are looking at you just now, and where their head should be turned (LOOK). */
   lookTick(dt) {
     const hero = this.area?.hero, p = this.obj.position; let yaw = 0, pitch = 0;
-    const can = hero && !hero.gone && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll') && this.spot?.type !== 'sleep';
+    const can = hero && !hero.gone && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll' || this.swim?.phase === 'ashore') && this.spot?.type !== 'sleep';
     if (can) {
       const e = hero.camera.position, dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), headY = p.y + 1.62 * this.scale - (this.spot?.type === 'sit' && this.state === 'act' ? 0.45 : 0);
       const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.yaw), Math.cos(Math.atan2(dx, dz) - this.yaw));
@@ -861,12 +864,13 @@ export class NPC {
       if (h) { h.getWorldPosition(out); this.low = out.y - p.y < 0.6 * this.scale; out.y = Math.max(out.y, p.y + 0.12); return out; }
     }
     this.low = false;
+    if (this.swim?.low) return out.set(p.x, p.y + 0.1, p.z);       // (in the water: what shows of them)
     return out.set(p.x, p.y + 0.95 * this.scale, p.z);
   }
   /** True from the moment they are knocked off their feet until they are up again (and for good once they are dead). */
   get lying() { return !!this.floored || this.state === 'down' || this.state === 'dead'; }
   get fightRadius() { return this.lying && this.low ? 0.5 : CFG.radius; }
-  get fightTall() { return this.lying && this.low ? 0.3 : 0.85; }
+  get fightTall() { return this.swim?.low || (this.lying && this.low) ? 0.3 : 0.85; }
   /** On the ground they cannot get out of the way of a blow (src/combat.js: it lands). */
   get helpless() { return this.lying; }
   /** How fast they are going over the ground (m/s). */
@@ -878,7 +882,10 @@ export class NPC {
     if (!this.agent || this.state === 'down' || this.state === 'dead') return;
     this.area.onWound?.(this, res, by);                       // blood, and what a killing round takes off (src/gore.js)
     const now = performance.now() / 1000;
+    if (this.swim && this.swim.struck(res, by)) return;
     if (this.floored) { this.groundHit(res, by); return; }
+    // (Past the edge of the pier or the quay, and over it into the water: D-125.)
+    if (this.sheet.alive && !res.out && !res.maimed) { const E = this.pushedOver(res, by); if (E) { this.goOver(by, res, E); return; } }
     if (res.attack === 'shove') {
       this.shoves = this.shoves.filter((t) => now - t < MELEE.shoveMemory); this.shoves.push(now);
       const fed = this.shoves.length >= MELEE.shoves, fighting = this.state === 'fight' || this.state === 'flee' || (this.state === 'hit' && !this.onlyShoved);
@@ -984,6 +991,62 @@ export class NPC {
     }
     return { front: way.front, yaw: way.yaw, turned: 0, clear: false };
   }
+  // ---- Over an edge and into the water (phase 4, build 2, D-125; src/swim.js) ----
+  /** The edge over open water that `push` metres from `by` takes them past: { d, ux, uz }, or null. turn: as `slideBack`. */
+  brinkFrom(by, push, turn = 0, along = null) {
+    if (!this.area.water || !(push > 0.02) || !by?.fightPos) return null;
+    // (Somebody sitting on the edge itself goes from the seat, their legs already over it.)
+    const s = this.spot, seat = s && s.type === 'sit' && this.state === 'act', p = seat ? { x: s.seat.x, y: s.approach.y, z: s.seat.z } : this.obj.position, b = by.fightPos(_fv), d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
+    let ux = (p.x - b.x) / d, uz = (p.z - b.z) / d;
+    if (along != null) { ux = Math.sin(along); uz = Math.cos(along); } else if (turn) { const c = Math.cos(turn), sn = Math.sin(turn), x = ux * c + uz * sn; uz = -ux * sn + uz * c; ux = x; }
+    const E = brinkAlong(this.area, p, ux, uz, push + SWIMMER.past);
+    return E ? { ...E, ux, uz } : null;
+  }
+  /** Whether a blow, a shove, a thrown thing or a round that has just reached them carries them past an edge. */
+  pushedOver(res, by) {
+    if (!(res.hit || res.push > 0.02) || res.dodged || res.parried) return null;
+    if (res.tripped) return this.brinkFrom(by, FALLS.trip, 0, this.yaw);
+    const flat = res.thrown && (res.hard || 0) >= LIMP_FALL.flatAt;
+    return this.brinkFrom(by, Math.max(res.push || 0, flat ? SWIMMER.push.thrown : 0) + (res.floored && !res.blocked ? 0.3 : 0), res.turn || 0);
+  }
+  /** Over they go, with their wits about them: limp as they fall, and swimming once the water has had them. */
+  goOver(by, res, E) {
+    const s = this.spot; if (s) { if (s.claimedBy === this) s.claimedBy = null; this.spot = null; }
+    this.path = null; this.queued = null; this.aside = null; this.blow = null; this.lunge = null; this.guardUp = 0; this.floored = null; this.curious = null; this.onlyShoved = false; this.slide.set(0, 0, 0);
+    if (this.work) { this.work.end(); this.work = null; }
+    this.fightMode(false); this.agent.resetMoveTarget(); this.foe = by?.sheet ? by : null; this.calm = BRAWL.calm;
+    this.state = 'swim'; this.untouchable = true; this.swim?.end(); this.swim = new Swim(this, { by: by?.sheet ? by : null }); this.overs = (this.overs || 0) + 1;
+    this.body.setEnabled(false);
+    this.limp(by, { over: E });
+    this.area.onOver?.(this, by, res);
+  }
+  /** The bones are the clips' again (src/swim.js: in the water, out of sight). */
+  unlimp() {
+    this.rag.freeze(false); this.limpNow = false; this.rag.over = null; this.prone = false; this.blend = null; this.riseSlide = null;
+    this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.obj.rotation.set(0, this.yaw, 0);
+    this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.2, 0), 2);
+  }
+  /** On their feet and after `by`. */
+  startFight(by) {
+    this.offSpot(); this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
+    this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6);
+  }
+  /** Wet through (k: 1), or drying. */
+  soak(k) { this.dryT = 0; soak(this, k); }
+  /** Water running off them: drops from anywhere on them, `rate` of a downpour. */
+  drip(dt, rate = 1) {
+    if (!this.near || !this.area.splashes || (this.dripT = (this.dripT || 0) - dt) > 0) return;
+    this.dripT = 0.07 / rate; const o = this.obj.position, a = Math.random() * 6.283, r = 0.1 + Math.random() * 0.12;
+    this.area.splashes.drip(o.x + Math.sin(a) * r, o.y + (0.25 + Math.random() * 1.05) * this.scale, o.z + Math.cos(a) * r, this.area.landAt(o.x, o.y + 0.2, o.z).y, 1);
+  }
+  /** Where their head is. */
+  headAt(out) { this._head ??= this.obj.getObjectByName('Head'); return this._head.getWorldPosition(out); }
+  /** Gone under (Matt's card, Dec 23: "Gone under for good"): dead, and there is no body. */
+  drown() {
+    const A = this.area; this.sheet.health = 0; this.state = 'dead'; this.dead = true; this.drowned = true; this.untouchable = true; this.foe = null; this.saw = null;
+    A.onDrowned?.(this, this.downBy || null); A.onDeath?.(this); A.removeNpc(this);
+  }
+
   // ---- Limp (phase 4, build 1, D-119): the ragdoll (src/ragdoll.js) ----
   /**
    * They go limp: from the pose they are in this moment their body is the physics', and falls against what is really
@@ -992,15 +1055,18 @@ export class NPC {
    *   push    what kind of push: 'blow', 'thrown', 'shot' or 'none' (RAG.push)
    *   hit     the part a round or a thrown thing landed on: it gets a knock of its own
    *   still   already lying (knocked down, and dying there): no push at all
+   *   over    the edge they are going over with their wits about them (`goOver`): { ux, uz, d }
    * The way of the push is the way `fallRoom` finds clear (build 3's room test, kept): toward room to lie, not into
    * the wall. Returns the ragdoll.
    */
-  limp(by = null, { push = by ? 'blow' : 'none', hit = null, still = false } = {}) {
+  limp(by = null, { push = by ? 'blow' : 'none', hit = null, still = false, over = null } = {}) {
     const R = (this.rag ??= new Ragdoll(this.area, this.obj, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
     R.alive = this.state !== 'dead';                             // (knocked out or knocked flat: kept on ground people walk on)
     const p = this.obj.position;
-    let ux = 0, uz = 0, sp = 0;
-    if (!still && !this.limpNow) {
+    let ux = 0, uz = 0, sp = 0; const E = over || (by && !still && !this.limpNow ? this.brinkFrom(by, SWIMMER.push[push] ?? 0) : null);
+    // (An edge over water within the push: they go over it, whichever way there would be room to lie. D-125.)
+    if (E) { ux = E.ux; uz = E.uz; sp = Math.max(SWIMMER.throw, (E.d + 0.55) / SWIMMER.clear); this.fellTo = { turned: 0, clear: true, lay: Math.atan2(ux, uz), over: true }; }
+    else if (!still && !this.limpNow) {
       const to = this.fallRoom(by ? this.fallWay(by) : { front: false, yaw: this.yaw }), lay = to.front ? to.yaw : to.yaw + Math.PI;
       ux = Math.sin(lay); uz = Math.cos(lay); sp = RAG.push[push] * (to.clear ? 1 : LIMP_FALL.noRoom);
       this.fellTo = { turned: to.turned || 0, clear: to.clear, lay };
@@ -1013,9 +1079,11 @@ export class NPC {
     const vx = vel && !this.lying ? vel.x : 0, vz = vel && !this.lying ? vel.z : 0;
     const high = new Set(['spine_02', 'Head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r']);
     const began = R.start((P) => {
+      if (E) { const k = high.has(P.bone) ? 1 : P.bone === 'pelvis' ? 0.94 : P.bone.startsWith('thigh') ? 0.8 : 0.62; return { x: ux * sp * k, y: SWIMMER.up * k, z: uz * sp * k }; }
       const k = high.has(P.bone) ? 1 : P.bone === 'pelvis' ? RAG.push.hips : RAG.push.legs, own = hit && P.hit === hit ? 0.5 * RAG.push[push] : 0;
       return { x: vx + ux * sp * k + bx * own, y: sp ? RAG.up * k : 0, z: vz + uz * sp * k + bz * own };
-    });
+    }, !!E);
+    if (E && began) R.over = over ? 'swims' : 'falls';
     if (!began) {
       // As many ragdolls are in the middle of their falls as the place may have (RAG.most: several people down in
       // the same moment). This one falls by the library's clip, turned the way that is clear, and is limp from
@@ -1154,9 +1222,9 @@ export class NPC {
   /**
    * Getting up from wherever the ragdoll left them: on their back or their face as they lie, turned the way they
    * lie, the pose they lie in eased into the first of getting up (LIMP_FALL.blend), and eased back onto ground they
-   * can walk on if they ended off it. Returns the seconds it takes.
+   * can walk on if they ended off it. Returns the seconds it takes. stay: where they lie, off the walking map (a boat).
    */
-  riseFromLimp() {
+  riseFromLimp(stay = false) {
     const R = this.rag, o = this.obj, A = this.area;
     R.freeze(false);
     const L = R.lie(), up = L.back ? 'LayToIdle' : 'Rise_Front', hips = R.bones[HUMAN.root];
@@ -1175,6 +1243,7 @@ export class NPC {
     from[HUMAN.root] = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hq);
     this.blend = { t: 0, dur: LIMP_FALL.blend, from, clip, last: {}, fromP: hips.parent.worldToLocal(L.hips.clone()), clipP: hips.position.clone(), lastP: null, bones: R.order, hips };
     this.blendPose(0);
+    if (stay) { this.riseSlide = null; return clips[up].duration; }
     const q = A.onNav(x, y, z);
     this.agent.teleport(q);
     this.riseSlide = Math.hypot(q.x - x, q.z - z) > 0.02 || Math.abs(q.y - y) > 0.02 ? { x0: x, y0: y, z0: z, x: q.x, y: q.y, z: q.z, t: 0, dur: clips[up].duration * LIMP_FALL.slide } : null;
@@ -1226,7 +1295,8 @@ export class NPC {
    * the burn goes by FIRE and BURN alone, as before the table.
    */
   ignite(by = null, part = 'body', how = null) {
-    if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone) return false;
+    if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone || (this.swim && this.swim.phase !== 'ashore') || (this.limpNow && this.rag?.inSea)) return false;
+    this.swim?.end();
     const rules = how?.rules || null, engulfed = !!rules && !!how.engulfed;
     const B = this.burning = { t: 0, spread: caughtAt(rules, engulfed), map: burnMap(part), level: new Float32Array(FIRE_BONES.length), mean: 0, out: false, by, phase: 'lie', rolls: 0, roll: 0, rolled: 0, side: 1, rules, engulfed };
     B.mean = burnLevels(B.map, B.spread, B.level);
@@ -1258,6 +1328,8 @@ export class NPC {
     B.runT += dt;
     const W = area.water;
     if (W && W.surface(p.x, p.z) - p.y >= BURN.douse) { this.douse(area); return; }
+    // (An edge with water under it: they go off it as they come to it, still running. D-125.)
+    if (B.goal?.ux != null && Math.hypot(B.goal.x - p.x, B.goal.z - p.z) < 0.55) { this.leapIn(B.goal); return; }
     if (B.goal) {
       // (Not getting there, or too long about it: down they go where they are.)
       B.still = speed < 0.5 ? B.still + dt : 0;
@@ -1271,6 +1343,13 @@ export class NPC {
       if (B.runT >= B.panic) this.burnDrop();
     }
     if (this.slide.lengthSq() > 1e-6) { this.slide.multiplyScalar(Math.max(0, 1 - dt * 11)); o.position.x += this.slide.x; o.position.z += this.slide.z; }
+  }
+  /** Off the edge and into the water, of their own accord. */
+  leapIn(E) {
+    const by = this.burning?.by?.sheet ? this.burning.by : null;
+    this.agent.resetMoveTarget(); this.gait = null; this.slide.set(0, 0, 0); this.yaw = Math.atan2(E.ux, E.uz); this.untouchable = true;
+    this.state = 'swim'; this.swim = new Swim(this, { by, how: 'leapt', v: { x: E.ux * 3.3, y: 2.1, z: E.uz * 3.3 } });
+    this.area.onLeap?.(this);
   }
   /** They throw themselves down the way they are running, and roll. */
   burnDrop() {
@@ -1433,6 +1512,7 @@ export class NPC {
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
   goDown(by = null) {
     const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
+    this.swim?.end(); this.downBy = by; this.air = null; this.dunked = false;
     this.state = 'down'; this.timer = rand(...BRAWL.down); this.blow = null; this.foe = null; this.untouchable = true; this.rising = 0; this.flat = false;
     this.fightMode(false);
     this.agent.resetMoveTarget(); this.agent.maxSpeed = this.pace * this.sheet.moveFactor;
@@ -1500,6 +1580,8 @@ export class NPC {
         // hold of them loses it: nobody is dragged about awake.)
         this.rag?.release(); this.area.onComeRound?.(this);
         if (!this.flat) { this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * BRAWL.upWith); this.sheet.mendLimbs(0.2); }
+        // (Come round in a boat, or somewhere else with no way home on foot: up, and over the side of it.)
+        if (this.limpNow && stranded(this)) { this.state = 'swim'; this.swim = new Swim(this, { by: this.flat ? this.foe : null }); this.flat = false; this.swim.dry(); return; }
         this.rising = this.riseFromLimp();
       } else if (this.rising) {
         const S = this.riseSlide;
@@ -1636,6 +1718,10 @@ export class NPC {
         this.setCarry(false); this.area.onLimp?.(this); this.limpRest();
       }
     }
+    // (Wet through, and drying; lying in the water; or in it with their wits about them: src/swim.js, D-125.)
+    if (this.dryT > 0 && !this.swim) { this.dryT -= dt; soak(this, Math.min(1, Math.max(0, this.dryT / (ASHORE.dry * 0.7)))); if (this.dryT > ASHORE.dry * 0.8) this.drip(dt, 0.35); }
+    if (this.limpNow && this.rag?.inSea && this.obj.visible && afloat(this, dt, area)) return;
+    if (this.limpNow && this.dunked && this.state === 'down' && !this.rag.inSea && !this.rag.hold) { this.dunked = false; this.air = null; this.dryT = ASHORE.dry; this.timer = Math.min(this.timer, rand(...SWIMMER.round)); this.area.onSaved?.(this); }
     if (this.state === 'dead') return;
     // The drifter away from his camp to look at a crash (DISTRACT): when his time is up, or the moment he has
     // something worse to think about, that is over; left in peace he walks back.
@@ -1652,6 +1738,11 @@ export class NPC {
       else if (this.heardAt && this.state === 'act' && this.spot) { this.spot.yaw = Math.atan2(this.heardAt.x - o.position.x, this.heardAt.z - o.position.z); if ((this.heardAt.t -= dt) <= 0) { this.heardAt = null; this.spot.yaw = this.gunman.homeYaw; } }
     }
     if (this.state === 'gun') { this.gunfight(dt, area); return; }
+    if (this.state === 'swim') {
+      this.swim.update(dt); if (this.gone) return;
+      if (!this.limpNow) o.rotation.y = this.yaw;
+      this.bodyTo(o.position.x, o.position.y + (this.swim?.low ? -0.5 : CFG.height / 2), o.position.z); return;
+    }
     if (this.state === 'burn') this.burnRun(dt, area);
     else if (this.state === 'hit' || this.state === 'fight' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
     else if (this.state === 'script') {
@@ -1759,7 +1850,7 @@ export class NPC {
       this.gunPitch = (this.gunPitch ?? up) + (up - (this.gunPitch ?? up)) * Math.min(1, dt * 10);
       this.gun.rotation.set(this.gunPitch, this.yaw + Math.PI, 0, 'YXZ');
       gunTick(this.gun, dt);                                      // (its cylinder comes round after each shot)
-      this.gun.visible = !this.gunTaken;
+      this.gun.visible = !this.gunTaken && !(this.swim && this.swim.phase !== 'ashore');      // (put away in the water)
     }
     // Far away: the simpler body and head (same skeleton and texture, about a quarter of the triangles).
     const dd = camera.position.distanceToSquared(p);
@@ -1796,9 +1887,9 @@ export class NPC {
     this.workTick(dt, this.near);
     const R = this.reach && !this.reach.idle ? this.reach : null;
     const S = this.stance && !this.stance.idle ? this.stance : null;
-    this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S;
+    this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S; this.swim?.before();
     this.mixer.update(dt);
-    S?.after(dt, this.yaw);
+    S?.after(dt, this.yaw); this.swim?.after();
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook();
     if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }          // (holding: what is in their hands goes where they have just gone)
   }
@@ -1821,6 +1912,7 @@ export class NPC {
 
   dispose(area) {
     this.gone = true;                            // anyone still fighting this person stops (src/combat.js)
+    this.swim?.free();
     if (this.agent) area.crowd.removeAgent(this.agent);
     area.world.removeRigidBody(this.body);
     this.rag?.dispose();
