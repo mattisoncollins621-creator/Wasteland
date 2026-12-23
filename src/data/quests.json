@@ -13,7 +13,9 @@
     "crime": { "plain": "Someone saw that.", "small": "“Someone will be along to help you improve.”" },
     "skill": { "plain": "{skill} went up.", "small": "“You are now slightly more valuable.”" },
     "saved": { "plain": "Saved.", "small": "" },
-    "found": { "plain": "Found: {place}", "small": "“Add it to your tour!”" }
+    "found": { "plain": "Found: {place}", "small": "“Add it to your tour!”" },
+    "body": { "plain": "Someone found the body.", "small": "“Housekeeping is on the way!”" },
+    "bodyNamed": { "plain": "Someone found {name}’s body.", "small": "“Housekeeping is on the way!”" }
   },
   "groups": { "council": "The Council", "cult": "The Cult", "town": "The townsfolk" },
 

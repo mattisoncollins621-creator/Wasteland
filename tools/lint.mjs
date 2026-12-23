@@ -165,10 +165,11 @@ let talkLines = 0;
   // (D-098: what the pack says of a thing, the favors' closing lines and the names the creator suggests are the Story
   // tab's words, as written: each must be in the repo's copy of it, docs/STORY.md.)
   const storyCopy = fs.readFileSync('docs/STORY.md', 'utf8');
-  // (D-119: what people carry was named by the Story lock on Dec 21, and its words for the pack are still to be
-  // written. Each such line says so itself, `standIn: true`, and is let by until the Story tab has its words.)
-  const standIns = [...items.matchAll(/^\s+(\w+): \{ name: [^\n]*standIn: true/gm)].map((m) => m[1]);
-  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (!standIns.includes(m[1]) && !storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
+  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (!storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
+  // (D-123: the search page's words, and what is said of finding, pointing at and dragging a body, are the plan doc's too.)
+  { const said = [...fs.readFileSync('src/search.js', 'utf8').match(/SEARCH_WORDS = \{[\s\S]*?\};/)[0].matchAll(/\w: '([^']{8,})'/g)].map((m) => m[1]), main = fs.readFileSync('src/main.js', 'utf8');
+    for (const w of [...said, quests.slips.body.plain, quests.slips.body.small, quests.slips.bodyNamed.plain.replace('{name}', '(name)')]) if (!storyCopy.includes(w)) fail(`the words "${w}" are not the plan doc's (docs/STORY.md, "Phase 4 words, part 1")`);
+    for (const w of ['You’ve got hold with both hands. Look back to see where you’re going.', ', and bring them with you', 'You can’t get hold of them from here.', 'Something’s in the way. You lost your grip.']) if (!main.includes(w) || !storyCopy.includes(w)) fail(`src/main.js: the line "${w}" is not as the plan doc has it (docs/STORY.md, "Phase 4 words, part 1")`); }
   for (const id of ['favor-pamphlets', 'favor-banner']) { const e = quests.sheets[id].ends.over; if (!storyCopy.includes(`“${e.company}” *Plain:* ${e.plain}`)) fail(`src/data/quests.json: ${id}'s closing line for a dead giver is not the Story tab's (docs/STORY.md)`); }
   // (D-108: the player's first name is fixed, Jonah for a man and Wren for a woman, as the plan has it; nothing is typed.)
   { const m = fs.readFileSync('src/character.js', 'utf8').match(/PLAYER_NAMES = \{ m: '(\w+)', f: '(\w+)' \}/), plan = fs.readFileSync('docs/PLAN.md', 'utf8');

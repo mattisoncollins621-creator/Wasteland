@@ -22,6 +22,7 @@ import { clock, DAY_MINUTES } from './clock.js';
 import { SENSES, light } from './senses.js';
 import { groupOf, groupOfId } from './standing.js';
 import { TOWN_ID, kindOfKey, item } from './items.js';
+import { PEOPLE } from './routines.js';
 import { Collection } from './sisters.js';
 
 /**
@@ -99,7 +100,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
   const wild = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.seat.x - p[0], s.seat.z - p[2]) < BODIES.wild);
   /** Hidden: no place people stand, sit or work has a line to it (so nobody finds it while you are elsewhere). */
   const hidden = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
-  const found = (rec, quiet = false) => { if (rec.found != null) return; rec.found = Math.round(clock.total); rec.call = rec.found + Math.round(rand(...BODIES.call)); if (!quiet) (slip || say)('Someone has found the body.'); api.lastFound = rec; };
+  const found = (rec, quiet = false) => { if (rec.found != null) return; rec.found = Math.round(clock.total); rec.call = rec.found + Math.round(rand(...BODIES.call)); if (!quiet) slip?.(rec.who[0] === 'p' ? PEOPLE[rec.who.slice(2)]?.name : null); api.lastFound = rec; };
 
   const api = {
     BODIES, lies, recOf, pockets, seers,

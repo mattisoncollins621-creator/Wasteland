@@ -444,7 +444,7 @@ const creator = makeCreator({ hud, canvas, onDone: (r) => {
   resize();
   if (r?.mode === 'new') play(); else hud.menu(true);
 } });
-player.onSnag = () => hud.toast('It caught on something, so you let go.');
+player.onSnag = (body) => hud.toast(body ? 'Something’s in the way. You lost your grip.' : 'It caught on something, so you let go.');
 const bench = new Benchmark();
 prof.start();      // play is timed all the while, for the benchmark's report (D-100; see playTiming)
 const frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
@@ -637,7 +637,7 @@ const law = makeLaw({ player, area: () => area, witness, memory: save.memory, de
   hostile: () => !!area?.npcs.some((n) => n.gunman && n.state === 'gun' && n.sheet.alive) });
 const favors = makeFavors({ memory: save.memory, player, area: () => area, witness, standing, dead: () => director.dead, table: FAYE_TABLE, quests, say: narrate, speak, heard: (kind) => playSound(kind) });
 // Bodies that stay, what people carry, and the sisters who collect the dead (src/bodies.js, D-119).
-const bodies = makeBodies({ save, player, area: () => area, witness, director, gore, say: narrate });
+const bodies = makeBodies({ save, player, area: () => area, witness, director, gore, say: narrate, slip: (name) => quests.slip(name ? 'bodyNamed' : 'body', { name }) });
 NPC.onMade = (n) => bodies.fill(n);
 // The pamphlets quest (src/pamphlets.js) and conversations (src/talk.js; what the data's names mean: src/talkrules.js).
 /** The six's days as they now are: what the quest's ending has changed, and what a death has (the Story tab, "If
@@ -1335,7 +1335,7 @@ const eHeld = () => {
   if (!eHold) return;
   const { d, n } = eHold; eHold = null;
   // (Held on a body: you take hold of it, to drag. D-119.)
-  if (n) { if (bodies.lies(n) || (n.kindName && n.limpNow)) { if (player.drag(n)) { playSound('pickup'); if (!dragTold) { dragTold = true; hud.toast(DRAG_HINT, 4600); } } else hud.toast('You can\'t get hold of them from here.', 1800); } return; }
+  if (n) { if (bodies.lies(n) || (n.kindName && n.limpNow)) { if (player.drag(n)) { playSound('pickup'); if (!dragTold) { dragTold = true; hud.toast(DRAG_HINT, 4600); } } else hud.toast('You can’t get hold of them from here.', 1800); } return; }
   player.pickUp(d);
 };
 addEventListener('keyup', (e) => {
@@ -1425,9 +1425,9 @@ let mindsMe = null;
 // make sure that there is a prompt to climb up and down ladders"). The build chat's own words.
 const LADDER_PROMPT = { up: 'Ladder: <kbd>E</kbd> climb up', down: 'Ladder: <kbd>E</kbd> climb down', on: 'Ladder: forward climbs, back goes down, <kbd>Space</kbd> lets go', haul: '<kbd>Space</kbd> pull yourself up' };
 /** Said the first time you drag someone (D-120): the build chat's own words. */
-const DRAG_HINT = 'You have hold with both hands. Turn your head to see where you’re backing.'; let dragTold = false;
+const DRAG_HINT = 'You’ve got hold with both hands. Look back to see where you’re going.'; let dragTold = false;
 /** What the play screen says at a body, and while you drag one (D-119). The build chat's own words. */
-const BODY_PROMPT = { search: '{who}: <kbd>E</kbd> search, hold <kbd>E</kbd> drag', creature: '{who}: hold <kbd>E</kbd> drag', dragging: 'Dragging {who}: <kbd>E</kbd> let go', door: '<kbd>E</kbd> {door}, with the body' };
+const BODY_PROMPT = { search: '{who}: <kbd>E</kbd> search, hold <kbd>E</kbd> drag', creature: '{who}: hold <kbd>E</kbd> drag', dragging: 'Dragging {who}: <kbd>E</kbd> let go', door: '<kbd>E</kbd> {door}, and bring them with you' };
 const LADDER_KEYS = new Set(['KeyE', 'KeyQ', 'KeyC', 'Digit2', 'KeyR', 'KeyF', 'KeyX', 'KeyT']);
 let last = performance.now(), nearDoor = null, talkTo = null, paperAt = null, awake = 0, busyDoor = false, bodyAt = null;
 let compassMarks = [], compassPlaces = []; const _fwd = new THREE.Vector3();

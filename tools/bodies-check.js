@@ -281,7 +281,7 @@
       const prompt = promptNow(), at = W.bodyAt === v;
       // (A tap of E opens the page on their pockets; the game is paused while it is open.)
       key('KeyE', 'keydown'); await new Promise((r) => setTimeout(r, 60)); key('KeyE', 'keyup'); await new Promise((r) => setTimeout(r, 250));
-      const open = W.search.open, lines = W.search.lines().map((l) => [l.key, l.n]), paused = W.book.open, text = document.getElementById('searchbody').textContent;
+      const open = W.search.open, lines = W.search.lines().map((l) => [l.key, l.n]), paused = W.book.open, text = document.getElementById('searchbody').textContent, page = { head: document.getElementById('bookhead').textContent, note: document.querySelector('#searchbody p small').textContent, about: document.getElementById('searchabout').textContent };
       out.sounds.search = snd.log.filter((k) => k === 'search').length;
       const money0 = S.money, betties = v.sheet.money;
       // (With a controller: every line and button can be reached, A on a line takes it.)
@@ -290,7 +290,8 @@
       W.padButtons.down('A'); W.padButtons.up('A'); await new Promise((r) => setTimeout(r, 120));
       const padTook = { walk: { n: au.n, unreachable: au.unreachable, skipped: au.skipped.length }, on: firstLine, money: S.money - money0, left: W.search.lines().map((l) => l.key) };
       const took = W.search.take('all'); await new Promise((r) => setTimeout(r, 100));
-      out.loot = { table, had, onSheet, prompt, at, open, lines, paused, pad: padTook, steal: /Steal all/.test(text), took: took?.length, money: S.money - money0, betties, stolen: S.stack('bottle|s=goodhaven'), plain: S.stack('bottle'), count: S.count('bottle'),
+      page.empty = document.querySelector('#searchbody .bettyline').textContent;
+      out.loot = { page, table, had, onSheet, prompt, at, open, lines, paused, pad: padTook, steal: /Steal all/.test(text), took: took?.length, money: S.money - money0, betties, stolen: S.stack('bottle|s=goodhaven'), plain: S.stack('bottle'), count: S.count('bottle'),
         told: W.search.told, unseen: W.search.last?.seen === 0, empty: W.search.lines().length, after: B.pockets(who), words: W.items.markWords('bottle|s=goodhaven') };
       W.pack.renderPack(); out.loot.packSays = /Bottle × 2\s*\(stolen\)/.test(document.getElementById('packbody').textContent);
       W.book.hide(); await wait(200);
@@ -312,7 +313,7 @@
       await until(() => a.rags.size === 0, 30000);
       W.search.show(g); await new Promise((r) => setTimeout(r, 150)); const gl = W.search.lines().map((l) => l.key), gt = document.getElementById('searchbody').textContent;
       W.search.take('all'); await new Promise((r) => setTimeout(r, 100));
-      out.loot.free = { had: gHad, lines: gl, take: /Take all/.test(gt), theft: W.search.last, goods: S.stack('trade_goods'), marked: S.stack('trade_goods|s=goodhaven'), name: document.getElementById('bookhead').textContent };
+      out.loot.free = { had: gHad, lines: gl, take: /Take all/.test(gt), theft: W.search.last, goods: S.stack('trade_goods'), marked: S.stack('trade_goods|s=goodhaven'), name: document.getElementById('bookhead').textContent, note: document.querySelector('#searchbody p small').textContent };
       // (B shuts the page, and the game goes on.)
       W.padButtons.down('B'); W.padButtons.up('B'); await new Promise((r) => setTimeout(r, 150));
       out.loot.padShut = !W.book.open; W.useController(false);
@@ -364,6 +365,8 @@
       await wait(800); a = W.area;
       const v2 = a.npcs.find((n) => W.whoOf(n) === who);
       out.drag.through = { place: a.id, there: !!v2, dead: v2?.state === 'dead', dragging: P.dragging === v2 && !!v2, near: v2 ? r2(Math.hypot(v2.obj.position.x - P.pos.x, v2.obj.position.z - P.pos.z)) : null, pubList: (W.save.memory.lying.pub || []).length, townList: (W.save.memory.lying.town || []).length };
+      // (Left behind on something, your hold is lost, and the page says what happened: the words are the plan doc's, D-123.)
+      { const at = P.pos.clone(); me(at.x, at.y + 5, at.z, P.yaw, -0.3); await until(() => !P.dragging, 6000, 30); out.drag.snag = document.getElementById('toast').textContent; me(at.x, at.y, at.z, P.yaw, -0.3); }
       P.letGo(); await until(() => a.rags.size === 0, 20000);
       out.drag.rested = !!v2?.limpNow && !v2.rag.active && bone(v2, 'Head').y - a.floorAt(v2.obj.position.x, v2.obj.position.y + 0.3, v2.obj.position.z) < 0.7;
       W.save.memory.lying = {}; B.reload();
@@ -384,7 +387,7 @@
       const callWas = rec.call; clock.skip(300); await wait(1500); out.collect.stillThere = a.npcs.includes(v) && B.list.includes(rec) && !B.collecting; out.collect.call = callWas ?? null;
       // (Someone comes by and sees it: found. The sisters are called.)
       put(w, -24, 0, 17.5, 0); await wait(2000);
-      out.collect.found = rec.found != null; out.collect.called = rec.call > rec.found; out.collect.wait = rec.call - rec.found; out.collect.range = BODIES.call;
+      out.collect.found = rec.found != null; out.collect.called = rec.call > rec.found; out.collect.wait = rec.call - rec.found; out.collect.range = BODIES.call; out.collect.slip = W.quests.slips.filter((s) => /^body/.test(s.kind)).at(-1); W.quests.slip('bodyNamed', { name: 'Eli Pruitt' }); out.collect.named = W.quests.slips.at(-1).plain;
       put(w, 30, 0, -30, 0);
       rec.call = clock.total; W.pace = 3;
       await until(() => !!B.collecting, 20000);

@@ -3,16 +3,17 @@
 // what is in their pockets but for the clothes they wear), and beside the list the thing the ring is on. Choosing
 // a line takes it; "Take all" takes the lot. What is taken from a townsperson is stolen (marked so in your pack),
 // and theft if anyone can see you, once for each time their pockets are opened; from someone who was trying to kill
-// you it is free. The words are the build chat's plain ones (the handbook's voice for this page is the Story chat's
-// to write).
+// you it is free. The words are the plan doc's ("Phase 4 words", part 1, final, Matt, Dec 22; D-123): the plain ones are
+// the label, and the Company's stand beside them, smaller.
 import { cash } from './job.js';
 import { item, markWords } from './items.js';
 import { betty } from './handbook.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (n) => (n > 0 && n < 0.1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
-export const SEARCH_WORDS = { dead: 'dead', out: 'knocked out', empty: 'Nothing on them.', all: 'Take all', close: 'Close', theirs: 'Taking from them is theft if anyone sees you. What you take is marked as stolen.',
-  free: 'They tried to kill you. Nobody will call this theft.', seen: 'Someone saw you take that.', unseen: 'Nobody saw you take that.', pick: 'Pick a thing to read about it. Choose it to take it.', money: 'Betties' };
+export const SEARCH_WORDS = { company: 'Is Your Neighbor Resting?', aside: '“A good neighbor always stops to check.”', dead: 'dead', out: 'knocked out', empty: 'Their pockets are empty.', all: 'Take all', close: 'Close',
+  theirsOut: 'This is theirs. Taking it is stealing if anyone sees you, and it will be marked as stolen.', theirsDead: 'They’re dead, but it still isn’t yours. Taking it is stealing if anyone sees you, and it will be marked as stolen.',
+  free: 'They came after you first. Taking this isn’t stealing.', seen: 'Someone saw you take that.', unseen: 'Nobody saw you take that.', pick: 'Look at a thing to read about it. Choose it to take it.', money: 'Betties', about: 'All the money they have on them.' };
 
 /**
  * $: document.getElementById. player; bodies (src/bodies.js); book: the handbook; name(n): what the body is called;
@@ -36,12 +37,12 @@ export function makeSearch({ $, player, bodies, book, name, heard = null }) {
     render() {
       const n = api.who; if (!body || !n) return;
       const free = bodies.free(n), lines = api.lines(), s = player.sheet, over = s.overloaded, verb = free ? 'Take' : '<b class="steal">Steal</b>';
-      head.innerHTML = `<h2>${esc(name(n))}</h2><span class="aside">${esc(n.state === 'dead' ? W.dead : W.out)}</span>`;
+      const dead = n.state === 'dead'; head.innerHTML = `<h2>${esc(name(n))}, ${esc(dead ? W.dead : W.out)}</h2><span class="aside"><b>${esc(W.company)}</b><br>${esc(W.aside)}</span>`;
       if (!lines.some((x) => x.key === api.sel)) api.sel = lines[0]?.key || null;
       const line = (x) => `<div class="it${x.key === api.sel ? ' on' : ''}" data-nav data-kind="${esc(x.key)}"${x.key === api.sel ? ' data-first' : ''}><span>${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.marks ? ` <small>(${esc(x.marks)})</small>` : ''}</span><span>${x.key === 'money' ? '' : `${num(x.lb)} lb`}</span><span>${x.worth || '–'}</span></div>`;
       body.innerHTML = `
         <div class="top"><span class="${over ? 'hurt' : ''}">Carrying ${num(s.weight)} of ${s.carryLimit} lb</span><span>${cash(s.money)}</span></div>
-        <p><small>${esc(free ? W.free : W.theirs)}</small>${api.told ? ` <b>${esc(api.told)}</b>` : ''}</p>
+        <p><small>${esc(free ? W.free : dead ? W.theirsDead : W.theirsOut)}</small>${api.told ? ` <b>${esc(api.told)}</b>` : ''}</p>
         <div class="cols">
           <div class="list">${lines.length ? `<div class="head"><span></span><span>Weight</span><span>Worth</span></div>${lines.map(line).join('')}` : `<div class="bettyline">${betty('wave')}<p>${esc(W.empty)}</p></div>`}</div>
           <div class="about" id="searchabout"></div>
@@ -53,7 +54,7 @@ export function makeSearch({ $, player, bodies, book, name, heard = null }) {
       const box = $('searchabout'); if (!box) return;
       const x = api.lines().find((l) => l.key === api.sel);
       if (!x) { box.innerHTML = `<p><small>${esc(W.pick)}</small></p>`; return; }
-      if (x.key === 'money') { box.innerHTML = `<h4>${esc(cash(x.n))}</h4><p>What they have in their purse.</p>`; return; }
+      if (x.key === 'money') { box.innerHTML = `<h4>${esc(cash(x.n))}</h4><p>${esc(W.about)}</p>`; return; }
       const it = item(x.key);
       box.innerHTML = `<h4>${esc(it.name)}${x.n > 1 ? ` × ${x.n}` : ''}</h4><p>${esc(it.about || '')}</p>
         <p><small>Weight ${num(it.lb)} lb${x.n > 1 ? ` each` : ''} · Worth ${it.worth ? cash(it.worth) : 'nothing'}</small></p>`;

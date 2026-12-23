@@ -6,6 +6,7 @@
 // pub's fire is lit, and anybody else who comes by to lend a hand. What they do with their legs is src/stance.js, and
 // with their hands src/reach.js.
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { M } from './models/materials.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
@@ -16,12 +17,13 @@ const _m = new THREE.Matrix4(), _x = V(), _y = V(), _z = V(), _one = V(1, 1, 1);
  * r, long: a log's half-width and length. whole, split: how many of each lie there when nobody has been at it; few, many:
  * when there are no more than `few` whole logs or `many` halves left it is put right again, as soon as nobody can see.
  * room: the most halves the pile holds. at: where on the block the log stands (ahead of whoever splits it, and the block's
- * height there). logs, pile: how far to the right (+) and the left they turn to the whole logs and to the pile (radians).
+ * height there). logs, pile: how far to the right (+) and the left they turn to the whole logs and to the pile (radians);
+ * far, off: how far off the middle of each is. (Between them and the pub's wall there is room to walk in, from either side.)
  * axe: where its edge is sunk in the block between logs (right, up, ahead) and how its handle slopes.
  */
 export const WOOD = {
-  r: 0.085, long: 0.42, whole: 9, split: 6, few: 2, many: 20, room: 24,
-  at: { up: 0.5, ahead: 1.0 }, logs: 1.25, pile: -1.25,
+  r: 0.085, long: 0.42, whole: 9, split: 6, few: 2, many: 20, room: 26,
+  at: { up: 0.5, ahead: 1.0 }, logs: 1.05, far: 0.9, pile: -0.95, off: 0.95,
   axe: { right: 0.2, up: 0.54, ahead: 1.23, th: -0.6, reach: 0.585, edge: 0.135 },
 };
 const R = WOOD.r, L = WOOD.long;
@@ -46,7 +48,10 @@ export class Woodpile {
     this.meshes = { whole: new THREE.InstancedMesh(logShape(false), mats, WOOD.whole + 2), half: new THREE.InstancedMesh(logShape(true), mats, WOOD.room + 6) };
     for (const [k, m] of Object.entries(this.meshes)) { m.name = `firewood-${k}`; m.castShadow = m.receiveShadow = true; m.frustumCulled = true; this.group.add(m); }
     this.axe = axeMesh; axeMesh.name = 'firewood-axe'; this.group.add(axeMesh); this.axeAt = { right: 0, up: 0, ahead: 0, th: 0 };
-    this.count = 0; this.unseen = 0; this.tidy();
+    // (Both heaps are solid, as high as they are just now.)
+    const solid = (turn, ahead, w, d) => { const c = area.world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, 0.1, d / 2).setRotation({ x: 0, y: Math.sin((yaw - turn) / 2), z: 0, w: Math.cos((yaw - turn) / 2) }), area.fixed); return { c, turn, ahead, w, d, high: 0 }; };
+    this.solids = { whole: solid(WOOD.logs, WOOD.far, L, 0.7), half: solid(WOOD.pile, WOOD.off, 0.88, 0.54) };
+    this.unseen = 0; this.tidy();
     // (Drawn or not by where the wood can be, not by where each piece is: a sphere round all of it.)
     for (const m of Object.values(this.meshes)) m.boundingSphere = new THREE.Sphere(this.p(V(), 0, 0.5, 0.4), 2.2);
   }
@@ -61,13 +66,14 @@ export class Woodpile {
   /** Where whole log number i lies: three, two and one in rows, across the way they face it. */
   wholeAt(i) {
     const rows = [4, 3, 2]; let k = i, layer = 0; while (layer < 2 && k >= rows[layer]) k -= rows[layer++];
-    const t = WOOD.logs, ahead = 0.72 + (k - (rows[layer] - 1) / 2) * 0.178;
+    const t = WOOD.logs, ahead = WOOD.far + (k - (rows[layer] - 1) / 2) * 0.178;
     return { p: this.p(V(), 0.02 * Math.sin(i * 7), R + layer * 0.152, ahead, t), q: this.q(this.d(V(), 0, Math.cos(i * 2.4), Math.sin(i * 2.4), t), this.d(V(), 1, 0, 0.05 * Math.sin(i * 5), t)) };
   }
-  /** Where half number i lies on the pile: two and two, end to end, the far row first. The lowest lie bark up and the rest
-   *  cut face up, the first of them down in the hollows between. */
+  /** Where half number i lies on the pile, end to end in twos, the far row first: three rows bark up, and on them two rows
+   *  at a time, cut face up, the first of them down in the hollows. */
   halfAt(i) {
-    const k = i >> 1, side = i % 2 ? 1 : -1, layer = Math.floor(k / 3), t = WOOD.pile, ahead = 0.9 - (k % 3) * 0.182 - (layer ? 0.091 : 0) + 0.014 * Math.sin(i * 9) * layer, up = layer ? 0.145 + (layer - 1) * R * 1.03 : 0.012, x = layer ? 1 : -1;
+    const j = i - 6, layer = j < 0 ? 0 : 1 + Math.floor(j / 4), row = j < 0 ? i >> 1 : (j % 4) >> 1, side = i % 2 ? 1 : -1, t = WOOD.pile;
+    const ahead = WOOD.off + (layer ? 0.091 - row * 0.182 + 0.012 * Math.sin(i * 9) : 0.182 - row * 0.182), up = layer ? 0.145 + (layer - 1) * R * 1.03 : 0.012, x = layer ? 1 : -1;
     return { p: this.p(V(), side * 0.226 + 0.016 * Math.sin(i * 3), up, ahead, t), q: this.q(this.d(V(), 0.05 * Math.sin(i * 5), x, 0.06 * Math.sin(i * 11), t), this.d(V(), side, 0, 0.075 * Math.sin(i * 4 + 1), t)) };
   }
   /** The log on the block, and where its halves lie once they have fallen (side: -1 the left, 1 the right; u: 0 stood, 1 down). */
@@ -123,6 +129,11 @@ export class Woodpile {
     const put = (mesh, list) => { let n = 0; for (const o of list) if (n < mesh.instanceMatrix.count) mesh.setMatrixAt(n++, _m.compose(o.p, o.q, _one)); mesh.count = n; mesh.instanceMatrix.needsUpdate = true; };
     const of = (k) => [...this.held, ...this.fallen].filter((o) => o.kind === k);
     put(this.meshes.whole, [...this.whole, ...(this.log ? [this.log] : []), ...of('whole')]); put(this.meshes.half, [...this.halves, ...(this.pair || []), ...of('half')]); this.dirty = false;
+    const n = this.whole.length, m = this.halves.length; this.heap(this.solids.whole, n > 7 ? 3 : n > 4 ? 2 : n ? 1 : 0, 0.17, 0.152); this.heap(this.solids.half, m > 6 ? 1 + Math.ceil((m - 6) / 4) : m ? 1 : 0, 0.1, 0.0875);
+  }
+  heap(S, layers, first, more) {
+    const high = layers ? first + (layers - 1) * more : 0.02; if (high === S.high) return; S.high = high;
+    S.c.setHalfExtents({ x: S.w / 2, y: high / 2, z: S.d / 2 }); S.c.setTranslationWrtParent(this.p(V(), 0, high / 2 - 0.02, S.ahead, S.turn));
   }
   dispose() { for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.dispose(); } }
 }
@@ -137,8 +148,8 @@ export const SPLIT = {
   raise: { s: 0.85, down: 0.0, ahead: 0.035, tip: -0.05, twist: -0.1, lean: -0.14 }, strike: { s: 0.17, down: 0.17, ahead: -0.03, tip: 0.26, twist: 0.06, lean: 0.6 }, stuck: { s: 0.5, down: 0.15, ahead: -0.02, tip: 0.24, lean: 0.58 },
   work: { s: 0.75, down: 0.12, ahead: -0.04, tip: 0.18, lean: 0.48 }, park: { s: 0.8, down: 0.1, tip: 0.2, lean: 0.4, go: 0.3 },
   reach: { s: 0.7, down: 0.16, tip: 0.42, lean: 0.7, go: 0.4 }, lift: { s: 0.5, down: 0.03, tip: 0.04, lean: 0.12, go: 0.2 }, toPile: { s: 0.8, down: 0.03, lean: 0.08, turn: WOOD.pile, apart: 0.36 },
-  lay: { s: 1.0, down: 0.46, ahead: -0.08, tip: 0.55, lean: 0.95, turn: WOOD.pile, apart: 0.42, go: 0.26 }, rise: { s: 0.55, down: 0.02, lean: 0.06, turn: WOOD.pile, apart: 0.36 }, toLogs: { s: 0.95, down: 0.03, lean: 0.06, turn: WOOD.logs, apart: 0.36 },
-  take: { s: 0.9, down: 0.42, ahead: -0.08, tip: 0.48, lean: 0.78, turn: WOOD.logs, apart: 0.42, go: 0.2 }, raiseLog: { s: 0.55, down: 0.03, lean: 0.08, turn: WOOD.logs, apart: 0.38 }, toBlock: { s: 0.8, down: 0.03, lean: 0.08, go: 0.2 },
+  lay: { s: 1.0, down: 0.46, ahead: -0.08, tip: 0.55, lean: 0.95, turn: WOOD.pile, apart: 0.42, go: 0.36 }, rise: { s: 0.55, down: 0.02, lean: 0.06, turn: WOOD.pile, apart: 0.36 }, toLogs: { s: 0.95, down: 0.03, lean: 0.06, turn: WOOD.logs, apart: 0.36 },
+  take: { s: 0.95, down: 0.42, ahead: -0.08, tip: 0.48, lean: 0.78, turn: WOOD.logs, apart: 0.42, go: 0.34 }, raiseLog: { s: 0.55, down: 0.03, lean: 0.08, turn: WOOD.logs, apart: 0.38 }, toBlock: { s: 0.8, down: 0.03, lean: 0.08, go: 0.2 },
   stand: { s: 1.0, down: 0.1, tip: 0.3, lean: 0.5, go: 0.4 }, look: { s: 0.5, down: 0.02, lean: 0.1 }, ease: { s: 0.6, down: 0.02, lean: 0.04, apart: 0.36 },
 };
 const ORDER = ['grip', 'free', 'ready', 'raise', 'strike', 'stuck', 'work', 'park', 'reach', 'lift', 'toPile', 'lay', 'rise', 'toLogs', 'take', 'raiseLog', 'toBlock', 'stand', 'look'];

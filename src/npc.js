@@ -674,7 +674,8 @@ export class NPC {
       const by = (o.x - Y.x) * Y.wx + (o.z - Y.z) * Y.wz > YIELD.past && Math.hypot(o.x - p.x, o.z - p.z) > 0.75, off = Math.hypot(o.x - p.x, o.z - p.z) > 3.2;
       if (by || off || Y.t > YIELD.most || Y.to.gone || (Y.t > 1.5 && Y.to.state !== 'walk' && Y.to.state !== 'stroll' && Y.to.state !== 'flee')) { this.aside = null; this.heldT = 0; this.agent.requestMoveTarget({ x: to.x, y: to.y, z: to.z }); return false; }
       if (!Y.there && Math.hypot(Y.at.x - p.x, Y.at.z - p.z) < 0.22) { Y.there = true; this.agent.resetMoveTarget(); }
-      if (Y.there) this.yaw = turnBy(this.yaw, Math.atan2(o.x - p.x, o.z - p.z), dt, 5);
+      // (Once they have come to a stop: until D-123 they turned the way they went as well, in the same frame, and so faster than anyone can.)
+      const go = this.agent.velocity(); if (Y.there && Math.hypot(go.x, go.z) <= 0.15) this.yaw = turnBy(this.yaw, Math.atan2(o.x - p.x, o.z - p.z), dt, 5);
       return true;
     }
     const w = this.agent.desiredVelocity(), v = this.agent.velocity(), ws = Math.hypot(w.x, w.z);

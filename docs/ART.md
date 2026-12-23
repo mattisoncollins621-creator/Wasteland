@@ -146,38 +146,33 @@ Check it with `/preview.html?model=lineup&heads=1` (every head, untweaked; add `
 
 ### Jonah and Wren (the base man and the base woman, D-121)
 
-Six pictures each: body front, back and side; head front, back and side. No hair and no beard: those are pieces of
-their own later. Start with the first prompt, then ask for the others in the same Gemini chat, so it stays one person.
+**The twelve pictures are done (Matt, Dec 22).** They are in `art/jonah-and-wren/`: `jonah-body-front.jpg`, `-back`,
+`-side`, `jonah-head-front.jpg`, `-back`, `-side`, and the same six for `wren`; all 1728 x 2304 on white. The final
+prompts are in the plan doc's Art tab, "Stage 1: Jonah and Wren" (https://claude.ai/artifact/RCQueDbPdZNzDx4Kt5YBgt);
+the first drafts that stood here are out of date and gone. The files were read from that tab (its "Hand-off to the
+Build chat" has each picture's id) and match it byte for byte.
 
-Body, front (Jonah):
+**Not before build 2 (water) is done** (Matt, Dec 22). Then read the Art tab's "Stage 1" and "Notes for the Build
+chat" again, plan the bodies, and ask Matt before spending any Meshy credits, with the total first. What to hold to:
 
-```
-Stylized low-poly 3D game character, flat muted colors, chunky simple shapes, hand-painted look, no fine detail, no text. Realistic adult body proportions, not cartoon or big-headed. A 29-year-old man, lean and fit from outdoor work, average height, light tan skin, natural eyebrows, completely bald with a smooth clean-shaven face. No beard, no stubble, no scars, no tattoos, no jewelry. He wears only a plain fitted grey sleeveless undershirt and plain fitted grey knee-length shorts. Bare arms, bare feet, neck and collarbones clearly visible. Full body, standing straight, facing the camera directly, A-pose with arms held out from the sides at 45 degrees, hands open and empty with fingers slightly apart, legs slightly apart, neutral expression. Plain white background, soft even lighting, no shadows, no ground, no other objects.
-```
+- Use these files, not Gemini's originals: some were cleaned up (the far leg cut out of both body side views, the far
+  eyebrow out of both head side views, Wren's eyebrows leveled).
+- The side views show the left side. Flip them for the right.
+- The head pictures decide the face. Wren's eyebrows differ in her body picture; her eye is blue in her body side view and
+  should be grey.
+- The body side views have a thin dark outline, about 4 pixels, which the front and back do not: take the paint from just
+  inside it. The near arm covers part of the ribs and the hip (that patch comes from the front and the back), and Wren's
+  shorts have a faint smudge under her hand.
+- One base body each, so the creator needs a wider range of skin colors than it has now (today darker skin comes with the curly
+  and braids faces, and a face is shaded about 25% darker or 18% lighter at most). Eyebrows are painted medium brown, to be
+  dyed with the hair.
+- The game's own jointed hands: the drawn ones are seen from the thumb side and will probably fuse.
+- Do not darken their necks: the shadow under the chin is in the pictures already, and `tools/fit_head.py` paints one by itself.
+- The underclothes stop at the knee. Someone stripped of their clothes is left in an undershirt and long drawers (the card of
+  Dec 20), so the cloth has to be painted down to the ankle.
 
-Body, front (Wren): the same, with "A 29-year-old woman, lean and fit from outdoor work, average height, light tan skin,
-natural eyebrows, completely bald. No makeup, no scars, no tattoos, no jewelry. She wears only".
-
-Then, for each of them:
-
-```
-The same person, exactly the same, same pose and same size in the picture, seen from directly behind.
-```
-```
-The same person, exactly the same, same pose and same size in the picture, seen from exactly their left side, a true side view at 90 degrees.
-```
-```
-The same person, head and neck only, large in the picture, like a sculpted bust cut off at the base of the neck. Facing the camera directly, neutral expression, mouth closed, eyes open. Plain white background, soft even lighting, no shadows, no other objects.
-```
-```
-The same head and neck, same size in the picture, seen from directly behind.
-```
-```
-The same head and neck, same size in the picture, seen from exactly their left side, a true profile at 90 degrees, the whole ear visible.
-```
-
-Good ones: the side view shows one eye and one ear, not a three-quarter view; the white is paper white all round; the
-face is the same face in all of them.
+When the creator is planned, tell Matt how hair, beards, scars and tattoos should be drawn (which views, what size, how they
+attach to the head), for him to give to the Art chat: its stage 3 waits for that.
 
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with

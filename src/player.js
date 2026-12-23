@@ -467,7 +467,7 @@ export class Player {
     const reach = Math.max(D.near, Math.min(D.far * Math.min(1, (this.armLen || 0.47) / 0.47), d)), up = D.up * Math.min(1, this.bodyScale || 1);
     H.to[0].set(f[0] + H.x * reach + H.z * D.apart, f[1] + up, f[2] + H.z * reach - H.x * D.apart);         // (your left)
     H.to[1].set(f[0] + H.x * reach - H.z * D.apart, f[1] + up, f[2] + H.z * reach + H.x * D.apart);
-    if (!R.dragTo(H.to, dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(); }
+    if (!R.dragTo(H.to, dt)) { this.dragging = null; this.tow = null; this.onAct?.('letgo', who); this.onSnag?.(who); }
   }
 
   /** A free seat you are standing by and facing (a chair, a stool, a bench), or null. The player can use what the

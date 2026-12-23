@@ -83,7 +83,7 @@ export const TOWN_SPOTS = {
   'faye-visitor': { type: 'stand', pos: [FAYE_TABLE[0] + 0.15, 0, FAYE_TABLE[1] + 0.85], yaw: Math.PI, anim: 'Idle_Talking_Loop',
     work: { do: 'papers', at: [FAYE_TABLE[0] + 0.22, 0.78, FAYE_TABLE[1] + 0.18] }, slots: [{ x: -0.6, y: 0, z: 0.16 }] },      // (on the ground by it: on the table it hid the table from Lottie)   // across the table from her
   'quay-talk': { type: 'stand', pos: [-11, 0, QUAY - 1.9], yaw: 0.4, anim: 'Idle_Talking_Loop' },                           // Faye among the harbor workers
-  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0.44, y: 0, z: -0.44 }, { x: 0.44, y: 0.28, z: -0.44 }] },
+  'chopping-block': { type: 'work', pos: [-11.2, 0, -22.75], yaw: Math.PI, work: { do: 'chop', at: [-11.2, 0.86, -23.6] }, slots: [{ x: 0, y: 0, z: -0.5 }, { x: 0, y: 0.28, z: -0.5 }] },
   'pub-handcart': inCart([-9.3, -23.9], 0.5),
   'amos-stall': { type: 'work', pos: [7.6, 0, -21.3], yaw: 0, work: { do: 'wipe', at: [7.78, AMOS_STALL.top, -20.69] }, slots: [{ x: 0.38, y: AMOS_STALL.top, z: 0.67 }] },
   'bollard-seat': { type: 'sit', pos: [4, 0, QUAY - 0.45], yaw: Math.PI, approach: [4.2, 0, QUAY - 1.55], seatH: 0.62 },    // Junie eats on a mooring bollard

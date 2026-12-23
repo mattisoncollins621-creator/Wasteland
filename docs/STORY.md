@@ -247,7 +247,7 @@ People without a name share these. Each has a greeting for the player’s standi
 3. “Seen the recruiter?” → “Hard not to. She waved at me. Twice. I waved back the second time and I’ve felt weird about it ever since.”
 4. “What do you make of the lights?” → “My mother always said they’d never go out. I used to tell my kids the same. I’ve stopped.”
 5. “What’s changed since I left?” → “Not much. Lottie’s still behind the bar. Amos’s girl runs the docks now. And there’s that woman in the square. You’ve probably seen her.”
-6. “You’re still here.” → “Where would I go? My whole family’s here. Most of them are buried here.”
+6. “You’re still here.” → “Where would I go? My whole family’s here. Most of them went out from that pier.”
 7. “Betty’s looking rough.” → “She’s lost more paint. Still holding out that tray. Two hundred years and nobody knows what was on it.”
 8. “Anything I should watch for?” → “That damn dog out past the fence. It’s got bolder. And the tide, same as ever.”
 
@@ -1724,3 +1724,86 @@ In every case a dead person’s routine stops, their spots are free for others, 
 - **Swapped for the nearest thing:** the pub’s two bedrooms are two of the three beds in its open room upstairs. Its corner table is the west table, the table by the fire is the east table, and the window table is the bench under the front window.
 - **New, from existing parts (Matt’s choice):** a back room in the store behind a wall, with two beds and a table for Amos and Junie; a handcart and a mossy stump at the pub’s square end; a bench on the quay facing the water.
 - **Lottie can see Faye’s table** from the handcart and from the pub door, so she counts as a witness. The build checks this every time.
+
+## Phase 4 words, part 1: on-screen words (final, Dec 22)
+
+*A copy of part 1 of the plan doc's "Phase 4 words" tab, taken 2026-12-22 (tab revision 45). Parts 2 to 7 are not copied until the build that needs them starts.*
+
+### The 23 things in people’s pockets
+
+One plain line each, for the “about” field in src/items.js. Each one reads right on the search page and later in the player’s own pack, and none gives away a side quest.
+
+| Item (its key) | Description |
+|---|---|
+| Key to the Seabreeze (key_seabreeze) | The key to the Seabreeze, Odessa and Eli’s house. |
+| Keys to the pub and its cellar (key_pub) | Two keys tied to a cork, for Lottie’s front door and her cellar. |
+| Key to the store (key_store) | The key to Amos’s store, on a loop of string. |
+| Key to a room at Lottie’s (key_room) | The key to Faye’s room, upstairs at Lottie’s. Somebody has drawn a smile on the tag. |
+| Catch tally (catch_tally) | Odessa’s catch, boat by boat, in pencil. The numbers get smaller as the pages go on. |
+| Folding knife (folding_knife) | A small folding knife, for rope and bait. Too small to fight with. |
+| Gull feather (gull_feather) | A gray gull feather, pressed flat. It was keeping somebody’s place in a book. |
+| Net needle and twine (net_needle) | A wooden needle wound with twine, for mending nets. |
+| Flask (flask) | A dented pocket flask. It’s empty. It hasn’t been empty long. |
+| Bottle opener (bottle_opener) | A bottle opener. GOOD NEIGHBOR REFRESHMENT LODGE is stamped on the handle. |
+| Bar rag (bar_rag) | A bar rag. It was white once. |
+| Wooden die (wooden_die) | A wooden die, carved by hand. The corners are worn round, and there’s a G where the one should be. |
+| Pencil stub (pencil_stub) | The last inch of a pencil, sharpened at both ends. |
+| Twist of hard candy (sweets) | Hard candy in a twist of paper. You used to buy these on credit. |
+| Work gloves (work_gloves) | Leather work gloves, stiff with salt. They’ve taken the shape of somebody else’s hands. |
+| Crate hook (crate_hook) | An iron hook with a wooden handle, for dragging crates. |
+| Chalk (chalk) | A stub of chalk, for marking crates. |
+| A kept Betty (first_betty) | One Betty, folded up in a scrap of flour sack. It says “First pay, Marlowe flats,” in a kid’s handwriting. |
+| Pen (pen) | A Company pen. HAVE A GREATER GOOD DAY! is printed down the side. |
+| Associate badge (associate_badge) | A Company badge. It says FAYE, with a number under it. There’s no last name. |
+| Tin of tea (tea_tin) | A tin of Company tea. There are pencil marks down the side, with a date next to each one. |
+| Bundle of trade goods (trade_goods) | Fishhooks, buttons, thread and a cracked mirror, rolled up in a blanket. Somebody will want it. |
+| Photograph (photograph) | A young man with a sea bag over his shoulder, squinting into the sun. The edges have gone soft from handling. |
+
+### The search page
+
+The four handbook rules hold: plain words are the label, and the Company line sits beside them, smaller. The Company thinks this page is about being kind to somebody lying down.
+
+| Where on the page | Words |
+|---|---|
+| Company heading | Is Your Neighbor Resting? |
+| Aside under it | “A good neighbor always stops to check.” |
+| Plain heading | The person’s name, then “dead” or “knocked out” |
+| Note, if they’re knocked out | This is theirs. Taking it is stealing if anyone sees you, and it will be marked as stolen. |
+| Note, if they’re dead | They’re dead, but it still isn’t yours. Taking it is stealing if anyone sees you, and it will be marked as stolen. |
+| Note, if they attacked you | They came after you first. Taking this isn’t stealing. |
+| Nothing on them | Their pockets are empty. |
+| Before a thing is picked | Look at a thing to read about it. Choose it to take it. |
+| The money line | Betties |
+| About the money | All the money they have on them. |
+| Buttons | Take all (or Steal all), Close |
+| After taking, if seen | Someone saw you take that. |
+| After taking, if not | Nobody saw you take that. |
+
+### Pointing at a body, and finding one
+
+| When | Words |
+|---|---|
+| Pointing at someone dead or knocked out | (Name): E search, hold E drag |
+| Pointing at a dead animal | The (wild dog): hold E drag |
+| While dragging | Dragging (name): E let go |
+| At a door while dragging | E (the door), and bring them with you |
+| The first time you drag somebody | You’ve got hold with both hands. Look back to see where you’re going. |
+| Out of reach | You can’t get hold of them from here. |
+| It snags on something | Something’s in the way. You lost your grip. |
+| Notice slip, a body is found, no name known | Someone found the body. |
+| Notice slip, a named person’s body is found | Someone found (name)’s body. |
+| Company small print on either slip | “Housekeeping is on the way!” |
+| Somebody with no name | Townsperson |
+| A sister at her work | One of the Mouton sisters |
+
+### What was wrong in the stand-ins
+
+The Seabreeze is a house. The stand-in calls it Odessa’s boat. It’s Model Home No. 4, where she and Eli live, so the key opens their front door.
+
+“Boiled sweets” is British. The item is now a twist of hard candy, name included. The key in the code can stay.
+
+The kept Betty and the wooden die told the player things nobody could see by looking. Now the scrap and the G say it.
+
+“With the body” at a door is wrong for somebody who’s only knocked out.
+
+One old line still in the game: a background neighbor says “Most of them are buried here.” It was changed on Dec 21 to “Most of them went out from that pier.” Goodhaven gives its dead to the sea.
