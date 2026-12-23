@@ -3596,12 +3596,12 @@ gone through. His cards: the new bodies "After build 2", the fix pass "Yes, in a
 - **Waits:** tuning running, falling and fighting moves, until after build 4 (builds 2 to 4 add to them); where frightened
   people run to, until the real town (phase 5). The walk does not wait: everybody shares it.
 
-**D-122. The fix pass (Dec 22): Matt's videos and photos of build 1, put right.** Published as `@@HASH@@` (@@N@@ checks, none failed).
+**D-122. The fix pass (Dec 22): Matt's videos and photos of build 1, put right.** Published as `1e6d1f5` (396 checks, none failed).
 
 The eight things in `docs/HANDOFF.md`, "The fix pass" (D-121). No credits were spent (no Meshy, no Ludo).
 
 - **A body let go of falls.** `release()` in `src/ragdoll.js` starts the ragdoll's time again. After eleven seconds of dragging
-  nothing of them is left more than 0.2 m off the ground (it was 0.75 m, frozen).
+  no hand or foot is left more than a quarter of a metre off the ground (it was 0.75 m, frozen).
 - **Looking behind and down while dragging** shows the body and the street, not your own torn coat: the camera moves
   back and out over your shoulder as you turn (`BACK.drag`, `src/body.js`).
 - **The grip.** The fingers close round the wrist or the ankle, thumb towards its end, palms from outside. His cuffs and
@@ -3618,7 +3618,8 @@ The eight things in `docs/HANDOFF.md`, "The fix pass" (D-121). No credits were s
   by the pub. The crowd's steering pushed people to a stop 1.7 m apart (`separationWeight`, 2 to 0.3); two who met in a gap
   one wide each waited for the other (now one steps aside: `YIELD`, `wayFor`, `standAside`); and people were sent
   for strolls to floor inside buildings that nobody can reach. Seconds spent going to and fro went from 751 to 69, stopped
-  dead from 391 to 143, treading on the spot from 2.8 to 0.2, and nobody ended inside anybody.
+  dead from 391 to 143, treading on the spot from 2.8 to 0.2, and nobody ended inside anybody. They step aside for you as well. More people go upstairs in the pub than before, since
+  a stroll can now end there.
 - **The faces.** ponytail, scarred, elder and silver_bun are the townsfolk's only. A save that has one keeps it, shown as
   "your own", until another is chosen. In the creator your neck now goes down into the collar and the clothes have an
   inside, so the dark gap is gone. Only the creator pays for it.

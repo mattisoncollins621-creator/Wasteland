@@ -98,7 +98,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: build 2 (water), when Matt says so
 
-**The fix pass is published** (D-122, `@@HASH@@`, @@N@@ checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
+**The fix pass is published** (D-122, `1e6d1f5`, 396 checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
 Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (Matt makes
 their pictures during build 2), then builds 3 and 4 and the rest as planned.
 
@@ -125,7 +125,7 @@ What it left that a later build will meet:
   Chromebook: how the falls, the getting up, the drag, the sisters and the dog look in motion; the benchmark's new
   steps (limp bodies, drawn to the fog's end, hot, 50 door trips); the levels of its four sounds (the
   thud, the drag, the cart, the search).
-- **The fix pass is published** (D-122): `@@HASH@@`, @@N@@ checks. Waiting on Matt's Chromebook: the walk and its footfalls, the end of a
+- **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Waiting on Matt's Chromebook: the walk and its footfalls, the end of a
   drag, the tasks and the crates in motion, and the frame rate in town.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's
   handles, on the body and on a carried crate (`npc.handsOn`, `src/reach.js`); the sisters' whole work done over
