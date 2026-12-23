@@ -124,6 +124,10 @@ tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth
 - **Build 3, small (Matt, Dec 23):** townsfolk who walk or run into a hanging sign, a lantern or a banner make it swing or wave, as you do. Somebody he had chasing him ran through a banner and a sign, and neither
   moved. Today `updateSwingers` (`src/swing.js`) looks only at the player's body (`area.swingPlayer`) and at loose things. Give it everybody near a hanging thing, and limp bodies, with the same reach and `cool`;
   the push comes from their speed, so a run swings it harder. Look only at people close by, so 100 in town cost next to nothing, and add a check to the smoke test (a runner through a sign and through a banner).
+  **They try not to (Matt, the same day):** "In real life people would duck or go around it but they don't always have to in the game. People don't always pay attention." So, once for each hanging thing as somebody
+  comes up to it: go round it if the walking map has room beside it (as `npc.js` steps round people), or else dip the head and shoulders under it as they pass, or else not notice and hit it. First guesses, for Matt to
+  overrule: walking, about 1 in 6 doesn't notice; chasing, running scared, drunk or talking as they walk, about half. The dip is a bend of the neck and back made in code, in stride, and never the crouch clip: Matt
+  has already disliked people who "get into a crouch to run away" (DECISIONS.md, "Running away"). Look at it close up and from the side. Check that the hits still happen, so the swing is seen.
 - **The new Jonah and Wren:** your own hands are put on somebody's shoulders in the water in `src/body.js` (`player.tow.sea`); their arms' length sets how far off you hold them (`TOW`).
 - **Phase 5 and any new water:** give the place `water` with `bounds`, `level`, `surface` and `ladders`; everything else follows (`src/watermap.js`). Boats people can fall into work by themselves.
 - **Quest 1:** Verna's line has "(brother)" in it: put the name in where `barks.own` is called for her.
