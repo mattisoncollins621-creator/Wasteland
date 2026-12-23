@@ -175,7 +175,7 @@ chat" again, plan the bodies, and ask Matt before spending any Meshy credits, wi
 
 1. How hair, beards, scars and tattoos should be drawn: which views, what size, how they attach to the head. Its stage 3 waits for that.
 2. How clothes should be drawn for the new bodies. Armor is the first of it: a leather apron, a diver's padded jacket, a Company
-   security vest and a helmet. (The Art chat draws small items until then.)
+   security vest and a helmet. (The Art chat has nothing else to draw until these two are answered: Dec 23.)
 
 Outfit bodies need a collar that hides the join (turtleneck, high collar, neckerchief) and no hat. When a body
 is built, the hole its own head leaves is closed with a collar that runs in to a neck-sized ring, painted with
@@ -223,6 +223,33 @@ planning any of them.
   Matt to attach `Gunpack.zip` again.
 - Leave room for attachments on every gun, for phase 7: mark the muzzle, the top for a sight, and the stock or grip.
 - The brass discs on the baton, the pistol and the Rangers' rifle are blank. The GGG mark goes on in the game.
+
+## Small items (act one; pictures done, nothing built yet)
+
+**The three sheets are done (Matt, Dec 23)** and are in `art/items/`, 18 items on white. The real sizes, the prompts, each picture's id and what to watch
+for are in the plan doc's Art tab, "Stage 4: Weapons and gear" and "Notes for the Build chat". Read both before making any of them.
+
+| Item | Picture | Real size | Made in |
+|---|---|---|---|
+| Molotov | `items-1-tools.jpg` | 28 cm to the rim | Builds 3 and 4 |
+| Rolled bandage | `items-1-tools.jpg` | 7 cm | Builds 3 and 4 |
+| Lamp oil can | `items-1-tools.jpg` | 22 cm | Build 5 |
+| Saltwheat loaf, fresh fish, salted fish, smoked fish, eel pie, saltwheat beer | `items-2-food-and-drink.jpg` | 22 cm across, 35, 30, 20 (a pair), 16 across, 28 | Build 6, for Amos and Lottie |
+| Lockpicks in a leather roll, padlock | `items-1-tools.jpg` | 16 cm (each pick 8), 9 cm | Build 7 |
+| Jar of Bile | `items-1-tools.jpg` | 12 cm | Build 8, with the rest of the player's condition |
+| .38 box, shotgun shells, rifle rounds, Company tin, flares, spears | `items-3-ammunition.jpg` | 13 cm wide, 7 each, 8 each, 10 wide, 9 each, 80 | With the guns, when gear is built |
+
+- **Not out of turn.** Most are simple enough to build in code. Ask Matt before spending any Meshy credits, with the total first.
+- Everything on a sheet is drawn about the same size: go by the sizes above.
+- **Use what the game has.** The molotov and the beer are the game's own bottle (green, half full; brown, corked). The oil can is the lantern's green. The
+  .38 box is `ammoBox` in `src/area.js` with new paint. The spears are the speargun's spear three times, side by side. Beer at Lottie's bar can go
+  in the mugs there are, and the pie's tin can stay behind as an empty dish.
+- **Change from the pictures:** a shorter rag on the molotov; no stitched band on the bandage (a plain roll with its pin); the ear of saltwheat flat
+  against the beer bottle; the brass disc set flat into the lid of the Company tin, with the GGG mark on it, so that nobody takes it for a Betty.
+- **Separate pieces:** the padlock's loop, so it can open, and each lockpick, so one can be held and broken.
+- The food is drawn fresh: darken its colors when it spoils (build 8). The Company tin without its two rounds is the sealed one beside Weir's pistol in quest 6.
+- **How many rounds each gives** is not what is drawn. Matt asked for the build chat's numbers (Dec 23). Proposed, for him to change: the .38 box 6 (12
+  today), shells 4, rifle rounds 5, the Company tin 8, flares 2, spears 3, which can be pulled out and used again.
 
 ## Variety (hair colours and add-ons)
 

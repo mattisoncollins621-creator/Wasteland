@@ -98,9 +98,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: build 2 (water), when Matt says so
 
-**The fix pass and its touch-up are published** (D-122, D-123, `a265907`, 400 checks, none failed). Matt, Dec 22: "When the fix pass is published, stop.
-Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (Matt makes
-their pictures during build 2), then builds 3 and 4 and the rest as planned.
+**The live build is `8501962`** (402 checks, none failed): the fix pass, its touch-up and full screen (D-122, D-123, D-124). Matt, Dec 22: "When the fix pass is published, stop.
+Build 2 waits for my go." The order after it (D-121): build 2 (water), then the new Jonah and Wren with a new creator (their
+pictures are done), then builds 3 and 4 and the rest as planned.
 
 **Read these before planning (Matt, Dec 22; all in the plan doc):**
 
@@ -116,8 +116,10 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
   - "Who fights back", at the top of part 3, holds here too: whoever climbs out may come after you, but Hester, Faye, Eli, Amos, Price, Verna
     and Corwin never do. Odessa uses only the shared lines with no swearing.
   - Nobody in Goodhaven says "drown". They say "gone out".
-- **Build 2 and the Chromebook:** sending the picture has 0.4 to 0.5 ms left of its 11 (Dec 23), so add few draws. When the benchmark gets its
-  water step, have its first line name the build (`__BUILD__`, as the handbook's cover does): today a pasted run does not say which it is.
+- **Build 2 and the Chromebook:** sending the picture has 0.4 to 0.5 ms left of its 11 (Dec 23), so add few draws.
+- **Keep the screen awake while playing (goes in with build 2, unless Matt says no):** his phone went to sleep during a benchmark, and a Chromebook played with a
+  controller may do the same. The browser's Screen Wake Lock (`navigator.wakeLock`), held while the game is being played, let go in the menus and
+  asked for again when the page comes back to the front.
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
   after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4; build 2 too).
 - **Before build 7:** remind Matt about a second builder. The publish guard has to be built first (the Plan tab, "Two builders at once",
@@ -130,8 +132,9 @@ their pictures during build 2), then builds 3 and 4 and the rest as planned.
 - **The new Jonah and Wren (after build 2):** `docs/ART.md`, "Jonah and Wren". The twelve pictures are in `art/jonah-and-wren/`. Matt needs two
   answers for the Art chat when they are planned: how to draw hair, beards, scars and tattoos, and how to draw clothes.
 - **Weapons (Matt, Dec 23):** `docs/ART.md`, "Weapons and lights". The pry bar comes first, as the melee weapon for builds 3 and 4 (the
-  drifter carries one); the rest come with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`. The Art chat is
-  drawing the small items of builds 3 to 8 next (molotov, bandage, oil can, lockpicks, padlock, food): look in the Art tab before making one.
+  drifter carries one); the rest come with gear, and the Rangers' rifle with quest 6. The pictures are in `art/weapons/`.
+- **Small items (Matt, Dec 23):** `docs/ART.md`, "Small items", says which build makes which: the molotov and the bandage in 3 and 4, the oil can in 5, the food and
+  the beer in 6, the lockpicks and the padlock in 7, the jar of Bile in 8, the ammunition with the guns. The pictures are in `art/items/`.
 
 What it left that a later build will meet:
 
@@ -160,6 +163,7 @@ What it left that a later build will meet:
 - **Its touch-up is published** (D-123): `a265907`, 400 checks: Lottie's firewood, the errands' crates with E, the final words of build 1. Waiting on Matt:
   the splitting in motion, the two axe sounds, the search page. Benchmark v12 run again on Dec 23 (read at the end of D-123): a steady 30
   throughout, and every part inside its budget, in the benchmark and in play.
+- **Full screen is published** (D-124): `8501962`, 402 checks. Waiting on Matt: Esc and the frame rate in full screen on the Chromebook.
 - **The fix pass is published** (D-122): `1e6d1f5`, 396 checks. Matt played it on Dec 22: "It seems like everything is working."
   The two things he saw (Lottie's firewood, the errands' crates) became D-123.
 - **Build 1 touched up** (D-120, Matt's six points of Dec 22): published as `a751a76` (387 checks, none failed). Hands on the cart's

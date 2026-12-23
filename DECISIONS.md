@@ -3695,6 +3695,31 @@ Dec 22's run had 1.6. 80 s of play in town with 24 people: 100% on the beat, the
   about between steps in both runs, and the game is played at a steady 30, so nothing is read into it.
 - *Doors:* 50 trips leak nothing (memory 282 MB before, 198 after, 298 at most; 245 shapes to 248, 146 pictures to 145).
 
+**D-124. Full screen (Dec 23).** Published as `8501962` (402 checks, none failed).
+
+Matt, Dec 23, 07:08: "Could we add a full screen mode to the game?" Not against the plan, and nothing later redoes it, so it went in as a small build of its
+own before build 2.
+
+- **Settings and pause, Picture, Full screen: On or Off** (`src/fullscreen.js`; `settings.full`, kept with the device). A browser goes full screen only at a
+  click or a key, so On is what is wanted: at once when chosen, and after a reload at the first click or key.
+- **Esc still opens the handbook.** In full screen the browser would take it to leave. Chrome lends the key (the Keyboard Lock API); held down, it leaves. In
+  play Esc now does what M does. Left by the browser's own way, the setting goes to Off; lost for another reason (another tab, the box that picks a save
+  file) it stays On and comes back at the next click. A browser that does not lend Esc (Firefox, Chrome on Android) leaves at one press.
+- **A benchmark names its build** in its first line, and says when it ran in full screen.
+- *Tested in a real Chrome window* on Linux with real key presses, as well as in the full run: Esc, Esc held, a reload, the file box, F11.
+- *Not tested:* ChromeOS and Android; a controller choosing it (the browser may want a real key or click first: the next one does it); the frame rate. On the
+  Chromebook full screen draws about 14 percent more picture (1440 x 810 against 1440 x 708 at 75 percent), and the graphics chip had 9 ms of its 22 to spare.
+
+**The phone on a TV: a first benchmark (Dec 23).** `docs/bench/2026-12-23-phone-v12-tv.txt`, Matt's Pixel 10 Pro XL by USB-C to HDMI, on the build before this one,
+at the "Stronger computer" settings (real shadows, uncapped). For the plan's "Saved for later: the phone as a console"; nothing is built for it before phase 8.
+- Steady 30 in all ten capped steps (99 or 100 percent on the beat), hot steps included. The game's own work is 10.7 ms with 50 people (the Chromebook 13.7),
+  the town loads in 336 ms (763).
+- *Not a fair picture of a TV yet.* The phone mirrored its own screen, so the game drew 920 x 326: under a third of the Chromebook's pixels, a seventh of full
+  HD (the game never draws finer than one point per CSS pixel). 100 people uncapped: 14 ms of work, frames 31 ms apart, so the graphics chip is probably the
+  limit, and this browser offers no timer for it.
+- *Two pauses, 2.7 and 17.4 seconds,* were the phone's screen going to sleep (Matt: it "dimmed a handful of times and I had to awaken it again"), not the game.
+- *Next time:* the phone's Desktop mode instead of Mirror, the Chromebook preset, full screen, a longer screen timeout.
+
 ## Open items
 
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
