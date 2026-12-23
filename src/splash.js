@@ -63,6 +63,8 @@ export class Splashes {
     r.x = x; r.z = z; r.t = 0; r.size = size;
     this.alive = Math.max(this.alive, 1.6);
   }
+  /** Air coming up from somebody under it (src/swim.js). */
+  bubbles(x, z, k = 1) { for (let i = 0; i < 3; i++) this.ring(x + (Math.random() - 0.5) * 0.7, z + (Math.random() - 0.5) * 0.7, 0.25 + 0.3 * Math.random() * k); this.burst(x, z, 0.02, false); }
   /** One drop, or `n` of them, falling from (x, y, z) to the ground (or the water) at `floor`. */
   drip(x, y, z, floor, n = 1) { for (let k = 0; k < n; k++) this.drop(x + (Math.random() - 0.5) * 0.05, y, z + (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.25, -0.2, (Math.random() - 0.5) * 0.25, floor); }
   /** A mouthful: `n` drops from (x, y, z) going (vx, vy, vz). */

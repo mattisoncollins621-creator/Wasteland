@@ -1,7 +1,7 @@
 // Tunables for the phase 0 test scene. The defaults are the "Chromebook default settings".
 // The version every save carries (src/save.js `migrate` converts older ones): 1 was the single save of the test
 // scene up to step 6; 2 (step 7, D-095) is a named save without the device's settings in it.
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const DEFAULT_SETTINGS = {
   characters: 50,       // animated characters in the town

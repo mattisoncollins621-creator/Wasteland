@@ -258,7 +258,7 @@ export class Ragdoll {
         const under = Math.max(0, Math.min(1, (level - (p.P.hit === 'body' || p.P.hit === 'head' ? RAG.float.under[0] : RAG.float.under[1]) - q.y) * 4)), slow = Math.max(0, 1 - dt * RAG.float.slow);
         p.body.setLinvel({ x: v.x * slow, y: v.y * Math.max(0, 1 - dt * 4) + (under * 2.1) * 9.81 * dt, z: v.z * slow }, true);
       }
-      const was = this.wet; this.wet = wet > this.parts.length / (this.over ? 4 : 2); if (this.wet) this.wetT += dt;
+      const was = this.wet; this.wet = wet > (this.over ? 1 : this.parts.length / 2); if (this.wet) this.wetT += dt;
       if (this.wet && !was) { const v = root.linvel(), hard = Math.max(-v.y, -this.down); A.splash?.(t.x, t.z, Math.min(1, 0.6 + hard / 12), hard > 3 || this.over); if (hard > 1.5) A.onIntoWater?.(this, hard); }
     } else this.wet = false;
   }

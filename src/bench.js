@@ -10,6 +10,8 @@
 // (Matt's card, Dec 21, D-118):
 //   Bodies      - 50 people with ten lying dead and as many ragdolls moving as may, at the game's steady 30.
 //   Drawing range - the street and the whole town again with nothing drawn past where the fog ends.
+//   Water       - (v13, phase 4's build 2, D-125) 50 people with some of them in the harbor all the time: going over the
+//                 pier's edge, swimming, and climbing out by the ladders, at the game's steady 30.
 //   Hot         - the steady 30 steps once more at the end of the run, when the machine is at its warmest.
 //   Doors       - in and out of the pub 25 times (50 loads), with the memory in use read out as it goes.
 // Each step warms up, then measures for a few seconds. The result block is what Matt pastes back.
@@ -101,6 +103,10 @@ export class Benchmark {
     const bodiesStep = (hot = false) => ({ part: hot ? 'hot' : 'bodies', label: `50 people with limp bodies, steady 30${hot ? ' (again, hot)' : ''}`, cap: 30, cam: fight, each: (dt) => ctx.limpBench.tick(dt), bodies: () => ctx.limpBench.count(),
       setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.limpBench.begin(); this.cleanup = () => ctx.limpBench.end(); } });
     S.push(bodiesStep());
+    // People in the water (v13, D-125; main.js `waterBench`), seen from over the water beside the pier with the town behind.
+    const harbor = (t, cam) => { cam.position.set(-13 + 1.5 * Math.sin(t * 0.31), 1.4, 36 + 4 * Math.sin(t * 0.22)); cam.lookAt(-6, -1, 31); };
+    S.push({ part: 'water', label: '50 people with some in the water, steady 30', cap: 30, cam: harbor, each: (dt) => ctx.waterBench.tick(dt), water: () => ctx.waterBench.count(),
+      setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.waterBench.begin(); this.cleanup = () => ctx.waterBench.end(); } });
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
         this.far(null); this.detail(this.restore.detail); ctx.area.populate(50);
@@ -203,7 +209,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, bodies: s.bodies?.() || null, far: this.farNow || null, yard: yardstick(),
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, bodies: s.bodies?.() || null, water: s.water?.() || null, far: this.farNow || null, yard: yardstick(),
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -259,6 +265,9 @@ export class Benchmark {
     const bd = R.find((x) => x.part === 'bodies' && x.prof);
     if (bd) out.push(`With limp bodies (50 people, steady 30${bd.bodies ? `; ${bd.bodies.lying} lying limp, ${bd.bodies.moving} of them moving, ${bd.bodies.fell} knocked down while it was measured` : ''}): work ${f(bd.prof.typical.work)} ms (${f(bd.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(bd.prof.typical.parts.draw || 0)} of 11 and the bodies with the rest of the physics ${f(bd.prof.typical.parts.physics || 0)} of 1.5${bd.prof.typical.gpu != null ? `; graphics chip ${f(bd.prof.typical.gpu)} ms of 22` : ''}; ${bd.prof.beats[1] + bd.prof.beats[0]}% on the beat, ${bd.prof.beats[2]}% late`);
+    const wt = R.find((x) => x.part === 'water' && x.prof);
+    if (wt) out.push(`With people in the water (50 people, steady 30${wt.water ? `; ${wt.water.swimming} swimming, ${wt.water.climbing} on the ladders, ${wt.water.over} over the edge while it was measured` : ''}): work ${f(wt.prof.typical.work)} ms (${f(wt.prof.slow.work)}) of 24`
+      + `, of it sending the picture ${f(wt.prof.typical.parts.draw || 0)} of 11 and people's decisions with their swimming ${f(wt.prof.typical.parts.people || 0)} of 1.5${wt.prof.typical.gpu != null ? `; graphics chip ${f(wt.prof.typical.gpu)} ms of 22` : ''}; ${wt.prof.beats[1] + wt.prof.beats[0]}% on the beat, ${wt.prof.beats[2]}% late`);
     // The drawing range trimmed to the fog's end (D-118), each beside the same step drawn as far as the game draws.
     for (const [trim, full] of [['50 people, steady 30, drawn to the fog’s end', '50 people, steady 30'], ['51 buildings, drawn to the fog’s end', '51 buildings']]) {
       const a = R.find((x) => x.label === trim && x.prof), b = R.find((x) => x.label === full && x.prof);
@@ -335,7 +344,7 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      `WASTELAND BENCHMARK v12, build ${__BUILD__}`,        // (which build ran it: D-124)
+      `WASTELAND BENCHMARK v13, build ${__BUILD__}`,        // (which build ran it: D-124)
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),

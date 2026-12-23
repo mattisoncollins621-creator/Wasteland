@@ -1807,3 +1807,54 @@ The kept Betty and the wooden die told the player things nobody could see by loo
 “With the body” at a door is wrong for somebody who’s only knocked out.
 
 One old line still in the game: a background neighbor says “Most of them are buried here.” It was changed on Dec 21 to “Most of them went out from that pier.” Goodhaven gives its dead to the sea.
+
+## Phase 4 words, parts 3, 4 and 6: the water and fire lines (final, Dec 22)
+
+Copied from the plan doc's Phase 4 words tab for build 2 (D-125). The game reads them from `src/data/barks.json`, and the lint holds the two together. The rules that go with them:
+
+- A joke rests: once a line has been heard, it isn’t heard again for three game days. If everything that fits is resting, the plainest one is used.
+- Each of the fifteen says their own “Out of the water” line once in the whole game. Every time after that, it’s “*Again?*” If that one is resting, they only look at the player.
+- Six lines play only in the cold months (marked *cold* below; act one is late in the fall).
+- Odessa only uses shared lines with no swearing in them. Nobody in Goodhaven says “drown.” They say “gone out.”
+- Hester, Faye, Eli, Amos, Price, Verna and Corwin never fight back.
+
+### Out of the water: each of the fifteen, once
+
+- **Odessa:** “I own boats so I don’t have to do this.”
+- **Eli (cold):** “Cold,” he says, and he wrings out one sleeve and then the other. “It’s been a damn long time since I was in there.”
+- **Lottie:** She squeezes out her apron and doesn’t take her eyes off the player. “You drink at home from now on.”
+- **Amos:** “The receipts,” he says. He’s patting his coat. “Oh, no. The receipts were in here.”
+- **Junie:** “Okay.” She spits out some of the harbor. “That was pretty good. Now come here.”
+- **Faye (cold):** “That was bracing!” Her teeth are chattering. “The guides got wet. That’s all right. They’ll dry.”
+- **The drifter:** “I’ve been thrown in better water than this.”
+- **Hester:** “So that’s what it’s like,” she says, dripping.
+- **Royce (cold):** “Damn, that’s cold! Who’s next? You’re next!”
+- **Price:** He takes out his watch and holds it to his ear. “Ah,” he says, and he puts it away again.
+- **Corwin:** “I’ve been in there more nights than my own bed,” he says. “It never gets any warmer.”
+- **Marguerite:** “That’s an hour I’ve lost,” she says, getting out. “An hour and a good knife.”
+- **Beau:** “Remember when I did that to you?” He’s grinning. “You’ve been waiting twenty years, haven’t you?”
+- **Verna:** “My (brother) went into that water,” she says. She doesn’t say anything else.
+- **Gus:** “I’ve got to walk around in these boots all night.”
+
+### In the water: shared
+
+- **Going over (and the water has the rest of the second):** “No, no, no!” / “When I get out of here I’m going to”
+- **In it:** “It’s cold! It’s so *cold!*” (cold) / “Somebody throw me something!” / “I can swim! I just don’t *like* to!”
+- **Climbing out, and coming after you:** “You’d better be running.”
+- **Climbing out, and going home:** “You’re buying me boots.” / “Do you know how *cold* that is?” (cold) / “I’m going home, and I’m telling everybody.”
+- **Pushed in a second time:** “*Again?*”
+- **People on the pier:** “Somebody’s in the water!” / “Get a rope! Get a *rope!*”
+- **People who saw the push:** “That was a push. I saw that. That was a push.” / “You don’t do that. You don’t *ever* do that.”
+- **Somebody goes under and doesn’t come up:** “Where’d they go? Where’d they *go?*” / “Gone out. Right there. Gone out.”
+- **The player goes in:** “The Marlowe’s in the water!” “On *purpose?*”
+
+### On fire: shared
+
+- **Somebody burning:** “Get it off! Get it *off* me!” / “Water! Where’s the water?”
+- **People watching:** “They’re burning! Somebody do something!” / “Get down! *Roll!*” / “The harbor! Get to the harbor!”
+- **It’s out, and they’re alive:** “It’s out. Oh, God. It’s out.”
+
+### Jonah and Wren, to themself
+
+- **In the water (cold):** “Cold! Oh, that’s cold!”
+- **The first time they push somebody in:** “That was funnier in my head.”

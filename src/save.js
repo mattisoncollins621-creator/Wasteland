@@ -59,6 +59,10 @@ export function migrate(s) {
   // A line of the pack may now carry marks ("bottle|s=goodhaven": stolen); an older pack's lines are kinds with no
   // marks, which is what they still mean, so they are kept as they are.
   if (s.v < 4) { if (s.memory) { s.memory.lying = s.memory.lying || {}; s.memory.creatures = s.memory.creatures || {}; s.memory.pockets = s.memory.pockets || {}; s.memory.out = s.memory.out || []; } s.v = 4; }
+  // 5 (phase 4, build 2, D-125): which lines have been heard and when (memory.said), whose own line has been said
+  // (memory.own), who has been in the harbor how often (memory.wet); somebody lying in the water has how long they have
+  // left; a crate that has counted for Junie says so. An older save has heard nothing and nobody has been in.
+  if (s.v < 5) { if (s.memory) { s.memory.said = s.memory.said || {}; s.memory.own = s.memory.own || []; s.memory.wet = s.memory.wet || {}; } s.v = 5; }
   const b = blank();
   for (const k of Object.keys(b)) if (!(k in s)) s[k] = b[k];
   s.bodies = s.bodies || {};

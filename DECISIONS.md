@@ -3732,6 +3732,45 @@ screen). It drew 1920 x 957: six times the first run's picture, and 1.8 times th
 **Matt's two cards, Dec 23:** the Art chat's questions about hair and clothes are answered now, on paper (`docs/ART.md`, "How to draw hair, beards, scars, tattoos
 and clothes for Jonah and Wren"), and the ammunition gives .38 box 6, shells 4, rifle rounds 5, Company tin 8, flares 2, spears 3 (`docs/ART.md`, "Small items").
 
+**D-125. Phase 4, build 2: water (Dec 23).** Published as `PENDING`.
+
+Matt's go, Dec 23: "Start phase 4's build 2 (water). This is my go." His three cards that day: somebody who goes under is "Gone under for good" (no body,
+nothing to search); "Yes, swim them to the beach"; "Yes, all five for 5 credits" (Ludo; spent, one take each).
+
+- **Over the edge.** A shove, a blow, a thrown thing or a round that carries somebody past the edge of the pier, the quay or a boat sends them over limp
+  (`brinkAlong` in `src/watermap.js`, `pushedOver` and `goOver` in `src/npc.js`): a shove from about 1.2 m. From build 1, `RAG.edge` no longer holds anybody at
+  open water; it still does at any other drop. Somebody sitting on the pier's end goes off it as they sit.
+- **In the water** (`src/swim.js`): they come up, look for whoever did it, and swim for the nearest ladder or the beach, round posts and boats (`WaterMap`: a
+  grid of the open water with the way out from every cell, 75 ms of the town's loading here). One at a time on a ladder; the others wait beside it. The swim
+  strokes are two clips of the free library already in the repo.
+- **Out by a ladder:** hand over hand, a hand and the other foot moving two rungs at a time while the other two hold; every hold is on a rung or a rail (`limbs`,
+  `Feet`). Measured in the check: a holding hand at most 4 cm and a foot 1 cm off its rung. **By the beach** they get their feet under them and wade.
+- **Then** they stand and drip and say something, their clothes dark for about three minutes, and come after you or go home (townsfolk are away 50 game minutes to
+  change). Hester, Faye, Eli, Amos, Price, Verna and Corwin never fight (`NEVER_FIGHT`). A shove puts somebody on the ladder back in.
+- **Going under.** Knocked out in the water they float for 30 s; with a limb gone, or under 15 percent of their health, they struggle for 12 s first and then have
+  15. Then they are gone for good, the six included until the protection switch of builds 3 and 4. If you put them there it is a killing. Leaving the place, or waiting an
+  hour, settles it the same way; a save keeps how long they have.
+- **Saving them.** Swimming, look at them and hold E: both hands on their shoulders, face up, head by you, at 55 percent of your swimming. No ladder while you
+  have them. In the shallows it turns into the ordinary drag, and out of the water they come round in 5 to 8 s. Dragging somebody into deep water does the same.
+- **On fire:** the pier's and the quay's edges are water to run to now, and they jump. Water puts them out. Burns alone never drown anybody (the fire-damage table's odds
+  are as they were: `tools/firetable-check.js` passes unchanged).
+- **What people do.** Seeing a push counts as seeing a blow (standing, memory, being told on), but nobody runs for their life from one: up to three of the townsfolk come
+  to the edge at a jog and watch. "Word is going round Goodhaven that you pushed someone into the harbor" is the build chat's own line.
+- **The words** are the final ones, held to `docs/STORY.md` by the lint (`src/data/barks.json`, `src/barks.js`): a line rests three game days, own lines are said once, six are for the
+  cold months. Later builds' short lines go through the same file.
+- **Junie's crate job (Matt, Dec 23).** Only the one crate put out for you ever counted. Now any crate from the quay does (`QUAY_CRATES`), a crate from the street or the stall does
+  not, and one that has counted never counts twice. The pennant points at the square with any crate in your hands. Junie turns and points up the hill as she says it. The chalk square lay
+  behind her father's stall, out of sight from the street: it is on the street's side of it now, drawn thicker, with the same mark on a board on a stake. The playtest log gives the
+  crates counted and the pay.
+- **The screen stays awake** while the game or the benchmark runs (`awakeScreen` in `src/main.js`), and is let go in the handbook.
+- **Benchmark v13:** a step with eight people going over, swimming and climbing. The rings on the water are one drawing now, not one each, so people in the water add none.
+- **Saves are version 5.**
+
+*Readings Matt can overrule:* nobody who saw a push runs away; a person knocked out has 30 s; what you say to yourself going in, and "The Marlowe's in the water!", are not repeated at all while they
+rest (by the rule the plainest would be); "It's out. Oh, God." counts as swearing, so Odessa does not say it; Verna's "(brother)" stays as it is written until she is built (quest 1).
+
+*Not tested:* how any of it sounds; the motion as you play; the Chromebook's frame rate with people in the water; a controller in the water (E is the same button); the screen lock on ChromeOS.
+
 ## Open items
 
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,

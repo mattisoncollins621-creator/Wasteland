@@ -317,8 +317,7 @@ export async function buildTown(settings) {
   a.water = { level: WATER, bounds: [-58, QUAY - 1, 58, QUAY + 34], ladders, hulls, surface: (x, z) => (a.seaAt ? a.seaAt(x, z) : WATER) };
   a.splashes = new Splashes(a.group, a.water.surface);
   a.splash = (x, z, s, rings) => a.splashes.burst(x, z, s, rings);
-  /** Air coming up from somebody under it (src/swim.js). */
-  a.bubbles = (x, z, k = 1) => { for (let i = 0; i < 3; i++) a.splashes.ring(x + (Math.random() - 0.5) * 0.7, z + (Math.random() - 0.5) * 0.7, 0.25 + 0.3 * Math.random() * k); a.splashes.burst(x, z, 0.02, false); };
+  a.bubbles = (x, z, k = 1) => a.splashes.bubbles(x, z, k);
   a.tickers.push((dt) => a.splashes.update(dt));
   float(bake(makeBuoy()), -16, QUAY + 20, 0);
 

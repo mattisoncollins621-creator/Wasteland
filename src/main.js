@@ -577,7 +577,34 @@ const limpBench = {
   count() { const A = this.place || area; return { lying: A.npcs.filter((n) => n.limpNow).length, moving: A.rags.size, fell: this.fell || 0 }; },
   end() { if (this.place) { [this.place.onDeath, this.place.onLimp, this.place.onLimpRest, this.place.onComeRound] = this.hooks; } this.live = null; this.dead = null; this.place = null; gore.clear(); },
 };
-const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, blaze, limpBench, camera, fogFar: () => scene.fog.far, heap: () => (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null), go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
+// People in the harbor (v13, D-125): eight of the town's, sent over the pier's edge one after another, who swim, climb out
+// and are sent over again, so that there are always some falling, some swimming and some on the ladders. Nothing is said
+// or heard of it, and nobody remembers it.
+const WATER_HOOKS = ['onOver', 'onIntoWater', 'onSurfaced', 'onStroke', 'onThrash', 'onRung', 'onOutOfWater', 'onAshore', 'onGoingUnder', 'onDrowned', 'onLeap', 'onSaved', 'onLimp', 'onLimpRest'];
+const waterBench = {
+  begin() {
+    this.place = area; this.t = 0; this.nextAt = 0; this.over = 0; this.hooks = WATER_HOOKS.map((k) => area[k]); for (const k of WATER_HOOKS) area[k] = null;
+    this.live = area.npcs.filter((n) => !n.person && !n.gunman && n.agent && (n.state === 'walk' || n.state === 'stroll' || (n.state === 'act' && n.spot && n.spot.type !== 'sit' && n.spot.type !== 'sleep'))).slice(0, 8);
+    this.live.forEach((n, i) => { if (i < 6) { this.put(n, i); n.swim.all = i; } });
+  },
+  put(n, i) {
+    const west = i % 2 === 0, z = 27.5 + (i * 1.7) % 11, q = area.onNav(west ? -7.4 : -4.6, 0.1, z), yaw = west ? -Math.PI / 2 : Math.PI / 2;
+    if (n.spot && !n.spot.temp) n.spot.claimedBy = null; n.leaving = false; n.dest = null; n.target = null; n.going = null; area.changing?.delete(n.index); n.setCarry(false);
+    n.agent.teleport(q); n.agent.resetMoveTarget(); n.obj.position.set(q.x, q.y, q.z); n.yaw = yaw; n.spot = n.constructor.point(q, 'stand', yaw); n.state = 'act'; n.play('Idle_Loop', { fade: 0 });
+    n.goOver({ fightPos: (o) => o.set(q.x + (west ? 1 : -1), q.y + 1, q.z) }, { hit: true }, { ux: west ? -1 : 1, uz: 0, d: 0.6 }); this.over++;
+  },
+  tick(dt) {
+    if (!this.live?.length) return; this.t += dt; if (this.t < this.nextAt) return; this.nextAt = this.t + 1.3;
+    const i = this.live.findIndex((n) => !n.gone && !n.swim && n.sheet.alive && n.state !== 'down'); if (i >= 0) this.put(this.live[i], i + this.over);
+  },
+  /** How many are in it and on the ladders, for the benchmark's report. */
+  count() { const L = (this.live || []).filter((n) => n.swim); return { swimming: L.filter((n) => n.swim.afloat).length, climbing: L.filter((n) => /mount|climb|over/.test(n.swim.phase)).length, over: this.over || 0 }; },
+  end() {
+    for (const n of this.live || []) if (n.swim && !n.gone) { n.swim.putOut(); n.swim?.end(); n.state = 'act'; n.spot = n.constructor.point(n.obj.position, 'stand', n.yaw); n.timer = 0; }
+    if (this.place) WATER_HOOKS.forEach((k, i) => { this.place[k] = this.hooks[i]; }); this.live = null; this.place = null;
+  },
+};
+const ctx = { renderer, settings, get area() { return area; }, onBenchDone, gunfight, blaze, limpBench, waterBench, camera, fogFar: () => scene.fog.far, heap: () => (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null), go: (id, spawn) => go(id, spawn), player, get loadMs() { return loadMs; }, resize: () => resize(),
   setHour: (h) => { clock.held = h * 60; clock.advance(0); applyLight(); } };
 
 function resize() {
@@ -954,7 +981,7 @@ async function goNow(id, spawn) {
   area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
   // (Into the water alight: a hiss of steam and a splash.)
   area.onBurnedOut = (n, how) => { if (!bench.active) overboard.doused(n, how); if (how !== 'water') return; const q = n.obj.position; fire.steam({ x: q.x, y: (area.water?.surface(q.x, q.z) ?? q.y) + 0.2, z: q.z }); soundAt('splash', q, 0.9, 35); };
-  area.wetSpots?.();                                      // (where someone alight can run to: found now, not when it is first needed)
+  void area.waterMap; area.wetSpots?.();                                      // (where someone alight can run to: found now, not when it is first needed)
   area.onBreak = broke; shards.ground = gore.ground; shards.land = gore.land; shards.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
@@ -1433,6 +1460,19 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') startBench();
   if (e.code === 'KeyK' && !player.throwCrate()) hud.toast(area.full ? 'Too many loose things here already.' : 'Crate limit reached for this place.');
 });
+// The screen stays awake while you play (D-125; Matt's phone went to sleep during a benchmark, and a Chromebook played with a
+// controller may too): held while the game runs or the benchmark does, let go in the handbook and its menus, and asked for again when you come back to the tab (the
+// browser takes it away whenever the tab is hidden). A browser that has no such thing, or refuses, is left alone.
+const awakeScreen = {
+  held: null, asking: false, refused: 0, asks: 0,
+  tick() {
+    const want = document.visibilityState === 'visible' && (!hud.menuOpen() || bench.active) && !busy, api = navigator.wakeLock;
+    if (!want) { if (this.held) { const h = this.held; this.held = null; h.release().catch(() => {}); } return; }
+    if (this.held || this.asking || !api || performance.now() < this.refused) return;
+    this.asking = true; this.asks++;
+    api.request('screen').then((h) => { this.held = h; h.addEventListener('release', () => { if (this.held === h) this.held = null; }); }, () => { this.refused = performance.now() + 30000; }).finally(() => { this.asking = false; });
+  },
+};
 // A browser can close without warning: an autosave when the tab is hidden or closed, if saving is not blocked.
 const onHide = (e) => { if (document.visibilityState === 'hidden' || e?.type === 'pagehide') { autosave('on leaving'); writeDevice(device); } };
 document.addEventListener('visibilitychange', onHide);
@@ -1449,7 +1489,7 @@ const DRAG_HINT = 'You’ve got hold with both hands. Look back to see where you
 /** And the first time you have hold of them in the water (D-125). */
 const TOW_HINT = 'You’ve got them by the shoulders, face up. Swim for the beach: nobody can be got up a ladder like this.'; let towTold = false;
 /** What the play screen says at a body, and while you drag one (D-119). The build chat's own words. */
-const BODY_PROMPT = { search: '{who}: <kbd>E</kbd> search, hold <kbd>E</kbd> drag', creature: '{who}: hold <kbd>E</kbd> drag', sea: '{who}: hold <kbd>E</kbd> take hold', tow: 'Swimming {who} in: <kbd>E</kbd> let go', dragging: 'Dragging {who}: <kbd>E</kbd> let go', door: '<kbd>E</kbd> {door}, and bring them with you' };
+const BODY_PROMPT = { search: '{who}: <kbd>E</kbd> search, hold <kbd>E</kbd> drag', creature: '{who}: hold <kbd>E</kbd> drag', sea: '{who}: hold <kbd>E</kbd> take hold', tow: '{who}, held up in the water: <kbd>E</kbd> let go', dragging: 'Dragging {who}: <kbd>E</kbd> let go', door: '<kbd>E</kbd> {door}, and bring them with you' };
 const LADDER_KEYS = new Set(['KeyE', 'KeyQ', 'KeyC', 'Digit2', 'KeyR', 'KeyF', 'KeyX', 'KeyT']);
 let last = performance.now(), nearDoor = null, talkTo = null, paperAt = null, awake = 0, busyDoor = false, bodyAt = null;
 let compassMarks = [], compassPlaces = []; const _fwd = new THREE.Vector3();
@@ -1516,6 +1556,7 @@ function tick(now) {
   prof.mark('quests');
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
+  if (frame % 32 === 0) awakeScreen.tick();
   if (frame % 8 === 0 && !still) {
     applyLight(); prof.mark('scene'); director.update();
     senseLight.now = area.id === 'town' ? lightAtHour(clock.minutes / 60) : SENSES.indoors;      // how far anyone can see (src/senses.js)
@@ -1659,7 +1700,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { full, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

@@ -29,7 +29,7 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
   const suits = (L, n) => (!L.cold || cold()) && !(L.swears && n?.person?.id === 'odessa');
   const put = (n, L, { after = 0, late = BARKS.late, alive = null } = {}) => { queue.push({ n, L, at: now + after, late, alive }); return L; };
   const api = {
-    WORDS, get waiting() { return queue.length; }, last: null, log: [],
+    WORDS, busy, get waiting() { return queue.length; }, last: null, log: [],
     /** The line of `group` that `n` would say now, or null. strict: nothing at all while it all rests; not: none with
      *  this word in it (nobody calls for the harbor where there is none). */
     pick(group, n = null, o = {}) {
@@ -44,7 +44,7 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
     /** Nothing more from the place you have just left. */
     clear() { queue = []; free = 0; },
     tick(dt) {
-      now += dt; if (!queue.length || now < free || busy?.()) return;
+      now += dt; if (!queue.length || now < free || api.busy?.()) return;
       queue = queue.filter((q) => now - q.at < q.late && !(q.at <= now && q.alive && !q.alive()));
       const i = queue.findIndex((q) => q.at <= now); if (i < 0) return;
       const { n, L } = queue.splice(i, 1)[0]; if (n && !near(n)) return;

@@ -53,6 +53,18 @@
     // The next day the count starts again.
     __wl.timeTo(8, 4); await wait(500); J.promptFor(D.byId.junie.npc); out.nextDay = { done: J.state.done, day: J.state.day };
     out.daysPay = __wl.DAYS_PAY;
+    // Any crate from the quay counts, not only the one put out for you; one from the street does not (Matt, Dec 23, D-125).
+    {
+      const Q = (out.quay = {}), A = __wl.area; J.start(); await wait(700); P.pos.set(C.drop[0] + 3.5, 0.95, C.drop[2] + 3.5); P.body.setTranslation(P.pos, true); P.vy = 0;
+      const marks = () => __wl.questMarks().map((m) => (m.at ? m.at.map((v) => Math.round(v)).join() : '')), at = [C.drop[0], C.drop[2]].map((v) => Math.round(v)).join(); Q.toStack = !marks().includes(at);
+      const bring = async (id, i) => { const c = A.dynamics.find((d) => d.id === id); if (!c) return null; if (c.placed) A.looseOf(c.body, true); const was = J.state.done; c.body.setTranslation({ x: C.drop[0] + (i - 1) * 0.65, y: 0.45, z: C.drop[2] + (i > 2 ? 0.7 : -0.3) }, true); c.body.setLinvel({ x: 0, y: 0, z: 0 }, true); await wait(1300); return J.state.done - was; };
+      Q.stack = await bring('crate-9', 0); Q.quayside = await bring('crate-13', 1); Q.errand = await bring('crate-e2', 2); Q.street = await bring('crate-12', 3); Q.said = document.getElementById('toast').textContent;
+      Q.left = J.left; Q.sheet = __wl.quests.state.crates?.n?.left; Q.again = (() => { const c = A.dynamics.find((d) => d.id === 'crate-9'); return c?.delivered; })(); Q.kept = A.dynamicState().find((s) => s.id === 'crate-9')?.del;
+      const any = A.dynamics.find((d) => d.id === 'crate-12'); P.held = any; Q.pennant = marks().includes(at); P.held = null; Q.board = !!A.group.getObjectByName('crate job board');
+      const j = D.byId.junie.npc; j.pointAt(C.drop[0], C.drop[2]); for (let i = 0; i < 50; i++) j.talkTick(1 / 30, P); const o = j.obj.position, s = j.obj.scale.x, h = ['hand_l', 'hand_r'].map((n) => j.obj.getObjectByName(n).getWorldPosition(new V())).map((q) => ({ up: (q.y - o.y) / s, way: Math.atan2(q.x - o.x, q.z - o.z), out: Math.hypot(q.x - o.x, q.z - o.z) })).sort((a, b) => b.up - a.up)[0], want = Math.atan2(C.drop[0] - o.x, C.drop[2] - o.z);
+      Q.point = { up: +h.up.toFixed(2), off: +Math.abs(Math.atan2(Math.sin(h.way - want), Math.cos(h.way - want))).toFixed(2), out: +h.out.toFixed(2) }; j.talkEnd();
+      const pay = J.quit(); Q.pay = pay; Q.log = (__wl.timer.log().match(/^Crates for Junie: .*$/m) || [''])[0];
+    }
   } catch (e) { out.error = String(e?.stack || e).slice(0, 700); }
   Object.assign(J.state, { day: 0, done: 0, owed: 0, on: false }); P.sheet.money = 0; J.sync(__wl.area);
   for (const d of __wl.area.dynamics.filter((d) => d.job)) __wl.area.removeLoose(d);
