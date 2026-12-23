@@ -507,7 +507,7 @@ export async function buildTown(settings) {
   stalls.forEach(([x, z], i) => {
     if (i === 4) return;                       // Amos's stall (TOWN_SPOTS)
     // (Behind the counter, as whoever keeps it stands, D-122: they used to stand out in front of it, or askew.)
-    const [ax, az] = toWorld([0.1, -0.94], [x, z], stallFace(x, i)), [wx, wz] = toWorld([0.1, -0.24], [x, z], stallFace(x, i));
+    const [ax, az] = toWorld([0.1, -0.94], [x, z], stallFace(x, i)), [wx, wz] = toWorld([0.1, -0.29], [x, z], stallFace(x, i));
     a.addSpot('work', [ax, 0, az], stallFace(x, i), { work: { do: 'wipe', at: [wx, 0.93, wz] } });
   });
   for (const [name, t] of Object.entries(TOWN_SPOTS)) a.addSpot(t.type, t.pos, t.yaw, { approach: t.approach, seatH: t.seatH, anim: t.anim, noGlide: t.noGlide, work: t.work, slots: t.slots, name });

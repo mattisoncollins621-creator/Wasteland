@@ -1845,6 +1845,35 @@ try {
     check(Wi.watched && Wi.gone && Wi.dropped && Wi.townStays && Wi.far > 30,
       `in front of you: a body outside town that has lain three days is still there while you look at it, and is gone once you are ${Wi.far} m off; one in town that nobody has found lies there still (${J(Wi)})`);
   }
+  // The fix pass (D-122): the drag's end, the walks, the faces, the narrow gap, hands on the work, the crates. tools/fixes-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./fixes-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  fixes check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-fixes-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o);
+    check(!r.error && r.stage === 'done', `the fixes check ran to its end (${r.stage})`);
+    const Wa = r.walks || {}, wk = (n, most) => { const w = Wa[n]; return w && w.stand < most && w.hips > 0.88 && w.planted !== null && Math.abs(w.planted - w.pace) < 0.13; };
+    check(wk('Walk_Loop', 20) && wk('Walk_F_Loop', 20) && wk('Walk_Carry_Loop', 24) && Wa.Walk_Loop.swing < 78,
+      `people walk upright (D-122; before it their knees were bent 16 to 37 degrees with their weight on them): the leg stood on is bent ${Wa.Walk_Loop?.stand} degrees, the women's ${Wa.Walk_F_Loop?.stand} and carrying ${Wa.Walk_Carry_Loop?.stand}, and the foot that is down goes back at the pace they are moved by (${J(Wa)})`);
+    const Fa = r.faces || {};
+    check(Fa.kept === 'elder' && Fa.keptF === 'silver_bun' && Fa.older === 0 && Fa.met?.length === 5 && Fa.random === 0 && Fa.neck && Fa.town === 4,
+      `you are about 29: the four older faces are the townsfolk's only (${Fa.met?.join(', ')} are yours to choose from), a save that has one keeps it until another is chosen, and your neck goes down into your collar (${J(Fa)})`);
+    const Ga = r.gap || {};
+    check(Ga.got === 2 && Ga.secs < 25 && Ga.near > 0.4 && Ga.unreachable === 0,
+      `two people who meet in a gap one of them wide both get by, one stepping aside (in ${Ga.secs} s, never nearer than ${Ga.near} m), and of ${Ga.strolls} places people were sent for a stroll ${Ga.unreachable} could not be reached`);
+    const Dg = r.drag || {}, Li = r.limbs || [];
+    check(Dg.held && Dg.still && Dg.went > 2 && Dg.off < 0.2 && Dg.rest && Dg.high < 0.45,
+      `after eleven seconds of dragging somebody (${Dg.went} m, your hands ${Dg.off} m short of their wrists at worst) you let go and they fall and lie still: no hand, elbow or foot more than ${Dg.high} m off the ground (it was three quarters of a metre, frozen: ${J(Dg)})`);
+    check(Li.length === 2 && Li.every((l) => l.hold), `a severed arm or leg has a place of its own to be held by (${J(Li)})`);
+    const Wo = Object.entries(r.work || {}), rows = Wo.flatMap(([p, v]) => v.rows.map((q) => ({ ...q, place: p }))), bad = rows.filter((q) => !(q.on && q.short < 0.12 && q.tools === q.shown && q.left === 0));
+    check(rows.length >= 22 && bad.length === 0 && Wo.every(([, v]) => v.still.every((n) => /^Idle_/.test(n))),
+      `at every one of the ${rows.length} places where somebody works in the town, the pub, the store and the house, their hands are on the thing (${[...new Set(rows.map((q) => q.do))].join(', ')}; ${Math.max(...rows.map((q) => q.short))} m off at worst), with what they use in them and put away after; and where there is nothing to do, they stand (${J(bad)})`);
+    const Er = r.errand || {};
+    check(Er.before?.join() === '2,0' && Er.takes && Er.taken?.[0] === 1 && Er.taken[1] && Er.walks && Er.sets && Er.after?.join() === '1,1,false' && Er.both === 0 && Er.off < 0.3 && Er.at === 'quay-handcart',
+      `somebody fetching a crate takes it up from where it stands and sets it down where it goes, both hands on it all the way (${Er.off} m off at worst), and there is never one too many (${J(Er)})`);
+    check(Er.took && Er.gone === 0 && Er.without?.[0] === 'walk' && Er.without[1] === false && Er.watched === 0 && Er.unseen === 1 && Er.day?.join() === '1,1,4,0',
+      `those crates are real: you can take one, and then they go without; and none comes or goes while you are looking (${Er.watched} then, ${Er.unseen} with your back turned)`);
+  }
   // The view when the game takes the mouse back (D-099). tools/look-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./look-check.js', import.meta.url), 'utf8'));

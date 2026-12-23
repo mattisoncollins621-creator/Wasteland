@@ -339,9 +339,9 @@ export class Director {
     let n = 0;
     for (const p of this.people) {
       if (this.dead?.has(p.id) || this.out?.has(p.id)) continue;
-      const is = (r) => r && r.place === place && r.spot === name;
+      const is = (r) => r && r.place === place && r.spot === name, on = p.stepAt(m);
       p.steps.forEach((s, i) => {
-        if (s.haul) { if (is(s.haul)) n = Math.max(n, p.step === i ? 4 : 2); if (is(s)) n = Math.max(n, 1); return; }
+        if (s.haul) { if (is(s.haul)) n = Math.max(n, on === i ? 4 : 2); if (is(s)) n = Math.max(n, 1); return; }
         if (!s.carry) return;
         const due = (s.t - m + DAY_MINUTES) % DAY_MINUTES, since = (m - s.t + DAY_MINUTES) % DAY_MINUTES;
         if ((due < 180 || since < 15) && is(p.steps[(i + p.steps.length - 1) % p.steps.length])) n++;

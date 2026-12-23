@@ -129,7 +129,7 @@
     // ---- 3b. What somebody carries: in both hands, and dropped when something happens to them (D-120) ----
     out.stage = 'carried';
     {
-      const a = await fresh('town', 3), [n, m] = people(), crates = () => a.dynamics.filter((d) => d.spill !== undefined).length, off = (x) => { const o = x.reach?.off(); return o && o.l != null ? r2(Math.max(o.l, o.r)) : null; };
+      const a = await fresh('town', 3), [n, m] = people(), crates = () => a.dynamics.filter((d) => d.spill !== undefined && !d.placed).length, off = (x) => { const o = x.reach?.off(); return o && o.l != null ? r2(Math.max(o.l, o.r)) : null; };
       const C = W.CARRIED, was = { stay: C.stay }, o = out.carried = {};
       put(n, -24, 0, 21.5, 0); put(m, 30, 0, -30, 0); me(-24, 1.2, 17, 0); W.view([-22, 1.8, 19], [-24, 0.9, 21.5]); await wait(300);
       n.setCarry(true); n.play('Idle_Loop', { fade: 0 }); await wait(900); o.still = off(n);
@@ -137,7 +137,7 @@
       await wait(700); for (let i = 0; i < 25 && n.state === 'walk'; i++) { const v = off(n); if (v != null) { worst = Math.max(worst, v); seen++; } await wait(60); }
       o.walk = { worst: r2(worst), seen, clip: n.currentName }; o.before = crates();
       n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
-      await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined);
+      await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
       // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
       await until(() => { const v = d?.body.linvel(); return !d || Math.hypot(v.x, v.y, v.z) < 0.05; }, 12000, 100); const t = d?.body.translation();
       const under = t && a.world.castRay(new R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, d.body);
