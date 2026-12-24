@@ -119,7 +119,7 @@ five or more people off the pier; benchmark v14, whose new step is "50 people on
 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 Three more for the same session (Matt, Dec 24; the Phase 4 tab, "Three more for that planning session"): **the menu must stay organized as things are added** (every build that adds things to carry, wear or fit says where they go;
 the Pack is one long list under headings today, `src/pack.js`); gun attachments must be seen on the gun, with no mini game needed (phase 7, the three marked spots the same on every gun); and a turning 3D preview for clothes and
-armour, which he asked about and has not decided (the creator's figure can be used again).
+armour with the gear build, which must look good in the menu (the creator's figure can be used again; the Pack page is empty below the item's card and the You page under the portrait; show him a picture of both pages before building them).
 
 **Still waiting on Matt from build 2:** the rest of the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
 
