@@ -1808,6 +1808,7 @@ try {
     check(!r.error && !r.cleanup && r.stage === 'done', `the water check ran to its end (${r.stage})`);
     check(r.map?.ok && r.map.brinks > 40 && /ladder/.test(r.map.exits) && /beach/.test(r.map.exits) && !r.far && W5.length === 5 && W5.every((x) => x.in && full.test(x.phases.join(' ')) && x.took < 60 && Math.abs(x.y - 0.1) < 0.15),
       `a push over the edge of the pier (three sides) or the quay (two places) puts somebody in the harbor, and they come up, swim to a ladder and climb out onto the top of it by themselves, in ${W5.map((x) => x.took).join(', ')} s; from further off than a push carries they only stagger`);
+    check(r.crowd?.length === 3 && r.crowd.every((c) => c.at.every((t) => t != null) && c.idle < 5 && c.most === 1), `several pushed in at once all climb out, one at a time, the nearest first, and none of them waits by a ladder that is free (${J(r.crowd)})`);
     check(r.click?.shoved && r.click.in, `a click with your hands down, beside somebody at the pier's edge, sends them over it (${J(r.click)})`);
     check(W5.every((x) => x.held > 60 && x.worst < 0.09 && x.feet < 0.05 && x.low > -0.2 && x.jump < 0.12),
       `they climb with their hands and feet on the rungs: a hand that holds is never more than ${Math.max(...W5.map((x) => x.worst))} m off its rung and a foot ${Math.max(...W5.map((x) => x.feet))} m (each frame of five climbs); swimming, their heads stay out of the water (lowest ${Math.min(...W5.map((x) => x.low))} m), and nobody is moved more than ${Math.max(...W5.map((x) => x.jump))} m in a frame`);

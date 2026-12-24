@@ -24,17 +24,22 @@ import { WATERMAP } from './watermap.js';
  * sink      metres their middle is under the still surface treading water, and swimming; dive: how deep they go in
  * up        seconds from there to the surface; gasp: seconds they tread water before they make for the way out [least, most]
  * pace      metres a second swimming, dressed; turn: radians a second at most; ease: how fast they get going
- * apart     metres swimmers keep from one another; wait: metres off a ladder somebody else is on
+ * apart     metres swimmers keep from one another; wait: metres off a ladder somebody else is on; clearOf: metres from its
+ *           foot that they get out of the way to if they are nearer than that when it is not their turn; way: metres a
+ *           second they make way for whoever's turn it is; nearer: metres nearer it somebody has to be to have the turn
+ *           off one who is still swimming for it
  * weak      with less than this share of their health they cannot swim for it; struggle: seconds of that before they go limp
  * air       seconds somebody floating knocked out has before they go under; back: how fast that comes back while they are held up
  * deep      metres of water in which somebody lying in it is drowning; under: seconds they take to go
  * round     seconds till somebody saved comes round on the ground [least, most]
- * lost      seconds in the water after which they are put at their way out wherever they are (nobody swims for ever)
+ * lost      seconds in the water after which they are put at their way out wherever they are (nobody swims for ever), not
+ *           counting those they wait for somebody else to be off the ladder
+ * block     seconds that you, afloat at the ladder's foot, keep somebody whose turn it is from it
  */
 export const SWIMMER = {
   past: 0.3, push: { blow: 0.75, thrown: 0.9, shot: 0.45, none: 0 }, throw: 2.5, clear: 0.4, up: 1.1,
-  sink: [0.03, 0.02], dive: 1.5, rise: 0.95, gasp: [1.1, 2.0], pace: 0.95, turn: 1.9, ease: 2.2, apart: 0.95, wait: 1.9,
-  weak: 0.15, struggle: 12, air: 30, back: 1.5, deep: 0.5, under: 3.4, round: [5, 8], lost: 150,
+  sink: [0.03, 0.02], dive: 1.5, rise: 0.95, gasp: [1.1, 2.0], pace: 0.95, turn: 1.9, ease: 2.2, apart: 0.95, wait: 1.9, clearOf: 1.35, way: 1.25, nearer: 0.4,
+  weak: 0.15, struggle: 12, air: 30, back: 1.5, deep: 0.5, under: 3.4, round: [5, 8], lost: 150, block: 5,
 };
 /**
  * Climbing out by a ladder. off: metres their middle is from its wall; pace: metres a second up it, and pulse the share
@@ -107,7 +112,7 @@ export class Swim {
   /** by: whoever put them in, or null; how: 'pushed', or 'leapt' (alight, of their own accord: they are flying already);
    *  v: a leap's own speed { x, y, z }. */
   constructor(n, { by = null, how = 'pushed', v = null } = {}) {
-    this.n = n; this.by = by; this.how = how; this.phase = how === 'leapt' ? 'leap' : 'fall'; this.t = 0; this.all = 0; this.speed = 0; this.stroke = 0; this.v = v;
+    this.n = n; this.by = by; this.how = how; this.phase = how === 'leapt' ? 'leap' : 'fall'; this.t = 0; this.all = 0; this.queued = 0; this.speed = 0; this.stroke = 0; this.v = v;
     this.H = { l: { p: V(), f: V(), n: V(), firm: true }, r: { p: V(), f: V(), n: V(), firm: true } }; this.exit = null; this.said = false; this.hidden = false;
   }
   get area() { return this.n.area; }
@@ -117,7 +122,7 @@ export class Swim {
   update(dt) {
     this.t += dt; this.all += dt;
     this[this.phase](dt);
-    if (this.phase !== 'ashore' && this.phase !== 'climb' && this.phase !== 'over' && this.all > SWIMMER.lost && this.n.swim === this) this.putOut();
+    if (this.phase !== 'ashore' && this.phase !== 'climb' && this.phase !== 'over' && this.all - this.queued > SWIMMER.lost && this.n.swim === this) this.putOut();
   }
 
   // ---- Going in ----
@@ -175,12 +180,21 @@ export class Swim {
     const rate = speed > 0.28 ? speed / SWIMMER.pace / clips.Swim_Fwd_Loop.duration : 0.42, was = this.stroke; this.stroke = (this.stroke + dt * rate) % 1;
     if (this.stroke < was) { const f = speed > 0.28 ? 0.35 : 0; this.area.splashes?.ring(o.x + Math.sin(n.yaw) * f, o.z + Math.cos(n.yaw) * f, speed > 0.28 ? 0.95 : 0.6); if (speed > 0.28) this.area.onStroke?.(n); }
   }
-  /** Kept apart from the others in the water. */
+  /** Kept apart from the others in the water. Whose turn it is at the ladder is let through: the others make way for them
+   *  (Matt, Dec 23: "After pushing multiple people in, they could not climb up the ladder"), sideways if a post is behind them. */
   spread(dt) {
-    const o = this.n.obj.position, M = this.map;
-    const off = (x, z, r) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) return; const m = Math.min(r - d, dt * 0.8), nx = o.x + dx / d * m, nz = o.z + dz / d * m, i = M.index(nx, nz); if (i >= 0 && M.free[i]) { o.x = nx; o.z = nz; } };
-    for (const m of this.area.npcs) if (m !== this.n && m.obj.visible && (m.swim?.afloat || (m.limpNow && m.rag?.inSea))) off(m.obj.position.x, m.obj.position.z, SWIMMER.apart);
-    const h = this.area.hero; if (h?.swimming) off(h.pos.x, h.pos.z, SWIMMER.apart);
+    const o = this.n.obj.position, M = this.map, mine = this.myTurn;
+    const step = (x, z) => { const i = M.index(x, z); if (i < 0 || !M.free[i]) return false; o.x = x; o.z = z; return true; };
+    const off = (x, z, r, v = 0.8) => {
+      const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) return;
+      const m = Math.min(r - d, dt * v), ux = dx / d, uz = dz / d; if (step(o.x + ux * m, o.z + uz * m)) return;
+      if (!step(o.x - uz * m, o.z + ux * m)) step(o.x + uz * m, o.z - ux * m);
+    };
+    if (!mine) for (const m of this.area.npcs) {
+      const S = m.swim; if (m === this.n || !m.obj.visible) continue;
+      if (S?.afloat || S?.phase === 'mount' || (S?.phase === 'climb' && S.s < 4) || (m.limpNow && m.rag?.inSea)) off(m.obj.position.x, m.obj.position.z, SWIMMER.apart, S?.myTurn ? SWIMMER.way : 0.8);
+    }
+    const h = this.area.hero; if (h?.swimming && !(mine && this.t > SWIMMER.block)) off(h.pos.x, h.pos.z, SWIMMER.apart);
   }
   /** Out of sight, or in the air: they notice nothing. low: only their head and shoulders are there to be seen or hit. */
   get under() { return this.phase === 'fall' || this.phase === 'leap' || (this.phase === 'rising' && !this.broke); }
@@ -201,32 +215,47 @@ export class Swim {
     if (!this.way || this.wayAt == null || this.all - this.wayAt > 0.25) { this.way = this.map.way(o.x, o.z); this.wayAt = this.all; }
     return this.way;
   }
-  /** A ladder nobody else is on, or is making for from nearer. */
-  taken(E) { if (E.by && E.by !== this.n && (E.by.gone || E.by.swim?.exit !== E)) E.by = null; return (E.by && E.by !== this.n) || this.area.hero?.ladder?.L === E.L; }
+  /** They have the ladder, and are swimming to it. */
+  get myTurn() { return this.exit?.kind === 'ladder' && this.exit.by === this.n; }
+  /** Whether they may have the ladder now: nobody is on it, and of those in the water for it they are the nearest. (Not the
+   *  first to ask: with several in, that can be the one behind all the others, and nobody gets to it.) */
+  first(E) {
+    if (E.by && (E.by.gone || E.by.swim?.exit !== E)) E.by = null;
+    if (E.by === this.n) return true;
+    if (this.area.hero?.ladder?.L === E.L) return false;
+    const d = this.toGo(E), has = E.by?.swim;
+    if (has && (has.phase !== 'swim' || has.toGo(E) < d + SWIMMER.nearer)) return false;
+    for (const m of this.area.npcs) { const S = m.swim; if (S && S !== this && S !== has && (S.phase === 'swim' || S.phase === 'wait') && S.way?.exit === E && S.toGo(E) < d - 1e-6) return false; }
+    return true;
+  }
+  toGo(E) { const o = this.n.obj.position; return Math.hypot(E.x - o.x, E.z - o.z); }
+  take(E) { const was = E.by?.swim; if (was && was !== this) was.exit = null; E.by = this.n; this.exit = E; }
   swim(dt) {
     const n = this.n, o = n.obj.position, w = this.look(); if (!w) return this.putOut();
-    const E = w.exit, atLadder = E.kind === 'ladder' ? Math.hypot(E.x - o.x, E.z - o.z) : Infinity;
-    if (this.exit && this.exit !== E && this.exit.by === n) { this.exit.by = null; this.exit = null; }
-    if (E.kind === 'ladder' && atLadder < SWIMMER.wait + 0.6) {
-      if (this.taken(E)) { this.speed = Math.max(0, this.speed - dt * 1.6); if (atLadder < SWIMMER.wait) { this.to('wait'); return; } } else { E.by = n; this.exit = E; }
+    const E = w.exit, atLadder = E.kind === 'ladder' ? this.toGo(E) : Infinity;
+    if (this.exit && this.exit !== E) this.free();
+    if (atLadder < SWIMMER.wait + 0.6 && !this.myTurn) {
+      if (this.first(E)) { this.take(E); this.t = 0; } else { this.speed = Math.max(0, this.speed - dt * 1.6); if (atLadder < SWIMMER.wait) { this.to('wait'); return; } }
     }
     this.park(E);
-    const mine = this.exit === E && E.kind === 'ladder', tx = mine ? E.x : w.x, tz = mine ? E.z : w.z, d = Math.hypot(tx - o.x, tz - o.z);
-    if (mine && d < 0.3) { this.speed = 0; this.to('mount'); return; }
+    // (Straight to its foot once there is nothing in between: under a pier there are posts.)
+    const mine = this.myTurn, direct = mine && (atLadder < 0.9 || this.map.clear(o.x, o.z, E.x, E.z)), tx = direct ? E.x : w.x, tz = direct ? E.z : w.z, d = Math.hypot(tx - o.x, tz - o.z);
+    if (mine && atLadder < 0.3) { this.speed = 0; this.to('mount'); return; }
     if (E.kind === 'beach' && this.deepHere() < WATERMAP.stand[1] - 0.05) { this.to('stand'); return; }
     const off = this.turnTo(Math.atan2(tx - o.x, tz - o.z), dt), hurt = Math.max(0.6, n.sheet.moveFactor);
-    const want = SWIMMER.pace * hurt * (off > 1.2 ? 0.25 : off > 0.5 ? 0.65 : 1) * (mine ? Math.max(0.3, Math.min(1, d / 0.9)) : 1);
+    const want = SWIMMER.pace * hurt * (off > 1.2 ? 0.25 : off > 0.5 ? 0.65 : 1) * (direct ? Math.max(0.3, Math.min(1, d / 0.9)) : 1);
     this.speed += (want - this.speed) * Math.min(1, dt * SWIMMER.ease);
     // (Along the way they face; the last of it, straight to the ladder's foot.)
-    const k = mine && d < 1 ? 1 - d : 0, hx = Math.sin(n.yaw) * (1 - k) + (tx - o.x) / (d || 1) * k, hz = Math.cos(n.yaw) * (1 - k) + (tz - o.z) / (d || 1) * k, x = o.x + hx * this.speed * dt, z = o.z + hz * this.speed * dt, M = this.map, i = M.index(x, z);
-    if (i >= 0 && (M.free[i] || mine)) { o.x = x; o.z = z; } else { const s = Math.min(d, this.speed * dt); o.x += (tx - o.x) / (d || 1) * s; o.z += (tz - o.z) / (d || 1) * s; }
+    const k = direct && d < 1 ? 1 - d : 0, hx = Math.sin(n.yaw) * (1 - k) + (tx - o.x) / (d || 1) * k, hz = Math.cos(n.yaw) * (1 - k) + (tz - o.z) / (d || 1) * k, x = o.x + hx * this.speed * dt, z = o.z + hz * this.speed * dt, M = this.map, i = M.index(x, z);
+    if (i >= 0 && (M.free[i] || direct)) { o.x = x; o.z = z; } else { const s = Math.min(d, this.speed * dt); o.x += (tx - o.x) / (d || 1) * s; o.z += (tz - o.z) / (d || 1) * s; }
     this.spread(dt); this.float(dt, 1, this.speed);
   }
-  /** Somebody else has the ladder: near it, out of their way, until they are off it. */
+  /** Somebody else has the ladder: near it, out of their way, until it is their turn. */
   wait(dt) {
-    const w = this.look(), E = w?.exit; this.float(dt, 0); this.spread(dt);
-    if (!E || E.kind !== 'ladder' || !this.taken(E)) { this.speed = 0; this.to('swim'); return; }
-    this.turnTo(Math.atan2(E.L.x - this.n.obj.position.x, E.L.z - this.n.obj.position.z), dt);
+    const o = this.n.obj.position, w = this.look(), E = w?.exit; this.float(dt, 0); this.spread(dt); this.queued += dt;
+    if (!E || E.kind !== 'ladder' || this.first(E)) { this.speed = 0; this.to('swim'); return; }
+    const d = this.toGo(E); if (d < SWIMMER.clearOf && d > 1e-3) { const x = o.x + (o.x - E.x) / d * 0.35 * dt, z = o.z + (o.z - E.z) / d * 0.35 * dt, i = this.map.index(x, z); if (i >= 0 && this.map.free[i]) { o.x = x; o.z = z; } }
+    this.turnTo(Math.atan2(E.L.x - o.x, E.L.z - o.z), dt);
   }
   /** Not able to swim for it: up and under and beating at the water, until they have no more in them. */
   struggle(dt) {
@@ -352,6 +381,7 @@ export class Swim {
     }
     n.handsOn(this.H.l.gone ? null : this.H.l, this.H.r.gone ? null : this.H.r, 0.12 + 0.4 * Math.sin(Math.PI * cl(v / 0.8)), 'ladder');
     n.drip(dt, 1);
+    if (v > 0.6 && this.exit.by === n) this.exit.by = null;      // (off the rungs: the next one can come in to it)
     if (v >= 1) { this.free(); this.feet.before(); this.feet = null; n.handsOn(null); n.agent.teleport({ x: nav.x, y: nav.y, z: nav.z }); this.wide(true); this.ashoreNow(); }
   }
   /** Put on top of the clip, and taken off again (src/npc.js playOn). */

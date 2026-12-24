@@ -45,6 +45,18 @@
       runs.push(R); a.removeNpc(n);
     }
     out.runs = runs;
+    // (Several at once, D-129: Matt, Dec 23, "After pushing multiple people in, they could not climb up the ladder". One at a
+    //  time on it, the nearest first, and nobody waits at a ladder nobody is on or coming to.)
+    out.crowd = [];
+    for (const [N, x, z, ux, uz, sx, sz] of [[5, -7.5, 34, -1, 0, 0, 1.1], [5, -7.5, 36.5, -1, 0, 0, 0.9], [4, 2, 23.6, 0, 1, 1, 0]]) {
+      const L = []; for (let i = 0; i < N; i++) { const n = make(i, x + sx * (i % 4), z + sz * (i % 4)); L.push(n); shove(n, ux, uz); step(1.1); }
+      me(-6, 0.97, 18, 0); let idle = 0, worst = 0, most = 0; const at = L.map(() => null);
+      step(120, (t) => {
+        L.forEach((n, i) => { if (at[i] == null && (!n.swim || n.swim.phase === 'ashore')) at[i] = r2(t); }); most = Math.max(most, ...M.exits.map((e) => L.filter((n) => /climb|mount/.test(n.swim?.phase || '') && n.swim.exit === e).length));
+        const stuck = M.exits.some((e) => e.kind === 'ladder' && L.some((n) => n.swim?.phase === 'wait' && n.swim.way?.exit === e) && !L.some((n) => n.swim?.exit === e && n.swim.phase !== 'swim')); idle = stuck ? idle + DT : 0; worst = Math.max(worst, idle); return at.every((v) => v != null);
+      });
+      out.crowd.push({ n: N, at, idle: r2(worst), most }); for (const n of L) a.removeNpc(n);
+    }
     // (By your own hands: a click with them down. RULES: a check of something the player does presses the player's button.
     //  The game is told that it has the mouse: asked for it here, the test browser gives it and takes it back when it likes,
     //  and each time it does the handbook opens and the world stands still for whatever check comes next.)
