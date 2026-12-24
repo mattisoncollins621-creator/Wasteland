@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from align import *
 from collections import defaultdict
 def section(P,T,o,n):

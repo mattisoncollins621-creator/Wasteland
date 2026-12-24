@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from nb import *
 from scipy import ndimage as ndi
-ART='/home/claude/wasteland/art/jonah-and-wren/'
+ART=PICS
 def pic(n): return cv2.imread(ART+n+'.jpg')
 def subject(im):
     """The person: whatever is not the white background joined to the edge."""

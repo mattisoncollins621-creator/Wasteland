@@ -54,7 +54,7 @@ export async function loadBases(url, loader) {
     const hide = {}; for (const [k, m] of Object.entries(meshes)) hide[k] = Object.fromEntries(Object.entries(m.userData.hide || {}).map(([n, b]) => [n, unpack(b)]));
     const info = meshes.head.userData, root = new THREE.Group(); root.name = name;
     root.add(g.scene.getObjectByName('root'));
-    bases[name] = { name, root, meshes, hide, marks: info.marks, skin: info.skin, bodies: new Map(), heads: new Map() };
+    bases[name] = { name, root, meshes, hide, marks: info.marks, skin: info.skin, plain: info.plain, bodies: new Map(), heads: new Map() };
   }));
 }
 export const baseInfo = (name) => bases[name] || null;
@@ -77,7 +77,7 @@ function join(parts, names) {
     out.setAttribute(name, new THREE.BufferAttribute(a, size));
   }
   let o = 0; parts.forEach(([g], p) => { const idx = g.index.array, { map, tris } = maps[p]; for (const t of tris) for (let k = 0; k < 3; k++) index[o++] = map[idx[t + k]]; });
-  out.setIndex(new THREE.BufferAttribute(index, 1));
+  out.setIndex(new THREE.BufferAttribute(index, 1)); out.userData.maps = maps.map((m) => m.map);
   return out;
 }
 
@@ -88,7 +88,8 @@ export function dressed(name, top, bottom, far) {
   // (The top has a page of the picture to itself: its edge lies on the skin and the trousers, which would show its colour there.)
   const left = (u, v) => [u / 2, v], right = (u, v) => [0.5 + u / 2, v];
   const geo = join([[B.meshes.body.geometry, (t) => !hT(t) && !hL(t), left], [B.meshes[L].geometry, (t) => !hLT(t), left], [B.meshes[T].geometry, null, right]], ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
-  geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.topPage = true;
+  geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.topPage = true; geo.userData.plain = left(...B.plain);      // (a place that is plain skin, and the turned-in rims of the top: for src/body.js)
+  { const rim = unpack(B.meshes[T].userData.rim), map = geo.userData.maps[2]; geo.userData.rim = []; map.forEach((j, i) => { if (j >= 0 && rim(i)) geo.userData.rim.push(j); }); delete geo.userData.maps; }
   const template = SkeletonUtils.clone(B.root), src = B.meshes.body.skeleton, by = {}; template.traverse((o) => { by[o.name] = o; });
   const mesh = new THREE.SkinnedMesh(geo, PLAIN); mesh.name = 'body'; mesh.castShadow = true; template.add(mesh);
   mesh.bind(new THREE.Skeleton(src.bones.map((b) => by[b.name]), src.boneInverses.map((m) => m.clone())), new THREE.Matrix4());

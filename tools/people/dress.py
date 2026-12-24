@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from clothes import *
 from rig import *
 TOPS=['sweater','coat']; TROUSERS=['canvas','wool']
@@ -31,7 +31,7 @@ def even(A,D,d,n):
     return d
 class Base:
     def __init__(s,who):
-        d=np.load(f'/tmp/nb/{who}-light.npz'); s.who=who; s.B,s.TB,s.H,s.TH=load(who); s.b,s.bt=d['b'],d['bt']; s.J=skeleton(who,s.B); s.W=weights(who,s.b,s.bt,s.J,s.B,s.TB); s.n=normals(s.b,s.bt)
+        d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.B,s.TB,s.H,s.TH=load(who); s.b,s.bt=d['b'],d['bt']; s.J=skeleton(who,s.B); s.W=weights(who,s.b,s.bt,s.J,s.B,s.TB); s.n=normals(s.b,s.bt)
         w=np.clip((s.b[:,1]-.13)/.06,0,1)*np.clip((JOINTS[who]['W'][0]-.02-np.abs(s.b[:,0]))/.05,0,1); s.g=smooth(s.b,s.bt,w,14); s.gn=normals(s.g,s.bt)      # what clothes are made on: the vest's and shorts' edges out of it
         s.vm,s.ti,s.uv,_=unwrap(s.b,s.bt); s.A=adj(s.b,s.bt); s.D=diags(1/np.asarray(s.A.sum(1)).ravel())
 def boots(base,piece,Q):
@@ -113,8 +113,8 @@ def garment(base,piece,under=()):
     acc=np.zeros((wi.max()+1,3)); np.add.at(acc,wi[A_],out); np.add.at(acc,wi[B_],out); acc/=np.linalg.norm(acc,axis=1,keepdims=True)+1e-9; oA,oB=acc[wi[A_]],acc[wi[B_]]; deep=np.where(yy[:,1]>1.38,.016,.006)[:,None]; inn=lambda i,o:g[i]-nn[i]*deep[i]-o*np.where(yy[i,1:2]>1.38,.012,.002)
     m=len(E); base_i=len(q); P2=[q,q[A_],q[B_],inn(A_,oA),inn(B_,oB)]; N2=[N,oA,oB,oA,oB]; U2=[uv,uv[A_],uv[B_],uv[A_],uv[B_]]; W2=[W,W[A_],W[B_],W[A_],W[B_]]; S2=[si,si[A_],si[B_],si[A_],si[B_]]; r=base_i+np.arange(m); T2=[t,np.stack([r+m,r,r+2*m],1),np.stack([r+m,r+2*m,r+3*m],1)]
     q,N,uv,W,si=(np.concatenate(x) for x in (P2,N2,U2,W2,S2))
-    if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); m=W[:,hd]*.0; W[:,hd]-=m; W[:,nk]+=m      # (a collar moves just as the neck in it does, or the skin comes through)
-    t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); return dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d)
+    if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); pass      # (a collar moves just as the neck in it does, or the skin comes through)
+    t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); return dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d,rim=u>=base_i+2*m)      # (rim: the turned-in side of an edge)
 def normals_welded(q,t,wi):
     f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]); n=np.zeros((wi.max()+1,3)); [np.add.at(n,wi[t[:,c]],f) for c in range(3)]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; return n[wi]
 def paint_garment(base,piece,G,R=1024):
@@ -132,7 +132,7 @@ if __name__=='__main__':
     P={**{'top-'+n:Piece('top-'+n) for n in TOPS},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS}}; rows=[]
     import time
     for who in ('jonah','wren'):
-        B=Base(who); sk=cv2.imread(f'{who}-skin1.png'); under=[P['trousers-'+n] for n in TROUSERS]; G={}
+        B=Base(who); sk=cv2.imread(WORK+f'{who}-skin1.png'); under=[P['trousers-'+n] for n in TROUSERS]; G={}
         for n,p in P.items(): t0=time.time(); G[n]=garment(B,p,under if p.kind=='top' else ()); G[n]['im'],G[n]['m']=paint_garment(B,p,G[n]); print(who,n,'triangles',len(G[n]['T']),round(time.time()-t0,1),'s')
         for a,b in (('sweater','canvas'),('coat','wool')):
             top,tr=G['top-'+a],G['trousers-'+b]; tex=sk.astype(np.float32).copy()
@@ -141,4 +141,4 @@ if __name__=='__main__':
             keep=B.ti[hide(np.maximum(st,-9),B.ti,.012)&~(side_of(B.b[B.vm],CUT[who])[B.ti]>0).all(1)]; ts=P['top-'+a].inside(tr['P'],tr['N']); kt=tr['T'][hide(ts,tr['T'],.02)]
             PP=np.concatenate([B.b[B.vm],tr['P'],top['P']]); UU=np.concatenate([B.uv,tr['uv'],top['uv']]); o1=len(B.vm); o2=o1+len(tr['P']); TT=np.concatenate([keep,kt+o1,top['T']+o2]); print(' dressed',a,b,len(TT))
             rows.append(np.hstack([render(PP,TT,y,p_,cen=(0,.76,0),span=1.62,W=420,H=700,UV=UU,tex=np.clip(tex,0,255).astype(np.uint8)) for y,p_ in ((0,0),(45,0),(90,0),(135,0),(180,0),(30,-40))]))
-    cv2.imwrite('/tmp/a.png',np.vstack(rows))
+    cv2.imwrite(WORK+'look.png',np.vstack(rows))

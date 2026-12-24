@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from export import *
 G3=lambda n:[(n[i],(i%3)/3,(i%3+1)/3,(i//3)/2,(i//3+1)/2) for i in range(6)]
 SHEETS={'tattoos-1-harbor':[('anchor',0,.32,0,.42),('eel',.32,.64,0,.42),('knot',.64,1,0,.42),('compass',.12,.48,.42,.80),('oars',.48,.85,.42,.80),('waves',0,1,.82,1)],
@@ -6,7 +6,7 @@ SHEETS={'tattoos-1-harbor':[('anchor',0,.32,0,.42),('eel',.32,.64,0,.42),('knot'
  'tattoos-4-bands':[('thick',0,1,.03,.17),('lines',0,1,.19,.36),('diamonds',0,1,.375,.56),('shapes',0,.37,.6,1),('ladder',.37,.62,.57,1),('sun',.62,.95,.57,1)],
  'scars-arms':G3(['cut','burn','bite','rope','stitches','claws']),'marks-hooks':[('hook',.1,.55,0,1),('thief',.6,.9,0,1)]}
 def cut_marks():
-    out='/home/claude/ww/public/assets/characters/marks/'; os.makedirs(out,exist_ok=True); asp={}
+    out=ROOT+'public/assets/characters/marks/'; os.makedirs(out,exist_ok=True); asp={}
     for sh,cells in SHEETS.items():
         im=pic(sh).astype(np.float32); H,W=im.shape[:2]; gray='tattoo' not in sh
         for n,x0,x1,y0,y1 in cells:

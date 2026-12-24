@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from paint import *
 from scipy.sparse.linalg import spsolve, splu
 k=1.80/1.81
@@ -54,6 +54,6 @@ def four(W):
 if __name__=='__main__':
     rows=[]
     for who in ('jonah','wren'):
-        d=np.load(f'{who}-light.npz'); B,TB,H,TH=load(who); b,bt=d['b'],d['bt']; J=skeleton(who,B); print(who,{n:np.round(J[n],3).tolist() for n in ('calf_l','foot_l','ball_l','ball_leaf_l')}); W=weights(who,b,bt,J,B,TB)
+        d=np.load(WORK+f'{who}-light.npz'); B,TB,H,TH=load(who); b,bt=d['b'],d['bt']; J=skeleton(who,B); print(who,{n:np.round(J[n],3).tolist() for n in ('calf_l','foot_l','ball_l','ball_leaf_l')}); W=weights(who,b,bt,J,B,TB)
         rng=np.random.RandomState(3); C=rng.rand(len(ORDER),3)*.8+.2; rows.append(np.hstack([render(b,bt,y,0,cen=(0,.78,0),span=1.6,W=420,H=600,col=W@C) for y in (0,60,120,180)]))
-    cv2.imwrite('/tmp/a.png',np.vstack(rows))
+    cv2.imwrite(WORK+'look.png',np.vstack(rows))

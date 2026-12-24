@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from paint import *
 def lift(piece,base,v,keep=400,holes=3000,t=12):
     """The part of a picture that is the new piece."""

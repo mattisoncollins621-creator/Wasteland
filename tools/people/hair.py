@@ -1,9 +1,9 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from skin import *
 HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']
 class Head:
     def __init__(s,who):
-        d=np.load(f'/tmp/nb/{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,side_of(s.p,CUT[who])+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
+        d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,side_of(s.p,CUT[who])+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
         s.n=normals(s.p,s.t); s.vm,s.ti,s.uv,_=unwrap(s.p,s.t); s.cams=json.load(open(CAMF))[who]; s.HN=normals(s.H,s.HT); s.tree=cKDTree(s.H)
     def out(s,X):
         """How far off the skin a point is (metres; under 0 inside)."""
@@ -20,7 +20,7 @@ def field(masks,pics,cams,X,N):
 field.c={}
 def shell(style,kind,hd,to=None,count=900):
     """One haircut (or beard) as a piece of its own: the drawn person's shape with everything that is not hair cut away."""
-    P,T=weld(*shape(f'/tmp/nb/raw/{kind}-{style}.glb')); H0,_=weld(*shape(f'/tmp/nb/raw/{hd.who}-head.glb')); f=np.load(f'/tmp/nb/{hd.who}-headfit.npz')
+    P,T=weld(*shape(SHAPES+f'{kind}-{style}.glb')); H0,_=weld(*shape(SHAPES+f'{hd.who}-head.glb')); f=np.load(DATA+f'{hd.who}-headfit.npz')
     m=(P[:,1]<.30)&(P[:,2]>-.05) if kind=='hair' else (P[:,1]>-.05); s,R,t,d=icp(P[m],H0,60,.6 if kind=='hair' else .8); P=s*P@R.T+t; P=f['s']*P@f['R'].T+f['t']; P[:,1]+=SOLE; P,T=biggest(P,T); N=normals(P,T)
     vs=('front','back','side') if kind=='hair' else ('front','side'); pics={v:pic(f'{kind}-{style}-{v}') for v in vs}; masks={v:lift(f'{kind}-{style}',f'{hd.who}-head',v,keep=300,holes=2500) for v in vs}
     q=field(masks,pics,hd.cams,P,N); off,_=hd.out(P); 
@@ -60,11 +60,11 @@ if __name__=='__main__':
     HD={w:Head(w) for w in ('jonah','wren')}; rows=[]
     for w in ('jonah','wren'):
         hd=HD[w]; o,h=texels(hd.p[hd.vm],hd.n[hd.vm],hd.uv,hd.ti,1024); m=h>=0; X=o[m][:,:3].astype(float); Nn=o[m][:,3:6].astype(float); Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9; pics={v:pic(f'{w}-head-{v}') for v in YAW}; masks={v:subject(pics[v]) for v in YAW}
-        c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=1.6,sharp=2.5,er=(8,8,10)); c=fill(c,tt,X); hd.im=np.clip(atlas_img(c,h,1024),0,255).astype(np.uint8); cv2.imwrite(f'/tmp/nb/{w}-face0.png',hd.im)
+        c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=1.6,sharp=2.5,er=(8,8,10)); c=fill(c,tt,X); hd.im=np.clip(atlas_img(c,h,1024),0,255).astype(np.uint8); cv2.imwrite(WORK+f'{w}-face0.png',hd.im)
     for kind,style in [('hair',s) for s in HAIR]+[('beard',s) for s in BEARD]:
         w=HAIR.get(style,'jonah') if kind=='hair' else 'jonah'; hd=HD[w]; P,T,pics,masks=shell(style,kind,hd,count=900 if kind=='hair' else 500); P,e=fit_on(P,T,hd); N=normals(P,T); print(kind,style,len(T),'edges',[len(l) for l in loops(T)]); hide=covered(hd,P,T); P,T,N,src=edge_in(P,T,N,hd)
         vm,ti,uv,_=unwrap(P,T,512,6); im,_=paint_piece(hd,P,T,N,uv,ti,vm,pics,masks); r=[]
         for yaw,pi in ((0,0),(45,0),(90,0),(135,0),(180,0),(20,-30)):
             i1=render(hd.p[hd.vm],hd.ti[~hide],yaw,pi,cen=(0,1.645,0),span=.40,W=300,H=380,UV=hd.uv,tex=hd.im); z1=render.last[1]; i2=render(P[vm],ti,yaw,pi,cen=(0,1.645,0),span=.40,W=300,H=380,UV=uv,tex=np.clip(im,0,255).astype(np.uint8)); z2=render.last[1]; k=z2<z1; i1[k]=i2[k]; r.append(i1)
         rows.append(np.hstack(r))
-    k=len(rows)//2; cv2.imwrite('/tmp/a.png',np.hstack([np.vstack(rows[:k]),np.vstack(rows[k:])]))
+    k=len(rows)//2; cv2.imwrite(WORK+'look.png',np.hstack([np.vstack(rows[:k]),np.vstack(rows[k:])]))

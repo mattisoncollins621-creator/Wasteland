@@ -1,5 +1,5 @@
 """Where each picture lies on its shape: a scale and a place that make the outlines agree best."""
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from base import *
 from pics import *
 from scipy.optimize import minimize
@@ -35,4 +35,4 @@ if __name__=='__main__':
                 k=np.abs(B[:,0])<.21; T=TB[k[TB].all(1)]
             out[who]['body-'+v]=fit_view(P,T,v,m,w); print(who,'body',v,np.round(out[who]['body-'+v],4))
             m=subject(pic(f'{who}-head-{v}')); out[who]['head-'+v]=fit_view(H,TH,v,m); print(who,'head',v,np.round(out[who]['head-'+v],4))
-    json.dump(out,open('/tmp/nb/views.json','w'))
+    json.dump(out,open(DATA+'views.json','w'))

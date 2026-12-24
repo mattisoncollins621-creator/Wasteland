@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from bake import *
 from scipy.spatial import cKDTree
 def rot_between(a,b):
@@ -64,9 +64,9 @@ def arm_picture(who,im,mask):
 if __name__=='__main__':
     R=1024; rows=[]
     for who in ('jonah','wren'):
-        d=np.load(f'{who}-light.npz'); B,TB,H,TH=load(who); b,bt=d['b'],d['bt']; nb=normals(b,bt); vm,ti,uv,a=unwrap(b,bt); P=b[vm]; N=nb[vm]
+        d=np.load(WORK+f'{who}-light.npz'); B,TB,H,TH=load(who); b,bt=d['b'],d['bt']; nb=normals(b,bt); vm,ti,uv,a=unwrap(b,bt); P=b[vm]; N=nb[vm]
         o,h=texels(P,N,uv,ti,R); m=h>=0; X=o[m][:,:3].astype(float); Nn=o[m][:,3:6].astype(float); Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9
         pics={v:pic(f'{who}-body-{v}') for v in YAW}; masks={v:subject(pics[v]) for v in YAW}; cams={v:VIEW[who]['body-'+v] for v in YAW}
-        c,t,_=cover(pics,masks,cams,B,TB,X,Nn,arm_picture(who,pics['side'],is_skin(pics['side'])),who=who); c=fill(c,t,X); im=atlas_img(c,h,R); cv2.imwrite(f'{who}-skin0.png',im)
+        c,t,_=cover(pics,masks,cams,B,TB,X,Nn,arm_picture(who,pics['side'],is_skin(pics['side'])),who=who); c=fill(c,t,X); im=atlas_img(c,h,R); cv2.imwrite(WORK+f'{who}-skin0.png',im)
         rows.append(np.hstack([render(P,ti,y,0,cen=(0,.75,0),span=1.6,W=420,H=700,UV=uv,tex=np.clip(im,0,255).astype(np.uint8)) for y in (0,45,90,135,180)]))
-    cv2.imwrite('/tmp/a.png',np.vstack(rows)); cv2.imwrite('/tmp/b.png',np.hstack([cv2.imread(f'{w}-skin0.png') for w in ('jonah','wren')]))
+    cv2.imwrite(WORK+'look.png',np.vstack(rows)); cv2.imwrite(WORK+'look2.png',np.hstack([cv2.imread(WORK+f'{w}-skin0.png') for w in ('jonah','wren')]))

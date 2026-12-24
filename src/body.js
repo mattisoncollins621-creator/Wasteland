@@ -72,16 +72,33 @@ function withoutHands(body) {
     const H = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[hi]).invert());
     const E = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[li]).invert());
     const along = H.clone().sub(E).normalize();
+    let long = false;
+    if (own) {
+      // Inside a long sleeve the wrist is plain skin, as the jointed hand is: painted, the ball of the thumb's shadow showed as a dark notch at the cuff.
+      const at = (i) => { p.fromBufferAttribute(pos, i).sub(H); const a = p.dot(along); return p.addScaledVector(along, -a).length() < 0.09 ? a : -1; };
+      for (let i = 0; i < pos.count && !long; i++) long = sleeve(i) && at(i) > -0.01;
+      if (long) for (let i = 0; i < pos.count; i++) if (!sleeve(i) && at(i) > -0.09) uv.setXY(i, ...geo.userData.plain);
+      // The cuff's edge is turned in by half a centimetre: its inner rim goes on in to the wrist, or with the hand bent back one saw past it out through the sleeve.
+      if (long) {
+        const side = new THREE.Vector3(0, 1, 0).cross(along).normalize(), up = along.clone().cross(side);
+        for (const i of geo.userData.rim) if (at(i) > -0.03) {
+          const t = Math.atan2(p.dot(up), p.dot(side)); p.copy(side).multiplyScalar(Math.cos(t) * 0.02).addScaledVector(up, Math.sin(t) * 0.016).addScaledVector(along, -0.02).add(H);
+          pos.setXYZ(i, p.x, p.y, p.z); si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
+        }
+      }
+    }
     for (let i = 0; i < pos.count; i++) {
       let w = 0;
       for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi) w += sw.getComponent(i, k);
       if (w === 0) continue;
       p.fromBufferAttribute(pos, i).sub(H);
       const a = p.dot(along), wide = p.addScaledVector(along, -a).length();
-      if (own ? a > CUT && !sleeve(i) : w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
+      if (own ? a > (long ? -0.055 : CUT) && !sleeve(i) : w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
         gone[i] = 1;
         if (own) {                          // (a bare forearm goes on into the jointed hand, narrowing, so that the two meet in a clean line)
-          p.normalize(); nor.setXYZ(i, p.x, p.y, p.z); p.multiplyScalar(Math.min(wide, 0.02)).addScaledVector(along, 0.034).add(H); pos.setXYZ(i, p.x, p.y, p.z);
+          // (In a long sleeve that is done out of sight: the jointed hand's own wrist reaches four centimetres back into it.)
+          p.normalize(); if (long) nor.setXYZ(i, along.x, along.y, along.z); else nor.setXYZ(i, p.x, p.y, p.z);
+          p.multiplyScalar(Math.min(wide, long ? 0.014 : 0.02)).addScaledVector(along, long ? -0.044 : 0.034).add(H); pos.setXYZ(i, p.x, p.y, p.z);
         } else { pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z); }
         si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
         continue;

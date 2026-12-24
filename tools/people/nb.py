@@ -1,5 +1,6 @@
+from where import *
 import json,struct,numpy as np,cv2,ctypes
-L=ctypes.CDLL('/tmp/nb/rast.so')
+L=ctypes.CDLL(LIB)
 def glb(path):
     d=open(path,'rb').read(); jl=struct.unpack('<I',d[12:16])[0]; G=json.loads(d[20:20+jl]); B=d[20+jl+8:]
     def acc(i):

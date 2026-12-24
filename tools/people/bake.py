@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from views import *
 import xatlas, json, ctypes
-L2=ctypes.CDLL('/tmp/nb/rast2.so'); VIEW=json.load(open('/tmp/nb/views.json')) if __import__('os').path.exists('/tmp/nb/views.json') else {}
+L2=ctypes.CDLL(LIB); VIEW=json.load(open(DATA+'views.json')) if __import__('os').path.exists(DATA+'views.json') else {}
 def spread(T,XY,A,W,H,grow=0.):
     A=np.ascontiguousarray(A,np.float32); T=np.ascontiguousarray(T,np.int32); XY=np.ascontiguousarray(XY,np.float32); k=A.shape[1]; out=np.zeros((H,W,k),np.float32); hit=np.full((H,W),-1,np.int32); p=lambda a,t:a.ctypes.data_as(ctypes.POINTER(t))
     L2.spread(len(T),p(T,ctypes.c_int),p(XY,ctypes.c_float),p(A,ctypes.c_float),k,W,H,p(out,ctypes.c_float),p(hit,ctypes.c_int),ctypes.c_float(grow)); return out,hit
@@ -24,6 +24,6 @@ def unwrap(P,T,R=1024,pad=8,scale=None):
     a.generate(c,o); vm,ti,uv=a[0]; return vm.astype(int),ti.astype(int),uv,a
 if __name__=='__main__':
     for who in ('jonah','wren'):
-        d=np.load(f'{who}-light.npz')
+        d=np.load(WORK+f'{who}-light.npz')
         for n,(p,t) in dict(body=(d['b'],d['bt']),head=(d['h'],d['ht'])).items():
             vm,ti,uv,a=unwrap(p,t); print(who,n,len(p),'->',len(vm),'charts',a.chart_count,'size',a.width,a.height,'use',a.utilization)

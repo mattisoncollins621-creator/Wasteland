@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from hair import *
 import base64, os
-OUT='/home/claude/ww/public/assets/characters/base/'
+OUT=ROOT+'public/assets/characters/base/'
 TOPS=['sweater','coat','shirt','jacket']; TROUSERS=['canvas','wool','denim','patched']
 SCARS={'cheek':('front','side'),'jaw':('front','side'),'eyebrow':('front',),'lip':('front',)}
 REFSKIN={'jonah':(231,179,147),'wren':(239,183,153)}
@@ -28,7 +28,7 @@ def arc(a,b):
     x=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+x+x@x/(1+c)
 def bones(J):
     """The skeleton's nodes and bind matrices, resting the way the fisherman's does (tools/fit_character.py says why)."""
-    REF=json.load(open('/home/claude/ww/tools/skeleton_reference.json'))['directions']; CH={}
+    REF=json.load(open(ROOT+'tools/skeleton_reference.json'))['directions']; CH={}
     for s in 'lr': CH.update({f'upperarm_{s}':f'lowerarm_{s}',f'lowerarm_{s}':f'hand_{s}',f'thigh_{s}':f'calf_{s}',f'calf_{s}':f'foot_{s}',f'foot_{s}':f'ball_{s}',f'ball_{s}':f'ball_leaf_{s}'})
     pos={n:np.array(J[n],float) for n in ORDER}; R={'root':np.eye(3)}; drawn={'pelvis','spine_01','spine_02','spine_03','neck_01','clavicle_l','clavicle_r','Head'}
     for n in ORDER[1:]: R[n]=np.eye(3) if n in drawn else arc(REF[n],pos[CH[n]]-pos[n]) if n in CH and n in REF else R['lowerarm_'+n[-1]] if n.startswith('hand_') else R[PARENT[n]]
@@ -65,13 +65,15 @@ def main(who,HD):
     hide={}; ins={n:p.inside(B.b,B.n) for n,p in P.items()}; body=dict(P=bp,N=nn,uv=uv,T=bt,W=Wx)
     for n,p in P.items(): s=p.inside(bp,nn); hide[n]=bits((s[bt]>np.where((p.kind=='top')&(bp[bt][...,1]>1.36),.003,.012)).all(1))
     j,w=four(Wx); G.mesh('body',bp,nn,uv,bt,j,w,{'hide':hide}); body_i=0
+    # (a place on the picture that is plain skin, as light as the player's own jointed hand: his wrist wears it inside a sleeve)
+    Wj=np.array(JOINTS[who]['W'],float); k=np.where((np.linalg.norm(bp*[1,1,1]-Wj,axis=1)<.16))[0]; px=np.clip((uv[k]*1024).astype(int),6,1017); sm=cv2.blur(np.clip(im,0,255).astype(np.float32),(9,9)); lin_=lambda c:np.where(c<=10.3,c/12.92/255,((c/255+.055)/1.055)**2.4); ref=np.array(REFSKIN[who],float)[::-1]; want=lin_(ref)*.95; k_=k[np.abs(lin_(sm[px[:,1],px[:,0]])-want).sum(1).argmin()]; info['plain']=[float(v_) for v_ in np.clip((uv[k_]*1024).astype(int),6,1017)/1024.+.5/1024]; print(who,'plain skin',sm[int(info['plain'][1]*1024),int(info['plain'][0]*1024)][::-1].round(),'wanted',((want**(1/2.4)*1.055-.055)*255).round()[::-1])
     # ---- the clothes ----
     GG={}
     for n,p in P.items():
         g=garment(B,p,under if p.kind=='top' else ()); im,m=paint_garment(B,p,g); a=cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))*255; webp(out+n+'.webp',im if p.kind=='top' else np.dstack([im,a]),84); j,w=four(g['W']); h={}
         if p.kind=='trousers':
             for t in TOPS: s=P['top-'+t].inside(g['P'],g['N']); h['top-'+t]=bits((s[g['T']]>.02).all(1))
-        G.mesh(n,g['P'],g['N'],g['uv'],g['T'],j,w,{'hide':h}); GG[n]=g; print(who,n,len(g['T']),flush=True)
+        G.mesh(n,g['P'],g['N'],g['uv'],g['T'],j,w,{'hide':h,**({'rim':bits(g['rim'])} if p.kind=='top' else {})}); GG[n]=g; print(who,n,len(g['T']),flush=True)
     # ---- the head ----
     HJ=np.array(B.J['Head']); X,Nn,h=texel_points(hd.p[hd.vm],hd.n[hd.vm],hd.uv,hd.ti,1024); pics=face_layers(who); masks={v:subject(pic(f'{who}-head-{v}')) for v in YAW}; mth=lambda r:(hd.cams['front'][2]-r)/hd.cams['front'][0]; my=mth(MARK[who]['mouth']); e0,e1=mth(MARK[who]['eye']+95),mth(MARK[who]['brow'][0]-10); bst=lambda X_,N_:1+(9*np.exp(-((X_[:,1]-my)/.018)**2)*(np.abs(X_[:,0])<.055)+40*smoothstep(e0-.006,e0+.004,X_[:,1])*(1-smoothstep(e1-.002,e1+.008,X_[:,1]))*(1-smoothstep(.050,.064,np.abs(X_[:,0]))))*smoothstep(.02,.05,X_[:,2]);      # (the mouth, the eyes and the eyebrows from the front picture alone: from two they come out double)
     c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+'face.webp',fa[...,:3],90); webp(out+'face-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); hd.im=np.clip(fa[...,:3],0,255).astype(np.uint8)

@@ -1,5 +1,5 @@
 """Step 1: the clean, light body and head of each base person, cut to meet at the neck."""
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from sect import *
 import fast_simplification as fs
 from scipy.sparse import coo_matrix, diags
@@ -50,8 +50,8 @@ def simplify(P,T,n):
     if len(T)<=n: return P,T
     p,t=fs.simplify(P.astype(np.float32),T.astype(np.int32),target_count=n,agg=5); p,t=weld(p.astype(float),t.astype(int),1e-6); return p,t
 def load(who):
-    B,TB=weld(*shape(f'/tmp/nb/raw/{who}-body.glb')); B=B-[(B[:,0].min()+B[:,0].max())/2,B[:,1].min(),0]; k=TALL/B[:,1].max(); B=B*k; B[:,1]+=SOLE
-    B,TB=biggest(B,TB); f=np.load(f'/tmp/nb/{who}-headfit.npz'); H,TH=weld(*shape(f'/tmp/nb/raw/{who}-head.glb')); H=f['s']*H@f['R'].T+f['t']; H[:,1]+=SOLE
+    B,TB=weld(*shape(SHAPES+f'{who}-body.glb')); B=B-[(B[:,0].min()+B[:,0].max())/2,B[:,1].min(),0]; k=TALL/B[:,1].max(); B=B*k; B[:,1]+=SOLE
+    B,TB=biggest(B,TB); f=np.load(DATA+f'{who}-headfit.npz'); H,TH=weld(*shape(SHAPES+f'{who}-head.glb')); H=f['s']*H@f['R'].T+f['t']; H[:,1]+=SOLE
     return B,TB,H,TH
 if __name__=='__main__':
     from scipy.spatial import cKDTree
@@ -63,4 +63,4 @@ if __name__=='__main__':
         b,bt,_,_=clip(B,TB,-side_of(B,HIGH[who])); b,bt=biggest(b,bt); b,bt=simplify(b,bt,6300)
         # the head goes on under the body's neck for two centimetres, drawn in a little, so that there is never a gap
         k=side_of(H,CUT[who]); H2=H-HN*(.0035*np.clip((.004-k)/.012,0,1))[:,None]; h,ht,_,_=clip(H2,TH,k+.022); h,ht=biggest(h,ht); h2,ht2=simplify(h,ht,1950)
-        print(who,len(bt),len(ht2),[len(l) for l in loops(bt)],[len(l) for l in loops(ht2)]); np.savez(f'/tmp/nb/{who}-light.npz',b=b,bt=bt,h=h2,ht=ht2,H=H,HT=TH)
+        print(who,len(bt),len(ht2),[len(l) for l in loops(bt)],[len(l) for l in loops(ht2)]); np.savez(WORK+f'{who}-light.npz',b=b,bt=bt,h=h2,ht=ht2,H=H,HT=TH)

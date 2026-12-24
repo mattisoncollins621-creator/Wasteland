@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from nb import *
 from scipy.spatial import cKDTree
 def similarity(A,B,w=None):

@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'/tmp/nb')
+from where import *
 from dress import *
 from headpaint import head_cams
-CAMF='/tmp/nb/headcams.json'
+CAMF=DATA+'headcams.json'
 def paint_skin(B,R=1024):
     """The body in his underclothes, painted from the body pictures; the neck and the throat from the head's, which are drawn larger."""
     who=B.who; pics={v:pic(f'{who}-body-{v}') for v in YAW}; masks={v:subject(pics[v]) for v in YAW}; cams={v:VIEW[who]['body-'+v] for v in YAW}; P=B.b[B.vm]; N=B.n[B.vm]
@@ -11,4 +11,4 @@ def paint_skin(B,R=1024):
     c2,t2,_=cover(hp,hm,hc,B.H,B.TH,X[i],Nn[i],front=1.6,sharp=2.5,er=(8,8,10)); c2=fill(c2,t2,X[i]); c[i]=c[i]*(1-k[i])[:,None]+c2*k[i][:,None]; return atlas_img(c,h,R),m
 if __name__=='__main__':
     if not __import__('os').path.exists(CAMF) or '--cams' in sys.argv: json.dump({w:head_cams(w) for w in ('jonah','wren')},open(CAMF,'w'))
-    for who in ('jonah','wren'): B=Base(who); im,m=paint_skin(B); cv2.imwrite(f'/tmp/nb/{who}-skin1.png',np.clip(im,0,255).astype(np.uint8))
+    for who in ('jonah','wren'): B=Base(who); im,m=paint_skin(B); cv2.imwrite(WORK+f'{who}-skin1.png',np.clip(im,0,255).astype(np.uint8))
