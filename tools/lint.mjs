@@ -72,6 +72,21 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
   const t = triCount('public/assets/characters/heads/' + f, 'head');
   if (t > 2600) fail(`public/assets/characters/heads/${f}: ${t} triangles; the limit is 2,600 (tools/shrink.mjs ... 2500)`);
 }
+// Jonah and Wren (D-130, tools/people): each body, garment, haircut and beard within its limit, everything src/base.js offers
+// made for both of them, and the lot small enough to load on the Chromebook.
+{
+  const dir = 'public/assets/characters/base/', src = fs.readFileSync('src/base.js', 'utf8'), list = (n) => [...(src.match(new RegExp(`export const ${n} = \\{([^;]*)\\};`))?.[1] || '').matchAll(/(?:^|[{,\s])(\w+):/g)].map((m) => m[1]);
+  const most = { body: 6400, top: 3700, trousers: 3100, hair: 1300, beard: 700, head: 2000 }, pieces = { top: list('TOPS'), trousers: list('BOTTOMS') };
+  if (pieces.top.length !== 4 || pieces.trousers.length !== 4) fail('src/base.js: the lint could not read TOPS and BOTTOMS');
+  for (const who of ['jonah', 'wren']) {
+    const file = dir + who + '.glb', d = fs.readFileSync(file), G = JSON.parse(d.subarray(20, 20 + d.readUInt32LE(12)).toString()), has = new Set(G.meshes.map((m) => m.name));
+    for (const m of G.meshes) { const k = m.name.split('-')[0], t = G.accessors[m.primitives[0].indices].count / 3; if (!(t <= most[k])) fail(`${file}: ${t} triangles in ${m.name}; the limit is ${most[k]} (tools/people)`); }
+    for (const [k, L] of Object.entries(pieces)) for (const n of L) { if (!has.has(`${k}-${n}`)) fail(`${file} has no ${k}-${n}`); if (!fs.existsSync(`${dir}${who}/${k}-${n}.webp`)) fail(`${dir}${who}/${k}-${n}.webp is missing`); }
+    const kb = fs.readdirSync(dir + who).reduce((n, f) => n + fs.statSync(dir + who + '/' + f).size, d.length) / 1024; if (kb > 2200) fail(`${who} takes ${Math.round(kb)} KB; the limit is 2,200`);
+    if (!G.skins?.length || G.skins[0].joints.length < 23) fail(`${file}: no skeleton`);
+  }
+  for (const m of src.matchAll(/^  (\w+): \['[^']+', [\d.]+, [\d.]+/gm)) if (!fs.existsSync(`public/assets/characters/marks/${m[1]}.webp`)) fail(`public/assets/characters/marks/${m[1]}.webp is missing (src/base.js offers it)`);
+}
 // Interiors match exteriors (D-051): the pub's outside is the room's size, tall enough for both floors, with the door
 // where the room's door is.
 {
@@ -191,5 +206,5 @@ let talkLines = 0;
     for (const [e, end] of Object.entries(sh.ends || {})) if (end.standIn) fail(`src/data/quests.json: ${id}'s ending "${e}" is still a stand-in (the Story tab has its words now)`);
   }
 }
-console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${talkLines} replies in the conversations name only what exists; ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; the jointed hand fits every outfit; the pub is the same size inside and out`);
+console.log(bad ? `lint: ${bad} problem(s)` : `ok   lint: ${talkLines} replies in the conversations name only what exists; ${seen.size} materials, no duplicates; layout code is seeded; all ${builders} part builders are in the catalog; all ${headCount} heads reach into the collar; ${people} outfits and the heads within their triangle limits; Jonah and Wren have everything src/base.js offers, within theirs; the jointed hand fits every outfit; the pub is the same size inside and out`);
 process.exit(bad ? 1 : 0);

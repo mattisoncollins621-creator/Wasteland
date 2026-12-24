@@ -48,15 +48,14 @@
       mx.stopAllAction(); p.body.skeleton.dispose();
     }
 
-    // ---- 2. The player's faces ----
+    // ---- 2. The player's faces: Jonah's and Wren's own (D-130), and the four older heads the townsfolk's only ----
     out.stage = 'faces';
     {
-      const C = W.creator, old = ['ponytail', 'scarred', 'elder', 'silver_bun'], step = (d) => document.querySelector(`[data-step="face"][data-d="${d}"]`)?.click(), head = () => C.state.look.head, o = out.faces = {};
-      o.random = Array.from({ length: 80 }, (_, i) => C.randomLook(i % 2 ? 'm' : 'f').head).filter((h) => old.includes(h)).length;
-      C.open('edit', { look: { set: 'm', outfit: 'fisher', head: 'elder', tint: 0 } }); o.kept = head(); const met = []; for (let i = 0; i < 6; i++) { step(1); met.push(head()); }
-      C.open('edit', { look: { set: 'f', outfit: 'net_mender', head: 'silver_bun', tint: 0 } }); o.keptF = head(); for (let i = 0; i < 6; i++) { step(-1); met.push(head()); }
-      o.met = [...new Set(met)]; o.older = met.filter((h) => old.includes(h)).length;
-      o.neck = !!C.state.person?.obj.getObjectByName('neck'); o.town = W.people.headNames().filter((h) => old.includes(h)).length;
+      const C = W.creator, old = ['ponytail', 'scarred', 'elder', 'silver_bun'], step = (d) => document.querySelector(`[data-step="hairStyle"][data-d="${d}"]`)?.click(), hair = () => C.state.look.hairStyle, o = out.faces = {};
+      const L = Array.from({ length: 80 }, (_, i) => C.randomLook(i % 2 ? 'm' : 'f')); o.random = L.filter((l) => l.base && l.head === (l.set === 'f' ? 'wren' : 'jonah')).length; o.kinds = new Set(L.map((l) => [l.hairStyle, l.top, l.bottom, l.skin].join())).size;
+      C.open('edit', { look: { set: 'm', outfit: 'fisher', head: 'elder', tint: 0 } }); o.moved = [C.state.look.head, hair(), C.state.look.beard]; const met = [hair()]; for (let i = 0; i < 11; i++) { step(1); met.push(hair()); }
+      C.open('edit', { look: { set: 'f', outfit: 'net_mender', head: 'silver_bun', tint: 0 } }); o.movedF = [C.state.look.head, hair(), C.state.look.hair];
+      o.met = [...new Set(met)]; o.town = W.people.headNames().filter((h) => old.includes(h)).length;
       document.querySelector('#cpanel [data-act="cancel"]')?.click(); await wait(200); hud.menu(false);          // (Cancel goes back to the menu, where the game waits)
     }
 

@@ -815,7 +815,7 @@ function skinOf(npc) {
     const list = [];
     npc.obj.traverse((o) => {
       if (!o.isMesh || o.userData.wound || o.userData.stump) return;
-      const own = (m) => { const c = m.clone(); list.push({ m: c, base: m.color ? m.color.clone() : null }); return c; };
+      const own = (m) => { const c = m.clone(); if (m.userData.own) c.addEventListener('dispose', () => m.dispose()); list.push({ m: c, base: m.color ? m.color.clone() : null }); return c; };
       o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
     });
     return { list, k: 0, wet: 0 };

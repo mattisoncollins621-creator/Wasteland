@@ -179,7 +179,7 @@ function canvas(key, w, h, list, draw) {
     shared.set(key, c); live.add(c); c.paint();
   }
   c.users++;
-  const m = new THREE.MeshLambertMaterial({ map: c.target.texture }); m.userData.own = true; m.userData.canvas = c;
+  const m = new THREE.MeshLambertMaterial({ map: c.target.texture }); m.userData.own = true; Object.defineProperty(m.userData, 'canvas', { value: c });      // (not copied with the material)
   // (The last of those who wear it has gone, or been made again: so has the picture.)
   let held = true; m.addEventListener('dispose', () => { if (!held) return; held = false; if (!--c.users) { c.dead = true; shared.delete(key); live.delete(c); c.target.dispose(); } });
   return m;

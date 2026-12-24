@@ -197,7 +197,7 @@ export class PlayerBody {
     this.mixer?.stopAllAction();
     p.obj.removeFromParent();
     p.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });
-    p.body?.skeleton.dispose(); for (const h of this.headParts || []) h.ghost.dispose();
+    p.body?.skeleton.dispose(); for (const h of this.headParts || []) { h.ghost.dispose(); if (h.shown.userData.own) h.shown.dispose(); }
     for (const s of ['l', 'r']) { this.arm[s].jointed?.dispose(); this.arm[s].jointed = null; }
     this.ownShape?.dispose(); this.ownShape = null;
     this.person = null;

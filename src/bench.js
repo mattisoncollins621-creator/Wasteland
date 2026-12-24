@@ -14,6 +14,8 @@
 //                 pier's edge, swimming, and climbing out by the ladders, at the game's steady 30.
 //   Hot         - the steady 30 steps once more at the end of the run, when the machine is at its warmest.
 //   Doors       - in and out of the pub 25 times (50 loads), with the memory in use read out as it goes.
+//   New bodies  - (v14, the new Jonah and Wren, D-130) 50 people, all of them on Jonah's and Wren's bodies in clothes and hair
+//                 of their own, at the game's steady 30: what the townsfolk will cost once they are made from them too.
 // Each step warms up, then measures for a few seconds. The result block is what Matt pastes back.
 import { hud } from './hud.js';
 import { prof, summarise, profLine } from './prof.js';
@@ -107,6 +109,8 @@ export class Benchmark {
     const harbor = (t, cam) => { cam.position.set(-13 + 1.5 * Math.sin(t * 0.31), 1.4, 36 + 4 * Math.sin(t * 0.22)); cam.lookAt(-6, -1, 31); };
     S.push({ part: 'water', label: '50 people with some in the water, steady 30', cap: 30, cam: harbor, each: (dt) => ctx.waterBench.tick(dt), water: () => ctx.waterBench.count(),
       setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.waterBench.begin(); this.cleanup = () => ctx.waterBench.end(); } });
+    // Everybody on the new bodies (v14, D-130): two things to draw a person, and a picture for each look (25 of them, each worn by two).
+    S.push({ part: 'bases', label: '50 people on the new bodies, steady 30', cap: 30, cam: street, setup: async () => { this.cleanup?.(); this.cleanup = null; this.detail(this.restore.detail); const back = ctx.newBodies(); try { ctx.area.populate(50); } finally { back(); } await ctx.painted(); } });
     for (const extra of [0, 14, 28, 42]) {
       S.push({ part: 'town', label: `${9 + extra} buildings`, cam: wide, setup: async () => {
         this.far(null); this.detail(this.restore.detail); ctx.area.populate(50);
@@ -344,12 +348,13 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      `WASTELAND BENCHMARK v13, build ${__BUILD__}`,        // (which build ran it: D-124)
+      `WASTELAND BENCHMARK v14, build ${__BUILD__}`,        // (which build ran it: D-124)
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),
       'Limp bodies (as many moving as may):', ...part('bodies').map(line),
       'People in the water (going over, swimming, climbing out):', ...part('water').map(line),
+      'The new Jonah and Wren, worn by the whole crowd:', ...part('bases').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Drawn only as far as the fog (D-118):', ...part('range').map(line),
       'Again, hot (the end of the run):', ...part('hot').map(line),

@@ -31,15 +31,17 @@ try {
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  // A new game opens the character creator (D-065). It is used here as a player would: a name, a woman of 1.75 m,
-  // another face shaped a little, other clothes, and the attribute points spent, one attribute lowered for another.
+  // A new game opens the character creator (D-065; the new Jonah and Wren, D-130). It is used here as a player would: a woman
+  // of 1.75 m, another haircut and skin, her face shaped a little and scarred, a tattoo, other clothes, and the attribute
+  // points spent, one attribute lowered for another.
   await page.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 90000 });
   {
     const blocked = await page.evaluate(() => document.getElementById('cDone').disabled);
     await page.click('button[data-choose="set"][data-v="m"]');
     await page.click('button[data-choose="set"][data-v="f"]');
-    await page.click('button[data-step="face"][data-d="1"]');
-    await page.click('button[data-step="outfit"][data-d="1"]');
+    const was = await page.evaluate(() => { const l = __wl.creator.state.look; return { hair: l.hairStyle, top: l.top, bottom: l.bottom }; });
+    for (const b of ['button[data-step="hairStyle"][data-d="1"]', 'button[data-step="top"][data-d="1"]', 'button[data-step="bottom"][data-d="-1"]', 'button[data-skin="6"]', 'button[data-hair="black"]', 'button[data-choose="scar:cheek"][data-v="l"]']) await page.click(b);
+    await page.evaluate(() => { delete __wl.creator.state.look.marks.handR; }); await page.click('button[data-step="mark:handR"][data-d="1"]');
     await page.click('button[data-choose="build"][data-v="heavy"]');
     await page.evaluate(() => { const r = document.querySelector('input[data-range="height"]'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.evaluate(() => { const r = document.querySelector('input[data-morph="2"]'); r.value = 0.6; r.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -49,7 +51,7 @@ try {
     await page.click('button[data-attr="strength"][data-d="-1"]');
     for (const a of ['agility', 'agility', 'wits', 'charm', 'charm', 'endurance']) await page.click(`button[data-attr="${a}"][data-d="1"]`);
     const full = await page.evaluate(() => [...document.querySelectorAll('button[data-attr][data-d="1"]')].every((b) => b.disabled));
-    const preview = await page.evaluate(() => { const p = __wl.creator.state.person; return { head: p.head, set: p.set, morph: +p.headMesh.morphTargetInfluences[2].toFixed(2) }; });
+    const preview = await page.evaluate(() => { const p = __wl.creator.state.person; let draws = 0; p.obj.traverse((o) => { if (o.isMesh) draws++; }); return { head: p.head, set: p.set, draws, morph: +p.headMesh.morphTargetInfluences[2].toFixed(2) }; });
     await page.click('#cDone');
     await page.waitForTimeout(1500);
     const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3), bodyEye: +__wl.body.eyeHeight.toFixed(3),
@@ -57,7 +59,8 @@ try {
     const a = made.a;
     check(blocked && stillBlocked && full && !made.open && made.name === 'Wren' && whole.label === 'Name' && whole.shown === 'Wren Marlowe' && !whole.box && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
       && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
-      && made.look.outfit !== 'net_mender' && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',
+      && made.look.base && made.look.outfit === 'wren' && preview.head === 'wren' && preview.draws === 2 && made.look.hairStyle !== was.hair && made.look.top !== was.top && made.look.bottom !== was.bottom
+      && made.look.skin === 6 && made.look.hair === 'black' && made.look.scars.cheek === 'l' && !!made.look.marks.handR && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',
     `a new game opens the character creator: the name follows the body, with nothing to type (a woman: "${whole.shown}"), all points are needed, lowering one attribute frees a point, and the look, sheet and eye height are kept (${JSON.stringify({ blocked, stillBlocked, full, preview, ...made, look: { ...made.look, face: undefined } })})`);
   }
   check((await page.textContent('#savebox')).includes('No save yet'), 'first visit reports no save');
@@ -188,10 +191,10 @@ try {
     const r = await page2.evaluate(async () => {
       const before = JSON.stringify(__wl.save.look);
       document.getElementById('btnCreator').click(); await new Promise((res) => setTimeout(res, 600));
-      const o = { open: __wl.creator.isOpen, name: document.getElementById('cFull').textContent, head: __wl.creator.state.look.head };
-      document.querySelector('button[data-step="face"][data-d="1"]').click();
+      const o = { open: __wl.creator.isOpen, name: document.getElementById('cFull').textContent, head: __wl.creator.state.look.hairStyle };
+      document.querySelector('button[data-step="hairStyle"][data-d="1"]').click();
       document.querySelector('button[data-act="cancel"]').click(); await new Promise((res) => setTimeout(res, 300));
-      return { ...o, closed: !__wl.creator.isOpen, menu: !document.getElementById('menu').classList.contains('hidden'), same: JSON.stringify(__wl.save.look) === before, savedHead: __wl.save.look.head };
+      return { ...o, closed: !__wl.creator.isOpen, menu: !document.getElementById('menu').classList.contains('hidden'), same: JSON.stringify(__wl.save.look) === before, savedHead: __wl.save.look.hairStyle };
     });
     check(r.open && r.name === 'Wren Marlowe' && r.head === r.savedHead && r.closed && r.menu && r.same, `the creator opens from the menu with your look and name, and Cancel changes nothing (${JSON.stringify(r)})`);
   }
@@ -783,10 +786,10 @@ try {
           }
         }
         const colour = (s) => { const c = b.arm[s].jointed.mesh.geometry.attributes.color, a = [0, 0, 0]; for (let i = 0; i < c.count; i++) { a[0] += c.getX(i); a[1] += c.getY(i); a[2] += c.getZ(i); } return a.map((v) => v / c.count); };
-        const fit = __wl.handsFit(b.look.outfit), glove = new T.Color().setRGB(...fit.glove[b.look.colour], T.SRGBColorSpace);
-        const near = (a, t) => a.every((v, k) => v > t[k] * 0.8 && v < t[k] * 1.08);
+        const fit = __wl.handsFit(b.look.outfit), glove = b.person.skinColour;
+        const near = (a, t) => a.every((v, k) => v > t[k] * 0.8 && v < t[k] * 1.1);
         return { both: !!(b.arm.l.jointed && b.arm.r.jointed), triangles: b.arm.r.jointed.mesh.geometry.index.count / 3, joints: b.arm.r.jointed.mesh.skeleton.bones.length,
-          cut: orig.index.count - own.index.count, left, mode: fit.mode, gloveMatches: near(colour('r'), [glove.r, glove.g, glove.b]) && near(colour('l'), [glove.r, glove.g, glove.b]),
+          cut: orig.index.count - own.index.count, left, mode: fit.mode, skinMatches: near(colour('r'), [glove.r, glove.g, glove.b]) && near(colour('l'), [glove.r, glove.g, glove.b]),
           inScene: !!b.arm.r.jointed.mesh.parent && b.arm.r.jointed.mesh.visible, casts: b.arm.r.jointed.mesh.castShadow };
       });
       const open = await reach();
@@ -802,19 +805,19 @@ try {
         P.putDown(); await w(500);
         return r;
       });
-      // A bare-handed look: the hands take the face's skin colour.
-      const bare = await page2.evaluate(() => {
-        const b = __wl.body, mine = b.look, look = __wl.people.validLook({ set: 'm', outfit: 'fisher', head: 'deckhand' });
+      // A gloved outfit (the townsfolk's, for the gear to come): the hands take the glove's colour.
+      const gloved = await page2.evaluate(() => {
+        const b = __wl.body, mine = b.look, fit = __wl.handsFit('dockhand'), look = __wl.people.validLook({ set: 'm', outfit: 'dockhand', head: 'deckhand' });
         b.make(look);
-        const c = b.arm.r.jointed.mesh.geometry.attributes.color, a = [0, 0, 0], s = b.person.skinColour; let n = 0;
+        const c = b.arm.r.jointed.mesh.geometry.attributes.color, a = [0, 0, 0], g = new __wl.THREE.Color().setRGB(...fit.glove[look.colour], __wl.THREE.SRGBColorSpace); let n = 0;
         for (let i = 0; i < c.count; i++) { a[0] += c.getX(i); a[1] += c.getY(i); a[2] += c.getZ(i); n++; }
-        const r = { mode: __wl.handsFit('fisher').mode, skin: a.every((v, k) => v / n > [s.r, s.g, s.b][k] * 0.8 && v / n < [s.r, s.g, s.b][k] * 1.1) };
+        const r = { mode: fit.mode, glove: a.every((v, k) => v / n > [g.r, g.g, g.b][k] * 0.8 && v / n < [g.r, g.g, g.b][k] * 1.1) };
         b.make(mine); __wl.player.setEyeHeight(b.eyeHeight, b.scale);
         return r;
       });
-      check(made.both && made.inScene && made.casts && made.triangles > 1000 && made.triangles <= 1700 && made.joints === 17 && made.cut > 100 && made.left === 0 && made.mode === 'glove' && made.gloveMatches
-        && fist.l < open.l * 0.72 && fist.r < open.r * 0.72 && Math.abs(again.r - open.r) < 0.01 && mug.reach < open.r - 0.008 && mug.tip < mug.wrist && bare.mode === 'bare' && bare.skin,
-        `your hands have fingers that bend: the outfit's drawn hands are off and jointed ones are on your wrists, in the glove's colour or your skin's; F closes them to fists; they close round a mug (${JSON.stringify({ made, open, fist, again, mug, bare })})`);
+      check(made.both && made.inScene && made.casts && made.triangles > 1000 && made.triangles <= 1700 && made.joints === 17 && made.cut > 100 && made.left === 0 && made.mode === 'bare' && made.skinMatches
+        && fist.l < open.l * 0.72 && fist.r < open.r * 0.72 && Math.abs(again.r - open.r) < 0.01 && mug.reach < open.r - 0.008 && mug.tip < mug.wrist && gloved.mode === 'glove' && gloved.glove,
+        `your hands have fingers that bend: the outfit's drawn hands are off and jointed ones are on your wrists, in the glove's colour or your skin's; F closes them to fists; they close round a mug (${JSON.stringify({ made, open, fist, again, mug, gloved })})`);
     }
 
     // Looking down: the body stands back from the camera and your feet are below you, on the screen.
@@ -1914,6 +1917,20 @@ try {
     check(Wi.watched && Wi.gone && Wi.dropped && Wi.townStays && Wi.far > 30,
       `in front of you: a body outside town that has lain three days is still there while you look at it, and is gone once you are ${Wi.far} m off; one in town that nobody has found lies there still (${J(Wi)})`);
   }
+  // The new Jonah and Wren (D-130). tools/base-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./base-check.js', import.meta.url), 'utf8')), J = (o) => JSON.stringify(o);
+    if (r.error) console.log('  base check error:', r.error, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-base-check.json'), J(r));
+    check(!r.error && r.stage === 'done', `the check of the new Jonah and Wren ran to its end (${r.stage})`);
+    const D = r.draws || {}, Cl = r.collars || {}, Pi = r.pictures || {}, Fr = r.freed || {}, Ol = r.old || {}, Cr = r.crowd || {}, sum = (a) => (a || [0, 0, 0]).reduce((x, y) => x + y, 0);
+    check(D.looks === 98 && D.most === 2 && D.body <= 7200 && D.head <= 3400 && D.far < 0.35, `Jonah and Wren are two things to draw whatever they wear: ${D.looks} sets of clothes, haircuts and beards, ${D.body} triangles in a dressed body at most and ${D.head} in a head with its hair and beard (${J(D)})`);
+    check(Cl.seen === 120 && Cl.through < 25, `no skin comes through a collar, standing, running, crouching, swimming or sitting (${Cl.seen} views of the eight tops; ${Cl.through} pixels of 40,000 at worst, 406 before it was mended)`);
+    check(sum(Pi.fair) > 480 && sum(Pi.dark) < 200 && sum(Pi.black) < 170 && sum(Pi.blond) > 340 && Pi.shared && Pi.changed > 0.1 && Pi.changed < 5, `a face is painted in the skin and hair asked for, with its scar and tattoo, and two who look alike share one picture (${J(Pi)})`);
+    check(Fr.during > Fr.before + 30 && Fr.after <= Fr.before, `thirty of them made and thrown away leave nothing on the graphics card (${J(Fr)})`);
+    check(J(Ol.f) === '["wren","braids","auburn","heavy",5,0.4,"sweater","wool"]' && J(Ol.m) === '["jonah","bald","mustache","coat"]' && Ol.same && Ol.mine, `a character from an older save is moved over to them: as tall and as broad, the face's own shape, the nearest hair, beard and clothes (${J(Ol)})`);
+    check(Cr.people?.[0] === 24 && Cr.people[1] === 24 && Cr.ours === 2 && Cr.ours <= Cr.theirs && Cr.walked > 3, `a crowd of them in town takes ${Cr.ours} draws a person where the townsfolk take ${Cr.theirs}, and walks about like anybody (${J(Cr)})`);
+  }
   // The fix pass (D-122): the drag's end, the walks, the faces, the narrow gap, hands on the work, the crates. tools/fixes-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./fixes-check.js', import.meta.url), 'utf8'));
@@ -1925,8 +1942,8 @@ try {
     check(wk('Walk_Loop', 20) && wk('Walk_F_Loop', 20) && wk('Walk_Carry_Loop', 24) && Wa.Walk_Loop.swing < 78,
       `people walk upright (D-122; before it their knees were bent 16 to 37 degrees with their weight on them): the leg stood on is bent ${Wa.Walk_Loop?.stand} degrees, the women's ${Wa.Walk_F_Loop?.stand} and carrying ${Wa.Walk_Carry_Loop?.stand}, and the foot that is down goes back at the pace they are moved by (${J(Wa)})`);
     const Fa = r.faces || {};
-    check(Fa.kept === 'elder' && Fa.keptF === 'silver_bun' && Fa.older === 0 && Fa.met?.length === 5 && Fa.random === 0 && Fa.neck && Fa.town === 4,
-      `you are about 29: the four older faces are the townsfolk's only (${Fa.met?.join(', ')} are yours to choose from), a save that has one keeps it until another is chosen, and your neck goes down into your collar (${J(Fa)})`);
+    check(Fa.random === 80 && Fa.kinds > 70 && Fa.met?.length === 11 && Fa.town === 4 && JSON.stringify([Fa.moved, Fa.movedF]) === '[["jonah","bald","mustache"],["wren","bun","grey"]]',
+      `the creator makes only Jonah and Wren (${Fa.kinds} different ones in 80 random looks, ${Fa.met?.length} haircuts either can wear), the four older faces are the townsfolk's only, and a look from before them is moved over with its hair and beard (${J(Fa)})`);
     const Ga = r.gap || {};
     check(Ga.got === 2 && Ga.secs < 25 && Ga.near > 0.4 && Ga.unreachable === 0,
       `two people who meet in a gap one of them wide both get by, one stepping aside (in ${Ga.secs} s, never nearer than ${Ga.near} m), and of ${Ga.strolls} places people were sent for a stroll ${Ga.unreachable} could not be reached`);
@@ -2124,7 +2141,7 @@ try {
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
-    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, water: __wl.save.lastBench.results.find((r) => r.part === 'water') || null, wetLeft: __wl.area.npcs.filter((n) => n.swim).length, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
+    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, bases: __wl.save.lastBench.results.find((r) => r.part === 'bases') || null, fifty: __wl.save.lastBench.results.find((r) => r.label === '50 people, steady 30') || null, water: __wl.save.lastBench.results.find((r) => r.part === 'water') || null, wetLeft: __wl.area.npcs.filter((n) => n.swim).length, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
     ragMost: __wl.RAG.most, limpLeft: __wl.area.npcs.filter((n) => n.limpNow).length, ragsLeft: __wl.area.rags.size, lyingSame: JSON.stringify(Object.values(__wl.save.memory.lying || {}).flat()) === window.__lyingWas, farNow: __wl.camera.far, farFull: __wl.bench.farWas ?? __wl.camera.far,
     playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
@@ -2139,7 +2156,7 @@ try {
     check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)
       && /^  Every part inside its budget: (yes, in the benchmark and in play|NO - over: .+)\.$/m.test(T) && bench.playAgain,
       `the benchmark has a figure for every row of the brief's time budget, twice over: in its own 50 people step and in the ${play?.[1]} s of play before the run (${play?.[2]}); it answers the brief's line for phase 1; and play is being timed again after it`); }
-  // (26 steps since v13's people in the water; 25 since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (27 steps since v14's crowd on the new bodies, D-130; 26 since v13's people in the water; 25 since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
@@ -2148,10 +2165,12 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v13/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v14/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   // (v12, D-119: limp bodies, and D-118's three tests: drawn only to the fog's end, the same steps again hot, and
   // memory over the door trips. Quick mode: 4 trips, not 50.)
+  { const N = bench.bases, F50 = bench.fifty;
+    check(N && !N.failed && N.people === 50 && F50 && N.calls <= F50.calls + 5 && /^The new Jonah and Wren, worn by the whole crowd:/m.test(bench.text), `the benchmark has a step with fifty people on the new bodies, which takes no more draws than the townsfolk do (${N?.calls} against ${F50?.calls})`); }
   { const L = bench.limp, Rg = bench.range, H = bench.hot, D = bench.doors || {}, T = bench.text;
     const Wt = bench.water;
     check(Wt && !Wt.failed && Wt.people === 50 && Wt.water?.over >= 6 && Wt.water.in >= 1 && /^People in the water \(/m.test(T) && /^With people in the water \(50 people, steady 30; \d+ swimming, \d+ on the ladders, \d+ over the edge/m.test(T) && bench.wetLeft === 0,
@@ -2164,7 +2183,7 @@ try {
       `the benchmark runs three steps a second time at the end of the run (hot): ${H.map((x) => x.label).join('; ')}`);
     check(D.trips === 4 && D.at?.length === 2 && D.pub?.length === 2 && D.town?.length === 2 && D.at.every((x) => x.geo > 50 && x.tex > 50) && D.at[1].geo < D.at[0].geo * 1.25 && /^Through the doors 4 times \(town and pub\): memory in use /m.test(T),
       `the benchmark goes through the pub's door and back (${D.trips} times here, 50 in a real run) and reads out the memory: ${D.at?.map((x) => `${x.n}: ${x.heap?.toFixed(0)} MB, ${x.geo} shapes, ${x.tex} pictures`).join('; ')}; loading the pub ${D.pub?.join(', ')} ms, the town ${D.town?.join(', ')} ms`); }
-  check(bench.steps === 26 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
+  check(bench.steps === 27 && !bench.failed.length && bench.area === 'town' && bench.loose === 0,
     `the benchmark runs all its steps and tidies up (${bench.steps} steps, ${bench.failed.length} failed, back in ${bench.area}, ${bench.loose} benchmark objects left in the save)`);
   // (D-095: death now loads the last save, which would throw a check that did not mean to die into another game.)
   { const deaths = await page2.evaluate(() => __wl.saves.deaths);

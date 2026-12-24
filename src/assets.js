@@ -1208,8 +1208,12 @@ export function makePerson(look, opts = {}) {
   return { obj, body, head: pickHead.name, headMesh: head, scale, build: look.build, set, look, skinColour };
 }
 
+let crowdLook = null;
+/** The benchmark's (v14, D-130): the town's crowd in Jonah's and Wren's bodies, made from look(index); null: as they are. */
+export function dressCrowd(look) { crowdLook = look; }
 /** Person number `index` in town (always the same look). opts.head forces a head; opts.plain: no tweaks or extras. */
 export function makeCharacter(index, opts = {}) {
+  if (crowdLook) return makePerson(crowdLook(index), { size: 512, ...opts });
   return makePerson(lookFor(index, opts), opts);
 }
 
