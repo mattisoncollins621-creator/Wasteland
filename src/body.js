@@ -153,7 +153,7 @@ export class PlayerBody {
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
   play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null, bar = false } = {}) {
     let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
-    if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.62 : 0.4) : heavy ? 0.4 : 0.2);
+    if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.66 : 0.5) : heavy ? 0.4 : 0.26);
     // (A throw: the wind of it, when the hand is on the thing, then the follow-through. swing: how it is thrown.)
     if (kind === 'throw') dur = windup + 0.34;
     // (swing: where an aimed blow goes: 'left' or 'right' comes round in a hook, 'body' comes up from below.)
@@ -578,13 +578,13 @@ export class PlayerBody {
         // One fist to the point on the other's body it was thrown at (or straight out along your line of sight) and
         // back to the guard; the other stays up. It is furthest out at the moment the blow lands (src/combat.js).
         const V = frame(1), sg = act.side, pk = act.peak, out01 = u < pk ? ease(u / pk) : 1 - ease((u - pk) / (1 - pk));
-        const home = at(V, sg * 0.16, -0.2, 0.33), far = act.at ? act.at.clone() : at(V, sg * 0.05, -0.12, act.heavy ? 0.7 : 0.64);
+        const home = at(V, sg * 0.19, -0.235, 0.34), far = act.at ? act.at.clone() : at(V, sg * 0.05, -0.12, act.heavy ? 0.7 : 0.64);
         const way = far.clone().sub(home), len = way.length() || 1; way.multiplyScalar(1 / len);
         // (Knuckles first: the fist is turned along its way, flat as it lands; a heavy blow comes round a little.)
         const p = home.clone().addScaledVector(way, len * out01);
         const arc = u < pk ? Math.sin(Math.PI * Math.min(1, u / pk)) : 0, hook = act.swing === 'left' || act.swing === 'right';
-        if (hook) p.addScaledVector(V.R, sg * 0.26 * arc).addScaledVector(V.U, 0.03 * arc);       // out wide, and in from the side
-        else if (act.swing === 'body') p.addScaledVector(V.U, -0.13 * arc).addScaledVector(V.R, sg * 0.05 * arc);   // down, and up into the ribs
+        if (hook) p.addScaledVector(V.R, sg * 0.24 * arc).addScaledVector(V.U, 0.05 * arc);       // out wide, and in from the side
+        else if (act.swing === 'body') p.addScaledVector(V.U, -0.07 * arc).addScaledVector(V.R, sg * 0.05 * arc);   // down, and up into the ribs
         else if (act.heavy) p.addScaledVector(V.R, sg * 0.1 * arc);
         // (A hook's knuckles come round across your view; a body blow's turn up.)
         const f = dirn(V, -sg * 0.2, 0.62, 0.75).multiplyScalar(1 - out01).addScaledVector(way, 0.4 + out01);
@@ -653,10 +653,15 @@ export class PlayerBody {
       const V = frame(0.75), c = this.charge;
       return { p: at(V, 0.16 + 0.1 * c, -0.2 - 0.02 * c, 0.33 - 0.15 * c), f: dirn(V, -0.2, 0.62, 0.75), n: dirn(V, -0.55, -0.75, 0.1), hand: 'fist' };
     }
+    if (this.fists && this.barHad && sg < 0) {
+      // (The other hand while the right has the bar: low and out of its way, where it balances the swing. It was up in the bar's path, D-135.)
+      const V = frame(0.75), A = this.act?.kind === 'punch' ? this.act : null, k = A ? Math.sin(Math.PI * Math.min(1, A.t)) : 0;
+      return { p: at(V, -0.25 - 0.05 * k, -0.33 - 0.03 * k + 0.012 * bob, 0.34 - 0.08 * k), f: dirn(V, 0.25, 0.35, 0.9), n: dirn(V, 0.7, -0.6, 0.1), hand: 'fist' };
+    }
     if (this.fists) {
       const V = frame(0.75), lead = sg < 0 ? 0.07 : 0;            // the left a little ahead, as a right-hander stands
       // (Knuckles up and forward, palms turned in and down: from your eyes you see the backs of your fists.)
-      return { p: at(V, sg * 0.16, -0.2 + 0.008 * bob, 0.33 + lead), f: dirn(V, -sg * 0.2, 0.62, 0.75), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
+      return { p: at(V, sg * 0.2, -0.245 + 0.008 * bob, 0.34 + lead), f: dirn(V, -sg * 0.2, 0.62, 0.75), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
     }
     const V = frame(0.6);
     return { p: at(V, sg * 0.22, -0.31 + 0.018 * bob * stride + 0.004 * bob, 0.38 + 0.03 * bob * stride), f: dirn(V, -sg * 0.1, 0.22, 1), n: dirn(V, -sg, -0.15, 0) };

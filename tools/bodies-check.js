@@ -139,7 +139,7 @@
       n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
       await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
       // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
-      await until(() => { const v = d?.body.linvel(); return !d || Math.hypot(v.x, v.y, v.z) < 0.05; }, 12000, 100); const t = d?.body.translation();
+      let calm = 0; await until(() => { const v = d?.body.linvel(); calm = !d || Math.hypot(v.x, v.y, v.z) < 0.05 ? calm + 1 : 0; return calm >= 6 && off(n) == null; }, 12000, 100); const t = d?.body.translation();
       // (Or it leans: on its corner against a leg or a pot its middle is higher, and it is held up all the same. Then what it touches says so.)
       let leans = 0; if (d) { const c = d.body.collider(0); a.world.contactPairsWith(c, (o2) => a.world.contactPair(c, o2, (m2) => { if (m2.numContacts() > 0) leans++; })); }
       const under = t && a.world.castRay(new R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, d.body);

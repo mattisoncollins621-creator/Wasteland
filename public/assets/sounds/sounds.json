@@ -684,53 +684,155 @@
   ]
  },
  "painMan": {
-  "gain": 0.55,
-  "vary": 0.06,
+  "gain": 0.42,
+  "vary": 0.04,
   "takes": [
    {
-    "file": "ludo_pain_man_1.ogg"
+    "file": "ludo_hit_man_1.ogg"
    },
    {
-    "file": "ludo_pain_man_2.ogg"
+    "file": "ludo_hit_man_2.ogg"
    },
    {
-    "file": "ludo_pain_man_3.ogg"
+    "file": "ludo_hit_man_3.ogg"
+   },
+   {
+    "file": "ludo_hit_man_4.ogg"
+   },
+   {
+    "file": "ludo_pain_man_1.ogg",
+    "spare": true
+   },
+   {
+    "file": "ludo_pain_man_2.ogg",
+    "spare": true
+   },
+   {
+    "file": "ludo_pain_man_3.ogg",
+    "spare": true
    }
   ]
  },
  "painWoman": {
-  "gain": 0.55,
-  "vary": 0.06,
+  "gain": 0.42,
+  "vary": 0.04,
   "takes": [
    {
-    "file": "ludo_pain_woman_1.ogg"
+    "file": "ludo_hit_woman_1.ogg"
    },
    {
-    "file": "ludo_pain_woman_2.ogg"
+    "file": "ludo_hit_woman_2.ogg"
+   },
+   {
+    "file": "ludo_hit_woman_3.ogg"
+   },
+   {
+    "file": "ludo_pain_woman_1.ogg",
+    "spare": true
+   },
+   {
+    "file": "ludo_pain_woman_2.ogg",
+    "spare": true
+   }
+  ]
+ },
+ "hurtMan": {
+  "gain": 0.8,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_hurt_man_1.ogg"
+   },
+   {
+    "file": "ludo_hurt_man_2.ogg"
+   },
+   {
+    "file": "ludo_hurt_man_3.ogg"
+   },
+   {
+    "file": "ludo_hurt_man_4.ogg"
+   }
+  ]
+ },
+ "hurtWoman": {
+  "gain": 0.72,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_hurt_woman_1.ogg"
+   },
+   {
+    "file": "ludo_hurt_woman_2.ogg"
+   },
+   {
+    "file": "ludo_hurt_woman_3.ogg"
+   },
+   {
+    "file": "ludo_hurt_woman_4.ogg"
+   }
+  ]
+ },
+ "downMan": {
+  "gain": 0.6,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_down_man_1.ogg"
+   },
+   {
+    "file": "ludo_down_man_2.ogg"
+   }
+  ]
+ },
+ "downWoman": {
+  "gain": 0.6,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_down_woman_1.ogg"
+   },
+   {
+    "file": "ludo_down_woman_2.ogg"
    }
   ]
  },
  "groanMan": {
-  "gain": 0.5,
-  "vary": 0.05,
+  "gain": 0.36,
+  "vary": 0.04,
   "takes": [
    {
-    "file": "ludo_groan_man_1.ogg"
+    "file": "ludo_bump_man_1.ogg"
    },
    {
-    "file": "ludo_groan_man_2.ogg"
+    "file": "ludo_bump_man_2.ogg"
+   },
+   {
+    "file": "ludo_groan_man_1.ogg",
+    "spare": true
+   },
+   {
+    "file": "ludo_groan_man_2.ogg",
+    "spare": true
    }
   ]
  },
  "groanWoman": {
-  "gain": 0.5,
-  "vary": 0.05,
+  "gain": 0.4,
+  "vary": 0.04,
   "takes": [
    {
-    "file": "ludo_groan_woman_1.ogg"
+    "file": "ludo_bump_woman_1.ogg"
    },
    {
-    "file": "ludo_groan_woman_2.ogg"
+    "file": "ludo_bump_woman_2.ogg"
+   },
+   {
+    "file": "ludo_groan_woman_1.ogg",
+    "spare": true
+   },
+   {
+    "file": "ludo_groan_woman_2.ogg",
+    "spare": true
    }
   ]
  },

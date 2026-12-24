@@ -5,7 +5,7 @@ import { PAST_BODIES } from './ragdoll.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
-import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
+import { quick, ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
 import { CLIMB, ladderInfo } from './ladders.js';
 
@@ -33,7 +33,7 @@ export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 //   pick: how far from the middle the aim must be to mean a side (inside it: a straight blow). hold: seconds after
 //   you let go by hand in which being hit does not take hold again. run: seconds of running that break it.
 //   cheek: metres to the side of the middle of their face a hook lands. rest: seconds without moving the mouse after
-//   which the aim goes back to the middle (it also does when a blow is thrown: every hook is its own flick).
+//   which the mark goes back to the middle; the side you chose stays (D-135), until you flick to another.
 // Sneaking (step 5b, D-080): crouched you are lower (drop: metres your eyes come down), slower (pace: a share of a
 // walk), quieter and harder to see (src/senses.js). step: seconds between the noises your feet make.
 export const SNEAK = { drop: 0.55, pace: 0.5, step: 0.45 };
@@ -66,7 +66,12 @@ export const BOB = { up: 0.024, side: 0.011, aiming: 0.25, step: [0.75, 0.15], l
 export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55 };
 /** The bar in your hands (D-133): reach: metres from your eyes to where it lands with the arm out; lean: how far you go into it. */
 export const BARHAND = { reach: 0.8, lean: [0.12, 0.2], cold: 1.0 };
-export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.1, rest: 1.4 };
+//   (D-135, after Matt's videos of Dec 24.) flick: how far the stick must be pushed to choose a side, which then stays until
+//   another is chosen (Matt's card: "Flick once and it stays"). close: how much further off somebody you are locked on to can
+//   be for a blow to be thrown at them, made up by a longer step in. near: metres, middle to middle, inside which walking at
+//   them brings you no nearer: at arm's length, not with their face filling your view. under: somebody on the ground nearer
+//   than this no longer turns your view (stepping over them, it spun right round).
+export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.06, rest: 0.16, flick: 0.45, close: 0.32, near: 0.98, under: [0.5, 1.1], next: 5 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
 // half-size is under maxHalf can be carried: bottles, mugs, bowls, candles, crates. It floats in front of you, pulled
@@ -195,7 +200,7 @@ export class Player {
     this.kick = { pitch: 0, yaw: 0, roll: 0, vp: 0, vy: 0, vr: 0, fwd: 0, down: 0 };
     this.stick = { x: 0, z: 0, lookX: 0, lookY: 0, run: false, jump: false };     // a controller's sticks (src/gamepad.js)
     // Lock-on, where the next blow is aimed, and the blows landed in a row (D-077).
-    this.lock = null; this.lockHold = 0; this.ranFor = 0; this.aim = { x: 0, y: 0 }; this.fistsUp = false;
+    this.lock = null; this.lockHold = 0; this.ranFor = 0; this.aim = { x: 0, y: 0 }; this.pick = 'head'; this.sure = true; this.fistsUp = false;
     this.down = null; this.downSpare = 0; this.lieRoll = 0; this.stoop = false; this.throwing = null;
     this.chain = []; this.chainT = 0;
     // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
@@ -274,7 +279,11 @@ export class Player {
     if (!this.area) return;
     // A punch thrown a moment ago lands now (D-070): on whoever is in front of you, or on a loose thing.
     if (this.punchCool > 0) this.punchCool -= dt;
-    if (this.blow && (this.blow.t -= dt) <= 0) { const b = this.blow; this.blow = null; this.landPunch(b); }
+    if (this.blow) {
+      const b = this.blow; b.t -= dt;
+      if (b.who && !b.cold && !b.who.gone) this.onAct?.('mark', this.markOn(b.who, b.dir || 'head', !!b.attack.weapon));
+      if (b.t <= 0) { this.blow = null; this.landPunch(b); }
+    }
     if (this.guarding) this.guardT += dt;
     if (this.dodgeCool > 0) this.dodgeCool -= dt;
     this.sheet?.breathe(dt, this.guarding);
@@ -287,10 +296,11 @@ export class Player {
     const k = this.keys, pad = this.stick;
     this.lockTick(dt);
     if (this.lock) {
-      // Locked on: the right stick aims the blow (held over to a side; let go, it is a straight one again).
-      if (this.enabled && Math.hypot(pad.lookX, pad.lookY) > 0.35) { this.aim.x = pad.lookX; this.aim.y = pad.lookY; this.aimPad = true; }
+      // Locked on: a flick of the right stick (or the mouse) chooses where your blows go, and it stays so.
+      if (this.enabled && Math.hypot(pad.lookX, pad.lookY) > LOCK.flick) { this.aim.x = pad.lookX; this.aim.y = pad.lookY; this.aimPad = true; }
       else if (this.aimPad) { this.aim.x = this.aim.y = 0; this.aimPad = false; }
-      else if ((this.aimT = (this.aimT || 0) + dt) > LOCK.rest) { const k = Math.max(0, 1 - dt * 7); this.aim.x *= k; this.aim.y *= k; }
+      else if ((this.aimT = (this.aimT || 0) + dt) > LOCK.rest) { const k = Math.max(0, 1 - dt * 14); this.aim.x *= k; this.aim.y *= k; }
+      this.pick = this.side;
     } else if (this.enabled && (pad.lookX || pad.lookY)) {
       this.yaw -= pad.lookX * PAD_LOOK.turn * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt));
     }
@@ -363,6 +373,11 @@ export class Player {
     }
     // (Exactly as far as was meant, however long the frame: a step used to overshoot by a quarter on a slow one.)
     if (this.step) { const S = this.step, use = Math.min(dt, S.t); mx += S.vx * use; mz += S.vz * use; if ((S.t -= dt) <= 0) this.step = null; }
+    if (this.lock && !this.step && !this.dodge) {
+      // (Locked on, you come no nearer than arm's length by walking: LOCK.near.)
+      const c = this.lock.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 1, on = (mx * dx + mz * dz) / d, room = Math.max(0, d - LOCK.near);
+      if (on > room) { mx -= dx / d * (on - room); mz -= dz / d * (on - room); }
+    }
     if (this.knockV.lengthSq() > 1e-4) { mx += this.knockV.x * dt; mz += this.knockV.z * dt; this.knockV.multiplyScalar(Math.max(0, 1 - dt * 9)); }
 
     const space = this.enabled && this.unspent(k.has('Space') || pad.jump), pressed = space && !this.spaceWas;
@@ -1021,6 +1036,8 @@ export class Player {
       P.t += dt;
       const u = P.t < P.at ? ease(P.t / P.at) : 1 - ease((P.t - P.at) / P.back);
       fwd = P.lean * u; down += P.dip * u;
+      // (Your eyes go a little with one that comes round: back with it as it is drawn, then across.)
+      if (P.way && P.t < P.at) { const w = P.t < P.at * 0.42 ? 3.2 : -7.5; K.vy -= P.way * w * dt; K.vr -= P.way * w * 0.8 * dt; }
       if (P.t >= P.at + P.back) this.punchView = null;
     }
     K.fwd += (fwd - K.fwd) * Math.min(1, dt * 30); K.down += (down - K.down) * Math.min(1, dt * 22);
@@ -1194,9 +1211,10 @@ export class Player {
     const a = this.aim; a.x += dx; a.y += dy; this.aimT = 0;
     const l = Math.hypot(a.x, a.y); if (l > 1) { a.x /= l; a.y /= l; }
   }
-  /** Where your next blow goes: 'head' (a straight one: the aim near the middle, or up), 'left', 'right' or 'body'. */
+  /** Where your next blow goes: 'head' (straight, or down on them with something in your hand), 'left', 'right' or 'body': the
+   *  way you last flicked (`pick`), locked on or not, near enough to reach anybody or not. */
   get side() {
-    const a = this.aim; if (!this.lock || Math.hypot(a.x, a.y) < LOCK.pick) return 'head';
+    const a = this.aim; if (Math.hypot(a.x, a.y) < LOCK.pick) return this.pick;
     return Math.abs(a.x) >= Math.abs(a.y) ? (a.x < 0 ? 'left' : 'right') : a.y > 0 ? 'body' : 'head';
   }
   /** Hold your view on `who` (a fighter). */
@@ -1227,14 +1245,27 @@ export class Player {
     }
     return who ? this.lockOn(who) : false;
   }
+  /** Whoever you were fighting is out of it: hold on the next one who is fighting you, if they are near and before you. */
+  lockNext() {
+    this.unlock(); if (!this.fistsUp || !this.canFight) return;
+    let best = null, near = LOCK.next;
+    for (const n of this.area.npcs) {
+      if (n.state !== 'fight' || n.foe !== this || !n.sheet?.alive) continue;
+      const c = n.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz);
+      if (d < near && (dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / (d || 1) > 0.2) { near = d; best = n; }
+    }
+    if (best) this.lockOn(best);
+  }
   /** Each frame: the lock lets go when there is nobody left to hold, and otherwise brings your view round to them. */
   lockTick(dt) {
     if (this.lockHold > 0) this.lockHold -= dt;
     const who = this.lock; if (!who) return;
     const c = who.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, flat = Math.hypot(dx, dz);
+    if (who.state === 'down' || who.limpNow || (who.state === 'flee' && flat > 3)) { this.lockNext(); return; }       // (out of it: on to whoever else is coming at you, or your view is your own again)
     if (!who.sheet?.alive || who.gone || flat > LOCK.far || !(this.fistsUp || this.down) || !(this.canFight || this.down) || !(this.area.npcs.includes(who) || this.area.creatures.includes(who))) { this.unlock(); return; }
     if (flat < 0.05) return;
-    const k = Math.min(1, dt * LOCK.turn), wantYaw = Math.atan2(-dx, -dz);
+    const lies = (who.fightTall ?? 1) < 0.6 && !who.kindName, over = lies ? Math.max(0, Math.min(1, (flat - LOCK.under[0]) / (LOCK.under[1] - LOCK.under[0]))) : 1;
+    const k = Math.min(1, dt * LOCK.turn) * over, wantYaw = Math.atan2(-dx, -dz);
     this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
     // (Eyes on their collar: just under their face, so a person's head and shoulders fill the middle of the view
     // and a dog's back does. `height` is a share of half their height, above their middle.)
@@ -1254,9 +1285,9 @@ export class Player {
     const W = WEAPONS[this.wields] || WEAPONS.fists, bar = this.wields, A = W[kind] || W.light, heavy = !!A.heavy;
     // (With nothing left you can still throw a light one, weakly; a heavy blow needs something behind it.)
     if (heavy && this.sheet.stamina <= 0) { this.onTired?.('heavy'); return false; }
-    const S = SIDES[side] || SIDES.head, windup = A.windup + S.windup;
+    const S = SIDES[side] || SIDES.head, q = quick(this), windup = (A.windup + S.windup) * q; this.pick = side;
     this.guarding = false; this.charging = false;
-    this.punchCool = (A.cooldown + S.windup) * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
+    this.punchCool = (A.cooldown + S.windup) * q * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
     // Left, right, left; a heavy blow is the right; a hook is the hand of its own side.
     // (With one hand on a lantern, every blow is the right's; a bar always is.)
     this.punchSide = bar || this.leftHeld ? 1 : S.hand || (heavy ? 1 : -this.punchSide);
@@ -1264,7 +1295,8 @@ export class Player {
     const cam = this.camera.position; this.forward(_dir);
     let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
     // (Locked on, the blow is for the one you are locked to even while your view is still coming round to them.)
-    if (!who && this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach)) who = this.lock;
+    // (And from a little further off: you step in to reach them.)
+    const held = !!this.lock && !this.lock.untouchable; if (!who && held && inReach(this, this.lock, A.reach + LOCK.close)) who = this.lock;
     // (A bar brought down on somebody lying out cold, if you are looking at them: it kills. src/combat.js, `finish`.)
     const cold = !who && bar ? this.coldAt(_dir) : null; if (cold) who = cold;
     let at = null, dip = 0, lean = (bar ? BARHAND.lean : MELEE.lean)[heavy ? 1 : 0];      // how far your head goes down and forward with the blow
@@ -1273,41 +1305,47 @@ export class Player {
     lean += short;
     if (who) {
       if (this.fistsUp && !cold) this.lockOn(who);
-      // Where on them: where your line of sight meets their body, kept inside it, then out to its near surface.
-      const c = who.fightPos(_c), r = who.fightRadius ?? 0.35, tall = who.fightTall ?? 0.85;
-      const along = Math.max(0.1, (c.x - cam.x) * _dir.x + (c.y - cam.y) * _dir.y + (c.z - cam.z) * _dir.z);
-      at = new THREE.Vector3(cam.x + _dir.x * along, cam.y + _dir.y * along, cam.z + _dir.z * along);
-      at.y = Math.max(c.y - tall * 0.7, Math.min(c.y + tall * 0.75, at.y));
-      // An aimed blow at someone standing: the face for a straight one or a hook (a hook on the cheek of its own
-      // side), the ribs for a body blow.
-      const aimed = this.lock === who && tall > 0.6;
-      if (aimed) {
-        at.y = c.y + tall * (side === 'body' ? (bar ? 0.24 : 0.08) : 0.66);
-        at.x = c.x; at.z = c.z;
-        if (S.hand) { at.x += Math.cos(this.yaw) * S.hand * LOCK.cheek; at.z += -Math.sin(this.yaw) * S.hand * LOCK.cheek; }
-      }
-      const ox = at.x - c.x, oz = at.z - c.z, off = Math.hypot(ox, oz), keep = r * (aimed && S.hand ? 0.6 : 0.5);
-      if (off > keep) { at.x = c.x + ox / off * keep; at.z = c.z + oz / off * keep; }
-      const tx = cam.x - at.x, tz = cam.z - at.z, td = Math.hypot(tx, tz) || 1, skin = Math.min(MELEE.chest, r * 0.45);
-      at.x += tx / td * skin; at.z += tz / td * skin;
+      at = this.markOn(who, side, !!bar, cold);
       // The step in, for what the arm lacks; and the dip of the shoulders to something low (a dog).
       // (To something low you stoop: your head and shoulders go down and forward with the fist.)
       const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
       dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
       const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - ((bar ? BARHAND.reach : MELEE.reach) - short);
-      const stepBy = Math.max(0, Math.min(A.lunge, lack));
+      const stepBy = Math.max(0, Math.min(A.lunge + (this.lock === who ? LOCK.close : 0), lack));
       if (stepBy > 0.02) { const fx = (at.x - cam.x) / (flat || 1), fz = (at.z - cam.z) / (flat || 1); this.step = { vx: fx * stepBy / windup, vz: fz * stepBy / windup, t: windup }; }
-      if (!cold) who.onAttackComing?.(this, A, windup);
+      if (!cold) who.onAttackComing?.(this, A, windup, side);
     } else at = this.area.pokePoint?.(cam, _dir, MELEE.arm + 0.35) || null;
     // The last blow of a combination (the blows before it landed clean, in order, and this one is the right one).
     const combo = who && this.lock === who ? comboFor(this.chain, side) : null;
-    this.blow = { t: windup, attack: A, who, kind, side: this.punchSide, dir: this.lock === who && who ? side : null, combo, cold: !!cold };
-    this.punchView = { t: 0, at: windup, back: heavy ? 0.36 : 0.2, lean, dip };
+    this.blow = { t: windup, attack: A, who, kind, side: this.punchSide, dir: (this.lock === who && who) || bar || side !== 'head' ? side : null, combo, cold: !!cold };
+    this.punchView = { t: 0, at: windup, back: heavy ? 0.36 : 0.24, lean, dip, way: S.hand ? (S.hand * (bar ? 1 : 0.6)) : 0 };
     this.onAct?.('punch', { side: this.punchSide, at, heavy, windup, swing: this.blow.dir, bar: !!bar });
-    this.aim.x = this.aim.y = 0;                                 // the next blow is a straight one unless you aim it
+    this.aim.x = this.aim.y = 0;
     return true;
   }
 
+  /**
+   * Where on them a blow goes: where your line of sight meets their body, kept inside it, then out to its near surface; aimed at
+   * somebody standing, the face for a straight one or one from the side (on the cheek of its own side), the ribs for a body blow.
+   * Asked again each frame until it lands (D-135): they move, and so do you, and a hook thrown at where a face had been went past it.
+   */
+  markOn(who, side = 'head', bar = false, cold = null) {
+    const cam = this.camera.position, S = SIDES[side] || SIDES.head, c = who.fightPos(_c), r = who.fightRadius ?? 0.35, tall = who.fightTall ?? 0.85; this.forward(_dir);
+    const along = Math.max(0.1, (c.x - cam.x) * _dir.x + (c.y - cam.y) * _dir.y + (c.z - cam.z) * _dir.z);
+    const at = new THREE.Vector3(cam.x + _dir.x * along, cam.y + _dir.y * along, cam.z + _dir.z * along);
+    at.y = Math.max(c.y - tall * 0.7, Math.min(c.y + tall * 0.75, at.y));
+    const aimed = this.lock === who && tall > 0.6 && !cold;
+    if (aimed) {
+      at.y = c.y + tall * (side === 'body' ? 0.32 : bar ? 0.7 : 0.78);
+      at.x = c.x; at.z = c.z;
+      if (S.hand) { at.x += Math.cos(this.yaw) * S.hand * LOCK.cheek; at.z += -Math.sin(this.yaw) * S.hand * LOCK.cheek; }
+    }
+    const ox = at.x - c.x, oz = at.z - c.z, off = Math.hypot(ox, oz), keep = r * (aimed && S.hand ? 0.6 : 0.5);
+    if (off > keep) { at.x = c.x + ox / off * keep; at.z = c.z + oz / off * keep; }
+    const tx = cam.x - at.x, tz = cam.z - at.z, td = Math.hypot(tx, tz) || 1, skin = Math.min(MELEE.chest, r * 0.45);
+    at.x += tx / td * skin; at.z += tz / td * skin;
+    return at;
+  }
   /** Raise or lower your guard (the right mouse button). A blow that arrives just after it goes up is turned aside. */
   guard(on) {
     on = !!on && this.canFight && !this.blow && !this.armed;

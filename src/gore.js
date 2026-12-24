@@ -8,7 +8,7 @@ import { RAG } from './ragdoll.js';
 import { samePaint } from './base.js';
 
 /**
- * drops: how many drops a wound of gore 1 throws; speed: how fast, slowest to fastest (m/s); size: their radius (m).
+ * drops: how many drops a wound of gore 1 throws; speed: how fast, slowest to fastest (m/s); size: their radius (m); long: how much a drop is drawn out for each metre a second; near: they are drawn smaller from the second of these distances (m) from your eye, and not at all inside the first (one flew past as a dark lump the size of a fist: Matt's video, Dec 24).
  * stains: marks kept at once, on the ground and on walls (the oldest go first); stain: a drop's mark, smallest to largest (m).
  * mist: the red puff at the wound: how wide it gets (m, for gore 1) and how long it lasts (s).
  * pools: pools kept at once (the oldest go first).
@@ -31,7 +31,7 @@ import { samePaint } from './base.js';
  * bodies that come apart, and gore on the parts themselves.)
  */
 export const GORE = {
-  drops: 36, speed: [1.1, 4.2], size: [0.012, 0.034], stains: 150, pools: 12, stain: [0.035, 0.09], mist: { size: 0.6, time: 0.35 },
+  drops: 36, speed: [1.1, 4.2], size: [0.006, 0.019], long: 0.55, near: [0.3, 1.3], stains: 150, pools: 12, stain: [0.035, 0.09], mist: { size: 0.6, time: 0.35 },
   pool: { radius: [0.5, 0.8], grow: 9 }, sever: { head: 0.8, limb: 0.9, living: 0.4 }, pieces: 12,
   wall: { reach: 3.2, marks: [3, 8], size: [0.07, 0.19], run: [0.18, 0.42] },
   spurt: { time: 4.5, every: 0.42, drops: 9, speed: [1.6, 3.4] }, drip: { time: 1.8, every: 0.07 },
@@ -137,7 +137,9 @@ function fleshGeometry(seed, end = true) {
 export function makeGore(scene) {
   // The drops in the air: one drawn shape, many times, each drawn out along the way it is going.
   const wet = { specular: 0x55302c, shininess: 60 };
-  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshPhongMaterial({ color: 0x5e0809, ...wet }), MAX);
+  // (A drop: round in front and drawn out to a tail behind it, +y the way it goes. It was a ball of twenty flat sides.)
+  const dropGeo = (() => { const g = new THREE.SphereGeometry(1, 7, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 - 0.75 * (-y) ** 1.4 : 1; p.setXYZ(i, p.getX(i) * k, y < 0 ? y * 1.7 : y, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+  const drops = new THREE.InstancedMesh(dropGeo, new THREE.MeshPhongMaterial({ color: 0x5e0809, ...wet }), MAX);
   drops.count = 0; drops.frustumCulled = false; drops.castShadow = false; scene.add(drops);
   const D = [];                                                     // { p, v, r, floor }
   // The marks, on the ground and on walls: flat pictures of blood, a hair off the surface, each one of four shapes.
@@ -547,13 +549,14 @@ export function makeGore(scene) {
             // (Off an edge it falls on to whatever is below, D-108; into the water it is gone, leaving no mark in mid-air.)
             if (!d.sure && (api.land || api.ground)) { d.sure = true; const L = api.land ? api.land(d.p.x, d.floor + 0.3, d.p.z) : { y: api.ground(d.p.x, d.floor + 0.3, d.p.z) }; d.floor = L.y; d.wet = L.wet; if (d.p.y > d.floor + 0.02) continue; }
             if (d.wet) { api.sank++; D[i] = D[D.length - 1]; D.pop(); continue; }
-            api.streak(d.p.x, d.floor, d.p.z, rand(...GORE.stain) * (0.6 + d.r * 22), d.v.x, d.v.z, Math.hypot(d.v.x, d.v.z) / Math.max(0.6, -d.v.y)); D[i] = D[D.length - 1]; D.pop();
+            api.streak(d.p.x, d.floor, d.p.z, rand(...GORE.stain) * (0.6 + d.r * 39), d.v.x, d.v.z, Math.hypot(d.v.x, d.v.z) / Math.max(0.6, -d.v.y)); D[i] = D[D.length - 1]; D.pop();
           }
         }
         for (let i = 0; i < D.length; i++) {
           // (Each drop is drawn out along the way it is going: the faster, the longer.)
           const d = D[i], sp = d.v.length(); _q.setFromUnitVectors(UP, _v.copy(d.v).multiplyScalar(1 / (sp || 1)));
-          _m.compose(d.p, _q, _s.set(d.r, d.r * (1 + Math.min(2.2, sp * 0.3)), d.r)); drops.setMatrixAt(i, _m);
+          const e = api.eye ? Math.max(0, Math.min(1, (d.p.distanceTo(api.eye) - GORE.near[0]) / (GORE.near[1] - GORE.near[0]))) : 1, r = d.r * e;
+          _m.compose(d.p, _q, _s.set(r, r * (1 + Math.min(2.6, sp * GORE.long)), r)); drops.setMatrixAt(i, _m);
         }
         drops.count = D.length; drops.instanceMatrix.needsUpdate = true;
       } else if (drops.count) drops.count = 0;

@@ -23,16 +23,17 @@ const cl = (u) => Math.max(0, Math.min(1, u)), ease = (u) => { u = cl(u); return
  * wind     drawn back for it; hit: which way the bar runs as it lands, beside the way to the mark; from: how far out to
  *          the side the fist swings on its way; through: carried on past, when it met nothing
  * guard    held across in front of the face, the other hand behind it (`off`: how far along it that hand is)
+ * on       how far of that way it goes on after it has met somebody, from the side or into the body: through them, not back off them (D-135)
  * cock     the share of the time before a blow lands that is the drawing back [light, heavy]
  */
 export const SWING = {
-  ready: { head: { g: [0.2, -0.25, 0.36], d: [0.1, 0.97, -0.16] }, right: { g: [0.17, -0.22, 0.37], d: [0.52, 0.84, -0.06] }, left: { g: [0.02, -0.21, 0.35], d: [-0.68, 0.72, -0.06] }, body: { g: [0.2, -0.29, 0.3], d: [-0.1, 0.42, 0.9] } },
-  wind: { head: { g: [0.2, 0.0, 0.2], d: [0.2, 0.72, -0.66] }, right: { g: [0.34, -0.1, 0.2], d: [0.78, 0.52, -0.34] }, left: { g: [-0.14, -0.08, 0.26], d: [-0.76, 0.5, -0.42] }, body: { g: [0.3, -0.24, 0.12], d: [-0.22, 0.02, 0.97] } },
-  hit: { head: [0.02, 0.62, 0], right: [0.5, 0.36, 0], left: [-0.5, 0.36, 0], body: [0.34, -0.02, 0] },
-  from: { head: [0, 0.16, 0], right: [0.13, 0.02, 0], left: [-0.1, 0.02, 0], body: [0, -0.03, 0] },
-  through: { head: { g: [0.05, -0.5, 0.4], d: [-0.2, -0.3, 0.93] }, right: { g: [-0.12, -0.38, 0.4], d: [-0.92, -0.06, 0.32] }, left: { g: [0.4, -0.36, 0.34], d: [0.9, -0.06, 0.42] }, body: { g: [0.12, -0.24, 0.56], d: [-0.06, 0.16, 0.98] } },
+  ready: { head: { g: [0.2, -0.25, 0.36], d: [0.1, 0.97, -0.16] }, right: { g: [0.23, -0.22, 0.38], d: [0.5, 0.85, -0.08] }, left: { g: [0.03, -0.25, 0.4], d: [-0.56, 0.82, -0.06] }, body: { g: [0.23, -0.23, 0.32], d: [-0.3, 0.42, 0.86] } },
+  wind: { head: { g: [0.2, 0.0, 0.2], d: [0.2, 0.72, -0.66] }, right: { g: [0.37, -0.13, 0.35], d: [0.8, 0.56, -0.2] }, left: { g: [-0.17, -0.2, 0.38], d: [-0.84, 0.48, -0.26] }, body: { g: [0.27, -0.18, 0.24], d: [-0.24, 0.02, 0.97] } },
+  hit: { head: [0.02, 0.62, 0], right: [0.85, 0.3, 0], left: [-0.85, 0.3, 0], body: [0.26, 0.04, 0] },
+  from: { head: [0, 0.16, 0], right: [0.09, 0.04, 0], left: [-0.07, 0.04, 0], body: [0.02, 0.02, 0] },
+  through: { head: { g: [0.05, -0.5, 0.4], d: [-0.2, -0.3, 0.93] }, right: { g: [-0.17, -0.25, 0.43], d: [-0.93, 0.02, 0.36] }, left: { g: [0.4, -0.24, 0.4], d: [0.92, 0.04, 0.38] }, body: { g: [0.1, -0.24, 0.6], d: [-0.08, -0.06, 0.99] } },
   guard: { g: [0.2, -0.1, 0.33], d: [-0.96, 0.24, 0.1], off: 0.29 },
-  cock: [0.45, 0.4],
+  cock: [0.45, 0.4], on: 0.6,
 };
 /** The bar held up ready, for a blow aimed at `side`. charge: how far a heavy one is drawn back (0..1). */
 export function readyPose(side, charge = 0) {
@@ -55,12 +56,18 @@ export function swingPose(side, u, peak, at, { landed = false, heavy = false, ai
     const q = u / peak, c = S.cock[heavy ? 1 : 0];
     if (q < c) { const k = ease(q / c); return { g: mix(R.g, W.g, k), d: arc(R.d, wd, k) }; }
     // (Slow to start and quickest as it lands; the fist leads and the bar comes round after it.)
-    const v = (q - c) / (1 - c), k = v ** 1.5, kd = v ** 2.1, out = Math.sin(Math.PI * v);
+    const v = (q - c) / (1 - c), round = side === 'left' || side === 'right', k = v ** (round ? 1.3 : 1.5), kd = v ** (round ? 1.45 : 2.1), out = Math.sin(Math.PI * v);
     return { g: add(mix(W.g, H.g, k), F, out), d: arc(wd, H.d, kd) };
   }
   const v = (u - peak) / (1 - peak), B = readyPose(aim, 0);
-  if (landed) { const k = ease(v); return { g: mix(H.g, B.g, k), d: arc(H.d, B.d, k) }; }
   const T = S.through[side] || S.through.head, td = norm(T.d);
+  if (landed && side !== 'head') {
+    const far = S.on * (side === 'body' ? 0.4 : 1), g = mix(H.g, T.g, far), d = arc(H.d, td, far);
+    if (v < 0.36) { const k = 1 - (1 - v / 0.36) ** 2; return { g: mix(H.g, g, k), d: arc(H.d, d, k) }; }
+    const k = ease((v - 0.36) / 0.64), via = norm(add(add(d, B.d), [0, 0.5, 0.3]));
+    return { g: mix(g, B.g, k), d: k < 0.5 ? arc(d, via, k * 2) : arc(via, B.d, k * 2 - 1) };
+  }
+  if (landed) { const k = ease(v); return { g: mix(H.g, B.g, k), d: arc(H.d, B.d, k) }; }
   if (v < 0.34) { const k = 1 - (1 - v / 0.34) ** 2; return { g: mix(H.g, T.g, k), d: arc(H.d, td, k) }; }
   const k = ease((v - 0.34) / 0.66), via = norm(add(add(td, B.d), [0, 0.5, 0.3]));
   return { g: mix(T.g, B.g, k), d: k < 0.5 ? arc(td, via, k * 2) : arc(via, B.d, k * 2 - 1) };

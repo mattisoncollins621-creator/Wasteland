@@ -16,14 +16,15 @@ import { targetAlong } from './combat.js';
  *           again; pace, run: how fast you must be going; again: seconds in which a second and a third count as in a row; push:
  *           metres somebody run into is knocked
  * talk      how often a line comes: they land one, you land one, they miss, they are out of breath
- * pain      how often a blow that hurts is heard from them, and seconds between
+ * pain      how often a light blow that hurts is heard from them, and seconds between
+ * cry       the same for a hard one: a heavy blow, a pry bar, a round, or whatever puts them on the ground (D-135)
  * hurt      shares of your health under which you say so to yourself; quiet: seconds you say nothing after hurting one of the seven
  */
 export const BRAWLS = { joins: 0.25, most: 2, from: 16, after: [1.6, 3.2], watch: { near: 17, most: 4, off: [3.9, 5], stay: [1.8, 4], often: 0.65, long: 60 },
-  bump: { near: 0.78, apart: 1.15, pace: 1.6, run: 4, again: 14, push: 0.45 }, talk: { land: 0.28, take: 0.35, miss: 0.2, winded: 0.5 }, pain: [0.6, 1.1], hurt: [0.6, 0.3], quiet: 25 };
+  bump: { near: 0.78, apart: 1.15, pace: 1.6, run: 4, again: 14, push: 0.45 }, talk: { land: 0.28, take: 0.35, miss: 0.2, winded: 0.5 }, pain: [0.6, 1.1], cry: [0.92, 0.7], hurt: [0.6, 0.3], quiet: 25 };
 const rand = (a, b) => a + Math.random() * (b - a);
 
-export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = () => false, on = () => true, random = Math.random }) {
+export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf = () => 1, book = () => false, on = () => true, random = Math.random }) {
   const W = barks.WORDS, idOf = (n) => n.person?.id || (n.gunman ? 'drifter' : null), sheet = (n) => W.sheets[idOf(n)] || null, meek = (n) => !!n.person && NEVER_FIGHT.has(n.person.id);
   const mem = () => { const m = (save.memory ??= {}); m.bumped ??= {}; return m; };
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), at = (n) => n.obj.position;
@@ -122,7 +123,10 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = 
       A.onHit = (n, res, by) => {
         if (n.kindName) return;
         const live = n.sheet.alive, hurts = res.hit && !res.blocked && res.damage > 1.5 && res.attack !== 'shove', t = A.time;
-        if (hurts && live && random() < BRAWLS.pain[0] && t - (n.criedAt ?? -9) > BRAWLS.pain[1]) { n.criedAt = t; soundAt(voiceOf(n, 'pain'), at(n), 0.9, 28); }
+        // (What is heard of it goes by how hard it was: a huff, a cry, or the breath going out of them as they drop.)
+        const hard = res.shot || res.weapon || res.floored || res.combo || res.heavy, P = hard ? BRAWLS.cry : BRAWLS.pain;
+        if (hurts && !live) { if (res.limb !== 'head' || !res.shot) soundAt(voiceOf(n, 'down'), at(n), 1, 30, pitchOf(n)); }
+        else if (hurts && random() < P[0] && t - (n.criedAt ?? -9) > P[1]) { n.criedAt = t; soundAt(voiceOf(n, hard ? 'hurt' : 'pain'), at(n), 1, hard ? 34 : 24, pitchOf(n)); }
         if (by !== player) return;
         if (res.attack === 'shove') { if (n.shoves.length < 2 && n.state !== 'fight') say('shoved', n, { after: 0.45, late: 2.5, strict: true }); return; }
         if (res.shot || !res.hit) return;
@@ -166,7 +170,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = 
       const round = A.onComeRound;
       A.onComeRound = (n) => {
         round?.(n); if (n.kindName || n.flat || !n.agent) return;
-        soundAt(voiceOf(n, 'groan'), at(n), 0.7, 18); const alive = () => n.sheet.alive && !n.gone && n.state !== 'down';
+        soundAt(voiceOf(n, 'groan'), at(n), 0.7, 18, pitchOf(n)); const alive = () => n.sheet.alive && !n.gone && n.state !== 'down';
         if (n.swim) return;                                        // (come round in the water: they have other things to say)
         const o = { after: 2.6, late: 8, alive }; if (n.gunman && n.gunTaken) { if (!barks.resting(W.sheets.drifter.wakeAlt.text)) barks.put(n, { text: W.sheets.drifter.wakeAlt.text }, o); } else if (sheet(n)) own(n, 'wake', o, 'wakeUp'); else say('wakeUp', n, o);
       };

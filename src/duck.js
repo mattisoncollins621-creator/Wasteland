@@ -90,7 +90,7 @@ function meet(n, s, D, v, random) {
   n.hang = one; (n.area.ducks ??= { round: 0, dip: 0, miss: 0 })[one.how]++;
 }
 /** Bent so that the top of their head comes down by `need` metres (0: straight again): the back, and the neck a little more. */
-function bend(n, need) {
+export function bend(n, need) {
   if (!(need > 0)) { if (n.reach) n.reach.dip = 0; n.dipNeck = 0; return; }
   let k = 0; const m = need / n.scale; while (k < 1 && drop(DUCK.bend[0] * k, DUCK.bend[1] * k) < m) k += 0.05;
   n.reaching().dip = DUCK.bend[0] * k; n.dipNeck = DUCK.bend[1] * k;

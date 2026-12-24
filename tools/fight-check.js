@@ -31,7 +31,7 @@
     const dog = a.creatures[0], someone = a.npcs.find((n) => n.agent);
     out.sum = {
       same: b1.hit && b2.hit && b1.damage === b2.damage && T1.health === T2.health && T1.health < T1.maxHealth,
-      miss: strike(A, T1, ATTACKS.punch, seq([0.999])).hit === false,
+      lands: strike(A, T1, ATTACKS.punch, seq([0.999])).hit === true,
       stronger: hitPower(mk({ strength: 9 })) > hitPower(mk({ strength: 3 })), nimble: hitChance(A, mk({ agility: 9 })) < hitChance(A, mk({ agility: 2 })),
       sheets: [P.sheet, dog?.sheet, someone?.sheet].every((s) => s instanceof C),
       limb: (() => { const t = mk({}); const r = strike(A, t, ATTACKS.punch, seq([0.1, 0.1, 0.5])); return r.limb && t.limbs[r.limb] < 1; })(),

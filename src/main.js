@@ -16,7 +16,7 @@ import { Benchmark } from './bench.js';
 import { SAVES, blank, migrate, tooOld, oldSaves, OLD_SAVE, loadDevice, writeDevice, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS } from './areas/town.js';
-import { NPC, CARRIED, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, LIMP_FALL, BURN, DISTRACT, WOKEN, PROTECT, TAKES, YIELDS, DRIFTER_BAR } from './npc.js';
+import { NPC, CARRIED, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, LIMP_FALL, BURN, DISTRACT, WOKEN, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR } from './npc.js';
 import { makeWitness, MEMORY } from './witness.js';
 import { makeStanding, STANDING, GROUPS, MEMBERS } from './standing.js';
 import { makeLaw, OWN, STALL } from './owners.js';
@@ -75,6 +75,7 @@ import BOOK from './data/handbook.json';
 import { makeShards, BREAKS } from './shards.js';
 import { makeFire, FIRE, FIRE_LOOK, char, fireRules, FIRE_SOURCES, FIRE_TUNING, FIRE_DAMAGE_TABLE, ENABLE_FIRE_DAMAGE_TABLE } from './fire.js';
 import { burnRules, burnRate, burnOdds, BURN_MODEL } from './burn.js';
+import { swingPose } from './blows.js';
 import { WEAPONS, finish, GUNS, shoot, shotChance, strike, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt, THROWN, thrownStrike, thrownHard } from './combat.js';
 import { creatureInfo } from './creature.js';
 import { GRAPHICS_PRESETS, LIMITS, PLAYER, REPLACED } from './config.js';
@@ -132,6 +133,7 @@ player.onAct = (kind, arg) => {
     body.play('punch', arg.at, arg.side, { heavy: arg.heavy, windup: arg.windup, swing: arg.swing, bar: arg.bar });
     if (arg.bar) setTimeout(() => playSound('barSwing', arg.heavy ? 1 : 0.75), arg.windup * 450); else if (!arg.at) setTimeout(() => playSound('miss'), arg.windup * 700);
   }
+  else if (kind === 'mark') { const A = body.act; if (A?.kind === 'punch' && A.t < A.peak) (A.at ??= arg.clone()).copy(arg); }
   else if (kind === 'dodge') playSound('dodge');
   // What your feet and the water sound like (D-085, Matt's recordings): a step by what is under it, a landing, going
   // in, each stroke. `arg` is how loud beside a running step, a hard landing, a fast dive, a full stroke.
@@ -151,9 +153,9 @@ const STEP_SOUND = { dirt: 'stepDirt', gravel: 'stepGravel', stone: 'stepStone',
 /** What you are standing on: the place says (the town knows its street, beach and boards); indoors it is boards. */
 const underfoot = () => (area?.surfaceAt ? area.surfaceAt(player.pos.x, player.pos.z, player.pos.y - PLAYER.halfHeight - PLAYER.radius) : 'wood');
 /** A sound made somewhere in the place (the dog, a sign, a crate, a wound): quieter the further off it is, and not at all past `reach` metres. */
-const soundAt = (kind, pos, vol = 1, reach = 40) => {
+const soundAt = (kind, pos, vol = 1, reach = 40, pitch = 1) => {
   const d = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z); if (d > reach) return;
-  playSound(kind, vol * heardAt(d) * Math.max(0, 1 - d / reach));
+  playSound(kind, vol * heardAt(d) * Math.max(0, 1 - d / reach), pitch);
 };
 // Other people's steps (D-088): heard near you, by what is under them, a run louder and from further off than a
 // walk. walk, run: how loud beside you, and from how many metres at all. most, within: no more than `most` of
@@ -168,8 +170,10 @@ const stepOf = (who) => {
   stepsHeard.push(now);
   soundAt(STEP_SOUND[area.surfaceAt ? area.surfaceAt(p.x, p.z, p.y) : 'wood'] || 'stepDirt', p, vol, reach);
 };
-/** A man's or a woman's recording of a kind of sound (`what`: 'pain', 'groan'). */
+/** A man's or a woman's recording of a kind of sound (`what`: 'pain' a light blow, 'hurt' a hard one, 'down' going down, 'groan'). */
 const voiceOf = (n, what) => what + (n.walk === 'Walk_F_Loop' ? 'Woman' : 'Man');
+/** How high somebody's own voice is, the same every time: 0.92 to 1.08 of the recording's (D-135). */
+const pitchOf = (n) => 0.92 + ((Math.abs(n.index | 0) * 7) % 17) / 100;
 // A blow of yours has arrived on someone or something: the arm holds for a beat and it is heard.
 // (And felt: a controller shakes with it, D-077.)
 /** What you just did to `who` was a crime if they meant you no harm: an attack, or a killing (src/witness.js). */
@@ -199,7 +203,7 @@ let gunTold = false;
 // Blood and what a killing round takes off (D-081; src/gore.js). A wound bleeds by what made it (`gore` on the
 // attack or the gun); a person or a dog that dies of it lies in a pool; a killing round to the head, an arm or a
 // leg of a person can take it off. Never the player, never the dog's limbs.
-const gore = makeGore(scene);
+const gore = makeGore(scene); gore.eye = camera.position;
 // Things that break (D-091; src/shards.js): the pieces, the sound of it (Matt's own, made with Ludo.ai: one for
 // each kind of thing, and another for glass that breaks on a person), and the crash for whoever is listening.
 // (The crash is nobody's: those who hear it look to where it was, not to you.)
@@ -366,7 +370,7 @@ player.onGun = (what, arg) => {
 // Locked on (D-077): the mark in the middle of the view shows where your next blow goes.
 let lockTold = false;
 player.onLock = (who) => {
-  if (who && !lockTold) { lockTold = true; hud.toast('Locked on. Move the mouse (or the right stick) left, right or down for a hook or a body blow. X or a middle click lets go.', 5200); }
+  if (who && !lockTold) { lockTold = true; hud.toast('Locked on. Flick the mouse (or the right stick) left, right or down and your blows come from there until you flick another way; up is straight again. X or a middle click lets go.', 6400); }
 };
 player.onTired = (what) => hud.toast({ dodge: 'Too tired to dodge.', run: 'Out of breath. Walk until you have some back.', jump: 'Too tired to jump.' }[what] || 'Too tired for a heavy blow.', what === 'run' ? 2200 : 1400);
 player.onThrownHit = (res, who, d) => {
@@ -398,7 +402,7 @@ player.onBlow = (res, who) => {
   if (res.finish) { hud.foe(who, whoIs(who), res.lethal ? 'killed' : 'still out cold'); return; }
   const W = res.weapon ? WEAPONS[res.weapon] : null;
   const what = res.combo ? `${res.combo}!` : res.blocked ? 'blocked: only' : res.broke ? 'through their guard:' : res.side && (W || res.side !== 'head') ? `${W ? W.sides[res.side] : SIDES[res.side].label}:` : res.heavy ? 'a heavy blow:' : 'you hit for';
-  hud.foe(who, whoIs(who), res.hit ? `${what} ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : res.lethal ? ': dead' : ': knocked out') : res.floored ? ': down they go' : res.opened ? ': they are open' : ''}` : 'you missed');
+  hud.foe(who, whoIs(who), res.hit ? `${what} ${Math.round(res.damage)}${res.down ? (who.kindName ? ': it is dead' : res.lethal ? ': dead' : ': knocked out') : res.floored ? ': down they go' : res.opened ? ': they are open' : ''}` : res.dodged ? 'they got out of its way' : 'you missed');
 };
 player.onHurt = (res, by) => {
   const how = by?.kindName ? 'bit' : 'hit';
@@ -741,7 +745,7 @@ const overboard = makeOverboard({ save, player, area: () => area, witness, bodie
   busy: (ours) => hud.toastAt > ours + 1 && performance.now() - hud.toastAt < Math.min(2400, hud.toastFor) });
 NPC.onMade = (n) => bodies.fill(n);
 // A fight, and everybody else (src/brawl.js, D-133): it says its lines in turn with the water's and the fire's.
-const brawl = makeBrawl({ save, player, area: () => area, barks: overboard.barks, soundAt, voiceOf, book: () => talk.open || book.open || reader.open, on: () => !bench.active });
+const brawl = makeBrawl({ save, player, area: () => area, barks: overboard.barks, soundAt, voiceOf, pitchOf, book: () => talk.open || book.open || reader.open, on: () => !bench.active });
 /** Who cannot be killed until their story is done with them (PROTECT in src/npc.js): a quest ends it for one of the six with `mayDie(id)`. */
 PROTECT.over = (id) => !!save.memory?.mayDie?.[id];
 const mayDie = (id, on = true) => { (save.memory.mayDie ??= {})[id] = !!on; };
@@ -1032,7 +1036,7 @@ async function goNow(id, spawn) {
   witness.sync(area);                                       // who is dead stays dead; what it sees is remembered
   bodies.told(area);                                        // who lies knocked out somewhere is given no second body here
   // (Not in a benchmark, whose crowd is nobody's neighbours: nothing of it is kept.)
-  area.onLimp = (n) => { if (player.lock === n) player.unlock(); if (!bench.active) bodies.note(n); };
+  area.onLimp = (n) => { if (player.lock === n) player.lockNext(); if (!bench.active) bodies.note(n); };
   // A limp body lands (src/ragdoll.js): its thud, louder the harder it came down, a dog's lighter.
   area.onLimpLand = (R, hard) => { const p = R.parts[0]?.body.translation(); if (p) soundAt('fall', p, Math.min(1, Math.max(0.45, hard / 3.5)) * (R.spec === DOG ? 0.55 : 1), 30); };
   area.onLimpRest = (n) => { if (!bench.active) bodies.rested(n); else n.poolOwed = false; };
@@ -1047,7 +1051,7 @@ async function goNow(id, spawn) {
     }
   };
   overboard.attach(area);                                   // (somebody in the water, or alight: src/overboard.js, D-125)
-  area.onAlarm = () => { hud.toast('The drifter has seen you. He is going for his gun.', 3800); };
+  area.onAlarm = (n, bar) => { hud.toast(bar ? 'The drifter is coming at you with a pry bar.' : 'The drifter has seen you. He is going for his gun.', bar ? 2600 : 3800); };
   area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z); gore.land = (x, y, z) => area.landAt(x, y, z);
   area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
   // (Into the water alight: a hiss of steam and a splash.)
@@ -1059,7 +1063,7 @@ async function goNow(id, spawn) {
   area.onBarSwing = (n, heavy) => soundAt('barSwing', n.obj.position, heavy ? 0.9 : 0.7, 20);
   area.onSwung = (n, foe, res) => { if (foe === player) return; soundAt(!res?.hit ? 'miss' : res.weapon ? (res.clash ? 'barBlock' : 'barHit') : res.blocked ? 'block' : res.heavy ? 'heavy' : 'hit', n.obj.position, res?.hit ? 0.9 : 0.4, 25); };
   area.onParted = (n, kind, gone) => bodies.parted(n, kind, gone);
-  area.onGroan = (n) => { if (!bench.active) soundAt(voiceOf(n, 'groan'), n.obj.position, 0.8, 16); };
+  area.onGroan = (n) => { if (!bench.active) soundAt(voiceOf(n, 'groan'), n.obj.position, 0.8, 16, pitchOf(n)); };
   brawl.attach(area);                                       // (last: it goes on from what is above)
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
@@ -1731,13 +1735,14 @@ function tick(now) {
     // (Faye's stack and her box, looked at squarely, come before her: she sits just behind them.)
     paperAt = player.held || book.open || player.sitting || still ? null : pq.stackNear() ? 'stack' : pq.boxNear() ? 'box' : null;
     // (Someone lying dead or knocked out, or the dead dog: to search or to drag, before anything behind them. D-119.)
-    bodyAt = player.held || player.dragging || book.open || player.sitting || paperAt || still || player.down ? null : bodies.near();
-    const who = player.held || player.dragging || book.open || player.sitting || paperAt || bodyAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
+    bodyAt = (player.lock && body.fists) || player.held || player.dragging || book.open || player.sitting || paperAt || still || player.down ? null : bodies.near();
+    const fighting = !!player.lock && body.fists;            // (nothing is asked or offered in the middle of a fight: D-135)
+    const who = fighting || player.held || player.dragging || book.open || player.sitting || paperAt || bodyAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
     const talks = !!who && !!tone && tone !== 'refuse' && favors.can(who) && !body.fists && !player.armed && !who.lying;
     talkTo = talks ? who : null;
     mindsMe = !talks && who && who.state !== 'down' && who.state !== 'dead' && tone === 'refuse' ? who : null;
     if (who && !passing && !body.fists && !player.down && !still) favors.greet(who);     // the first look at someone close by: they say something (D-092)
-    const look = talks || paperAt || player.held || book.open || player.sitting || bodyAt || player.dragging ? null : player.lookAtLoose();
+    const look = fighting || talks || paperAt || player.held || book.open || player.sitting || bodyAt || player.dragging ? null : player.lookAtLoose();
     const theirs = look && law.owned(look) ? 'steal' : 'take';
     const banner = look || talks || paperAt || book.open ? null : favors.bannerNear();
     const ladderAt = look || talks || paperAt || player.held || book.open || player.sitting ? null : player.ladderNear();
@@ -1747,7 +1752,7 @@ function tick(now) {
     // Pointing at something (D-097): its name, then what E does. Taking what is someone's says Steal, in red.
     const Name = (id) => { const t = thingName(id); return t[0].toUpperCase() + t.slice(1); }, STEAL = '<b class="steal">Steal</b>';
     if (player.down && !book.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
-    else hud.prompt(book.open || still || reader.open ? '' : player.ladder ? (player.ladder.mode === 'on' ? LADDER_PROMPT.on : '') : player.held ? (player.leftHeld ? `${Name(player.held.id)}: <kbd>E</kbd> put down` : `${Name(player.held.id)}: <kbd>Click</kbd> throw, <kbd>E</kbd> put down`)
+    else hud.prompt(book.open || still || reader.open || fighting ? '' : player.ladder ? (player.ladder.mode === 'on' ? LADDER_PROMPT.on : '') : player.held ? (player.leftHeld ? `${Name(player.held.id)}: <kbd>E</kbd> put down` : `${Name(player.held.id)}: <kbd>Click</kbd> throw, <kbd>E</kbd> put down`)
       : player.dragging ? (nearDoor && !player.dragging.kindName ? BODY_PROMPT.door.replace('{door}', nearDoor.label) : (player.tow?.sea ? BODY_PROMPT.tow : BODY_PROMPT.dragging).replace('{who}', bodyName(player.dragging)))
       : bodyAt ? (bodyAt.kindName ? BODY_PROMPT.creature : player.swimming ? BODY_PROMPT.sea : bodies.free(bodyAt) ? BODY_PROMPT.search : BODY_PROMPT.search).replace('{who}', bodyName(bodyAt))
       : look ? (big ? `${Name(look.id)}: <kbd>E</kbd> pick up` : `${Name(look.id)}: <kbd>E</kbd> ${theirs === 'steal' ? STEAL : 'take'}, hold <kbd>E</kbd> carry`)
@@ -1809,7 +1814,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { painted, bar: { BAR, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, DRIFTER_BAR, raise, swapHands,  newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { painted, swingPose, bar: { BAR, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, swapHands,  newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

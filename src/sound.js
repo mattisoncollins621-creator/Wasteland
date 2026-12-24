@@ -80,8 +80,13 @@ export const SOUND_LIST = [
   { kind: 'barHit', group: 'Fighting', name: 'Pry bar landing', when: 'A pry bar lands on someone' },
   { kind: 'barBlock', group: 'Fighting', name: 'Pry bar on a pry bar', when: 'A pry bar is stopped by another, or lands on something hard' },
   { kind: 'barDrop', group: 'Fighting', name: 'Pry bar falling', when: 'A pry bar comes down on the ground' },
-  { kind: 'painMan', group: 'Fighting', name: 'A man hit', when: 'A man is hurt by a blow, now and then' },
-  { kind: 'painWoman', group: 'Fighting', name: 'A woman hit', when: 'A woman is hurt by a blow, now and then' },
+  // (Made again for D-135: Matt found the first ones acted, and too weak for the hard hits. The old takes are spares.)
+  { kind: 'painMan', group: 'Fighting', name: 'A man hit lightly', when: 'A quick blow hurts a man, now and then' },
+  { kind: 'painWoman', group: 'Fighting', name: 'A woman hit lightly', when: 'A quick blow hurts a woman, now and then' },
+  { kind: 'hurtMan', group: 'Fighting', name: 'A man hit hard', when: 'A heavy blow, a pry bar or a round hurts a man' },
+  { kind: 'hurtWoman', group: 'Fighting', name: 'A woman hit hard', when: 'A heavy blow, a pry bar or a round hurts a woman' },
+  { kind: 'downMan', group: 'Fighting', name: 'A man going down', when: 'A man is knocked out or killed by a blow' },
+  { kind: 'downWoman', group: 'Fighting', name: 'A woman going down', when: 'A woman is knocked out or killed by a blow' },
   { kind: 'groanMan', group: 'The world', name: 'A man bumping his head', when: 'A man walks into a low sign, or comes round' },
   { kind: 'groanWoman', group: 'The world', name: 'A woman bumping her head', when: 'A woman walks into a low sign, or comes round' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
@@ -239,13 +244,13 @@ function opening() {
 }
 /** Play a recording of `kind`: one of the takes in use (never the same twice running, at a slightly different
  *  pitch each time), or exactly the take `only` as it was recorded. False if there is none to play. */
-function sample(kind, vol = 1, only = null) {
+function sample(kind, vol = 1, only = null, pitch = 1) {
   const K = kinds[kind]; if (!K) return false;
   const pool = only ? [only] : K.takes.filter((t) => t.data && used(kind, t)); if (!pool.length || !pool[0].data) return false;
   let i = Math.floor(Math.random() * pool.length); if (pool.length > 1 && pool[i].file === lastPick[kind]) i = (i + 1) % pool.length;
   const t = pool[i]; lastPick[kind] = t.file;
   const src = ctx.createBufferSource(), g = ctx.createGain(), wander = only ? 1 : 1 - K.vary + Math.random() * 2 * K.vary;
-  src.buffer = t.data; src.playbackRate.value = wander * K.rate * t.rate; g.gain.value = K.gain * t.gain * level(kind) * vol;
+  src.buffer = t.data; src.playbackRate.value = wander * K.rate * t.rate * pitch; g.gain.value = K.gain * t.gain * level(kind) * vol;
   src.connect(g); g.connect(master); src.start();
   sound.lastFile = t.file; sound.lastGain = Math.round(g.gain.value * 1000) / 1000;
   return true;
@@ -311,12 +316,12 @@ const KINDS = {
 /** Get sound ready on the first click or key, so the first blow already has its recording. */
 export function warm() { ready(); }
 /** Play one of the game's sounds by name, `vol` times as loud as it is close by (nothing happens if sound is off or
- *  the browser has none). A kind with recordings in use plays one; otherwise its made-up sound. */
-export function play(kind, vol = 1) {
+ *  the browser has none). `pitch`: a recording that much higher or lower (somebody's own voice). A kind with recordings in use plays one; otherwise its made-up sound. */
+export function play(kind, vol = 1, pitch = 1) {
   if (!(KINDS[kind] || kinds[kind]) || !ready()) return;
   if (waiting.length) decode(kind);                 // (still being opened: this kind next)
   // (A kind may be a recording with nothing made up behind it: with its takes switched off it is silent.)
-  try { sound.last = kind; sound.lastWas = sample(kind, vol) ? 'recorded' : KINDS[kind] ? 'made' : 'none'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
+  try { sound.last = kind; sound.lastWas = sample(kind, vol, null, pitch) ? 'recorded' : KINDS[kind] ? 'made' : 'none'; if (sound.lastWas === 'made') made(kind, vol); sound.log.push(kind); sound.count = (sound.count || 0) + 1; if (sound.log.length > 24) sound.log.shift(); } catch { /* a sound is never worth an error */ }
 }
 /** A recording kept going for as long as something lasts (a body dragged, the cart's wheels: D-119). Call it every
  *  frame with how loud it should be now (`vol`, 0: stop); it eases there over HELD.ease seconds, and stops by itself

@@ -24,10 +24,9 @@ import { BAR } from './bar.js';
  * far       metres in front of their middle that the fist of a hook or a body blow, and the head of a bar, gets to
  * arms      how fast their own arms take over from the clip, and give back (a second)
  * winded, breath  shares of their stamina under which they stand off, and with which they come on again
- * outdone   with less than this share of their health, against something they have nothing to match, they have had enough
  * feet      apart, lead: metres; quick: seconds a step takes; crouch: metres their hips are down
  */
-export const BOUT = { stand: [0.98, 1.28], circle: 0.72, turn: [0.9, 2.4], out: [0.45, 0.8], back: 1.15, rest: [0.75, 1.7], bar: 1.25, between: 0.1, plan: [0.42, 0.33], press: 0.3, heavy: 0.36, far: [0.7, 0.86], arms: [16, 9], winded: 0.18, breath: 0.5, outdone: 0.6,
+export const BOUT = { stand: [0.98, 1.28], circle: 0.72, turn: [0.9, 2.4], out: [0.45, 0.8], back: 1.15, rest: [0.75, 1.7], bar: 1.25, between: 0.1, plan: [0.42, 0.33], press: 0.3, heavy: 0.36, far: [0.7, 0.86], arms: [16, 9], winded: 0.18, breath: 0.5,
   feet: { apart: 0.38, lead: 0.38, quick: 0.18, crouch: 0.03 } };
 const rand = (a, b) => a + Math.random() * (b - a), ease = (u) => u * u * (3 - 2 * u), turned = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -48,7 +47,7 @@ export class Bout {
   /** The feet are their own while they stand and move about; running up to somebody, the clip's. */
   stance(on, vx = 0, vz = 0) {
     const n = this.n, S = on || this.feet ? n.stand(on) : null; this.feet = on; if (!S || !on) return;
-    const G = S.goal, F = BOUT.feet; G.apart = F.apart; G.lead = F.lead; G.quick = F.quick; G.down = F.crouch; G.vx = vx; G.vz = vz; G.go = G.ahead = G.tip = G.twist = 0;
+    const G = S.goal, F = BOUT.feet; G.apart = F.apart; G.lead = F.lead; G.quick = F.quick; G.down = F.crouch + (n.slip?.down || 0); G.vx = vx; G.vz = vz; G.go = G.ahead = G.tip = G.twist = 0;
   }
   /** Moving at a set pace over the ground, whichever way they face. */
   drift(vx, vz) { const n = this.n, sp = Math.hypot(vx, vz); if (n.agent.maxSpeed < sp + 0.1) n.agent.maxSpeed = sp + 0.1; n.agent.requestMoveVelocity({ x: vx, y: 0, z: vz }); this.moving = true; this.stance(true, vx, vz); }
@@ -84,6 +83,7 @@ export class Bout {
       return;
     }
     if (n.guardUp > 0) { this.still(); n.guard(); return; }
+    if (n.slip) { this.still(); n.guard(); return; }                        // (getting out of the way of one: their feet stop where they are, src/npc.js)
     // (Out of breath: they stop swinging and stand off with their hands up until some of it is back.)
     if (n.winded ? n.sheet.fresh >= BOUT.breath : n.sheet.fresh < BOUT.winded) { n.winded = !n.winded; if (n.winded) { this.plan.length = 0; area.onWinded?.(n); } }
     if (dist > want + (this.phase === 'in' ? 0.14 : 0.8)) {
@@ -126,7 +126,7 @@ export class Bout {
     n.blow = { t: at, rest: L ? Math.max(0.15, clips[L.clip].duration - L.at) : this.swing.dur - at, done: false, attack: A, side: low ? null : X.side, slow: L?.slow || 0, combo };
     // (The next of a run comes on the heels of this one.)
     if (this.plan.length) n.blow.rest = Math.min(n.blow.rest, BOUT.between + (this.bar ? 0.2 : 0));
-    foe.onAttackComing?.(n, A, at); tire(n, A); this.thrown++;
+    foe.onAttackComing?.(n, A, at, X.side); tire(n, A); this.thrown++;
   }
   /** It arrives. */
   land(B, foe, off) {

@@ -23,7 +23,7 @@ import { Swim, SWIMMER, ASHORE, NEVER_FIGHT, afloat, stranded } from './swim.js'
 import { Bout, BOUT, plead, pleadEnd } from './bout.js';
 import { barInHand } from './bar.js';
 import { brinkAlong } from './watermap.js';
-import { soreHand } from './duck.js';
+import { soreHand, bend } from './duck.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 /**
@@ -172,8 +172,23 @@ export const TAKES = {
   hester: { hands: [null, null], stay: 5 }, price: { hands: [null, null], stay: 4.5 }, verna: { hands: ['face', null], stay: 4.5 }, corwin: { hands: [null, null], stay: 4.5 },
 };
 /** Somebody who fights and has had enough (D-133): how often they put their hands up, instead of running; how long they stand so; how they back off. */
+/**
+ * How much somebody takes before they have had enough (D-135; Matt, Dec 24: "some people should be harder while others are easier
+ * and run away quicker"): their own from 0 to 1, the same every time you meet them. spread: how far from the middle it goes (most
+ * are near it). at: the share of their health at which they stop, for none and for all of it. bolts: under this one blow is enough.
+ * stands: over this they never stop, and are knocked out. runs: how often having had enough means running, not hands up, for
+ * none and for all of it. bar: how much sooner, bare-handed against something swung at them. own: people the story knows.
+ */
+export const NERVE = { spread: 1.35, at: [0.62, 0.08], bolts: 0.17, stands: 0.86, runs: [0.8, 0.25], bar: 0.22, own: { odessa: 0.8, lottie: 0.55, junie: 0.9 }, drifter: 0.45 };
+const nerveOf = (i) => { const h = (k) => { let t = Math.imul((i + 1) * 7919 + k * 104729, 0x9e3779b1) >>> 0; t = Math.imul(t ^ (t >>> 15), 0x85ebca6b) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; }; return Math.max(0, Math.min(1, 0.5 + ((h(1) + h(2)) / 2 - 0.5) * NERVE.spread)); };
+/**
+ * Getting out of a blow's way (D-135): with nothing left to chance unseen, whoever is missed is seen to duck or step back. chance: at
+ * most; each point of Agility over 5 and their Melee skill add to it, being out of breath takes from it, and a heavy blow is easier to
+ * see coming. back: metres they step back; low: how far they fold under it, at the waist and the neck (radians); knees: metres their hips go down. from: seconds before it arrives that they are out of its way.
+ */
+export const SLIP = { least: 0.05, each: 0.035, skill: 700, most: 0.32, heavy: 1.4, back: 0.5, low: [0.75, 0.35], knees: 0.21, from: 0.14, after: 0.2 };
 export const FISTS = { on: 9, off: 11 };      // metres from the eye within which a fighter's hands are drawn closed (one drawing more each)
-export const YIELDS = { often: 0.5, stay: [5, 8], back: 0.9, near: 3.2 };
+export const YIELDS = { stay: [5, 8], back: 0.9, near: 3.2 };
 /** States in which their feet and arms are the fight's own (src/bout.js). */
 const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);
 export const GUNMAN = { range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
@@ -183,7 +198,7 @@ export class NPC {
   /** at: where to appear ([x, y, z], a door) instead of at a free spot. person: one of the six (src/routines.js);
    *  startSpot: the spot they are already at. */
   constructor(index, area, { script = null, pos = null, yaw = 0, at = null, person = null, startSpot = null, gunman = null, look = null } = {}) {
-    this.index = index; this.area = area; this.person = person; this.aware = 0;
+    this.index = index; this.area = area; this.person = person; this.aware = 0; this.nerve = person ? NERVE.own[person.id] ?? 0.5 : gunman ? NERVE.drifter : nerveOf(index); this.slip = null;
     // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
     // (`look`: someone who is not one of the six but has a look of their own: the Mouton sisters, src/bodies.js.)
     const { obj, body, headMesh, scale, set, skinColour, look: worn } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
@@ -412,7 +427,7 @@ export class NPC {
   get hasBar() { return this.sheet.limbs.rightArm > 0 && this.sheet.count('pry_bar') > 0; }
   /** The bar comes up, and he comes at you with it (DRIFTER_BAR). */
   toBar(foe) {
-    const first = this.state !== 'gun' && this.state !== 'fight' && this.state !== 'hit'; this.offSpot(); this.takeUp('pry_bar'); this.foe = foe; this.calm = 30; this.onlyShoved = false; this.farT = 0;
+    const first = this.state !== 'gun' && this.state !== 'fight' && this.state !== 'hit'; if (this.wields !== 'pry_bar') this.area.onAlarm?.(this, true); this.offSpot(); this.takeUp('pry_bar'); this.foe = foe; this.calm = 30; this.onlyShoved = false; this.farT = 0;
     this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.15, 0.4); this.area.onBarOut?.(this, first);
   }
   alarm(foe, phase = 'close') {
@@ -1582,13 +1597,22 @@ export class NPC {
   }
 
   // What they are doing about a blow arriving now (src/combat.js): their arms are up, and it comes from in front.
-  defence(by) { return this.guardUp > 0 && inFront(this, this.yaw, by) ? 'block' : null; }
+  defence(by) { const S = this.slip; if (S && S.by === by && S.t >= S.at - SLIP.from) return 'dodge'; return this.guardUp > 0 && inFront(this, this.yaw, by) ? 'block' : null; }
   /** True while they reel from a blow of their own that was turned aside. */
   get open() { return this.openT > 0; }
-  /** Someone in front of them has started a blow that lands in `time` seconds: sometimes they get their guard up. */
-  onAttackComing(by, attack, time) {
-    if (this.state !== 'fight' || this.blow || this.openT > 0 || !inFront(this, this.yaw, by)) return;
-    if (Math.random() < MELEE.guard[attack.heavy ? 1 : 0] + this.sheet.skills.melee / 250) { this.guardUp = time + 0.45; this.guard(); }
+  /** Someone in front of them has started a blow that lands in `time` seconds: sometimes they get their guard up, or out of its way. */
+  onAttackComing(by, attack, time, side = 'head') {
+    if (this.state !== 'fight' || this.blow || this.openT > 0 || this.slip || !inFront(this, this.yaw, by)) return;
+    if (Math.random() < MELEE.guard[attack.heavy ? 1 : 0] + this.sheet.skills.melee / 250) { this.guardUp = time + 0.45; this.guard(); return; }
+    const S = this.sheet; if (S.hurtLegs > 1 || Math.random() >= Math.max(SLIP.least, Math.min(SLIP.most, SLIP.least + (S.attributes.agility - 5) * SLIP.each + S.skills.melee / SLIP.skill)) * (attack.heavy ? SLIP.heavy : 1) * (this.winded ? 0.3 : 1)) return;
+    // (Under one that comes round at the head; back from one that comes down on them or at the body.)
+    this.slip = { t: 0, at: time, by, how: side === 'left' || side === 'right' ? 'duck' : 'back' };
+    if (this.slip.how === 'back') this.lunge = { t: 0, at: time * 0.95, back: 0.4, far: -SLIP.back * this.scale, foe: null, reach: 0, max: 0 };
+  }
+  slipTick(dt) {
+    const S = this.slip; S.t += dt; const off = S.t > S.at + SLIP.after || this.state !== 'fight';
+    if (S.how === 'duck') { const on = !off && S.t > S.at - 0.32; this.reaching().dip = on ? SLIP.low[0] : 0; this.dipNeck = on ? SLIP.low[1] : 0; S.down = (S.down || 0) + ((on ? SLIP.knees : 0) - (S.down || 0)) * Math.min(1, dt * 10); }
+    if (off) this.slip = null;
   }
   /** Their blow was turned aside (the counter): they reel, open to whatever comes next. */
   onParried() {
@@ -1666,7 +1690,7 @@ export class NPC {
 
   /** They have lost, or will: hands up, or away (YIELDS). The drifter only ever runs. */
   lose(area, away = null) {
-    this.blow = null; this.lunge = null; this.guardUp = 0; const run = away ?? (!!this.gunman || Math.random() >= YIELDS.often); this.gaveUp = !this.gunman; this.calm = Math.max(this.calm, 8);
+    this.blow = null; this.lunge = null; this.guardUp = 0; const run = away ?? (!!this.gunman || Math.random() < NERVE.runs[0] + (NERVE.runs[1] - NERVE.runs[0]) * this.nerve); this.gaveUp = !this.gunman; this.calm = Math.max(this.calm, 8);
     if (run) this.runFrom(area); else { this.fightMode(true); this.agent.resetMoveTarget(); this.state = 'yield'; this.stand_ = { t: 0, stay: rand(...YIELDS.stay), back: YIELDS.back, hands: 'up' }; }
     area.onLose?.(this, run);
   }
@@ -1745,7 +1769,7 @@ export class NPC {
     const foe = this.foe, fp = foe && foe.sheet?.alive && !foe.gone ? foe.fightPos(_fv) : null;
     const dist = fp ? Math.hypot(fp.x - p.x, fp.z - p.z) : Infinity;
     this.calm -= dt; this.cool -= dt; this.guardUp -= dt; this.openT -= dt;
-    const hurt = this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow;
+    const hurt = this.nerve < NERVE.stands && this.sheet.health < this.sheet.maxHealth * (NERVE.at[0] + (NERVE.at[1] - NERVE.at[0]) * this.nerve); if (this.slip) this.slipTick(dt);
     let face = null;
     if (this.state === 'hit') {
       if (fp && !this.floored) face = Math.atan2(fp.x - p.x, fp.z - p.z);
@@ -1759,13 +1783,13 @@ export class NPC {
         else if (!fp || this.onlyShoved) this.settle(area);
         else if (this.person && NEVER_FIGHT.has(this.person.id)) this.takeIt();
         // (Somebody who has put their hands up has no more fight in them.)
-        else if (this.brave && !hurt && !this.gaveUp) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
+        else if (this.brave && !hurt && !this.gaveUp && this.nerve >= NERVE.bolts) { this.state = 'fight'; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor; this.cool = rand(0.2, 0.6); }
         else this.runFrom(area);
       }
     } else if (this.state === 'fight') {
       this.farT = this.gunman && dist > DRIFTER_BAR.away ? (this.farT || 0) + dt : 0;
       if (!fp || this.calm <= 0 || dist > 18) this.settle(area);
-      else if (hurt || (foe.wields && !this.wields && this.sheet.health < this.sheet.maxHealth * BOUT.outdone)) this.lose(area);
+      else if (hurt || (foe.wields && !this.wields && this.nerve < NERVE.stands && this.sheet.health < this.sheet.maxHealth * (NERVE.at[0] + (NERVE.at[1] - NERVE.at[0]) * this.nerve + NERVE.bar))) this.lose(area);
       else if (this.farT > DRIFTER_BAR.lost && this.hasGun && this.gunman.loaded > 0) this.alarm(foe);
       else if (foe.safe) { this.agent.resetMoveTarget(); this.blow = null; this.calm += dt; face = Math.atan2(fp.x - p.x, fp.z - p.z); this.guard(); }   // the player is in a menu: they wait
       else {

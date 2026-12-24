@@ -46,7 +46,7 @@
       blockHeavy: blockedHeavy.blocked && Math.abs(blockedHeavy.damage / heavy.damage - FIGHT.block[1]) < 0.05 && blockedHeavy.stagger > 0,
       parry: parried.parried && !parried.hit && parried.damage === 0 && told === 1,
       dodge: dodged.dodged && !dodged.hit,
-      open: open.hit && !shut.hit && Math.abs(open.damage / (plain.damage * FIGHT.openPower)) > 0.5,
+      open: open.hit && open.damage > shut.damage * 1.4, lands: shut.hit && shut.damage > 0,
       shove: shoved.hit && shoved.damage === 0 && shoved.push > 0.5,
     };
 
@@ -69,7 +69,7 @@
       n.update = () => { n.mixer.update(1 / 60); };                // stands still until the test says otherwise
       P.pos.set(X, 0.95, Z + dist); P.body.setTranslation(P.pos, true); P.vy = 0; P.yaw = 0; P.pitch = 0; P.sheet.health = P.sheet.maxHealth; P.sheet.mendLimbs(1);
       __wl.melee.guardUp(); __wl.melee.attackUp(); P.punchCool = 0; P.blow = null; P.step = null; P.dodge = null; P.dodgeCool = 0; P.knockV.set(0, 0, 0); P.lastPunch = null;
-      P.unlock(); P.lockHold = 0; P.chain.length = 0; P.aim.x = P.aim.y = 0; P.sheet.stamina = P.sheet.maxStamina; n.sheet.stamina = n.sheet.maxStamina; n.winded = false;
+      P.unlock(); P.lockHold = 0; P.chain.length = 0; P.aim.x = P.aim.y = 0; P.pick = 'head'; P.sheet.stamina = P.sheet.maxStamina; n.sheet.stamina = n.sheet.maxStamina; n.winded = false;
       B.fists = true; P.fistsUp = true; B.freeze = 0; B.act = null; P.syncCamera(); __wl.view(null);
     };
     // Standing about with nothing to do, as someone between two errands (a state the game can run for as long as the test needs).
@@ -263,7 +263,7 @@
 
       // Aimed blows, each thrown from a step away at someone standing still: which hand, where the fist is when it
       // lands, which way they are knocked, what it takes off them.
-      const aims = { head: [0, 0], left: [-1, 0], right: [1, 0], body: [0, 1] };
+      const aims = { head: [0, -1], left: [-1, 0], right: [1, 0], body: [0, 1] };
       const blowAt = async (side, kind = 'light') => {
         const p = n.agent.position(); n.obj.position.set(p.x, p.y, p.z); n.floored = null; n.untouchable = false; n.guardUp = 0; n.slide.set(0, 0, 0);
         P.pos.set(p.x, 0.95, p.z + 1.05); P.body.setTranslation(P.pos, true); P.knockV.set(0, 0, 0); P.step = null; P.punchCool = 0; P.blow = null; P.yaw = 0; P.lockOn(n);

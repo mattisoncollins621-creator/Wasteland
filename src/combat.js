@@ -8,8 +8,8 @@
 //   open                  (optional) true while it reels from a parried blow: the next blow lands, and harder
 //   onParried(by)         (optional) told when its own blow was turned aside
 // A blow is one sum, `strike`, whoever throws it and whoever takes it: a dodge makes it miss and a parry turns it
-// aside; otherwise the chance it lands is the attacker's Melee against the target's Agility; how hard is the
-// attack's own damage, the attacker's Strength and Melee, and their hurt arms; a raised guard takes most of it; the
+// aside; otherwise, if it reaches, it lands (D-135). How hard is the attack's own damage, the attacker's Strength,
+// Melee and hurt arms, and for everyone but you the target's Agility; a raised guard takes most of it; the
 // target's armour takes its share (Character.hurt); and it may land on a limb.
 // Stamina (D-077, the same for everyone): starting a blow costs the attack's `tire` (pay it with `tire()` when the
 // move starts, whether or not it finds anyone); a tired fighter hits softer; taking a blow on a raised guard costs
@@ -40,8 +40,8 @@ import { LIMBS } from './character.js';
  *   gore     how bloody the wound it makes is (src/gore.js): 0 none, 1 a gunshot; a weapon added later sets its own
  */
 export const ATTACKS = {
-  light: { name: 'punch', reach: 0.55, lunge: 0.33, damage: [5, 9], windup: 0.13, cooldown: 0.36, stagger: 0.34, push: 0.4, tire: 7 },
-  heavy: { name: 'heavy punch', heavy: true, reach: 0.82, lunge: 0.6, damage: [12, 19], windup: 0.25, cooldown: 0.85, stagger: 0.75, push: 1.2, floors: true, tire: 17, gore: 0.35 },
+  light: { name: 'punch', reach: 0.62, lunge: 0.42, damage: [5, 9], windup: 0.165, cooldown: 0.42, stagger: 0.34, push: 0.4, tire: 7 },
+  heavy: { name: 'heavy punch', heavy: true, reach: 0.88, lunge: 0.68, damage: [12, 19], windup: 0.3, cooldown: 0.9, stagger: 0.75, push: 1.2, floors: true, tire: 17, gore: 0.35 },
   bite: { name: 'bite', reach: 0.9, lunge: 0.75, damage: [8, 13], windup: 0.32, cooldown: 1.7, stagger: 0.3, push: 0.2, tire: 6, gore: 0.5 },
   shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true, tire: 5 },
   thrown: { name: 'thrown thing', reach: 0, lunge: 0, damage: [1, 3], windup: 0, cooldown: 0, stagger: 0.3, push: 0.25, certain: true },
@@ -52,8 +52,8 @@ export const ATTACKS = {
  * the numbers above, and its own names for where a blow is aimed. finishes: a blow of it on somebody already on the
  * ground kills (Matt's card, Dec 24: "Knocks out, a hit on the ground kills"): `strike` and `finish`.
  */
-ATTACKS.barLight = { name: 'pry bar', weapon: 'pry_bar', finishes: true, reach: 0.95, lunge: 0.4, damage: [11, 16], windup: 0.22, cooldown: 0.6, stagger: 0.5, push: 0.45, tire: 11, gore: 0.35 };
-ATTACKS.barHeavy = { name: 'heavy blow of the pry bar', weapon: 'pry_bar', finishes: true, heavy: true, reach: 1.2, lunge: 0.65, damage: [21, 30], windup: 0.36, cooldown: 1.1, stagger: 0.95, push: 1.2, floors: true, tire: 22, gore: 0.8 };
+ATTACKS.barLight = { name: 'pry bar', weapon: 'pry_bar', finishes: true, reach: 0.98, lunge: 0.45, damage: [11, 16], windup: 0.3, cooldown: 0.74, stagger: 0.5, push: 0.45, tire: 11, gore: 0.35 };
+ATTACKS.barHeavy = { name: 'heavy blow of the pry bar', weapon: 'pry_bar', finishes: true, heavy: true, reach: 1.22, lunge: 0.7, damage: [21, 30], windup: 0.44, cooldown: 1.2, stagger: 0.95, push: 1.2, floors: true, tire: 22, gore: 0.8 };
 export const WEAPONS = {
   fists: { name: 'fists', long: 0, light: ATTACKS.light, heavy: ATTACKS.heavy },
   pry_bar: { name: 'pry bar', item: 'pry_bar', long: 0.385, light: ATTACKS.barLight, heavy: ATTACKS.barHeavy,
@@ -100,7 +100,7 @@ export const COMBO = { gap: 1.7 };
  *  dodge costs. */
 export const STAMINA = { blockCost: [8, 18], weak: 0.6, dodge: 12 };
 /** Pay for starting a move (`attack.tire`). Everyone who starts a blow calls this once, when it starts. */
-export function tire(fighter, attack) { (fighter.sheet ?? fighter).spend?.(attack.tire || 0); }
+export function tire(fighter, attack) { (fighter.sheet ?? fighter).spend?.((attack.tire || 0) * (fighter.sure ? quick(fighter) : 1)); }
 /** The combination that `side` would complete after the blows in `chain` (their sides, oldest first), or null. */
 export function comboFor(chain, side) {
   const is = (want, got) => want === got || (want === 'hook' && (got === 'left' || got === 'right'));
@@ -173,7 +173,12 @@ export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/** The chance (0..1) that `attacker`'s blow lands on `target`. */
+/**
+ * How well `attacker`'s blow comes off against `target` (0..1), by skill and by how nimble the other is. Until D-135 it was
+ * the chance that a blow landed at all: now a blow that reaches lands (Matt's card, Dec 24: "If it reaches, it lands"), unless it
+ * is blocked or they get out of its way where you can see it, and this is a share of its strength. Yours are always at full
+ * strength: your Melee skill makes them harder, quicker and less tiring instead (hitPower, `quick`).
+ */
 export function hitChance(attacker, target) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
   const dodge = T.alive ? (T.attributes.agility - 5) * 0.03 * [1, 0.6, 0.2][T.hurtLegs] : 0;
@@ -186,6 +191,8 @@ export function hitPower(attacker) {
   return (0.7 + A.attributes.strength * 0.06) * (0.85 + A.skills.melee / 200) * [1, 0.8, 0.6][A.hurtArms] * (STAMINA.weak + (1 - STAMINA.weak) * (A.fresh ?? 1));
 }
 
+/** What Melee skill does to the time a blow takes and the stamina it costs (1: as a beginner; a share of it with more). */
+export const quick = (attacker) => clamp(1 - ((attacker.sheet ?? attacker).skills.melee - 15) / 340, 0.75, 1.04);
 /**
  * One blow. Returns { hit, damage, limb, down, attack, dodged, parried, blocked, ... }: damage is what was taken
  * after the guard and armour; limb is the arm or leg it landed on (or null: the body); down is true when it took the
@@ -203,7 +210,6 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   if (def === 'dodge') { out.dodged = true; return out; }
   if (def === 'parry') { out.parried = true; attacker.onParried?.(target); return out; }
   // (Someone on the ground cannot get out of the way: `helpless`.)
-  if (!attack.certain && !open && !target.helpless && rnd() > hitChance(attacker, target)) return out;
   // A guard is held up with stamina: each blow it takes costs some, and with none left it gives way.
   if (def === 'block' && !attack.harmless && T.spend) {
     if (T.stamina <= 0) { def = null; out.broke = true; } else T.spend(STAMINA.blockCost[attack.heavy ? 1 : 0]);
@@ -217,7 +223,7 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
     : out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : S ? (how.side !== 'body' && rnd() < 0.25 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
-  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker)) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
+  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker) * (attacker.sure || open || target.helpless ? 1 : hitChance(attacker, target))) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
   // (Steel on steel: `clash`. A bare arm stops less of it.)
   out.clash = out.blocked && !!attack.weapon && !!target.wields;
   if (out.blocked) power *= (attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0];
