@@ -114,7 +114,7 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 
-**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built" (the benchmark is done, D-128); the five sounds by ear; and whether Opus 5.6 goes on with builds 3 to 6 ("Matt plays it to decide").
+**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. Which problems, he had not said yet: ask.
 
 **What build 2 left for later builds:**
 

@@ -3821,6 +3821,7 @@ the edge: work 14.7 ms of 24). In 80 s of play in town every frame was on time a
 - *Hot:* the three steps at the end held 100%. One frame in the 50-person step was late (50 ms).
 - *Doors:* 50 trips leak nothing (250 MB before, 147 after, 265 at most; 245 shapes and 138 pictures both times).
 - *Drawn to the fog's end* (D-118) saves 7 draws of 247 and none of 613. Third run that says so: not worth building.
+- **Matt's cards, the same night:** build 2 plays "Good, with small problems", so builds 3 to 6 stay on Opus 5.6; the five water sounds are "All good". The problems are still to be named.
 - *Uncapped steps* are lower than on v12 (51 buildings 42 to 38 a second): the processor was slower for them (yardstick 24 to 30 ms, 20 before), and the game is played at a steady 30.
 
 ## Open items
