@@ -3889,12 +3889,41 @@ He restarts often to test things and deletes his saves as he goes. Asked, he fir
 - **What can go:** the steps in `migrate` (`src/save.js`), `tools/fixtures/save-v1.json` and its checks in the smoke test, the old look's move in `boot` (`toBase` itself stays: the benchmark's crowd uses the bases).
 - **From the start of phase 6** every version change has its step in `migrate` again, beginning with that build's version, and a real save of it is kept as the new fixture.
 
+**D-133. Phase 4, build 3: fuller combat, the fight itself (Dec 24).** Published as `ebe0456` (455 checks, none failed). Saves version 6, benchmark v15.
+
+Matt's cards (Dec 24): fight first, and what it leaves in build 4; the bar knocks out and a hit on the ground kills; beaten down you wake an hour later, robbed by the drifter; eight Ludo sounds (8 credits, spent);
+tap F raises the bar, hold F swaps to fists; nobody runs from a raised bar ("It depends on your intent"); a neighbor joins about one fight in four, never more than two against you; about 20 seconds of sprint,
+and jumping and dragging cost stamina. In the middle of the build he asked for the bar to fight as fists do, KCD 2's way ("if I push the left stick up it's an overhead swing"): the way you aim is the swing.
+
+- **Saves (D-132).** A save from another build is listed and not played: a note says so and a new game starts. Settings are kept.
+- **Signs, lanterns and banners** (`src/duck.js`, `src/swing.js`). Townsfolk who meet one go round it or dip their head and shoulders under it in stride; 1 in 6 walking, and half of those running or talking, miss it, and it swings. Wood or iron: a groan, a step
+  back and a hand rubbing the head, only the groan in a fright, nothing for somebody coming at you. Cloth hurts nobody.
+- **The pry bar** (`src/bar.js`, `src/blows.js`). One lies on the pier. Damage 11 to 16 and 21 to 30 against a fist's 5 to 9 and 12 to 19; slower, longer, and it tires you more; a bare arm stops about half of it, another bar four fifths. Overhead, from the right, from the left, or a jab at
+  the body; block, dodge and counter as with fists. Its head is on the mark at the moment the blow counts. The lantern goes to your left hand while the right has the bar or the revolver.
+- **How townsfolk fight** (`src/bout.js`, `src/stance.js`). Weight on both feet, fists up, feet that plant and step; round you, in and out; straight blows, hooks and blows to the body, singly and in runs. **Their hands close** (`closingHands` in `src/hands.js`): the outfits' own have no fingers, so a fist was an
+  open hand and a bar only lay on it. One drawing more for each fighter within 9 m of the eye.
+- **Having had enough.** Badly hurt, about half put their hands up and back away and half run, and it stays over. Against a bar with bare hands they have had enough sooner. The drifter only ever runs.
+- **The drifter** puts his gun away and comes with a bar when you are on top of him (2.7 m) or it is empty, and goes back to it when you are 5.5 m off. Knocked out he drops the bar, and his revolver and rounds can be taken; he has another after three days.
+- **The seven who never hit back** (`TAKES`): Eli's arms over his head, Faye a hand to her face and then backing off with her hands open, Amos hands up and then away, each with their own words. After hurting one of them you say nothing to yourself.
+- **The six cannot be killed** (`PROTECT`): out cold and round again, in the water too. A quest ends that for one of them with `mayDie(id)`.
+- **You, beaten:** out for an hour, awake where you fell with 3 parts in 10 of your health; the drifter takes a third of your Betties, townsfolk nothing. `wakeAt` lets a quest say where. His gun still kills.
+- **Others** (`src/brawl.js`): up to four stop to watch a fistfight (about 2 in 3 of those who see it) and go when it is over; a neighbor may join in. Being walked into: the three answers, the third only a look; somebody run into with a crate drops it.
+- **Breath** (`BREATH`): 5 a second sprinting, 8 a jump, 4 a second dragging.
+- **The words** are the plan doc's, word for word (`docs/STORY.md`, the lint): bumps, fights, being hit, waking, and what you mutter. One was missing: the pry bar's line on the Pack page. It is left blank, and asked for.
+
+**On the new bodies too (Matt, Dec 24: the townsfolk move to them in phase 5).** Fists, the bar, every way of giving in, the head rub, going down and a limb coming off were looked at on both kinds, and `tools/brawl-check.js` tries three townsfolk on the new ones. Found there: everybody who looks alike shares
+one painted picture, which is thrown away with its last wearer, so an arm left lying went black when its owner was gone. A part that comes off now keeps the picture (`samePaint`, `src/base.js`). **For build 4:** never paint blood or a wound into that picture, or it shows on everybody with that look.
+
+**For Matt to overrule:** how often a sign is missed; the bar's numbers and its price (18); half give up and half run; 2 in 3 watch; the drifter's distances, and his new gun after three days; a third of your Betties; where you wake (where you fell).
+
+**Not built, on purpose:** the room-sized brawl (quest 4); the notched bar of side quest 5 (phase 5); townsfolk with weapons other than the drifter's; showing what you mean with a raised bar, and faces that show it (parked for build 6 with the threats).
+
+**Known and small:** a thin thing dropped across the street's kerb lies through it (the kerb is drawn and not solid, since D-064).
+
 ## Open items
 
-- **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
-  player and loose things do. It goes with build 3 because that is where people chase, circle, back away and flee. Most of the time they should go round it or duck, but
-  not always: "People don't always pay attention." Somebody who hits their head on wood groans and rubs it, only groans in a fight, and is too angry to notice while chasing. Drunk townsfolk
-  (new: only the player was to get drunk) groan, maybe swear, rub their head and stumble off, in build 8. What to change is in `docs/HANDOFF.md`, "What build 2 left for later builds".
+- **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);
+  how often signs are missed; the frame rate with a fight going (benchmark v15). Drunk townsfolk who miss signs half the time, groan and stumble off: build 8. The words when a melee weapon is taken out, and the pry bar's line for the Pack page, come from the Story chat.
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
   "An axe splitting a log" and "Split wood knocking down"), taking a crate out of a handcart, and the new search page.
 - **After D-122, for Matt's eyes and ears:** the walk in motion, and its footfalls; letting go of a body after a long drag;
@@ -3923,8 +3952,8 @@ He restarts often to test things and deletes his saves as he goes. Asked, he fir
   onto it. Until then a new screen reuses the styles already in `index.html` and adds none of its own.
 - **Your body, after D-066 and D-067:** sidestepping plays the forward walk. In the air the legs stand or walk.
   (Punches: D-070.) The jointed hands are plain
-  coloured (art pass: painted). Townsfolk still have the drawn, fused hands; the jointed hand can be given to any
-  of them who needs to hold or point.
+  coloured (art pass: painted). Townsfolk still have the drawn, fused hands, but for a fighter near by
+  (`closingHands`, D-133); those can be given to any of them who needs to hold or point.
 - **Saved for later (Matt, Dec 16), no step chosen:** the gap where the beach's sea wall doesn't meet the beach; a
   beach that runs into the water unevenly instead of one flat ramp with a straight edge. (The porches, saved with
   these, were done with the solid rule, D-064.)
@@ -3940,9 +3969,8 @@ He restarts often to test things and deletes his saves as he goes. Asked, he fir
 - **Step 5a to tune (D-075, tuned in D-076 and D-077):** the melee's numbers, the sounds and the controller's feel stay
   Matt's to judge after each round; the counter is untried; menus with a controller wait for step 8. A light blow does not reach the dog at its stand-off
   (1.5 m): you step in or use a heavy one. From outside (shadows, tests) your guard arm sticks out sideways.
-  From D-077: townsfolk do not aim their
-  blows, use combinations, circle you or back away (the library has no sidestep or backward walk); running and
-  jumping cost no stamina; the three combinations and every stamina number are first guesses.
+  From D-077: (townsfolk aim their blows, use combinations, circle
+  you and back away, and running and jumping cost stamina, since D-133); the three combinations and every stamina number are first guesses.
 - **Step 5b to tune (D-080):** how far and how fast you are noticed; how hard the revolver and the drifter hit
   (three of his rounds put you down); how long the town remembers; whether a gun drawn in the street should
   frighten people and firing one be a crime (step 6, with guards); recorded gun sounds; bullet holes; bodies that

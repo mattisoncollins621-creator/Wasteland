@@ -98,15 +98,25 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: Matt's look at the new Jonah and Wren, then builds 3 and 4 (fuller combat)
+## Next: Matt plays build 3, then build 4 (what a fight leaves)
 
-**The live build is `638a005`** (434 checks, none failed): the new Jonah and Wren and their creator (D-130), on top of build 2, water (D-125), and its ladder put right (D-129, `f6d9e1f`).
-The order after them (D-121): builds 3 and 4, then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
+**The live build is `ebe0456`** (455 checks, none failed): phase 4's build 3, the fight itself (D-133). **Build 4 waits until Matt has played it and says go** (his rule). After build 4: a planning session with him for phase 4's other half, then build 5.
 
-**Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). **Answered on Dec 24:** "People are able to get up the ladder just fine now" (D-129) and "Jonah and Wren look good as well."
-"Arms, legs, and boots look good." The old save was not tried: he restarts a lot to test things and deletes his saves as he goes. Nothing of D-129 or D-130 is waiting on him now. **Benchmark v14 is read (D-131):** fifty people on the new bodies hold a steady 30 and cost the same as the townsfolk (fewer draws, no time saved).
+**Waiting on Matt from D-133:** playing it on the Chromebook (the list is at the end of the Phase 4 tab, "Build 3 as built"), benchmark v15, the eight sounds by ear, and the seven readings he can overrule.
+**Waiting on the Story chat:** the words when a melee weapon is taken out or put away ("put that thing away"), and one line for the pry bar on the Pack page (`about` in `src/items.js` is blank, and the lint lets that one be). Matt has the prompt. If they are final by build 4, they go in there.
 
-**Older saves need not work until phase 6 begins** (Matt's card, Dec 24, D-132). Build 3 makes the change first: an older save shows a note and a new game is started; settings are kept.
+**Build 4 is what a fight leaves** (Matt's cards, Dec 24): wounded people who crawl or limp, bandages and Medicine; limbs as weapons and the fear they cause; the molotov; blood on bodies, clothes and walls; bullet holes; you bleeding; the dog losing limbs; fire that spreads and scorched walls; the "Finding a body" words.
+
+- **Everything put on people must work on the new bodies too** (Matt, Dec 24): the townsfolk move to them in phase 5. Try it on a few townsfolk wearing them (`__wl.newBodies()`, then make people; it returns what puts the old ones back; `await __wl.painted()` before a picture), as `tools/brawl-check.js` does in "newer".
+- **Never paint blood or a wound into a person's picture on the new bodies:** everybody who looks the same shares it (`shared` in `src/base.js`), so it would show on all of them. Lay it on as its own thing (as the wounds and burns are now), or give that one person a picture of their own.
+- **A part that comes off keeps the picture** with `samePaint` (D-133). Whatever else outlives its owner must do the same, or it goes black.
+- The six shared townsfolk faces are finished (the Art tab, stage 5): for phase 5, nothing to do now.
+
+**Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (6 now) whenever what is saved changes.
+
+**Build 3's pieces:** `src/blows.js` (the poses of every swing, yours and theirs), `src/bout.js` (how a townsperson fights; `plead`), `src/stance.js` (feet that plant), `src/brawl.js` (onlookers, joining in, bumps, what is said), `src/duck.js` (hanging things), `src/bar.js` (the pry bar), `closingHands` in `src/hands.js` (hands that close, for a fighter near by),
+`WEAPONS` and `finish` in `src/combat.js`, `PROTECT`, `TAKES`, `YIELDS`, `DRIFTER_BAR` in `src/npc.js`, `BREATH` and `BARHAND` in `src/player.js`, `KNOCKED`, `blackOut`, `wakeAt`, `mayDie` in `src/main.js`. `tools/brawl-check.js` tries all of it. In other checks the odds of joining in and of onlookers are held at none (`brawl.was` puts them back).
+**A shape read by hand after a person has been moved and before they are drawn** needs `body.updateMatrixWorld(true)` first (an arm did not come off in a test that drew nothing, D-133).
 
 **What the new bodies leave for later builds:**
 
@@ -125,22 +135,8 @@ armour with the gear build, which must look good in the menu (the creator's figu
 
 **Still waiting on Matt from build 2:** the rest of the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
 
-**What build 2 left for later builds:**
+**What builds 2 and 3 left for later builds:**
 
-- **Builds 3 and 4:** the six (and later the fifteen) can go under for good until the protection switch is in. `NEVER_FIGHT` (`src/swim.js`) is the seven who never hit back: so far
-  only climbing out of the water asks it. **Their words are final (Matt, Dec 23): use them exactly as written, and write no stand-ins.** What to take is under "The words are final" below. They go into
-  `src/data/barks.json`; `overboard.js` shows how a line is asked for (`barks.say(group, who, { after, alive })`).
-- **Build 3, small (Matt, Dec 23):** townsfolk who walk or run into a hanging sign, a lantern or a banner make it swing or wave, as you do. Somebody he had chasing him ran through a banner and a sign, and neither
-  moved. Today `updateSwingers` (`src/swing.js`) looks only at the player's body (`area.swingPlayer`) and at loose things. Give it everybody near a hanging thing, and limp bodies, with the same reach and `cool`;
-  the push comes from their speed, so a run swings it harder. Look only at people close by, so 100 in town cost next to nothing, and add a check to the smoke test (a runner through a sign and through a banner).
-  **They try not to (Matt, the same day):** "In real life people would duck or go around it but they don't always have to in the game. People don't always pay attention." So, once for each hanging thing as somebody
-  comes up to it: go round it if the walking map has room beside it (as `npc.js` steps round people), or else dip the head and shoulders under it as they pass, or else not notice and hit it. First guesses, for Matt to
-  overrule: walking, about 1 in 6 doesn't notice; chasing, running scared or talking as they walk, about half (drunk too, from build 8). The dip is a bend of the neck and back made in code, in stride, and never the crouch clip: Matt
-  has already disliked people who "get into a crouch to run away" (DECISIONS.md, "Running away"). Look at it close up and from the side. Check that the hits still happen, so the swing is seen.
-  **Hitting their head hurts (Matt, the same day):** a wooden sign or a lantern, never a banner or other cloth. Calm: a groan, a stop of a second or two with one hand rubbing the head (`npc.handsOn`, as Junie's pointing
-  uses it: `src/reach.js`), then on their way. In a fight: only the groan. Chasing the player: nothing, they are too angry to notice (the sign still swings). Running scared: only the groan. Somebody with both hands full
-  or a missing arm doesn't rub. People hit in a fight groan as well. The groans are the pain sounds this build makes anyway (Matt picks them by ear): ask for one or two soft ones for this, with the Ludo cost first.
-  No new words are needed. He said it can be left out if it costs too much: it draws nothing new, so only the sounds playing at once need a cap.
 - **Build 8, small (Matt, Dec 23): drunk townsfolk.** "When they are drunk they groan, maybe swear, then rub their head and stumble off." Only the player was going to get drunk, so this adds a few background townsfolk
   leaving Lottie's late at night, weaving on their way home, who miss hanging things about half the time. Not the named people (the build chat's reading: Matt can overrule). It builds on build 3's groan and head rub.
   The weave is made in code on the ordinary walk: there is no stumbling clip in the library (look again, free ones first). Their few lines are final (Matt, Dec 23): the plan doc's Story tab, "Phase 4 words", part 4, "Going home drunk". Use them exactly as written.
@@ -154,7 +150,7 @@ armour with the gear build, which must look good in the menu (the creator's figu
 writes stand-ins for anything they cover; if a line is missing or does not fit what is built, ask Matt (the Story chat writes it). Only part 7, the perks, is open: it waits for build 9 to
 send each perk's effect.
 
-- **Builds 3 and 4 take:** part 3, the fifteen's own "Bumped", "Hit", "If you keep hitting" and "Waking up" (all fifteen have all four); part 4, "Running into people", "In a fight", "On fire" (in the
+- **Build 3 took all of these but "Finding a body", bandaging and the dead person's pockets, which are build 4's:** part 3, the fifteen's own "Bumped", "Hit", "If you keep hitting" and "Waking up" (all fifteen have all four); part 4, "Running into people", "In a fight", "On fire" (in the
   game since build 2) and "Finding a body"; part 6, what goes with those (hurt, badly hurt, out of breath, out of rounds, on fire, bandaging, winning one, a first killing, finding a body alone, a dead
   person's pockets, dragging somebody).
 - **How often a line is heard** is in part 2, under that heading: three game days' rest, the plainest one if all are resting, one own "Bumped" line a day, then "Hey." or "Watch it.", and a look the third time
@@ -202,8 +198,9 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-24, after the new Jonah and Wren)
+## Where things stand (2026-12-24, after build 3)
 
+- **Phase 4, build 3 (the fight itself) is published** (D-133): `ebe0456`, 455 checks; benchmark v15, saves version 6.
 - **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.
 - **Build 2's ladder is put right** (D-129): `f6d9e1f`, 425 checks.
 - **Phase 4, build 2 (water) is published** (D-125): `19acf26`, 424 checks; benchmark v13, saves version 5.
