@@ -3807,6 +3807,22 @@ drawn while the bodies are built.
 - **The same evening:** the other 18 clothes, the Company vest and helmet, and the diver's padded jacket were drawn, checked the same way and passed (27 pictures, 96 in all). The build starts with two of each, the other four pieces go in once
   the bodies work, and the armor waits for the gear build. Only benchmark v13, and Matt's word on how build 2 plays, are left before it starts.
 
+**D-128. Benchmark v13 is read: build 2 cost nothing that can be measured, and drawing has no room left (Dec 23).**
+
+Matt's Chromebook, in full screen, build `19acf26` (`docs/bench/2026-12-23-chromebook-v13.txt`). All twelve steady-30 steps are 100% on the beat, the new water step among them (six swimming, one on the ladders, eleven over
+the edge: work 14.7 ms of 24). In 80 s of play in town every frame was on time and every part was inside its budget.
+
+- **One line is over, by 0.1 ms:** sending the picture, 11.1 of 11 with 50 people. Not build 2's doing, and nothing to fix now: the processor was a tenth slower in that step (yardstick 12.4 ms, 11.1 at best), the same step
+  at the end of the run took 10.7, and the two v12 runs took 11.0 and 10.5 with a few more draws (258 and 262; 247 now). But 10.5 to 11.1 of 11 means there is no room.
+- **What it means for the new Jonah and Wren:** a person costs about 2.8 draws now (241 with 50 people, 382 with 100). Body, head, hair, beard, top and trousers drawn one by one would be six or seven. For the two of them that is small,
+  but the same bodies are meant for townsfolk later (six shared faces), and one draw more on each of 50 people is about half a millisecond to one. **So clothes, hair and beard are joined into the body's one model and one picture
+  when they are put on, and a dressed person costs no more draws than today.** The head stays its own, because its face moves. Scars, tattoos and stubble are painted into the picture, never laid over it.
+- *Full screen* draws 14 percent more picture and costs the graphics chip 0.2 to 1.2 ms (13.0 to 16.9 of 22). Fine.
+- *Hot:* the three steps at the end held 100%. One frame in the 50-person step was late (50 ms).
+- *Doors:* 50 trips leak nothing (250 MB before, 147 after, 265 at most; 245 shapes and 138 pictures both times).
+- *Drawn to the fog's end* (D-118) saves 7 draws of 247 and none of 613. Third run that says so: not worth building.
+- *Uncapped steps* are lower than on v12 (51 buildings 42 to 38 a second): the processor was slower for them (yardstick 24 to 30 ms, 20 before), and the game is played at a steady 30.
+
 ## Open items
 
 - **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the

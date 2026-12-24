@@ -96,14 +96,15 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: the new Jonah and Wren (D-126, D-127): every picture is in; benchmark v13 is what it waits for
+## Next: the new Jonah and Wren (D-126 to D-128): every picture is in and benchmark v13 is read
 
 **The live build is `19acf26`** (424 checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
 come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
 **Before that build starts (Matt's cards, Dec 23, D-126):**
 
-1. Read his benchmark v13. Separate hair, tops and trousers are more to draw.
+1. Benchmark v13 is read (D-128): a steady 30 everywhere, the water too, but sending the picture is at 10.5 to 11.1 ms of its 11. **A dressed person may cost no more draws than now (about 2.8):** join clothes, hair and beard
+   into the body's one model and one picture when they are put on, keep the head its own, and paint scars, tattoos and stubble into the picture. Count the draws before and after, and compare the 50-person step on Matt's next run.
 2. All 24 pictures of starter clothes are drawn, checked and in the repo (Dec 23, D-127). Nothing is left to check. Start with two of each: the sweater, the coat, the canvas trousers and the wool trousers. The shirt, the
    jacket, the denim and the patched trousers go in once the bodies work. The apron, the Company vest and helmet, and the diver's jacket are drawn and checked too, and wait for the gear build. What to mend as they
    are made is in `docs/ART.md`, "The sweater and the trousers passed" and "The other 18 clothes...".
@@ -113,8 +114,7 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 
-**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built"; a benchmark v13 run (its water step is new; sending the picture had
-0.4 to 0.5 ms left of its 11); the five sounds by ear; and whether Opus 5.6 goes on with builds 3 to 6 ("Matt plays it to decide").
+**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built" (the benchmark is done, D-128); the five sounds by ear; and whether Opus 5.6 goes on with builds 3 to 6 ("Matt plays it to decide").
 
 **What build 2 left for later builds:**
 
@@ -251,8 +251,8 @@ What it left that a later build will meet:
   No sounds for the ladder or the haul yet (Matt's to choose).
   For phase 4 (the plan's "Water needs townsfolk who can swim"): the ladders' data is anyone's, the climbing is
   the player's own; townsfolk need their own mover over `area.ladders` (D-112).
-- **Draws:** sending the picture is 10.6 ms of 11 on the Chromebook with 50 people, and 11.5 in the gunfight step
-  (D-114). Builds 1 and 2 added none in town (the shelf
+- **Draws:** sending the picture is 10.5 to 11.1 ms of 11 on the Chromebook with 50 people (v12 and v13, D-128), and 10.7 in the gunfight step.
+  Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
 - **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),
   `tools/build2-check.js`, `tools/build3-check.js` and `tools/bodies-check.js` (D-119; its `fresh(place, count)`
