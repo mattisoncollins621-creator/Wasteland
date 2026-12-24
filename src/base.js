@@ -180,12 +180,17 @@ function canvas(key, w, h, list, draw) {
     } };
     shared.set(key, c); live.add(c); c.paint();
   }
+  return wear(c);
+}
+function wear(c) {
   c.users++;
   const m = new THREE.MeshLambertMaterial({ map: c.target.texture }); m.userData.own = true; Object.defineProperty(m.userData, 'canvas', { value: c });      // (not copied with the material)
   // (The last of those who wear it has gone, or been made again: so has the picture.)
-  let held = true; m.addEventListener('dispose', () => { if (!held) return; held = false; if (!--c.users) { c.dead = true; shared.delete(key); live.delete(c); c.target.dispose(); } });
+  let held = true; m.addEventListener('dispose', () => { if (!held) return; held = false; if (!--c.users) { c.dead = true; shared.delete(c.key); live.delete(c); c.target.dispose(); } });
   return m;
 }
+/** The same paint for a part that came off somebody: a material of its own, so the picture is kept while the part lies there and they are gone (D-133). Anybody else's paint as it is. */
+export function samePaint(m) { const c = m?.userData?.canvas; if (!c || c.dead) return m; const n = wear(c); n.color.copy(m.color); n.emissive.copy(m.emissive); return n; }
 /** What the skin's paint is multiplied by for a shade (in linear light). */
 export const shadeOf = (name, skin) => { const t = SKINS[skin]?.[1], r = bases[name].skin; return new THREE.Vector3(...(t ? t.map((v, i) => lin(v) / lin(r[i])) : [1, 1, 1])); };
 /** The colour of bare skin in a shade: for the player's own jointed hands. */

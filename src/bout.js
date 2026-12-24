@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { WEAPONS, COMBOS, COMBO, SIDES, strike, tire, inReach, comboFor } from './combat.js';
 import { clips } from './assets.js';
 import { swingPose, readyPose, guardPose, fistPose, gripOn, arc } from './blows.js';
+import { REACH } from './reach.js';
+import { rodIn } from './hands.js';
+import { BAR } from './bar.js';
 
 /**
  * stand     metres from middle to middle they fight at: with their fists, with a pry bar
@@ -28,6 +31,9 @@ export const BOUT = { stand: [0.98, 1.28], circle: 0.72, turn: [0.9, 2.4], out: 
   feet: { apart: 0.38, lead: 0.38, quick: 0.18, crouch: 0.03 } };
 const rand = (a, b) => a + Math.random() * (b - a), ease = (u) => u * u * (3 - 2 * u), turned = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _hq = new THREE.Quaternion(), _hv = new THREE.Vector3();
+/** How much further right, lower and nearer a townsperson holds a bar ready than you do (metres). */
+const HOLD = [0.03, -0.08, -0.08];
 const EYES = 1.62, STRAIGHT = { light: { clip: 'Punch_Jab', at: 0.2, far: 0.79 }, heavy: { clip: 'Punch_Cross', at: 0.3, far: 0.73, slow: 0.55 }, low: { clip: 'Melee_Hook', at: 0.27, far: 1.3 } };
 const goal = () => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), drive: 0, firm: true });
 
@@ -89,6 +95,7 @@ export class Bout {
     if (this.phase === 'in') { this.phase = 'round'; this.t = 0; }
     // Going round: to one side, at the distance they fight at; then in for a run of blows; then back out for a moment.
     if (this.phase === 'out') {
+      if (this.aim === 'body' && this.t > 0.35) this.aim = Math.random() < 0.5 ? 'head' : this.hand > 0 ? 'right' : 'left';      // (back up to the shoulder: a bar is not held out like a spear)
       if (this.t > this.outT) { this.phase = 'round'; this.t = 0; } else { const w = 0.35 * this.way; this.drift(-ux * BOUT.back - uz * w, -uz * BOUT.back + ux * w); return; }
     }
     if ((this.wayT -= dt) <= 0) { this.wayT = rand(...BOUT.turn); if (Math.random() < 0.55) this.way = -this.way; }
@@ -157,7 +164,9 @@ export class Bout {
    */
   hands(dt, hold) {
     const n = this.n, k = n.scale, o = n.obj.position, sn = Math.sin(n.yaw), cs = Math.cos(n.yaw), S = this.swing, H = this.H;
-    const rx = -cs, rz = sn, ey = o.y + EYES * k, at = (q, out) => out.set(o.x + (rx * q[0] + sn * q[2]) * k, ey + q[1] * k, o.z + (rz * q[0] + cs * q[2]) * k), dir = (q, out) => out.set(rx * q[0] + sn * q[2], q[1], rz * q[0] + cs * q[2]);
+    // (Their eyes are lower than standing: knees bent, weight on both feet.)
+    if (!S && hold) { const low = Math.max(0, Math.min(0.24, (o.y + EYES * k - n.headAt(_a).y) / k - 0.09)); this.sunk = (this.sunk || 0) + (low - (this.sunk || 0)) * Math.min(1, dt * 5); }
+    const rx = -cs, rz = sn, ey = o.y + (EYES - (this.sunk || 0)) * k, at = (q, out) => out.set(o.x + (rx * q[0] + sn * q[2]) * k, ey + q[1] * k, o.z + (rz * q[0] + cs * q[2]) * k), dir = (q, out) => out.set(rx * q[0] + sn * q[2], q[1], rz * q[0] + cs * q[2]);
     if (S) {
       S.t += dt;
       if (S.t <= S.at || !S.mark) {
@@ -176,9 +185,11 @@ export class Bout {
       if (S) { P = swingPose(S.side, u, pk, S.mark, { landed: S.landed, heavy: S.heavy }); this.pose = P; twist = (S.side === 'left' ? -1 : 1) * (S.heavy ? 0.5 : 0.36) * (u < pk ? (u / pk < 0.45 ? -0.7 * ease(u / pk / 0.45) : -0.7 + 1.7 * ease((u / pk - 0.45) / 0.55)) : on); lean = 0.12 * on + (S.low ? 0.55 * on : 0); }
       else { const want = guard ? guardPose() : readyPose(this.aim), q = Math.min(1, dt * (guard ? 20 : 10)), w = this.pose; P = this.pose = w ? { g: w.g.map((v, i) => v + (want.g[i] - v) * q), d: arc(w.d, want.d, q) } : want; }
       wr = hold || S ? 1 : 0;
+      // (Held ready it is nearer the chest than yours, which has to be in your view.)
+      if (!guard) P = { g: P.g.map((v, i) => v + HOLD[i] * (1 - on)), d: P.d };
       // (The grip, and the hand that is on it: the same as yours.)
       const G = at(P.g, _b).clone(), d = dir(P.d, new THREE.Vector3()).normalize(), sh = at([0.18, -0.2, -0.04], _c), T = gripOn(G, d, sh, 0);
-      H.r.p.copy(G); H.r.f.copy(T.f); H.r.n.copy(T.n); H.r.p.addScaledVector(T.n, -0.0165);
+      H.r.p.copy(G); H.r.f.copy(T.f); H.r.n.copy(T.n); if (n.fist) H.r.p.addScaledVector(T.f, REACH.palm * k - rodIn(BAR.r, n.fist.k)[0] * n.fist.k * k).addScaledVector(T.n, REACH.thick * k - rodIn(BAR.r, n.fist.k)[1] * n.fist.k * k); else H.r.p.addScaledVector(T.n, -0.0165);
       if (guard) { const c = G.clone().addScaledVector(d, 0.27 * k), nn = dir([0, 0, 1], new THREE.Vector3()), f = new THREE.Vector3().crossVectors(d, nn).normalize(); if (f.y < 0) f.negate(); H.l.p.copy(c).addScaledVector(nn, -0.02); H.l.f.copy(f); H.l.n.copy(nn); wl = 1; }
     } else if (S) {
       const sg = S.hand, F = fistPose(S.side, sg, u, pk, S.mark, [sg * 0.17, -0.24, 0.3]), h = sg > 0 ? H.r : H.l;
@@ -207,11 +218,13 @@ export class Bout {
 export function plead(n, what, t) {
   const P = (n._plead ??= { l: goal(), r: goal(), w: 0 }), k = n.scale, o = n.obj.position, sn = Math.sin(n.yaw), cs = Math.cos(n.yaw), rx = -cs, rz = sn, ey = o.y + EYES * k;
   const put = (h, p, f, q) => { h.p.set(o.x + (rx * p[0] + sn * p[2]) * k, ey + p[1] * k, o.z + (rz * p[0] + cs * p[2]) * k); h.f.set(rx * f[0] + sn * f[2], f[1], rz * f[0] + cs * f[2]).normalize(); h.n.set(rx * q[0] + sn * q[2], q[1], rz * q[0] + cs * q[2]).normalize(); };
+  // (On their own head, wherever it has got to: its bone's own frame, x to their right, y up out of the crown, z out of the face.)
+  const own = (h, p, f, q) => { n.headAt(h.p); n._head.getWorldQuaternion(_hq); h.p.add(_hv.set(-p[0], p[1], p[2]).multiplyScalar(k).applyQuaternion(_hq)); h.f.set(-f[0], f[1], f[2]).applyQuaternion(_hq).normalize(); h.n.set(-q[0], q[1], q[2]).applyQuaternion(_hq).normalize(); };
   const bob = Math.sin(t * 5.2) * 0.012, L = n.sheet.limbs, able = [L.leftArm > 0, L.rightArm > 0]; let lean = 0, one = null;
   if (what === 'cover') {
     // Arms up over the head and the head down between them.
-    for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * -0.03, 0.13 + bob * 0.5 + (sg > 0 ? 0.02 : 0), 0.05 + (sg > 0 ? 0.04 : 0)], [-sg * 0.75, 0.25, -0.35], [0, -1, -0.25]); lean = 0.42; n.dipNeck = 0.42;
-  } else if (what === 'face') { put(P.r, [0.05, -0.02, 0.105], [-0.35, 0.9, 0.05], [-0.35, 0, -1]); one = 'r'; }
+    for (const [h, sg] of [[P.l, -1], [P.r, 1]]) own(h, [sg * 0.055, 0.2 + bob * 0.4, sg > 0 ? 0.015 : -0.045], [-sg * 0.8, 0.12, -0.55], [-sg * 0.35, -1, 0]); lean = 0.42; n.dipNeck = 0.42;
+  } else if (what === 'face') { own(P.r, [0.078, 0.055 + bob * 0.3, 0.07], [-0.12, 0.95, 0.12], [-0.85, 0, -0.5]); one = 'r'; n.dipNeck = 0.14; }
   else if (what === 'open') for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * 0.22, -0.46 + bob, 0.36], [sg * 0.15, 0.35, 0.9], [0, 0.85, 0.35]);
   else for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * 0.27, -0.09 + bob + (sg > 0 ? 0.02 : 0), 0.31], [-sg * 0.06, 1, 0.12], [0, -0.1, 1]);              // up, palms out
   P.w = Math.min(1, P.w + 0.12);

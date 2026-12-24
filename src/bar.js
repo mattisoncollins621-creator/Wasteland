@@ -4,6 +4,7 @@
 // One shape for every bar there is: yours, the drifter's, one lying about. +y runs up it to the hook, the hook and its
 // claws are toward +z, and the middle of the fist that holds it is at the origin.
 import * as THREE from 'three';
+import { rodIn } from './hands.js';
 
 /** r: how thick what the hand is round is (radius); head: where a swing meets something (the back of the hook: up, ahead); tip: the chisel's end; reach: metres from the fist to the head. */
 export const BAR = { r: 0.0165, head: [0.385, 0.02], tip: -0.165, reach: 0.385, half: [0.03, 0.29, 0.075] };
@@ -51,9 +52,14 @@ export function looseBar() {
 const _x = new THREE.Vector3(), _m = new THREE.Matrix4();
 /**
  * A bar in the right fist of somebody the clips move: a child of the hand's own bone, so it goes wherever the hand
- * does. fit: how that outfit's hand is drawn (hands.json: y along the fingers, z out of the palm), or null.
+ * does. fit: how that outfit's hand is drawn (hands.json: y along the fingers, z out of the palm), or null. hands:
+ * the ones that close, in place of the drawn ones (src/hands.js, closingHands): the bar is in the right one.
  */
-export function barInHand(hand, fit, scale = 1) {
+export function barInHand(hand, fit, scale = 1, hands = null) {
+  if (hands) {
+    const m = barMesh(), at = rodIn(BAR.r, hands.k); m.quaternion.setFromRotationMatrix(_m.makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+    m.position.set(0, ...at); m.scale.setScalar(1 / (scale * hands.k)); hands.roots.r.add(m); return m;
+  }
   const f = fit ? new THREE.Vector3(...fit.y) : new THREE.Vector3(0, -1, 0), n = fit ? new THREE.Vector3(...fit.z) : new THREE.Vector3(1, 0, 0);
   n.addScaledVector(f, -n.dot(f)).normalize();
   const up = new THREE.Vector3().crossVectors(f, n).normalize(), m = barMesh();                     // (the thumb's side of the fist: up the bar)

@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { handMark } from './base.js';
-import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
+import { makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
@@ -47,82 +47,7 @@ const BACK = { level: 0.075, down: 0.3, busy: 0.22, drag: [0.2, 0.25] };      //
 // front instead of straight in from the side; square: how far your wrist bends (radians) before the fingers slant
 // across the limb instead; slant: the most they do; open: how far past `wide` the fingers open for a thick limb.
 const GRIP = { over: -0.45, fore: 0.1, square: 0.45, slant: 0.9, open: 1.15 };
-const CUT = 0.010;       // the outfit's drawn hand is taken off this far past the wrist joint; the jointed hand covers the end
 
-/**
- * The outfit's own drawn hands taken off a body (its shape copied first: the shape is shared with the townsfolk).
- * The outfits' weights fade from forearm to hand along the arm, so "moves with the hand bone" does not say what is
- * hand: a cuff's end moves with it too. What is hand is said by where it is: past the wrist and no wider than a
- * wrist (WRIST), or further past it than any cuff reaches (PAST). Those points are drawn in to the middle of the
- * wrist, inside the jointed hand, so the cuff's end closes round the new wrist like the inside of a sleeve instead
- * of ending in a torn edge. Everything left that moved with the hand bone now goes with the forearm alone, and keeps
- * its shape when the wrist bends inside it. Returns the new shape.
- */
-const WRIST = 0.045, PAST = 0.03;
-function withoutHands(body) {
-  const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
-  const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
-  // (Jonah's and Wren's sleeves are known for what they are: the top has the right half of the picture to itself, D-130.)
-  const uv = geo.attributes.uv, own = !!geo.userData.topPage, sleeve = (i) => uv.getX(i) > 0.5;
-  // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
-  const S = bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
-  const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
-  for (const s of ['l', 'r']) {
-    const hi = bones.findIndex((b) => b.name === 'hand_' + s), li = bones.findIndex((b) => b.name === 'lowerarm_' + s);
-    if (hi < 0 || li < 0) continue;
-    // Where the wrist and elbow are in the shape's own (drawn) pose, from the skeleton's bind matrices.
-    const H = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[hi]).invert());
-    const E = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[li]).invert());
-    const along = H.clone().sub(E).normalize();
-    let long = false;
-    if (own) {
-      // Inside a long sleeve the wrist is plain skin, as the jointed hand is: painted, the ball of the thumb's shadow showed as a dark notch at the cuff.
-      const at = (i) => { p.fromBufferAttribute(pos, i).sub(H); const a = p.dot(along); return p.addScaledVector(along, -a).length() < 0.09 ? a : -1; };
-      for (let i = 0; i < pos.count && !long; i++) long = sleeve(i) && at(i) > -0.01;
-      if (long) for (let i = 0; i < pos.count; i++) if (!sleeve(i) && at(i) > -0.09) uv.setXY(i, ...geo.userData.plain);
-      // The cuff's edge is turned in by half a centimetre: its inner rim goes on in to the wrist, or with the hand bent back one saw past it out through the sleeve.
-      if (long) {
-        const side = new THREE.Vector3(0, 1, 0).cross(along).normalize(), up = along.clone().cross(side);
-        for (const i of geo.userData.rim) if (at(i) > -0.03) {
-          const t = Math.atan2(p.dot(up), p.dot(side)); p.copy(side).multiplyScalar(Math.cos(t) * 0.02).addScaledVector(up, Math.sin(t) * 0.016).addScaledVector(along, -0.02).add(H);
-          pos.setXYZ(i, p.x, p.y, p.z); si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
-        }
-      }
-    }
-    for (let i = 0; i < pos.count; i++) {
-      let w = 0;
-      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi) w += sw.getComponent(i, k);
-      if (w === 0) continue;
-      p.fromBufferAttribute(pos, i).sub(H);
-      const a = p.dot(along), wide = p.addScaledVector(along, -a).length();
-      if (own ? a > (long ? -0.055 : CUT) && !sleeve(i) : w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
-        gone[i] = 1;
-        if (own) {                          // (a bare forearm goes on into the jointed hand, narrowing, so that the two meet in a clean line)
-          // (In a long sleeve that is done out of sight: the jointed hand's own wrist reaches four centimetres back into it.)
-          p.normalize(); if (long) nor.setXYZ(i, along.x, along.y, along.z); else nor.setXYZ(i, p.x, p.y, p.z);
-          p.multiplyScalar(Math.min(wide, long ? 0.014 : 0.02)).addScaledVector(along, long ? -0.044 : 0.034).add(H); pos.setXYZ(i, p.x, p.y, p.z);
-        } else { pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z); }
-        si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
-        continue;
-      }
-      // (The outfits are drawn with the wrist as the skeleton rests, but if one were not, the point is moved to
-      // where the forearm bone puts it in the same place.)
-      was.elements.fill(0); now.elements.fill(0);
-      for (let k = 0; k < 4; k++) {
-        const b = si.getComponent(i, k), x = sw.getComponent(i, k);
-        add(was, S[b], x); add(now, S[b === hi ? li : b], x);
-        if (b === hi) si.setComponent(i, k, li);
-      }
-      m.copy(now).invert().multiply(was);
-      p.fromBufferAttribute(pos, i).applyMatrix4(m); pos.setXYZ(i, p.x, p.y, p.z);
-      p.fromBufferAttribute(nor, i).transformDirection(m); nor.setXYZ(i, p.x, p.y, p.z);
-    }
-  }
-  const idx = geo.index.array, keep = [];
-  for (let t = 0; t < idx.length; t += 3) if (!(gone[idx[t]] && gone[idx[t + 1]] && gone[idx[t + 2]])) keep.push(idx[t], idx[t + 1], idx[t + 2]);
-  geo.setIndex(keep);
-  return geo;
-}
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
 const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

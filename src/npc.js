@@ -18,7 +18,7 @@ import { Ragdoll, HUMAN, RAG, PEOPLE_GROUPS } from './ragdoll.js';
 import { Reach } from './reach.js';
 import { Stance } from './stance.js';
 import { Work, TASKS, TASK, LOAD } from './work.js';
-import { handsInfo } from './hands.js';
+import { handsInfo, closingHands } from './hands.js';
 import { Swim, SWIMMER, ASHORE, NEVER_FIGHT, afloat, stranded } from './swim.js';
 import { Bout, BOUT, plead, pleadEnd } from './bout.js';
 import { barInHand } from './bar.js';
@@ -172,6 +172,7 @@ export const TAKES = {
   hester: { hands: [null, null], stay: 5 }, price: { hands: [null, null], stay: 4.5 }, verna: { hands: ['face', null], stay: 4.5 }, corwin: { hands: [null, null], stay: 4.5 },
 };
 /** Somebody who fights and has had enough (D-133): how often they put their hands up, instead of running; how long they stand so; how they back off. */
+export const FISTS = { on: 9, off: 11 };      // metres from the eye within which a fighter's hands are drawn closed (one drawing more each)
 export const YIELDS = { often: 0.5, stay: [5, 8], back: 0.9, near: 3.2 };
 /** States in which their feet and arms are the fight's own (src/bout.js). */
 const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);
@@ -185,10 +186,10 @@ export class NPC {
     this.index = index; this.area = area; this.person = person; this.aware = 0;
     // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
     // (`look`: someone who is not one of the six but has a look of their own: the Mouton sisters, src/bodies.js.)
-    const { obj, body, headMesh, scale, set, look: worn } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
+    const { obj, body, headMesh, scale, set, skinColour, look: worn } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
-    this.far = false; this.look = worn || null;                  // (what they wear: which way its hands are drawn, src/reach.js)
+    this.far = false; this.skinColour = skinColour; this.look = worn || null;                  // (what they wear: which way its hands are drawn, src/reach.js)
     this.sheet = townsperson(index + 1, ['work_clothes', 'dock_coat'][index % 2]);   // the same sheet as the player's (D-063)
     if (person) { this.sheet.name = person.name; this.name = person.name; }
     this.mixer = new THREE.AnimationMixer(obj);
@@ -330,8 +331,28 @@ export class NPC {
   /** Something to fight with in their right hand ('pry_bar'), or nothing. */
   takeUp(kind) {
     this.wields = kind;
-    if (kind && !this.bar) { let h = null; this.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r' && !h) h = o; }); if (h) this.bar = barInHand(h, handsInfo()?.outfits?.[this.look?.outfit]?.r || null, this.scale); }
+    if (kind && !this.bar) { const B = this.boneMap(); if (B.hand_r) { this.fists(); this.bar = barInHand(B.hand_r, handsInfo()?.outfits?.[this.look?.outfit]?.r || null, this.scale, this.fist); } }
     if (this.bar) this.bar.visible = !!kind;
+    if (kind || this.state !== 'fight') this.fisted(!!kind);
+  }
+  boneMap() { const B = {}; this.obj.traverse((o) => { if (o.isBone && !B[o.name]) B[o.name] = o; }); return B; }
+  /** Hands that close (src/hands.js): made the first time they are wanted. */
+  fists() { if (this.fist === undefined) this.fist = (this.look && closingHands(this.mesh, this.boneMap(), this.look, this.skinColour)) || null; return this.fist; }
+  /** Those on, or their own drawn ones again (far away it is the drawn ones always: too small to tell). */
+  fisted(on) {
+    const F = on ? this.fists() : this.fist, M = this.mesh; if (!F) return;
+    if (on !== !!F.was) {
+      if (on) { F.was = M.userData.lods || [M.geometry, M.geometry]; M.userData.lods = [F.shape, F.was[1]]; } else { if (M.userData.lods[0] === F.shape) M.userData.lods = F.was; F.was = null; }
+      if (!this.far || M.geometry === F.shape) M.geometry = M.userData.lods[this.far ? 1 : 0];
+    }
+    F.mesh.visible = on && !this.far;
+  }
+  /** In a fight, and near enough to be seen, their hands are fists; round a bar one is, and the other open behind it as a guard. */
+  fistTick(dt, d2) {
+    const F = this.fist, on = !!F?.was, fights = this.state === 'fight' || (on && this.state === 'hit');
+    const want = !!this.wields || (fights && d2 < (on ? FISTS.off : FISTS.on) ** 2); if (want !== on) this.fisted(want);
+    if (!want || !this.fist) return;
+    this.fist.set('r', this.wields ? 'grip' : 'fist'); this.fist.set('l', this.wields ? (this.guardUp > 0 && !this.blow ? 'press' : 'relaxed') : 'fist'); this.fist.tick(dt);
   }
   /** What is in their hand falls from it, a real one from there on. */
   letGoOf() {
@@ -860,7 +881,7 @@ export class NPC {
       const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.yaw), Math.cos(Math.atan2(dx, dz) - this.yaw));
       if (d < LOOK.near && Math.abs(e.y - headY) < 2 && Math.abs(rel) < LOOK.front) {
         if ((this.lookT = (this.lookT ?? rand(0.2, 1.2)) - dt) <= 0) { this.looking = !this.looking; this.lookT = rand(...(this.looking ? LOOK.hold : LOOK.away)); }
-        if (this.looking || d < LOOK.close || hero.armed || (hero.crouched && this.aware >= 1)) {
+        if (this.looking || d < LOOK.close || hero.armed || hero.wields || (hero.crouched && this.aware >= 1)) {
           yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, Math.atan2(e.y - headY, Math.max(0.4, d))));
         }
       } else { this.looking = false; this.lookT = undefined; }
@@ -1205,7 +1226,7 @@ export class NPC {
     R.sync();
     this.limpNow = true; this.obj.rotation.set(0, this.yaw, 0);
     this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);       // (lying, they reach further from where they are than standing)
-    this.dropCarried(); this.handsOn(null); this.letGoOf(); this.bout?.end(); if (this.reach) this.reach.dip = 0; this.dipNeck = 0;
+    this.dropCarried(); this.handsOn(null); this.letGoOf(); this.fisted(false); this.bout?.end(); if (this.reach) this.reach.dip = 0; this.dipNeck = 0;
     this.area.onLimp?.(this);
     return R;
   }
@@ -1956,10 +1977,10 @@ export class NPC {
     const far = this.far ? dd > PEOPLE_LOD.near ** 2 : dd > PEOPLE_LOD.far ** 2;
     if (far !== this.far) {
       this.far = far;
-      this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0];
+      this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0]; if (this.fist) this.fist.mesh.visible = !!this.fist.was && !far;
       if (this.headMesh) this.headMesh.geometry = this.headMesh.userData.lods[far ? 1 : 0];
     }
-    let shown = true; this.near = dd < TASK.near ** 2;
+    let shown = true; this.near = dd < TASK.near ** 2; this.eyeD2 = dd;
     if (lod) {
       _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
       const d2 = camera.position.distanceToSquared(p);
@@ -1983,7 +2004,7 @@ export class NPC {
   /** The clips played on by `dt`, and what goes on top of them: getting up, a look, hands put to something. */
   playOn(dt) {
     if (this.load) this.loadHands(); else if (this.carried && this.carried.visible) this.carryHands();
-    this.bout?.hands(dt, this.state === 'fight' && this.bout.feet);
+    this.bout?.hands(dt, this.state === 'fight' && this.bout.feet); if (this.bout || this.fist) this.fistTick(dt, this.eyeD2 ?? 0);
     if (this.state === 'yield' || this.state === 'take') { const Y = this.stand_; if (Y.hands) plead(this, Y.hands, Y.t); }
     if (this.sore) soreHand(this);                               // (a hand to the head they have just hit: D-133)
     this.workTick(dt, this.near);
@@ -2022,7 +2043,7 @@ export class NPC {
     this.mixer.uncacheRoot(this.obj);
     area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
     this.work?.end(); this.work = null;
-    this.mesh?.skeleton.dispose();
+    this.mesh?.skeleton.dispose(); this.fist?.dispose();
     // This person's own add-on shapes (people.js fuse) and skin-matched body material (assets.js skinMaterial).
     this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });
   }

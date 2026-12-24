@@ -5,6 +5,7 @@
 // later says for itself how bloody it is (Matt: melee weapons "will need to cause more gore depending on the weapon").
 import * as THREE from 'three';
 import { RAG } from './ragdoll.js';
+import { samePaint } from './base.js';
 
 /**
  * drops: how many drops a wound of gore 1 throws; speed: how fast, slowest to fastest (m/s); size: their radius (m).
@@ -422,19 +423,20 @@ export function makeGore(scene) {
      */
     sever(npc, part, dir, area) {
       if (!api.on || !CUT[part]) return null;
+      if (part.endsWith('Arm')) { if (part === 'rightArm') npc.letGoOf?.(); npc.fisted?.(false); }       // (what it held falls by itself, and the part has its own hand: D-133)
       const gone = npc.severed?.[part], high = !!gone && !!CUT_HIGH[part] && !npc.severed[part + 'High'];
       if (gone && !high) return null;
       const name = high ? CUT_HIGH[part] : CUT[part];
       const bones = {}; let body = null;
       npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; else if (o.isSkinnedMesh && !body) body = o; });
       const b = bones[name]; if (!b || !body) return null;
-      npc.obj.updateWorldMatrix(true, true); body.skeleton.update();
+      npc.obj.updateWorldMatrix(true, true); body.updateMatrixWorld(true); body.skeleton.update();       // (the skin's own frame too: it is brought up to date only when it is drawn)
       const cut = b.getWorldPosition(new THREE.Vector3()), piece = new THREE.Group(), box = new THREE.Box3(), center = new THREE.Vector3();
       const r = (THICK[name.replace(/_[lr]$/, '')] || 0.05) * (npc.scale || 1), big = npc.scale || 1;
       // The piece's own axes (D-122): y along the limb from the cut to its far end (for a head, up), so that it is a
       // long thin thing that lies and is held as one, whichever way it was turned when it came off.
       const turn = new THREE.Quaternion(), back = new THREE.Quaternion(), along = new THREE.Vector3(0, 1, 0);
-      let own = null, hold = null;
+      let own = null, hold = null; const paints = [], paint = (m) => { const n = samePaint(m); if (n !== m) paints.push(n); return n; };
       if (part === 'head') {
         // The head (and whatever is on it: a hat, glasses, the blood of an earlier wound) is a rigid thing on the neck's last bone: it is lifted off whole.
         const kids = b.children.filter((c) => !c.isBone && c.visible && !c.userData.stump);
@@ -445,7 +447,7 @@ export function makeGore(scene) {
         for (const k of kids) if (!k.userData.wound && k.geometry) { if (!k.geometry.boundingBox) k.geometry.computeBoundingBox(); box.union(one.copy(k.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(flat, k.matrixWorld))); }
         if (box.isEmpty()) return null;
         const mid = box.getCenter(new THREE.Vector3()); center.copy(mid).applyQuaternion(turn); box.translate(mid.clone().negate());
-        for (const k of kids) { const c = k.clone(); _m.multiplyMatrices(flat, k.matrixWorld); _m.elements[12] -= mid.x; _m.elements[13] -= mid.y; _m.elements[14] -= mid.z; _m.decompose(c.position, c.quaternion, c.scale); piece.add(c); k.visible = false; }
+        for (const k of kids) { const c = k.clone(); _m.multiplyMatrices(flat, k.matrixWorld); _m.elements[12] -= mid.x; _m.elements[13] -= mid.y; _m.elements[14] -= mid.z; _m.decompose(c.position, c.quaternion, c.scale); if (c.material && !Array.isArray(c.material)) c.material = paint(c.material); piece.add(c); k.visible = false; }
         // (By the hair, from above.)
         hold = { at: [0, box.max.y, 0], palm: [0, 1, 0], fingers: [0, 0, -1], tube: -0.012, pose: 'grip', off: 0, along: 0.095, turn: 0.3 };
       } else {
@@ -488,7 +490,7 @@ export function makeGore(scene) {
         const mid = box.getCenter(new THREE.Vector3()); center.copy(mid).applyQuaternion(turn).add(cut); box.translate(mid.clone().negate());
         for (let i = 0; i < pos.length; i += 3) { pos[i] -= mid.x; pos[i + 1] -= mid.y; pos[i + 2] -= mid.z; }
         own = new THREE.BufferGeometry(); own.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uvs.length) own.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); smooth(own);
-        const m = new THREE.Mesh(own, body.material); m.castShadow = true; piece.add(m);
+        const m = new THREE.Mesh(own, paint(body.material)); m.castShadow = true; piece.add(m);
         // A forearm or a shin is held in one hand, round the wrist or the ankle, the raw end up and away from you. (Whole
         // upper arms and thighs, too thick to go round, lie across both arms.)
         hold = grip ? { at: [-mid.x, end + grip.at * big - mid.y, -mid.z], palm: [1, 0, 0], fingers: [0, 0, 1], tube: grip.r * big, pose: 'round', off: 0, along: null, turn: 0, tilt: HELD_LIMB, reach: 0.44 } : { across: true, r: Math.max(0.04, (box.max.x - box.min.x) / 2) };
@@ -506,7 +508,7 @@ export function makeGore(scene) {
       piece.name = part === 'head' ? 'head' : part.endsWith('Arm') ? 'arm' : 'leg';
       const d = area._addDynamic(`${piece.name}-${Date.now() % 100000}${pieces.length}`, piece, half, [center.x, center.y, center.z], { density: 0.9 });
       d.body.setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w }, true); piece.quaternion.copy(turn);
-      d.gore = true; d.onRemove = () => own?.dispose();
+      d.gore = true; d.onRemove = () => { own?.dispose(); paints.forEach((m) => m.dispose()); };
       const mass = d.body.mass();
       // (Up, on the way the round was going, and off to one side: not straight back to where the body will fall.)
       const off = (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 1.7), fwd = rand(0.5, 1.3);

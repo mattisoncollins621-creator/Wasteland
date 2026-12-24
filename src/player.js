@@ -1165,6 +1165,7 @@ export class Player {
     const G = this.gun, R = GUNS[G.kind];
     if (!this.armed || G.reloading > 0 || G.loaded >= R.chamber) return false;
     if (!this.sheet.count(R.rounds)) { this.onGun?.('norounds'); return false; }
+    if (this.leftHeld) this.putDown();                           // (it takes both hands: the lantern is set down, D-133)
     G.reloading = R.reload; G.aiming = false;
     this.onGun?.('reload');
     return true;

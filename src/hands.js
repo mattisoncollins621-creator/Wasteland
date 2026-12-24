@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let asset = null;       // { scene, info: hands.json }
 export async function loadHands(base) {
@@ -123,3 +124,114 @@ export function makeHand(side, { mode = 'bare', skin = new THREE.Color(0xc9906c)
   };
   return { side, root, anchor, mesh, bones, pose, mark, dispose() { mesh.userData.mark?.dispose(); root.removeFromParent(); anchor.removeFromParent(); mesh.removeFromParent(); geo.dispose(); mesh.material.dispose(); mesh.skeleton.dispose(); } };
 }
+
+const CUT = 0.010;       // the outfit's drawn hand is taken off this far past the wrist joint; the jointed hand covers the end
+/**
+ * The outfit's own drawn hands taken off a body (its shape copied first: the shape is shared by everybody in that outfit).
+ * The outfits' weights fade from forearm to hand along the arm, so "moves with the hand bone" does not say what is
+ * hand: a cuff's end moves with it too. What is hand is said by where it is: past the wrist and no wider than a
+ * wrist (WRIST), or further past it than any cuff reaches (PAST). Those points are drawn in to the middle of the
+ * wrist, inside the jointed hand, so the cuff's end closes round the new wrist like the inside of a sleeve instead
+ * of ending in a torn edge. Everything left that moved with the hand bone now goes with the forearm alone, and keeps
+ * its shape when the wrist bends inside it. Returns the new shape.
+ * sides: which hands; posed: the clips have moved the body already (a townsperson who takes up a bar): its drawn pose is taken.
+ */
+const WRIST = 0.045, PAST = 0.03;
+export function withoutHands(body, sides = ['l', 'r'], posed = false) {
+  const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
+  // (Jonah's and Wren's sleeves are known for what they are: the top has the right half of the picture to itself, D-130.)
+  const uv = geo.attributes.uv, own = !!geo.userData.topPage, sleeve = (i) => uv.getX(i) > 0.5;
+  // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
+  const S = bones.map((b, i) => posed ? new THREE.Matrix4() : new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
+  const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
+  for (const s of sides) {
+    const hi = bones.findIndex((b) => b.name === 'hand_' + s), li = bones.findIndex((b) => b.name === 'lowerarm_' + s);
+    if (hi < 0 || li < 0) continue;
+    // Where the wrist and elbow are in the shape's own (drawn) pose, from the skeleton's bind matrices.
+    const H = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[hi]).invert());
+    const E = new THREE.Vector3().setFromMatrixPosition(m.copy(body.skeleton.boneInverses[li]).invert());
+    const along = H.clone().sub(E).normalize();
+    let long = false;
+    if (own) {
+      // Inside a long sleeve the wrist is plain skin, as the jointed hand is: painted, the ball of the thumb's shadow showed as a dark notch at the cuff.
+      const at = (i) => { p.fromBufferAttribute(pos, i).sub(H); const a = p.dot(along); return p.addScaledVector(along, -a).length() < 0.09 ? a : -1; };
+      for (let i = 0; i < pos.count && !long; i++) long = sleeve(i) && at(i) > -0.01;
+      if (long) for (let i = 0; i < pos.count; i++) if (!sleeve(i) && at(i) > -0.09) uv.setXY(i, ...geo.userData.plain);
+      // The cuff's edge is turned in by half a centimetre: its inner rim goes on in to the wrist, or with the hand bent back one saw past it out through the sleeve.
+      if (long) {
+        const side = new THREE.Vector3(0, 1, 0).cross(along).normalize(), up = along.clone().cross(side);
+        for (const i of geo.userData.rim) if (at(i) > -0.03) {
+          const t = Math.atan2(p.dot(up), p.dot(side)); p.copy(side).multiplyScalar(Math.cos(t) * 0.02).addScaledVector(up, Math.sin(t) * 0.016).addScaledVector(along, -0.02).add(H);
+          pos.setXYZ(i, p.x, p.y, p.z); si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
+        }
+      }
+    }
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi) w += sw.getComponent(i, k);
+      if (w === 0) continue;
+      p.fromBufferAttribute(pos, i).sub(H);
+      const a = p.dot(along), wide = p.addScaledVector(along, -a).length();
+      if (own ? a > (long ? -0.055 : CUT) && !sleeve(i) : w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
+        gone[i] = 1;
+        if (own) {                          // (a bare forearm goes on into the jointed hand, narrowing, so that the two meet in a clean line)
+          // (In a long sleeve that is done out of sight: the jointed hand's own wrist reaches four centimetres back into it.)
+          p.normalize(); if (long) nor.setXYZ(i, along.x, along.y, along.z); else nor.setXYZ(i, p.x, p.y, p.z);
+          p.multiplyScalar(Math.min(wide, long ? 0.014 : 0.02)).addScaledVector(along, long ? -0.044 : 0.034).add(H); pos.setXYZ(i, p.x, p.y, p.z);
+        } else { pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z); }
+        si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
+        continue;
+      }
+      // (The outfits are drawn with the wrist as the skeleton rests, but if one were not, the point is moved to
+      // where the forearm bone puts it in the same place.)
+      was.elements.fill(0); now.elements.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const b = si.getComponent(i, k), x = sw.getComponent(i, k);
+        add(was, S[b], x); add(now, S[b === hi ? li : b], x);
+        if (b === hi) si.setComponent(i, k, li);
+      }
+      m.copy(now).invert().multiply(was);
+      p.fromBufferAttribute(pos, i).applyMatrix4(m); pos.setXYZ(i, p.x, p.y, p.z);
+      p.fromBufferAttribute(nor, i).transformDirection(m); nor.setXYZ(i, p.x, p.y, p.z);
+    }
+  }
+  const idx = geo.index.array, keep = [];
+  for (let t = 0; t < idx.length; t += 3) if (!(gone[idx[t]] && gone[idx[t + 1]] && gone[idx[t + 2]])) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+  geo.setIndex(keep);
+  return geo;
+}
+
+/**
+ * Jointed hands on somebody the clips move, in place of the outfit's drawn ones: a townsperson's in a fight (D-133: the drawn
+ * ones have no fingers, so a fist was an open hand and a bar only lay on it). Both hands are one drawing. body: their skinned
+ * shape; B: their bones by name; look, skin: whose hands they are. Returns { mesh, shape (the body without its hands), roots
+ * { l, r } (the wrists: what is in a hand goes on them), k (the hands' own size on that body), set(side, pose), tick(dt),
+ * dispose() }, or null. The shape is made once for each outfit and build and shared by whoever wears it.
+ */
+const bare = new WeakMap(); let handMat = null;
+export function closingHands(body, B, look, skin) {
+  const fit = asset?.info?.outfits?.[look?.outfit], own = body.userData.lods?.[0] || body.geometry; if (!fit?.l || !fit.r || !B.hand_l || !B.hand_r || !B.lowerarm_l || !B.lowerarm_r) return null;
+  const glove = new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace), H = {}, roots = {}, now = {};
+  for (const s of ['l', 'r']) {
+    const y = new THREE.Vector3(...fit[s].y), z = new THREE.Vector3(...fit[s].z), h = H[s] = makeHand(s, { mode: fit.mode, skin, glove }), hand = B['hand_' + s];
+    h.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); h.root.scale.setScalar(fit.scale);
+    h.anchor.position.copy(hand.position); h.anchor.quaternion.copy(h.root.quaternion); h.anchor.scale.setScalar(fit.scale);
+    hand.add(h.root); B['lowerarm_' + s].add(h.anchor); roots[s] = h.root;
+    now[s] = { p: mixPose(HAND_POSES.relaxed, HAND_POSES.relaxed, 0), to: HAND_POSES.relaxed, name: 'relaxed', left: 0 };
+  }
+  const parts = [H.l.mesh, H.r.mesh], n = parts[0].skeleton.bones.length, geos = parts.map((m, i) => { const g = m.geometry.clone(); if (i) { const J = g.attributes.skinIndex; for (let v = 0; v < J.count; v++) J.setXYZW(v, J.getX(v) + n, J.getY(v) + n, J.getZ(v) + n, J.getW(v) + n); } return g; });
+  const mesh = new THREE.SkinnedMesh(mergeGeometries(geos, false), handMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })); geos.forEach((g) => g.dispose());
+  mesh.bind(new THREE.Skeleton(parts.flatMap((m) => m.skeleton.bones), parts.flatMap((m) => m.skeleton.boneInverses)), parts[0].bindMatrix); mesh.name = 'hands'; mesh.frustumCulled = false; body.parent.add(mesh);
+  for (const m of parts) { m.geometry.dispose(); m.material.dispose(); m.skeleton.dispose(); }
+  let shape = bare.get(own); if (!shape) { const was = body.geometry; body.geometry = own; shape = withoutHands(body, ['l', 'r'], true); body.geometry = was; bare.set(own, shape); own.addEventListener('dispose', () => shape.dispose()); }
+  return {
+    mesh, shape, roots, k: fit.scale,
+    set(s, name) { const N = now[s]; if (N.name !== name) { N.name = name; N.to = HAND_POSES[name]; N.left = 1; } },
+    // (Fingers close in about a seventh of a second.)
+    tick(dt) { for (const s of ['l', 'r']) { const N = now[s]; if (N.left <= 0) continue; const k = Math.min(1, dt * 7 / N.left); N.left -= dt * 7; mixPose(N.p, N.to, N.left <= 0 ? 1 : k, N.p); H[s].pose(N.p); } },
+    dispose() { for (const s of ['l', 'r']) { H[s].root.removeFromParent(); H[s].anchor.removeFromParent(); } mesh.removeFromParent(); mesh.geometry.dispose(); mesh.skeleton.dispose(); },
+  };
+}
+/** Where the middle of a rod of radius r is in a jointed hand of size k that is round it, from the wrist: [metres up the fingers, out of the palm], in the hand's own size. */
+export const rodIn = (r, k) => [gripAlong(r), 0.016 + r / k];
