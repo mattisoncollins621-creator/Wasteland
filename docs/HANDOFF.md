@@ -111,7 +111,6 @@ Lottie has two, at her bar and away from it. Three more for a drawn gun go with 
 - **Everything put on people must work on the new bodies too** (Matt, Dec 24): the townsfolk move to them in phase 5. Try it on a few townsfolk wearing them (`__wl.newBodies()`, then make people; it returns what puts the old ones back; `await __wl.painted()` before a picture), as `tools/brawl-check.js` does in "newer".
 - **Never paint blood or a wound into a person's picture on the new bodies:** everybody who looks the same shares it (`shared` in `src/base.js`), so it would show on all of them. Lay it on as its own thing (as the wounds and burns are now), or give that one person a picture of their own.
 - **A part that comes off keeps the picture** with `samePaint` (D-133). Whatever else outlives its owner must do the same, or it goes black.
-- The six shared townsfolk faces are finished (the Art tab, stage 5): for phase 5, nothing to do now.
 
 **Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (6 now) whenever what is saved changes.
 
@@ -126,6 +125,15 @@ Lottie has two, at her bar and away from it. Three more for a drawn gun go with 
 - **The townsfolk on these bodies** (Matt, Dec 23; the Chromebook holds 25 different looks on 50 people, D-131; more is not tried): `makePerson` takes such a look for anybody (`{ base: true, ... }`), and `opts.size: 512` paints them smaller. Six shared faces: a face is `face.webp` with `face-parts.webp` in the
   base's folder, so another face is another pair of files on the same head. The benchmark's crowd (`newBodies` in `src/main.js`) shows what it costs.
 - **Crime and law:** the hook and the thief's brand are cut out already (`public/assets/characters/marks/hook.webp`, `thief.webp`): add them to `MARKS` in `src/base.js`.
+
+**For phase 5: the art of everybody in Goodhaven is drawn and approved (the Art chat, Dec 24). Nothing to do before then.**
+
+- **The people** (all of them but the children, who come later in phase 5, and five visitors): the plan doc's Art tab, stage 5; the newest sections are "The first six and the Mouton sisters, redrawn" and "The ten who share a face, and five visitors". Each has a table of who wears what and a hand-off list.
+  All 260 files are listed in `people-files.csv`, asset `d565014b9fd505bdb7dd445784e07868` of the plan doc. The six shared faces are among them.
+- **The eight creatures:** stage 7, "The eight creatures", with sizes, asset ids and a hand-off list. Each needs a model and a skeleton.
+- **Small extras the new bodies leave out today:** Odessa, Amos and Pearl need their glasses, and Eli his navy cap.
+- **`trousers-pressed` was replaced on Dec 24** (a stray line round the legs): take it fresh from the Art tab. No copy of it was in the repo then.
+- **Meshy:** some pieces need new 3D shapes. Count them all, give Matt the total in credits, and get his yes before making any.
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
