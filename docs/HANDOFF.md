@@ -104,13 +104,13 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 The order after them (D-121): builds 3 and 4, then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
 **Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). On the Chromebook: the creator; his own arms, hands and boots;
-five or more people off the pier; benchmark v14, whose new step is "50 people on the new bodies, steady 30" (compare its draws and its sending time with "50 people, steady 30").
+five or more people off the pier. **Benchmark v14 is read (D-131):** fifty people on the new bodies hold a steady 30 and cost the same as the townsfolk (fewer draws, no time saved).
 
 **What the new bodies leave for later builds:**
 
 - **Gear:** the apron, the Company vest and helmet, and the diver's jacket are drawn and checked and not made: `tools/people/README.md`, "A new garment". The underclothes stop at the knee and have to be painted to the ankle before
   clothes can come off. The pack's "dock coat" and what the player is seen in are still two different things (they always were).
-- **The townsfolk on these bodies** (Matt, Dec 23): `makePerson` takes such a look for anybody (`{ base: true, ... }`), and `opts.size: 512` paints them smaller. Six shared faces: a face is `face.webp` with `face-parts.webp` in the
+- **The townsfolk on these bodies** (Matt, Dec 23; the Chromebook holds 25 different looks on 50 people, D-131; more is not tried): `makePerson` takes such a look for anybody (`{ base: true, ... }`), and `opts.size: 512` paints them smaller. Six shared faces: a face is `face.webp` with `face-parts.webp` in the
   base's folder, so another face is another pair of files on the same head. The benchmark's crowd (`newBodies` in `src/main.js`) shows what it costs.
 - **Crime and law:** the hook and the thief's brand are cut out already (`public/assets/characters/marks/hook.webp`, `thief.webp`): add them to `MARKS` in `src/base.js`.
 
@@ -260,7 +260,7 @@ What it left that a later build will meet:
   No sounds for the ladder or the haul yet (Matt's to choose).
   For phase 4 (the plan's "Water needs townsfolk who can swim"): the ladders' data is anyone's, the climbing is
   the player's own; townsfolk need their own mover over `area.ladders` (D-112).
-- **Draws:** sending the picture is 10.5 to 11.1 ms of 11 on the Chromebook with 50 people (v12 and v13, D-128), and 10.7 in the gunfight step.
+- **Draws:** sending the picture is 10.5 to 11.1 ms of 11 on the Chromebook with 50 people (v12 to v14, D-128, D-131), on the old bodies and the new alike, and 10.7 to 11.1 in the gunfight step.
   Builds 1 and 2 added none in town (the shelf
   goods are one draw per look indoors). Keep new draws down.
 - **New checks:** `tools/controller-check.js` (every menu walked; a new menu or page goes into its walk),

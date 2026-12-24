@@ -3864,6 +3864,19 @@ shirt, whose sleeves are rolled; the creator says so; (6) an old save's characte
 **Left for later:** the underclothes stop at the knee (painted to the ankle when the gear build lets clothes come off); the apron, the vest, the helmet and the diver's jacket (gear); the law's two marks (crime and law; they are
 cut out and ready, `marks/hook.webp` and `thief.webp`); six shared faces for townsfolk (the head's picture is a file: a face swaps by giving another).
 
+**D-131. Benchmark v14 is read: fifty people on the new bodies hold a steady 30 (Dec 24).**
+
+Matt's Chromebook, build `638a005` (`docs/bench/2026-12-24-chromebook-v14.txt`). All twelve steady-30 steps are 100% on the beat, none late, the new one among them, and the three hot ones at the end.
+
+- **Fifty on the new bodies against fifty townsfolk, both at the same processor speed (yardstick 11.1 ms):** 216 draws against 261; sending the picture 10.8 ms against 10.7; the graphics chip 13.3 of 22 against 12.9; all the work 13.7 of 24 in both.
+  **So they cost the same and not less: 45 draws fewer saved no time**, and the budget for sending the picture (11 ms) is as full as before. The rule of D-128 stands.
+- **The townsfolk can move onto these bodies** as far as the Chromebook goes, and the Art chat's six shared faces no longer wait for this test. What was tried is 25 different looks, each worn by two, their pictures at half size.
+  Fifty different looks would take about twice the graphics memory and are not tried: keep a crowd to about 25, or try more first. How many faces there are does not matter to it; how many different people do.
+- **One line is over:** physics in the 80 s he played before the run, 1.6 ms of 1.5 (inside in v13). All the work was 11.7 of 24 and no frame was late. Nothing to fix; look again in v15.
+- *Doors:* 50 trips end with 4 shapes and 6 pictures more on the graphics card than they began with (none in v13). A leak at every trip would be fifty or more, so something was loaded once. Look again in v15.
+- *Drawn to the fog's end* saves 3 draws of 261 and none of 627. Fourth run that says so.
+- *Uncapped steps:* the processor slowed to half its speed in some of them (yardstick up to 23 ms), so they are not compared.
+
 ## Open items
 
 - **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
