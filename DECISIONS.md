@@ -3824,6 +3824,19 @@ the edge: work 14.7 ms of 24). In 80 s of play in town every frame was on time a
 - **Matt's cards, the same night:** build 2 plays "Good, with small problems", so builds 3 to 6 stay on Opus 5.6; the five water sounds are "All good". The problems are still to be named.
 - *Uncapped steps* are lower than on v12 (51 buildings 42 to 38 a second): the processor was slower for them (yardstick 24 to 30 ms, 20 before), and the game is played at a steady 30.
 
+**D-129. Several pushed in at once: they all get out (Dec 23).** Published as `f6d9e1f` (425 checks, none failed).
+
+Matt's one problem with build 2, seen every time on two computers: "After pushing several people in they are unable to get up." "After pushing multiple people in, they could not climb up the ladder." It was the
+only thing behind "Good, with small problems".
+
+- **Why:** when the first was up, the ladder went to whoever stood first in the list to ask, and not to whoever was at it. That one was often behind two others who were wedged between the pier's posts and the ladder,
+  waiting for him; nobody moved until the 150 seconds were up that count somebody as lost and put them ashore.
+- **Now** the ladder goes to whoever is nearest it (a turn is only taken from somebody by 0.4 m or more). The one whose turn it is swims through; the others give way, sideways if a post is behind them, and tread water
+  1.35 m off (`SWIMMER` in `src/swim.js`: `clearOf`, `way`, `nearer`, `block`). Time spent waiting no longer counts toward being lost, and the ladder is free as soon as the one on it has a leg over the top.
+- **Tried:** 84 crowds of two to eight people at seven places; everyone got out by themselves and a free ladder never stood waiting longer than 2.5 s. About ten seconds a person, so eight take a minute and a half.
+  Also with the player on the ladder or in the water at its foot, somebody knocked out floating there, and people kicked back in from the ladder.
+- **A line in the suite holds it:** five off the pier, five by its end and four off the quay, all out one at a time and the nearest first.
+
 ## Open items
 
 - **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
