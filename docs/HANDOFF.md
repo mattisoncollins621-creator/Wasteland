@@ -98,7 +98,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: the new Jonah and Wren (D-126 to D-128): every picture is in and benchmark v13 is read
 
-**The live build is `19acf26`** (424 checks, none failed): phase 4's build 2, water (D-125). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
+**The live build is `f6d9e1f`** (425 checks, none failed): phase 4's build 2, water (D-125), with its one problem put right: several people pushed in at once all get out (D-129). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
 come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
 **Before that build starts (Matt's cards, Dec 23, D-126):**
@@ -116,7 +116,7 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 
-**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. Which problems, he had not said yet: ask.
+**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
 
 **What build 2 left for later builds:**
 
