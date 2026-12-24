@@ -44,6 +44,8 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
    `dist/` it built at its start). Look first: `pgrep -fa "view-shots|smoke-test|vite"`. Stop only programs you
    started. A background job can be lost if the workspace restarts.
 4. There is no `npm run lint`: use `node tools/lint.mjs`.
+5. **A side copy to build in while a pass runs:** `git worktree add /home/claude/ww -b <branch>`, with a link to the packages folder (`ln -s /home/claude/wasteland/node_modules`). Never commit that link: merged
+   to main it takes the packages folder's place (D-130's night; `npm ci` puts it back; `.gitignore` now covers it). Build there with `npx vite build --outDir dist2` and look with `DIST=dist2 PORT=4196 node tools/dev/step.mjs ...`.
 
 ## The test machine
 
@@ -98,7 +100,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: Matt's look at the new Jonah and Wren, then builds 3 and 4 (fuller combat)
 
-**The live build is `@@BUILD@@`** (@@CHECKS@@ checks, none failed): the new Jonah and Wren and their creator (D-130), on top of build 2, water (D-125), and its ladder put right (D-129, `f6d9e1f`).
+**The live build is `638a005`** (434 checks, none failed): the new Jonah and Wren and their creator (D-130), on top of build 2, water (D-125), and its ladder put right (D-129, `f6d9e1f`).
 The order after them (D-121): builds 3 and 4, then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
 **Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). On the Chromebook: the creator; his own arms, hands and boots;
@@ -197,7 +199,7 @@ What it left that a later build will meet:
 
 ## Where things stand (2026-12-24, after the new Jonah and Wren)
 
-- **The new Jonah and Wren are published** (D-130): `@@BUILD@@`, @@CHECKS@@ checks; benchmark v14.
+- **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.
 - **Build 2's ladder is put right** (D-129): `f6d9e1f`, 425 checks.
 - **Phase 4, build 2 (water) is published** (D-125): `19acf26`, 424 checks; benchmark v13, saves version 5.
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
@@ -263,6 +265,7 @@ What it left that a later build will meet:
   empties a place of people and memory before each part, because main's `populate` puts the six back). A check
   that kills or knocks someone out waits for the body to come to rest (`!n.rag?.active`) before measuring it. In a check, wait on what is measured, not on a count of
   frames, and keep knocked-out people down until they are measured (both bit build 3's check).
+- **Two more chance failures, mended on Dec 24:** somebody killed who fell the other way because something stood where they would lie (a second try now), and a dropped crate leaning on something counted as hanging in the air.
 - **Known chance failures in a full run:** the pub stairs line. ("Locked on to someone knocked down" was a wait
   of four seconds on the wall's clock that a slow machine outlasted: twelve since D-119.)
   The shot-sound line was a crate settling or a sign creaking at the moment of the shot: since D-119 it counts only

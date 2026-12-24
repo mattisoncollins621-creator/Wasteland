@@ -3837,7 +3837,7 @@ only thing behind "Good, with small problems".
   Also with the player on the ladder or in the water at its foot, somebody knocked out floating there, and people kicked back in from the ladder.
 - **A line in the suite holds it:** five off the pier, five by its end and four off the quay, all out one at a time and the nearest first.
 
-**D-130. The new Jonah and Wren (Dec 24).** Published as `@@BUILD@@` (@@CHECKS@@ checks, none failed).
+**D-130. The new Jonah and Wren (Dec 24).** Published as `638a005` (434 checks, none failed).
 
 Matt went to bed on Dec 23 with "don't wait for me, please just start the next build once you're done", leave to spend Meshy and Ludo credits, and "just do what you need to in order to finish this phase". So this
 was built in one night without his cards, and every choice that was his to make is listed under "For Matt to overrule".
@@ -3846,12 +3846,12 @@ was built in one night without his cards, and every choice that was his to make 
   24 tattoos and six arm scars, nine shades of skin. A new character creator offers all of it.
 - **How.** Meshy made 16 plain shapes from the pictures (two bodies, two heads, the hair and the beards): 320 credits, 1,908 left. No Ludo credits. Everything else is made here by `tools/people`: the pictures are carried onto
   the shapes, the clothes are lifted off their pictures and built on each body, and the game's own skeleton is fitted, so every movement in the game works on them. Meshy's rig was not needed.
-- **What it costs (the rule of D-128).** A dressed person is **two draws whatever they wear** (body with clothes; head with hair and beard), where the townsfolk take about 2.5 to 2.8. About 7,100 triangles dressed and
+- **What it costs (the rule of D-128).** A dressed person is **two draws whatever they wear** (body with clothes; head with hair and beard), where the townsfolk take about 2.5 to 2.8: fifty people in the street were 197 draws on the new bodies and 241 on the old, in the test. About 7,100 triangles dressed and
   1,950 to 3,350 a head. Clothes, hair, dye, skin, scars and tattoos are painted into one picture each on the graphics card, shared by those who look alike.
 - **Your own body** wears it too: sleeves, bare forearms with their tattoos, boots; the jointed hands take the skin and a tattoo or scar on their backs.
 - **Old saves** are moved over to the nearest new look (`toBase`): the same man or woman, height, build and face shape, the nearest hair, beard, skin and clothes. The townsfolk are as they were.
 - **Benchmark v14** has a step with fifty people on the new bodies (25 different looks, their pictures half size), because the ordinary townsfolk are to be made from them later (Matt, Dec 23).
-- **Looked at close up** standing, running, crouching, swimming, sitting, lying, on the ladder, dragging somebody and with the revolver, from the sides and from above. Mended on the way: the head's neck coming through collars,
+- **Looked at close up** standing, running, crouching, swimming, sitting, lying, on the ladder, dragging somebody and with the revolver, dead, on fire and with an arm, a leg or the head off, from the sides and from above. Mended on the way: the head's neck coming through collars,
   ragged hems and cuffs, pale patches round the eyes on dark skin, feet that looked bare in boots, tattoos upside down, and a hole in the sleeve at your own wrist. `tools/base-check.js` holds the neck, the draws, the pictures and the saves.
 
 - **A stop found on the way, in the live game too:** when the first of the Mouton sisters left with the handcart and her sister was more than a step behind, the game stopped (the frame after took them for two coming out of a
