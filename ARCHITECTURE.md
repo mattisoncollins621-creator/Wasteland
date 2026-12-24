@@ -819,6 +819,7 @@ tools/solid-check.mjs [place]` prints what it finds (`PARTS=5` adds where on eac
 2. **Content is data.** Quests, items, people, dialogue and places live in data files, not in engine code.
    (The test scene breaks this on purpose: its two places are built in code.)
 3. **Saves never break.** Every save carries a version; every format change adds a migration step.
+   (Lifted by Matt until phase 6 begins, D-132: an older save shows a note and a new game is started. The version is still raised.)
 4. **Every third-party file has a row in docs/ASSETS.md** before it is committed.
 5. **Every release is built, tested and published** with `npm run deploy`, from a committed state.
 6. **The Chromebook is the judge.** Headless-browser frame rates mean nothing.

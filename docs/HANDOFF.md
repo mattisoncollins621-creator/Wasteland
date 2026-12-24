@@ -106,6 +106,8 @@ The order after them (D-121): builds 3 and 4, then a planning session with Matt 
 **Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). **Answered on Dec 24:** "People are able to get up the ladder just fine now" (D-129) and "Jonah and Wren look good as well."
 "Arms, legs, and boots look good." The old save was not tried: he restarts a lot to test things and deletes his saves as he goes. Nothing of D-129 or D-130 is waiting on him now. **Benchmark v14 is read (D-131):** fifty people on the new bodies hold a steady 30 and cost the same as the townsfolk (fewer draws, no time saved).
 
+**Older saves need not work until phase 6 begins** (Matt's card, Dec 24, D-132). Build 3 makes the change first: an older save shows a note and a new game is started; settings are kept.
+
 **What the new bodies leave for later builds:**
 
 - **Gear:** the apron, the Company vest and helmet, and the diver's jacket are drawn and checked and not made: `tools/people/README.md`, "A new garment". The underclothes stop at the knee and have to be painted to the ankle before

@@ -3877,6 +3877,18 @@ Matt's Chromebook, build `638a005` (`docs/bench/2026-12-24-chromebook-v14.txt`).
 - *Drawn to the fog's end* saves 3 draws of 261 and none of 627. Fourth run that says so.
 - *Uncapped steps:* the processor slowed to half its speed in some of them (yardstick up to 23 ms), so they are not compared.
 
+**D-132. Older saves need not work until phase 6 (Matt's card, Dec 24).**
+
+He restarts often to test things and deletes his saves as he goes. Asked, he first wanted to know when all of act one is in the game (side quests in phase 5, the six main quests in phase 6), and chose
+"Yes, start again in phase 6." This changes the plan's "every build converts older saves" and ARCHITECTURE's rule 3 until then.
+
+- **Nothing is changed yet:** the live build `638a005` still converts. The next build (3) does it, as its first small step.
+- **What it has to do:** a save whose version is older than the build's is not loaded and not converted. The Saves page and the start screen say plainly that it is from an earlier build and that a new game is needed;
+  it is never half loaded and never a crash. The device's own things (settings, sound, the last benchmark) are kept: they are not in the save. Old saves are listed, not deleted for him.
+- **What it still has to do:** raise the save's version whenever what is saved changes, or an old one would be taken for a new one. Saves of the same build work as they always did, through doors and restarts.
+- **What can go:** the steps in `migrate` (`src/save.js`), `tools/fixtures/save-v1.json` and its checks in the smoke test, the old look's move in `boot` (`toBase` itself stays: the benchmark's crowd uses the bases).
+- **From the start of phase 6** every version change has its step in `migrate` again, beginning with that build's version, and a real save of it is kept as the new fixture.
+
 ## Open items
 
 - **Townsfolk swing the signs they run into (Matt, Dec 23), for phase 4's build 3:** "make it so that when people run into a sign or something like that they also make it swing or the banner wave". Today only the
