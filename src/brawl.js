@@ -29,8 +29,8 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = 
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), at = (n) => n.obj.position;
   let lookers = [], joiners = [], quiet = 0, fights = new Map(), touching = new Map(), hurtSaid = 0, puffed = false, aimT = 0, dark = null;
   const say = (group, n, o = {}) => barks.say(group, n, { not: null, ...o });
-  /** A line of their own sheet, whenever it fits (it rests as any does, but is said rather than nothing). */
-  const own = (n, key, o = {}) => { const S = sheet(n), t = S?.[key]; return t ? barks.put(n, { text: t }, { late: 4, ...o }) : null; };
+  /** A line of their own sheet. While it rests, one of the shared ones for the same moment (`or`), but never for the seven. */
+  const own = (n, key, o = {}, or = null) => { const S = sheet(n), t = S?.[key]; if (!t) return null; if (!barks.resting(t)) return barks.put(n, { text: t }, { late: 4, ...o }); return or && !meek(n) && !n.gunman ? say(or, n, o) : null; };
   const self = (group, o = {}) => (quiet > 0 ? null : barks.say(group, null, { strict: true, late: 5, ...o }));
   /** Somebody awake with nothing better to do, the nearest first. */
   const about = (p, far, not = []) => area().npcs.filter((n) => n.senses && !n.hostile && !n.sister && !n.script && !n.burning && !n.swim && !n.asleep && !['fight', 'hit', 'flee', 'yield', 'take', 'down'].includes(n.state) && !not.includes(n))
@@ -134,7 +134,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = 
           return;
         }
         const S = sheet(n), alive = () => n.sheet.alive && !n.gone && n.state !== 'down';
-        if (S) { if (!F.own) { F.own = true; own(n, 'hit', { after: 0.55, alive }); } else if (F.hits >= 3 && !F.keep) { F.keep = true; own(n, 'keep', { after: 0.6, alive }); } }
+        if (S) { if (!F.own) { F.own = true; own(n, 'hit', { after: 0.55, alive }, 'startIt'); } else if (F.hits >= 3 && !F.keep) { F.keep = true; own(n, 'keep', { after: 0.6, alive }, 'takeOne'); } }
         else if (fresh) say(n.brave ? 'startIt' : 'startRun', n, { after: 0.6, alive });
         if ((!S || !meek(n)) && !fresh && F.hits > 1 && random() < BRAWLS.talk.take) say('takeOne', n, { after: 0.4, late: 1.5, alive, strict: true });
         if (fresh) {
@@ -167,7 +167,8 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, book = 
       A.onComeRound = (n) => {
         round?.(n); if (n.kindName || n.flat || !n.agent) return;
         soundAt(voiceOf(n, 'groan'), at(n), 0.7, 18); const alive = () => n.sheet.alive && !n.gone && n.state !== 'down';
-        if (sheet(n)) { const S = sheet(n), took = n.gunman && n.gunTaken; barks.put(n, { text: took ? S.wakeAlt.text : S.wake }, { after: 2.6, late: 8 }); } else say('wakeUp', n, { after: 2.6, late: 8, alive });
+        if (n.swim) return;                                        // (come round in the water: they have other things to say)
+        const o = { after: 2.6, late: 8, alive }; if (n.gunman && n.gunTaken) { if (!barks.resting(W.sheets.drifter.wakeAlt.text)) barks.put(n, { text: W.sheets.drifter.wakeAlt.text }, o); } else if (sheet(n)) own(n, 'wake', o, 'wakeUp'); else say('wakeUp', n, o);
       };
     },
     /** You have drawn the gun: in the middle of a fistfight they say so, and have had enough. */

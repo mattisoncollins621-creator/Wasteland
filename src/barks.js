@@ -31,7 +31,7 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
   const suits = (L, n) => (!L.cold || cold()) && !(L.swears && CLEAN.has(n?.person?.id));
   const put = (n, L, { after = 0, late = BARKS.late, alive = null } = {}) => { queue.push({ n, L, at: now + after, late, alive }); return L; };
   const api = {
-    WORDS, busy, put, get waiting() { return queue.length; }, last: null, log: [],
+    WORDS, busy, put, resting: (text) => resting({ text }) || queue.some((q) => q.L.text === text), get waiting() { return queue.length; }, last: null, log: [],
     /** The line of `group` that `n` would say now, or null. strict: nothing at all while it all rests; not: none with
      *  this word in it (nobody calls for the harbor where there is none). */
     pick(group, n = null, o = {}) {

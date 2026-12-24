@@ -1006,9 +1006,10 @@ export class Area {
         }
       }
       if (this.onSound) {
-        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown)/.test(d.id)))) {
+        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown|pry_bar)/.test(d.id)))) {
           d.thudAt = this.time;
           if (d.gore) this.onSound('splat', t, Math.min(1, 0.35 + lost / 8), 20);
+          else if (d.id.startsWith('pry_bar')) this.onSound('barDrop', t, Math.min(1, 0.4 + lost / 5), 26);
           else this.onSound(lost > THUD.hard ? 'boxFall' : 'boxThud', t, Math.min(1, 0.4 + lost / (lost > THUD.hard ? 9 : 5)), 28);
         }
       }

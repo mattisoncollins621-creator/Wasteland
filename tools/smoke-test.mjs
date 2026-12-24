@@ -169,7 +169,8 @@ try {
   // player who stays up, so here the dice never floor them; tools/ground-check.js sets its own.)
   // (Nor, D-092, is anyone scared off by the gun in your hand: those checks stand people where they want them.
   // tools/standing-check.js turns it back on for its own part.)
-  await page2.evaluate(() => { __wl.player.fallRnd = () => 1; __wl.OWN.drawn = 0; });
+  // (And in a fight nobody joins in or stays to watch unless a check asks for it, D-133: `was` is what the game has.)
+  await page2.evaluate(() => { __wl.player.fallRnd = () => 1; __wl.OWN.drawn = 0; const b = __wl.brawl; b.was = { joins: b.BRAWLS.joins, often: b.BRAWLS.watch.often }; b.BRAWLS.joins = 0; b.BRAWLS.watch.often = 0; });
   // (D-093: the older checks give each thing so many seconds by the wall clock to happen, and this machine draws
   // two to six frames a second, fewer on a slow day, when the game gets through less in those seconds. Four runs
   // in one morning each failed a different check that way. So every such wait is given this many times longer;
@@ -1842,6 +1843,55 @@ try {
     check(r.sounds?.ready === 'bodyIn thrash rung waterOff goUnder' && /bodyIn/.test(r.sounds.swim) && /rung/.test(r.sounds.swim) && /waterOff/.test(r.sounds.swim) && r.sounds.own >= 3, `the five water sounds open and are played: a fall in, the rungs and the water running off somebody (${r.sounds?.swim}), and your own rungs (${r.sounds?.own})`);
     check(!r.awake?.can || (r.awake.held && !r.awake.menu && r.awake.back), `the screen is kept awake while you play, let go in the menu, and asked for again after it (${J(r.awake)})`);
   }
+  // Phase 4, build 3 (D-133): signs and heads, the pry bar, how people fight, give up, watch and join in, who cannot be killed, waking up, breath. tools/brawl-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./brawl-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  brawl check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-brawl-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o), S = r.signs || {}, near = (a, b, k) => Math.abs(a - b) <= k;
+    check(!r.error && !r.cleanup && r.stage === 'done', `the brawl check ran to its end (${r.stage})`);
+    check(S.dip?.there && S.dip.swung === 0 && S.dip.low < 1.5 && S.dip.groans === 0 && S.round?.there && S.round.swung === 0 && S.round.side > 0.5 && S.round.low > 1.55,
+      `somebody who sees a low sign dips under it in their stride (head down to ${S.dip?.low} m, the sign at 1.55 m less the hair) or goes round it (${S.round?.side} m to the side), and leaves it hanging still`);
+    check(S.miss?.there && S.miss.swung === 1 && S.miss.groans === 1 && S.miss.rub >= 1.1 && S.miss.rub <= 2.2 && S.miss.hand < 0.26 && S.run?.swung === 1 && S.run.groans === 1 && S.run.rub === 0 && S.carry?.swung === 1 && S.carry.rub < 0.9 && S.carry.hand === 9 && S.banner?.swung >= 1 && S.banner.groans === 0,
+      `somebody who does not see it walks into it: it swings, they groan and stand rubbing their head for ${S.miss?.rub} s (hand ${S.miss?.hand} m from it), then go on under it; running scared they only groan; with a crate in their arms they only stop; a banner swings and hurts nobody`);
+    const R = r.rules || {};
+    check(R.bar > R.fist * 1.6 && R.bare > R.bar * 0.4 && R.bare < R.bar * 0.5 && R.steel < R.bar * 0.25 && R.clash && !R.bareClash && !R.last?.lethal && R.last?.state === 'down' && R.finish?.lethal && R.finish.state === 'dead' && R.ground?.lethal && R.ground.state === 'dead' && !R.fists?.lethal && R.fists?.state === 'down',
+      `the pry bar by the rules: ${R.bar} against a fist's ${R.fist}; a bare arm lets ${R.bare} of it through and another bar ${R.steel}; beaten down with it they are knocked out; a blow of it on somebody on the ground kills, and a fist never does (Matt's card, Dec 24)`);
+    const Y = r.yours || {}, W4 = Object.values(Y.swings || {});
+    check(Y.pier?.on === 'wood' && Y.pier.kind === 'pry_bar' && Y.has && Y.first === 'pry_bar' && Y.tap === 'pry_bar' && Y.down?.[0] === false && Y.held?.[0] === true && Y.held[1] === null && Y.again === 'pry_bar',
+      `a pry bar lies on the pier; taken, a tap of F raises it and lowers it, and holding F changes to your fists and back`);
+    check(W4.length === 4 && W4.every((x) => x.ok && x.hit && x.off < 0.35 && x.hand < 0.13) && Y.swings.head.side === 'head' && Y.swings.right.side === 'right' && Y.swings.left.side === 'left' && Y.swings.body.side === 'body' && Y.swings.head.up > 1.3 && Y.swings.body.up < 1.32 && Y.guard?.up && Y.guard.pose === 'press' && Y.guard.apart > 0.2 && Y.guard.apart < 0.45,
+      `aimed up, right, left or down the bar's head is on them when it lands (${W4.map((x) => x.off).join(', ')} m from their middle), in your hand all the while; held as a guard your left hand is behind it (${J(Y.guard)})`);
+    check(Y.fistCold === 'down' && Y.cold?.ok && Y.cold.last && Y.cold.state === 'dead', `looking down at somebody lying out cold, a fist does nothing and the bar kills them`);
+    const F = r.withFists || {}, B2 = r.withBar || {};
+    check([F, B2].every((x) => Object.keys(x.sides || {}).length >= 4 && x.combos >= 1 && x.runs >= 3 && x.hits >= 5 && x.min > 0.6 && x.max < 3 && x.circled > 2.5 && x.foot < 0.03) && B2.tips?.length >= 4 && B2.tips.every((v) => v < 0.35),
+      `a townsperson fights with straight blows, hooks and blows to the body, in runs and combinations, going round you and in and out (${F.min} to ${F.max} m; ${F.circled} radians round in 45 s), with their feet planted between steps; with a pry bar its head is on you at every blow that lands (${Math.max(...(B2.tips || [9]))} m at most)`);
+    const En = r.enough || {};
+    check(En.yields >= 1 && En.runs >= 1 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && En.after?.[1] === 'flee' && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run; against a pry bar with their bare hands they have had enough sooner`);
+    const M = r.meek || {};
+    check(['eli', 'faye', 'amos'].every((k) => M[k] && !M[k].fought && M[k].states.includes('take')) && M.odessa?.fought && M.eli.hands > 0.05 && M.faye.off > 1.6 && M.amos.states.at(-1) === 'flee' && /arms up over his head/.test(M.eli.said.join()) && /keeps backing up/.test(M.faye.said.join()) && /I give up! I gave up already!/.test(M.amos.said.join()) && /answer for that/.test(M.odessa.said.join()),
+      `Eli puts his arms over his head, Faye backs away with her hands open, Amos puts his up and runs: none of them ever hits back, and each says their own two lines; Odessa fights (Matt's card, Dec 22)`);
+    const Wa = r.watch || {};
+    check(Wa.most >= 2 && Wa.most <= 4 && Wa.near > 3.2 && Wa.far < 6 && Wa.against === 2 && Wa.helps === 1 && Wa.said?.includes('“Get off my neighbor!”') && Wa.left === 0 && Wa.odds === 0.25, `a fistfight draws a few to watch it (${Wa.most}, ${Wa.near} to ${Wa.far} m off) who go when it is over; a neighbor joins in, one fight in four, and never a third against you`);
+    const Bu = r.bump || {};
+    check(/not the only one in this town/.test(Bu.odessa?.[0]?.[0] || '') && /^“(Hey\.|Watch it\.)”$/.test(Bu.odessa[1][0] || '') && !Bu.odessa[2].length && Bu.filler?.[0].length === 1 && /twice|on purpose/.test(Bu.filler[1][0] || '') && !Bu.filler[2].length && Bu.dropped && /Look at that/.test(Bu.carry?.[0] || '') && /light/.test(Bu.night?.[0] || '') && /hurry|on fire/.test(Bu.run?.[0] || ''),
+      `walked into, one of the six says their own line once a day, then "Hey." or "Watch it.", and the third time only looks; anybody else has a line, a second and a look; run into with a crate they drop it; in the dark they tell you to get a light`);
+    const Sp = r.spared || {};
+    check(Sp.shot?.[0] === 'down' && !Sp.shot[1] && Sp.shot[2] === false && Sp.bar?.[0] === 'down' && Sp.bar[2] && Sp.fire?.[0] === 'down' && !Sp.fire[1] && Sp.sea && Sp.under?.[0] === 'swim' && !Sp.under[1] && Sp.out?.[1] > -0.1 && Sp.may === false && Sp.mayDied === 'dead' && Sp.back,
+      `the six cannot be killed: shot, brought down on with the bar, burned or gone under, they are knocked out and come round (in the harbor they swim out); a quest can end that for one of them`);
+    const Dr = r.drifter || {};
+    check(Dr.has && Dr.close?.[1] === 'pry_bar' && !Dr.close[2] && Dr.gunHid && Dr.away?.[0] === 'gun' && !Dr.away[1] && Dr.empty?.[1] === 'pry_bar' && Dr.nerve === 'flee' && /worth it|Take it/.test((Dr.said || []).join()) && Dr.dropped && Dr.empty2 === 0 && /revolver/.test(Dr.loot || '') && Dr.woke?.[1] === 1 && Dr.noGun?.[1] === 'pry_bar',
+      `the drifter puts his gun away and comes at you with a pry bar when you are on top of him or the gun is empty, goes back to it when you are off, and runs when badly hurt; knocked out he drops the bar and has his gun on him to be taken, and takes the bar up again when he wakes`);
+    const Dk = r.dark || {};
+    check(Dk.lost === 11 && Dk.left === 20 && near(Dk.mins, 60, 3) && near(Dk.health, 0.3, 0.03) && Dk.moved < 0.6 && Dk.took === 11 && Dk.onHim === 31 && Dk.fists?.lost === 0 && Dk.fists.money === 30 && /stay there|Go home, Marlowe/.test(Dk.fists.said || '') && near(Dk.fists.mins, 120, 4) && near(Dk.fists.at[0], 0.5, 0.6),
+      `beaten down by the drifter's pry bar you wake where you fell an hour later with a third of your Betties gone (${Dk.lost} of 31), and they are on him; beaten by a townsperson you keep them; a quest can have you wake somewhere else, later (${J(Dk.fists)})`);
+    const Br = r.breath || {};
+    check(near(Br.run, 20, 1.2) && Br.after === 0 && Br.back > 0.5 && Br.back < 5 && near(Br.jump, 8, 0.6) && Br.up && Br.tired && near(Br.drag, 12, 2.5) && Br.dragging,
+      `you can run flat out for ${Br.run} s, then only walk until some of your breath is back (${Br.back} s); a jump costs ${Br.jump} and is not to be had without it; dragging somebody costs ${Br.drag} in 3 s (Matt's card, Dec 24)`);
+    const La = r.lantern || {};
+    check(La.took && La.left && La.can && La.wields === 'pry_bar' && La.hand < 0.16 && La.side < -0.05 && La.swung && La.kept && La.back, `with a lantern in your hand F moves it to your left, held by its handle there, and the right swings the bar; hands down, it is in your right again (${J(La)})`);
+    check(r.sounds === 'painMan painWoman groanMan groanWoman barHit barBlock barSwing barDrop', `the eight new sounds open (${r.sounds})`);
+  }
   // Phase 4, build 1 (D-119): limp bodies, bodies that stay, pockets and searching, dragging, the sisters. tools/bodies-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./bodies-check.js', import.meta.url), 'utf8'));
@@ -2142,12 +2192,12 @@ try {
     heads: __wl.save.lastBench.results.filter((r) => r.part === 'people').map((r) => r.people), clockAfter: [__wl.clock.held, __wl.director.enabled],
     area: __wl.area.id, loose: (__wl.save.bodies.pub || []).filter((b) => String(b.id).startsWith('bench-')).length,
     fight: __wl.save.lastBench.results.find((r) => r.part === 'fight') || null, blaze: __wl.save.lastBench.results.find((r) => r.part === 'fire') || null, fireLeft: __wl.fire.burning + __wl.fire.cards + __wl.shards.count + __wl.fire.bodies, goreLeft: __wl.area.dynamics.filter((d) => d.gore).length + __wl.gore.marks, deadSame: JSON.stringify(__wl.witness.state.dead) === window.__deadWas,
-    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, bases: __wl.save.lastBench.results.find((r) => r.part === 'bases') || null, fifty: __wl.save.lastBench.results.find((r) => r.label === '50 people, steady 30') || null, water: __wl.save.lastBench.results.find((r) => r.part === 'water') || null, wetLeft: __wl.area.npcs.filter((n) => n.swim).length, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
+    limp: __wl.save.lastBench.results.find((r) => r.part === 'bodies') || null, brawl: __wl.save.lastBench.results.find((r) => r.part === 'brawl') || null, barsLeft: __wl.area.npcs.filter((n) => n.wields || n.state === 'fight').length, bases: __wl.save.lastBench.results.find((r) => r.part === 'bases') || null, fifty: __wl.save.lastBench.results.find((r) => r.label === '50 people, steady 30') || null, water: __wl.save.lastBench.results.find((r) => r.part === 'water') || null, wetLeft: __wl.area.npcs.filter((n) => n.swim).length, range: __wl.save.lastBench.results.filter((r) => r.part === 'range'), hot: __wl.save.lastBench.results.filter((r) => r.part === 'hot'), doors: __wl.bench.doorRun || null,
     ragMost: __wl.RAG.most, limpLeft: __wl.area.npcs.filter((n) => n.limpNow).length, ragsLeft: __wl.area.rags.size, lyingSame: JSON.stringify(Object.values(__wl.save.memory.lying || {}).flat()) === window.__lyingWas, farNow: __wl.camera.far, farFull: __wl.bench.farWas ?? __wl.camera.far,
     playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 27,
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 28,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
   // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
@@ -2157,7 +2207,7 @@ try {
     check(rows.every((n) => count(n) === 2) && play && +play[1] > 10 && !/Not built yet: .*(quests|factions)/.test(T) && /^Phase 1 check \(the design brief/m.test(T) && /^  A steady 30 with 50 people: (held|NOT HELD) \(\d+% of frames on the beat/m.test(T)
       && /^  Every part inside its budget: (yes, in the benchmark and in play|NO - over: .+)\.$/m.test(T) && bench.playAgain,
       `the benchmark has a figure for every row of the brief's time budget, twice over: in its own 50 people step and in the ${play?.[1]} s of play before the run (${play?.[2]}); it answers the brief's line for phase 1; and play is being timed again after it`); }
-  // (27 steps since v14's crowd on the new bodies, D-130; 26 since v13's people in the water; 25 since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
+  // (28 steps since v15's brawl, D-133; 27 since v14's crowd on the new bodies, D-130; 26 since v13's people in the water; 25 since v12's limp bodies, fog's end and hot steps; 19 since v9's fire; 18 since v7's gunfight; 17 since v6's night step. Head counts are exact: the six named people are away while it counts, and at
   // night everyone is still out for it.)
   check(bench.heads.join() === '25,50,75,100,50,50,50,100,50' && bench.clockAfter[0] === 540 && bench.clockAfter[1],
     `the benchmark's people steps have exactly the number of people they say, at night too, and the clock and the six are put back after it (${bench.heads.join(', ')}; clock ${bench.clockAfter})`);
@@ -2166,13 +2216,15 @@ try {
     `the benchmark has a gunfight in it: 50 people, with ${bench.fight?.blood?.marks} marks of blood, ${bench.fight?.blood?.parts} parts lying about and ${bench.fight?.blood?.wounds} marks on bodies while it was measured; afterwards none of it is left and nobody is kept dead`);
   // (v9, D-091: a fire step. Three fires on the ground, three bodies burning with all their burned flesh, someone alight, and the broken pieces at their limit.)
   { const B = bench.blaze, F = B?.fire || {};
-    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v14/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
+    check(B && !B.failed && B.people === 50 && F.fires === 3 && F.alight >= 3 && F.cards >= 250 && F.cards <= 720 && F.skins >= 3 && F.burns >= 70 && F.shards >= 140 && /WASTELAND BENCHMARK v15/.test(bench.text) && /In a fire \(50 people, steady 30; 3 fires on the ground/.test(bench.text) && /fire [\d.]+/.test(bench.text) && bench.fireLeft === 0 && bench.deadSame,
       `the benchmark has a fire in it: 50 people, ${F.fires} fires on the ground, ${F.alight} people alight, ${F.cards} pieces of fire and ${F.skins} skins of fire, ${F.burns} patches of burned flesh and ${F.shards} broken pieces while it was measured; afterwards none of it is left and nobody is kept dead`); }
   // (v12, D-119: limp bodies, and D-118's three tests: drawn only to the fog's end, the same steps again hot, and
   // memory over the door trips. Quick mode: 4 trips, not 50.)
   { const N = bench.bases, F50 = bench.fifty;
     check(N && !N.failed && N.people === 50 && F50 && N.calls <= F50.calls + 5 && /^The new Jonah and Wren, worn by the whole crowd:/m.test(bench.text), `the benchmark has a step with fifty people on the new bodies, which takes no more draws than the townsfolk do (${N?.calls} against ${F50?.calls})`); }
   { const L = bench.limp, Rg = bench.range, H = bench.hot, D = bench.doors || {}, T = bench.text;
+    const Bw = bench.brawl; check(Bw && !Bw.failed && Bw.people === 50 && Bw.brawl?.fighting >= 8 && Bw.brawl.bars >= 4 && Bw.brawl.thrown >= 8 && /^A brawl \(six pairs/m.test(T) && /^In a brawl \(50 people, steady 30; \d+ people fighting, \d+ of them with pry bars, \d+ blows thrown/m.test(T) && bench.barsLeft === 0,
+      `the benchmark has a brawl in it: ${Bw?.brawl?.fighting} of the 50 fighting, ${Bw?.brawl?.bars} of them with pry bars, ${Bw?.brawl?.thrown} blows thrown while it was measured; afterwards nobody has a bar and no fight is left`);
     const Wt = bench.water;
     check(Wt && !Wt.failed && Wt.people === 50 && Wt.water?.over >= 6 && Wt.water.in >= 1 && /^People in the water \(/m.test(T) && /^With people in the water \(50 people, steady 30; \d+ swimming, \d+ on the ladders, \d+ over the edge/m.test(T) && bench.wetLeft === 0,
       `the benchmark has a step with people in the harbor (${Wt?.water?.over} went over the pier's edge, ${Wt?.water?.in} still in it as the short step ended) and nobody is left in the water after it`);

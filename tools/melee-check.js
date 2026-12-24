@@ -115,8 +115,9 @@
     // ---- 3. Their blow at you: they face you, step in, and the fist is at your body when it is counted ----
     const theirBlow = async (kind, defend) => {
       scene(1.6); await wait(200);
-      n.update = realUpdate; n.foe = a.hero; n.calm = 30; n.state = 'fight'; n.fightMode(true); n.cool = 0; n.lastBlow = null;
-      Math.random = () => (kind === 'heavy' ? 0.01 : 0.99);
+      // (What they throw is said here, D-133: a run of one straight blow, light or heavy. Left to themselves they choose: src/bout.js.)
+      n.update = realUpdate; n.foe = a.hero; n.calm = 30; n.state = 'fight'; n.fightMode(true); n.cool = 0; n.lastBlow = null; n.blow = null;
+      (n.bout ??= new __wl.Bout(n)).plan = [{ side: 'head', kind }]; n.bout.hand = 1;
       await until(() => n.blow, 5000); Math.random = () => 0.5;
       const windup = n.blow ? n.blow.t : 0, clip = n.currentName, kick0 = { ...P.kick };
       if (defend === 'block') { __wl.melee.guardDown(); await until(() => P.guarding, 1500); P.guardT = 1; }      // a guard that has been up a while

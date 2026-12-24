@@ -12,6 +12,8 @@
 //   Drawing range - the street and the whole town again with nothing drawn past where the fog ends.
 //   Water       - (v13, phase 4's build 2, D-125) 50 people with some of them in the harbor all the time: going over the
 //                 pier's edge, swimming, and climbing out by the ladders, at the game's steady 30.
+//   Brawl       - (v15, phase 4's build 3, D-133) 50 people with twelve of them fighting one another in pairs, half of them with
+//                 pry bars, and people round them watching, at the game's steady 30.
 //   Hot         - the steady 30 steps once more at the end of the run, when the machine is at its warmest.
 //   Doors       - in and out of the pub 25 times (50 loads), with the memory in use read out as it goes.
 //   New bodies  - (v14, the new Jonah and Wren, D-130) 50 people, all of them on Jonah's and Wren's bodies in clothes and hair
@@ -109,6 +111,9 @@ export class Benchmark {
     const harbor = (t, cam) => { cam.position.set(-13 + 1.5 * Math.sin(t * 0.31), 1.4, 36 + 4 * Math.sin(t * 0.22)); cam.lookAt(-6, -1, 31); };
     S.push({ part: 'water', label: '50 people with some in the water, steady 30', cap: 30, cam: harbor, each: (dt) => ctx.waterBench.tick(dt), water: () => ctx.waterBench.count(),
       setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.waterBench.begin(); this.cleanup = () => ctx.waterBench.end(); } });
+    // A brawl (v15, D-133; main.js `brawlBench`): twelve in six pairs, from the same close camera as the gunfight.
+    S.push({ part: 'brawl', label: '50 people in a brawl, steady 30', cap: 30, cam: fight, each: (dt) => ctx.brawlBench.tick(dt), brawl: () => ctx.brawlBench.count(),
+      setup: async () => { this.far(null); this.detail(this.restore.detail); ctx.area.populate(50); this.cleanup?.(); ctx.brawlBench.begin(); this.cleanup = () => ctx.brawlBench.end(); } });
     // Everybody on the new bodies (v14, D-130): two things to draw a person, and a picture for each look (25 of them, each worn by two).
     S.push({ part: 'bases', label: '50 people on the new bodies, steady 30', cap: 30, cam: street, setup: async () => { this.cleanup?.(); this.cleanup = null; this.detail(this.restore.detail); const back = ctx.newBodies(); try { ctx.area.populate(50); } finally { back(); } await ctx.painted(); } });
     for (const extra of [0, 14, 28, 42]) {
@@ -213,7 +218,7 @@ export class Benchmark {
     if (this.measuring) { this.calls += info.calls; this.tris += info.tris; this.awake += info.awake; this.n++; }
     if (this.t > WARMUP + MEASURE) {
       const m = hud.measure(), a = this.ctx.area, breakdown = summarise(prof.stop());
-      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, bodies: s.bodies?.() || null, water: s.water?.() || null, far: this.farNow || null, yard: yardstick(),
+      this.results.push({ prof: breakdown, blood: s.blood?.() || null, fire: s.fire?.() || null, bodies: s.bodies?.() || null, water: s.water?.() || null, brawl: s.brawl?.() || null, far: this.farNow || null, yard: yardstick(),
         part: s.part, label: s.part === 'clutter' ? `${a.dynamics.length} loose objects` : s.label, loose: a.dynamics.length,
         people: a.npcs.length, fps: m.fps, low: m.low, worst: m.worst,
         calls: Math.round(this.calls / this.n), tris: Math.round(this.tris / this.n), awake: Math.round(this.awake / this.n),
@@ -272,6 +277,9 @@ export class Benchmark {
     const wt = R.find((x) => x.part === 'water' && x.prof);
     if (wt) out.push(`With people in the water (50 people, steady 30${wt.water ? `; ${wt.water.swimming} swimming, ${wt.water.climbing} on the ladders, ${wt.water.over} over the edge while it was measured` : ''}): work ${f(wt.prof.typical.work)} ms (${f(wt.prof.slow.work)}) of 24`
       + `, of it sending the picture ${f(wt.prof.typical.parts.draw || 0)} of 11 and people's decisions with their swimming ${f(wt.prof.typical.parts.people || 0)} of 1.5${wt.prof.typical.gpu != null ? `; graphics chip ${f(wt.prof.typical.gpu)} ms of 22` : ''}; ${wt.prof.beats[1] + wt.prof.beats[0]}% on the beat, ${wt.prof.beats[2]}% late`);
+    const bw = R.find((x) => x.part === 'brawl' && x.prof);
+    if (bw) out.push(`In a brawl (50 people, steady 30${bw.brawl ? `; ${bw.brawl.fighting} people fighting, ${bw.brawl.bars} of them with pry bars, ${bw.brawl.thrown} blows thrown while it was measured` : ''}): work ${f(bw.prof.typical.work)} ms (${f(bw.prof.slow.work)}) of 24`
+      + `, of it sending the picture ${f(bw.prof.typical.parts.draw || 0)} of 11, people's decisions ${f(bw.prof.typical.parts.people || 0)} of 1.5 and animation ${f(bw.prof.typical.parts.anim || 0)} of 1.5${bw.prof.typical.gpu != null ? `; graphics chip ${f(bw.prof.typical.gpu)} ms of 22` : ''}; ${bw.prof.beats[1] + bw.prof.beats[0]}% of frames on the beat.`);
     // The drawing range trimmed to the fog's end (D-118), each beside the same step drawn as far as the game draws.
     for (const [trim, full] of [['50 people, steady 30, drawn to the fog’s end', '50 people, steady 30'], ['51 buildings, drawn to the fog’s end', '51 buildings']]) {
       const a = R.find((x) => x.label === trim && x.prof), b = R.find((x) => x.label === full && x.prof);
@@ -334,7 +342,7 @@ export class Benchmark {
     ];
     const table = (p, title, extra = '') => `<h3>${title}</h3><table><tr><th></th><th>Average FPS</th><th>Slowest 1%</th><th>Worst frame</th><th>Draw calls</th><th>Triangles</th>${extra ? '<th>Awake</th>' : ''}</tr>${
       part(p).map((r) => `<tr><td>${r.label}</td><td>${r.fps.toFixed(1)}</td><td>${r.low.toFixed(1)}</td><td>${r.worst.toFixed(0)} ms</td><td>${r.calls}</td><td>${(r.tris / 1000).toFixed(0)}k</td>${extra ? `<td>${r.awake}</td>` : ''}</tr>`).join('')}</table>`;
-    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('fire', 'A fire (flames and breakage at their limits)') + table('bodies', 'Limp bodies (as many moving as may)') + table('town', 'Town size, whole town in view') + table('range', 'Drawn only as far as the fog') + table('hot', 'Again, hot (the end of the run)') + table('clutter', 'Cluttered room (the pub)', 1);
+    hud.$('benchtable').innerHTML = table('people', 'People, all on screen') + table('fight', 'A gunfight (blood at its limits)') + table('fire', 'A fire (flames and breakage at their limits)') + table('bodies', 'Limp bodies (as many moving as may)') + table('brawl', 'A brawl (six pairs fighting)') + table('town', 'Town size, whole town in view') + table('range', 'Drawn only as far as the fog') + table('hot', 'Again, hot (the end of the run)') + table('clutter', 'Cluttered room (the pub)', 1);
     const at50 = R.find((r) => r.label === '50 people') || { fps: 0 };
     const pass = at50.fps >= 30;
     hud.$('benchverdict').innerHTML = (pass
@@ -348,12 +356,13 @@ export class Benchmark {
     { const y = R.filter((r) => r.yard > 0); if (y.length) { const fast = y.reduce((m, r) => (r.yard < m.yard ? r : m)), slow = y.reduce((m, r) => (r.yard > m.yard ? r : m));
       summary.push(`Processor speed: the yardstick (the same small sum, timed after every step) took ${fast.yard.toFixed(1)} ms at its fastest (${fast.label}) and ${slow.yard.toFixed(1)} ms at its slowest (${slow.label}): ${Math.round(fast.yard / slow.yard * 100)}% of full speed there.${fast.yard / slow.yard < 0.8 ? ' The processor slowed during the run: steps with a longer yardstick look worse than they are.' : ''}`); } }
     const text = [
-      `WASTELAND BENCHMARK v14, build ${__BUILD__}`,        // (which build ran it: D-124)
+      `WASTELAND BENCHMARK v15, build ${__BUILD__}`,        // (which build ran it: D-124)
       'People, all on screen:', ...part('people').map(line),
       'A gunfight (blood at its limits):', ...part('fight').map(line),
       'A fire (flames and breakage at their limits):', ...part('fire').map(line),
       'Limp bodies (as many moving as may):', ...part('bodies').map(line),
       'People in the water (going over, swimming, climbing out):', ...part('water').map(line),
+      'A brawl (six pairs, half of them with pry bars):', ...part('brawl').map(line),
       'The new Jonah and Wren, worn by the whole crowd:', ...part('bases').map(line),
       'Town size, whole town in view (50 people):', ...part('town').map(line),
       'Drawn only as far as the fog (D-118):', ...part('range').map(line),
