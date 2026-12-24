@@ -98,11 +98,11 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build 3's touch-up, then build 4 (what a fight leaves)
+## Next: build 4 (what a fight leaves), when Matt says go
 
-**The live build is `ebe0456`** (455 checks, none failed): phase 4's build 3, the fight itself (D-133). **Build 4 waits until its touch-up is done and Matt says go.** After build 4: a planning session with him for phase 4's other half, then build 5.
+**The live build is `1495ddb`** (460 checks, none failed): phase 4's build 3 (D-133) with its touch-up (D-135). **Build 4 waits until Matt has tried the touch-up and says go.** After build 4: a planning session with him for phase 4's other half, then build 5.
 
-**Matt has played build 3 and benchmark v15 is read (D-134).** It holds. A touch-up comes before build 4: the side swings and the jab, punching and lock-on, better groans, and people who differ in how soon they give up. He is sending videos: look at them first, then settle it with him on question cards. The new groans cost Ludo credits: tell him the cost first.
+**What the touch-up settled (D-135), and build 4's limbs as weapons follow:** a blow that reaches lands, unless it is blocked or they are seen to get out of its way; the side you flick to stays; each person has their own `NERVE`. Matt has not yet heard the new hurt voices: any he turns down can go back to the old takes in the sound test room, and new ones cost Ludo credits, so tell him the cost first.
 **The words for a melee weapon taken out are final (Matt, Dec 24), and build 4 puts them in:** "A weapon out in town" at the end of `docs/STORY.md` (the plan doc's "Phase 4 words", part 4), word for word. Not in the game yet. Nobody runs from it. A named person's own line is said the first time each day, then they use the shared ones;
 Lottie has two, at her bar and away from it. Three more for a drawn gun go with `drawnGun` in `src/data/talk.json`, and one of them ("I'm going inside") is for outdoors only. The pry bar's `about` in `src/items.js` is blank until then: put the line in and take `pry_bar` out of `unsaid` in `tools/lint.mjs`.
 

@@ -3939,8 +3939,38 @@ one painted picture, which is thrown away with its last wearer, so an arm left l
 
 So build 3 gets a touch-up before build 4, since build 4's limbs as weapons swing by the same rules. What goes in it is settled with him once his videos have been looked at.
 
+**D-135. Build 3's touch-up: the swings, the punching, the lock and the voices (Dec 24).** Published as `1495ddb` (460 checks, none failed). Saves version 6, benchmark v15 (not raised: nothing it times has changed).
+
+After his verdict (D-134) Matt sent six videos, and settled four things on cards:
+
+- **Misses:** "If it reaches, it lands." Unless you can see them block, duck or step back. Melee skill then adds damage and speed and saves stamina.
+- **The stick:** "Flick once and it stays", as in KCD 2.
+- **The groans:** "They sound fake or acted", "Too weak for how hard the hit is".
+- **Ludo:** 8 credits, for light hits, hard hits, going down and head bumps, men and women. Spent.
+
+*What the videos showed, and what was done.*
+
+- **Blows that went through people.** The dice could still say "miss" with the fist on their face. The dice are gone (`strike`, `src/combat.js`). What was the chance to hit is now a share of the strength for townsfolk and always whole for you (`sure`); your Melee makes you quicker and less tired (`quick`). Whoever is
+  not hit is seen to get out of its way (`SLIP`, `src/npc.js`): knees and back bent under a swing from the side, half a metre back from one from above or at the body; 1 in 20 for most, up to about 1 in 3 for the nimble and skilled, more often from a heavy one.
+- **Side swings and the jab hardly in view.** `SWING` in `src/blows.js` is drawn again: from the right or the left the bar's head crosses your whole view over about a third of a second and carries on through; the jab goes straight up the middle. Longer reach and a longer step in, a little slower, and a small sway of the view with each.
+- **The side went back to overhead when the stick was let go**, and always with nobody in reach. The side you flick to stays until you flick another way (`LOCK.flick`, `pick` in `src/player.js`), with nobody there too. The help page and the first lock's message say so.
+- **Hooks beside the head, jabs on the chest.** The mark is worked out afresh each frame until the fist lands: the cheek, the face, the ribs. Your fists are held lower, and the left out of the way while the bar is up (it hid the drifter's own).
+- **The lock.** Walking at them stops at arm's length (0.98 m). It lets go of whoever is down or has fled, and passes to the next one who is at you. Stepping over somebody on the ground does not spin your view.
+- **Everybody took the same.** Each person has their own `NERVE`, the same every time you meet them. In town about 1 in 5 run after a single blow, 1 in 10 never stop until they are knocked out, the rest somewhere between; the timid mostly run and the hard mostly put their hands up. Odessa and Junie are hard, Lottie and the drifter in the middle.
+- **Small:** the drops of blood are small and round, and fade close to your eye; no talk or search prompt in the middle of a fight; the drifter is said to be coming with a pry bar when he is.
+
+*The voices.* A light blow is a short huff, a heavy one, the bar or a round a hoarse cry, and whoever is put out goes down with the breath leaving them. Each person's is a little higher or lower than the next one's, always the same (`pitchOf`). Fifteen new takes for hits, four for going down and four for head bumps; the old ones are spares
+in the sound test room. Two things to know: Ludo's filter refused the first wording for a man hit lightly (refunded), and a boxer's huffs were asked for instead; and the man's head bump came out as a knock on wood with no voice, so two of the boxer's huffs stand in for it.
+
+**For Matt to overrule:** how often somebody gets out of the way; the numbers of `NERVE`; that you never lose strength to a nimble opponent; the lock passing to the next one by itself.
+
+The first full run failed one check of 460 that has nothing to do with fighting (two who meet in a gap: it waited for both to be standing at once, and the first may have gone on by then); each is now timed by when they arrive.
+
+**Not tested:** the voices by ear, the feel of any of it, a real controller, the Chromebook's speed.
+
 ## Open items
 
+- **After D-135, for Matt's eyes, ears and hands:** the new swings, punches and lock in motion; the hurt voices by ear (sound test room: a man or a woman hit lightly, hit hard, going down, bumping the head); whether people now differ enough in how much they take.
 - **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);
   how often signs are missed; the frame rate with a fight going (benchmark v15). Drunk townsfolk who miss signs half the time, groan and stumble off: build 8. The words when a melee weapon is taken out, and the pry bar's line for the Pack page, come from the Story chat.
 - **After D-123, for Matt's eyes and ears:** Lottie at the chopping block (6:00 to 6:45), the axe and the falling wood by ear (sound test room,
