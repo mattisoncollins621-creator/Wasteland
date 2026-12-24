@@ -57,14 +57,30 @@ def garment(base,piece,under=()):
     nb={}; [ (nb.setdefault(x_,[]).append(y_),nb.setdefault(y_,[]).append(x_)) for x_,y_ in we[op].tolist() ]
     ids=np.array(sorted(nb)); pos=np.zeros((wi.max()+1,3)); pos[wi]=q; o0=np.zeros((wi.max()+1,3)); np.add.at(o0,wi[A_],out); np.add.at(o0,wi[B_],out); o0/=np.linalg.norm(o0,axis=1,keepdims=True)+1e-9; was=pos.copy()
     two=np.array([len(set(nb[x_]))>=2 for x_ in ids]); L_=np.array([nb[x_][0] for x_ in ids]); R_=np.array([nb[x_][-1] for x_ in ids])
-    for it in range(14):
-        lam=.55 if it%2==0 else -.40; mv=(pos[L_]+pos[R_])/2-pos[ids]; along=(mv*o0[ids]).sum(1,keepdims=True)*o0[ids]; pos[ids]+=np.where(two[:,None],along*lam,0)
-    shift=pos-was; ln=np.linalg.norm(shift,axis=1,keepdims=True); shift*=np.minimum(1,.018/np.maximum(ln,1e-9)); q=q+shift[wi]; g=g+shift[wi]
+    neckline=pos[ids][:,1]>1.38; two2=two[:,None]
+    for it in range(60):
+        if it==8: two2=two2&~neckline[:,None]                 # (a collar keeps its opening; a hem, a cuff and a waistband are drawn quite level)
+        mv=(pos[L_]+pos[R_])/2-pos[ids]; along=(mv*o0[ids]).sum(1,keepdims=True)*o0[ids]; pos[ids]+=np.where(two2,along*.5,0)
+    # (a cuff and a rolled sleeve end in one flat ring round the arm)
+    levels=[]
+    if piece.kind=='top':
+        E3,W3=(np.array(JOINTS[base.who][k_],float) for k_ in 'EW'); up_=np.array([0,1.,0])
+        for sg in (1,-1):
+            u_=(W3-E3)*[sg,1,1]; u_/=np.linalg.norm(u_); e1=np.cross(u_,up_); e1/=np.linalg.norm(e1); e2=np.cross(u_,e1); o_=E3*[sg,1,1]; on=np.abs(pos[ids][:,0])>E3[0]-.09
+            on&=(np.sign(pos[ids][:,0])==sg)&(pos[ids][:,1]<E3[1]+.12)&(np.linalg.norm(np.cross(pos[ids]-o_,u_),axis=1)<.085); 
+            if on.sum()<6: continue
+            p_=pos[ids[on]]-o_; t_=p_@u_; F=np.stack([np.ones(len(p_)),p_@e1,p_@e2],1); k=np.linalg.lstsq(F,t_,rcond=None)[0]; r_=np.abs(t_-F@k)<.02
+            if r_.sum()>5: k=np.linalg.lstsq(F[r_],t_[r_],rcond=None)[0]
+            pos[ids[on]]+=((F@k-t_)[:,None])*u_; levels.append((o_,u_,e1,e2,k,sg)); print('   cuff',sg,on.sum(),'moved up to',round(float(np.abs(F@k-t_).max()),4))
+    isedge=np.zeros(len(pos),bool); isedge[ids]=True
+    for o_,u_,e1,e2,k,sg in levels:                           # (and nothing of the sleeve hangs out past it)
+        p_=pos-o_; near=(np.linalg.norm(np.cross(p_,u_),axis=1)<.085)&(np.sign(pos[:,0])==sg)&~isedge; over_=p_@u_-(k[0]+(p_@e1)*k[1]+(p_@e2)*k[2]); mv_=near&(over_>-.004)&(over_<.05); pos[mv_]-=(over_[mv_]+.004)[:,None]*u_
+    shift=pos-was; ln=np.linalg.norm(shift,axis=1,keepdims=True); shift*=np.minimum(1,.03/np.maximum(ln,1e-9)); q=q+shift[wi]; g=g+shift[wi]
     # (the same way out for both sides of a corner)
     acc=np.zeros((wi.max()+1,3)); np.add.at(acc,wi[A_],out); np.add.at(acc,wi[B_],out); acc/=np.linalg.norm(acc,axis=1,keepdims=True)+1e-9; oA,oB=acc[wi[A_]],acc[wi[B_]]; deep=np.where(yy[:,1]>1.38,.016,.006)[:,None]; inn=lambda i,o:g[i]-nn[i]*deep[i]-o*np.where(yy[i,1:2]>1.38,.012,.002)
     m=len(E); base_i=len(q); P2=[q,q[A_],q[B_],inn(A_,oA),inn(B_,oB)]; N2=[N,oA,oB,oA,oB]; U2=[uv,uv[A_],uv[B_],uv[A_],uv[B_]]; W2=[W,W[A_],W[B_],W[A_],W[B_]]; S2=[si,si[A_],si[B_],si[A_],si[B_]]; r=base_i+np.arange(m); T2=[t,np.stack([r+m,r,r+2*m],1),np.stack([r+m,r+2*m,r+3*m],1)]
     q,N,uv,W,si=(np.concatenate(x) for x in (P2,N2,U2,W2,S2))
-    if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); m=W[:,hd]*.55; W[:,hd]-=m; W[:,nk]+=m      # (a collar turns only half as far as the head in it)
+    if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); m=W[:,hd]*.0; W[:,hd]-=m; W[:,nk]+=m      # (a collar moves just as the neck in it does, or the skin comes through)
     t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); return dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d)
 def normals_welded(q,t,wi):
     f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]); n=np.zeros((wi.max()+1,3)); [np.add.at(n,wi[t[:,c]],f) for c in range(3)]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; return n[wi]
@@ -75,7 +91,7 @@ def paint_garment(base,piece,G,R=1024):
     masks=dict(piece.mask); 
     if piece.kind=='trousers':
         y,x=np.mgrid[0:2304,0:1728]; masks['side']=piece.mask['side']&~under_arm('jonah',x.ravel().astype(float),y.ravel().astype(float),6).reshape(2304,1728)
-    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X); im=atlas_img(c,h,R,8); return im,m
+    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X); im=atlas_img(c,h,R); return im,m
 if __name__=='__main__':
     P={**{'top-'+n:Piece('top-'+n) for n in TOPS},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS}}; rows=[]
     import time

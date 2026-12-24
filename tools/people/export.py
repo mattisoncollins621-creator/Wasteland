@@ -58,14 +58,14 @@ def main(who,HD):
     im,m=paint_skin(B); i8=np.clip(im,0,255).astype(np.uint8); L8=cv2.cvtColor(i8,cv2.COLOR_BGR2LAB).astype(int); cl=(np.abs(L8[...,1]-126)<8)&(np.abs(L8[...,2]-131)<8); cl=cv2.morphologyEx(cl.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); cl=cv2.morphologyEx(cl,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); lab=~(cl>0); webp(out+'body.webp',im); webp(out+'body-skin.webp',np.dstack([soft(lab)]*3),80)
     J4,W4=four(B.W); up=side_of(B.b,CUT[who]); vm=B.vm; ex=dict(q=B.n[vm]); bp,bt,(uv,nn,Wx,src),e=clip(B.b[vm],B.ti,-up[vm],(B.uv,B.n[vm],B.W[vm],np.arange(len(vm))[:,None].astype(float))); 
     # (at the cut its points lie on the head's own neck, and face as it does)
-    o,i=hd.out(bp[e]); bp[e]+=hd.HN[i]*(-o+.0004)[:,None]; nn[e]=hd.HN[i]; near=~e&(side_of(bp,CUT[who])>-.02); o,i=hd.out(bp[near]); nn[near]=nn[near]*.5+hd.HN[i]*.5; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+    o,i=hd.out(bp[e]); bp[e]+=hd.HN[i]*(-o+.0004)[:,None]; Wx[e]=0; Wx[e,ORDER.index('Head')]=1; nn[e]=hd.HN[i]; near=~e&(side_of(bp,CUT[who])>-.02); o,i=hd.out(bp[near]); nn[near]=nn[near]*.5+hd.HN[i]*.5; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
     hide={}; ins={n:p.inside(B.b,B.n) for n,p in P.items()}; body=dict(P=bp,N=nn,uv=uv,T=bt,W=Wx)
-    for n,p in P.items(): s=p.inside(bp,nn); hide[n]=bits((s[bt]>.012).all(1))
+    for n,p in P.items(): s=p.inside(bp,nn); hide[n]=bits((s[bt]>np.where((p.kind=='top')&(bp[bt][...,1]>1.36),.003,.012)).all(1))
     j,w=four(Wx); G.mesh('body',bp,nn,uv,bt,j,w,{'hide':hide}); body_i=0
     # ---- the clothes ----
     GG={}
     for n,p in P.items():
-        g=garment(B,p,under if p.kind=='top' else ()); im,m=paint_garment(B,p,g); a=cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))*255; webp(out+n+'.webp',np.dstack([im,a]),84); j,w=four(g['W']); h={}
+        g=garment(B,p,under if p.kind=='top' else ()); im,m=paint_garment(B,p,g); a=cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))*255; webp(out+n+'.webp',im if p.kind=='top' else np.dstack([im,a]),84); j,w=four(g['W']); h={}
         if p.kind=='trousers':
             for t in TOPS: s=P['top-'+t].inside(g['P'],g['N']); h['top-'+t]=bits((s[g['T']]>.02).all(1))
         G.mesh(n,g['P'],g['N'],g['uv'],g['T'],j,w,{'hide':h}); GG[n]=g; print(who,n,len(g['T']),flush=True)

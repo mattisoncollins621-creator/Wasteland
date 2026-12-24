@@ -85,7 +85,9 @@ function join(parts, names) {
 export function dressed(name, top, bottom, far) {
   const B = bases[name], key = `${top}|${bottom}`; if (B.bodies.has(key)) return B.bodies.get(key);
   const T = 'top-' + top, L = 'trousers-' + bottom, hB = B.hide.body, hT = hB[T], hL = hB[L], hLT = B.hide[L][T];
-  const geo = join([[B.meshes.body.geometry, (t) => !hT(t) && !hL(t)], [B.meshes[L].geometry, (t) => !hLT(t)], [B.meshes[T].geometry, null]], ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
+  // (The top has a page of the picture to itself: its edge lies on the skin and the trousers, which would show its colour there.)
+  const left = (u, v) => [u / 2, v], right = (u, v) => [0.5 + u / 2, v];
+  const geo = join([[B.meshes.body.geometry, (t) => !hT(t) && !hL(t), left], [B.meshes[L].geometry, (t) => !hLT(t), left], [B.meshes[T].geometry, null, right]], ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
   geo.computeBoundingBox(); geo.computeBoundingSphere();
   const template = SkeletonUtils.clone(B.root), src = B.meshes.body.skeleton, by = {}; template.traverse((o) => { by[o.name] = o; });
   const mesh = new THREE.SkinnedMesh(geo, PLAIN); mesh.name = 'body'; mesh.castShadow = true; template.add(mesh);
@@ -132,12 +134,13 @@ const passes = () => (P ??= {
     gl_FragColor = vec4(c, 1.0);`),
   hair: pass({ tMap: null, dye: V3() }, 'float r = texture2D(tMap, vUv).r / 0.4314; gl_FragColor = vec4(dye * clamp(pow(r, 1.25), 0.34, 1.7), 1.0);'),
   cloth: pass({ tMap: null }, 'vec4 c = texture2D(tMap, vUv); gl_FragColor = vec4(c.rgb, smoothstep(0.4, 0.6, c.a));', true),
+  plain: pass({ tMap: null }, 'gl_FragColor = vec4(texture2D(tMap, vUv).rgb, 1.0);'),
   scar: Object.assign(pass({ tMap: null }, 'gl_FragColor = vec4(pow(texture2D(tMap, vUv).rgb * 1.99219, vec3(2.2)) * 0.5, 1.0);', true), { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor }),
   // A mark on an arm or the neck: the shape itself is drawn into its own picture, and each place on it finds its place on the mark.
   mark: Object.assign(pass({ tMap: null, at: V3(), along: V3(), outward: V3(), size: new THREE.Vector4(1, 1, 0, 0), scar: 0, wide: 1, repeat: 1 }, `vec3 r = vPos - at; float t = dot(r, along); vec3 q = r - along * t, side = cross(along, outward);
     float a = atan(dot(q, side), dot(q, outward)), arc = a * length(q), x = size.z == 1.0 ? a / 6.2832 : size.z == 2.0 ? t / size.x : arc / size.x, y = size.z == 2.0 ? arc / size.y : t / size.y;
     if (size.z == 1.0 && repeat > 1.0) x = fract((x + 0.5) * repeat) - 0.5;
-    vec2 uv = vec2(size.w > 0.0 ? x + 0.5 : 0.5 - x, 0.5 + y); if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || length(q) > 0.075) discard;
+    vec2 uv = vec2(size.w > 0.0 ? x + 0.5 : 0.5 - x, 0.5 - y); if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || length(q) > 0.075) discard;
     vec4 m = texture2D(tMap, uv); vec3 ink = mix(vec3(1.0), vec3(0.16, 0.2, 0.29), m.a * 0.9);
     gl_FragColor = vec4(mix(ink * 0.5, pow(m.rgb * 1.99219, vec3(1.8)) * 0.5, scar), 1.0);`, true, 'varying vec2 vUv; varying vec3 vPos; uniform float wide; void main() { vUv = uv; vPos = position; gl_Position = vec4(uv.x * wide * 2.0 - 1.0, uv.y * 2.0 - 1.0, 0.0, 1.0); }', 'varying vec3 vPos; '), { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor }),
 });
@@ -210,11 +213,11 @@ const marksOf = (look, places) => places.map((p) => look.marks?.[p]).filter((k) 
 export function bodyMaterial(look, size = 1024) {
   const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => look.marks?.[p] || '')].join('|'), dir = `base/${name}/`;
   const list = [[dir + 'body.webp', true], [dir + 'body-skin.webp', false], [dir + `trousers-${look.bottom}.webp`, true], [dir + `top-${look.top}.webp`, true], ...marksOf(look, arms)];
-  return canvas(key, size, size, list, ([body, skin, legs, top, ...marks], put) => {
-    const S = passes();
-    put(S.body, { tMap: body, tSkin: skin, shade: shadeOf(name, look.skin) });
-    drawMarks(B, look, marks, 0, put, arms, B.meshes.body.geometry, null, 1);
-    put(S.cloth, { tMap: legs }); put(S.cloth, { tMap: top });
+  return canvas(key, size * 2, size, list, ([body, skin, legs, top, ...marks], put) => {
+    const S = passes(), page = [0, 0, size, size];
+    put(S.body, { tMap: body, tSkin: skin, shade: shadeOf(name, look.skin) }, page);
+    drawMarks(B, look, marks, 0, put, arms, B.meshes.body.geometry, page, 1);
+    put(S.cloth, { tMap: legs }, page); put(S.plain, { tMap: top }, [size, 0, size, size]);
   });
 }
 /** The head's: the face in its shade, eyebrows, stubble and scars; the hair and the beard beside it, dyed. */

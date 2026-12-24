@@ -47,7 +47,7 @@ def weights(who,b,bt,J,B,TB,heat=1.):
     # (a leg moves nothing above the hips: the waist stays with the trunk when he sits)
     th=[ORDER.index('thigh_l'),ORDER.index('thigh_r')]; f=1-smoothstep(.93,1.04,b[:,1]); lost=(W[:,th]*(1-f[:,None])).sum(1); W[:,th]*=f[:,None]; W[:,ORDER.index('pelvis')]+=lost
     # the neck: with the head at the cut, so that the two never part
-    o,nn=CUT[who]; nn=np.array(nn)/np.linalg.norm(nn); up=smoothstep(-.055,-.002,(b-o)@nn)*(np.hypot(b[:,0],b[:,2]-J['Head'][2])<.13); W*=1-up[:,None]; W[:,ORDER.index('Head')]+=up
+    o,nn=CUT[who]; nn=np.array(nn)/np.linalg.norm(nn); up=smoothstep(-.034,-.001,(b-o)@nn)*(np.hypot(b[:,0],b[:,2]-J['Head'][2])<.13); W*=1-up[:,None]; W[:,ORDER.index('Head')]+=up
     W/=W.sum(1,keepdims=True); return W
 def four(W):
     t=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,t,1); w[w<.015]=0; w/=w.sum(1,keepdims=True); t[w==0]=0; return t.astype(np.uint8),w
