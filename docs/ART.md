@@ -152,6 +152,8 @@ prompts are in the plan doc's Art tab, "Stage 1: Jonah and Wren" (https://claude
 the first drafts that stood here are out of date and gone. The files were read from that tab (its "Hand-off to the
 Build chat" has each picture's id) and match it byte for byte.
 
+**They are built (Dec 24, D-130):** `tools/people/README.md` says how a picture becomes a body, a garment or a haircut, and what to do for a new one. What follows was written before that, and was held to.
+
 **Not before build 2 (water) is done** (Matt, Dec 22). Then read the Art tab's "Stage 1" and "Notes for the Build
 chat" again, plan the bodies, and ask Matt before spending any Meshy credits, with the total first. What to hold to:
 

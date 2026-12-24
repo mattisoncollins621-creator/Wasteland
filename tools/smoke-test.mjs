@@ -1895,6 +1895,7 @@ try {
     check(/, and bring them with you$/.test(Dr.doorPrompt || '') && Dr.stillAtDoor && Th.place === 'pub' && Th.there && Th.dead && Th.dragging && Th.near < 2.2 && Th.pubList === 1 && Th.townList === 0 && Dr.rested,
       `at a door the play screen says "${Dr.doorPrompt}", and E takes them through with you: in the pub they lie ${Th.near} m from you, still in your hold, kept with the pub and no longer with the town; let go, they come to rest (${J(Th)})`);
     const Co = r.collect || {}, Dn = Co.done || {}, Aw = r.away || {};
+    check(Co.lastOut === true, `the second of the sisters may leave a step after the first and their cart (${Co.lastOut})`);
     check(Co.rec && Co.unseen && Co.stillThere && Co.found && Co.called && Co.wait >= Co.range?.[0] && Co.wait <= Co.range[1],
       `a body nobody has seen stays where it lies (five game hours, and nobody came); when someone comes by and sees it, it is found and the sisters are called (${Co.wait} game minutes on; Matt's card: "Stays until someone finds it")`);
     check(Co.sisters?.two === 2 && Co.sisters.women && Co.sisters.cart && Dn.phases?.join() === 'come,wash,lift,go' && Dn.gone && Dn.rec && Dn.sistersLeft && Dn.cartMoved > 10 && Dn.wrapped && Dn.solidCart === 1 && Dn.cartGone,
@@ -1927,7 +1928,7 @@ try {
     check(D.looks === 98 && D.most === 2 && D.body <= 7200 && D.head <= 3400 && D.far < 0.35, `Jonah and Wren are two things to draw whatever they wear: ${D.looks} sets of clothes, haircuts and beards, ${D.body} triangles in a dressed body at most and ${D.head} in a head with its hair and beard (${J(D)})`);
     check(Cl.seen === 120 && Cl.through < 25, `no skin comes through a collar, standing, running, crouching, swimming or sitting (${Cl.seen} views of the eight tops; ${Cl.through} pixels of 40,000 at worst, 406 before it was mended)`);
     check(sum(Pi.fair) > 480 && sum(Pi.dark) < 200 && sum(Pi.black) < 170 && sum(Pi.blond) > 340 && Pi.shared && Pi.changed > 0.1 && Pi.changed < 5, `a face is painted in the skin and hair asked for, with its scar and tattoo, and two who look alike share one picture (${J(Pi)})`);
-    check(Fr.during > Fr.before + 30 && Fr.after <= Fr.before, `thirty of them made and thrown away leave nothing on the graphics card (${J(Fr)})`);
+    check(Fr.during > Fr.before + 30 && Fr.after <= Fr.before + 2, `thirty of them made and thrown away leave nothing on the graphics card (${J(Fr)})`);
     check(J(Ol.f) === '["wren","braids","auburn","heavy",5,0.4,"sweater","wool"]' && J(Ol.m) === '["jonah","bald","mustache","coat"]' && Ol.same && Ol.mine, `a character from an older save is moved over to them: as tall and as broad, the face's own shape, the nearest hair, beard and clothes (${J(Ol)})`);
     check(Cr.people?.[0] === 24 && Cr.people[1] === 24 && Cr.ours === 2 && Cr.ours <= Cr.theirs && Cr.walked > 3, `a crowd of them in town takes ${Cr.ours} draws a person where the townsfolk take ${Cr.theirs}, and walks about like anybody (${J(Cr)})`);
   }

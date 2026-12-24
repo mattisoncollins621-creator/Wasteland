@@ -140,6 +140,7 @@ const passes = () => (P ??= {
   // A mark on an arm or the neck: the shape itself is drawn into its own picture, and each place on it finds its place on the mark.
   mark: Object.assign(pass({ tMap: null, at: V3(), along: V3(), outward: V3(), size: new THREE.Vector4(1, 1, 0, 0), scar: 0, wide: 1, repeat: 1 }, `vec3 r = vPos - at; float t = dot(r, along); vec3 q = r - along * t, side = cross(along, outward);
     float a = atan(dot(q, side), dot(q, outward)), arc = a * length(q), x = size.z == 1.0 ? a / 6.2832 : size.z == 2.0 ? t / size.x : arc / size.x, y = size.z == 2.0 ? arc / size.y : t / size.y;
+    if (size.z == 3.0) { if (dot(q, outward) < 0.004) discard; x = dot(q, side) / size.x; }
     if (size.z == 1.0 && repeat > 1.0) x = fract((x + 0.5) * repeat) - 0.5;
     vec2 uv = vec2(size.w > 0.0 ? x + 0.5 : 0.5 - x, 0.5 - y); if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || length(q) > 0.075) discard;
     vec4 m = texture2D(tMap, uv); vec3 ink = mix(vec3(1.0), vec3(0.16, 0.2, 0.29), m.a * 0.9);
@@ -196,6 +197,8 @@ const _m = new THREE.Matrix4();
 function markAt(B, place, kind) {
   const right = place.endsWith('R'), s = right ? 'r' : 'l', sk = B.meshes.body.skeleton, at = (n) => new THREE.Vector3().setFromMatrixPosition(_m.copy(sk.boneInverses[sk.bones.findIndex((b) => b.name === n)]).invert());
   if (place.startsWith('neck')) { return { at: new THREE.Vector3(0, -0.004, -0.012), along: new THREE.Vector3(0, 1, 0), out: new THREE.Vector3(right ? -1 : 1, 0, 0.3).normalize() }; }
+  // (On the back of a hand: laid flat on it, its top to the fingers, as the player's own jointed hand has it. Which way a hand lies was measured for hands.json.)
+  if (place.startsWith('hand')) { const m = right ? -1 : 1, up = new THREE.Vector3(0.595 * m, -0.75, 0.287).normalize(); return { at: at('hand_' + s).addScaledVector(up, 0.062), along: up, out: new THREE.Vector3(0.73 * m, 0.654, 0.192).normalize(), flat: true }; }
   const E = at('lowerarm_' + s), W = at('hand_' + s), along = E.clone().sub(W).normalize(), out = new THREE.Vector3(right ? -1 : 1, 0.55, 0.55); out.addScaledVector(along, -out.dot(along)).normalize();
   return { at: E.clone().lerp(W, /band/.test(MARKS[kind][3] || '') ? 0.62 : 0.52), along, out };
 }
@@ -206,13 +209,13 @@ function drawMarks(B, look, tex, from, put, places, geo, box, wide) {
   for (const p of places) { const kind = look.marks?.[p]; if (!kind) continue; const M = MARKS[kind], A = markAt(B, p, kind), [w, h] = markSize(kind, p), T = tex[i++]; if (!T) continue;
     // (An anchor hangs with its ring to the elbow; a long flat one, a fish or a cut, lies along the arm.)
     const lying = w > h * 1.6 && p.startsWith('arm'), band = /band/.test(M[3] || '');
-    put(passes().mark, { tMap: T, at: A.at, along: A.along, outward: A.out, size: new THREE.Vector4(w || 1, h, band ? 1 : lying ? 2 : 0, p.endsWith('R') ? 1 : -1), scar: /scar/.test(M[3] || '') ? 1 : 0, wide, repeat: kind === 'rope' ? 3 : 1 }, box, geo); }
+    put(passes().mark, { tMap: T, at: A.at, along: A.along, outward: A.out, size: new THREE.Vector4(w || 1, h, band ? 1 : A.flat ? 3 : lying ? 2 : 0, p.endsWith('R') !== !!A.flat ? 1 : -1), scar: /scar/.test(M[3] || '') ? 1 : 0, wide, repeat: kind === 'rope' ? 3 : 1 }, box, geo); }
 }
 const marksOf = (look, places) => places.map((p) => look.marks?.[p]).filter((k) => MARKS[k]).map((k) => [`marks/${k}.webp`, false]);
 
 /** The body's picture: skin in its shade, what is on the skin, and the clothes over it. */
 export function bodyMaterial(look, size = 1024) {
-  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => look.marks?.[p] || '')].join('|'), dir = `base/${name}/`;
+  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR', 'handL', 'handR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => look.marks?.[p] || '')].join('|'), dir = `base/${name}/`;
   const list = [[dir + 'body.webp', true], [dir + 'body-skin.webp', false], [dir + `trousers-${look.bottom}.webp`, true], [dir + `top-${look.top}.webp`, true], ...marksOf(look, arms)];
   return canvas(key, size * 2, size, list, ([body, skin, legs, top, ...marks], put) => {
     const S = passes(), page = [0, 0, size, size];

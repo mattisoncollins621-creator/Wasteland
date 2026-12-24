@@ -392,6 +392,8 @@
       rec.call = clock.total; W.pace = 3;
       await until(() => !!B.collecting, 20000);
       const C = B.collecting; out.collect.sisters = C ? { two: C.two.length, women: C.two.every((m) => m.sister), cart: !!C.cart, from: C.two.map((m) => r2(Math.hypot(m.obj.position.x - a.collect.from[0], m.obj.position.z - a.collect.from[2]))) } : null;
+      // (The cart leaves with the first of them; her sister is a step behind, or two. D-130: that step stopped the game.)
+      if (C) { const G = Object.create(Object.getPrototypeOf(C)); Object.assign(G, { two: [{ left: true }, { left: false }], cart: null, over: true, step: 'out', A: a }); try { G.go(0.03); const early = !!G.done; G.two[1].left = true; G.go(0.03); out.collect.lastOut = !early && G.done === true; } catch (e) { out.collect.lastOut = String(e).slice(0, 120); } }
       let phases = new Set(), cartMoved = 0, c0 = null, wrapped = false, solidCart = 0, cartHeard = 0, washHeard = 0;
       const steps = [], offs = { push: [], work: [], bear: [] }, seenAt = {}; const gap = (m) => { const o = m.reach?.off(); return o && o.l != null ? Math.max(o.l, o.r) : null; };
       await until(() => { const c = B.collecting; if (c) { phases.add(c.phase); const hr = W.sound.held().cartRoll || 0; { const s = c.phase + '-' + c.step; if (steps[steps.length - 1] !== s) steps.push(s);

@@ -367,8 +367,8 @@ export class Collection {
         const [x, y, z] = this.from; a.leaving = b.leaving = true;
         a.sendTo(NPC.point(A.onNav(x, y, z), 'exit')); b.sendTo(NPC.point(A.onNav(x + 0.9, y, z), 'exit')); this.next('out');
       }
-    } else if (cart) {
-      this.pushing = !a.left && !a.gone; if (this.pushing) this.pushed(dt);
+    } else if (cart || this.over) {      // (over: the cart has gone with the first of them, and her sister is a step behind. Without it the next frame took them for two coming out of a building, and the game stopped: D-130.)
+      this.pushing = !this.over && !a.left && !a.gone; if (this.pushing) this.pushed(dt);
       else if (!this.over) { this.over = true; this.endCart(); }
       if (this.over && (b.left || b.gone)) this.done = true;
     } else {

@@ -76,7 +76,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 ## Limits still in force
 
 - **Meshy:** ask Matt before spending any credits, say which models and what they cost, show thumbnails, and ask
-  before a download. None have been spent by the build chat.
+  before a download. Spent by the build chat so far: 320, on the night of Dec 23, with his leave for that night (D-130); 1,908 left.
 - **Network:** do not work around the workspace's allowlist. kenney.nl refuses downloads from here and that was
   not got round; a third-party mirror repo was refused by the permission check and is not to be fetched another
   way. Do not build web addresses that were not given.
@@ -96,27 +96,27 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: the new Jonah and Wren (D-126 to D-128): every picture is in and benchmark v13 is read
+## Next: Matt's look at the new Jonah and Wren, then builds 3 and 4 (fuller combat)
 
-**The live build is `f6d9e1f`** (425 checks, none failed): phase 4's build 2, water (D-125), with its one problem put right: several people pushed in at once all get out (D-129). Matt, Dec 23: "When build 2 is published, stop. The new Jonah and Wren
-come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller combat), then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
+**The live build is `@@BUILD@@`** (@@CHECKS@@ checks, none failed): the new Jonah and Wren and their creator (D-130), on top of build 2, water (D-125), and its ladder put right (D-129, `f6d9e1f`).
+The order after them (D-121): builds 3 and 4, then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
-**Before that build starts (Matt's cards, Dec 23, D-126):**
+**Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). On the Chromebook: the creator; his own arms, hands and boots;
+five or more people off the pier; benchmark v14, whose new step is "50 people on the new bodies, steady 30" (compare its draws and its sending time with "50 people, steady 30").
 
-1. Benchmark v13 is read (D-128): a steady 30 everywhere, the water too, but sending the picture is at 10.5 to 11.1 ms of its 11. **A dressed person may cost no more draws than now (about 2.8):** join clothes, hair and beard
-   into the body's one model and one picture when they are put on, keep the head its own, and paint scars, tattoos and stubble into the picture. Count the draws before and after, and compare the 50-person step on Matt's next run.
-2. All 24 pictures of starter clothes are drawn, checked and in the repo (Dec 23, D-127). Nothing is left to check. Start with two of each: the sweater, the coat, the canvas trousers and the wool trousers. The shirt, the
-   jacket, the denim and the patched trousers go in once the bodies work. The apron, the Company vest and helmet, and the diver's jacket are drawn and checked too, and wait for the gear build. What to mend as they
-   are made is in `docs/ART.md`, "The sweater and the trousers passed" and "The other 18 clothes...".
-   **Other people will use these bodies (Matt, Dec 23; the Art tab, Notes for the Build chat, "Build the new Jonah and Wren so other people can use them"):** the ordinary townsfolk are to be made later from the same two bodies
-   and head shapes, with six shared faces and the same hair, beards, skin shades and clothes. So a face is something the game can swap on the same head. Test about 50 people in view with them on the Chromebook as well.
-3. Then build, with all the hair, beards, scars and tattoos (Matt finishes them before the clothes). Ask before any Meshy credits, with the total (2,876 there on Dec 23).
+**What the new bodies leave for later builds:**
+
+- **Gear:** the apron, the Company vest and helmet, and the diver's jacket are drawn and checked and not made: `tools/people/README.md`, "A new garment". The underclothes stop at the knee and have to be painted to the ankle before
+  clothes can come off. The pack's "dock coat" and what the player is seen in are still two different things (they always were).
+- **The townsfolk on these bodies** (Matt, Dec 23): `makePerson` takes such a look for anybody (`{ base: true, ... }`), and `opts.size: 512` paints them smaller. Six shared faces: a face is `face.webp` with `face-parts.webp` in the
+  base's folder, so another face is another pair of files on the same head. The benchmark's crowd (`newBodies` in `src/main.js`) shows what it costs.
+- **Crime and law:** the hook and the thief's brand are cut out already (`public/assets/characters/marks/hook.webp`, `thief.webp`): add them to `MARKS` in `src/base.js`.
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
 
-**Waiting on Matt from build 2:** the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
+**Still waiting on Matt from build 2:** the rest of the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
 
 **What build 2 left for later builds:**
 
@@ -195,8 +195,10 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-23, after build 2)
+## Where things stand (2026-12-24, after the new Jonah and Wren)
 
+- **The new Jonah and Wren are published** (D-130): `@@BUILD@@`, @@CHECKS@@ checks; benchmark v14.
+- **Build 2's ladder is put right** (D-129): `f6d9e1f`, 425 checks.
 - **Phase 4, build 2 (water) is published** (D-125): `19acf26`, 424 checks; benchmark v13, saves version 5.
 - **Phase 2's four builds are published** (D-106, D-108, D-110, D-113); the last is `e782f17`, 358 checks. Builds 1
   to 3 are signed off by Matt (D-112). Build 4's list is in the plan's "Build 4 as built", with his benchmark run.

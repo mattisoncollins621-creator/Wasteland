@@ -31,6 +31,8 @@ def fill(col,tot,X,eps=.02):
         i=np.random.RandomState(0).permutation(np.where(ok)[0])[:120000]; t=cKDTree(X[i]); d,j=t.query(X[bad],k=6); w=1/(d+.002)**2; near=(out[i][j]*w[:,:,None]).sum(1)/w.sum(1)[:,None]; k=(tot[bad]/eps)[:,None]; out[bad]=out[bad]*k+near*(1-k)
     return out
 def smoothstep(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+# how far down the hand from the wrist the thumb parts from it, the fingers part, and they end: on the shape, and in the picture (metres)
+HANDS={'jonah':((0,.07,.135,.21,.25),(0,.060,.102,.192,.24)),'wren':((0,.07,.119,.205,.25),(0,.060,.102,.190,.24))}
 def hang(who,X,N,flip,cam):
     """Where a point of an arm (it stands out in the shape) is in the side picture, whose arm hangs: each bone laid along its own there.
     Returns x, y in the picture, how much it faces the picture's eye there, and how much of an arm it is (0 to 1)."""
@@ -39,7 +41,9 @@ def hang(who,X,N,flip,cam):
     for k in range(3):
         A,B=pts[k],pts[k+1]; u=(B-A)/np.linalg.norm(B-A); o=np.array([u[1]*-1,u[0],0]); o=o if o[0]>0 else -o; o-=u*(o@u); o/=np.linalg.norm(o); f=np.cross(o,u); f=f if f[2]>0 else -f
         r=Q-A; t=r@u; L_=np.linalg.norm(B-A); a,b=pp[k],pp[k+1]; e=(b-a)/np.linalg.norm(b-a); left=np.array([e[1],-e[0]]); left=left if left[0]<0 else -left
-        z=t/L_; along=np.where(z<0,t*s,np.where(z>1,np.linalg.norm(b-a)+(t-L_)*s,z*np.linalg.norm(b-a))); q=a+along[:,None]*e+((r@f)*s)[:,None]*left
+        z=t/L_; along=np.where(z<0,t*s,np.where(z>1,np.linalg.norm(b-a)+(t-L_)*s,z*np.linalg.norm(b-a)))
+        if k==2: along=np.where(t<0,along,np.interp(t,HANDS[who][0],HANDS[who][1])*s)      # (the hand: where the thumb and the fingers part goes where they part in the picture, or the dark between them lands on the knuckles)
+        q=a+along[:,None]*e+((r@f)*s)[:,None]*left
         res.append((q,M@o)); D.append(np.maximum(np.maximum(-t,t-L_),0))
     D=np.stack(D,1); w=np.exp(-(D-D.min(1,keepdims=True))/.018); w/=w.sum(1,keepdims=True)
     q=sum(w[:,[k]]*res[k][0] for k in range(3)); fc=sum(w[:,k]*res[k][1] for k in range(3))

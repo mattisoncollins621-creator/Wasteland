@@ -31,7 +31,9 @@ src/
   config.js           tunables and default settings
   assets.js           loads people, heads and animation clips; each person's look (lookFor, validLook) and
                       makePerson(look); body builds; the women's walk; coat and apron hems; far-away meshes
-  creator.js          the character creator's screen: the figure drawn by the game, the panel, the result (D-065)
+  base.js             Jonah and Wren (D-130): the two base people, what there is to wear and to look like, clothes and hair joined
+                      into one shape each, and the painter that puts skin, clothes, dye, scars and tattoos into one picture
+  creator.js          the character creator's screen: the figure drawn by the game, the panel, the result (D-065, D-130)
   body.js             the player's own body, seen from its eyes: legs from clips, arms placed by reaching (D-066)
   hands.js            the jointed hand: loads it, colours it (skin, glove, fingerless), poses its fingers (D-067)
   meshfix.js          closes openings in the clothes below the collar when an outfit loads (see-through sides)
@@ -146,7 +148,7 @@ src/
                       ones converted; files out and in; the device's own data (D-095)
   savescreen.js       the handbook's Saves page
   hud.js              the play screen: compass and clock, health and stamina, the pointing line, frame counter, loading and error screens
-  bench.js            benchmark v11: people, town size, a gunfight, a fire and a cluttered room in one run; one line per
+  bench.js            benchmark v14: people, the new bodies, town size, a gunfight, a fire, limp bodies, the water and a cluttered room in one run; one line per
                       system against the design brief's time budget, every place's loading time, and how fast the
                       processor was going at each step (a yardstick sum)
   preview.js          the model preview page (preview.html, dev only)
@@ -721,7 +723,24 @@ versions of the talking and carrying clips from the library's. Each head's skin 
 per-person material that colours that skin to match.
 
 The player's look is `save.look` (made by the character creator, `src/creator.js`, from the lists in `CREATOR` in
-`src/assets.js`): set, outfit and colour, head, six face shapes, skin shade, hair colour, build and height.
+`src/assets.js`). Since D-130 it is a look on the base people: `base: true`, set, top, bottom, hairStyle, hair (its colour),
+beard, skin (an index into `SKINS`), scars (`{ cheek: 'l' }`), marks (`{ armL: 'anchor' }`), six face shapes, build and height.
+`toBase` moves an older look (an outfit with a head on it) over when a save is read; the townsfolk still wear those.
+
+**Jonah and Wren (`src/base.js`, D-130).** `base/jonah.glb` and `wren.glb` hold a body in underclothes, every top, every pair of
+trousers (with their boots), every haircut and beard, and the head, all on the game's one skeleton, so every clip fits. Each
+garment says which triangles of the body it covers, and each haircut which of the head (`extras.hide`, a bit a triangle).
+`dressed(name, top, bottom)` joins what shows into one shape (kept, and shared by everybody dressed so), `headed(name, hair,
+beard)` does the same for the head: **two draws a person, whatever they wear.** `bodyMaterial(look)` and `headPaint(look)` paint
+one picture each on the graphics card from the files on disk: skin in its shade, marks on it, trousers over it, and the top on a
+half of the picture to itself (its edge lies on skin, which would show the sweater's colour there); the face with its shade,
+eyebrows, stubble, scars and neck marks, and beside it the hair and the beard in their dye. Those who look alike share a picture;
+the last of them to go takes it away (`dispose` on the material). `painted()` settles when nothing is waiting to be painted. A
+lost graphics context paints them again. The files are made by `tools/people` (its README).
+
+The player's own arms (`withoutHands` in `src/body.js`): a sleeve is known by its half of the picture and keeps its shape; its
+turned-in rim (`extras.rim`) goes in to the wrist, and a bare forearm narrows into the jointed hand. A hand's tattoo or scar is a
+picture of its own on the jointed hand (`handMark`).
 
 The player's own body (`src/body.js`, D-066) is a whole person made from that look by `makePerson`, added to the
 scene (not to a place, so it goes with you through doors) and updated after the player each frame. The camera is
