@@ -3809,7 +3809,7 @@ drawn while the bodies are built.
 
 **D-128. Benchmark v13 is read: build 2 cost nothing that can be measured, and drawing has no room left (Dec 23).**
 
-Matt's Chromebook, in full screen, build `19acf26` (`docs/bench/2026-12-23-chromebook-v13.txt`). All twelve steady-30 steps are 100% on the beat, the new water step among them (six swimming, one on the ladders, eleven over
+Matt's Chromebook, in full screen, build `19acf26` (`docs/bench/2026-12-23-chromebook-v13.txt`). All eleven steady-30 steps are 100% on the beat, the new water step among them (six swimming, one on the ladders, eleven over
 the edge: work 14.7 ms of 24). In 80 s of play in town every frame was on time and every part was inside its budget.
 
 - **One line is over, by 0.1 ms:** sending the picture, 11.1 of 11 with 50 people. Not build 2's doing, and nothing to fix now: the processor was a tenth slower in that step (yardstick 12.4 ms, 11.1 at best), the same step
