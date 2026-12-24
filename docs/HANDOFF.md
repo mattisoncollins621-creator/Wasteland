@@ -103,8 +103,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 **The live build is `638a005`** (434 checks, none failed): the new Jonah and Wren and their creator (D-130), on top of build 2, water (D-125), and its ladder put right (D-129, `f6d9e1f`).
 The order after them (D-121): builds 3 and 4, then a planning session with Matt for phase 4's other half, then build 5 and the rest as planned.
 
-**Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). On the Chromebook: the creator; his own arms, hands and boots;
-five or more people off the pier. **Benchmark v14 is read (D-131):** fifty people on the new bodies hold a steady 30 and cost the same as the townsfolk (fewer draws, no time saved).
+**Waiting on Matt from D-130:** he asked for it to be built overnight without his cards, and reviews it in the morning. Seven choices are his to overrule (listed at the end of D-130). **Answered on Dec 24:** "People are able to get up the ladder just fine now" (D-129) and "Jonah and Wren look good as well."
+Still to come from him: an old save; his own arms, hands and boots. **Benchmark v14 is read (D-131):** fifty people on the new bodies hold a steady 30 and cost the same as the townsfolk (fewer draws, no time saved).
 
 **What the new bodies leave for later builds:**
 
