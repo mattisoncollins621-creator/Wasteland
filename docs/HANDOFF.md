@@ -103,7 +103,8 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 **The live build is `ebe0456`** (455 checks, none failed): phase 4's build 3, the fight itself (D-133). **Build 4 waits until Matt has played it and says go** (his rule). After build 4: a planning session with him for phase 4's other half, then build 5.
 
 **Waiting on Matt from D-133:** playing it on the Chromebook (the list is at the end of the Phase 4 tab, "Build 3 as built"), benchmark v15, the eight sounds by ear, and the seven readings he can overrule.
-**Waiting on the Story chat:** the words when a melee weapon is taken out or put away ("put that thing away"), and one line for the pry bar on the Pack page (`about` in `src/items.js` is blank, and the lint lets that one be). Matt has the prompt. If they are final by build 4, they go in there.
+**The words for a melee weapon taken out are final (Matt, Dec 24), and build 4 puts them in:** "A weapon out in town" at the end of `docs/STORY.md` (the plan doc's "Phase 4 words", part 4), word for word. Not in the game yet. Nobody runs from it. A named person's own line is said the first time each day, then they use the shared ones;
+Lottie has two, at her bar and away from it. Three more for a drawn gun go with `drawnGun` in `src/data/talk.json`, and one of them ("I'm going inside") is for outdoors only. The pry bar's `about` in `src/items.js` is blank until then: put the line in and take `pry_bar` out of `unsaid` in `tools/lint.mjs`.
 
 **Build 4 is what a fight leaves** (Matt's cards, Dec 24): wounded people who crawl or limp, bandages and Medicine; limbs as weapons and the fear they cause; the molotov; blood on bodies, clothes and walls; bullet holes; you bleeding; the dog losing limbs; fire that spreads and scorched walls; the "Finding a body" words.
 

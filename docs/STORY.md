@@ -2037,3 +2037,33 @@ Pete is always the one who goes down. Nobody else in the game is called Pete. Th
 - **Out of rounds:** “Empty. Of course.”
 - **After winning one:** “Stay there. Please stay there.”
 
+
+### A weapon out in town (Matt, Dec 24; build 4; final)
+
+The player takes out something to swing, near people, and isn’t fighting anybody. Nobody runs from it. They look, and somebody may say something. The lines fit any melee weapon, so none of them names it. The plainest line in each group is marked, for when the others are resting.
+
+Shared
+
+- **Taken out near somebody:** “Careful with that.” (plainest) / “What do you need that for?” / “Is it behind me? What is it? Is it *behind* me?” / “You fixing something, or breaking something?” / “If that’s for me, I didn’t do it.”
+- **Still out a while later:** “You’ve still got that out.” (plainest) / “I’m tired just looking at you. Put it down.” / “All right, Marlowe. That’s long enough.”
+- **Put away:** “Thank you.” (plainest) / “There. Now I can turn my back.”
+- **Taken out indoors, at the pub or the store:** “Not in here.” (plainest) / “Watch the lamp. Watch the *lamp!*”
+
+One each, the first time that day. After that they use the shared ones.
+
+- **Odessa:** “Is something coming?” She looks. “Then put it down.”
+- **Eli:** “That’ll get heavy,” he says. “You can set it down. I’ll watch it for you.”
+- **Lottie:** “If you scratch my bar with that, you’re sanding it.” (Away from the bar: “That stays outside my place.”)
+- **Amos:** “Oh dear. Should I be standing somewhere else?”
+- **Junie:** “Hell, don’t hold it like that. It’s not a *baby.*”
+- **Faye:** “There’s a picture of that in the handbook! It’s got a line through it.”
+
+A gun, out of a fight (three more to go with the two built lines)
+
+- **You draw it:** “Point that at the ground.” (plainest) / “Is that loaded? Don’t tell me.” / “I’m going inside. I was going inside anyway.” (Outdoors only.)
+
+On the Pack page
+
+- **Pry bar (pry_bar):** A plain steel pry bar, with a rag wrapped around the grip. Big enough to fight with.
+
+The description doesn’t say where it was found, because the drifter carries the same one. It isn’t Iris’s bar from Rival Salvagers, or either of the two with three notches from The Drifter’s Photograph.
