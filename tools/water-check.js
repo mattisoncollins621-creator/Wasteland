@@ -67,7 +67,8 @@
 
     // ---- 2. Who comes after you, and what they say ----
     out.stage = 'lines'; const D = W.director, named = (id) => { const p = D.byId[id]; return make(p.index, -7.5, 37, { person: p }); };
-    const once = (n) => { const from = overboard.barks.log.length; shove(n, -1, 0); me(-5.4, 0.97, 35.5, 1.8); step(60, () => n.swim?.phase === 'ashore'); const f = n.swim?.fights, does = n.swim?.does?.do || null; step(6, () => !n.swim); step(1); return { fights: f, does, state: n.state, said: overboard.barks.log.slice(from).filter((x) => x.who === (n.person?.id || 'f' + n.index)).map((x) => x.text) }; };
+    const once = (n) => { overboard.barks.log.length = 0; const from = 0;       // (the game keeps the last sixty: counted from the end of a full list, nothing new is ever found)
+      shove(n, -1, 0); me(-5.4, 0.97, 35.5, 1.8); step(60, () => n.swim?.phase === 'ashore'); const f = n.swim?.fights, does = n.swim?.does?.do || null; step(6, () => !n.swim); step(1); return { fights: f, does, state: n.state, said: overboard.barks.log.slice(from).filter((x) => x.who === (n.person?.id || 'f' + n.index)).map((x) => x.text) }; };
     out.named = {};
     for (const id of ['odessa', 'eli', 'junie', 'faye']) { a = await empty(); W.view([-13, 1.5, 40], [-6, -1, 33], true); const n = named(id); out.named[id] = once(n); if (id === 'eli') { put(n, -7.5, 37); out.named.again = once(n); put(n, -7.5, 37); out.named.third = once(n); } a.removeNpc(n); }
     a = await empty(); W.view([-13, 1.5, 40], [-6, -1, 33], true);
