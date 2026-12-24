@@ -10,7 +10,7 @@ import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
 import { SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle, LOOK_GUARD, CLIMB, HAUL, DRAG, TOW } from './player.js';
 import { Benchmark } from './bench.js';
-import { SAVES, blank, migrate, loadDevice, writeDevice, convertOld, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
+import { SAVES, blank, migrate, tooOld, oldSaves, OLD_SAVE, loadDevice, writeDevice, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
 import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS } from './areas/town.js';
 import { NPC, CARRIED, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, LIMP_FALL, BURN, DISTRACT, WOKEN } from './npc.js';
@@ -79,9 +79,8 @@ const builders = { town: buildTown, pub: buildPub, store: buildStore };
 for (const i of HOUSES_WITH_INSIDES) builders[`house-${i}`] = () => buildHouse(i);
 const canvas = document.getElementById('game');
 // Saves (src/save.js, D-095). What this device keeps whatever game is loaded: the settings, the count of visits
-// and the last benchmark. The one save of the builds before step 7 becomes a named save, the first time.
+// and the last benchmark. (Saves from an earlier build are not played: a new game is started, and it says so. D-132.)
 const device = loadDevice();
-const convertedOld = convertOld();
 // The game this page starts from: the one chosen before a reload, else the game being played, else a new game.
 // "The game being played" is the save last written or loaded on this device (`device.last`), and only if that is
 // gone the newest by the clock: someone who loads an older save and plays on from it has left the later saves
@@ -90,7 +89,7 @@ const bootId = takeBoot();
 const lastUsed = () => (device.last && readSave(device.last)) || newestSave();
 const first = bootId === 'new' ? null : (bootId && readSave(bootId)) || lastUsed();
 if (first) device.last = first.meta.id;
-const save = first ? first.data : blank(), found = !!first;
+const save = first ? first.data : blank(), found = !!first, tooOldNow = !first && bootId !== 'new' && oldSaves() > 0;
 const firstSavedAt = first?.meta.at ?? null, firstArea = save.area, firstName = first?.meta.name ?? null;
 device.launches++;
 // (The game's parts were written when these three were in the save, and still find them there while it runs. They
@@ -1083,7 +1082,8 @@ function quicksave() {
 let loadAsked = -1e9;
 /** L, twice within three seconds: the quicksave is loaded. */
 function quickload() {
-  if (!listSaves().some((m) => m.id === 'quick')) { hud.toast('There is no quicksave yet. P makes one.', 2600); return false; }
+  const Q = listSaves().find((m) => m.id === 'quick');
+  if (!Q || tooOld(Q)) { hud.toast(Q ? OLD_SAVE : 'There is no quicksave yet. P makes one.', 2600); return false; }
   if (performance.now() - loadAsked > 3000) { loadAsked = performance.now(); hud.toast('Press L again to load your quicksave. What you have done since is lost.', 3000); return false; }
   loadAsked = -1e9; restore('quick');
   return true;
@@ -1106,7 +1106,7 @@ function replaceInto(into, from) {
  */
 async function restore(id, said = '') {
   const s = readSave(id);
-  if (!s) { hud.toast('That save could not be read.', 4000); return false; }
+  if (!s) { hud.toast(listSaves().some((m) => m.id === id && tooOld(m)) ? OLD_SAVE : 'That save could not be read.', 4000); return false; }
   if (busy || restoring || bench.active) return false;
   restoring = true;
   try {
@@ -1117,7 +1117,7 @@ async function restore(id, said = '') {
     const d = s.data; d.bodies ??= {}; d.job ??= { day: 0, done: 0, owed: 0, on: false };
     const M = (d.memory ??= {}); M.word = null; M.knows ??= {}; M.dead ??= { named: [], fillers: [] }; M.drifter ??= { dead: false, health: null, loaded: 6 }; M.drifter.place ??= 'town';
     d.settings = save.settings; d.launches = save.launches; d.lastBench = save.lastBench;       // the device's own, untouched
-    replaceInto(save, d); if (save.look && !save.look.base) save.look = toBase(save.look);
+    replaceInto(save, d);
     player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer(); fixName();
     player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK)); makeBody();
     if (player.armed) player.holster(); body.fists = false; if (player.crouched) player.crouch();
@@ -1189,12 +1189,14 @@ function presetName() {
   }
   return 'custom';
 }
+/** What the start of a new game says when the saves here are from an earlier build (D-132). */
+const OLD_NOTE = 'Your saves are from an earlier build and can’t be played in this one, so this is a new game. Your settings are kept.';
 function fillMenu() {
   const where = firstArea === 'pub' ? 'in Lottie’s' : firstArea === 'store' ? 'in Amos’s store' : firstArea === 'house-0' ? 'in the Pruitt house' : firstArea?.startsWith('house') ? 'inside a house' : 'in the town';
   const kept = listSaves().length, name = String(firstName ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   hud.$('savebox').innerHTML = found
     ? `<b>Save found.</b> This is visit ${save.launches}. You are playing “${name}”, saved ${ago(firstSavedAt)}, ${where}. ${kept} save${kept === 1 ? '' : 's'} kept, on the Saves page.`
-      + (convertedOld ? ' Your game from before named saves is in the list under that name.' : '')
+    : tooOldNow ? `<b>New game.</b> This is visit ${save.launches}. ${OLD_NOTE}`
     : kept ? `<b>New game.</b> This is visit ${save.launches}. Your ${kept} save${kept === 1 ? ' is' : 's are'} kept, on the Saves page.`
       : `<b>No save yet.</b> This is visit ${save.launches}. The game saves itself at doors and when you sleep, <kbd>P</kbd> quicksaves, and the Saves page keeps as many named saves as you like.`;
   hud.$('setChars').value = settings.characters;
@@ -1698,9 +1700,8 @@ function tick(now) {
     await go(save.area in builders ? save.area : 'town', p ? { pos: p.p, yaw: p.yaw, pitch: p.pitch } : null);
     if (!save.look && SKIP_CREATOR) { save.look = validLook(DEFAULT_PLAYER_LOOK); fixName(); }
     await loadCharacters();
-    if (save.look && !save.look.base) save.look = toBase(save.look);      // (from before Jonah and Wren: moved over to them, D-130)
     makeBody(); await painted();
-    if (!save.look) creator.open('new', { attributes: player.sheet.attributes }); else book.show('cover');
+    if (!save.look) creator.open('new', { attributes: player.sheet.attributes, note: tooOldNow ? OLD_NOTE : '' }); else book.show('cover');
     writeDevice(device);                             // records the visit count straight away
     // (Chrome can clear a site's storage when the disk runs low, as a 4 GB Chromebook's may: it is asked to keep
     // the saves, and the save screen says plainly what it answered.)

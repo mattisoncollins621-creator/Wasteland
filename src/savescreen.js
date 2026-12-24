@@ -5,7 +5,7 @@
 // saving over, deleting) is asked twice: the button says what will happen and wants a second click.
 // The page's company heading and aside are the handbook's (src/data/handbook.json); the ring (src/menunav.js) works
 // its buttons with a controller or the arrow keys.
-import { ago } from './save.js';
+import { ago, tooOld, OLD_SAVE } from './save.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const clockText = (minutes) => `${Math.floor(minutes / 60) % 24}:${String(Math.floor(minutes % 60)).padStart(2, '0')}`;       // as the game's own clock writes it
@@ -39,13 +39,14 @@ export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, loa
     /** The page has just been turned to. */
     enter() { asked = null; note(''); $('saveName').value = suggest(); },
     render() {
-      const saves = list(), why = blocked();
-      $('savesnow').textContent = saves.length ? `${saves.length} save${saves.length === 1 ? '' : 's'} kept in this browser. Loading one puts the game back exactly as it was then.` : 'No saves yet. Name one below, or press P while you play for a quicksave.';
+      const saves = list(), why = blocked(), old = saves.filter(tooOld).length;
+      $('savesnow').textContent = (old ? `${old === 1 ? 'One save is' : old + ' saves are'} from an earlier build and can’t be played in this one. ` : '') + (saves.length === old && old ? 'Name a save below, or press P while you play for a quicksave.' : saves.length ? `${saves.length - old} save${saves.length - old === 1 ? '' : 's'} kept in this browser. Loading one puts the game back exactly as it was then.` : 'No saves yet. Name one below, or press P while you play for a quicksave.');
       $('btnSaveNew').disabled = !!why; $('saveWhy').textContent = why;
       rows.innerHTML = saves.map((m) => `<div class="saverow" data-id="${esc(m.id)}"><div><b>${esc(m.name)}</b>${KIND[m.kind] ? ` <small>${KIND[m.kind]}${m.kind === 'auto' && m.reason ? ' ' + esc(m.reason) : ''}</small>` : ''}<br>`
         + `<small>${esc(m.who || 'No name yet')} · ${esc(placeName(m.place))} · day ${m.day}, ${clockText(m.minutes)} · made ${ago(m.at)}</small></div>`
-        + `<div class="acts"><button class="small" data-act="load">Load</button>${m.kind === 'manual' ? '<button class="small quiet" data-act="over">Save over</button>' : ''}`
-        + `<button class="small quiet" data-act="out">Export</button><button class="small quiet" data-act="remove">Delete</button></div></div>`).join('');
+        + (tooOld(m) ? '<div class="acts"><small>from an earlier build</small><button class="small quiet" data-act="remove">Delete</button></div></div>'      // (D-132: listed, never played, his to delete)
+          : `<div class="acts"><button class="small" data-act="load">Load</button>${m.kind === 'manual' ? '<button class="small quiet" data-act="over">Save over</button>' : ''}`
+        + `<button class="small quiet" data-act="out">Export</button><button class="small quiet" data-act="remove">Delete</button></div></div>`)).join('');
       const k = keeps(), r = room();
       $('saveskeep').textContent = (k === true ? 'This browser has promised to keep your saves.'
         : k === false ? 'This browser has not promised to keep these saves: it may clear them if the disk runs low. Export the ones that matter.'
@@ -63,6 +64,7 @@ export function makeSaveScreen({ $, list, blocked, suggest, placeName, save, loa
   rows.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const id = b.closest('.saverow')?.dataset.id, act = b.dataset.act, m = list().find((x) => x.id === id); if (!m) return;
+    if (act !== 'remove' && tooOld(m)) { note(OLD_SAVE); return; }
     if (act === 'load') { if (twice(b, 'Load it? Play since your last save is lost')) load(id); return; }
     if (act === 'over') {
       const why = blocked(); if (why) { note(why); return; }

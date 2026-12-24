@@ -257,11 +257,6 @@
       await W.go('town'); await wait(600); a = W.area;
       const k4 = a.npcs.filter((n) => W.whoOf(n) === whoK), d4 = a.npcs.find((n) => W.whoOf(n) === whoD);
       out.later = { outUp: k4.every((n) => n.state !== 'down' && !n.limpNow), recGone: !(W.save.memory.lying.town || []).some((r) => r.who === whoK), deadThere: d4?.state === 'dead', notOut: !W.save.memory.out?.includes(k.index) };
-      // (Older saves are converted: a version 3 save has nobody lying anywhere and a pack of plain counts.)
-      const old = { v: 3, area: 'town', bodies: {}, character: { name: 'Jonah', pack: { bottle: 2, bandage: 1 }, gear: {}, money: 3 }, memory: { knows: {}, dead: { named: [], fillers: [] } } };
-      const conv = W.saves.exportSave ? null : null; void conv;
-      const mig = W.saves.migrate ? W.saves.migrate(JSON.parse(JSON.stringify(old))) : null;
-      out.old = mig ? { v: mig.v, lying: JSON.stringify(mig.memory.lying), pack: JSON.stringify(mig.character.pack), pockets: !!mig.memory.pockets } : null;
     }
 
     // ---- 8. Pockets, searching, stolen marks, theft when seen ----

@@ -153,8 +153,8 @@
     const bad = SV.importSave('this is not a save', 'x.json'), wrong = SV.importSave(JSON.stringify({ hello: 'there' }), 'y.json'), newer = SV.importSave(JSON.stringify({ wasteland: 'save', v: 99, name: 'later', data: { v: 99, area: 'town', character: {} } }), 'z.json');
     const old = SV.importSave(JSON.stringify({ v: 1, area: 'town', launches: 3, settings: { shadows: true }, character: { name: 'Bare Old Save' }, player: null, bodies: {} }), 'bare.json');
     out.file = { file: f?.file, mark: wrap?.wasteland, v: wrap?.v, deleted: goneFromList, in: back.ok, name: back.meta?.name, kind: back.meta?.kind, loaded: !!okIn, same: same(R, A),
-      bad: bad.ok ? 'taken' : bad.why, wrong: wrong.ok ? 'taken' : wrong.why, newer: newer.ok ? 'taken' : newer.why, old: old.ok, oldV: old.meta?.v, oldWho: old.meta?.who,
-      oldClean: old.ok ? !('settings' in JSON.parse(localStorage.getItem('wasteland.save.' + old.meta.id))) : null };
+      bad: bad.ok ? 'taken' : bad.why, wrong: wrong.ok ? 'taken' : wrong.why, newer: newer.ok ? 'taken' : newer.why, old: old.ok ? 'taken' : old.why,
+      listedWas: SV.list().length };
 
     // ---- 10. A load leaves the device's settings alone ----
     out.stage = 'settings';

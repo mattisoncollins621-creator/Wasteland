@@ -1503,7 +1503,7 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 5 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 6 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
@@ -1522,9 +1522,9 @@ try {
       && De.wentBack && De.leftBehind && De.playing,
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
-    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 5 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
-      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && Fi.old && Fi.oldV === 5 && Fi.oldWho === 'Bare Old Save Marlowe' && Fi.oldClean,
-      `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and a bare save of the old kind is converted on the way in`);
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 6 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+      && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && /earlier build/.test(Fi.old),
+      `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and one from an earlier build ("${Fi.old}", D-132)`);
     const Se = r.settings || {}, Br = r.broken || {};
     check(Se.loaded && Se.bob && Se.characters === 25 && Se.sameObject && Se.benchKept && Se.visits,
       `loading a save leaves the device's settings as they are (a setting changed after the save was made is still changed), and the last benchmark and the count of visits with them`);
@@ -1866,11 +1866,11 @@ try {
       `the dog goes limp too (${Dg.parts} parts), comes to rest whole and low (${Dg.highest} m at its highest), and lies there still, as it lay, after you have been through a door and back (${J(Dg)})`);
     check(Fo.fireAt != null && Fo.fireAt < 1.2 && Fo.pooled && Fo.marks >= 1 && Fo.legless && Fo.limp,
       `fire, blood and a lost limb follow the body: someone alight and killed burns where they come to lie (the fire ${Fo.fireAt} m from their hips), the blood pools there, and a leg taken off a body is no longer a part of it when it is moved again (${J(Fo)})`);
-    const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {}, Ol = r.old || {};
+    const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {};
     check(Sy.kept === 2 && Sy.one && Sy.dead && Sy.out && Sy.where?.[0] < 0.35 && Sy.where[1] < 0.35 && Sy.out2,
       `bodies stay: through a door and back, the dead one and the one knocked out lie where they lay, as they lay (heads ${Sy.where?.join(' and ')} m from where they were), each there once (${J(Sy)})`);
-    check(Sv.ok && Sv.v === 5 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35 && Ol?.v === 5 && Ol.lying === '{}' && Ol.pack === '{"bottle":2,"bandage":1}' && Ol.pockets,
-      `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m); a save of version 3 is converted, with nobody lying anywhere and its pack as it was (${Ol?.pack})`);
+    check(Sv.ok && Sv.v === 6 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
+      `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m)`);
     check(La.outUp && La.recGone && La.deadThere && La.notOut, `two game hours later the one knocked out is up and about, and the dead one lies there still (${J(La)})`);
     const Lo = r.loot || {};
     check(Lo.table?.odessa?.money === 8 && Lo.table.odessa.items?.join(',') === 'key_seabreeze,catch_tally,folding_knife,gull_feather' && Lo.table.drifter?.money === 20 && Lo.table.names === 7 && Lo.onSheet === Lo.had?.money && Lo.had.money <= 4,
@@ -2189,44 +2189,49 @@ try {
   // (D-095: death now loads the last save, which would throw a check that did not mean to die into another game.)
   { const deaths = await page2.evaluate(() => __wl.saves.deaths);
     check(deaths === 1, `in the whole run the player died ${deaths} time${deaths === 1 ? '' : 's'}: once, where the save check has the dog kill them`); }
-  // An old save (D-095, Matt: "Matt's current save has to load in the new build"). tools/fixtures/save-v1.json is a
-  // real save written by the build before step 7 (d08ad2b), partway through Faye's favor. A browser that holds only
-  // that starts this build: the save is converted and kept under a name, the old one is left where it was, and the
-  // game is as it was. Then a new game is started: every save is kept.
+  // An old save (D-132, Matt's card of Dec 24): a browser that holds saves of an earlier build, an autosave and a
+  // quicksave of version 5 with settings of its own, starts this one. None is played: a new game starts, saying why;
+  // the settings are kept; the old saves are in the list, marked, and can only be deleted.
   {
-    const old = fs.readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8');
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-    await ctx.addInitScript((text) => { try { if (!localStorage.getItem('wasteland.saves') && !localStorage.getItem('wasteland.testscene.save')) localStorage.setItem('wasteland.testscene.save', text); } catch { /* the check will say so */ } }, old);
+    await ctx.addInitScript(() => { try {
+      if (localStorage.getItem('wasteland.saves')) return;
+      const game = { v: 5, playSeconds: 900, area: 'pub', player: { p: [2, 1, 2], yaw: 0, pitch: 0 }, bodies: {}, look: { base: true, set: 'f' }, character: { name: 'Wren', money: 7, pack: { bottle: 2 } }, clock: { day: 4, minutes: 600 }, memory: { knows: {} } };
+      const meta = (id, kind, name, at) => ({ id, kind, name, at, v: 5, reason: null, who: 'Wren Marlowe', place: 'pub', day: 4, minutes: 600, played: 900 });
+      localStorage.setItem('wasteland.save.auto-1', JSON.stringify(game)); localStorage.setItem('wasteland.save.quick', JSON.stringify(game));
+      localStorage.setItem('wasteland.saves', JSON.stringify([meta('auto-1', 'auto', 'Autosave', Date.now() - 60000), meta('quick', 'quick', 'Quicksave', Date.now() - 90000)]));
+      localStorage.setItem('wasteland.device', JSON.stringify({ v: 1, settings: { text: 'small', bob: false, characters: 25 }, launches: 6, lastBench: null, last: 'auto-1' }));
+    } catch { /* the check will say so */ } });
     const pg = await ctx.newPage(); const errs = [];
     pg.on('pageerror', (e) => errs.push(String(e)));
     await pg.goto('http://localhost:4173/');
-    await pg.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
-    const o = await pg.evaluate(() => {
-      const L = __wl.saves.list(), P = __wl.player, blob = L[0] ? JSON.parse(localStorage.getItem('wasteland.save.' + L[0].id)) : {};
-      return { box: document.getElementById('savebox').textContent, saves: L.length, name: L[0]?.name, kind: L[0]?.kind, v: L[0]?.v, who: L[0]?.who, day: L[0]?.day, minutes: L[0]?.minutes,
-        oldKept: JSON.parse(localStorage.getItem('wasteland.testscene.save') || '{}').v === 1, clean: !('settings' in blob) && !('launches' in blob) && blob.v === 5,
-        area: __wl.area.id, feet: P.feet().map((n) => Math.round(n * 10) / 10), sheet: P.sheet.name, pamphlets: P.sheet.count('pamphlet'), bandages: P.sheet.count('bandage'),
-        favor: __wl.favors.state.pamphlets.state, given: __wl.favors.state.pamphlets.given.length, council: __wl.standing.value('council'), clock: [__wl.clock.day, Math.round(__wl.clock.minutes)],
-        dropped: __wl.area.dynamics.some((d) => d.dropped === 'bandage'), visits: __wl.save.launches, device: !!localStorage.getItem('wasteland.device'), characters: __wl.settings.characters };
+    await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
+    const o = await pg.evaluate(async () => {
+      const SV = __wl.saves, S = __wl.settings, note = document.getElementById('cOld')?.textContent || '';
+      const read = await SV.restore('auto-1'), said = document.getElementById('toast').textContent;
+      return { note, box: document.getElementById('savebox').textContent, area: __wl.area.id, look: __wl.save.look, money: __wl.player.sheet.money, day: __wl.clock.day, listed: SV.list().map((m) => m.id + ' ' + m.v).join(', '),
+        text: S.text, bob: S.bob, characters: S.characters, visits: __wl.save.launches, read, said };
     });
-    check(/Save found/.test(o.box) && /before named saves/.test(o.box) && o.saves === 1 && o.name === 'Your game before named saves' && o.kind === 'manual' && o.v === 5 && o.who === 'Old Save Sam Marlowe' && o.day === 5 && o.minutes === 552 && o.oldKept && o.clean
-      && o.area === 'town' && Math.hypot(o.feet[0] - 2.5, o.feet[2] + 9.5) < 0.4 && o.sheet === 'Jonah' && o.pamphlets === 2 && o.favor === 'on' && o.given === 1 && o.council === 6 && o.clock[0] === 5 && o.dropped && o.device && errs.length === 0,
-      `a save from before step 7 loads in this build: it is converted and kept as "${o.name}", the old one is left where it was, and the game is as it was, its player taking the fixed name for his body, D-108 (${o.sheet}, in ${o.area}, day ${o.clock[0]}, Faye's favor ${o.favor} with ${o.given} placed and ${o.pamphlets} pamphlets in the pack, the bandage still on the ground)${errs.length ? ' ' + errs[0] : ''}`);
-    // (Step 8, D-096: that save has Faye's favor under way, from before favors had sheets. Played on, its sheet is in
-    // the handbook; and the pamphlets quest, which the save has never heard of, is there to be asked.)
-    await pg.evaluate(() => { __wl.hud.menu(false); });
-    await pg.waitForFunction(() => !!__wl.quests.get('favor-pamphlets'), null, { timeout: 60000 }).catch(() => {});
-    const o8 = await pg.evaluate(() => { const s = __wl.quests.sheets().find((x) => x.id === 'favor-pamphlets'); return { sheet: s?.plain, facts: s?.facts, pq: __wl.pq.state.state, stack: !!__wl.pq.stack }; });
-    check(o8.sheet === 'Pamphlets for Faye' && o8.facts?.includes('2 pamphlets left to hand out.') && o8.pq === 'none' && o8.stack,
-      `and played on in this build, the favor that save had under way has its sheet in the handbook (${o8.sheet}: ${(o8.facts || [])[0] || ''}) and the pamphlets quest is there to be asked`);
+    check(/earlier build/.test(o.note) && /earlier build/.test(o.box) && /Your settings are kept/.test(o.note) && o.area === 'town' && o.look === null && o.day === 1 && o.read === false && /earlier build/.test(o.said) && errs.length === 0,
+      `saves from an earlier build are not played (D-132): the new game starts with the character creator, which says "${o.note}", and loading one says "${o.said}"${errs.length ? ' ' + errs[0] : ''}`);
+    check(o.text === 'small' && o.bob === false && o.characters === 25 && o.visits === 7 && o.listed.split(', ').length === 2, `the settings and the count of visits are kept, and the old saves are still in the list (${o.listed}; text ${o.text}, visits ${o.visits})`);
+    const g = await pg.evaluate(async () => {
+      const W = __wl; W.creator.finish() || (W.creator.state.attrs.strength += 5, W.creator.finish()); await new Promise((r) => setTimeout(r, 1500));
+      W.hud.menu(true); document.getElementById('btnSave').click(); await new Promise((r) => setTimeout(r, 200));
+      const row = document.querySelector('.saverow[data-id="auto-1"]'), btns = [...row.querySelectorAll('button')].map((b) => b.textContent).join('|'), mark = row.textContent, head = document.getElementById('savesnow').textContent;
+      row.querySelector('button').click(); row.querySelector('button').click(); await new Promise((r) => setTimeout(r, 100));
+      return { btns, mark: /from an earlier build/.test(mark), head, left: W.saves.list().map((m) => m.id).join(',') };
+    });
+    check(g.btns === 'Delete' && g.mark && /earlier build/.test(g.head) && !/auto-1/.test(g.left), `on the Saves page an old save is marked and can only be deleted (${g.head})`);
+    // A new game: asked for twice, starts with the character creator, and keeps every save.
     await pg.evaluate(() => { __wl.hud.menu(true); });
-    // (Both clicks are the page's own, one straight after the other: the button asks again after four seconds, and
-    // beside the other page, late in a long run, the test browser's own clicks came more than four seconds apart.)
+    const kept = await pg.evaluate(() => __wl.saves.list().length);
+    // (Both clicks are the page's own, one straight after the other: the button asks again after four seconds.)
     const asks = await pg.evaluate(() => { const b = document.getElementById('btnReset'); b.click(); return b.textContent; });
     await pg.evaluate(() => { document.getElementById('btnReset').click(); }).catch(() => {});
     await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
-    const n = await pg.evaluate(() => ({ saves: __wl.saves.list().length, look: __wl.save.look, creator: __wl.creator.isOpen, area: __wl.area.id, box: document.getElementById('savebox').textContent, pamphlets: __wl.player.sheet.count('pamphlet') }));
-    check(/Click again/.test(asks) && n.saves === 1 && n.look === null && n.creator && /New game/.test(n.box) && n.pamphlets === 0,
+    const n = await pg.evaluate(() => ({ saves: __wl.saves.list().length, look: __wl.save.look, creator: __wl.creator.isOpen, note: !!document.getElementById('cOld'), box: document.getElementById('savebox').textContent }));
+    check(/Click again/.test(asks) && n.saves === kept && n.look === null && n.creator && !n.note && /New game/.test(n.box),
       `a new game is asked for twice, starts with the character creator, and keeps every save (${n.saves} kept; the menu says "${n.box.slice(0, 60)}…")`);
     await ctx.close();
   }

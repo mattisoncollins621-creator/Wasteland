@@ -101,6 +101,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     panel.innerHTML = `
       <h1>${st.mode === 'new' ? 'Coming home' : 'Change your character'}</h1>
       <p class="clead">${st.mode === 'new' ? 'You were born in Goodhaven and left years ago. Now you’re back, for a funeral. Who comes home?' : 'Test scene only: change how you look and your attributes. What you carry stays.'}</p>
+      ${st.note ? `<p class="cnote" id="cOld">${esc(st.note)}</p>` : ''}
       <section data-focus="body">
         <h3>Name</h3>
         <p class="cname"><b id="cFull">${esc(fullName(nameFor(L.set)))}</b></p>
@@ -234,7 +235,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     get state() { return st; },
     /** mode 'new' (a new game: no going back) or 'edit' (from the menu); start: { look, name, attributes }. */
     open(mode = 'new', start = {}) {
-      st.mode = mode; st.open = true;
+      st.mode = mode; st.open = true; st.note = start.note || '';
       st.look = start.look ? toBase(start.look) : randomLook(Math.random() < 0.5 ? 'm' : 'f');
       st.name = nameFor(st.look.set);
       st.attrs = Object.fromEntries(ATTRS.map((a) => [a, start.attributes?.[a] ?? RULES.attr.base]));

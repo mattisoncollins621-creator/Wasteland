@@ -6,8 +6,9 @@
 //  - the last three autosaves ('auto'), in rotation: at doors, on sleeping, and when the tab is hidden or closed.
 // Each save is one piece of text under its own key, with a line about it in an index (its name, whose game it is,
 // where and when in the game, when it was made), so the list can be shown without reading every save.
-// Every save carries a version and is converted when it is read (`migrate`), never thrown away. The one save of the
-// builds before step 7 is copied into a named save the first time this build starts, and left where it was.
+// Every save carries a version. Until phase 6 begins (Matt's card, Dec 24, D-132) a save of an older version is not
+// played and not converted: it stays in the list, marked, until it is deleted, and a new game is started. From phase 6
+// on every version has its step in `migrate` again. The device's own things are not in a save, and are always kept.
 // Any save can be written out as a file and read back in: that is how one moves to another browser or computer,
 // since a browser's storage belongs to that browser on that device alone.
 // What belongs to the device and not to a game is kept apart (`device`): the graphics and sound settings, the
@@ -43,26 +44,14 @@ export function blank() {
   };
 }
 
-/** A save of any version, made into one of this version. Each new version adds one step here. */
+/** Whether a save (or what the list says of one) is from an earlier build, and so is not played in this one (D-132). */
+export const tooOld = (m) => (m?.v || 1) < SAVE_VERSION;
+/** What the game says of such a save. */
+export const OLD_SAVE = 'That save is from an earlier build and can\u2019t be played in this one.';
+
+/** A save of this version, with whatever a new game has that it lacks. (From phase 6: one step here for each version
+ *  since, beginning with that build's: D-132.) */
 export function migrate(s) {
-  if (!s.v) s.v = 1;
-  // 1 -> 2 (step 7): the settings, the count of visits and the last benchmark were in the save. They are the
-  // device's now, and are taken out (`loadDevice` has already copied them from the old save, the first time).
-  if (s.v < 2) { for (const k of DEVICE_FIELDS) delete s[k]; delete s.savedAt; s.v = 2; }
-  // 3 (step 8, D-096): conversations, the handbook's sheets and the pamphlets quest keep their state in the
-  // memories (memory.pq, memory.quests, memory.met, memory.likes). An older save has none of it, and none is needed:
-  // each part starts from nothing, and a favor or a shift that was under way has its sheet opened when the game runs.
-  if (s.v < 3) s.v = 3;
-  // 4 (phase 4, build 1, D-119): bodies stay, so the memories say who lies where (memory.lying, memory.creatures),
-  // what has been taken from whom (memory.pockets) and who lies knocked out (memory.out). An older save has nobody
-  // lying anywhere, as it was then: whoever was dead is still dead, and is not put back as a body.
-  // A line of the pack may now carry marks ("bottle|s=goodhaven": stolen); an older pack's lines are kinds with no
-  // marks, which is what they still mean, so they are kept as they are.
-  if (s.v < 4) { if (s.memory) { s.memory.lying = s.memory.lying || {}; s.memory.creatures = s.memory.creatures || {}; s.memory.pockets = s.memory.pockets || {}; s.memory.out = s.memory.out || []; } s.v = 4; }
-  // 5 (phase 4, build 2, D-125): which lines have been heard and when (memory.said), whose own line has been said
-  // (memory.own), who has been in the harbor how often (memory.wet); somebody lying in the water has how long they have
-  // left; a crate that has counted for Junie says so. An older save has heard nothing and nobody has been in.
-  if (s.v < 5) { if (s.memory) { s.memory.said = s.memory.said || {}; s.memory.own = s.memory.own || []; s.memory.wet = s.memory.wet || {}; } s.v = 5; }
   const b = blank();
   for (const k of Object.keys(b)) if (!(k in s)) s[k] = b[k];
   s.bodies = s.bodies || {};
@@ -99,12 +88,14 @@ function metaOf(id, kind, name, data, reason, at = Date.now()) {
 }
 /** Every save there is, newest first. */
 export function listSaves() { return index().sort((a, b) => b.at - a.at); }
-/** One save, converted to this version: { meta, data }, or null if it is not there or cannot be read. */
+/** One save: { meta, data }, or null if it is not there, cannot be read, or is from an earlier build (`tooOld`). */
 export function readSave(id) {
-  const meta = index().find((m) => m.id === id), raw = meta ? read(blobKey(id)) : null;
-  if (!raw || typeof raw !== 'object') return null;
-  try { return { meta, data: migrate(raw) }; } catch (e) { console.warn('Could not convert save ' + id, e); return null; }
+  const meta = index().find((m) => m.id === id), raw = meta && !tooOld(meta) ? read(blobKey(id)) : null;
+  if (!raw || typeof raw !== 'object' || tooOld(raw)) return null;
+  try { return { meta, data: migrate(raw) }; } catch (e) { console.warn('Could not read save ' + id, e); return null; }
 }
+/** How many saves from an earlier build this browser holds: in the list, or the single save of the first builds. */
+export function oldSaves() { return index().filter(tooOld).length || (localStorage.getItem(INDEX_KEY) == null && read(OLD_KEY) ? 1 : 0); }
 /** The newest save that can be read, or null. */
 export function newestSave() { for (const m of listSaves()) { const s = readSave(m.id); if (s) return s; } return null; }
 
@@ -147,28 +138,17 @@ export function exportSave(id) {
   return { file: `wasteland-${slug}.json`, text: JSON.stringify({ wasteland: 'save', v: s.data.v, name: s.meta.name, kind: s.meta.kind, made: s.meta.at, exported: Date.now(), data: s.data }) };
 }
 /** The text of a file read back in as a new named save. It takes a file this game wrote out, or the bare text of
- *  one of its saves (the old single save included). Returns { ok, meta } or { ok: false, why }. */
+ *  one of its saves. Returns { ok, meta } or { ok: false, why }. */
 export function importSave(text, fileName = '') {
   let o; try { o = JSON.parse(text); } catch { return { ok: false, why: 'That file is not a Wasteland save: it could not be read.' }; }
   const data = o && o.wasteland === 'save' ? o.data : o;
   if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.area !== 'string' || !(data.character || data.player || data.look)) return { ok: false, why: 'That file is not a Wasteland save.' };
   if ((data.v || 1) > SAVE_VERSION) return { ok: false, why: 'That save was made by a newer build of the game than this one.' };
-  let made; try { made = migrate(JSON.parse(JSON.stringify(data))); } catch { return { ok: false, why: 'That save could not be converted.' }; }
+  if (tooOld(data)) return { ok: false, why: OLD_SAVE };
+  let made; try { made = migrate(JSON.parse(JSON.stringify(data))); } catch { return { ok: false, why: 'That save could not be read.' }; }
   const name = (o.wasteland === 'save' && o.name) || fileName.replace(/\.[a-z]+$/i, '') || 'Imported save';
   const r = storeSave('manual', made, { name: `${name} (imported)`, reason: 'imported' });
   return r.ok ? r : { ok: false, why: r.why === 'full' ? 'The browser has no room left for saves. Delete or export some first.' : 'The browser would not keep it.' };
-}
-
-/** The first start of a build with named saves: the old single save, if there is one, becomes a named save. The
- *  old one is left where it was. Returns what the list says of the new save, or null if there was nothing to do. */
-export function convertOld() {
-  if (localStorage.getItem(INDEX_KEY) != null) return null;
-  const old = read(OLD_KEY);
-  if (!old || typeof old !== 'object') { write(INDEX_KEY, []); return null; }
-  const at = old.savedAt || Date.now(), data = migrate(JSON.parse(JSON.stringify(old)));
-  const r = storeSave('manual', data, { name: 'Your game before named saves', reason: 'converted' });
-  if (r.ok) { const list = index(), m = list.find((x) => x.id === r.meta.id); if (m) { m.at = at; write(INDEX_KEY, list); r.meta.at = at; } }
-  return r.ok ? r.meta : null;
 }
 
 // ---- which save a page starts from ----
