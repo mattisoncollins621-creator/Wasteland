@@ -108,6 +108,8 @@ come next, when I say so." The order after them (D-121): builds 3 and 4 (fuller 
 2. All 24 pictures of starter clothes are drawn, checked and in the repo (Dec 23, D-127). Nothing is left to check. Start with two of each: the sweater, the coat, the canvas trousers and the wool trousers. The shirt, the
    jacket, the denim and the patched trousers go in once the bodies work. The apron, the Company vest and helmet, and the diver's jacket are drawn and checked too, and wait for the gear build. What to mend as they
    are made is in `docs/ART.md`, "The sweater and the trousers passed" and "The other 18 clothes...".
+   **Other people will use these bodies (Matt, Dec 23; the Art tab, Notes for the Build chat, "Build the new Jonah and Wren so other people can use them"):** the ordinary townsfolk are to be made later from the same two bodies
+   and head shapes, with six shared faces and the same hair, beards, skin shades and clothes. So a face is something the game can swap on the same head. Test about 50 people in view with them on the Chromebook as well.
 3. Then build, with all the hair, beards, scars and tattoos (Matt finishes them before the clothes). Ask before any Meshy credits, with the total (2,876 there on Dec 23).
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
