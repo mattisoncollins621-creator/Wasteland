@@ -2147,7 +2147,7 @@ try {
     playAgain: __wl.prof.on, text: document.getElementById('benchtext').textContent }));
   const sys = bench.text.split('\n').filter((l) => /^(Per system|  .*: [\d.]+ ms \(|loading:|In the pub|In a gunfight|In a fire|Phase 1 check|  A steady 30|  Every part|  Only at work)/.test(l));
   console.log(sys.map((l) => '      ' + l.trim()).join('\n'));
-  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 26,
+  check(/Per system/.test(bench.text) && /Animation: [\d.]+ ms/.test(bench.text) && /store \d+ ms/.test(bench.text) && /house \d+ ms/.test(bench.text) && /Processor speed: the yardstick/.test(bench.text) && (bench.text.match(/yardstick [\d.]+ ms$/gm) || []).length === 27,
     'the benchmark reports one line per system against its budget, every place\'s loading time, and how fast the processor was going at each step (a yardstick sum)');
   // (v11, D-100, step 9: every row of the design brief's time budget has a figure, the parts that only work in play
   // are timed from the play before the run, and the brief's line for phase 1 is answered from the figures.)
