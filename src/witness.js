@@ -50,9 +50,10 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
       if (kind === 'killing' && victim?.person && !more().dead.byPlayer.includes(victim.person.id)) M.dead.byPlayer.push(victim.person.id);
       // (One crime, however many saw it: the first of them to tell is the one that costs you.)
       // (`saw`: who was looking when a shot was fired, taken before its noise sent them running. `calm`: they saw it and
-      // will tell of it, but nobody runs for their life from a push into the water: D-125.)
-      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false, push: calm };
-      for (const n of seen) { n.witness(kind, calm); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
+      // will tell of it, but nobody runs for their life from a push into the water: D-125. Or a function that says it of
+      // each: some stop to watch a fistfight, D-133.)
+      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false, push: calm === true };
+      for (const n of seen) { n.witness(kind, typeof calm === 'function' ? calm(n) : calm); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }
       api.last = { kind, seen: seen.length, victim, rec };

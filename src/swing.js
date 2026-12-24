@@ -6,6 +6,7 @@
 // of the merged building and keeps it live. Plain arithmetic for a few dozen at most: next to nothing per frame.
 import * as THREE from 'three';
 import { clothTick } from './models/signs.js';
+import { minds, bumped, touches } from './duck.js';
 
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const _q = new THREE.Quaternion(), _w = new THREE.Vector3(), _c = new THREE.Vector3(), _box = new THREE.Box3();
@@ -63,9 +64,10 @@ export function windAt(t, phase, out) {
   return out.set(0.35 * g, 0, -1.1 * g);
 }
 
-/** Swing everything in a place for one frame: wind (outside only), and bumps from the player's body (feet to head)
- *  and from fast loose things. */
-export function updateSwingers(list, dt, t, { outside, player, dynamics, heard = null }) {
+/** Swing everything in a place for one frame: wind (outside only), and bumps from the player's body (feet to head),
+ *  from everybody else who walks, runs or falls into it (D-133: `people`; src/duck.js says who goes round it or under
+ *  it), and from fast loose things. */
+export function updateSwingers(list, dt, t, { outside, player, people = null, dynamics, heard = null }) {
   if (!list.length) return;
   if (outside) clothTick(t, windAt(t, 0, _w).length());
   for (const s of list) {
@@ -75,6 +77,18 @@ export function updateSwingers(list, dt, t, { outside, player, dynamics, heard =
       const { x, z, feet, head, vx, vz, r } = player, c = s.center;
       const y = Math.max(feet, Math.min(head, c.y));
       if (Math.hypot(c.x - x, c.y - y, c.z - z) < s.radius * 0.7 + r && Math.hypot(vx, vz) > 0.3) { s.kick(vx, vz); s.cool = 0.4; }
+    }
+    if (people && s.cool <= 0) for (const n of people) {
+      const p = n.obj.position, c = s.center; if (Math.abs(p.x - c.x) > 1.8 || Math.abs(p.z - c.z) > 1.8 || p.y > c.y + 0.5 || c.y - p.y > 3) continue;
+      if (n.limpNow) {
+        // (Falling against it, limp: whichever part of them reaches it.)
+        if (!n.rag?.active) continue;
+        for (const P of n.rag.parts) { const q = P.body.translation(); if (Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z) > s.radius * 0.7 + 0.12) continue; const v = P.body.linvel(); if (Math.hypot(v.x, v.z) > 0.8) { s.kick(v.x, v.z, 0.6); s.cool = 0.4; break; } }
+        if (s.cool > 0) break; continue;
+      }
+      const v = n._hung; if (!v || n.swim || Math.hypot(v.vx, v.vz) <= 0.3) continue;
+      if (minds(n, s) || !touches(n, s)) continue;
+      s.kick(v.vx, v.vz); s.cool = 0.4; s.by = n; bumped(n, s); break;
     }
     if (dynamics && s.cool <= 0) {
       for (const d of dynamics) {

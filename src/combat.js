@@ -46,6 +46,19 @@ export const ATTACKS = {
   shove: { name: 'shove', reach: 0.5, lunge: 0.15, damage: [0, 0], windup: 0.12, cooldown: 0.6, stagger: 0.5, push: 0.9, harmless: true, tire: 5 },
   thrown: { name: 'thrown thing', reach: 0, lunge: 0, damage: [1, 3], windup: 0, cooldown: 0, stagger: 0.3, push: 0.25, certain: true },
 };
+/**
+ * What a hand can hold to fight with (phase 4, build 3, D-133). The pry bar is the first: slower and harder than a fist
+ * and longer by `long` metres (from the fist to where it meets something). Each has a light blow and a heavy one, with
+ * the numbers above, and its own names for where a blow is aimed. finishes: a blow of it on somebody already on the
+ * ground kills (Matt's card, Dec 24: "Knocks out, a hit on the ground kills"): `strike` and `finish`.
+ */
+ATTACKS.barLight = { name: 'pry bar', weapon: 'pry_bar', finishes: true, reach: 0.95, lunge: 0.4, damage: [11, 16], windup: 0.22, cooldown: 0.6, stagger: 0.5, push: 0.45, tire: 11, gore: 0.35 };
+ATTACKS.barHeavy = { name: 'heavy blow of the pry bar', weapon: 'pry_bar', finishes: true, heavy: true, reach: 1.2, lunge: 0.65, damage: [21, 30], windup: 0.36, cooldown: 1.1, stagger: 0.95, push: 1.2, floors: true, tire: 22, gore: 0.8 };
+export const WEAPONS = {
+  fists: { name: 'fists', long: 0, light: ATTACKS.light, heavy: ATTACKS.heavy },
+  pry_bar: { name: 'pry bar', item: 'pry_bar', long: 0.385, light: ATTACKS.barLight, heavy: ATTACKS.barHeavy,
+    sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
+};
 ATTACKS.punch = ATTACKS.light;                      // the plain punch of D-070 is the light attack
 /** touch: the gap between two bodies' surfaces (by the rule's widths) when a fist at full stretch is on the other's
  *  chest: two people 0.92 m apart, middle to middle. Everything that makes a blow look right aims for this. */
@@ -54,8 +67,9 @@ export const TOUCH = 0.22;
  *  lands is on an arm or a leg. block: the share of a blow a raised guard lets through (light, heavy).
  *  parry: seconds after raising your guard in which a blow that arrives is turned aside (the counter).
  *  open: seconds the one whose blow was turned reels, and how much harder they are hit meanwhile.
+ *  bare: the same share for a bare arm against something held in the hand (light, heavy): a forearm stops less of a pry bar.
  *  guardArc: a guard only stops what comes from in front (radians each side). dodge: seconds a dodge cannot be hit. */
-export const FIGHT = { fleeBelow: 0.35, limbChance: 0.45, hitBase: 0.75, block: [0.2, 0.5], parry: 0.24, open: 1.1, openPower: 1.5, guardArc: 1.25, dodge: 0.3 };
+export const FIGHT = { fleeBelow: 0.35, limbChance: 0.45, hitBase: 0.75, block: [0.2, 0.5], bare: [0.45, 0.7], parry: 0.24, open: 1.1, openPower: 1.5, guardArc: 1.25, dodge: 0.3 };
 
 /**
  * Where an aimed blow goes (D-077). `head` is the plain straight blow. A hook comes round from the side: a little
@@ -145,7 +159,7 @@ export function shotChance(attacker, target, dist) {
  */
 export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: gun.name, heavy: true, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: null, turn: 0, opened: false, shot: true, lethal: true, part };
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: gun.name, heavy: true, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: null, turn: 0, opened: false, shot: true, lethal: !target.spared, part };      // (spared: somebody this cannot happen to is knocked out, src/npc.js PROTECT)
   if (!T.alive) return out;
   A.use?.('guns', 1);
   const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
@@ -182,7 +196,7 @@ export function hitPower(attacker) {
 export function strike(attacker, target, attack, rnd = Math.random, how = null) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
   const S = how?.side ? SIDES[how.side] : null;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false };
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, clash: false };
   if (!A.alive || !T.alive) return out;
   let def = target.defence?.(attacker, attack) || null; const open = !!target.open;
   if (!attack.certain) A.use('melee', 1);
@@ -204,10 +218,15 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
     : S ? (how.side !== 'body' && rnd() < 0.25 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
   let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker)) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
-  if (out.blocked) power *= FIGHT.block[attack.heavy ? 1 : 0];
+  // (Steel on steel: `clash`. A bare arm stops less of it.)
+  out.clash = out.blocked && !!attack.weapon && !!target.wields;
+  if (out.blocked) power *= (attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0];
   out.damage = attack.harmless ? 0 : T.hurt(power, out.limb);
   if (S?.wind && T.spend) T.spend(S.wind * (out.blocked ? 0.5 : 1));           // a blow to the body takes their wind
   out.down = !T.alive;
+  // (Beaten down with a weapon they are knocked out. The last of somebody's health taken while they are on the ground is their
+  // life: unless they are somebody this cannot happen to, `spared`.)
+  if (out.down && attack.finishes && target.lying && !target.spared) out.lethal = true;
   const reel = (S?.stagger ?? 1) * (how?.stagger ?? 1);
   out.stagger = (out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger) * reel;
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
@@ -216,6 +235,16 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   // (How bloody: what the attack says, and the last blow of a combination draws blood whatever it was.)
   out.gore = out.blocked || attack.harmless ? 0 : Math.max(attack.gore || 0, how?.power > 1 ? 0.35 : 0);
   return out;
+}
+
+/**
+ * A weapon brought down on somebody lying knocked out (D-133): it kills. Who cannot be killed (`spared`) stays out that
+ * much longer. Returns what `strike` returns, with `finish: true`.
+ */
+export function finish(attacker, target, attack) {
+  const spared = !!target.spared, A = attacker.sheet ?? attacker; A.use?.('melee', 1);
+  return { hit: true, damage: spared ? 0 : Math.max(0, (target.sheet ?? target).health), limb: null, down: true, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false,
+    side: null, turn: 0, opened: false, weapon: attack.weapon || null, clash: false, gore: Math.max(0.6, attack.gore || 0), lethal: !spared, finish: true };
 }
 
 /**

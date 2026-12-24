@@ -21,15 +21,17 @@ export const aloud = (text) => (String(text).match(/“[^”]*”/g) || []).join
  * save; player; show(n, text, ms): puts a line on the screen (n: who says it, or null: you, to yourself); cold():
  * whether it is a cold month (act one is late in the fall); busy(): something else is being told on the screen, to be read first.
  */
+/** Those who never swear (part 3 of the words): a line with a swear word in it is not for them. */
+const CLEAN = new Set(['odessa', 'amos', 'faye', 'hester', 'price', 'verna']);
 export function makeBarks({ save, player, show, busy = null, cold = () => true, random = Math.random }) {
   const mem = () => { const m = (save.memory ??= {}); m.said ??= {}; m.own ??= []; return m; };
   const days = () => clock.total / DAY_MINUTES, resting = (L) => { const t = mem().said[L.text]; return t != null && days() - t < WORDS.rest && days() >= t; };
   let queue = [], free = 0, now = 0;
   const near = (n) => { const p = n?.obj?.position; return !n || (!n.gone && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < BARKS.hear); };
-  const suits = (L, n) => (!L.cold || cold()) && !(L.swears && n?.person?.id === 'odessa');
+  const suits = (L, n) => (!L.cold || cold()) && !(L.swears && CLEAN.has(n?.person?.id));
   const put = (n, L, { after = 0, late = BARKS.late, alive = null } = {}) => { queue.push({ n, L, at: now + after, late, alive }); return L; };
   const api = {
-    WORDS, busy, get waiting() { return queue.length; }, last: null, log: [],
+    WORDS, busy, put, get waiting() { return queue.length; }, last: null, log: [],
     /** The line of `group` that `n` would say now, or null. strict: nothing at all while it all rests; not: none with
      *  this word in it (nobody calls for the harbor where there is none). */
     pick(group, n = null, o = {}) {
@@ -40,6 +42,8 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
     say(group, n = null, o = {}) { if (!near(n)) return null; const L = api.pick(group, n, o); return L ? put(n, L, o) : null; },
     /** The one line of their own a named person has about the water, the first time (cold ones only in the cold months). */
     own(id, n, o = {}) { const L = WORDS.own[id]; if (!L || mem().own.includes(id) || !suits(L, n) || !near(n)) return null; mem().own.push(id); return put(n, L, { late: 8, ...o }); },
+    /** A line that has been read somewhere else (a dark screen) rests as if it had been said. */
+    heard(L) { mem().said[L.text] = Math.round(days() * 1000) / 1000; },
     hasOwn: (id) => !!WORDS.own[id], saidOwn: (id) => mem().own.includes(id),
     /** Nothing more from the place you have just left. */
     clear() { queue = []; free = 0; },

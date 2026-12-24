@@ -5,7 +5,7 @@ import { PAST_BODIES } from './ragdoll.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
-import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
+import { ATTACKS, FIGHT, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
 import { CLIMB, ladderInfo } from './ladders.js';
 
@@ -56,6 +56,16 @@ export const MOVE = { accel: 20, stop: 26, turn: 1.6, air: 5, drift: 1.2, back: 
 // land: how far the view dips (m per m/s of the fall, and the most), the fall speed under which it does not, and
 // the seconds it takes to reach its lowest (it is back in about five times that).
 export const BOB = { up: 0.024, side: 0.011, aiming: 0.25, step: [0.75, 0.15], land: [0.008, 0.07], from: 2.5, landIn: 0.07 };
+/**
+ * Breath (phase 4, build 3, D-133; Matt's card, Dec 24: "About 20 seconds, jumping and dragging bodies should cost
+ * endurance"). It is the same stamina a fight is paid from (100 with 5 Endurance). run: a second of running flat out costs
+ * this much (20 seconds of it); jump: each jump; drag: a second of hauling somebody along. Walking is free. again: run
+ * right out, you only walk until you have this share of it back (a few seconds); jump too tired: you do not leave the
+ * ground with less than `jump`. dragTired: the share of your dragging pace you go at with nothing left.
+ */
+export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55 };
+/** The bar in your hands (D-133): reach: metres from your eyes to where it lands with the arm out; lean: how far you go into it. */
+export const BARHAND = { reach: 0.8, lean: [0.12, 0.2], cold: 1.0 };
 export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.1, rest: 1.4 };
 
 // Picking up, carrying, putting down and throwing loose things (phase 1 step 2, D-060). Anything loose whose longest
@@ -84,7 +94,7 @@ export const GROUND = { stoop: 1.9 };
 export const twoHanded = (d) => { const hold = d.mesh?.userData.hold; return hold ? !!hold.across : Math.max(...d.half) > 0.15; };
 // (How a thing you hold is turned: with you, and by its own `turn`, then its `tilt`; what lies across both arms, its long side from left to right.)
 const ACROSS = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-const heldTurn = (q, yaw, hold) => { q.setFromAxisAngle(_up, yaw + (hold?.turn || 0)); if (hold?.tilt) q.multiply(hold.tilt); else if (hold?.across) q.multiply(ACROSS); return q; };
+const heldTurn = (q, yaw, hold, left = false) => { q.setFromAxisAngle(_up, yaw + (hold?.turn || 0) * (left ? -1 : 1)); if (hold?.tilt) q.multiply(hold.tilt); else if (hold?.across) q.multiply(ACROSS); return q; };
 /**
  * How things are thrown (D-091; Matt, Dec 18: "If I throw a plate it can be like a frisbee toss. If I throw a mug
  * it's overhand, a bottle is overhand too"). A throw is drawn back, brought forward and let go: `wind` seconds from
@@ -158,7 +168,7 @@ export { CLIMB, ladderInfo };          // (in src/ladders.js since townsfolk cli
 export const HAUL = { reach: 0.85, maxH: 0.8, time: 1.35, eyes: 0.62, close: 0.26 };
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
-const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
+const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', pry_bar: 'pry bar', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
 /**
  * The mouse just taken back (see the mousemove handler). first: reports of movement let go by after the mouse is
  * taken; settle: seconds after taking it in which every report is let go by; spike: pixels in one report that no
@@ -193,6 +203,8 @@ export class Player {
     this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0;
     // Momentum and the walking view (D-083).
     this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
+    // What F raises (D-133): your fists (null) or 'pry_bar'; and whether what you carry is in your left hand, the right free.
+    this.wield = null; this.leftHeld = false; this.puffed = false;
     this.armed = false; this.gun = { kind: 'revolver', loaded: 0, cool: 0, reloading: 0, aiming: false };
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
@@ -244,7 +256,7 @@ export class Player {
     this.syncCamera();
   }
 
-  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.dragging = null; this.tow = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
+  leave() { this.lock = null; this.throwing = null; this.down = null; this.lieRoll = 0; this.chain.length = 0; this.area = null; this.body = null; this.held = null; this.leftHeld = false; this.dragging = null; this.tow = null; this.swimming = false; this.vaulting = null; this.ladder = null; this.haulAt = null; this.sitting = null; }   // the physics world is freed with its area
 
   forward(out) { return out.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
@@ -316,12 +328,15 @@ export class Player {
     const sheet = this.sheet, wantRun = k.has('ShiftLeft') || k.has('ShiftRight') || pad.run;
     // (You run forward, not backward or straight sideways; backing up and side-stepping are a little slower than going ahead.)
     const l0 = Math.hypot(fx, fz) || 1, backing = Math.max(0, fz) / l0, sideways = Math.abs(fx) / l0;
-    const running = wantRun && (!sheet || sheet.canRun) && !this.crouched && !this.dragging && fz < -0.1 * l0;
+    // (Run right out of breath, you walk until some of it is back: BREATH.)
+    if (this.puffed && (sheet?.fresh ?? 1) >= BREATH.again) this.puffed = false;
+    const running = wantRun && (!sheet || sheet.canRun) && !this.puffed && !this.crouched && !this.dragging && fz < -0.1 * l0;
     // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
     const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
     const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1)
       * (this.dragging ? this.dragPace(dt, !!(fx || fz)) : 1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
+    if (this.running && sheet && this.grounded && !this.swimming) { sheet.spend(BREATH.run * dt); if (sheet.stamina <= 0) { this.puffed = true; this.onTired?.('run'); } }
     // (Running breaks a lock: it is how you turn your back on a fight.)
     // (Held on someone you face them, so the way out is backward or sideways: trying to run counts, though you only
     // run once you have turned.)
@@ -371,7 +386,9 @@ export class Player {
     if (this.grounded) {
       this.vy = -1;
       if (pressed && !this.down && this.tryVault()) { this.vaultStep(0); return; }
-      if (space && !this.down && (!sheet || sheet.canJump)) { this.vy = PLAYER.jump; this.grounded = false; }
+      if (space && !this.down && (!sheet || sheet.canJump)) {
+        if (!sheet || sheet.stamina >= BREATH.jump) { sheet?.spend(BREATH.jump); this.vy = PLAYER.jump; this.grounded = false; } else if (pressed) this.onTired?.('jump');
+      }
     } else this.vy -= PLAYER.gravity * dt;
 
     const heldCol = this.held?.body.collider(0), notHeld = heldCol ? (c) => c.handle !== heldCol.handle : undefined, C = this.controller;
@@ -454,8 +471,9 @@ export class Player {
     H.t = going ? H.t + dt / D.heave.every : 0;
     const w = Math.sin(H.t * Math.PI * 2 - Math.PI / 2);            // (-1: between two pulls; 1: in the middle of one)
     H.dip = going ? D.heave.dip * (w + 1) * H.going : 0;
-    const strong = 1 + D.strong * ((this.sheet?.attributes?.strength ?? 5) - 5);
-    return (who.kindName ? D.dog : D.pace / Math.max(0.8, who.scale || 1)) * strong * (0.25 + 0.75 * H.going) * (1 + D.heave.swing * w);
+    const strong = 1 + D.strong * ((this.sheet?.attributes?.strength ?? 5) - 5), s = this.sheet;
+    if (going && s) s.spend(BREATH.drag * dt);                    // (dead weight takes your breath: BREATH)
+    return (s && s.stamina <= 0 ? BREATH.dragTired : 1) * (who.kindName ? D.dog : D.pace / Math.max(0.8, who.scale || 1)) * strong * (0.25 + 0.75 * H.going) * (1 + D.heave.swing * w);
   }
   /** The way your body faces while you drag: at what you have hold of, whichever way you look. As a yaw, or null. */
   get towYaw() { const H = this.dragging ? this.tow : null; return H ? Math.atan2(-H.x, -H.z) : null; }
@@ -868,7 +886,7 @@ export class Player {
     }
     b.setGravityScale(0, true); b.lockRotations(true, true); b.enableCcd(true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
     c.setCollisionGroups(HELD_GROUPS);
-    this.held = d; this.holdAt = d.mesh?.userData.hold?.reach ?? CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
+    this.held = d; this.leftHeld = false; this.holdAt = d.mesh?.userData.hold?.reach ?? CARRY.hold + Math.max(...d.half) * 0.62; this.stuck = 0;
     this.onAct?.('pick', d);
     return true;
   }
@@ -878,10 +896,10 @@ export class Player {
   holdTarget(out) {
     // Big things (crates) lower, further out and more to the side, so they don't fill the view.
     const big = this.held && twoHanded(this.held);
-    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : 0.17;
+    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : this.leftHeld ? -0.2 : 0.17;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
-    out.y += this.held?.mesh?.userData.hold?.lift || 0;          // (a lantern, hung from the hand, is carried higher)
+    out.y += (this.held?.mesh?.userData.hold?.lift || 0) - (this.leftHeld ? 0.05 : 0);          // (a lantern, hung from the hand, is carried higher)
     // A throw under way (THROW): drawn back, then brought forward to where it leaves the hand.
     const T = this.throwing;
     if (T) {
@@ -907,7 +925,7 @@ export class Player {
       const wall = this.area.world.castRay(ray, len, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
       const r = Math.max(...this.held.half), go = wall ? Math.max(0.12, wall.timeOfImpact - r - 0.02) / len : 1;
       _hp.set(cam.x + ox * go, cam.y + oy * go, cam.z + oz * go);
-      const hold = this.held.mesh?.userData.hold; heldTurn(_q, this.yaw, hold);
+      const hold = this.held.mesh?.userData.hold; heldTurn(_q, this.yaw, hold, this.leftHeld);
       // (A long thing held by one end: that end is where the hand is, not its middle. D-122.)
       if (hold?.reach) _hp.sub(_hq.fromArray(hold.at).applyQuaternion(_q));
       b.setTranslation(_hp, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); this.stuck = 0;
@@ -933,8 +951,15 @@ export class Player {
     b.collider(0).setCollisionGroups(ALL_GROUPS);
     // (Sent off at `v`: told to the thing too, so the place does not take being thrown for being stopped: src/area.js.)
     if (v) { b.setLinvel(v, true); d.vx = v.x; d.vy = v.y; d.vz = v.z; }
-    this.held = null;
+    this.held = null; this.leftHeld = false;
     return d;
+  }
+  /** What you carry into your left hand, if it is carried in one (a lantern by its handle), so that the right is free to
+   *  fight or shoot (D-133); or back. False if it will not go there. */
+  toLeft(on = true) {
+    const d = this.held; if (!on) { this.leftHeld = false; return true; }
+    if (!d || this.throwing || twoHanded(d) || d.mesh?.userData.hold?.pose !== 'hook') return false;
+    this.leftHeld = true; return true;
   }
 
   /** Put it down gently where it is (it drops the last few centimetres). */
@@ -1153,7 +1178,11 @@ export class Player {
   onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
-  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && !this.held && !this.dragging && !this.down && !!this.sheet?.alive; }
+  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && (!this.held || this.leftHeld) && !this.dragging && !this.down && !!this.sheet?.alive; }
+  /** Whether you have a pry bar with you. */
+  get hasBar() { return !!this.sheet?.count(WEAPONS.pry_bar.item); }
+  /** What is in your right hand to fight with, raised: 'pry_bar', or null (your fists, or nothing raised). */
+  get wields() { return this.fistsUp && this.wield === 'pry_bar' && !this.armed && this.hasBar ? 'pry_bar' : null; }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
   punch() { return this.attack('light'); }
@@ -1221,25 +1250,28 @@ export class Player {
    */
   attack(kind = 'light', side = this.side) {
     if (!this.canFight || this.punchCool > 0 || this.dodge || this.armed) return false;
-    const A = ATTACKS[kind] || ATTACKS.light, heavy = !!A.heavy;
+    const W = WEAPONS[this.wields] || WEAPONS.fists, bar = this.wields, A = W[kind] || W.light, heavy = !!A.heavy;
     // (With nothing left you can still throw a light one, weakly; a heavy blow needs something behind it.)
     if (heavy && this.sheet.stamina <= 0) { this.onTired?.('heavy'); return false; }
     const S = SIDES[side] || SIDES.head, windup = A.windup + S.windup;
     this.guarding = false; this.charging = false;
     this.punchCool = (A.cooldown + S.windup) * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
     // Left, right, left; a heavy blow is the right; a hook is the hand of its own side.
-    this.punchSide = S.hand || (heavy ? 1 : -this.punchSide);
+    // (With one hand on a lantern, every blow is the right's; a bar always is.)
+    this.punchSide = bar || this.leftHeld ? 1 : S.hand || (heavy ? 1 : -this.punchSide);
     tire(this, A);
     const cam = this.camera.position; this.forward(_dir);
     let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
     // (Locked on, the blow is for the one you are locked to even while your view is still coming round to them.)
     if (!who && this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach)) who = this.lock;
-    let at = null, dip = 0, lean = heavy ? MELEE.lean[1] : MELEE.lean[0];      // how far your head goes down and forward with the blow
+    // (A bar brought down on somebody lying out cold, if you are looking at them: it kills. src/combat.js, `finish`.)
+    const cold = !who && bar ? this.coldAt(_dir) : null; if (cold) who = cold;
+    let at = null, dip = 0, lean = (bar ? BARHAND.lean : MELEE.lean)[heavy ? 1 : 0];      // how far your head goes down and forward with the blow
     // (A body with shorter arms than the tallest leans that much further in, so its fist gets as near from the same step.)
     const short = Math.max(0, Math.min(MELEE.leanMore, MELEE.armLong - (this.armLen ?? MELEE.armLong)));
     lean += short;
     if (who) {
-      if (this.fistsUp) this.lockOn(who);
+      if (this.fistsUp && !cold) this.lockOn(who);
       // Where on them: where your line of sight meets their body, kept inside it, then out to its near surface.
       const c = who.fightPos(_c), r = who.fightRadius ?? 0.35, tall = who.fightTall ?? 0.85;
       const along = Math.max(0.1, (c.x - cam.x) * _dir.x + (c.y - cam.y) * _dir.y + (c.z - cam.z) * _dir.z);
@@ -1249,7 +1281,7 @@ export class Player {
       // side), the ribs for a body blow.
       const aimed = this.lock === who && tall > 0.6;
       if (aimed) {
-        at.y = c.y + tall * (side === 'body' ? 0.08 : 0.66);
+        at.y = c.y + tall * (side === 'body' ? (bar ? 0.24 : 0.08) : 0.66);
         at.x = c.x; at.z = c.z;
         if (S.hand) { at.x += Math.cos(this.yaw) * S.hand * LOCK.cheek; at.z += -Math.sin(this.yaw) * S.hand * LOCK.cheek; }
       }
@@ -1261,16 +1293,16 @@ export class Player {
       // (To something low you stoop: your head and shoulders go down and forward with the fist.)
       const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
       dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
-      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - (MELEE.reach - short);
+      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - ((bar ? BARHAND.reach : MELEE.reach) - short);
       const stepBy = Math.max(0, Math.min(A.lunge, lack));
       if (stepBy > 0.02) { const fx = (at.x - cam.x) / (flat || 1), fz = (at.z - cam.z) / (flat || 1); this.step = { vx: fx * stepBy / windup, vz: fz * stepBy / windup, t: windup }; }
-      who.onAttackComing?.(this, A, windup);
+      if (!cold) who.onAttackComing?.(this, A, windup);
     } else at = this.area.pokePoint?.(cam, _dir, MELEE.arm + 0.35) || null;
     // The last blow of a combination (the blows before it landed clean, in order, and this one is the right one).
     const combo = who && this.lock === who ? comboFor(this.chain, side) : null;
-    this.blow = { t: windup, attack: A, who, kind, side: this.punchSide, dir: this.lock === who && who ? side : null, combo };
+    this.blow = { t: windup, attack: A, who, kind, side: this.punchSide, dir: this.lock === who && who ? side : null, combo, cold: !!cold };
     this.punchView = { t: 0, at: windup, back: heavy ? 0.36 : 0.2, lean, dip };
-    this.onAct?.('punch', { side: this.punchSide, at, heavy, windup, swing: this.blow.dir });
+    this.onAct?.('punch', { side: this.punchSide, at, heavy, windup, swing: this.blow.dir, bar: !!bar });
     this.aim.x = this.aim.y = 0;                                 // the next blow is a straight one unless you aim it
     return true;
   }
@@ -1333,6 +1365,11 @@ export class Player {
       if ((dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / d > 0.6) who = b.who;
     }
     if (!who && this.lock && b.who === this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach + 0.2)) who = this.lock;
+    if (!who && b.cold && b.who.state === 'down' && !b.who.rising && !b.who.gone && inReach(this, b.who, A.reach + 0.2)) {
+      const res = finish(this, b.who, A); this.kick.vp += 1.6; b.who.finished?.(res, this);
+      this.lastPunch = { who: b.who, res, kind: b.kind }; this.onBlow?.(res, b.who); this.onImpact?.(res, b.who, b.kind);
+      return this.lastPunch;
+    }
     if (who) {
       const C = b.combo && who === b.who ? b.combo : null;
       const res = strike(this, who, A, Math.random, b.dir ? { side: b.dir, power: C?.power, stagger: C?.stagger, floors: C?.floors, opens: C?.opens } : null);
@@ -1363,6 +1400,18 @@ export class Player {
     }
     if (this.lastPunch.swung || this.lastPunch.knocked) this.onImpact?.(null, null, b.kind);
     return this.lastPunch;
+  }
+
+  /** Somebody lying out cold in front of you that you are looking at, near enough to bring a bar down on, or null. */
+  coldAt(dir) {
+    const cam = this.camera.position; let best = null, bd = 0.45;
+    for (const n of this.area.npcs) {
+      if (n.state !== 'down' || n.flat || n.rising || n.gone || !n.rag || n.swim || n.rag.inSea) continue;
+      const c = n.fightPos(_c), dx = c.x - cam.x, dy = c.y - cam.y, dz = c.z - cam.z, along = dx * dir.x + dy * dir.y + dz * dir.z;
+      if (along < 0.2 || Math.hypot(dx, dz) > 1.75 || Math.abs(c.y - this.pos.y) > 1.6) continue;
+      const off = Math.hypot(dx - dir.x * along, dy - dir.y * along, dz - dir.z * along); if (off < bd) { bd = off; best = n; }
+    }
+    return best;
   }
 
   throwCrate() {

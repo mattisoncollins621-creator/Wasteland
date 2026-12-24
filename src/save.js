@@ -41,6 +41,7 @@ export function blank() {
     job: null,       // the crate job: the day it counts, crates done, pay owed, whether it is on (src/job.js)
     memory: null,    // what people remember, standing, the favors, who is dead, the drifter (src/witness.js)
     gun: null,       // rounds in the revolver
+    hands: null,     // what F raises: null, your fists; or 'pry_bar' (D-133)
   };
 }
 

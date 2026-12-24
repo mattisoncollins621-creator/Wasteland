@@ -76,19 +76,23 @@ export function placeArm(A, { fx, fz, rx, rz }) {
  * The clips' player (THREE.AnimationMixer) writes a bone only when its own value for it has changed, so what is put
  * on top of a clip is taken off again before the clips are played on (`before`), or it would pile up frame by frame.
  */
-export const REACH = { ease: 9, follow: 20, palm: 0.075, thick: 0.02, lean: 0.75 };
+export const REACH = { ease: 9, turn: 26, follow: 20, palm: 0.075, thick: 0.02, lean: 0.75 };
 export class Reach {
   constructor(obj, fit, scale = 1) {
     const B = {}; obj.traverse((o) => { if (o.isBone) B[o.name] = o; });
-    this.obj = obj; this.scale = scale; this.arm = {}; this.lean = 0; this.goal = { l: null, r: null, lean: 0 };
+    this.obj = obj; this.scale = scale; this.arm = {}; this.lean = 0; this.twist = 0; this.goal = { l: null, r: null, lean: 0, twist: 0 };
+    /** Metres of nothing to do with their work: how far they bend their back to go under something (src/duck.js). */
+    this.dip = 0;
     for (const [s, sg] of [['l', 1], ['r', -1]]) this.arm[s] = setupArm({ w: 0, p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), set: false }, B, s, sg, fit?.[s]);
     this.spine = ['spine_01', 'spine_02', 'spine_03'].map((n) => B[n]).filter(Boolean);
     this.bones = [...this.spine, ...['l', 'r'].flatMap((s) => [this.arm[s].upper, this.arm[s].lower, this.arm[s].hand])];
     this.clip = this.bones.map((b) => b.quaternion.clone()); this.mine = this.bones.map(() => new THREE.Quaternion(9, 9, 9, 9));
   }
-  to(l, r, lean = 0) { this.goal.l = l; this.goal.r = r; this.goal.lean = lean; }
+  /** twist: how far the shoulders are turned (radians, toward their left). A hand's goal may say `drive` (0..1): then the arm is
+   *  exactly that much its own and not the clip's, with no easing of its own (a blow: src/blows.js). */
+  to(l, r, lean = 0, twist = 0) { this.goal.l = l; this.goal.r = r; this.goal.lean = lean; this.goal.twist = twist; }
   /** Nothing asked of them and nothing left to ease away. */
-  get idle() { return !this.goal.l && !this.goal.r && !this.goal.lean && this.arm.l.w < 0.004 && this.arm.r.w < 0.004 && Math.abs(this.lean) < 0.004; }
+  get idle() { return !this.goal.l && !this.goal.r && !this.goal.lean && !this.goal.twist && !this.dip && Math.abs(this.twist) < 0.004 && this.arm.l.w < 0.004 && this.arm.r.w < 0.004 && Math.abs(this.lean) < 0.004; }
   /** Before the clips are played on: what was put on top of them is taken off. */
   before() {
     this.bones.forEach((b, i) => { if (b.quaternion.equals(this.mine[i])) b.quaternion.copy(this.clip[i]); });
@@ -98,22 +102,23 @@ export class Reach {
   after(dt, yaw) {
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion));
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw), G = this.goal, k = Math.min(1, dt * REACH.ease);
-    this.lean += (G.lean - this.lean) * k;
-    if (Math.abs(this.lean) > 0.003) for (const b of this.spine) {
+    this.lean += (G.lean + this.dip - this.lean) * k; this.twist += (G.twist - this.twist) * Math.min(1, dt * REACH.turn);
+    if (Math.abs(this.lean) > 0.003 || Math.abs(this.twist) > 0.003) for (const b of this.spine) {
       b.parent.getWorldQuaternion(_q); _q2.copy(_q).multiply(b.quaternion);
       _q2.premultiply(_q3.setFromAxisAngle(_ax.set(fz, 0, -fx), this.lean / this.spine.length));
+      if (Math.abs(this.twist) > 0.003) _q2.premultiply(_q3.setFromAxisAngle(_ax.set(0, 1, 0), this.twist / this.spine.length));
       b.quaternion.copy(_q.invert()).multiply(_q2);
     }
     for (const s of ['l', 'r']) {
       const A = this.arm[s], g = G[s];
-      A.w += ((g ? 1 : 0) - A.w) * k;
+      if (g?.drive != null) A.w = g.drive; else A.w += ((g ? 1 : 0) - A.w) * k;
       if (g) {
         // (The palm's middle on the point: the wrist is back along the fingers and off it by the hand's thickness.)
         const n = _c.copy(g.n).addScaledVector(g.f, -g.n.dot(g.f)).normalize();
         const p = _a.copy(g.p).addScaledVector(g.f, -REACH.palm * this.scale).addScaledVector(n, -REACH.thick * this.scale), e = A.set ? Math.min(1, dt * REACH.follow) : 1;
         A.p.lerp(p, e); A.f.lerp(g.f, e).normalize(); A.n.lerp(n, e).normalize(); A.set = true;
         // (What moves with them, a handle or a crate, is followed exactly once the hand is on it.)
-        if (g.firm && A.w > 0.9) { A.p.copy(p); A.f.copy(g.f); A.n.copy(n); }
+        if (g.drive != null || (g.firm && A.w > 0.9)) { A.p.copy(p); A.f.copy(g.f); A.n.copy(n); }
       }
       if (A.w < 0.004) { A.set = false; continue; }
       placeArm(A, { fx, fz, rx, rz });

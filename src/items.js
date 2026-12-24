@@ -34,6 +34,8 @@ export const ITEMS = {
   pamphlet_box: { name: 'Pamphlet box', lb: 6, kind: 'junk', hold: true, worth: 0, about: 'Faye’s box, with her stack of pamphlets inside. You can carry it, give it back, burn it or sink it.' },
   // The Cult's banner from the square, once you have pulled it down for Odessa (step 6, D-092).
   cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'junk', worth: 0, about: 'The banner from the corner of the square. Odessa wants it.' },
+  // The first weapon held in the hand (phase 4, build 3, D-133; src/bar.js). (The pack says nothing of it yet: its line is the Story chat's to write.)
+  pry_bar: { name: 'Pry bar', lb: 4.5, kind: 'weapon', hold: true, worth: 18, about: '' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon', worth: 120, about: 'A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead.' },
   rounds: { name: '.38 round', lb: 0.03, kind: 'ammo', worth: 1, about: 'One round for the revolver.' },

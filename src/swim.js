@@ -541,6 +541,8 @@ export function afloat(n, dt, area) {
   n.air ??= SWIMMER.air; n.timer = Math.max(n.timer, 6); n.dunked = true; n.soak(1);
   if (R.hold) { n.air = Math.min(SWIMMER.air, n.air + dt * SWIMMER.back); return false; }
   n.air -= dt; if (n.air > 0) return false;
+  // (Somebody nothing can kill comes round as they go under, and swims: PROTECT in src/npc.js, D-133.)
+  if (n.spared) { const by = n.downBy; n.air = null; n.sheet.health = Math.max(n.sheet.health, n.sheet.maxHealth * 0.35); n.state = 'swim'; n.swim = new Swim(n, { by: by?.sheet ? by : null }); if (!R.active) n.swim.gone(); else R.over = true; area.onComeRound?.(n); return false; }
   // Under: they settle, and the water closes over them.
   const U = (n.sinking ??= { t: 0, from: null }); if (R.active) R.freeze(false);
   U.t += dt; U.from ??= n.rideAt ?? 0; const u = cl(U.t / SWIMMER.under); n.rideAt = U.from - 1.7 * u * u; o.y = W.surface(o.x, o.z) + n.rideAt;

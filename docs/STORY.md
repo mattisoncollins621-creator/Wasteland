@@ -1858,3 +1858,182 @@ Copied from the plan doc's Phase 4 words tab for build 2 (D-125). The game reads
 
 - **In the water (cold):** “Cold! Oh, that’s cold!”
 - **The first time they push somebody in:** “That was funnier in my head.”
+
+## Phase 4 words, parts 2, 3, 4 and 6: the lines of a fight (final, Dec 23)
+
+Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word. The game reads them from `src/data/barks.json`, and the lint holds the two together. The rules that go with them:
+
+- **A joke rests.** Once a line has been heard, it isn’t heard again for three game days. If everything that fits is resting, use the plainest one.
+- **Bumps.** The first bump with one of the fifteen each day gets their own line. After that it’s “Hey.” or “Watch it.” A third one in a row gets a look, and no words.
+- **Who fights back.** Odessa, Lottie, Junie, Royce, Marguerite, Beau, Gus and the drifter do. Hester, Faye, Eli, Amos, Price, Verna and Corwin never do. Those seven never use the shared fight lines. The other eight can, except that Odessa only uses the ones with no swearing.
+- **After hurting one of the seven who don’t fight:** Jonah and Wren don’t say anything.
+
+### The fifteen: bumped, hit, hit again, and waking up
+
+**Odessa**
+
+- **Bumped:** “You’re not the only one in this town with somewhere to be.”
+- **Hit:** “Damn you. You’ll answer for that in front of everybody.”
+- **If you keep hitting:** “That’s enough. I said that’s *enough.*”
+- **Waking up:** “Get away from me. No. Don’t help me up.”
+
+**Eli**
+
+- **Bumped:** “Sorry. I was in your way.” He wasn’t.
+- **Hit:** “I’d have moved,” he says.
+- **If you keep hitting:** He puts his arms up over his head and waits for it to stop. “All right,” he says. “All right.”
+- **Waking up:** “Is it still today?”
+
+**Lottie**
+
+- **Bumped:** “Watch the tray.” (With no tray: “Watch it. I’m usually carrying something.”)
+- **Hit:** “Oh, you’re going to wish you’d hit the wall.”
+- **If you keep hitting:** “I’ve broken up worse than you with a *ladle!*”
+- **Waking up:** “Who’s watching the bar?”
+
+**Amos**
+
+- **Bumped:** “Sorry! Sorry. Was that me?”
+- **Hit:** “Why would you *do* that?”
+- **If you keep hitting:** “I give up! I gave up already! I gave up at the start!”
+- **Waking up:** “Oh. I’m still here. Oh, good.”
+
+**Junie**
+
+- **Bumped:** “If you’ve got that much go in you, there’s crates.”
+- **Hit:** “*Finally.*”
+- **If you keep hitting:** “Is that it? I’ve been hit harder by *fish!*”
+- **Waking up:** “Okay. Best of three.”
+
+**Faye**
+
+- **Bumped:** “Oh! Excuse me! My fault!”
+- **Hit:** “Oh.” She touches her face. “I’m sure you didn’t mean that.”
+- **If you keep hitting:** She keeps backing up, and she keeps smiling. “I’m sure there’s somebody you can talk to about this!”
+- **Waking up:** “Good morning!” she says. She looks around. “Is it morning?”
+
+**The drifter**
+
+- **Bumped:** “Careful.”
+- **Hit:** “All right, then.”
+- **If you keep hitting:** “You’re going to make me work for this.”
+- **Waking up:** “You should’ve taken the gun.” (If the player did: “Huh. You took the gun.”)
+
+**Hester**
+
+- **Bumped:** “I was standing here before you were born, child.”
+- **Hit:** “Well,” she says, very quietly. “Now we know.”
+- **If you keep hitting:** She doesn’t put her hands up, and she doesn’t step back. “Look at me while you do it.”
+- **Waking up:** “Help me up,” she says. “Then go away.”
+
+**Royce**
+
+- **Bumped:** “Whoa! You hit like a boat!”
+- **Hit:** “*There* it is! I was wondering if you had one of those in you!”
+- **If you keep hitting:** “Now we’re talking! Come on!”
+- **Waking up:** “Ow. Ha. Ow. Don’t make me laugh. Who won?”
+
+**Price**
+
+- **Bumped:** “After you.”
+- **Hit:** He straightens his tie before he does anything else. “That will be noted.”
+- **If you keep hitting:** “I’d like you to remember that I haven’t raised my hand.”
+- **Waking up:** “Thank you,” he says, brushing off his sleeve. “That’s everything I need.”
+
+**Corwin**
+
+- **Bumped:** “Go on through. Everybody does.”
+- **Hit:** He doesn’t put his hands up. “Yeah,” he says. “All right.”
+- **If you keep hitting:** “Go on. I’ve had it coming from somebody.”
+- **Waking up:** “Is she running?” He’s listening for the plant. “Is she still running?”
+
+**Marguerite**
+
+- **Bumped:** “*Knife!*” (When she isn’t holding one: “Feet! Pick them up!”)
+- **Hit:** “Wrong damn day.”
+- **If you keep hitting:** “I’ve got fish *waiting!*”
+- **Waking up:** “How long? How *long?* The ice!”
+
+**Beau**
+
+- **Bumped:** “Damn. You used to be able to walk.”
+- **Hit:** “Ow! Damn it! Is this *about* something?”
+- **If you keep hitting:** “Quit making me hit you, damn it!”
+- **Waking up:** “I let you win.”
+
+**Verna**
+
+- **Bumped:** “Don’t mind me. Nobody does.”
+- **Hit:** She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.
+- **If you keep hitting:** “Harder, dear. They can’t see it from over there.”
+- **Waking up:** “No, leave it,” she says. She means her eye. “I want everybody to see it.”
+
+**Gus**
+
+- **Bumped:** “Slow down. Nobody’s chasing you.” He looks past them. “Is somebody chasing you?”
+- **Hit:** “And I was having such a quiet day,” he says, and he reaches for the club.
+- **If you keep hitting:** “I’ve got to write this up, you know! Every one of these is a *page!*”
+- **Waking up:** “Was I asleep?” He thinks about it. “That was nice.”
+
+### Running into people (Matt, Dec 22; builds 3 and 4)
+
+- **You bump them:** “Hey!” / “Watch it.” / “That was my foot.” / “Go around! I’m not a gate.”
+- **You bump them again:** “That’s twice.” / “You’re doing it on purpose now.” A third time gets a look.
+- **You run into them:** “What’s the hurry?” / “Is something on fire? *Is* something on fire?”
+- **They’re carrying something:** “I’m *carrying* something here!” / “Careful! That’s somebody’s supper!”
+- **They drop it because of you:** “Oh, come on! Look at that. *Look* at that.”
+- **At night, with no light:** “Get a light!” / “Damn near killed me. Get a light.”
+- **They bump you:** “Sorry.” / “Oh. Didn’t see you.” / “Sorry, Marlowe. I was somewhere else.”
+- **You shove them:** “Hey! What’s that for?” / “You want to try that again?”
+
+### In a fight (Matt, Dec 22; builds 3 and 4)
+
+Townsfolk
+
+- **You start it:** “What the hell is wrong with you?” / “Oh, you want to do this? Let’s do this.” / “Somebody! Anybody!” (Only from people who run.)
+- **They land one:** “How’s that?” / “Plenty more where that came from!”
+- **You land one:** “Ow! Damn it!” / “My *tooth!*” / “All right. That one hurt.”
+- **They miss:** “Hold still!”
+- **They’re out of breath:** “Give me a second.” / “You want to stop? I’d stop.”
+- **They give up:** “Enough! That’s enough!” / “You win. What did you even want?”
+- **They run:** “You’re out of your damn mind!” / “Help! Somebody!”
+- **They beat you:** “And stay there.” / “Go home, Marlowe.”
+- **A friend piles in:** “Get off my neighbor!”
+- **People watching:** “Fight!” / “Two Betties on the Marlowe.” “One.” / “Are we going to stop this?” “Give it a minute.”
+- **Watching you hit somebody who won’t hit back:** “They’re not even fighting you! Stop!” / Nobody says anything. (Use the silence as often as the line.)
+- **Watching somebody get knocked out:** “Are they breathing? Somebody check.”
+- **Watching somebody die:** “You killed them. You *killed* them.”
+- **Waking up after:** “What happened? Who did that?” / “My head. Oh, my head.”
+
+Guns, and arms and legs, in a fight or out of one
+
+- **You draw a gun:** The two built lines stay. In the middle of a fistfight: “It was only a fistfight! What’s the matter with you?”
+- **You point it at somebody:** “Whoa. Whoa. What did I do?” / “Take it. Whatever it is, take it.”
+- **You fire it in town:** “Who’s *shooting?*” / “Get inside! Get *inside!*”
+- **You’re carrying an arm or a leg:** “Is that an arm? That’s an *arm!*” / “Whose *is* that?”
+
+People who want you dead (the drifter’s kind now; outlaws and wreck crews in phase 5)
+
+- **It starts:** “Drop the pack and walk! Nobody has to get hurt!” / “Wrong road!”
+- **Working together:** “Go around! Get behind!” / “Keep shooting! I’m going in!”
+- **Reloading:** “I’m out! I’m out!”
+- **One of theirs goes down:** “They got Pete!” “Forget Pete!”
+- **Losing their nerve:** “This isn’t worth it!” / “You can have it! Take it! I’m going!”
+- **You come at them with a leg:** “That’s Pete’s! That’s Pete’s *leg!*”
+- **Hurt and down:** “Don’t. Please. I’m done.” / “You got anything for this? Anything?”
+
+Pete is always the one who goes down. Nobody else in the game is called Pete. The shouting about him rests like any other joke, so the leg is the one people remember.
+
+### Jonah and Wren, to themself, in and after a fight
+
+- **The first person they kill:** “They’re not getting up.”
+- **Finding a body, alone:** “Somebody’s going to have to tell somebody.” (Somebody they know: “Oh, no. Not you.”)
+- **Going through a dead person’s pockets:** “Sorry. You’re not using it.”
+- **Dragging somebody:** “You’re heavier than you look.”
+- **Hurt in a fight:** “I’m going to feel that tomorrow.”
+- **Badly hurt:** “Not good. Not good.”
+- **Bandaging themself:** “Hold still. I’m talking to me.”
+- **Out of breath:** “Can’t. One second. Can’t.”
+- **Out of rounds:** “Empty. Of course.”
+- **After winning one:** “Stay there. Please stay there.”
+

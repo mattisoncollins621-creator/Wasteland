@@ -75,6 +75,15 @@ export const SOUND_LIST = [
   { kind: 'waterOff', group: 'Movement', name: 'Water running off someone', when: 'Somebody climbs or wades out of the harbor' },
   { kind: 'goUnder', group: 'The world', name: 'Going under', when: 'Somebody who was floating out cold goes under' },
   { kind: 'signCreak', group: 'The world', name: 'Wooden sign creaking', when: 'A hanging sign swings near you' },
+  // Phase 4's build 3 (D-133), made the same way (Matt's card, Dec 24: "Yes, all 8").
+  { kind: 'barSwing', group: 'Fighting', name: 'Pry bar swung', when: 'You or anyone near you swings a pry bar' },
+  { kind: 'barHit', group: 'Fighting', name: 'Pry bar landing', when: 'A pry bar lands on someone' },
+  { kind: 'barBlock', group: 'Fighting', name: 'Pry bar on a pry bar', when: 'A pry bar is stopped by another, or lands on something hard' },
+  { kind: 'barDrop', group: 'Fighting', name: 'Pry bar falling', when: 'A pry bar comes down on the ground' },
+  { kind: 'painMan', group: 'Fighting', name: 'A man hit', when: 'A man is hurt by a blow, now and then' },
+  { kind: 'painWoman', group: 'Fighting', name: 'A woman hit', when: 'A woman is hurt by a blow, now and then' },
+  { kind: 'groanMan', group: 'The world', name: 'A man bumping his head', when: 'A man walks into a low sign, or comes round' },
+  { kind: 'groanWoman', group: 'The world', name: 'A woman bumping her head', when: 'A woman walks into a low sign, or comes round' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
 ];

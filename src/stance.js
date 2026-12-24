@@ -24,8 +24,9 @@ export class Stance {
     this.clip = this.bones.map((b) => b.quaternion.clone()); this.mine = this.bones.map(() => new THREE.Quaternion(9, 9, 9, 9));
     this.hip = B.pelvis.position.clone(); this.hipMine = new THREE.Vector3(1e9, 0, 0);
     /** What is asked: down, ahead (metres the hips go), tip, twist (radians they bend and turn), apart, lead (metres the feet
-     *  stand apart, and the left ahead of the right), go (metres they step up to the thing from where they stand). */
-    this.goal = { down: 0, ahead: 0, tip: 0, twist: 0, apart: 0.3, lead: 0, go: 0 }; this.went = 0;
+     *  stand apart, and the left ahead of the right), go (metres they step up to the thing from where they stand). Moving about in
+     *  a fight (D-133): vx, vz (metres a second they are going: a foot is put down that much ahead of them), quick (seconds a step takes). */
+    this.goal = { down: 0, ahead: 0, tip: 0, twist: 0, apart: 0.3, lead: 0, go: 0, vx: 0, vz: 0, quick: 0 }; this.went = 0;
   }
   get idle() { return !this.on && this.w < 0.004; }
   /** Before the clips are played on: what was put on top of them is taken off (src/reach.js, `before`). */
@@ -56,13 +57,13 @@ export class Stance {
   length(L) { return (L.len ??= (L.thigh.getWorldPosition(new THREE.Vector3()).distanceTo(L.calf.getWorldPosition(new THREE.Vector3())) + L.calf.getWorldPosition(new THREE.Vector3()).distanceTo(L.foot.getWorldPosition(new THREE.Vector3()))) * STANCE.straight); }
   /** Each foot stays where it is until it is too far from where it belongs; then it steps there, one at a time. */
   feet(dt, yaw, o, lx, lz, fx, fz, G, k) {
-    let worst = null, by = 1;
+    let worst = null, by = 1; const T = G.quick || STANCE.step;
     for (const s of ['l', 'r']) {
       const L = this.leg[s], side = L.side * G.apart / 2 * k, lead = (L.side * G.lead / 2 + G.go) * k, want = (L.want ??= {});
-      want.x = o.x + lx * side + fx * lead; want.z = o.z + lz * side + fz * lead; want.yaw = yaw + L.side * STANCE.toes;
+      want.x = o.x + lx * side + fx * lead + G.vx * T * 0.75; want.z = o.z + lz * side + fz * lead + G.vz * T * 0.75; want.yaw = yaw + L.side * STANCE.toes;
       if (!L.at) L.at = { x: L.was.x, z: L.was.z, yaw: yaw + L.side * 0.1, up: 0 };
       if (L.step) {
-        const S = L.step, u = Math.min(1, (S.t += dt) / STANCE.step), e = ease(u);
+        const S = L.step, u = Math.min(1, (S.t += dt) / T), e = ease(u);
         L.at.x = S.x + (want.x - S.x) * e; L.at.z = S.z + (want.z - S.z) * e; L.at.yaw = S.yaw + turned(want.yaw, S.yaw) * e; L.at.up = Math.sin(Math.PI * u) * STANCE.lift * k; if (u >= 1) { L.step = null; L.at.up = 0; }
       } else { const bad = Math.max(Math.hypot(want.x - L.at.x, want.z - L.at.z) / STANCE.off, Math.abs(turned(want.yaw, L.at.yaw)) / STANCE.turn); if (bad > by) { by = bad; worst = L; } }
     }

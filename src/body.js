@@ -23,6 +23,8 @@ import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js'
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
+import { BAR, barMesh } from './bar.js';
+import { swingPose, readyPose, guardPose, gripOn, arc } from './blows.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -210,6 +212,7 @@ export class PlayerBody {
   }
   dispose() {
     if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; }
+    if (this.barObj) { this.scene.remove(this.barObj); this.barObj = null; }
     const p = this.person; if (!p) return;
     this.mixer?.stopAllAction();
     p.obj.removeFromParent();
@@ -223,13 +226,14 @@ export class PlayerBody {
   /** Start a short action of the arms: 'reach' (at: a point in the world), 'throw', 'shove', 'door', and
    *  'punch' (side: 1 the right fist, -1 the left; at: the point on the other's body the fist goes to, or null for
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
-  play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null } = {}) {
+  play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null, bar = false } = {}) {
     let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
-    if (kind === 'punch') dur = windup + (heavy ? 0.4 : 0.2);
+    if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.62 : 0.4) : heavy ? 0.4 : 0.2);
     // (A throw: the wind of it, when the hand is on the thing, then the follow-through. swing: how it is thrown.)
     if (kind === 'throw') dur = windup + 0.34;
     // (swing: where an aimed blow goes: 'left' or 'right' comes round in a hook, 'body' comes up from below.)
-    this.act = { kind, t: 0, dur, side, heavy, swing, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
+    // (bar: it is the pry bar that is swung. drawn: how far back a heavy one was held as it was let go.)
+    this.act = { kind, t: 0, dur, side: bar && swing === 'left' ? -1 : side, heavy, swing, bar, drawn: this.charge || 0, landed: false, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
     if (kind === 'punch') this.charge = 0;
   }
   /** A shot: the muzzle is thrown up and flashes. reloadFor: how long a reload takes, so the hands can follow it. */
@@ -272,7 +276,7 @@ export class PlayerBody {
   /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
   muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
-  impact(heavy = false) { if (this.act?.kind === 'punch') this.freeze = heavy ? 0.14 : 0.085; }
+  impact(heavy = false) { const A = this.act; if (A?.kind === 'punch') { A.landed = true; this.freeze = (heavy ? 0.14 : 0.085) + (A.bar ? 0.03 : 0); } }
 
   /**
    * One frame, after the player has moved. view: 'own' (the camera is the body's eyes) or 'outside' (tests).
@@ -379,6 +383,7 @@ export class PlayerBody {
       const ry = dt > 0 ? Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw)) / dt : 0, rp = dt > 0 ? (pitch - S.pitch) / dt : 0; S.yaw = yaw; S.pitch = pitch;
       const k = Math.min(1, dt * SWAY.ease); S.x += (cl(ry * SWAY.turn) - S.x) * k; S.y += (cl(-rp * SWAY.turn) - S.y) * k;
     }
+    if (!player.wields) this.barHad = false;
     const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own, dt });
     this.goals = goals;                                              // (kept for the checks: where each hand was asked to be)
     if (this.gunAt) {
@@ -404,6 +409,12 @@ export class PlayerBody {
         mixPose(A.pose, want, Math.min(1, dt * 14), A.pose); A.jointed.pose(A.pose);
       }
     }
+    // The pry bar, in the hand that holds it, wherever the arm really got it to (as the gun is, below).
+    if (this.barAt) {
+      const g = this.barAt, wrist = goals.r?.p; this.barObj ??= (() => { const m = barMesh(); m.matrixAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); return m; })();
+      if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
+      this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
+    } else if (this.barObj) this.barObj.visible = false;
     // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
     // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
     // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)
@@ -422,7 +433,7 @@ export class PlayerBody {
   get armLength() { const A = this.arm?.r; return A?.l1 ? A.l1 + A.l2 : null; }
 
   armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, dt = 0 }) {
-    const out = { l: null, r: null };
+    const out = { l: null, r: null }; this.barAt = null;
     if (sit) return out;
     const cam = camera.position, act = this.act;
     // The view's own directions, following the pitch by `follow` (1: glued to the view; 0: level with the ground).
@@ -549,7 +560,7 @@ export class PlayerBody {
     const held = player.held;
     if (held) {
       // Carrying: a small thing sits in the right hand; a crate is held between both, a hand on each side.
-      const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = twoHanded(held);
+      const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = twoHanded(held), lh = player.leftHeld;
       // (The palms are flat on the crate's sides near the top, thumbs along its top edge: where they show from above.)
       const hold = held.mesh?.userData.hold;
       if (hold?.across) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[1] * 0.55).addScaledVector(V.U, -hold.r), dirn(V, -sg * 0.45, 0.1, 1), dirn(V, 0, 1, -0.1), 'cup'));      // (lying across both hands: a thigh)
@@ -560,10 +571,11 @@ export class PlayerBody {
         // thing's own axes (it stays upright as you look up and down), so the fingers stay where its handle is.
         const q = held.body.rotation(), Q = _hq.set(q.x, q.y, q.z, q.w), k = this.arm.r.size || this.scale;
         const vec = (a) => new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(Q);
-        const a = vec(hold.palm).normalize(), f = vec(hold.fingers).normalize(), n = a.clone().negate(), thumb = new THREE.Vector3().crossVectors(f, n);
+        const a = vec(hold.palm).normalize(), f = vec(hold.fingers).normalize(), n = a.clone().negate(), thumb = new THREE.Vector3().crossVectors(f, n).multiplyScalar(lh ? -1 : 1);
         // (`round`: a wrist or an ankle, closed on as in a drag. D-122.)
         const pose = hold.pose === 'round' ? (this.gripPose = mixPose(HAND_POSES.grip, HAND_POSES.wide, Math.min(GRIP.open, (hold.tube - 0.016) / 0.016), this.gripPose)) : hold.pose;
-        out.r = palmOn(1, O.clone().add(vec(hold.at)).addScaledVector(a, hold.tube - 0.001).addScaledVector(thumb, -hold.off * k), f, n, pose, 1, hold.along ?? gripAlong(hold.tube)); if (hold.reach) out.r.firm = true;
+        // (In the left hand, the right free to fight: D-133.)
+        const to = palmOn(lh ? -1 : 1, O.clone().add(vec(hold.at)).addScaledVector(a, hold.tube - 0.001).addScaledVector(thumb, -hold.off * k), f, n, pose, 1, hold.along ?? gripAlong(hold.tube)); if (hold.reach) to.firm = true; out[lh ? 'l' : 'r'] = to;
       } else {
         // A small thing: the right hand is round it from the right and a little behind, thumb up, the fingers
         // closing round its far side; open as wide as the thing is (a mug wide, a candle tight).
@@ -575,9 +587,9 @@ export class PlayerBody {
         out.r = palmOn(1, O.clone().addScaledVector(a, Math.min(r, 0.05)).addScaledVector(V.U, -0.012), f, n, r > 0.062 ? 'cup' : this.gripPose, 1, gripAlong(r));
       }
       this.lastBig = big;
-      if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn);
-      return out;
+      if (!lh) { if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn); return out; }
     }
+    const kept = out.l;                                            // (the hand with the lantern in it goes on holding it, whatever the other does)
     if (player.armed && !swim) {
       // The revolver: held out at the hip, or brought up to the eye to aim; the left hand comes under it to steady
       // an aimed shot. A shot throws the muzzle up; loading lowers and tips it. (this.gunAt: where the gun is drawn.)
@@ -604,6 +616,7 @@ export class PlayerBody {
       // (The right hand is round the grip from the right and behind, fingers forward round it: as a small thing is held.)
       const side0 = dirn(V, 1, 0, -0.35), side = turn ? about(side0).normalize() : side0, n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U2).normalize();
       out.r = palmOn(1, P.clone().addScaledVector(side, 0.016).addScaledVector(U2, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02)); out.r.firm = this.gunHeld > 0.3;
+      if (kept && rl <= 0.05) return out;
       if (a > 0.4 && rl < 0.05) { const ls = dirn(V, -1, -0.2, -0.3), ln = ls.clone().negate(); out.l = palmOn(-1, P.clone().addScaledVector(ls, 0.03).addScaledVector(U2, -0.045), new THREE.Vector3().crossVectors(U2, ln).normalize(), ln, 'cup', a); }
       else if (rl > 0.05) {
         // The left hand at the open cylinder, away for a round and back, once for each.
@@ -614,6 +627,8 @@ export class PlayerBody {
       return out;
     }
     this.gunAt = null;
+    const bar = player.wields && !swim;
+    if (bar && (!act || act.kind === 'punch')) return this.barGoals(player, out, kept, { frame, at, dirn, palmOn, dt });
     if (act) {
       const u = act.t;
       if (act.kind === 'throw') {
@@ -656,10 +671,48 @@ export class PlayerBody {
         const V = frame(0.5), reach = u < 0.4 ? ease(u / 0.4) : 1;
         out.r = { p: at(V, 0.14, -0.22, 0.3 + 0.3 * reach), f: dirn(V, -0.1, 1, 0.3), n: dirn(V, 0, 0, 1), hand: 'press' };
       }
+      // (With the bar in the right hand it is the left that reaches, or opens the door: the same, the other way about.)
+      if (bar && out.r && act.kind !== 'shove') {
+        const V = frame(1), over = (v) => v.addScaledVector(V.R, -2 * v.dot(V.R)), r = out.r; this.barGoals(player, out, null, { frame, at, dirn, palmOn, dt });
+        out.l = kept || { ...r, p: over(r.p.clone().sub(cam)).add(cam), f: over(r.f.clone()), n: over(r.n.clone()) };
+      } else if (bar) { const l = out.l; this.barGoals(player, out, null, { frame, at, dirn, palmOn, dt }); out.l = kept || l; }
+      if (kept) out.l = kept;
       if (out.r && !out.l && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn);
       return out;
     }
     if (this.fists || this.always || this.guard) both((sg) => this.restHand(sg, frame, at, dirn));
+    if (kept) out.l = kept;
+    return out;
+  }
+  /**
+   * Both arms with the pry bar raised (D-133): held up ready on the side the next blow is aimed at, drawn back for a heavy
+   * one, through a swing (src/blows.js has the shapes; its head is on the mark at the moment the blow lands), or across in
+   * front of your face with the left hand behind it. this.barAt: where the bar is drawn.
+   */
+  barGoals(player, out, kept, { frame, at, dirn, palmOn, dt }) {
+    const V = frame(0.9), A = this.act?.kind === 'punch' && this.act.bar ? this.act : null, aim = player.side, cam = at(V, 0, 0, 0);
+    const local = (w) => { const v = w.clone().sub(cam); return [v.dot(V.R), v.dot(V.U), v.dot(V.F)]; }, bob = 0.007 * Math.sin(this.phase) * Math.min(1, this.speed / 3.2);
+    let P;
+    if (A) {
+      const mark = A.at ? local(A.at) : [0.02, -0.12, 0.82];
+      P = swingPose(A.swing || 'head', A.t, A.peak, mark, { landed: A.landed, heavy: A.heavy, aim, charge: A.drawn });
+      this.barWas = P;
+    } else {
+      // (From one way of holding it to another it is carried over, not jumped.)
+      const want = this.guard ? guardPose() : readyPose(aim, this.charge), k = Math.min(1, dt * (this.guard ? 24 : 15)), w = this.barWas;
+      P = this.barWas = w && this.barHad ? { g: w.g.map((v, i) => v + (want.g[i] - v) * k), d: arc(w.d, want.d, k) } : { g: [want.g[0], want.g[1] - 0.3, want.g[2]], d: want.d };
+    }
+    this.barHad = true;
+    const G = at(V, P.g[0], P.g[1] + bob, P.g[2]), d = new THREE.Vector3().addScaledVector(V.R, P.d[0]).addScaledVector(V.U, P.d[1]).addScaledVector(V.F, P.d[2]).normalize();
+    const H = gripOn(G, d, this.arm.r.upper.getWorldPosition(_a).clone());
+    out.r = palmOn(1, G.clone().addScaledVector(H.n, -BAR.r), H.f, H.n, HAND_POSES.grip, 1, gripAlong(BAR.r)); out.r.firm = true;
+    this.barAt = { p: G, n: H.n, d, out: H.out };
+    if (kept) out.l = kept;
+    else if (this.guard) {
+      // The left hand open behind it, further along.
+      const c = G.clone().addScaledVector(d, 0.27).addScaledVector(V.F, -BAR.r - 0.004), n = dirn(V, 0, 0.05, 1), f = new THREE.Vector3().crossVectors(d, n).normalize(); if (f.y < 0) f.negate();
+      out.l = palmOn(-1, c, f.addScaledVector(V.R, 0.25).normalize(), n, 'press', 1, 0.06);
+    } else out.l = this.restHand(-1, frame, at, dirn);
     return out;
   }
   /** A hand held in view with nothing to do: fists up (F), or low and swaying (the menu's "always"). */

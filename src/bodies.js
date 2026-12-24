@@ -52,7 +52,7 @@ export const POCKETS = {
   amos: { money: 12, items: ['key_store', 'pencil_stub', 'sweets'] },
   junie: { money: 4, items: ['work_gloves', 'crate_hook', 'chalk', 'first_betty'] },
   faye: { money: 2, items: ['key_room', 'pamphlet', 'pen', 'associate_badge', 'tea_tin'] },
-  g: { money: 20, items: ['trade_goods', 'photograph'] },        // the drifter (his revolver and rounds fall where he does)
+  g: { money: 20, items: ['trade_goods', 'photograph', 'pry_bar'] },        // the drifter (his revolver and rounds fall where he does)
 };
 /** The two who collect the dead: stand-in looks from the bodies and heads there are (their own come with the town,
  *  phase 5), and the numbers they go by. */
@@ -82,7 +82,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
    *  been taken from them (for good) and their Betties if they were robbed in the last few days. */
   const pockets = (who) => {
     const base = who[0] === 'p' ? POCKETS[who.slice(2)] : who === 'g' ? POCKETS.g : null, took = mem().pockets[who];
-    const money = base ? base.money : who[0] === 'f' ? Math.floor(seeded(+who.slice(2) + 77)() * (BODIES.few + 1)) : 0, items = [...(base?.items || [])];
+    const money = base ? base.money + (who === 'g' ? mem().drifter?.took || 0 : 0) : who[0] === 'f' ? Math.floor(seeded(+who.slice(2) + 77)() * (BODIES.few + 1)) : 0, items = [...(base?.items || [])];
     for (const k of took?.gone || []) { const i = items.indexOf(k); if (i >= 0) items.splice(i, 1); }
     return { money: took?.robbed != null && clock.day - took.robbed < BODIES.purse ? 0 : money, items };
   };
@@ -121,7 +121,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** What can be taken from `n`: their Betties and what is in their pack but for what they wear. */
     loot(n) {
       const s = n.sheet, worn = new Set(Object.values(s.gear).filter(Boolean));
-      return { money: s.money || 0, items: [...s.pack].filter(([k]) => !worn.has(k)).map(([key, count]) => ({ key, n: count })) };
+      const gun = n.gunman && !n.gunTaken && n.state === 'down' ? [{ key: 'revolver', count: 1 }, ...(n.gunman.loaded > 0 ? [{ key: 'rounds', count: n.gunman.loaded }] : [])].map((x) => ({ key: x.key, n: x.count })) : [];      // (out cold, his gun is there to be taken: D-133)
+      return { money: s.money || 0, items: gun.concat([...s.pack].filter(([k]) => !worn.has(k)).map(([key, count]) => ({ key, n: count }))) };
     },
     /** Free to take from: someone who was trying to kill you (the drifter; anyone hostile). Otherwise it is theirs,
      *  or their family's once they are dead, and taking it is theft if it is seen (step 6's rule). */
@@ -129,7 +130,12 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** `count` of a line of `n`'s pack (or their Betties: key 'money') goes to you. Returns what was taken, or null. */
     take(n, key, count = 1) {
       const s = n.sheet, mine = player.sheet, who = whoOf(n), P = (mem().pockets[who] ??= { gone: [] });
-      if (key === 'money') { const m = s.money || 0; if (!m) return null; s.money = 0; mine.money += m; P.robbed = clock.day; return { key, n: m }; }
+      if (key === 'money') { const m = s.money || 0; if (!m) return null; s.money = 0; mine.money += m; P.robbed = clock.day; if (who === 'g' && mem().drifter) mem().drifter.took = 0; return { key, n: m }; }
+      if (n.gunman && !n.gunTaken && n.state === 'down' && (key === 'revolver' || key === 'rounds')) {
+        const G = n.gunman, c = key === 'revolver' ? 1 : Math.min(count, G.loaded); if (c <= 0) return null; mine.add(key, c);
+        if (key === 'revolver') { n.gunTaken = true; if (mem().drifter) mem().drifter.gunAt = clock.total; if (G.loaded > 0) mine.add('rounds', G.loaded); } G.loaded = key === 'revolver' ? 0 : G.loaded - c;
+        return { key, n: c };
+      }
       const have = s.stack(key); count = Math.min(count, have); if (!count) return null;
       s.remove(key, count);
       mine.add(key, count, api.free(n) ? null : { s: TOWN_ID });
@@ -201,10 +207,10 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       const A = area(); if (!A) return;
       if (forgot) { if (leaving) forgot = false; return; }
       // (Left out cold in the water: nobody is there to swim them in. D-125.)
-      if (leaving) for (const n of [...A.npcs]) if (n.state === 'down' && n.limpNow && !n.kindName && n.rag?.inSea && !n.flat) n.drown?.();
+      if (leaving) for (const n of [...A.npcs]) if (n.state === 'down' && n.limpNow && !n.kindName && n.rag?.inSea && !n.flat) { if (!n.spared) n.drown?.(); else { const r = recOf(n); if (r) drop(r); n.washed = true; } }      // (somebody nothing can kill gets out by themselves: D-133)
       const list = here();
       for (const n of A.npcs) {
-        if (n.sister || n.script || n.kindName) continue;
+        if (n.sister || n.script || n.kindName || n.washed) continue;
         const rec = recOf(n, list);
         if (!lies(n)) { if (rec && !(n.state === 'down' && n.flat)) drop(rec, list); continue; }
         const R = rec || api.note(n); if (!R) continue;             // (dead, and never written down: nobody was told of it, as in a benchmark)
@@ -226,6 +232,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         p: c.state === 'dead' ? [r3(c.obj.position.x), r3(c.obj.position.y), r3(c.obj.position.z)] : null, yaw: r3(c.obj.rotation.y), pose: c.state === 'dead' && c.rag ? c.rag.pose() : null }));
     },
 
+    /** What somebody carried has fallen from their hand (or they have it back): their pockets remember. */
+    parted(n, kind, gone) { const w = whoOf(n), T = (mem().pockets[w] ??= { gone: [], robbed: null }); T.gone ??= []; const i = T.gone.indexOf(kind); if (gone && i < 0) T.gone.push(kind); else if (!gone && i >= 0) T.gone.splice(i, 1); },
     /** What time has done to a body nobody was watching: gone (collected, cleared away, or up and about), or still there. */
     stillThere(rec, place) {
       const now = clock.total;
