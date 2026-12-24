@@ -42,10 +42,13 @@ def face_layers(who):
     out={}
     for v in YAW:
         im=pic(f'{who}-head-{v}'); lum=im.astype(np.float32)@np.array([.114,.587,.299],np.float32); br=np.zeros(lum.shape,bool); a,b=MARK[who]['brow']
-        if v!='back': m=(lum<118)&(is_dark_brown(im)); m[:a]=m[b:]=False; m=cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; br=(s>900)[lab]; br=cv2.dilate(br.astype(np.uint8),np.ones((5,5),np.uint8))>0
+        if v!='back': m=(lum<118)&(is_dark_brown(im)); m[:a]=m[b:]=False; m=cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; br=ndi.binary_fill_holes((s>900)[lab]&(lum<112))      # (its pale rim is skin: dyed as hair it drew a bright line round the eyebrow on dark skin)
         eye=np.zeros(lum.shape,bool); M=MARK[who]; yy,xx=np.mgrid[0:lum.shape[0],0:lum.shape[1]]
         if v=='front': eye=np.any([((xx-864-g_*M['eyex'])/125.)**2+((yy-M['eye'])/62.)**2<1 for g_ in (-1,1)],axis=0)
-        elif v=='side': ex=430 if who=='jonah' else 440; eye=(np.abs(yy-M['eye'])<62)&(xx<ex+130)
+        elif v=='side':
+            # (the side picture's eye is painted over with the skin round it: the eye comes from the front picture, and this one's white showed beside it)
+            x0,x1=(436,592) if who=='jonah' else (450,640); k=(xx>x0)&(xx<x1)&(yy>M['eye']-82)&(yy<M['eye']+66); k&=cv2.dilate((~is_skin(im)|(lum<140)).astype(np.uint8)*k.astype(np.uint8),np.ones((15,15),np.uint8))>0
+            im=im.copy(); im[M['eye']-110:M['eye']+95,x0-30:x1+30]=cv2.inpaint(im[M['eye']-110:M['eye']+95,x0-30:x1+30],k[M['eye']-110:M['eye']+95,x0-30:x1+30].astype(np.uint8),12,cv2.INPAINT_TELEA)
         # (everything of a head is skin but the eyes, the eyebrows and the lashes: a highlight is skin too)
         sk=~br&~(eye&~is_skin(im)); out[v]=np.dstack([im.astype(np.float32),soft(sk),soft(br)])
     return out
@@ -70,7 +73,8 @@ def main(who,HD):
             for t in TOPS: s=P['top-'+t].inside(g['P'],g['N']); h['top-'+t]=bits((s[g['T']]>.02).all(1))
         G.mesh(n,g['P'],g['N'],g['uv'],g['T'],j,w,{'hide':h}); GG[n]=g; print(who,n,len(g['T']),flush=True)
     # ---- the head ----
-    HJ=np.array(B.J['Head']); X,Nn,h=texel_points(hd.p[hd.vm],hd.n[hd.vm],hd.uv,hd.ti,1024); pics=face_layers(who); masks={v:subject(pic(f'{who}-head-{v}')) for v in YAW}; mth=lambda r:(hd.cams['front'][2]-r)/hd.cams['front'][0]; my=mth(MARK[who]['mouth']); bst=lambda X_,N_:1+9*np.exp(-((X_[:,1]-my)/.018)**2)*(np.abs(X_[:,0])<.055)*smoothstep(.02,.05,X_[:,2]); c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+'face.webp',fa[...,:3],90); webp(out+'face-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); hd.im=np.clip(fa[...,:3],0,255).astype(np.uint8)
+    HJ=np.array(B.J['Head']); X,Nn,h=texel_points(hd.p[hd.vm],hd.n[hd.vm],hd.uv,hd.ti,1024); pics=face_layers(who); masks={v:subject(pic(f'{who}-head-{v}')) for v in YAW}; mth=lambda r:(hd.cams['front'][2]-r)/hd.cams['front'][0]; my=mth(MARK[who]['mouth']); e0,e1=mth(MARK[who]['eye']+95),mth(MARK[who]['brow'][0]-10); bst=lambda X_,N_:1+(9*np.exp(-((X_[:,1]-my)/.018)**2)*(np.abs(X_[:,0])<.055)+40*smoothstep(e0-.006,e0+.004,X_[:,1])*(1-smoothstep(e1-.002,e1+.008,X_[:,1]))*(1-smoothstep(.050,.064,np.abs(X_[:,0]))))*smoothstep(.02,.05,X_[:,2]);      # (the mouth, the eyes and the eyebrows from the front picture alone: from two they come out double)
+    c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+'face.webp',fa[...,:3],90); webp(out+'face-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); hd.im=np.clip(fa[...,:3],0,255).astype(np.uint8)
     hh={}; pieces=[]
     for kind,style in [('hair',s) for s in HAIR]+([('beard',s) for s in BEARD] if who=='jonah' else []):
         src=HAIR.get(style,'jonah') if kind=='hair' else 'jonah'; S0=SHELL[(kind,style)]; Q,T,pcs,mks=S0; back=Q.copy()

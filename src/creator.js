@@ -41,8 +41,8 @@ export function makeCreator({ hud, canvas, onDone }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x2b261f);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 40);
-  scene.add(new THREE.HemisphereLight(0xf4ecdf, 0x3d342a, 1.15));
-  const key = new THREE.DirectionalLight(0xfff0dc, 1.8); key.position.set(1.8, 3.2, 3); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xf4ecdf, 0x5a4d3f, 1.7));
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.3); key.position.set(1.8, 3.2, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xb4c8d8, 0.8); rim.position.set(-2.5, 2.5, -2.5); scene.add(rim);
   // A round floor with a soft shadow under the feet (no real shadows: the town's are off on the Chromebook too).
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;

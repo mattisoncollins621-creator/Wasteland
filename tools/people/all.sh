@@ -1,0 +1,1 @@
+cd /tmp/nb && python3 export.py 2>&1 | grep -i "error\|file" ; python3 marks.py | tail -1 | grep -o "[0-9]* KB"; cd /home/claude/ww && npx vite build 2>&1 | grep -i "error"; for s in "$@"; do PORT=4196 node tools/dev/step.mjs /tmp/crowd/$s.js /tmp/crowd/base 2>&1 | grep -i "error" | grep -v 403; done; echo all done

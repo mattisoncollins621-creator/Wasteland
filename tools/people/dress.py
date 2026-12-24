@@ -34,6 +34,32 @@ class Base:
         d=np.load(f'/tmp/nb/{who}-light.npz'); s.who=who; s.B,s.TB,s.H,s.TH=load(who); s.b,s.bt=d['b'],d['bt']; s.J=skeleton(who,s.B); s.W=weights(who,s.b,s.bt,s.J,s.B,s.TB); s.n=normals(s.b,s.bt)
         w=np.clip((s.b[:,1]-.13)/.06,0,1)*np.clip((JOINTS[who]['W'][0]-.02-np.abs(s.b[:,0]))/.05,0,1); s.g=smooth(s.b,s.bt,w,14); s.gn=normals(s.g,s.bt)      # what clothes are made on: the vest's and shorts' edges out of it
         s.vm,s.ti,s.uv,_=unwrap(s.b,s.bt); s.A=adj(s.b,s.bt); s.D=diags(1/np.asarray(s.A.sum(1)).ravel())
+def boots(base,piece,Q):
+    """Feet become boots: the bare foot's points, seen from a line inside it, are pushed out to the drawn boot's own shape
+    (how high it is along its length off the side picture, its sole the outline of the foot with room round it, flat below)."""
+    b=base.b; w=np.clip((.13-b[:,1])/.03,0,1); g=smooth(b,base.bt,w,40); s_,sx,sy=VIEW['jonah']['body-side'][:3]; M=piece.mask['side']; zs=np.linspace(-.16,.19,71); top=[]
+    for z in zs:
+        c=M[int(sy-.17*s_):int(sy+.004*s_),int(sx-z*s_)-1:int(sx-z*s_)+2].any(1)[::-1]; k=np.argmin(c[12:]) if not c[12:].all() else len(c)-12; top.append((k+12)/s_ if c[12:20].any() else 0)
+    top=np.array(top); on=np.where(top>.02)[0]; z0,z1=zs[on[0]],zs[on[-1]]; top=np.convolve(np.pad(np.where(top>.02,top,np.interp(zs,zs[on],top[on])),2,mode='edge'),np.ones(5)/5,'valid')
+    from scipy.spatial import ConvexHull
+    for sg in (1,-1):
+        m=(b[:,1]<.125)&(np.sign(b[:,0])==sg); X=g[m]*[sg,1,1]; low=X[X[:,1]<.055][:,[0,2]]; lo,hi=low[:,1].min(),low[:,1].max()
+        # (its length is the drawn boot's)
+        zz=lambda z: z0+.004+(z-lo)/(hi-lo)*(z1-z0-.008); H=low.copy(); H[:,1]=zz(H[:,1]); H[:,0]+=.007; H=H[ConvexHull(H).vertices]; im=np.zeros((520,320),np.uint8); q=lambda P_:np.stack([(P_[:,0]-.02)*1000,(P_[:,1]+.25)*1000],1); cv2.fillPoly(im,[np.round(q(H)).astype(np.int32)],1)
+        im=cv2.dilate(im,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(17,17))); im=(cv2.GaussianBlur(im.astype(np.float32),(0,0),9)>.5); im[:int((z0+.25)*1000)]=False; im[int((z1+.25)*1000):]=False; im=(cv2.GaussianBlur(im.astype(np.float32),(0,0),6)>.5); D=((ndi.distance_transform_edt(~im)-ndi.distance_transform_edt(im))/1000).astype(np.float32)
+        def dplan(P_): r=q(P_[...,[0,2]].reshape(-1,2)); return ndi.map_coordinates(D,[r[:,1],r[:,0]],order=1,mode='nearest').reshape(P_.shape[:-1])
+        welt=.024
+        def inside(P_):
+            y=P_[...,1]; tp=np.interp(P_[...,2],zs,top); t=np.clip((y-welt)/np.maximum(tp-welt,.004),0,1); hw=.044; r=np.where(y<welt,0,.003+hw*(1-(1-t**2.3)**(1/2.3))); return (y>=0)&(y<=tp)&(dplan(P_)<=-r)
+        Y=X.copy(); Y[:,2]=zz(X[:,2]); Y[:,0]+=.007; a=np.array([.148+.005,.034,z0+.055]); e=np.array([.166+.005,.028,z1-.050]); ab=e-a; t=np.clip(((Y-a)@ab)/(ab@ab),0,1); o=a+t[:,None]*ab; d=Y-o; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9
+        R_=np.linspace(0,.2,401); P_=o[:,None]+d[:,None]*R_[None,:,None]; ins=inside(P_); out=np.where(ins.all(1),400,np.argmin(ins,1)); N_=o+d*R_[np.maximum(out-1,0)][:,None]
+        # (the edge of the sole is a line: what lies near it goes onto it)
+        dp=dplan(N_); edge=(N_[:,1]<.013)&(dp>-.012); 
+        if edge.any():
+            for _ in range(6): gx=(dplan(N_[edge]+[.002,0,0])-dplan(N_[edge]-[.002,0,0]))/.004; gz=(dplan(N_[edge]+[0,0,.002])-dplan(N_[edge]-[0,0,.002]))/.004; dd=dplan(N_[edge]); K=N_[edge]; K[:,0]-=gx*dd*.8; K[:,2]-=gz*dd*.8; N_[edge]=K
+            K=N_[edge]; K[:,1]=0; N_[edge]=K
+        fl=(~edge)&(N_[:,1]<.004); N_[fl,1]=0; f=(1-smoothstep(.070,.115,b[m,1]))[:,None]; Q[m]=Q[m]*(1-f)+N_*[sg,1,1]*f
+    return Q
 def garment(base,piece,under=()):
     """One piece of clothing on one body: its points, triangles, place in the body's picture, bones, and how far inside itself each point is."""
     s=piece.inside(base.b,base.n); d=even(base.A,base.D,piece.thick(base.who,base.b,base.n),4)
@@ -44,8 +70,9 @@ def garment(base,piece,under=()):
     n=base.gn.copy(); low=1-smoothstep(1.05,1.25,base.b[:,1]); _,a=armness(base.who,base.b); low=low*(1-a); n[:,1]*=1-low; ax=np.zeros_like(n); E,Wr=(np.array(JOINTS[base.who][q],float) for q in 'EW'); u=(Wr-E)/np.linalg.norm(Wr-E); ax=np.stack([np.sign(base.b[:,0])*u[0],np.full(len(n),u[1]),np.full(len(n),u[2])],1); n-=ax*((n*ax).sum(1)*a)[:,None]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
     if piece.kind=='trousers': fl=1-smoothstep(.05,.09,base.b[:,1]); n=n*(1-fl)[:,None]+base.gn*fl[:,None]
     Q=base.g+n*d[:,None]
-    if piece.kind=='trousers':                      # the soles: flat on the ground, a centimetre under his bare feet
-        f=1-smoothstep(.016,.045,base.b[:,1]); Q[:,1]=Q[:,1]*(1-f)+np.where(base.n[:,1]<-.35,0,np.maximum(Q[:,1]-.004,0))*f; Q[:,1]=np.maximum(Q[:,1],0)
+    if piece.kind=='trousers':
+        Q=boots(base,piece,Q); k=(smoothstep(.040,.062,Q[:,1])*(1-smoothstep(.135,.175,Q[:,1])))[:,None]
+        for _ in range(7): Q=Q+k*.5*(base.D@base.A@Q-Q)                        # (from the shaft over the instep without a step)
     vm=base.vm
     q,t,(uv,nn,g,W,si,yy),e=clip(Q[vm],base.ti,s[vm],(base.uv,base.gn[vm],base.g[vm],base.W[vm],s[vm],base.b[vm]))
     # loose crumbs go; then every open edge is turned in to the body, so that a hem, a cuff and a collar have a thickness
@@ -91,7 +118,10 @@ def paint_garment(base,piece,G,R=1024):
     masks=dict(piece.mask); 
     if piece.kind=='trousers':
         y,x=np.mgrid[0:2304,0:1728]; masks['side']=piece.mask['side']&~under_arm('jonah',x.ravel().astype(float),y.ravel().astype(float),6).reshape(2304,1728)
-    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X); im=atlas_img(c,h,R); return im,m
+    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X)
+    if piece.kind=='trousers':                      # the sole: one dark band round the boot, and all of it below
+        s_,sx,sy=VIEW['jonah']['body-side'][:3]; k=piece.pics['side'][int(sy-.016*s_):int(sy-.006*s_),int(sx-.10*s_):int(sx+.08*s_)].reshape(-1,3).astype(float); k=k[k.sum(1)<600]; sole=np.median(k,0); f=(1-smoothstep(.0195,.0225,X[:,1]))[:,None]; c=c*(1-f)+sole*f
+    im=atlas_img(c,h,R); return im,m
 if __name__=='__main__':
     P={**{'top-'+n:Piece('top-'+n) for n in TOPS},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS}}; rows=[]
     import time
