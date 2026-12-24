@@ -140,8 +140,10 @@
       await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
       // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
       await until(() => { const v = d?.body.linvel(); return !d || Math.hypot(v.x, v.y, v.z) < 0.05; }, 12000, 100); const t = d?.body.translation();
+      // (Or it leans: on its corner against a leg or a pot its middle is higher, and it is held up all the same. Then what it touches says so.)
+      let leans = 0; if (d) { const c = d.body.collider(0); a.world.contactPairsWith(c, (o2) => a.world.contactPair(c, o2, (m2) => { if (m2.numContacts() > 0) leans++; })); }
       const under = t && a.world.castRay(new R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, d.body);
-      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: under ? r2(under.timeOfImpact) : null, up: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, solid: !!d?.body.numColliders() };
+      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: under ? r2(under.timeOfImpact) : null, up: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, touches: leans, solid: !!d?.body.numColliders() };
       put(m, -21, 0, 24, 0); m.setCarry(true); await wait(300); m.sheet.health = 0; m.sheet.mend?.(0); m.die(from(-21, 22)); await wait(700); o.killed = { crates: crates(), inHands: !!m.carried?.visible };
       // (Left lying a while, and with you gone from it, it is cleared away.)
       C.stay = 1; W.view(null); me(30, 1.2, -30, Math.PI, 0); await until(() => crates() === 0, 15000); o.cleared = crates(); C.stay = was.stay;
