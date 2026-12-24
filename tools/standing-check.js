@@ -221,7 +221,10 @@
       const w = folk()[0], t0 = ST.value('town'); stand(w, -2, -20, Math.atan2(-4, -3.6));
       me(3, -23.6, 0, 0.95, -0.5); await pass(300); const picked = P.pickUp(c2); await pass(500);
       job.onTheWay = { picked, held: P.held === c2, said: said(), cost: ST.value('town') - t0 };
-      for (let x = 3; x >= -9; x -= 0.3) { me(x, -23.6, 0, 0.95, -0.5); await pass(110); if (c2.walked) break; }
+      // (A passer-by in the way knocks it out of your hands now and then, as on Dec 24: then it is picked up again and carried on.)
+      let again = 0;
+      for (let x = 3; x >= -9; x -= 0.3) { me(x, -23.6, 0, 0.95, -0.5); await pass(110); if (c2.walked) break; if (P.held !== c2 && again < 4) { again++; const t = c2.body.translation(); me(t.x, t.z + 1.1, 0, 0.95, -0.5); await pass(200); P.pickUp(c2); await pass(400); x = Math.min(x, P.pos.x) + 0.3; } }
+      job.again = again;
       job.walkedOff = { walked: !!c2.walked, at: r2(P.pos.x), held: P.held === c2, cost: ST.value('town') - t0, last: W.last?.kind + ':' + W.last?.seen, said: said() };
       P.putDown(); await pass(200); a.removeLoose(c2); ST.state.v.town = 10; W.state.knows = {}; away(w, 0); }
     // (The clock is put on to noon first and the town told of it, and only then is its standing set: the hours
