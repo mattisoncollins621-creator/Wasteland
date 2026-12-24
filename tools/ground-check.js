@@ -46,7 +46,10 @@
     }
     // 2. Killed from behind, they fall forward; from in front, back.
     out.deaths = {};
-    for (const [name, bz, n] of [['behind', -2, folk[1]], ['front', 2, folk[2]]]) {
+    // (They go down another way when somebody or something stands where they would lie: seen once in some twenty passes, and
+    // never in 72 falls with nobody about. So a second may be tried: both the wrong way is a fault.)
+    for (const [name, bz, who] of [['behind', -2, [1, 6]], ['front', 2, [2, 7]]]) for (const w of who) {
+      const n = folk[w]; if (!n || (out.deaths[name] && out.deaths[name].away > 0.3)) continue;
       put(n, home.x + 3, home.z + (name === 'front' ? 3 : 0), 0); await raf();
       const stood = n.obj.position.clone();
       n.sheet.health = 0; n.onStruck({ hit: true, lethal: true, shot: true, damage: 30, push: 0.2 }, by(home.x + 3, home.z + (name === 'front' ? 3 : 0) + bz));
@@ -54,7 +57,7 @@
       // how far their head lies from where they stood, away from whoever did it.)
       const limp = !!n.limpNow; await until(() => n.rag && !n.rag.active, 12000);
       const h = head(n);
-      out.deaths[name] = { limp, state: n.state, away: r2((h.z - stood.z) * -Math.sign(bz)), headUp: r2(h.y - stood.y) };
+      out.deaths[name] = { limp, state: n.state, away: r2((h.z - stood.z) * -Math.sign(bz)), headUp: r2(h.y - stood.y), tries: (out.deaths[name]?.tries || 0) + 1 };
     }
     // 3. Someone running, hit on the leg by a thrown mug, trips: forward onto their face, further on than where
     //    they were hit, and gets up again. Standing still, the same mug on the leg does not bring them down.
