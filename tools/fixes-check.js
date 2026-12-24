@@ -62,12 +62,14 @@
     // ---- 3. Two who meet where there is room for one; and strolls only to where one can get ----
     out.stage = 'gap';
     {
-      const a = await fresh('town', 2), [n, m] = people(); let got = 0, near = 9; const o = out.gap = {};
+      const a = await fresh('town', 2), [n, m] = people(); let near = 9; const o = out.gap = {};
       me(8, 1.2, -10, 0, 0); put(n, -4.2, 0, -32.5, 0); put(m, -4.3, 0, -26.4, Math.PI); const A = a.onNav(-3.2, 0, -25.5), Z = a.onNav(-4.0, 0, -33); await wait(200);
       n.sendTo(W.NPC.point(A, 'stand')); m.sendTo(W.NPC.point(Z, 'stand')); const t0 = a.time;
-      await until(() => { near = Math.min(near, Math.hypot(n.obj.position.x - m.obj.position.x, n.obj.position.z - m.obj.position.z)); return n.state === 'act' && m.state === 'act'; }, 40000, 30);
-      got = [[n, A], [m, Z]].filter(([x, q]) => Math.hypot(x.obj.position.x - q.x, x.obj.position.z - q.z) < 0.6).length;
-      Object.assign(o, { got, secs: r2(a.time - t0), near: r2(near) });
+      // (Each by the moment they get there. Whoever is first stands only a few seconds and may have gone on by the time the other
+      // comes: waiting for both to be standing at once failed one full run, Dec 24.)
+      const at = [0, 0], saw = [];
+      await until(() => { near = Math.min(near, Math.hypot(n.obj.position.x - m.obj.position.x, n.obj.position.z - m.obj.position.z)); [[n, A], [m, Z]].forEach(([x, q], i) => { if (!at[i] && x.state === 'act' && Math.hypot(x.obj.position.x - q.x, x.obj.position.z - q.z) < 0.6) at[i] = a.time - t0; }); const s = `${n.state} ${m.state}`; if (saw.at(-1)?.[1] !== s && saw.length < 14) saw.push([r2(a.time - t0), s]); return at[0] && at[1]; }, 40000, 30);
+      Object.assign(o, { got: at.filter(Boolean).length, secs: r2(Math.max(...at)), near: r2(near), saw });
       let bad = 0; for (let i = 0; i < 120; i++) { const q = n.randomPlace(a), f = n.agent.position(), way = a.query.computePath(f, { x: q.x, y: q.y, z: q.z }), e = way.path?.[way.path.length - 1]; if (!way.success || !e || Math.hypot(e.x - q.x, e.z - q.z) > 0.5) bad++; }
       o.strolls = 120; o.unreachable = bad;
     }

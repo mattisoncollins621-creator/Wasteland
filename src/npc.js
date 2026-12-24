@@ -171,7 +171,6 @@ export const TAKES = {
   eli: { hands: [null, 'cover'], stay: 4.5 }, faye: { hands: ['face', 'open'], back: 0.8, stay: 5 }, amos: { hands: ['up', 'up'], back: 0.8, stay: 1.5, then: 'run' },
   hester: { hands: [null, null], stay: 5 }, price: { hands: [null, null], stay: 4.5 }, verna: { hands: ['face', null], stay: 4.5 }, corwin: { hands: [null, null], stay: 4.5 },
 };
-/** Somebody who fights and has had enough (D-133): how often they put their hands up, instead of running; how long they stand so; how they back off. */
 /**
  * How much somebody takes before they have had enough (D-135; Matt, Dec 24: "some people should be harder while others are easier
  * and run away quicker"): their own from 0 to 1, the same every time you meet them. spread: how far from the middle it goes (most
@@ -188,6 +187,7 @@ const nerveOf = (i) => { const h = (k) => { let t = Math.imul((i + 1) * 7919 + k
  */
 export const SLIP = { least: 0.05, each: 0.035, skill: 700, most: 0.32, heavy: 1.4, back: 0.5, low: [0.75, 0.35], knees: 0.21, from: 0.14, after: 0.2 };
 export const FISTS = { on: 9, off: 11 };      // metres from the eye within which a fighter's hands are drawn closed (one drawing more each)
+/** Somebody who fights and has had enough (D-133): seconds they stand with their hands up; metres a second they back off, from whoever is nearer than `near`. */
 export const YIELDS = { stay: [5, 8], back: 0.9, near: 3.2 };
 /** States in which their feet and arms are the fight's own (src/bout.js). */
 const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);

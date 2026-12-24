@@ -2005,7 +2005,7 @@ try {
       `the creator makes only Jonah and Wren (${Fa.kinds} different ones in 80 random looks, ${Fa.met?.length} haircuts either can wear), the four older faces are the townsfolk's only, and a look from before them is moved over with its hair and beard (${J(Fa)})`);
     const Ga = r.gap || {};
     check(Ga.got === 2 && Ga.secs < 25 && Ga.near > 0.4 && Ga.unreachable === 0,
-      `two people who meet in a gap one of them wide both get by, one stepping aside (in ${Ga.secs} s, never nearer than ${Ga.near} m), and of ${Ga.strolls} places people were sent for a stroll ${Ga.unreachable} could not be reached`);
+      `two people who meet in a gap one of them wide both get by, one stepping aside (in ${Ga.secs} s, never nearer than ${Ga.near} m), and of ${Ga.strolls} places people were sent for a stroll ${Ga.unreachable} could not be reached${Ga.got === 2 && Ga.secs < 25 ? '' : ' ' + J(Ga.saw)}`);
     const Dg = r.drag || {}, Li = r.limbs || [];
     check(Dg.held && Dg.still && Dg.went > 2 && Dg.off < 0.25 && Dg.rest && Dg.high < 0.45,
       `after eleven seconds of dragging somebody (${Dg.went} m, your hands ${Dg.off} m short of their wrists at worst) you let go and they fall and lie still: no hand, elbow or foot more than ${Dg.high} m off the ground (it was three quarters of a metre, frozen: ${J(Dg)})`);
