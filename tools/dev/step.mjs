@@ -28,8 +28,8 @@ try {
   await page.goto(`http://localhost:${process.env.PORT || 4195}/?skipcreator`);
   await page.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 120000 });
   await page.evaluate(() => {
-    const g = __wl, R = g.renderer, draw = R.render.bind(R); let on = false, asked = null;
-    R.render = (s, c) => { if (!on) return; draw(s, c); asked = R.domElement.toDataURL('image/jpeg', 0.86); };
+    const g = __wl, R = g.renderer, draw = R.render.bind(R); window.__draw = (s, c) => draw(s, c); let on = false, asked = null;
+    R.render = (s, c) => { if (R.getRenderTarget()) { draw(s, c); return; } if (!on) return; draw(s, c); asked = R.domElement.toDataURL('image/jpeg', 0.86); };
     g.hud.menu(false); g.book.close?.(); document.getElementById('stats').style.display = 'none';
     const step = (ms = 1000 / 30) => window.__own(ms);
     const T = window.T = { shots: {}, step,

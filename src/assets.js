@@ -7,6 +7,7 @@ import { loadHands } from './hands.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
+import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
  *  don't flicker between the two at the edge). */
@@ -158,10 +159,11 @@ async function loadPeople() {
   const files = CHARACTER_NAMES.map((n) => loader.loadAsync(`${BASE}characters/${n}.glb`));
   const anims = loadAnimations();
   const headFiles = HEAD_FILES.map((h) => loader.loadAsync(`${BASE}characters/heads/${h.name}.glb`));
+  const basePeople = loadBases(BASE, loader);     // Jonah and Wren, and all that goes on them (src/base.js, D-130)
   const hands = loadHands(BASE);          // the jointed hand for the player's own body (src/hands.js, D-067)
   const people = await Promise.all(files);
   clips = await anims;
-  await hands;
+  await hands; await basePeople;
   await MeshoptSimplifier.ready;
   townsfolkClips(people[0].scene);
   clips.Walk_F_Loop = womensWalk(clips.Walk_Loop);
@@ -989,7 +991,7 @@ export function hairReport() {
   return out;
 }
 /** A head's marks and measurements (for the preview page and the checks). */
-export const headInfo = (name) => { const h = heads.find((x) => x.name === name); return h && { name: h.name, set: h.set, marks: h.marks, fit: h.fit }; };
+export const headInfo = (name) => { const b = baseInfo(name); if (b) return { name, set: name === BASES.f ? 'f' : 'm', marks: b.marks, fit: null }; const h = heads.find((x) => x.name === name); return h && { name: h.name, set: h.set, marks: h.marks, fit: h.fit }; };
 /** An outfit's measurements for add-ons (for the checks). */
 export const outfitInfo = (name) => characters[name] && { set: characters[name].set, fit: characters[name].fit };
 
@@ -1055,25 +1057,49 @@ export function scarfRoom(head, bodyFit) {
 }
 
 /** The look a new game starts with before the character creator has been used (and for tests that skip it). */
-export const DEFAULT_PLAYER_LOOK = { set: 'm', outfit: 'fisher', colour: 0, head: 'deckhand', tint: 0, face: [0, 0, 0, 0, 0, 0], build: 'average', hair: null, extras: [], height: 0, skin: 0 };
+export const DEFAULT_PLAYER_LOOK = { base: true, set: 'm', outfit: 'jonah', head: 'jonah', top: 'sweater', bottom: 'canvas', hairStyle: 'cropped', hair: null, beard: 'none', skin: 1, scars: {}, marks: {}, face: [0, 0, 0, 0, 0, 0], build: 'average', extras: [], height: 0, colour: 0, tint: 0 };
+/** Whether a look is one of Jonah's or Wren's (src/base.js), rather than an outfit with a head on it. */
+export const onBase = (look) => !!look?.base;
+/** A look on the base people, mended so that it always makes somebody. */
+function validBase(look) {
+  const l = { ...DEFAULT_PLAYER_LOOK, ...look }, has = (o, k, d) => (k in o ? k : d);
+  l.set = l.set === 'f' ? 'f' : 'm'; l.outfit = l.head = BASES[l.set]; l.colour = l.tint = 0;
+  l.top = has(TOPS, l.top, 'sweater'); l.bottom = has(BOTTOMS, l.bottom, 'canvas'); l.hairStyle = has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped');
+  l.beard = l.set === 'm' ? has(BEARDS, l.beard, 'none') : 'none'; if (l.hair != null && !(l.hair in HAIR_COLOURS)) l.hair = null;
+  l.skin = Math.max(0, Math.min(SKINS.length - 1, Math.round(+l.skin || 0)));
+  l.scars = Object.fromEntries(Object.entries(l.scars || {}).filter(([k, v]) => k in FACE_SCARS && (v === 'l' || v === 'r')));
+  l.marks = Object.fromEntries(Object.entries(l.marks || {}).filter(([k, v]) => k in PLACES && marksFor(k).includes(v)));
+  l.face = MORPHS.map((_, i) => Math.max(-1, Math.min(1, +(l.face?.[i] ?? 0)))); if (!BUILD_VARIANTS[l.build]) l.build = 'average';
+  l.height = Math.max(-CREATOR.height, Math.min(CREATOR.height, Math.round(+l.height || 0))); l.extras = [];
+  return l;
+}
+/**
+ * The player's look from before Jonah and Wren (an outfit with a head on it), moved over to them: as tall and as broad, the
+ * face's own sliders, the hair nearest to what that head had, in its colour, and clothes near to what was worn. (Saves of version 5 and before.)
+ */
+export function toBase(look) {
+  if (!look || look.base) return look ? validBase(look) : validBase(DEFAULT_PLAYER_LOOK);
+  const f = look.set === 'f', head = { deckhand: ['shaggy', 'darkbrown', 1], curly: ['curls', 'black', 6, 'short'], ponytail: ['tail', 'grey', 1, 'big'], scarred: ['shaved', 'grey', 1, 'stubble'], elder: ['bald', 'white', 1, 'mustache'], fisher: ['cropped', 'brown', 1, 'short'],
+    short_dark: ['bob', 'darkbrown', 1], braids: ['braids', 'black', 6], auburn: ['cropped', 'auburn', 0], silver_bun: ['bun', 'grey', 1] }[look.head] || [f ? 'tail' : 'cropped', null, 1];
+  const worn = { fisher: ['coat', 'wool'], dockhand: ['jacket', 'wool'], salvager: ['jacket', 'patched'], mechanic: ['coat', 'denim'], farmer: ['shirt', 'denim'], trader: ['coat', 'canvas'], net_mender: ['sweater', 'wool'], crop_grower: ['shirt', 'denim'], salvage_diver: ['sweater', 'patched'],
+    scavenger: ['coat', 'canvas'], harbor_hand: ['shirt', 'canvas'], watchwoman: ['jacket', 'canvas'], market_seller: ['shirt', 'patched'] }[look.outfit] || ['sweater', 'canvas'];
+  return validBase({ base: true, set: look.set, top: worn[0], bottom: worn[1], hairStyle: head[0], hair: look.hair ?? head[1], beard: head[3] || 'none', skin: Math.max(0, Math.min(SKINS.length - 1, head[2] - Math.round((look.skin || 0) * 0.7))), face: look.face, build: look.build, height: look.height });
+}
 
 /**
- * What the character creator offers (Matt, Dec 16, D-065). Faces: the town's heads with no hat built in (a hat you
- * couldn't take off). Clothes: ordinary clothes only, no uniforms (the council's, the nurse's, the cook's, the
- * barkeep's or the Cult recruiter's). Height: up to 8 cm either way of the set's height. Skin: a few shades lighter
- * or darker than the face's own picture.
+ * What the character creator offers (D-065; since D-130 all of it for Jonah and Wren, src/base.js): clothes as tops and
+ * bottoms, haircuts either of them can wear, his beards, face scars, and tattoos and scars for the arms, hands and neck.
+ * Height: up to 8 cm either way of the set's height.
  */
 export const CREATOR = {
-  outfits: { m: ['fisher', 'dockhand', 'salvager', 'mechanic', 'farmer', 'trader'], f: ['net_mender', 'crop_grower', 'salvage_diver', 'scavenger', 'harbor_hand', 'watchwoman', 'market_seller'] },
-  // (Jonah and Wren are about 29, so the older faces, ponytail, scarred, elder and silver_bun, are the townsfolk's only: Matt,
-  // Dec 22, D-121. A save that has one keeps it until another is chosen: src/creator.js.)
-  faces: { m: ['deckhand', 'curly'], f: ['short_dark', 'braids', 'auburn'] },
-  kept: ['ponytail', 'scarred', 'elder', 'silver_bun'],
+  tops: Object.keys(TOPS), bottoms: Object.keys(BOTTOMS), hair: Object.keys(HAIR), beards: Object.keys(BEARDS), scars: Object.keys(FACE_SCARS), places: Object.keys(PLACES), skins: SKINS.map(([n]) => n),
   morphs: ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'],
   builds: ['slim', 'average', 'heavy'],
-  height: 8, skin: 3,                       // cm either way; shades either way
+  height: 8,                                // cm either way
   hairColours: Object.keys(HAIR_COLOURS),
 };
+/** How many shades either way an old look's face could be (validLook, for the townsfolk's looks). */
+const OLD_SKIN = 3;
 /** Standing height in metres of a look (men 1.80, women 1.68, plus the creator's height). */
 export const lookHeight = (look) => (look.set === 'f' ? 1.68 : 1.80) + (look.height || 0) / 100;
 /** Colour versions an outfit has, and the hair colours a head can be given (null: its hair can't be dyed). */
@@ -1111,10 +1137,12 @@ function skinMaterial(base, skin, target) {
   return m;
 }
 
+const OLD_LOOK = { set: 'm', outfit: 'fisher', colour: 0, head: 'deckhand', tint: 0, face: [0, 0, 0, 0, 0, 0], build: 'average', hair: null, extras: [], height: 0, skin: 0 };
 /** A look from a save or the creator, mended so it always makes a person (unknown names fall back to defaults). */
 export function validLook(look) {
-  const l = { ...DEFAULT_PLAYER_LOOK, ...(look || {}) };
-  if (!characters[l.outfit]) l.outfit = DEFAULT_PLAYER_LOOK.outfit;
+  if (!look || look.base) return validBase(look || DEFAULT_PLAYER_LOOK);
+  const l = { ...OLD_LOOK, ...look };
+  if (!characters[l.outfit]) l.outfit = OLD_LOOK.outfit;
   const c = characters[l.outfit];
   l.set = c.set;
   if (!heads.find((h) => h.name === l.head && h.set === l.set)) l.head = heads.find((h) => h.set === l.set).name;
@@ -1125,84 +1153,30 @@ export function validLook(look) {
   if (l.hair != null && !(l.hair in HAIR_COLOURS)) l.hair = null;
   l.extras = (l.extras || []).filter((e) => e && ['cap', 'headscarf', 'glasses', 'eyepatch', 'scarf', 'pack'].includes(e.kind));
   l.height = Math.max(-CREATOR.height, Math.min(CREATOR.height, Math.round(+l.height || 0)));
-  l.skin = Math.max(-CREATOR.skin, Math.min(CREATOR.skin, Math.round(+l.skin || 0)));
+  l.skin = Math.max(-OLD_SKIN, Math.min(OLD_SKIN, Math.round(+l.skin || 0)));
   return l;
 }
 
-/**
- * The player's neck, in the character creator (D-122; Matt's photos of Dec 22: a dark gap under the chin, where the neck
- * meets an open collar). Each outfit closes its collar inside with a flat band of cloth (tools/fit_character.py), which
- * shows between a head's narrower neck and the collar as a dark shelf. Here the band is left out and the neck goes on
- * down into the collar, in the face's own skin. A stopgap: Jonah and Wren get whole bodies with necks of their own
- * after build 2, so only the creator, where a neck is looked at, pays for it (one more thing to draw).
- */
-const bandless = new Map();
-/** How light a picture is at a place on it (0 to 255), or null where it can't be read. */
-function brightness(map) {
-  const img = map?.image; if (!img || typeof OffscreenCanvas === 'undefined') return null;
-  const W = img.width, H = img.height, cx = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
-  const px = cx.getImageData(0, 0, W, H).data;
-  return (u, v) => { const k = (Math.min(H - 1, Math.floor(v * H)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; return 0.299 * px[k] + 0.587 * px[k + 1] + 0.114 * px[k + 2]; };
+/** A person made from a look. */
+/** Somebody on Jonah's or Wren's body (src/base.js): two things to draw, whatever they wear. opts.size: how large their pictures are. */
+function makeBasePerson(look, opts) {
+  const name = BASES[look.set], D = dressed(name, look.top, look.bottom, lodGeometry), obj = SkeletonUtils.clone(D.template);
+  const scale = SET_SCALE[look.set] * (1 + (look.height || 0) / 100 / (look.set === 'f' ? 1.68 : 1.80)); obj.scale.setScalar(scale);
+  const build = combineBuilds(BUILD_VARIANTS[look.build] || {}); let body = null; obj.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+  body.material = bodyMaterial(look, opts.size); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); body.userData.lods = [body.geometry, D.lod];
+  applyBuild(obj, body, `${name}|${look.build}`, build);
+  const H = headOf(name, look.hairStyle, look.beard), head = new THREE.Mesh(H.geometry, headPaint(look, opts.size)); head.name = 'head'; head.castShadow = true;
+  head.userData.headName = name; head.userData.lods = [H.geometry, H.lod]; head.morphTargetInfluences = [...look.face, 0]; obj.getObjectByName('Head').add(head);
+  return { obj, body, head: name, headMesh: head, scale, build: look.build, set: look.set, look, skinColour: baseSkin(name, look.skin) };
 }
-function withoutBand(name, geo, skeleton, map) {
-  if (bandless.has(name)) return bandless.get(name);
-  const hi = skeleton.bones.findIndex((b) => b.name === 'Head'), H = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skeleton.boneInverses[hi]).invert());
-  const pos = geo.attributes.position, uv = geo.attributes.uv, by = new Map(), at = (i) => `${uv.getX(i).toFixed(5)},${uv.getY(i).toFixed(5)}`;
-  // (Every point of the band has the same place on the picture; nothing else near the neck shares one with so many.)
-  for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getY(i) - H.y) < 0.16 && Math.hypot(pos.getX(i) - H.x, pos.getZ(i) - H.z) < 0.16) by.set(at(i), (by.get(at(i)) || 0) + 1);
-  const top = [...by].sort((a, b) => b[1] - a[1])[0]; let out = geo;
-  if (top && top[1] >= 12) {
-    // (And what is left of the fisherman's outfit's own neck, pressed flat by tuckNeck: a dark torn rim round the
-    // jumper's collar. It is told from the jumper it stands on by its colour, a neck in shade.)
-    const lum = OUTFITS.find((o) => o.name === name)?.neck && brightness(map), idx = geo.index, keep = [], band = (i) => at(i) === top[0];
-    const by3 = (f, q) => (f(q[0]) + f(q[1]) + f(q[2])) / 3, near = (i) => { const x = pos.getX(i) - H.x, z = pos.getZ(i) - H.z; return pos.getY(i) - H.y > -0.03 && z > -0.02 && Math.hypot(x, z) < 0.115; };
-    const flat = (q) => lum && q.every(near) && lum(by3((i) => uv.getX(i), q), by3((i) => uv.getY(i), q)) < 112;
-    for (let t = 0; t < idx.count; t += 3) { const q = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)]; if (!q.every(band) && !flat(q)) keep.push(...q); }
-    out = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(geo.attributes)) out.setAttribute(k, v);
-    out.setIndex(keep); out.boundingSphere = geo.boundingSphere;
-  }
-  bandless.set(name, out);
-  return out;
-}
-/** A head's own neck: how far out it is all round at `y` (its middle at `z`), and its skin's colour there (linear). */
-function neckOf(head, N) {
-  if (head.neck) return head.neck;
-  const P = head.geometry.attributes.position, U = head.geometry.attributes.uv, ix = head.geometry.index, m = head.marks;
-  let low = Infinity; for (let i = 0; i < P.count; i++) low = Math.min(low, P.getY(i));
-  const cut = (y) => {                      // where the skin crosses a height: the outline there, by angle round the middle
-    const pts = [];
-    for (let t = 0; t < ix.count; t += 3) { const q = [0, 1, 2].map((k) => ix.getX(t + k));
-      for (let k = 0; k < 3; k++) { const a = q[k], b = q[(k + 1) % 3], ya = P.getY(a) - y, yb = P.getY(b) - y; if (ya * yb < 0) { const f = ya / (ya - yb); pts.push([P.getX(a) + (P.getX(b) - P.getX(a)) * f, P.getZ(a) + (P.getZ(b) - P.getZ(a)) * f]); } } }
-    return pts;
-  };
-  const y = m.chin - 0.062, pts = cut(y), xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-  const x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2, r = [];
-  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; let best = 0; for (const p of pts) { const b = Math.atan2(p[1] - z, p[0] - x), d = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); if (d < 0.35) best = Math.max(best, Math.hypot(p[0] - x, p[1] - z)); } r.push(best); }
-  const some = r.filter(Boolean).sort((a, b) => a - b), mid = some[some.length >> 1] || 0.045;
-  const round = r.map((v) => Math.min(mid * 1.25, v || mid)), smooth = round.map((v, i) => (round[(i + N - 1) % N] + 2 * v + round[(i + 1) % N]) / 4);
-  let colour = head.skin.clone(); const img = head.materials[0].map?.image;
-  if (img && typeof OffscreenCanvas !== 'undefined') {
-    const W = 256, H = 256, cx = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, W, H);
-    const px = cx.getImageData(0, 0, W, H).data, c = [[], [], []];
-    for (let i = 0; i < P.count; i++) if (P.getY(i) < m.chin - 0.035 && P.getZ(i) > z - 0.01) { const k = (Math.min(H - 1, Math.floor(U.getY(i) * H)) * W + Math.min(W - 1, Math.floor(U.getX(i) * W))) * 4; for (let j = 0; j < 3; j++) c[j].push(px[k + j]); }
-    if (c[0].length > 4) { const med = c.map((a) => a.sort((p, q) => p - q)[a.length >> 1] / 255); colour = new THREE.Color().setRGB(...med, THREE.SRGBColorSpace); }
-  }
-  return (head.neck = { x, y, z, r: smooth, low, colour });
-}
-function makeNeck(head, fit, tint) {
-  // Rings down from inside the head's own neck, a hair within its skin, then out to the shoulders under the cloth.
-  const N = 24, k = neckOf(head, N), end = Math.min(k.low - 0.012, fit.collarTop - 0.02);
-  const rings = [[k.y + 0.014, 0.94, 0, 0.9], [k.y - 0.012, 0.965, 0, 0.95], [end, 1.03, 0.002, 1], [end - 0.026, 1.3, 0.006, 0.85], [end - 0.05, 1.95, 0.012, 0.6], [end - 0.07, 2.3, 0.012, 0.4]];
-  const p = [], idx = [], c = [];
-  for (const [y, r, z, shade] of rings) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; p.push(k.x + Math.cos(a) * k.r[i] * r, y, k.z + z + Math.sin(a) * k.r[i] * r); c.push(shade, shade, shade); }
-  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; idx.push(a, b, a + N, b, b + N, a + N); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: k.colour.clone().multiply(tint), vertexColors: true })); m.name = 'neck'; m.userData.own = true; m.material.userData.own = true;
-  return m;
-}
+/** A base head with its hair and beard on, with the shapes a face is made of and the mouth's (addHeadMorphs). */
+const headOf = (name, hair, beard) => headed(name, hair, beard, (geometry, marks) => {
+  geometry.computeBoundingBox(); geometry.computeBoundingSphere(); addHeadMorphs(geometry, marks);
+  return { geometry, marks, lod: lodGeometry(geometry, 0.3, 0.04) };
+});
 
-/** A person made from a look. opts.neck: with the neck carried down into the collar (the creator). */
 export function makePerson(look, opts = {}) {
+  if (look.base) return makeBasePerson(look, opts);
   const { template, materials, set, lod, fit, womanBuilt } = characters[look.outfit];
   const obj = SkeletonUtils.clone(template);
   const scale = (SET_SCALE[set] ?? 1) * (1 + (look.height || 0) / 100 / (set === 'f' ? 1.68 : 1.80));
@@ -1214,8 +1188,6 @@ export function makePerson(look, opts = {}) {
   // Bare hands and forearms take the colour of the face on top (D-065): the head's skin, shaded as its picture is.
   const skin = characters[look.outfit].skin, skinColour = pickHead.skin.clone().multiply(headMat.color);
   if (skin) mat = skinMaterial(mat, skin, skinColour);
-  // (The creator draws the inside of the clothes too: without the band, a look past the neck went out through the coat's back.)
-  if (opts.neck) { if (!mat.userData.own) { mat = mat.clone(); mat.userData.own = true; } mat.side = THREE.DoubleSide; }
   let body = null, oldHead = null;
   obj.traverse((o) => {
     if (o.isSkinnedMesh) { body = o; o.material = mat; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.userData.lods = [o.geometry, lod]; }   // fixed sphere, so culling never re-measures the skinned mesh
@@ -1229,7 +1201,6 @@ export function makePerson(look, opts = {}) {
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();
-  if (opts.neck) { body.geometry = withoutBand(look.outfit, body.geometry, body.skeleton, materials[0].map); body.userData.lods = [body.geometry, lod]; head.parent.add(makeNeck(pickHead, fit, headMat.color)); }
   for (const e of look.extras) {
     const a = makeAddon(e.kind, e.colour, { head: pickHead.fit, body: fit, chest: build.chest, turns: scarfRoom(pickHead, fit), hatted: look.extras.some((x) => x.kind === 'cap' || x.kind === 'headscarf') });
     if (a) obj.getObjectByName(a.bone)?.add(a.object);

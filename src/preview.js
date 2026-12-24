@@ -19,6 +19,7 @@ import { makeRowboat, makeWorkBoat } from './models/boats.js';
 import * as S from './models/street.js';
 import { stats, box, lambert } from './models/kit.js';
 import { CATALOG, makePart } from './models/catalog.js';
+import { paintWith } from './base.js';
 import { loadCharacters, loadAnimations, makeCharacter, headNames, headInfo, womensWalk, clips as peopleClips } from './assets.js';
 import { loadHands, makeHand, HAND_POSES, gripAlong } from './hands.js';
 
@@ -176,6 +177,7 @@ const models = {
 const name = q.get('model') in models ? q.get('model') : 'pub';
 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+paintWith(renderer);
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight, false);
 const scene = new THREE.Scene();

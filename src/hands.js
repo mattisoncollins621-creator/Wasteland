@@ -115,5 +115,11 @@ export function makeHand(side, { mode = 'bare', skin = new THREE.Color(0xc9906c)
     bones.thumb_03.quaternion.setFromAxisAngle(ax.thumb_03, p.thumb.ip * RAD);
   };
   pose(HAND_POSES.relaxed);
-  return { side, root, anchor, mesh, bones, pose, dispose() { root.removeFromParent(); anchor.removeFromParent(); mesh.removeFromParent(); geo.dispose(); mesh.material.dispose(); mesh.skeleton.dispose(); } };
+  /** A tattoo or a scar on the back of it (src/base.js handMark): laid flat on it, its foot to the wrist. */
+  const mark = (tex, w, h) => {
+    const P = geo.attributes.position, N = geo.attributes.normal, uv = new Float32Array(P.count * 2);
+    for (let i = 0; i < P.count; i++) { const back = N.getZ(i) < -0.15; uv[i * 2] = back ? P.getX(i) / w + 0.5 : 0; uv[i * 2 + 1] = back ? 0.5 - (P.getY(i) - 0.058) / h : 0; }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); mesh.material.map = tex; mesh.material.color.setScalar(1.992); mesh.material.needsUpdate = true; mesh.userData.mark = tex;
+  };
+  return { side, root, anchor, mesh, bones, pose, mark, dispose() { mesh.userData.mark?.dispose(); root.removeFromParent(); anchor.removeFromParent(); mesh.removeFromParent(); geo.dispose(); mesh.material.dispose(); mesh.skeleton.dispose(); } };
 }

@@ -18,6 +18,7 @@
 // sits against an open palm. Fingers that close are for the art pass.
 import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
+import { handMark } from './base.js';
 import { makeHand, handsInfo, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
@@ -173,6 +174,7 @@ export class PlayerBody {
         // Its wrist end stays with the forearm: the anchor sits on the forearm bone where the wrist is at rest.
         h.anchor.position.copy(A.hand.position); h.anchor.quaternion.copy(h.root.quaternion); h.anchor.scale.setScalar(fit.scale * A.hand.scale.x);
         A.hand.add(h.root); A.lower.add(h.anchor); obj.add(h.mesh);
+        const ink = look.base ? handMark(look, s) : null; if (ink) ink.load().then((t) => { if (A.jointed === h) h.mark(t, ink.width, ink.height); else t.dispose(); }).catch((e) => console.error('hand mark', e));
         A.pose = mixPose(HAND_POSES.relaxed, HAND_POSES.relaxed, 0);
         obj.updateMatrixWorld(true); A.size = h.root.getWorldScale(new THREE.Vector3()).x;       // the hand's size in the world
       }

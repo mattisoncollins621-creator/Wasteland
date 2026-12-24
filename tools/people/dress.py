@@ -1,0 +1,92 @@
+import sys; sys.path.insert(0,'/tmp/nb')
+from clothes import *
+from rig import *
+TOPS=['sweater','coat']; TROUSERS=['canvas','wool']
+def armness(who,X):
+    J=JOINTS[who]; pts=[np.array(J[q],float) for q in 'SEW']; Q=np.stack([np.abs(X[:,0]),X[:,1],X[:,2]],1); L_=[np.linalg.norm(pts[q+1]-pts[q]) for q in (0,1)]; D=[];Tt=[]
+    for q in (0,1):
+        u=(pts[q+1]-pts[q])/L_[q]; t=(Q-pts[q])@u; tc=np.clip(t,0,L_[q]) if q==0 else np.maximum(t,0); D.append(np.linalg.norm(Q-(pts[q]+tc[:,None]*u),axis=1)); Tt.append((t/L_[q]*.54) if q==0 else .54+t/L_[q]*.46)
+    D=np.stack(D,1); q=D.argmin(1); t=np.where(q==0,Tt[0],Tt[1]); d=D.min(1); return t,(1-smoothstep(.10,.135,d))*smoothstep(.0,.22,t)*smoothstep(.14,.20,Q[:,0]+.4*np.clip(1.3-Q[:,1],0,.15))
+def sdf(mask,subj):
+    """How far inside a piece a place in the picture is (pixels; under 0, how far outside). The white round him counts as whatever of him is nearest."""
+    other=cv2.morphologyEx((subj&~mask).astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0; a=ndi.distance_transform_edt(~mask); b=ndi.distance_transform_edt(~other); lab=a<b; return np.where(lab,ndi.distance_transform_edt(lab),-ndi.distance_transform_edt(~lab))
+class Piece:
+    def __init__(s,name):
+        s.name=name; s.kind=name.split('-')[0]; s.off=outline_offsets(name); s.pics={v:pic(f'{name}-{v}') for v in YAW}; s.mask={v:lift(name,'jonah-body',v) for v in YAW}
+        s.sd={v:sdf(s.mask[v],subject(s.pics[v])|subject(pic(f'jonah-body-{v}'))).astype(np.float32) for v in ('front','back')}
+        # (from the side his hand hangs over the hem: the cloth around it is carried on over the gap)
+        m=s.mask['side'].copy(); 
+        if s.kind=='trousers': s.side=m
+    def inside(s,X,N):
+        out=np.zeros(len(X)); w=np.zeros(len(X))
+        for v,sg in (('front',1),('back',-1)):
+            f=np.clip(N[:,2]*sg,0,1)+.02; c=VIEW['jonah']['body-'+v]; d=samp(s.sd[v],c[1]+sg*X[:,0]*c[0],c[2]-X[:,1]*c[0])[:,0]/c[0]; out+=f*d; w+=f
+        return out/w
+    def thick(s,who,X,N):
+        o=s.off; y=X[:,1]; g=lambda q:np.interp(y,YS,o[q]); inner=(y<.80)&(N[:,0]*np.sign(X[:,0])<0)
+        side=np.minimum(np.where(inner,g('inn'),g('out')),.03); z=np.where(N[:,2]>0,np.minimum(g('fore'),.033),np.minimum(g('aft'),.024)); h=N[:,0]**2+N[:,2]**2+1e-9; d=(N[:,0]**2*side+N[:,2]**2*z)/h
+        t,a=armness(who,X); arm=np.interp(t,o['ts'],o['arm']); d=d*(1-a)+arm*a; up=np.clip(N[:,1],0,1)**2*(y>1.2); d=d*(1-up)+up*np.interp(.02,o['ts'],o['arm']); return np.maximum(d,.005)
+def even(A,D,d,n): 
+    for _ in range(n): d=.5*d+.5*(D@A@d)
+    return d
+class Base:
+    def __init__(s,who):
+        d=np.load(f'/tmp/nb/{who}-light.npz'); s.who=who; s.B,s.TB,s.H,s.TH=load(who); s.b,s.bt=d['b'],d['bt']; s.J=skeleton(who,s.B); s.W=weights(who,s.b,s.bt,s.J,s.B,s.TB); s.n=normals(s.b,s.bt)
+        w=np.clip((s.b[:,1]-.13)/.06,0,1)*np.clip((JOINTS[who]['W'][0]-.02-np.abs(s.b[:,0]))/.05,0,1); s.g=smooth(s.b,s.bt,w,14); s.gn=normals(s.g,s.bt)      # what clothes are made on: the vest's and shorts' edges out of it
+        s.vm,s.ti,s.uv,_=unwrap(s.b,s.bt); s.A=adj(s.b,s.bt); s.D=diags(1/np.asarray(s.A.sum(1)).ravel())
+def garment(base,piece,under=()):
+    """One piece of clothing on one body: its points, triangles, place in the body's picture, bones, and how far inside itself each point is."""
+    s=piece.inside(base.b,base.n); d=even(base.A,base.D,piece.thick(base.who,base.b,base.n),4)
+    for u in under:                                 # a top goes over any trousers: half a centimetre outside them
+        su=u.inside(base.b,base.n); du=even(base.A,base.D,u.thick(base.who,base.b,base.n),4); d=np.maximum(d,np.where(su>-.02,du+.005,0)*smoothstep(1.02,.96,base.b[:,1]) if False else np.where((su>-.02)&(base.b[:,1]<1.02),du+.005,0))
+    if under: d=even(base.A,base.D,d,2)
+    # (pushed straight out from what it is on, never up or down: a hem, a waistband and a cuff stay level)
+    n=base.gn.copy(); low=1-smoothstep(1.05,1.25,base.b[:,1]); _,a=armness(base.who,base.b); low=low*(1-a); n[:,1]*=1-low; ax=np.zeros_like(n); E,Wr=(np.array(JOINTS[base.who][q],float) for q in 'EW'); u=(Wr-E)/np.linalg.norm(Wr-E); ax=np.stack([np.sign(base.b[:,0])*u[0],np.full(len(n),u[1]),np.full(len(n),u[2])],1); n-=ax*((n*ax).sum(1)*a)[:,None]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
+    if piece.kind=='trousers': fl=1-smoothstep(.05,.09,base.b[:,1]); n=n*(1-fl)[:,None]+base.gn*fl[:,None]
+    Q=base.g+n*d[:,None]
+    if piece.kind=='trousers':                      # the soles: flat on the ground, a centimetre under his bare feet
+        f=1-smoothstep(.016,.045,base.b[:,1]); Q[:,1]=Q[:,1]*(1-f)+np.where(base.n[:,1]<-.35,0,np.maximum(Q[:,1]-.004,0))*f; Q[:,1]=np.maximum(Q[:,1],0)
+    vm=base.vm
+    q,t,(uv,nn,g,W,si,yy),e=clip(Q[vm],base.ti,s[vm],(base.uv,base.gn[vm],base.g[vm],base.W[vm],s[vm],base.b[vm]))
+    # loose crumbs go; then every open edge is turned in to the body, so that a hem, a cuff and a collar have a thickness
+    _,wi=np.unique(np.round(q/1e-6).astype(np.int64),axis=0,return_inverse=True); wi=wi.ravel(); nc,lab=connected_components(adj(np.zeros(wi.max()+1),wi[t]),directed=False); sz=np.bincount(lab[wi[t[:,0]]]); keep=sz[lab[wi[t[:,0]]]]>60; t=t[keep]
+    N=normals_welded(q,t,wi); main=len(t); lowq=(yy[:,1]<1.05)&(np.abs(si)<.03) if piece.kind=='top' else (np.abs(si)<.03); q[lowq,1]=yy[lowq,1]*1.0
+    ed=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); we=wi[ed]; have=set(map(tuple,we.tolist())); op=np.array([(y_,x_) not in have for x_,y_ in we.tolist()]); E=ed[op]; A_,B_=E[:,0],E[:,1]
+    out=np.cross(q[B_]-q[A_],N[A_]+N[B_]); out/=np.linalg.norm(out,axis=1,keepdims=True)+1e-9
+    # (the edge drawn out smooth: it was cut through triangles two and three centimetres wide)
+    nb={}; [ (nb.setdefault(x_,[]).append(y_),nb.setdefault(y_,[]).append(x_)) for x_,y_ in we[op].tolist() ]
+    ids=np.array(sorted(nb)); pos=np.zeros((wi.max()+1,3)); pos[wi]=q; o0=np.zeros((wi.max()+1,3)); np.add.at(o0,wi[A_],out); np.add.at(o0,wi[B_],out); o0/=np.linalg.norm(o0,axis=1,keepdims=True)+1e-9; was=pos.copy()
+    two=np.array([len(set(nb[x_]))>=2 for x_ in ids]); L_=np.array([nb[x_][0] for x_ in ids]); R_=np.array([nb[x_][-1] for x_ in ids])
+    for it in range(14):
+        lam=.55 if it%2==0 else -.40; mv=(pos[L_]+pos[R_])/2-pos[ids]; along=(mv*o0[ids]).sum(1,keepdims=True)*o0[ids]; pos[ids]+=np.where(two[:,None],along*lam,0)
+    shift=pos-was; ln=np.linalg.norm(shift,axis=1,keepdims=True); shift*=np.minimum(1,.018/np.maximum(ln,1e-9)); q=q+shift[wi]; g=g+shift[wi]
+    # (the same way out for both sides of a corner)
+    acc=np.zeros((wi.max()+1,3)); np.add.at(acc,wi[A_],out); np.add.at(acc,wi[B_],out); acc/=np.linalg.norm(acc,axis=1,keepdims=True)+1e-9; oA,oB=acc[wi[A_]],acc[wi[B_]]; deep=np.where(yy[:,1]>1.38,.016,.006)[:,None]; inn=lambda i,o:g[i]-nn[i]*deep[i]-o*np.where(yy[i,1:2]>1.38,.012,.002)
+    m=len(E); base_i=len(q); P2=[q,q[A_],q[B_],inn(A_,oA),inn(B_,oB)]; N2=[N,oA,oB,oA,oB]; U2=[uv,uv[A_],uv[B_],uv[A_],uv[B_]]; W2=[W,W[A_],W[B_],W[A_],W[B_]]; S2=[si,si[A_],si[B_],si[A_],si[B_]]; r=base_i+np.arange(m); T2=[t,np.stack([r+m,r,r+2*m],1),np.stack([r+m,r+2*m,r+3*m],1)]
+    q,N,uv,W,si=(np.concatenate(x) for x in (P2,N2,U2,W2,S2))
+    if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); m=W[:,hd]*.55; W[:,hd]-=m; W[:,nk]+=m      # (a collar turns only half as far as the head in it)
+    t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); return dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d)
+def normals_welded(q,t,wi):
+    f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]); n=np.zeros((wi.max()+1,3)); [np.add.at(n,wi[t[:,c]],f) for c in range(3)]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; return n[wi]
+def paint_garment(base,piece,G,R=1024):
+    """The piece's own picture on the body's unwrapped surface, with which part of it the piece covers."""
+    o,h=texels(G['P'],G['N'],G['uv'],G['T'][:G['main']],R); m=h>=0; X=o[m][:,:3].astype(float); N=o[m][:,3:6].astype(float); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9
+    cams={v:VIEW['jonah']['body-'+v] for v in YAW}; ap=arm_picture('jonah',piece.pics['side'],piece.mask['side']) if piece.kind=='top' else None
+    masks=dict(piece.mask); 
+    if piece.kind=='trousers':
+        y,x=np.mgrid[0:2304,0:1728]; masks['side']=piece.mask['side']&~under_arm('jonah',x.ravel().astype(float),y.ravel().astype(float),6).reshape(2304,1728)
+    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X); im=atlas_img(c,h,R,8); return im,m
+if __name__=='__main__':
+    P={**{'top-'+n:Piece('top-'+n) for n in TOPS},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS}}; rows=[]
+    import time
+    for who in ('jonah','wren'):
+        B=Base(who); sk=cv2.imread(f'{who}-skin1.png'); under=[P['trousers-'+n] for n in TROUSERS]; G={}
+        for n,p in P.items(): t0=time.time(); G[n]=garment(B,p,under if p.kind=='top' else ()); G[n]['im'],G[n]['m']=paint_garment(B,p,G[n]); print(who,n,'triangles',len(G[n]['T']),round(time.time()-t0,1),'s')
+        for a,b in (('sweater','canvas'),('coat','wool')):
+            top,tr=G['top-'+a],G['trousers-'+b]; tex=sk.astype(np.float32).copy()
+            for g in (tr,top): tex[g['m']]=g['im'][g['m']]
+            hide=lambda s,T,mg:~((s[T]>mg).all(1)); st=np.maximum(top['inside'],tr['inside'])[B.vm]
+            keep=B.ti[hide(np.maximum(st,-9),B.ti,.012)&~(side_of(B.b[B.vm],CUT[who])[B.ti]>0).all(1)]; ts=P['top-'+a].inside(tr['P'],tr['N']); kt=tr['T'][hide(ts,tr['T'],.02)]
+            PP=np.concatenate([B.b[B.vm],tr['P'],top['P']]); UU=np.concatenate([B.uv,tr['uv'],top['uv']]); o1=len(B.vm); o2=o1+len(tr['P']); TT=np.concatenate([keep,kt+o1,top['T']+o2]); print(' dressed',a,b,len(TT))
+            rows.append(np.hstack([render(PP,TT,y,p_,cen=(0,.76,0),span=1.62,W=420,H=700,UV=UU,tex=np.clip(tex,0,255).astype(np.uint8)) for y,p_ in ((0,0),(45,0),(90,0),(135,0),(180,0),(30,-40))]))
+    cv2.imwrite('/tmp/a.png',np.vstack(rows))

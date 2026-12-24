@@ -1,23 +1,18 @@
-// The character creator (phase 1 step 3, D-065; Matt's choices of Dec 16): your name, your body (man or woman, build
-// and height), your face (one of the town's faces with no hat built in, shaped with six sliders, and its skin shade),
-// your hair colour where the hair can be dyed, ordinary clothes (no uniforms), and your five attributes: each starts
-// at 5, you have 5 points to add, and lowering one (down to 1) gives a point back.
+// The character creator (phase 1 step 3, D-065; made again for the new Jonah and Wren, D-130): your name, your body (man or
+// woman, build and height), your face (shaped with six sliders), skin, hair, his beard, face scars, tattoos and scars on
+// the forearms, hands and neck, clothes as a top and a bottom, and your five attributes: each starts at 5, you have 5
+// points to add, and lowering one (down to 1) gives a point back.
 //
 // It opens on a new game, and from the menu while the game is a test scene. The figure is drawn by the game's own
 // renderer in a small scene of its own (no second drawing surface, which would cost the Chromebook memory), with the
 // panel down the left and the figure in the space to its right. Drag to turn it. The figure is made by the same code
 // as every townsperson (assets.js makePerson), so what you see is what the town sees.
 import * as THREE from 'three';
-import { makePerson, clips, CREATOR, validLook, lookHeight, outfitColours, headHairs, DEFAULT_PLAYER_LOOK } from './assets.js';
+import { makePerson, clips, CREATOR, validLook, toBase, lookHeight, DEFAULT_PLAYER_LOOK } from './assets.js';
+import { TOPS, BOTTOMS, HAIR, BEARDS, FACE_SCARS, SKINS, MARKS, PLACES, marksFor, OWN_HAIR } from './base.js';
 import { ATTRS, SKILLS, SKILL_ATTR, RULES, validAttributes, Character, fullName, nameFor } from './character.js';
 import { HAIR_COLOURS } from './people.js';
 
-const OUTFIT_NAMES = {
-  fisher: 'Fisherman’s coat', dockhand: 'Dockhand’s oilskin', salvager: 'Salvager’s jacket', mechanic: 'Mechanic’s gear',
-  farmer: 'Farmhand’s jacket', trader: 'Trader’s long coat',
-  net_mender: 'Net mender’s smock', crop_grower: 'Overalls', salvage_diver: 'Diver’s harness', scavenger: 'Leather jacket',
-  harbor_hand: 'Harbor hand’s vest', watchwoman: 'Quilted jacket', market_seller: 'Market shawl',
-};
 const MORPH_NAMES = { wide: 'Face width', tall: 'Face length', jaw: 'Jaw', chin: 'Chin', nose: 'Nose', brow: 'Brow' };
 const ATTR_TEXT = {
   strength: ['Strength', 'Carrying, and hitting hard'], agility: ['Agility', 'Speed, sneaking, a steady aim'],
@@ -31,13 +26,13 @@ const heightFactor = (look) => lookHeight(look) / lookHeight({ ...look, height: 
 
 /** A random look within what the creator offers, for set 'm' or 'f'. */
 export function randomLook(set, rnd = Math.random) {
-  const pick = (a) => a[Math.floor(rnd() * a.length)];
-  const outfit = pick(CREATOR.outfits[set]), head = pick(CREATOR.faces[set]), hairs = headHairs(head);
+  const pick = (a) => a[Math.floor(rnd() * a.length)], marks = {}, scars = {};
+  if (rnd() < 0.35) { const at = pick(['armL', 'armR', 'handL', 'handR', 'neckL', 'neckR']); marks[at] = pick(marksFor(at)); }
+  if (rnd() < 0.25) scars[pick(CREATOR.scars)] = pick(['l', 'r']);
   return validLook({
-    set, outfit, head, colour: Math.floor(rnd() * outfitColours(outfit)), tint: 0,
-    face: CREATOR.morphs.map(() => Math.round((rnd() + rnd() - 1) * 0.8 * 20) / 20),
-    build: pick(['slim', 'average', 'average', 'heavy']), hair: hairs && rnd() < 0.5 ? pick(hairs) : null, extras: [],
-    height: Math.round((rnd() + rnd() - 1) * CREATOR.height), skin: Math.round((rnd() + rnd() - 1) * 2),
+    base: true, set, top: pick(CREATOR.tops), bottom: pick(CREATOR.bottoms), hairStyle: pick(set === 'f' ? ['bob', 'tail', 'bun', 'cropped', 'combed', 'curls', 'braids', 'shaggy'] : ['cropped', 'combed', 'slick', 'curls', 'braids', 'shaggy', 'tail', 'shaved', 'bald']),
+    hair: pick([null, null, ...CREATOR.hairColours.filter((c) => c !== 'white' && c !== 'grey')]), beard: rnd() < 0.5 ? 'none' : pick(CREATOR.beards), skin: Math.floor(rnd() * SKINS.length), marks, scars,
+    face: CREATOR.morphs.map(() => Math.round((rnd() + rnd() - 1) * 0.8 * 20) / 20), build: pick(['slim', 'average', 'average', 'heavy']), height: Math.round((rnd() + rnd() - 1) * CREATOR.height),
   });
 }
 
@@ -61,7 +56,7 @@ export function makeCreator({ hud, canvas, onDone }) {
 
   const st = {
     open: false, mode: 'new', look: null, name: '', attrs: {}, person: null, mixer: null, yaw: 0.35, focus: 'body',
-    view: { y: 1, d: 4.4 }, before: null,
+    view: { y: 1, d: 4.4 }, before: null, old: [],
   };
 
   // ---- the figure ----
@@ -72,17 +67,20 @@ export function makeCreator({ hud, canvas, onDone }) {
     p.body?.skeleton.dispose();
   }
   function rebuild() {
-    st.mixer?.stopAllAction();
-    dispose(st.person);
+    const was = st.person, clock = st.mixer?.time || 0; st.mixer?.stopAllAction();
     st.look = validLook(st.look);
-    const p = makePerson(st.look, { neck: true });
+    const p = makePerson(st.look);
     st.builtHeight = st.look.height;
     p.obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     turntable.add(p.obj);
     st.person = p;
     st.mixer = new THREE.AnimationMixer(p.obj);
     const clip = clips.Idle_Loop || Object.values(clips)[0];
-    if (clip) st.mixer.clipAction(clip).play();
+    if (clip) { st.mixer.clipAction(clip).play(); st.mixer.setTime(clock); }
+    // (The one before is thrown away last, so that a picture both of them wear is not painted again; and it is what is
+    // seen until the new one's paint is on it.)
+    st.old.push(was); p.obj.visible = !was; const swap = () => { p.obj.visible = true; for (const o of st.old.splice(0)) if (o !== st.person) dispose(o); };
+    const pics = [p.body, p.headMesh].map((m) => m.material.userData.canvas), wait = (n) => { if (st.person !== p) return; if (pics.every((c) => c.ready) || n > 180) swap(); else requestAnimationFrame(() => wait(n + 1)); }; wait(0);
   }
   /** Face sliders change only the head's shape: no need to make the figure again. */
   function reshapeFace() { if (st.person) st.person.headMesh.morphTargetInfluences = [...st.look.face, 0]; }
@@ -95,8 +93,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     return opts.map(([v, t]) => `<button class="small ${v === value ? '' : 'quiet'}" data-choose="${id}" data-v="${v}">${t}</button>`).join('');
   }
   function render() {
-    const L = st.look, set = L.set, faces = CREATOR.faces[set], outfits = CREATOR.outfits[set];
-    const fi = faces.indexOf(L.head), oi = outfits.indexOf(L.outfit), nc = outfitColours(L.outfit), hairs = headHairs(L.head);
+    const L = st.look, set = L.set, bare = L.hairStyle === 'bald' || L.hairStyle === 'shaved';
     const left = pointsLeft();
     const sheet = new Character({ attributes: st.attrs });
     const best = [...SKILLS].sort((a, b) => sheet.skills[b] - sheet.skills[a]).slice(0, 3).map((s) => `${SKILL_NAMES[s]} ${Math.round(sheet.skills[s])}`).join(', ');
@@ -113,19 +110,28 @@ export function makeCreator({ hud, canvas, onDone }) {
         ${row(`Height <small>${lookHeight(L).toFixed(2)} m</small>`, `<input type="range" data-range="height" min="${-CREATOR.height}" max="${CREATOR.height}" step="1" value="${L.height}">`)}
       </section>
       <section data-focus="face">
+        <h3>Hair</h3>
+        ${row('Hair', stepper('hairStyle', HAIR[L.hairStyle]))}
+        ${set === 'm' ? row('Beard', stepper('beard', BEARDS[L.beard])) : ''}
+        ${row('Colour', `<div class="swatches">${swatch(null, '#' + new THREE.Color(OWN_HAIR).getHexString(), 'medium brown')}${CREATOR.hairColours.map((h) => swatch(h, '#' + new THREE.Color(HAIR_COLOURS[h]).getHexString(), h)).join('')}</div>`)}
+        ${bare && (set === 'f' || L.beard === 'none') ? '<p class="cnote">With no hair, the colour is only in the eyebrows.</p>' : ''}
+        <h3>Skin</h3>
+        ${row(SKINS[L.skin][0], `<div class="swatches">${SKINS.map(([n, c], i) => `<button class="swatch ${L.skin === i ? 'on' : ''}" data-skin="${i}" title="${n}" aria-label="${n} skin" style="background:rgb(${(c || [232, 181, 150]).join(',')})"></button>`).join('')}</div>`)}
         <h3>Face</h3>
-        ${row('Face', stepper('face', fi < 0 ? 'your own' : `${fi + 1} of ${faces.length}`))}
         ${CREATOR.morphs.map((m, i) => row(MORPH_NAMES[m], `<input type="range" data-morph="${i}" min="-1" max="1" step="0.05" value="${L.face[i]}">`)).join('')}
-        ${row(`Skin <small>${L.skin === 0 ? 'the face’s own' : `${Math.abs(L.skin)} ${L.skin < 0 ? 'darker' : 'lighter'}`}</small>`, `<input type="range" data-range="skin" min="${-CREATOR.skin}" max="${CREATOR.skin}" step="1" value="${L.skin}">`)}
         ${row('', '<button class="quiet small" data-act="faceReset">Reset the face’s shape</button>')}
-        <h3>Hair colour</h3>
-        ${hairs ? `<div class="swatches">${swatch(null, 'linear-gradient(135deg,#6b5040,#2b2420)', 'Its own colour')}${hairs.map((h) => swatch(h, '#' + new THREE.Color(HAIR_COLOURS[h]).getHexString(), h)).join('')}</div>`
-    : '<p class="cnote">This face’s hair keeps its own colour.</p>'}
+        <h3>Scars on the face</h3>
+        ${CREATOR.scars.map((k) => row(FACE_SCARS[k], choice('scar:' + k, [['', 'None'], ['l', 'Left'], ['r', 'Right']], L.scars[k] || ''))).join('')}
       </section>
       <section data-focus="body">
         <h3>Clothes</h3>
-        ${row('Outfit', stepper('outfit', esc(OUTFIT_NAMES[L.outfit] || L.outfit)))}
-        ${nc > 1 ? row('Colour', stepper('colour', `${L.colour + 1} of ${nc}`)) : ''}
+        ${row('Top', stepper('top', TOPS[L.top]))}
+        ${row('Bottoms', stepper('bottom', BOTTOMS[L.bottom]))}
+      </section>
+      <section data-focus="marks">
+        <h3>Tattoos and scars</h3>
+        ${CREATOR.places.map((k) => row(PLACES[k], stepper('mark:' + k, L.marks[k] ? MARKS[L.marks[k]][0] : 'None'))).join('')}
+        ${(L.marks.armL || L.marks.armR) && L.top !== 'shirt' ? '<p class="cnote">Forearms only show with the red work shirt, whose sleeves are rolled.</p>' : ''}
       </section>
       <section data-focus="body">
         <h3>Attributes <small class="${left ? 'cwarn' : ''}">${left > 0 ? `${left} point${left > 1 ? 's' : ''} to spend` : left < 0 ? `${-left} too many` : 'all points spent'}</small></h3>
@@ -165,7 +171,6 @@ export function makeCreator({ hud, canvas, onDone }) {
   panel.addEventListener('change', (e) => {
     const t = e.target;
     if (t.dataset.range === 'height') { rebuild(); render(); }
-    if (t.dataset.range === 'skin') { st.look.skin = +t.value; rebuild(); render(); }
   });
   panel.addEventListener('focusin', (e) => { const s = e.target.closest('section'); if (s) st.focus = s.dataset.focus; });
   panel.addEventListener('pointerdown', (e) => { const s = e.target.closest('section'); if (s) st.focus = s.dataset.focus; });
@@ -173,16 +178,23 @@ export function makeCreator({ hud, canvas, onDone }) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const L = st.look;
     if (b.dataset.choose === 'set' && b.dataset.v !== L.set) {
-      const keep = { height: L.height, build: L.build, face: L.face, skin: L.skin };
-      st.look = validLook({ ...DEFAULT_PLAYER_LOOK, ...keep, set: b.dataset.v, outfit: CREATOR.outfits[b.dataset.v][0], head: CREATOR.faces[b.dataset.v][0] });
+      const f = b.dataset.v === 'f';
+      st.look = validLook({ ...L, set: b.dataset.v, beard: 'none', hairStyle: f ? (L.hairStyle === 'cropped' ? 'tail' : L.hairStyle) : (L.hairStyle === 'tail' ? 'cropped' : L.hairStyle) });
       rebuild(); render(); return;
     }
+    if (b.dataset.choose?.startsWith('scar:')) { const k = b.dataset.choose.slice(5); if (b.dataset.v) L.scars[k] = b.dataset.v; else delete L.scars[k]; st.focus = 'face'; if (b.dataset.v) st.yaw = b.dataset.v === 'l' ? -0.5 : 0.5; rebuild(); render(); return; }
+    if (b.dataset.skin != null) { L.skin = +b.dataset.skin; st.focus = 'face'; rebuild(); render(); return; }
     if (b.dataset.choose === 'build') { L.build = b.dataset.v; rebuild(); render(); return; }
     if (b.dataset.step) {
-      const d = +b.dataset.d, wrap = (i, n) => (i + d + n) % n;
-      if (b.dataset.step === 'face') { const f = CREATOR.faces[L.set], at = f.indexOf(L.head); L.head = at < 0 ? f[d > 0 ? 0 : f.length - 1] : f[wrap(at, f.length)]; if (L.hair && !(headHairs(L.head) || []).includes(L.hair)) L.hair = null; st.focus = 'face'; }
-      if (b.dataset.step === 'outfit') { const o = CREATOR.outfits[L.set]; L.outfit = o[wrap(o.indexOf(L.outfit), o.length)]; L.colour = 0; }
-      if (b.dataset.step === 'colour') L.colour = wrap(L.colour, outfitColours(L.outfit));
+      const d = +b.dataset.d, id = b.dataset.step, next = (list, v) => list[(list.indexOf(v) + d + list.length) % list.length];
+      if (id === 'hairStyle') { L.hairStyle = next(CREATOR.hair, L.hairStyle); st.focus = 'face'; }
+      if (id === 'beard') { L.beard = next(CREATOR.beards, L.beard); st.focus = 'face'; }
+      if (id === 'top') L.top = next(CREATOR.tops, L.top);
+      if (id === 'bottom') L.bottom = next(CREATOR.bottoms, L.bottom);
+      if (id.startsWith('mark:')) {
+        const k = id.slice(5), v = next([null, ...marksFor(k)], L.marks[k] || null); if (v) L.marks[k] = v; else delete L.marks[k];
+        st.focus = k.startsWith('neck') ? 'face' : 'marks'; st.yaw = k.endsWith('L') ? -1.15 : 1.15;
+      }
       rebuild(); render(); return;
     }
     if (b.dataset.hair != null) { L.hair = b.dataset.hair || null; st.focus = 'face'; rebuild(); render(); return; }
@@ -213,7 +225,7 @@ export function makeCreator({ hud, canvas, onDone }) {
   function close() {
     st.open = false;
     root.classList.add('hidden'); document.body.classList.remove('creating');
-    st.mixer?.stopAllAction(); dispose(st.person); st.person = null; st.mixer = null;
+    st.mixer?.stopAllAction(); for (const o of st.old.splice(0)) dispose(o); dispose(st.person); st.person = null; st.mixer = null;
   }
 
   const creator = {
@@ -223,11 +235,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     /** mode 'new' (a new game: no going back) or 'edit' (from the menu); start: { look, name, attributes }. */
     open(mode = 'new', start = {}) {
       st.mode = mode; st.open = true;
-      st.look = validLook(start.look || randomLook(Math.random() < 0.5 ? 'm' : 'f'));
-      // A look from before the creator (a hatted head, a uniform) is moved to the nearest the creator offers.
-      // (One of the four older faces a save may have, no longer offered, is kept until another is chosen: D-121.)
-      if (!CREATOR.faces[st.look.set].includes(st.look.head) && !CREATOR.kept.includes(st.look.head)) st.look.head = CREATOR.faces[st.look.set][0];
-      if (!CREATOR.outfits[st.look.set].includes(st.look.outfit)) st.look.outfit = CREATOR.outfits[st.look.set][0];
+      st.look = start.look ? toBase(start.look) : randomLook(Math.random() < 0.5 ? 'm' : 'f');
       st.name = nameFor(st.look.set);
       st.attrs = Object.fromEntries(ATTRS.map((a) => [a, start.attributes?.[a] ?? RULES.attr.base]));
       if (ATTRS.reduce((t, a) => t + st.attrs[a], 0) > TOTAL) st.attrs = Object.fromEntries(ATTRS.map((a) => [a, RULES.attr.base]));
@@ -249,8 +257,8 @@ export function makeCreator({ hud, canvas, onDone }) {
       if (!st.open || !st.person) return;
       st.mixer.update(dt);
       turntable.rotation.y = st.yaw;
-      const H = lookHeight(st.look), face = st.focus === 'face';
-      const want = face ? { y: H - 0.1, d: 1.15 } : { y: H * 0.52, d: 2.35 * H + 0.2 };
+      const H = lookHeight(st.look), face = st.focus === 'face', arm = st.focus === 'marks';
+      const want = face ? { y: H * 0.905, d: 1.25 } : arm ? { y: H * 0.56, d: 1.9 } : { y: H * 0.52, d: 2.35 * H + 0.2 };
       const k = 1 - Math.exp(-dt * 6);
       st.view.y += (want.y - st.view.y) * k; st.view.d += (want.d - st.view.d) * k;
       camera.position.set(0, st.view.y + (face ? 0.02 : 0.15), st.view.d);
