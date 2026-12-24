@@ -98,11 +98,11 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: Matt plays build 3, then build 4 (what a fight leaves)
+## Next: build 3's touch-up, then build 4 (what a fight leaves)
 
-**The live build is `ebe0456`** (455 checks, none failed): phase 4's build 3, the fight itself (D-133). **Build 4 waits until Matt has played it and says go** (his rule). After build 4: a planning session with him for phase 4's other half, then build 5.
+**The live build is `ebe0456`** (455 checks, none failed): phase 4's build 3, the fight itself (D-133). **Build 4 waits until its touch-up is done and Matt says go.** After build 4: a planning session with him for phase 4's other half, then build 5.
 
-**Waiting on Matt from D-133:** playing it on the Chromebook (the list is at the end of the Phase 4 tab, "Build 3 as built"), benchmark v15, the eight sounds by ear, and the seven readings he can overrule.
+**Matt has played build 3 and benchmark v15 is read (D-134).** It holds. A touch-up comes before build 4: the side swings and the jab, punching and lock-on, better groans, and people who differ in how soon they give up. He is sending videos: look at them first, then settle it with him on question cards. The new groans cost Ludo credits: tell him the cost first.
 **The words for a melee weapon taken out are final (Matt, Dec 24), and build 4 puts them in:** "A weapon out in town" at the end of `docs/STORY.md` (the plan doc's "Phase 4 words", part 4), word for word. Not in the game yet. Nobody runs from it. A named person's own line is said the first time each day, then they use the shared ones;
 Lottie has two, at her bar and away from it. Three more for a drawn gun go with `drawnGun` in `src/data/talk.json`, and one of them ("I'm going inside") is for outdoors only. The pry bar's `about` in `src/items.js` is blank until then: put the line in and take `pry_bar` out of `unsaid` in `tools/lint.mjs`.
 

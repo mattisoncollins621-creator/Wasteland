@@ -3920,6 +3920,25 @@ one painted picture, which is thrown away with its last wearer, so an arm left l
 
 **Known and small:** a thin thing dropped across the street's kerb lies through it (the kerb is drawn and not solid, since D-064).
 
+**D-134. Benchmark v15 is read, and Matt has played build 3 (Dec 24).**
+
+*The benchmark.* His Chromebook, build `ebe0456` (`docs/bench/2026-12-24-chromebook-v15.txt`). All thirteen steady-30 steps are 100% on the beat, none late, the new brawl among them and the three hot ones at the end.
+
+- **A brawl holds:** twelve fighting, six with bars, 68 blows thrown, worst frame 33 ms, 14.5 ms of work of 24. Animation is 3.3 ms of 1.5 there (feet, hands and poses of twelve at once). In the game no more than three or four fight, so nothing to fix; a room-sized brawl (quest 4) will need this line looked at.
+- **As before:** sending the picture 10.8 ms of 11 with 50 people, so the rule of D-128 stands. On the new bodies 220 draws against 264, 10.2 ms against 10.8.
+- **Both things D-131 said to look at again are well:** physics in play is 1.1 ms of 1.5 (it was 1.6), and 50 trips through the doors end with as many shapes on the graphics card as they began with and 5 fewer pictures.
+- *Single slow frames:* one of 67 ms in the hot gunfight and one of 50 ms with limp bodies. *Uncapped steps:* the processor slowed to half its speed again, so they are not compared.
+
+*Playing it.* He tried everything on the list. His words:
+
+- **The pry bar "feels okay. The downward strike feels the best, all the others could use some work."** Videos to come.
+- **"I think we should dial in the punching and lock on more as well."**
+- **The groans "could sound a little better."** He could not say how.
+- **"I think most people give up when they should but some people should be harder while others are easier and run away quicker."** Today it is the same for all: about half give up, half run (`YIELDS`).
+- "It seemed like everything else worked out pretty well."
+
+So build 3 gets a touch-up before build 4, since build 4's limbs as weapons swing by the same rules. What goes in it is settled with him once his videos have been looked at.
+
 ## Open items
 
 - **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);
