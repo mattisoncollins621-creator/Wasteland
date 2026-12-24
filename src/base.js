@@ -88,7 +88,7 @@ export function dressed(name, top, bottom, far) {
   // (The top has a page of the picture to itself: its edge lies on the skin and the trousers, which would show its colour there.)
   const left = (u, v) => [u / 2, v], right = (u, v) => [0.5 + u / 2, v];
   const geo = join([[B.meshes.body.geometry, (t) => !hT(t) && !hL(t), left], [B.meshes[L].geometry, (t) => !hLT(t), left], [B.meshes[T].geometry, null, right]], ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
-  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.topPage = true;
   const template = SkeletonUtils.clone(B.root), src = B.meshes.body.skeleton, by = {}; template.traverse((o) => { by[o.name] = o; });
   const mesh = new THREE.SkinnedMesh(geo, PLAIN); mesh.name = 'body'; mesh.castShadow = true; template.add(mesh);
   mesh.bind(new THREE.Skeleton(src.bones.map((b) => by[b.name]), src.boneInverses.map((m) => m.clone())), new THREE.Matrix4());
@@ -187,7 +187,7 @@ function canvas(key, w, h, list, draw) {
 /** What the skin's paint is multiplied by for a shade (in linear light). */
 export const shadeOf = (name, skin) => { const t = SKINS[skin]?.[1], r = bases[name].skin; return new THREE.Vector3(...(t ? t.map((v, i) => lin(v) / lin(r[i])) : [1, 1, 1])); };
 /** The colour of bare skin in a shade: for the player's own jointed hands. */
-export const skinColour = (name, skin) => { const r = SKINS[skin]?.[1] || bases[name].skin; return new THREE.Color().setRGB(lin(r[0]), lin(r[1]), lin(r[2])).multiplyScalar(0.86); };
+export const skinColour = (name, skin) => { const r = SKINS[skin]?.[1] || bases[name].skin; return new THREE.Color().setRGB(lin(r[0]), lin(r[1]), lin(r[2])).multiplyScalar(0.95); };
 const dyeOf = (c) => new THREE.Vector3().setFromColor(new THREE.Color(HAIR_COLOURS[c] ?? OWN_HAIR));
 
 const _m = new THREE.Matrix4();

@@ -60,6 +60,7 @@ def boots(base,piece,Q):
             K=N_[edge]; K[:,1]=0; N_[edge]=K
         fl=(~edge)&(N_[:,1]<.004); N_[fl,1]=0; f=(1-smoothstep(.070,.115,b[m,1]))[:,None]; Q[m]=Q[m]*(1-f)+N_*[sg,1,1]*f
     return Q
+near_any=lambda P_,o_,u_,sg:(np.linalg.norm(np.cross(P_-o_,u_),axis=1)<.11)&(np.sign(P_[:,0])==sg)
 def garment(base,piece,under=()):
     """One piece of clothing on one body: its points, triangles, place in the body's picture, bones, and how far inside itself each point is."""
     s=piece.inside(base.b,base.n); d=even(base.A,base.D,piece.thick(base.who,base.b,base.n),4)
@@ -102,6 +103,11 @@ def garment(base,piece,under=()):
     isedge=np.zeros(len(pos),bool); isedge[ids]=True
     for o_,u_,e1,e2,k,sg in levels:                           # (and nothing of the sleeve hangs out past it)
         p_=pos-o_; near=(np.linalg.norm(np.cross(p_,u_),axis=1)<.085)&(np.sign(pos[:,0])==sg)&~isedge; over_=p_@u_-(k[0]+(p_@e1)*k[1]+(p_@e2)*k[2]); mv_=near&(over_>-.004)&(over_<.05); pos[mv_]-=(over_[mv_]+.004)[:,None]*u_
+        # (and it is round: the ball of the thumb had pushed a corner of it out)
+        ax_=lambda P_:o_+((P_-o_)@u_)[:,None]*u_; r_=np.linalg.norm(pos-ax_(pos),axis=1); ring=isedge&near_any(pos,o_,u_,sg); 
+        t_=(pos-o_)@u_; e_=np.median(t_[ring]) if ring.any() else 0
+        if ring.sum()>5 and e_>.16:      # (at the wrist only: a rolled sleeve stands on the bend of the arm)
+            rm=np.median(r_[ring])*1.10; k_=(np.sign(pos[:,0])==sg)&(r_<.11)&(np.abs(t_-e_)<.05)&(r_>rm); f_=np.clip(1-np.abs(t_[k_]-e_)/.05,0,1)[:,None]; c_=ax_(pos[k_]); pos[k_]=c_+(pos[k_]-c_)*(1-f_+f_*(rm/r_[k_])[:,None]); print('   round',int(k_.sum()),'rm',round(float(rm),4))
     shift=pos-was; ln=np.linalg.norm(shift,axis=1,keepdims=True); shift*=np.minimum(1,.03/np.maximum(ln,1e-9)); q=q+shift[wi]; g=g+shift[wi]
     # (the same way out for both sides of a corner)
     acc=np.zeros((wi.max()+1,3)); np.add.at(acc,wi[A_],out); np.add.at(acc,wi[B_],out); acc/=np.linalg.norm(acc,axis=1,keepdims=True)+1e-9; oA,oB=acc[wi[A_]],acc[wi[B_]]; deep=np.where(yy[:,1]>1.38,.016,.006)[:,None]; inn=lambda i,o:g[i]-nn[i]*deep[i]-o*np.where(yy[i,1:2]>1.38,.012,.002)

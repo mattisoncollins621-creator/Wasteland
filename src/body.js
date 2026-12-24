@@ -60,6 +60,8 @@ const WRIST = 0.045, PAST = 0.03;
 function withoutHands(body) {
   const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
+  // (Jonah's and Wren's sleeves are known for what they are: the top has the right half of the picture to itself, D-130.)
+  const uv = geo.attributes.uv, own = !!geo.userData.topPage, sleeve = (i) => uv.getX(i) > 0.5;
   // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
   const S = bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
   const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
@@ -76,9 +78,11 @@ function withoutHands(body) {
       if (w === 0) continue;
       p.fromBufferAttribute(pos, i).sub(H);
       const a = p.dot(along), wide = p.addScaledVector(along, -a).length();
-      if (w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
+      if (own ? a > CUT && !sleeve(i) : w > 0.1 && (a > PAST || (a > CUT && wide < WRIST))) {
         gone[i] = 1;
-        pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z);
+        if (own) {                          // (a bare forearm goes on into the jointed hand, narrowing, so that the two meet in a clean line)
+          p.normalize(); nor.setXYZ(i, p.x, p.y, p.z); p.multiplyScalar(Math.min(wide, 0.02)).addScaledVector(along, 0.034).add(H); pos.setXYZ(i, p.x, p.y, p.z);
+        } else { pos.setXYZ(i, H.x, H.y, H.z); nor.setXYZ(i, along.x, along.y, along.z); }
         si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
         continue;
       }
