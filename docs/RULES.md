@@ -233,6 +233,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **A limb comes off the living only by a heavy swing of a blade, and only when they are nearly beaten** (`BLADE`; Matt's card, Dec 24: "by health"). A blunt weapon caves a head in as it kills, never before | Build (`tools/brawl-check.js`) | Passing (D-137) |
 | **Blood and wounds are laid on one person's own copy of their paint**, never into a picture others share (Matt, Dec 24) | Build (`tools/brawl-check.js`, "newer") | Passing (D-137) |
 | The view moves on foot as much as the slider in Settings says, and at 0% not at all (Matt, Dec 24: "Not too much") | Build (`tools/walk-check.js`) | Passing (D-137) |
+| **The badly hurt bleed to death in about 2 minutes**, about 1 with an arm or a leg off, unless they are bandaged (Matt's card, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **Your own bleeding stops by itself in about a minute**, or at once with a bandage, and never kills you (Matt's card, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **Bandaging somebody you hurt makes up for part of it**, once; leaving them to die is a killing if anyone knows (Matt's card, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **The people the story still needs never bleed to death.** They pass out instead (the Story chat, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **The seven who never fight back never call for help.** Each has one line of their own for being bandaged (the Story chat, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **Fire spreads to loose things and blackens walls; buildings don't burn down** (Matt, Dec 19) | Build (`tools/hurt-check.js`) | Passing (D-138) |
 | Nobody runs from a raised bar or raised fists (Matt, Dec 24: "It depends on your intent"); they look at it | Build | Kept (D-133) |
 | Sprinting, jumping and dragging cost stamina, about 20 seconds of running from full (Matt's card, Dec 24; `BREATH` in `src/player.js`) | Build (`tools/brawl-check.js`) | Passing (D-133) |
 | The screen is kept awake while the game or the benchmark runs, and let go in the handbook (`awakeScreen` in `src/main.js`) | Build (`tools/water-check.js`) | Passing (D-125); not seen on ChromeOS |

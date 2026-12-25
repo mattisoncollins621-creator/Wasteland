@@ -98,14 +98,13 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build 4's second half, when Matt says go
+## Next: plan phase 4's other half with Matt, then build 5
 
-**The live build is `9f974a1`** (477 checks, none failed): build 3 (D-133), its touch-ups (D-135, D-136) and the first half of build 4 (D-137). **The second half waits until Matt has tried the first and says go.** After it: a planning session with him for phase 4's other half, then build 5.
+**The live build is `74c161e`** (499 checks, none failed): all of build 4 (D-137, D-138). **Do not start build 5 before a planning session with Matt** for phase 4's other half (his rule: "After build 4, plan phase 4's other half with me before build 5").
 
-**The second half is** wounded people who crawl or limp, bandages and Medicine; the molotov, fire that spreads and scorched walls; bullet holes; you bleeding; the dog losing limbs; the "Finding a body" words.
-
-**What the first half left to build on:** marks on a body go through `markBody` in `src/blood.js` (kinds `BLOOD`, `BRUISE`, `CUT`, `RAW`), never into a picture; what comes off goes through `lose` and `gore.sever`; what a body keeps between visits is `rec.hurt` in `src/bodies.js`. A new hand weapon is a shape in `src/bar.js` (`weaponMesh`, `LOOSE_WEAPONS`), a row in `WEAPONS` (`src/combat.js`) and swings in `src/blows.js`; everything else follows.
-**The machete's line for the Pack page is not written yet** (the Story chat): `about` in `src/items.js` is blank and `machete` is in `unsaid` in `tools/lint.mjs`. It has no sounds of its own: new ones cost Ludo credits, so tell Matt the cost first.
+**What build 4 left to build on:** marks on a body go through `markBody` in `src/blood.js` (kinds `BLOOD`, `BRUISE`, `CUT`, `RAW`, and `WRAP` for a bandage), never into a picture; marks on the world (blood, holes, soot) are one mesh, `src/gore.js`; what comes off goes through `lose` and `gore.sever`, the dog's too; what a body keeps between visits is `rec.hurt` and `rec.wound` in `src/bodies.js`. A new hand weapon is a shape in `src/bar.js` (`weaponMesh`, `LOOSE_WEAPONS`), a row in `WEAPONS` (`src/combat.js`) and swings in `src/blows.js`; everything else follows. A loose thing burns if it is in `BLAZE.burns` (`src/blaze.js`).
+**A check that shoots somebody dead** gets them dead: the suite turns off `WOUNDED.odds`, `WOUNDED.drops` and `LAID.odds` at its start, and `tools/hurt-check.js` turns on what it needs. Without that, about 6 in 10 would lie there hurt.
+**Build 5:** molotovs can be made (a bottle, a rag, lamp oil), if Matt wants it. **The character creator** asks which parent died, one day: put it in `memory.parent` ('mother' or 'father') and Verna's line follows.
 **A blow that reaches lands** (D-135 to D-137), unless it is blocked, parried or they are seen to get out of its way. A swing is a row in `SWING` (`src/blows.js`): judge a new one by its frame of contact beside Matt's Kingdom Come clips, not by numbers alone. **When guards go in (phase 4's other half) and the Rangers after them, give each `fighter: true`:** that is what makes them parry.
 **Moves learned over time are build 9's** (Matt's card, Dec 24: "Both ways"): picks as Melee goes up, and a few special ones taught by people.
 
@@ -150,6 +149,23 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Small extras the new bodies leave out today:** Odessa, Amos and Pearl need their glasses, and Eli his navy cap.
 - **`trousers-pressed` was replaced on Dec 24** (a stray line round the legs): take it fresh from the Art tab. No copy of it was in the repo then.
 - **Meshy:** some pieces need new 3D shapes. Count them all, give Matt the total in credits, and get his yes before making any.
+
+**The Company's mark, for whenever you next work on Company gear (the Art chat, Dec 25; approved).** `docs/ART.md` says the brass discs on the vest, the baton, the pistol and the Rangers' rifle are blank because the game adds the GGG mark. Now there is a picture of it: three G's in a ring. **Put `mark-new.png` on those discs when that gear's turn comes**, not before.
+
+- White and see-through, so the game can color them: `mark-new.png` (`27ac26c61417ba512561da10ff281991`), `mark-worn.png` (`1063a8c53252d0c2db72295083f4d581`), `mark-faint.png` (`6a2f49c4b9b2ada77fc3d42bab68be43`). A round sleeve patch: `mark-patch.png` (`74206524b9c960c51984e5625c29b9c9`). All four to look at: `company-mark.jpg` (`68901b6bc2f12c222bffeaf9a0e45df0`).
+- Get them with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569` (tried on Dec 25: it works).
+
+**For phase 6: almost everything the six main quests still needed is drawn and approved (the Art chat, Dec 25). Nothing to do before then, and none of it is built out of turn.** The hatch tunnels, Weir and his post, the papers and small things the player reads or holds, and the Rangers' uniform, cap and camp.
+
+- It is all in the plan doc's Art tab, stage 8, under "The main quests": the asset ids in the table there, the real sizes in the three hand-off lists after the pictures. Get the pictures with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569`; tell Matt if that does not work.
+- Go by the sizes in the hand-off lists, not by how big things look in the pictures.
+- Every sign, page, tag and board is blank: the game writes the words, and they are in the quests' own tabs.
+- The uniform and the cap fit Jonah's body and head, like the other outfits. Voss needs it fitted to Wren's body.
+- **Voss is under 18. The rules for the town's children hold for her: she is always fully dressed, and nothing can be taken off her.**
+- The chalk by the pump and the mark are see-through pngs that go on top of what is already there.
+- Three faces are still to come: Captain Rourke, Voss and Warren. They go in the same table: check it when phase 6 is planned.
+- Ask Matt first, with the total, before spending any Meshy credits on these.
+- Nobody has tried any of it in 3D or in the game. When phase 6 is planned, tell Matt if a picture does not give what is needed: he takes it back to the Art chat.
 
 **After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
 (armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
@@ -226,7 +242,7 @@ What it left that a later build will meet:
 
 ## Where things stand (2026-12-24, after build 4's first half)
 
-- **Phase 4, build 4, first half (begging, blood and wounds, the machete, lost limbs) is published** (D-137): `9f974a1`, 477 checks; benchmark v15, saves version 6. Before it, the melee after Kingdom Come 2 (D-136): `68fb486`, 469 checks.
+- **Phase 4, build 4 is published**, both halves: the badly hurt, bandages, the molotov, spreading fire, bullet holes, the dog's legs (D-138): `74c161e`, 499 checks; begging, blood and wounds, the machete, lost limbs (D-137): `9f974a1`, 477 checks. Benchmark v15, saves version 6.
 - **Phase 4, build 3 (the fight itself) is published** (D-133): `ebe0456`, 455 checks; benchmark v15, saves version 6.
 - **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.
 - **Build 2's ladder is put right** (D-129): `f6d9e1f`, 425 checks.

@@ -4023,9 +4023,44 @@ Matt on D-136: "fights definitely feel way better now". Still wrong: swings thro
 
 **The second half, when Matt says go:** wounded people who crawl or limp, bandages and Medicine, the molotov, fire that spreads and scorched walls, bullet holes, you bleeding, the dog losing limbs, the "Finding a body" words.
 
+**D-138. Build 4, second half: the badly hurt, bandages, you bleeding, the molotov, fire that spreads, bullet holes, the dog's legs (Dec 25).** Published as `74c161e` (499 checks, none failed). Saves version 6, benchmark v15 (not raised).
+
+Matt said "Go" on Dec 25. His cards the same day:
+
+- **Bleeding to death:** "About 2 minutes" (about 1 with an arm or a leg off).
+- **You bleeding:** "Stops by itself", in about a minute; a bandage stops it at once.
+- **Bandaging somebody you hurt:** "Makes up for part". Leaving them to die counts as a killing if anyone knows it was you.
+- **Sounds:** "Yes, all 8" (8 Ludo credits, all charged; one prompt had to be reworded after Ludo's filter refused it, and the refused one was not charged).
+
+*What was done.*
+
+- **The badly hurt** (`src/hurt.js`, `WOUNDED`; `staysHurt`, `fallHurt` in `src/npc.js`). A round or a blade that would have killed, and was not to the head, leaves about 6 in 10 lying there awake. They hold the wound, moan, call for help, turn over, and drag themselves off on their arms; the trail they leave stays. A lost leg always puts them down so; a lost arm does after a while. No more than three at once in a place. Nobody heals while they bleed. A shot, a blade or enough blows ends it, and that is a killing. They are kept through doors and saves: come back late and they are dead.
+- **Bandages** (`src/aid.js`, `AID`). E, 3.6 seconds, 2 with all of Medicine, and it teaches Medicine. Cloth goes round the wound, in the paint (`WRAP` in `src/blood.js`). They get up 9 to 14 seconds later with a third of their health and walk home. With a leg gone they lie there until they are fetched, and are not on the street again. Six times in 10 a neighbor who sees it comes, kneels and does it instead, unless you are standing over them with something in your hand.
+- **What it is worth** (`mercy` in `src/standing.js`): a beating costs 40 and 25; bandaging them gives back 13 and 7, once. Bandaging somebody you did not hurt gives 8.
+- **You bleed** after a bite of 7 or more, a weapon's 9 or more, or any round: a little under half the hit again, 15 at the most, over a minute, never below 5 health. A red drop shows under your health while it lasts.
+- **The people the story still needs** (`PROTECT`) lie there like anybody and pass out instead of dying of it (the Story chat's rule, Dec 25). They still never lose an arm or a leg.
+- **The molotov** (`src/blaze.js`, `BLAZE`). Three lie on the pier by the pry bar and the machete. Your left hand lights the rag as you draw back; it breaks into a fire 2.4 m across that burns 13 seconds. One that was never lit only breaks. Nothing burns on the water.
+- **Fire spreads** to loose things beside it (crates, cloth, paper, satchels, wooden bowls), from one to the next, three steps at the most and four things at once. They blacken and fall to charcoal or ash. A lantern or a molotov left in a fire goes up. Every fire leaves its black on the ground and up the nearest wall. Buildings do not burn.
+- **Bullet holes** (`hole` in `src/gore.js`): yours and the drifter's misses, in walls and in the ground. A round into the water makes a splash. 56 holes and scorches at the most, the oldest going first.
+- **The dog** (`LAID` in `src/creature.js`, `dogCuts` in `src/main.js`). A round finds its head or the leg it hit, by its own shape. A round can take a leg off, and a heavy swing of a blade can when it is nearly done; it goes down whimpering, tries to lift its head, and bleeds to death in about 20 seconds. Half of the blows that would have killed it leave it lying the same way. It lies there without its leg when you come back.
+- **The dog's spike** (there since D-119): a little of its back hung on a bone that nothing moves, so a dead dog had a spike standing in the air. It goes with the hips now.
+- **People scream** when they lose an arm or a leg, or catch fire.
+- **Words**, all the Story chat's: "Finding a body"; "Hurt, bleeding and bandaged", with the seven's own lines (`bandaged` on their sheets); the molotov's and the machete's lines for the Pack page; "Word is going around" in all of them. The lint holds the game to `docs/STORY.md`.
+
+**The build chat's own words, for Matt to change:** "badly hurt" and "its leg is off" in the small line that says what a blow did; the names "dog's leg" and "dog's head".
+
+**For Matt to overrule:** 6 in 10 lying there; three at once; 6 in 10 for a neighbor; what mercy gives back; that a lost leg keeps somebody off the street for good; where the molotovs lie. **From build 5** they can be made from a bottle, a rag and lamp oil, if he wants it.
+
+**Verna says "mother"** in her line until the character creator asks which parent died (`memory.parent`). Hester, Price, Corwin and Verna are not in the town yet, so their lines wait for them.
+
+**Not tested:** the feel of any of it, the eight new sounds by ear, a real controller, the Chromebook's speed with fires and wounded people at once.
+
+**Next:** phase 4's other half is planned with Matt before build 5 (his rule).
+
 ## Open items
 
-- **After D-137, for Matt's eyes and hands:** whether swings still miss; how much the view moves on foot; begging, letting go and killing; how fast blood builds up; how hard a limb is to take off; the frame rate in a bloody fight. The machete's line for the Pack page comes from the Story chat (`about` in `src/items.js`, `unsaid` in `tools/lint.mjs`).
+- **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.
+- **After D-137, for Matt's eyes and hands:** whether swings still miss; how much the view moves on foot; begging, letting go and killing; how fast blood builds up; how hard a limb is to take off; the frame rate in a bloody fight.
 - **After D-136, for Matt's eyes and hands:** the redrawn swings and punches in motion; whether the view moves too much with them; parrying (is the shield early enough, does it get in the way); kneeling over somebody on the ground.
 - **After D-135, for Matt's eyes, ears and hands:** the new swings, punches and lock in motion; the hurt voices by ear (sound test room: a man or a woman hit lightly, hit hard, going down, bumping the head); whether people now differ enough in how much they take.
 - **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);
