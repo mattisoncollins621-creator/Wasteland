@@ -4057,6 +4057,45 @@ Matt said "Go" on Dec 25. His cards the same day:
 
 **Next:** phase 4's other half is planned with Matt before build 5 (his rule).
 
+**D-139. Phase 4's other half, planned with Matt on cards (Dec 25).** A plan: nothing is built yet. What the story already settled stands (Story lock, "Lore: law, fences and gear" and "Lore: Goodhaven's law"; Phase 4 words, part 2).
+
+*The order.* Four new builds go in before stealth. Builds 5 to 9 keep their numbers, because the Story tab's words are marked with them; the new ones are A to D.
+
+- **A. The law and the watch.** One record of every crime: what, whose, who saw it, who was seen near it. Proof is what the story says (caught in the act, two townsfolk's word, stolen goods in the pack); anything less is suspicion. Gus and two of the townsfolk on the watch. Fines, a night in the lock-up, working it off, the thief's mark, the night light rule, doors and people by standing. "Getting caught, and keeping people quiet" moves here from build 6: its words are final and it is the same rule.
+- **B. Hand weapons.** Nine more and the torch; the weapon wheel; wear and repair; the Pack's sections.
+- **C. Guns.** Seven more, their ammunition, the three marked spots for attachments, old guns in homes.
+- **D. Clothes and armor.** Your own clothes changed from the Pack, armor, hats, gloves, the turning 3D preview.
+- Then **5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds.**
+
+*Matt's cards.*
+
+- **After the law:** "Weapons, then clothes".
+- **Trials, exile and the boat:** "Phase 6, with the Council".
+- **Caught for a killing until then:** "Three days locked up, big fine". Your weapons are taken too, and the town remembers.
+- **How you find out you are suspected:** "People show it, plus the handbook": cold looks and questions, and a plain line on the Standing page.
+- **Saying no to a search:** "You can, and it looks bad". Suspicion goes up and they keep an eye on you. With real proof you cannot refuse.
+- **Running or fighting:** "Chase with clubs, knock you out". You wake in the lock-up. The shotgun comes out only if you draw a gun or a blade.
+- **The lock-up:** "Dark screen now, real cell in phase 5". Breaking out comes with the real cell.
+- **How long suspicion lasts:** "Check the notes". They give no number for it; the nearest is his card of Dec 22 that a secret fades after about a week of game days. So: a week.
+- **Weapons:** "Two halves, hand weapons first".
+- **Switching:** in his words, "I think the right button on the d pad brings up the pistol. Maybe if you hold it down it brings up a weapon wheel?" So: a tap draws or puts away, as it does today; held, the wheel. The same on the keyboard with 2. You choose up to eight for it in the Pack. Going round what you carry by holding F goes into the wheel.
+- **Wear:** "Slowly, and never break". Worn gear works a little worse until it is mended, which gives Repair its use.
+- **Taking clothes off people, and disguises:** "Phase 5, with the new bodies".
+- **What you can put on:** all four: top, trousers and boots; one armor piece over them; a hat or helmet; gloves.
+- **The Pack:** "Sections across the top": Weapons, Clothes, Food and medicine, Quest things, The rest. The seven main tabs stay.
+- **Backgrounds** give all three besides the two skills and their replies: starting money that fits, one thing you brought home, your arrival clothes. The head start is "Enough for a first perk in each".
+
+*Readings, for Matt to overrule.*
+
+- The public shamings (the gull stool, the net, the shame apron) come with the town in phase 5, where The Man on the Gull Stool needs the stool anyway. Until then a repeated small offense costs a bigger fine.
+- Gus and the watch use the bodies there are until phase 5 gives them their own faces and jackets.
+- The watch's club is made in A, ahead of the others, and its old shotgun too.
+- In build 6 only the drifter is there to be a fence. The other three come with the ice house and the ships in phase 5.
+- The Pack's sections come in B, because that is when the Pack fills up.
+- The Company's mark goes on the baton's disc in B, the pistol's in C and the vest's in D.
+
+*What each needs from others.* A: the watch's words, from the Story chat, before it can be finished. D: a picture of gloves from the Art chat (none is drawn for Jonah and Wren), and Matt sees a picture of the Pack and You pages with the 3D preview before they are built. B and C: tried in code from the pictures first, as the pry bar and the machete were, at no cost; any Meshy credits are asked for first, with the total. Before build 7, remind Matt about a second builder.
+
 ## Open items
 
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.

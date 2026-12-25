@@ -98,9 +98,15 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: plan phase 4's other half with Matt, then build 5
+## Next: build A, the law and the watch, when Matt says go
 
-**The live build is `74c161e`** (499 checks, none failed): all of build 4 (D-137, D-138). **Do not start build 5 before a planning session with Matt** for phase 4's other half (his rule: "After build 4, plan phase 4's other half with me before build 5").
+**The live build is `74c161e`** (499 checks, none failed): all of build 4 (D-137, D-138). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
+
+**The order now:** A the law and the watch; B hand weapons, the wheel, wear, the Pack's sections; C guns; D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them.
+
+**Build A waits for two things:** Matt's go, and the watch's words from the Story chat (he was given the prompt on Dec 25). "Getting caught, and keeping people quiet" (Phase 4 words, part 2, and the lines marked build 6 in parts 3 and 4 that go with it) is final and belongs to A now.
+
+**Not in phase 4 any more:** taking clothes off people, disguises, the public shamings, the real cell and breaking out of it (phase 5); trials, exile and the boat (phase 6).
 
 **What build 4 left to build on:** marks on a body go through `markBody` in `src/blood.js` (kinds `BLOOD`, `BRUISE`, `CUT`, `RAW`, and `WRAP` for a bandage), never into a picture; marks on the world (blood, holes, soot) are one mesh, `src/gore.js`; what comes off goes through `lose` and `gore.sever`, the dog's too; what a body keeps between visits is `rec.hurt` and `rec.wound` in `src/bodies.js`. A new hand weapon is a shape in `src/bar.js` (`weaponMesh`, `LOOSE_WEAPONS`), a row in `WEAPONS` (`src/combat.js`) and swings in `src/blows.js`; everything else follows. A loose thing burns if it is in `BLAZE.burns` (`src/blaze.js`).
 **A check that shoots somebody dead** gets them dead: the suite turns off `WOUNDED.odds`, `WOUNDED.drops` and `LAID.odds` at its start, and `tools/hurt-check.js` turns on what it needs. Without that, about 6 in 10 would lie there hurt.
@@ -167,9 +173,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - Ask Matt first, with the total, before spending any Meshy credits on these.
 - Nobody has tried any of it in 3D or in the game. When phase 6 is planned, tell Matt if a picture does not give what is needed: he takes it back to the Art chat.
 
-**After builds 3 and 4, before build 5: plan phase 4's other half with Matt, on question cards.** Crime and law (suspicion, the watch, punishments, fences, trials), gear and changing clothes
-(armour, taking clothes, disguises, the guns and melee weapons), and backgrounds. Its story was finished Dec 21 and 22: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4
-tab's "How the phase 4 notes connect", and phase 4's rows in Game needs. Stealth and trading depend on it. **Bring it up with him if he doesn't.**
+**Phase 4's other half is planned (D-139).** Its story: the Story lock's "Lore: Goodhaven's law" and "Lore: law, fences and gear", the Phase 4 tab's "How the phase 4 notes connect", and phase 4's rows in Game needs.
 All eight side quests are final, and what they ask of that session is in the Phase 4 tab, "What the final side quests ask of that session" (Story chat, Dec 24): locked doors and whose pocket the key is in, a witness who says nothing, a theft noticed days later, fences who change their minds, the gull stool.
 Three more for the same session (Matt, Dec 24; the Phase 4 tab, "Three more for that planning session"): **the menu must stay organized as things are added** (every build that adds things to carry, wear or fit says where they go;
 the Pack is one long list under headings today, `src/pack.js`); gun attachments must be seen on the gun, with no mini game needed (phase 7, the three marked spots the same on every gun); and a turning 3D preview for clothes and
