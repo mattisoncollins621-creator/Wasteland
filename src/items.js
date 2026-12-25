@@ -27,6 +27,8 @@ export const ITEMS = {
   thrown: { name: 'Crate', lb: 30, kind: 'junk', handsOnly: true, worth: 0, about: 'A full cargo crate. Too big for your pack. Carry it in both hands.' },
   // What a killing round can take off someone (src/gore.js): carried in the hands, never packed.
   head: { name: 'Head', lb: 10, kind: 'junk', handsOnly: true, worth: 0, about: 'Somebody’s head. Carry it in your hands. People will have questions.' },
+  doghead: { name: 'Dog’s head', lb: 7, kind: 'junk', handsOnly: true, worth: 0, about: '' },
+  dogleg: { name: 'Dog’s leg', lb: 3, kind: 'junk', handsOnly: true, worth: 0, about: '' },
   arm: { name: 'Arm', lb: 4, kind: 'junk', handsOnly: true, worth: 0, about: 'Somebody’s arm. Carry it in your hands.' },
   leg: { name: 'Leg', lb: 9, kind: 'junk', handsOnly: true, worth: 0, about: 'Somebody’s leg. Carry it in your hands.' },
   pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note', reads: 'pamphlet', worth: 0, about: 'One of Faye’s pamphlets. Read it to see what the Company people tell folks.' },
@@ -36,11 +38,13 @@ export const ITEMS = {
   cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'junk', worth: 0, about: 'The banner from the corner of the square. Odessa wants it.' },
   // The first weapon held in the hand (phase 4, build 3, D-133; src/bar.js). (The pack says nothing of it yet: its line is the Story chat's to write.)
   pry_bar: { name: 'Pry bar', lb: 4.5, kind: 'weapon', hold: true, worth: 18, about: 'A plain steel pry bar, with a rag wrapped around the grip. Big enough to fight with.' },
-  machete: { name: 'Machete', lb: 1.5, kind: 'weapon', hold: true, worth: 24, about: '' },
+  machete: { name: 'Machete', lb: 1.5, kind: 'weapon', hold: true, worth: 24, about: 'A broad machete with a nicked edge, for cutting marsh reeds. It’ll cut more than reeds.' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon', worth: 120, about: 'A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead.' },
   rounds: { name: '.38 round', lb: 0.03, kind: 'ammo', worth: 1, about: 'One round for the revolver.' },
   ammo_box: { name: 'Box of .38 rounds', lb: 0.4, kind: 'ammo', gives: ['rounds', 12], worth: 12, about: 'Twelve rounds for the revolver. Taking the box puts the rounds in your pack.' },
+  // (Thrown, its rag is lit first: src/blaze.js, D-138. Its line for this page is the Story chat's to write.)
+  molotov: { name: 'Molotov', lb: 1.6, kind: 'weapon', hold: true, worth: 9, about: 'A green beer bottle, half full of lamp oil, with a rag in the neck. Once it’s lit, don’t hang on to it.' },
   bandage: { name: 'Bandage', lb: 0.1, kind: 'aid', heals: 10, mendsLimbs: true, worth: 4, about: 'A clean bandage. Use it to get some health back and help a hurt arm or leg. It does more the better your Medicine.' },
   // Gear. Outfits are whole sets of clothes (some are armour); the rest go on top (people.js builds them).
   work_clothes: { name: 'Work clothes', lb: 4, kind: 'gear', slot: 'outfit', armour: 2, worth: 10, about: 'Plain work clothes. A little protection.' },

@@ -71,6 +71,9 @@ function turnOf(A) {
   return h * (1 - ease((A.t - A.peak) / (1 - A.peak)));
 }
 
+/** Bandaging somebody: how many times the roll goes over, how far to each side (m), and how high over the wound. */
+const rollMesh = (scene) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.066, 12), new THREE.MeshLambertMaterial({ color: 0xc4b592 })); m.name = 'bandage'; scene.add(m); return m; };
+const TEND = { turns: 4.5, wide: 0.13, high: 0.075 };
 export class PlayerBody {
   constructor(scene) {
     this.scene = scene; this.person = null; this.fists = false; this.always = false;
@@ -378,6 +381,8 @@ export class PlayerBody {
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
+    // (The roll of bandage in your fingers.)
+    if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
     // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
     // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
     // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)
@@ -473,6 +478,13 @@ export class PlayerBody {
       both((sg) => ({ p: at(V, sg * 0.23, -0.2 - 0.3 * press, 0.32 - 0.1 * press), f: dirn(V, -sg * 0.35, 0.05, 1), n: dirn(V, 0, -1, 0), w: u < 0.62 ? 1 : 0, hand: 'press' }));
       return out;
     }
+    // Bandaging somebody (D-138): the left hand flat on the wound, holding the end of it down; the right takes the roll over and round, from side to side.
+    if (player.tending) {
+      const T = player.tending, C = T.at().clone(), V = frame(0), th = T.u * TEND.turns * Math.PI * 2, x = Math.cos(th), y = Math.abs(Math.sin(th)), press = 0.006 * Math.sin(th * 2);
+      out.l = { ...palmOn(-1, C.clone().addScaledVector(V.R, -0.035).addScaledVector(UP, 0.03 - press), dirn(V, 0.55, 0, 0.8), new THREE.Vector3(0, -1, 0), 'flat', 1), firm: false };
+      const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
+      out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
+    }
     // Swimming somebody in (D-125): a hand over each of their shoulders, from behind their head.
     if (player.tow?.sea && player.dragging) {
       const S = player.dragging.rag?.shoulders(), H = player.tow; if (!S) return out;
@@ -550,6 +562,9 @@ export class PlayerBody {
         out.r = palmOn(1, O.clone().addScaledVector(a, Math.min(r, 0.05)).addScaledVector(V.U, -0.012), f, n, r > 0.062 ? 'cup' : this.gripPose, 1, gripAlong(r));
       }
       this.lastBig = big;
+      // (Lighting the rag of it: the left hand comes up with the match, and goes. D-138.)
+      const lights = player.throwing?.style === 'bomb' ? player.throwing.t : null;
+      if (lights != null && lights < 0.6) { const rag = new THREE.Vector3(0, h[1] - 0.02, 0).applyQuaternion(held.mesh.quaternion).add(O), w = lights < 0.5 ? 1 : 0; out.l = { ...palmOn(-1, rag.addScaledVector(V.R, -0.055 - 0.05 * Math.max(0, 1 - lights / 0.2)).addScaledVector(V.F, -0.03).addScaledVector(V.U, -0.035), dirn(V, 0.75, 0.35, 0.5), dirn(V, 0.35, -0.3, 0.85), 'grip', w) }; return out; }
       if (!lh) { if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn); return out; }
     }
     const kept = out.l;                                            // (the hand with the lantern in it goes on holding it, whatever the other does)

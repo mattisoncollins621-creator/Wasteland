@@ -21,7 +21,7 @@ import { sameMarks, bleedOn, markBody, markThing, cleanPaint, bodyParts, BLOOD }
  *   gore 1), their size (m), and how long a run of blood down the wall is (m).
  * spurt: a fresh stump pumps: for how long (s), how often (s), how many drops at first, how fast (m/s).
  * drip: a severed part drips as it flies: for how long (s), how often (s).
- * bleed: how many seconds someone lives with a leg off, and with an arm off (soonest, latest).
+ * others: marks kept that are not blood: rounds' holes, scorched ground, soot on a wall (the oldest go first).
  * wounds: marks kept on one body (the oldest go first); woundsAll: on all the bodies in a place together (each is a
  *   thing of its own to draw).
  * head: a killing round to the head (D-090: it bursts or caves in, it does not come off whole). burst: the chance it
@@ -37,7 +37,7 @@ export const GORE = {
   pool: { radius: [0.5, 0.8], grow: 9 }, sever: { head: 0.8, limb: 0.9, living: 0.4 }, pieces: 12,
   wall: { reach: 3.2, marks: [3, 8], size: [0.07, 0.19], run: [0.18, 0.42] },
   spurt: { time: 4.5, every: 0.42, drops: 9, speed: [1.6, 3.4] }, drip: { time: 1.8, every: 0.07 },
-  bleed: { leg: [5, 9], arm: [14, 24] }, wounds: 8, woundsAll: 48,
+  wounds: 8, others: 56, woundsAll: 48,
   head: { burst: [0.7, 0.3], near: 7, bits: 16, speed: [1.2, 4.2], size: [0.012, 0.034], dent: [0.075, 0.03, 0.115, 0.058], pit: [0.03, 0.062], crush: [[0.085, 0.105], [0.034, 0.048]] }, bits: 64,
 };
 const CUT = { head: 'Head', leftArm: 'lowerarm_l', rightArm: 'lowerarm_r', leftLeg: 'calf_l', rightLeg: 'calf_r' };
@@ -48,6 +48,11 @@ const THICKEST = { lowerarm: 0.066, upperarm: 0.08, calf: 0.08, thigh: 0.105 }; 
 // How a cut-off forearm or shin is held (D-122): its own y (from the cut to the hand or foot) points down and back
 // towards you, so the raw end stands up, ahead and a little to the left, as you would hold a club.
 const HELD_LIMB = (() => { const y = new THREE.Vector3(0.34, -0.72, 0.6).normalize(), x = new THREE.Vector3(1, 0, 0).addScaledVector(y, -y.x).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); })();
+// The dog's own (D-138): its head, half way up the neck, and its legs, below the shoulder and the hip or at them.
+const DOG_CUT = { head: 'neck2', frontLeft: 'frontLwrL', frontRight: 'frontLwrR', rearLeft: 'rearLwrL', rearRight: 'rearLwrR' };
+const DOG_CUT_HIGH = { frontLeft: 'frontUprL', frontRight: 'frontUprR', rearLeft: 'rearUprL', rearRight: 'rearUprR' };
+Object.assign(THICK, { neck2: 0.06, frontLwr: 0.03, rearLwr: 0.036, frontUpr: 0.04, rearUpr: 0.055 });
+const thickOf = (name) => THICK[name.replace(/(_[lr]|(?<=[a-z])[LR])$/, '')] || 0.05;
 const RAG_GRIP = (name) => RAG.grip[name.startsWith('lowerarm') ? 'arm' : 'leg'];
 /** Smooth shading for a shape whose triangles share no points: points in the same place get the same way out. */
 function smooth(g) {
@@ -56,7 +61,7 @@ function smooth(g) {
   for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, a = at.get(k); if (a) { a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); a[3].push(i); } else at.set(k, [n.getX(i), n.getY(i), n.getZ(i), [i]]); }
   for (const [x, y, z, list] of at.values()) { const l = Math.hypot(x, y, z) || 1; for (const i of list) n.setXYZ(i, x / l, y / l, z / l); }
 }
-const MAX = 320, G = 9.8, CELLS = 4;
+const MAX = 320, G = 9.8, CELLS = 7;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 const rand = (a, b) => a + Math.random() * (b - a), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -78,6 +83,12 @@ function splatTexture() {
   { const x0 = N * 2.5; for (let i = 0; i < 22; i++) { const a = R(0, 6.2832), d = Math.sqrt(rnd()) * 54; dot(x0 + Math.cos(a) * d * 0.8, 64 + Math.sin(a) * d, R(1.4, i < 4 ? 8 : 4.5)); } }
   // 3: on a wall: a blot near the top, and the blood runs down from it and gathers in a bead
   { const x0 = N * 3.5; blob(x0, 28, 21, 0.3); for (const [dx, len, w] of [[-8, 62, 5.5], [5, 86, 6.5], [13, 40, 4]]) { g.fillRect(x0 + dx - w / 2, 30, w, len); dot(x0 + dx, 30 + len, w * 0.72); } for (let i = 0; i < 6; i++) dot(x0 + R(-30, 30), R(6, 60), R(1.2, 3.5)); }
+  // Three that are not blood (D-138), in their own colors: 4, a round's hole, chipped pale round a dark middle; 5, scorched ground; 6, soot up a wall from a fire at its foot.
+  const soft = (x, y, r, col, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(0.55, `rgba(${col},${a * 0.6})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  { const x0 = N * 4.5; g.fillStyle = 'rgba(176,162,138,0.82)'; blob(x0, 64, 40, 0.55, 15); g.fillStyle = 'rgba(120,106,86,0.9)'; blob(x0 + 2, 66, 31, 0.5, 13); for (let i = 0; i < 7; i++) { const a = R(0, 6.2832), l = R(38, 58); g.strokeStyle = 'rgba(48,40,32,0.8)'; g.lineWidth = R(1, 2.4); g.beginPath(); g.moveTo(x0 + Math.cos(a) * 20, 64 + Math.sin(a) * 20); g.lineTo(x0 + Math.cos(a + 0.12) * l, 64 + Math.sin(a + 0.12) * l); g.stroke(); }
+    g.fillStyle = '#2b231b'; blob(x0, 64, 23, 0.35, 14); g.fillStyle = '#050403'; blob(x0 + 1, 65, 17, 0.25, 14); }
+  g.save(); g.beginPath(); g.rect(N * 5, 0, N, N); g.clip(); { const x0 = N * 5.5; soft(x0, 64, 60, '9,7,5', 0.75); for (let i = 0; i < 46; i++) { const a = R(0, 6.2832), d = Math.sqrt(rnd()) * 40; soft(x0 + Math.cos(a) * d, 64 + Math.sin(a) * d, R(7, 20), '9,7,5', R(0.14, 0.4)); } for (let i = 0; i < 26; i++) { const a = R(0, 6.2832), d = R(34, 54); g.fillStyle = `rgba(12,9,7,${R(0.25, 0.6)})`; dot(x0 + Math.cos(a) * d, 64 + Math.sin(a) * d, R(0.8, 2.6)); } } g.restore();
+  g.save(); g.beginPath(); g.rect(N * 6, 0, N, N); g.clip(); { const x0 = N * 6.5; for (let i = 0; i < 90; i++) { const u = rnd() ** 1.35, y = 122 - u * 108, w = 40 * (1 - u * 0.62); soft(x0 + R(-w, w) * 0.72 + Math.sin(u * 7) * 5, y, R(8, 20) * (1 - u * 0.25), '10,8,6', R(0.12, 0.34) * (1 - u * 0.62)); } } g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -148,17 +159,19 @@ export function makeGore(scene) {
   const splats = splatTexture();
   const stainMat = new THREE.MeshPhongMaterial({ map: splats, transparent: true, alphaTest: 0.04, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false, ...wet });
   stainMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cell;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cell; varying float vCell;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCell = cell;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vec2((uv.x + cell) / ${CELLS}.0, uv.y);\n#endif`);
+    // (Soot and splintered wood do not shine as blood does.)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCell;').replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nif (vCell > 3.5) specularStrength = 0.;');
   };
   // (The first few places in the list are the pools under bodies, kept apart so that later drops do not use them up.)
-  const ALL = GORE.pools + GORE.stains, plane = new THREE.PlaneGeometry(2, 2), cells = new THREE.InstancedBufferAttribute(new Float32Array(ALL), 1);
+  const ALL = GORE.pools + GORE.stains + GORE.others, plane = new THREE.PlaneGeometry(2, 2), cells = new THREE.InstancedBufferAttribute(new Float32Array(ALL), 1);
   plane.setAttribute('cell', cells);
   const stains = new THREE.InstancedMesh(plane, stainMat, ALL);
   const none = new THREE.Matrix4().makeScale(0, 0, 0), wipe = () => { for (let i = 0; i < ALL; i++) { stains.setMatrixAt(i, none); stains.setColorAt(i, _c.setRGB(0.3, 0.02, 0.02, THREE.SRGBColorSpace)); } stains.instanceMatrix.needsUpdate = true; stains.instanceColor.needsUpdate = true; };
   wipe(); stains.frustumCulled = false; scene.add(stains);
   stains.renderOrder = 11;                                          // after the ground, which is drawn last of all the solid things (src/ground.js, D-048)
-  const S = []; let next = 0, nextPool = 0, marks = 0, onWalls = 0, now = 0;   // { x, y, z, r, R, rate, q, sx, sy, cell, wall }
+  const S = []; let next = 0, nextPool = 0, nextOther = 0, marks = 0, onWalls = 0, now = 0;   // { x, y, z, r, R, rate, q, sx, sy, cell, wall }
   // The puff at the wound: a few soft red sprites, used in turn.
   const mistTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     r.addColorStop(0, 'rgba(120,10,10,0.9)'); r.addColorStop(0.5, 'rgba(110,8,8,0.4)'); r.addColorStop(1, 'rgba(100,5,5,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
@@ -203,12 +216,13 @@ export function makeGore(scene) {
   /** Put a mark in the list (a pool in its own places), of one of the four shapes, lying as `q` says. */
   const mark = (o, pool = false) => {
     let i;
-    if (pool) { i = nextPool; nextPool = (nextPool + 1) % GORE.pools; } else { i = GORE.pools + next; next = (next + 1) % GORE.stains; }
-    if (!S[i]) marks++; else if (S[i].wall) onWalls--;
+    if (o.color) { i = GORE.pools + GORE.stains + nextOther; nextOther = (nextOther + 1) % GORE.others; }
+    else if (pool) { i = nextPool; nextPool = (nextPool + 1) % GORE.pools; } else { i = GORE.pools + next; next = (next + 1) % GORE.stains; }
+    if (!o.color) { if (!S[i]) marks++; else if (S[i].wall) onWalls--; }
     if (o.wall) onWalls++;
     S[i] = o; cells.setX(i, o.cell); cells.needsUpdate = true;
     // (Dark, as blood is once it is out: a pool darker still. The numbers are colours as seen, not as lit.)
-    const k = pool ? rand(0.62, 0.78) : rand(0.8, 1.2); stains.setColorAt(i, _c.setRGB(0.4 * k, 0.032 * k, 0.03 * k, THREE.SRGBColorSpace)); stains.instanceColor.needsUpdate = true;
+    const k = pool ? rand(0.62, 0.78) : rand(0.8, 1.2); if (o.color) _c.setRGB(...o.color); else _c.setRGB(0.4 * k, 0.032 * k, 0.03 * k, THREE.SRGBColorSpace); stains.setColorAt(i, _c); stains.instanceColor.needsUpdate = true;
     putStain(i);
     return i;
   };
@@ -233,7 +247,7 @@ export function makeGore(scene) {
   };
   const api = {
     on: true,
-    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S; }, get pumping() { return E.length; }, get bits() { return B.filter(Boolean).length; }, get bitsFlying() { return B.filter((b) => b && !b.rest).length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
+    get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S.slice(0, GORE.pools + GORE.stains); }, get others() { return S.slice(GORE.pools + GORE.stains).filter(Boolean); }, get pumping() { return E.length; }, get bits() { return B.filter(Boolean).length; }, get bitsFlying() { return B.filter((b) => b && !b.rest).length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
     /** How to find the ground under a point: (x, y, z) => its height. Set by the game for each place. */
     ground: null,
     /** Where a falling drop comes down: (x, y, z) => { y, wet } (D-108: the water's surface off an edge). */
@@ -241,7 +255,7 @@ export function makeGore(scene) {
     /** (tests) How many drops and bits went into the water. */
     sank: 0,
     /** (tests) Where the marks on the ground and walls are: [{ x, y, z, wall }]. */
-    markList: () => S.filter(Boolean).map((o) => ({ x: o.x, y: o.y, z: o.z, wall: !!o.wall })),
+    markList: () => S.filter((o) => o && !o.color).map((o) => ({ x: o.x, y: o.y, z: o.z, wall: !!o.wall })),
     /** How to find a wall or a still thing along a line: (from, dir, reach) => { point, normal, dist } or null. Set by the game for each place. */
     wall: null,
     /** A sound made by blood: (kind, at, loudness, reach). Set by the game. */
@@ -286,6 +300,17 @@ export function makeGore(scene) {
       const pool = R > 0, i0 = pool ? nextPool : GORE.pools + next;
       return mark({ x, y: floor + 0.012 + i0 * 0.00012, z, r, R, rate: R > r && grow > 0 ? (R - r) / grow : 0, q: lying(rand(-1, 1), rand(-1, 1)), sx: pool ? rand(0.9, 1.15) : rand(0.8, 1.25), sy: 1, cell: pool || Math.random() < 0.7 ? 0 : 2 }, pool);
     },
+    /** A flat picture on whatever faces `n` at `p`: turned any way, or with its own up the wall's up. */
+    face(n, turn = null) { const nrm = _v2.set(n.x, n.y, n.z).normalize(), up = _v3.copy(UP).addScaledVector(nrm, -nrm.y); if (up.lengthSq() < 1e-4) up.set(1, 0, 0); up.normalize(); const q = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(new THREE.Vector3().crossVectors(up, nrm), up.clone(), nrm.clone())); return turn == null ? q : q.multiply(_q.setFromAxisAngle(Z, turn)); },
+    /** A round has gone into something that does not move (D-138): its hole, `r` across the chipped edge. */
+    hole(p, n, r = 0.036) { const l = Math.hypot(n.x, n.y, n.z) || 1, lift = 0.006 + (nextOther % 40) * 0.0002; api.holes = (api.holes || 0) + 1; return mark({ x: p.x + n.x / l * lift, y: p.y + n.y / l * lift, z: p.z + n.z / l * lift, r, R: 0, rate: 0, q: api.face(n, rand(0, 6.283)), sx: rand(0.85, 1.15), sy: rand(0.85, 1.15), cell: 4, color: [1, 1, 1], wall: false }); },
+    /** What a fire leaves: the ground black under it (n: up), or soot up the wall it burned against, from `p` at its foot, `w` wide and `h` high. It comes as the fire burns: over `grow` seconds. */
+    soot(p, n, w, h = 0, grow = 0) {
+      const lift = 0.008 + (nextOther % 40) * 0.00025, up = h > 0; api.sooty = (api.sooty || 0) + (up ? 1 : 0);
+      return mark({ x: p.x + n.x * lift, y: p.y + n.y * lift + (up ? h * 0.42 : 0), z: p.z + n.z * lift, r: grow ? 0.35 : 1, R: 1, rate: grow ? 0.65 / grow : 0, q: api.face(n, up ? rand(-0.06, 0.06) : rand(0, 6.283)), sx: w / 2 * rand(0.9, 1.15), sy: (up ? h : w) / 2, cell: up ? 6 : 5, color: [1, 1, 1], wall: false });
+    },
+    /** Somebody has dragged themselves over this, bleeding: a long smear the way they go (`yaw`). */
+    smear(x, floor, z, yaw, r) { if (!api.on) return -1; return mark({ x, y: floor + 0.012 + (GORE.pools + next) * 0.00012, z, r, R: 0, rate: 0, q: lying(Math.sin(yaw), Math.cos(yaw)), sx: rand(0.7, 1), sy: rand(2, 2.9), cell: Math.random() < 0.75 ? 0 : 2 }); },
     /** The mark of a drop that came down going (vx, vz) along the ground: thrown out along its way if it came in low. */
     streak(x, floor, z, r, vx, vz, low) {
       if (!api.on) return -1;
@@ -436,22 +461,22 @@ export function makeGore(scene) {
      * such part).
      */
     sever(npc, part, dir, area) {
-      if (!api.on || !CUT[part]) return null;
+      const beast = !!npc.kindName, LOW = beast ? DOG_CUT : CUT, HIGH = beast ? DOG_CUT_HIGH : CUT_HIGH; if (!api.on || !LOW[part]) return null;
       if (part.endsWith('Arm')) { if (part === 'rightArm') npc.letGoOf?.(); npc.fisted?.(false); }       // (what it held falls by itself, and the part has its own hand: D-133)
-      const gone = npc.severed?.[part], high = !!gone && !!CUT_HIGH[part] && !npc.severed[part + 'High'];
+      const gone = npc.severed?.[part], high = !!gone && !!HIGH[part] && !npc.severed[part + 'High'];
       if (gone && !high) return null;
-      const name = high ? CUT_HIGH[part] : CUT[part];
+      const name = high ? HIGH[part] : LOW[part];
       const bones = {}; let body = null;
       npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; else if (o.isSkinnedMesh && !body) body = o; });
       const b = bones[name]; if (!b || !body) return null;
       npc.obj.updateWorldMatrix(true, true); body.updateMatrixWorld(true); body.skeleton.update();       // (the skin's own frame too: it is brought up to date only when it is drawn)
       const cut = b.getWorldPosition(new THREE.Vector3()), piece = new THREE.Group(), box = new THREE.Box3(), center = new THREE.Vector3();
-      const r = (THICK[name.replace(/_[lr]$/, '')] || 0.05) * (npc.scale || 1), big = npc.scale || 1;
+      const r = thickOf(name) * (npc.scale || 1), big = npc.scale || 1;
       // The piece's own axes (D-122): y along the limb from the cut to its far end (for a head, up), so that it is a
       // long thin thing that lies and is held as one, whichever way it was turned when it came off.
       const turn = new THREE.Quaternion(), back = new THREE.Quaternion(), along = new THREE.Vector3(0, 1, 0);
       let own = null, hold = null; const paints = [], paint = (m) => { const n = sameMarks(m, samePaint(m)); if (n !== m) paints.push(n); return n; };
-      if (part === 'head') {
+      if (part === 'head' && !beast) {
         markBody(npc, 'head', cut, { kind: BLOOD, r: 0.062 * big, k: 1, run: 0.05, soak: 1 });
         // The head (and whatever is on it: a hat, glasses, the blood of an earlier wound) is a rigid thing on the neck's last bone: it is lifted off whole.
         const kids = b.children.filter((c) => !c.isBone && c.visible && !c.userData.stump);
@@ -468,7 +493,7 @@ export function makeGore(scene) {
       } else {
         // A limb: the body's skin that hangs on the bones below the cut, where it is now, cut off clean across the
         // joint. (D-122: only triangles that hung wholly below it were taken, which left the sleeve in ribbons.)
-        const kid = b.children.find((c) => c.isBone), far = kid ? kid.getWorldPosition(new THREE.Vector3()) : cut.clone().add(UP); along.copy(far).sub(cut).normalize();
+        const kid = beast ? bones[part === 'head' ? 'head' : name.replace(/Lwr|Upr/, 'Foot')] : b.children.find((c) => c.isBone), far = kid ? kid.getWorldPosition(new THREE.Vector3()) : cut.clone().add(UP); along.copy(far).sub(cut).normalize();
         // (Its front: the way the foot points; for an arm, the back of the hand.)
         const toe = name.startsWith('calf') ? bones[name.replace('calf', 'ball')] || bones[name.replace('calf', 'ball_leaf')] : null, side = new THREE.Vector3();
         if (toe) side.copy(far).sub(toe.getWorldPosition(_v)); else side.set(name.endsWith('_l') ? 1 : -1, 0, 0).applyQuaternion((kid || b).getWorldQuaternion(_q));
@@ -478,7 +503,7 @@ export function makeGore(scene) {
         const g = body.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, uv = g.attributes.uv, idx = g.index, nv = g.attributes.position.count;
         const inPart = new Uint8Array(nv);           // (below the cut, by the bone each point hangs on most)
         for (let v = 0; v < nv; v++) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > bw) { bw = w; best = si.getComponent(v, k); } } inPart[v] = set.has(best) ? 1 : 0; }
-        const pos = [], uvs = [], nt = idx ? idx.count : nv, grip = kid && !b.name.startsWith('upperarm') && !b.name.startsWith('thigh') ? RAG_GRIP(name) : null, end = far.distanceTo(cut), thick = (THICKEST[name.replace(/_[lr]$/, '')] || 0.09) * big;
+        const pos = [], uvs = [], nt = idx ? idx.count : nv, grip = kid && !beast && !b.name.startsWith('upperarm') && !b.name.startsWith('thigh') ? RAG_GRIP(name) : null, end = far.distanceTo(cut), thick = beast ? 9 : (THICKEST[name.replace(/_[lr]$/, '')] || 0.09) * big;
         // (A corner in the piece's own axes, from the cut. Near the cut the cloth is drawn in to the raw end, so no one
         // sees into an empty sleeve; where a hand goes round it, it is drawn in to that.)
         const corner = (v) => { body.getVertexPosition(v, _v).applyMatrix4(body.matrixWorld).sub(cut).applyQuaternion(back); return [_v.x, _v.y, _v.z, uv ? uv.getX(v) : 0, uv ? uv.getY(v) : 0]; };
@@ -513,16 +538,16 @@ export function makeGore(scene) {
         b.scale.setScalar(0.0001);                                   // what is left of it on the body closes to nothing at the joint
       }
       // The two raw ends: on the body where it came off (facing out along the limb), and on the part (facing back).
-      const on = part === 'head' ? b : b.parent;
-      const out = part === 'head' ? b.position.clone().normalize().applyQuaternion(b.quaternion.clone().invert()) : b.position.clone().normalize();
+      const top = part === 'head' && !beast, on = top ? b : b.parent;
+      const out = top ? b.position.clone().normalize().applyQuaternion(b.quaternion.clone().invert()) : b.position.clone().normalize();
       if (out.lengthSq() < 0.5) out.set(0, 1, 0);
-      const stump = rawEnd(on, part === 'head' ? new THREE.Vector3() : b.position, out, r);
+      const stump = rawEnd(on, top ? new THREE.Vector3() : b.position, out, r);
       markBody(npc, 'body', cut, { kind: BLOOD, r: r * 1.8, k: 1, run: 0.24, soak: 1 }); bleedOn(npc);
       const end = rawEnd(piece, cut.clone().sub(center).applyQuaternion(back), new THREE.Vector3(0, -1, 0), r * 0.95);
       piece.userData.hold = hold;
       (npc.severed ??= {})[high ? part + 'High' : part] = true;
       const size = box.getSize(new THREE.Vector3()), half = [Math.max(0.05, size.x * 0.45), Math.max(0.05, size.y * 0.45), Math.max(0.05, size.z * 0.45)];
-      piece.name = part === 'head' ? 'head' : part.endsWith('Arm') ? 'arm' : 'leg';
+      piece.name = beast ? (part === 'head' ? 'doghead' : 'dogleg') : part === 'head' ? 'head' : part.endsWith('Arm') ? 'arm' : 'leg';
       const d = area._addDynamic(`${piece.name}-${Date.now() % 100000}${pieces.length}`, piece, half, [center.x, center.y, center.z], { density: 0.9 });
       d.body.setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w }, true); piece.quaternion.copy(turn);
       d.gore = true; d.onRemove = () => { own?.dispose(); piece.traverse((o) => { if (o.material?.userData.mine) o.material.dispose(); }); paints.forEach((m) => m.dispose()); };
@@ -541,11 +566,12 @@ export function makeGore(scene) {
     /** Somebody who lost these parts before (a body come back to, src/bodies.js): they are gone, and the ends raw, with no blood flying. */
     lose(npc, parts) {
       const bones = {}; npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; }); npc.obj.updateWorldMatrix(true, true);
+      const beast = !!npc.kindName, LOW = beast ? DOG_CUT : CUT, HIGH = beast ? DOG_CUT_HIGH : CUT_HIGH;
       for (const part of parts) {
-        const high = part.endsWith('High'), p = high ? part.slice(0, -4) : part, name = high ? CUT_HIGH[p] : CUT[p], b = bones[name]; if (!b) continue; const big = npc.scale || 1, out = b.position.clone().normalize();
-        if (p === 'head') { for (const k of [...b.children]) if (!k.isBone) k.visible = false; rawEnd(b, new THREE.Vector3(), out.applyQuaternion(b.quaternion.clone().invert()), THICK.Head * 1.1 * big); }
-        else { b.scale.setScalar(0.0001); rawEnd(b.parent, b.position, out, (THICK[name.replace(/_[lr]$/, '')] || 0.05) * big); }
-        (npc.severed ??= {})[part] = true; if (p in npc.sheet.limbs) npc.sheet.limbs[p] = 0;
+        const high = part.endsWith('High'), p = high ? part.slice(0, -4) : part, name = high ? HIGH[p] : LOW[p], b = bones[name]; if (!b) continue; const big = npc.scale || 1, out = b.position.clone().normalize();
+        if (p === 'head' && !beast) { for (const k of [...b.children]) if (!k.isBone) k.visible = false; rawEnd(b, new THREE.Vector3(), out.applyQuaternion(b.quaternion.clone().invert()), THICK.Head * 1.1 * big); }
+        else { b.scale.setScalar(0.0001); rawEnd(b.parent, b.position, out, thickOf(name) * big); }
+        (npc.severed ??= {})[part] = true; if (npc.sheet.limbs && p in npc.sheet.limbs) npc.sheet.limbs[p] = 0;
       }
     },
     /** A part that was in your hand as a club is a loose thing again (src/player.js, clubDown). */
@@ -610,7 +636,7 @@ export function makeGore(scene) {
       for (const m of mists) if (m.visible) { const u = m.userData; u.t -= dt; const k = Math.max(0, u.t / GORE.mist.time); m.scale.setScalar(u.w * (1.15 - k * 0.8)); m.material.opacity = 0.75 * k; if (u.t <= 0) m.visible = false; }
     },
     /** A new place: the blood of the last one is not in it. (Its severed parts and its bodies went with it.) */
-    clear() { D.length = 0; S.length = 0; E.length = 0; everyWound.length = 0; next = 0; nextPool = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false;
+    clear() { D.length = 0; S.length = 0; E.length = 0; everyWound.length = 0; next = 0; nextPool = 0; nextOther = 0; api.holes = 0; api.sooty = 0; marks = 0; onWalls = 0; drops.count = 0; wipe(); pieces.length = 0; for (const m of mists) m.visible = false;
       B.length = 0; nextBit = 0; moving = 0; noBits(); for (const g of caved) g.dispose(); caved.length = 0; },
   };
   return api;

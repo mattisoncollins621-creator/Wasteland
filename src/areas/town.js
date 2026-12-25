@@ -485,6 +485,8 @@ export async function buildTown(settings) {
 
   // A pry bar on the pier, by the cargo, to test with (D-133): the drifter carries the other one.
   a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X + 0.45, 0.12, QUAY + 3.6]);
+  // (And three molotovs beside them: until lamp oil comes in a can, build 5, they are found and not made. D-138.)
+  for (const [i, x, z] of [[1, 0.72, 4.3], [2, 0.86, 4.52], [3, 0.7, 4.7]]) a.thing(`molotov-${i}`, 'molotov', [PIER_X + x, 0.2, QUAY + z]);
   // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
   a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
   a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);

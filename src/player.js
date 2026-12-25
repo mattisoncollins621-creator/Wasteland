@@ -126,7 +126,7 @@ export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.
  *   look     how far from their face toward their chest you look; back: metres you step back from somebody who is getting up
  */
 export const GROUND = { reach: 2.1, see: 0.75, low: -0.32, beside: 0.48, by: 0.55, down: 0.3, drop: 0.7, up: 1.5, pace: 3.4, lean: 0.7, look: 0.25, back: 0.6, feet: 2 };
-export const twoHanded = (d) => { const hold = d.mesh?.userData.hold; return hold ? !!hold.across : Math.max(...d.half) > 0.15; };
+export const twoHanded = (d) => { const hold = d.mesh?.userData.hold; return hold ? !!hold.across : Math.max(...d.half) > 0.15 && !/^molotov/.test(d.id); };
 // (How a thing you hold is turned: with you, and by its own `turn`, then its `tilt`; what lies across both arms, its long side from left to right.)
 const ACROSS = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
 const heldTurn = (q, yaw, hold, left = false) => { q.setFromAxisAngle(_up, yaw + (hold?.turn || 0) * (left ? -1 : 1)); if (hold?.tilt) q.multiply(hold.tilt); else if (hold?.across) q.multiply(ACROSS); return q; };
@@ -141,10 +141,12 @@ const heldTurn = (q, yaw, hold, left = false) => { q.setFromAxisAngle(_up, yaw +
 export const THROW = {
   overhand: { wind: 0.3, back: [0.13, 0.4, -0.16], fore: [0.03, 0.3, 0.16], whip: 0.4, up: 1.3, spin: 11 },
   flick: { wind: 0.26, back: [-0.36, 0.08, -0.04], fore: [0.1, 0.1, 0.14], whip: 0.42, up: 0.7, spin: 26 },
+  // (Something whose rag is lit first, held up in front of you while the left hand brings the match: src/blaze.js, D-138.)
+  bomb: { wind: 0.86, back: [0.08, 0.2, -0.02], fore: [0.03, 0.3, 0.16], whip: 0.2, up: 2.1, spin: 8 },
   heave: { wind: 0.18, back: [0, -0.06, -0.14], fore: [0, 0.06, 0.1], whip: 0.45, up: 1.2, spin: 3 },
 };
 /** Which way a thing is thrown: a plate or a bowl is flicked from across the body, anything else small goes overhand, and what takes both hands is heaved. */
-export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(kindOf(d.id)) ? 'flick' : 'overhand');
+export const throwStyle = (d) => (twoHanded(d) ? 'heave' : /^(plate|bowl)/.test(kindOf(d.id)) ? 'flick' : /^molotov/.test(kindOf(d.id)) ? 'bomb' : 'overhand');
 /**
  * Dragging a body (phase 4, build 1, D-119; Matt's card: "Yes, drag them", by holding E, at a slow walk). In both hands
  * and with some weight to it since D-120 (Matt, Dec 22: "dead weight would be heavy"; "they need to be able to look
@@ -203,7 +205,7 @@ export { CLIMB, ladderInfo };          // (in src/ladders.js since townsfolk cli
 export const HAUL = { reach: 0.85, maxH: 0.8, time: 1.35, eyes: 0.62, close: 0.26 };
 export const STROKE_REACH = 0.3;     // the point in a stroke (0..1) where the hands reach full stretch and enter the water
 const PLAYER_GROUPS = (0x0002 << 16) | 0xffff, HELD_GROUPS = (0x0004 << 16) | (0xffff & ~0x0002), ALL_GROUPS = 0xffffffff;
-const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', pry_bar: 'pry bar', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg' };
+const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate: 'plate', bottle: 'bottle', molotov: 'molotov', jug: 'jug', candle: 'candle', lantern: 'lantern', bench: 'crate', revolver: 'revolver', pry_bar: 'pry bar', ammo_box: 'box of rounds', head: 'head', arm: 'arm', leg: 'leg', doghead: 'dog’s head', dogleg: 'dog’s leg' };
 /**
  * The mouse just taken back (see the mousemove handler). first: reports of movement let go by after the mouse is
  * taken; settle: seconds after taking it in which every report is let go by; spike: pixels in one report that no
@@ -1043,7 +1045,7 @@ export class Player {
     const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw), j = () => (Math.random() - 0.5) * 2;
     // (Overhand: end over end, about the line across you. A flick: flat, about its own upright. A heave: hardly.)
     d.body.setAngvel(T?.style === 'flick' ? { x: j(), y: W.spin, z: j() } : { x: -cos * W.spin + j(), y: j(), z: sin * W.spin + j() }, true);
-    if (T?.style === 'overhand') this.kick.vp -= 0.9; else if (T?.style === 'flick') { this.kick.vy -= 0.8; this.kick.vr += 0.5; }
+    if (T?.style === 'overhand' || T?.style === 'bomb') this.kick.vp -= 0.9; else if (T?.style === 'flick') { this.kick.vy -= 0.8; this.kick.vr += 0.5; }
     this.onAct?.('threw', { style: T?.style || 'overhand' });
     return true;
   }
@@ -1215,8 +1217,10 @@ export class Player {
     const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
     met.saw = saw;
     // (A dead body takes no more harm, but it bleeds and can come apart: src/gore.js through the area's onWound.)
-    if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
-    else if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; met.who.onStruck?.(met.res, this); }
+    // (Somebody lying badly hurt, awake: it is a killing like any other. D-138.)
+    if (met.corpse && met.who.hurt) { met.corpse = false; met.res = { hit: true, shot: true, damage: met.who.sheet.health, down: true, lethal: true, onHurt: true, gore: R.gore || 0, part: met.part, at: met.point, push: 0 }; this.area.onWound?.(met.who, met.res, this); met.who.lastHurtBy = this; met.who.die(this); }
+    else if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
+    else if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; if (met.leg) met.res.leg = met.leg; met.who.onStruck?.(met.res, this); }
     this.kick.vp += GUNHAND.kick; this.kick.vy += (Math.random() - 0.5) * 2;
     this.area.noise(this.pos, R.loud, this, 'shot');
     this.lastShot = met;
@@ -1591,7 +1595,7 @@ export class Player {
     if (n.gone || this.down || !this.canFight || !n.lying || n.floored?.rise || n.rising || this.toLine(n) > GROUND.reach + 0.4) { this.getUp(n.gone || this.down ? null : n); return; }
     if (!this.blow && K.idle > GROUND.up) { this.getUp(); return; }
     if (this.blow) this.kneelSpot();
-    const [H, P] = n.lieLine(), cam = this.camera.position; _c.copy(H).lerp(P, GROUND.look);
+    const [H, P] = n.lieLine(), cam = this.camera.position; if (this.tending?.who === n) _c.copy(this.tending.at()).lerp(H, 0.12); else _c.copy(H).lerp(P, GROUND.look);
     const dx = _c.x - this.pos.x, dz = _c.z - this.pos.z, k = Math.min(1, dt * 12), yaw = Math.atan2(-dx, -dz);
     this.yaw += Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)) * k;
     this.pitch += (Math.max(-1.25, Math.atan2(_c.y - (this.pos.y + this.eye - GROUND.drop), Math.max(0.12, Math.hypot(dx, dz)))) - this.pitch) * k;
@@ -1621,7 +1625,7 @@ export class Player {
       this.area.onWound?.(n, kd, this); n.limpKnock?.(b.dir === 'body' ? 'body' : 'head', { x: (Math.random() - 0.5) * 0.4, y: -0.3, z: (Math.random() - 0.5) * 0.4 }); this.onImpact?.(A.weapon ? kd : null, A.weapon ? n : null, b.kind); return this.lastPunch = { who: n, res: null, kind: b.kind };
     }
     // (Out cold is out cold, whatever is left of their health; `flat`: only knocked over, with their wits about them.)
-    if (n.state === 'down' && !n.flat) { res = A.weapon ? finish(this, n, A) : beat(this, n, A); n.finished?.(res, this, b.dir); }
+    if (n.state === 'down' && !n.flat) { res = A.weapon ? finish(this, n, A) : beat(this, n, A); res.onHurt = !!n.hurt; n.finished?.(res, this, b.dir); }
     else { n.untouchable = false; res = strike(this, n, A, Math.random, { side: b.dir }); if (n.state === 'down') n.flatHit(res, this); else n.onStruck?.(res, this); }
     this.chain.length = 0; const k = (A.heavy ? 1 : 0.6) * SWAY.jar * this.sway; this.kick.vp += 1.2 * k; this.kick.vr += (Math.random() - 0.5) * 1.6 * k;
     this.lastPunch = { who: n, res, kind: b.kind }; this.onBlow?.(res, n); this.onImpact?.(res, n, b.kind);

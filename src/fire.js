@@ -6,7 +6,7 @@
 // burn damage").
 //
 // A small fire on the ground: the oil of one lantern burning where it spilled. It burns out by itself, hurts whoever
-// stands in it, frightens people near it, and does not spread over the ground. On a person it does spread: it
+// stands in it, frightens people near it, and does not spread over the ground, though loose things beside it catch (src/blaze.js, D-138). On a person it does spread: it
 // catches where the oil landed and climbs over them, limb by limb, until it is all over them (FIRE.engulf seconds)
 // unless they get it out: in water, or by rolling on the ground, which does not always work (src/npc.js `ignite`,
 // BURN). Whoever it engulfs dies, and the body burns on for a while.
@@ -45,7 +45,7 @@ import * as THREE from 'three';
  * burns    patches of burned flesh on one body at most; bodies: how many bodies keep theirs (the oldest lose them)
  */
 export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, engulf: 11, burn: 5.5, small: 0.35, corpse: 9, smoulder: 14,
-  scare: 7, calm: 9, spare: 8, most: 3, people: 4, burns: 28, bodies: 8 };
+  scare: 7, calm: 9, spare: 8, most: 7, people: 4, burns: 28, bodies: 8 };
 
 /**
  * The fire-damage table (D-091; Matt's numbers, Dec 18). ON since phase 2, build 4 (D-113; Matt's card, Dec 20: "Yes,
@@ -64,8 +64,8 @@ export const FIRE = { chance: 0.9, life: 9, radius: 0.75, hurt: 7, every: 0.25, 
  * `fatal` is what the tuning aims at, not a coin to toss: who lives is to come out of what burning costs each second
  * and how long the fire takes to put out, set so that about this share die.
  *
- * Built on Dec 19 (D-093), still off: `broke`, `setFire` and `fireTick` in src/main.js read it, and `ignite` and
- * `burnStep` in src/npc.js run a burn by it (src/burn.js has the sums). There is no molotov in the game yet.
+ * Built on Dec 19 (D-093): `broke`, `setFire` and `fireTick` in src/main.js read it, and `ignite` and
+ * `burnStep` in src/npc.js run a burn by it (src/burn.js has the sums).
  */
 export const ENABLE_FIRE_DAMAGE_TABLE = true;
 export const FIRE_DAMAGE_TABLE = {
@@ -85,8 +85,7 @@ export const FIRE_DAMAGE_TABLE = {
 /** Whether the table is in force right now: the flag above (the menu's switch for trying it is gone, D-113).
  *  Everything that reads the table asks this; a check may turn it off for as long as it runs. */
 export const fireRules = { on: ENABLE_FIRE_DAMAGE_TABLE };
-/** Which entry of the table a thing that breaks into fire goes by (src/shards.js kinds). There is no molotov to
- *  throw yet: its entry is reached only by a test, until there is one. */
+/** Which entry of the table a thing that breaks into fire goes by (src/shards.js kinds). */
 export const FIRE_SOURCES = { lantern: 'oil_lantern', molotov: 'molotov' };
 /**
  * What makes the table's death rates come out (D-093). The table says how many should die; these are the dials
@@ -576,9 +575,7 @@ export function makeFire(scene) {
   // (And the body under it, where the skin of fire is torn, glows a dull red while it burns, like embers: its own materials, which `char` has made its own.)
   const ember = (P, g) => { const C = P.npc._char; if (!C || (P.glow || 0) === g) return; P.glow = g; for (const { m } of C.list) m.emissive?.setRGB(0.2 * g, 0.04 * g, 0.004 * g); };
   const unwrap = (P) => { ember(P, 0); const S = P.shell; if (!S) return; S.body.removeFromParent(); S.head?.removeFromParent(); S.mat.uniforms.k.value = 0; shellFree.push(S.mat); P.shell = null; };
-  // ---- what a fire leaves on the ground, and the warm light under one ----
-  const scorch = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b0907, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 8);
-  scorch.frustumCulled = false; scorch.visible = false; scorch.count = 0; scorch.renderOrder = 11; scene.add(scorch);
+  // ---- the warm light under a fire (what one leaves behind it, on the ground and up a wall, is drawn with the blood's marks: `leaves`, src/gore.js) ----
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     r.addColorStop(0, 'rgba(255,150,50,0.55)'); r.addColorStop(0.5, 'rgba(255,110,30,0.2)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const GLOWS = FIRE.most + FIRE.people;
@@ -623,14 +620,12 @@ export function makeFire(scene) {
      *  people wear a skin of fire, and how many bodies carry burns. */
     get cards() { return drawn; }, get parts() { return { pools: pools.n, smoke: puffs.n, tongues: tongues.n, flames: wisps.n, flameDraws: wisps.mesh.visible ? 1 : 0, small: cards.n, flashes: bursts.length }; }, get skins() { let n = 0; for (const P of people) if (P.shell?.body.visible) n++; return n; }, get bodies() { return scarred.length; },
     /** A fire starts at `at` on the ground at height `floor`, set by `by` (who is to blame for what it does). */
-    start(at, floor, by = null, life = FIRE.life) {
+    // (r: how far it reaches; on: a loose thing it is on, and goes with, D-138: no pool of oil, and as many tongues as it is big.)
+    start(at, floor, by = null, life = FIRE.life, { r = FIRE.radius, on = null } = {}) {
       if (fires.length >= FIRE.most) fires.shift();
-      const F = { at: new THREE.Vector3(at.x, floor, at.z), floor, t: 0, life, r: FIRE.radius, by, seed: Math.random(), flames: flameSeeds(16), bits: flameSeeds(3), smoke: flameSeeds(8), sparks: flameSeeds(7) };
+      const big = r / FIRE.radius, F = { at: new THREE.Vector3(at.x, floor, at.z), floor, t: 0, life, r, on, by, seed: Math.random(), big: Math.max(0.55, Math.min(1.25, Math.sqrt(big))), flames: flameSeeds(Math.round(Math.min(30, on ? 8 + 14 * big : 16 * Math.min(1.8, big)))), bits: flameSeeds(3), smoke: flameSeeds(on ? 4 : 8), sparks: flameSeeds(on ? 4 : 7) };
       fires.push(F);
-      burst(at.x, floor + 0.25, at.z, 1);
-      // (The scorch is there from the start, under the flames, and stays.)
-      const i = scorched % 8; _m.compose(_p.set(at.x, floor + 0.012, at.z), _q.identity(), _s.set(FIRE.radius * rand(0.95, 1.2), 1, FIRE.radius * rand(0.95, 1.2))); scorch.setMatrixAt(i, _m);
-      scorched++; scorch.count = Math.min(8, scorched); scorch.instanceMatrix.needsUpdate = true; scorch.visible = true;
+      burst(at.x, floor + 0.25, at.z, Math.min(1.5, big)); scorched++; api.leaves?.(F);
       return F;
     },
     /** Flames on a person, for as long as `npc.burning` says they are alight, as big on each part of them as it says. */
@@ -645,28 +640,36 @@ export function makeFire(scene) {
       if (at) { npc.obj.updateWorldMatrix(true, true); const e = at.matrixWorld.elements; burst(e[12], e[13], e[14], 0.8); }
       return true;
     },
+    /** A flame no bigger than a hand, somewhere: { x, y, z, vx, vz, floor, k }, or null. */
+    torch: null,
+    /** Told of every fire as it starts, to lay down what it leaves (src/main.js). */
+    leaves: null,
     /** A burst of steam where someone has gone into the water alight. */
     steam(at) { api.puffs = { x: at.x, y: at.y, z: at.z, t: 1.6, seeds: flameSeeds(6) }; },
     /** Each frame: every piece is laid out again; a fire dies down over its last second and a half. */
     tick(dt, eye = null) {
       time += dt; timeU.value = time % 1000;
-      if (!fires.length && !people.length && !api.puffs && !bursts.length) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
+      if (!fires.length && !people.length && !api.puffs && !bursts.length && !api.torch) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
       for (const S of sets) S.n = 0;
       let glows = 0;
       const lit = (x, y, z, r, k) => { if (glows >= GLOWS || k <= 0.02) return; const f = r * (0.92 + 0.12 * Math.sin(time * 17 + x) + 0.08 * Math.sin(time * 29.3 + z)); _m.compose(_p.set(x, y + 0.02, z), _q.identity(), _s.set(f, 1, f)); glow.setMatrixAt(glows, _m); glow.setColorAt(glows, _c.setRGB(k, k, k)); glows++; };
       // ---- a fire on the ground: the pool, the tongues standing in it (tallest in the middle), bits that break
       // away upwards, smoke, sparks, and its light on the ground ----
       for (let n = fires.length - 1; n >= 0; n--) {
-        const F = fires[n]; F.t += dt;
+        const F = fires[n]; F.t += dt; if (F.on) { if (F.on.gone) { fires.splice(n, 1); continue; } const b = F.on.mesh.position; F.at.set(b.x, b.y, b.z); F.floor = b.y - F.on.half[1] * 0.35; }
         if (F.t >= F.life) { fires.splice(n, 1); continue; }
         const k = Math.min(1, F.t / 0.35) * Math.min(1, (F.life - F.t) / 1.5);
-        pools.put(F.at.x, F.floor + 0.016, F.at.z, F.r * 1.3, F.seed, k, F.t, 0, 0, 0, 0);
-        for (const T of F.flames) { const d = T.r * F.r * 0.8, big = 1 - 0.5 * T.r; tongues.put(F.at.x + Math.cos(T.a) * d, F.floor + 0.01, F.at.z + Math.sin(T.a) * d, 0.24 * T.k * big, 0.9 * T.k * big * (0.35 + 0.65 * k), T.seed, 0.7 - 0.5 * T.r, 0.06, 0.02, k, 0); }
-        for (const T of F.bits) tongues.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.5, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.12 * T.k, 0.2 * T.k, T.seed, 0.2, 0.06, 0.02, k * 0.9, 0.9);
-        for (const T of F.smoke) puffs.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.7, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.24 * T.k, 2.1, T.seed, k, 0.25, 0.1, 0.3, 1);
+        const g = F.big; if (!F.on) pools.put(F.at.x, F.floor + 0.016, F.at.z, F.r * 1.3, F.seed, k, F.t, 0, 0, 0, 0);
+        // (On a thing they stand along its top and out of its sides.)
+        const H = F.on?.half, top = H ? F.at.y + H[1] * 0.9 - F.floor : 0;
+        for (const T of F.flames) { const side = H && T.seed > 0.55, d = !H ? T.r * F.r * 0.8 : side ? Math.max(H[0], H[2]) * 1.12 : T.r * H[0] * 0.95, big = 1 - 0.5 * T.r; tongues.put(F.at.x + Math.cos(T.a) * d, F.floor + 0.01 + (H ? (side ? (T.k - 0.75) * H[1] * 1.6 : top) : 0), F.at.z + Math.sin(T.a) * d, 0.24 * T.k * big * g, 0.9 * T.k * big * g * (0.35 + 0.65 * k), T.seed, 0.7 - 0.5 * T.r, 0.06, 0.02, k, 0); }
+        for (const T of F.bits) tongues.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.5 + top, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.12 * T.k, 0.2 * T.k, T.seed, 0.2, 0.06, 0.02, k * 0.9, 0.9);
+        for (const T of F.smoke) puffs.put(F.at.x + Math.cos(T.a) * T.r * 0.3, F.floor + 0.7 + top, F.at.z + Math.sin(T.a) * T.r * 0.3, 0.24 * T.k, 2.1, T.seed, k, 0.25, 0.1, 0.3, 1);
         for (const T of F.sparks) cards.put(F.at.x + Math.cos(T.a) * T.r * 0.4, F.floor + 0.3, F.at.z + Math.sin(T.a) * T.r * 0.4, 0.055, 1.9, T.seed, 2, 0.2, 0.1, k, 0);
-        lit(F.at.x, F.floor, F.at.z, 2.3, k);
+        lit(F.at.x, F.on ? F.floor - F.on.half[1] * 0.6 : F.floor, F.at.z, 2.3 * g, k);
       }
+      // ---- a rag alight, in a hand or on its way (D-138) ----
+      if (api.torch) { const L = api.torch, k = L.k; for (let i = 0; i < 4; i++) tongues.put(L.x + Math.sin(i * 2.1) * 0.012, L.y - 0.01, L.z + Math.cos(i * 2.1) * 0.012, 0.05 * (1.2 - i * 0.15), 0.17 * k * (1.15 - i * 0.18), 0.2 + i * 0.21, 0.5, L.vx * -0.012, L.vz * -0.012, k, 0); cards.put(L.x, L.y + 0.05, L.z, 0.02, 0.5, 0.4, 2, 0.05, 0.02, k * 0.8, 0); lit(L.x, L.floor, L.z, 1.1, k * 0.35); }
       // ---- someone alight ----
       for (let n = people.length - 1; n >= 0; n--) {
         const P = people[n], B = P.npc.burning; P.t += dt;
@@ -791,12 +794,12 @@ export function makeFire(scene) {
     /** Nothing burning, no scorch, no burned flesh (leaving a place). */
     clear() {
       for (const P of people) unwrap(P);
-      fires.length = 0; people.length = 0; bursts.length = 0; api.puffs = null; scorched = 0; scorch.count = 0; scorch.visible = false; glow.visible = false; glow.count = 0; drawn = 0;
+      fires.length = 0; people.length = 0; bursts.length = 0; api.puffs = null; scorched = 0; api.torch = null; glow.visible = false; glow.count = 0; drawn = 0;
       for (const S of sets) { S.n = 0; S.flush(); }
       for (const n of scarred) if (n._burns) { n._burns.m.removeFromParent(); n._burns.g.dispose(); n._burns = null; }
       scarred.length = 0;
     },
-    dispose() { api.clear(); for (const S of sets) S.dispose(); for (const m of shellMats) m.dispose(); scorch.removeFromParent(); glow.removeFromParent(); noise.dispose(); scorch.geometry.dispose(); scorch.material.dispose(); glow.geometry.dispose(); glow.material.dispose(); glowTex.dispose(); burnMat.dispose(); },
+    dispose() { api.clear(); for (const S of sets) S.dispose(); for (const m of shellMats) m.dispose(); glow.removeFromParent(); noise.dispose(); glow.geometry.dispose(); glow.material.dispose(); glowTex.dispose(); burnMat.dispose(); },
   };
   return api;
 }

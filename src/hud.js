@@ -71,22 +71,22 @@ export const hud = {
    * you carry too much. With both bars full and nothing to say, they fade away after a moment. busy: something is
    * happening (a fight, fists up, a gun out) that keeps them in view.
    */
-  vitals(s, busy = false) {
+  vitals(s, busy = false, bleeding = false) {
     const now = performance.now();
     if (now - (this._vt || 0) < 250) return;
     this._vt = now;
     const hp = Math.round(s.health), max = s.maxHealth;
     const hurt = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].filter((l) => s.isHurt(l)).map((l) => l.replace(/([A-Z])/, ' $1').toLowerCase());
-    const el = $('vitals'), full = hp >= max && s.fresh >= 0.995 && !hurt.length && !s.overloaded && !busy;
+    const el = $('vitals'), full = hp >= max && s.fresh >= 0.995 && !hurt.length && !s.overloaded && !busy && !bleeding;
     if (!full) this._fullAt = null; else this._fullAt ??= now;
     this.idle = full && now - this._fullAt > COMPASS.idle * 1000;
     el.classList.toggle('idle', this.idle);
-    const key = `${hp}|${max}|${hurt.join()}|${s.overloaded}`;
+    const key = `${hp}|${max}|${hurt.join()}|${s.overloaded}|${bleeding}`;
     if (key !== this._vk) {
       this._vk = key; this._st = -1;
       el.innerHTML = `<div class="bar${hp < max * 0.35 ? ' low' : ''}" title="Health"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
         `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * s.fresh)}%"></i></div>` +
-        (hurt.length ? `<span class="hurt">Hurt: ${hurt.join(', ')}</span><br>` : '') + (s.overloaded ? '<span class="hurt">Too heavy to run or jump</span>' : '');
+        (bleeding ? '<span class="hurt bleed"></span><br>' : '') + (hurt.length ? `<span class="hurt">Hurt: ${hurt.join(', ')}</span><br>` : '') + (s.overloaded ? '<span class="hurt">Too heavy to run or jump</span>' : '');
     }
     const c = this.clockText?.() ?? '';
     if (c !== this._clock) { this._clock = c; $('clock').textContent = c; }

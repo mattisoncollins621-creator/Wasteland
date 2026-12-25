@@ -7,8 +7,8 @@ import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { makeCharacter, makePerson, validLook, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS, MOUTH } from './assets.js';
 import { NPC as CFG } from './config.js';
-import { FIGHT, PARRY, GUNS, shoot, shotChance, inFront } from './combat.js';
-import { SENSES } from './senses.js';
+import { FIGHT, PARRY, BEAT, GUNS, shoot, shotChance, inFront } from './combat.js';
+import { SENSES, sees } from './senses.js';
 import { gunMesh, gunTurn, gunTick } from './gun.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
@@ -26,6 +26,7 @@ import { Kneel } from './kneel.js';
 import { brinkAlong } from './watermap.js';
 import { soreHand } from './duck.js';
 import { Jar } from './jar.js';
+import { Hurt, WOUNDED } from './hurt.js';
 
 const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
 /**
@@ -346,8 +347,8 @@ export class NPC {
   /** A bar, or a fist, was brought down on them as they lay out cold (src/combat.js `finish`, `beat`). */
   finished(res, by, side = 'head') {
     if (this.state !== 'down' || this.flat) return;
-    this.area.onWound?.(this, res, by); const k = res.weapon ? 1 : res.heavy ? 0.8 : 0.5; this.limpKnock(side === 'body' ? 'body' : 'head', { x: (Math.random() - 0.5) * 0.9 * k, y: -0.5 * k, z: (Math.random() - 0.5) * 0.9 * k });
-    if (res.lethal) this.die(by); else { this.timer = Math.max(this.timer, rand(...BRAWL.down)); this.downBy = by; }
+    this.hurt?.jolt(); this.area.onWound?.(this, res, by); const k = res.weapon ? 1 : res.heavy ? 0.8 : 0.5; this.limpKnock(side === 'body' ? 'body' : 'head', { x: (Math.random() - 0.5) * 0.9 * k, y: -0.5 * k, z: (Math.random() - 0.5) * 0.9 * k });
+    if (res.lethal || (this.hurt && this.spared && res.weapon)) this.die(by); else { this.timer = Math.max(this.timer, rand(...BRAWL.down)); this.downBy = by; }
   }
   /** Something to fight with in their right hand ('pry_bar'), or nothing. */
   takeUp(kind) {
@@ -394,14 +395,15 @@ export class NPC {
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
   die(by = null) {
     if (this.state === 'dead') return;
-    if (this.spared) { this.sheet.health = 0; if (this.burning && !this.burning.out) this.burnOut('rolled'); if (this.state !== 'down') this.goDown(by); else this.timer = Math.max(this.timer, rand(...BRAWL.down)); return; }
+    // (Lying badly hurt, they pass out instead of bleeding to death: the story still needs them. D-138.)
+    if (this.spared) { this.sheet.health = 0; if (this.hurt) { this.hurt = null; this.bleed = null; this.goDown(by); return; } if (this.burning && !this.burning.out) this.burnOut('rolled'); if (this.state !== 'down') this.goDown(by); else this.timer = Math.max(this.timer, rand(...BRAWL.down)); return; }
     // (Someone who dies as they are getting up goes down again: they were left standing dead, D-091.)
     const wasLying = this.lying, rising = !!this.floored?.rise || this.rising > 0;
     this.swim?.end();
     // (Dying does not put a fire out: the body burns on. One that was rolling comes to rest flat.)
     if (this.burning) { this.burning.dead = true; this.burning.phase = 'dead'; }
     this.rolledOver = false;                                     // (one that was rolling goes limp as it lies)
-    this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null; this.flat = false;
+    this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null; this.lunge = null; this.saw = null; this.flat = false; this.hurt = null; this.bleed = null;
     this.fightMode(false);
     const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; }
     this.agent?.resetMoveTarget();
@@ -1044,6 +1046,7 @@ export class NPC {
   onStruck(res, by) {
     if (this.state === 'down' && this.rising > 0) { this.riseHit(res, by); return; }
     if (!this.agent || this.state === 'down' || this.state === 'dead') return;
+    if (by && this.foe === by) res.knew = true;                     // (they were already at it: they know who this is, src/hurt.js)
     if (res.parried) {
       // Knocked aside, and theirs comes straight back, off the arm that did not do it (a bar, from where it is).
       const T = this.turns, B = this.bout, way = T?.way || 1; this.foe = by; this.calm = BRAWL.calm; this.guardUp = Math.min(this.guardUp, 0.2); this.cool = PARRY.answer; this.hitStop = 0.05;
@@ -1067,10 +1070,12 @@ export class NPC {
     }
     this.foe = by; this.calm = BRAWL.calm; this.onlyShoved = false;
     this.offSpot();
-    if (!this.sheet.alive) { this.lunge = null; if (res.lethal) this.die(by); else this.goDown(by); return; }
+    if (!this.sheet.alive) { this.lunge = null; if ((res.lethal || (this.spared && (res.shot || res.blade))) && this.staysHurt(res)) { res.down = false; res.lethal = false; res.hurt = true; this.sheet.health = this.sheet.maxHealth * WOUNDED.left; this.fallHurt(res, by); } else if (res.lethal) this.die(by); else this.goDown(by); return; }
     if (res.out) { this.lunge = null; this.goDown(by); return; }          // (a thrown thing on the head: knocked out cold)
     // (The round took an arm or a leg off and left them alive: src/gore.js said so on the way in.)
-    if (res.maimed) { this.maim(res.maimed, by); if (this.state === 'down' || this.state === 'dead') return; }
+    if (res.maimed) { this.maim(res.maimed, by, res); if (this.state === 'down' || this.state === 'dead') return; }
+    // (Shot, and with next to nothing left: they drop. D-138.)
+    if (res.shot && !this.bleed && this.sheet.health < this.sheet.maxHealth * WOUNDED.low && Math.random() < WOUNDED.drops && this.canLieHurt(res)) { res.hurt = true; this.fallHurt(res, by); return; }
     if (res.blocked && !res.stagger) {
       // Taken on the arms: they give a little ground and stay in the fight.
       this.jarred(res, by); this.slideBack(by, res.push);
@@ -1472,7 +1477,7 @@ export class NPC {
    * burnRules), engulfed: whether they burn the worse way, tossed once by whoever set them alight }. Without it
    * the burn goes by FIRE and BURN alone, as before the table.
    */
-  ignite(by = null, part = 'body', how = null) { const lit = this.catchFire(by, part, how); if (lit) this.area.onAlight?.(this, by); return lit; }
+  ignite(by = null, part = 'body', how = null) { const lit = this.catchFire(by, part, how); if (lit) { this.area.onAlight?.(this, by); if (this.state !== 'down') this.area.onScream?.(this); } return lit; }
   catchFire(by, part, how) {
     if (!this.agent || this.state === 'dead' || this.burning || this.left || this.gone || (this.swim && this.swim.phase !== 'ashore') || (this.limpNow && this.rag?.inSea)) return false;
     this.swim?.end();
@@ -1678,26 +1683,65 @@ export class NPC {
   }
 
   /**
-   * A round has taken an arm or a leg off and they are alive (D-086). They bleed, and die of it in seconds (GORE.bleed).
-   * Without a leg they go down where they are and do not get up; without an arm they have no fight left in them and
-   * run (the drifter, his gun arm gone, cannot shoot).
+   * A round or a blade has taken an arm or a leg off and they are alive (D-086). They bleed, and unless somebody bandages
+   * them they die of it in about a minute (WOUNDED.time, D-138; it was seconds). Without a leg they go down where they
+   * are; without an arm they have no fight left in them and run (the drifter, his gun arm gone, cannot shoot), until they drop.
    */
-  maim(part, by) {
+  maim(part, by, res = null) {
     if (this.state === 'dead') return;
-    const leg = part.endsWith('Leg'), [soon, late] = leg ? GORE.bleed.leg : GORE.bleed.arm;
-    if (part in this.sheet.limbs) this.sheet.limbs[part] = 0;
-    this.bleed = { rate: Math.max(this.sheet.health, 1) / rand(soon, late), drip: 0, by };
-    this.brave = false;
-    if (this.gunman && part === 'rightArm') this.gunman.disarmed = true;
-    if (leg) { this.lunge = null; this.goDown(); this.timer = 1e9; }
+    const leg = part.endsWith('Leg'); if (part in this.sheet.limbs) this.sheet.limbs[part] = 0; this.area.onScream?.(this);
+    this.brave = false; if (this.gunman && part === 'rightArm') this.gunman.disarmed = true;
+    if (leg) { this.fallHurt({ part, at: res?.at, lost: true }, by); return; }
+    this.sheet.health = Math.max(this.sheet.health, this.sheet.maxHealth * WOUNDED.left); this.bleeds(by, true); this.bleed.part = part;
+  }
+  /** They begin to bleed to death: `lost` if it is from a limb that is gone. */
+  bleeds(by, lost = false) { const from = Math.max(this.sheet.health, 1); this.bleed = { rate: from / rand(...WOUNDED.time[lost ? 1 : 0]), from, drip: 0, by, lost }; }
+  /** Whether what has just taken the last of their health leaves them lying there with it instead (D-138): a round or a blade, not to the head, and never more of them at once than the place may have. */
+  staysHurt(res) { return this.canLieHurt(res) && res.part !== 'head' && res.side !== 'head' && Math.random() < (res.shot ? WOUNDED.odds.shot : res.blade ? WOUNDED.odds.blade : 0); }
+  canLieHurt(res) { return !this.kindName && !this.sister && !this.script && !!this.agent && !this.swim && !this.burning && !res.corpse && !res.finish && !this.severed?.head && !this.hurt && this.area.npcs.reduce((c, n) => c + (n.hurt ? 1 : 0), 0) < WOUNDED.most; }
+  /** Down, badly hurt and awake (src/hurt.js). what: { part, at, lost }. */
+  fallHurt(what, by) {
+    const lost = what.lost ? what.part : ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].find((p) => this.severed?.[p]) || null; this.lunge = null; this.saw = null; this.hurt = new Hurt(this, { part: lost || what.part || 'body', at: what.at || null, by, lost: !!lost, fit: handsInfo()?.outfits?.[this.look?.outfit] || null });
+    // (Who they think did it: whoever they were already fighting, or saw; and whether they had come for that one themselves.)
+    this.hurt.knows = !!by && (!!what.knew || sees(this, by, this.area) > 0); this.hurt.began = !!this.gunman || !!this.helps;
+    this.goDown(by); this.timer = 1e9; this.foe = null;
+    this.beaten = Math.max(this.beaten || 0, BEAT.kill - 9); if (!this.bleed) this.bleeds(by, !!lost); this.area.onHurtDown?.(this, by); return this.hurt;
+  }
+  /** Lying hurt as a kept record says (src/bodies.js). */
+  hurtAs(w, hero) {
+    const by = w.mine ? hero : null; this.sheet.health = Math.max(1, w.health); this.timer = 1e9; const H = (this.hurt = new Hurt(this, { part: w.part, by, lost: !!w.lost, fit: handsInfo()?.outfits?.[this.look?.outfit] || null })); const b = w.at && H.b[w.at[0]]; if (b) H.wound = { bone: b, at: new THREE.Vector3(w.at[1], w.at[2], w.at[3]) };
+    H.knows = !!w.knows; H.began = !!w.began; this.beaten = BEAT.kill - 9; if (w.dressed) H.dress(null); else this.bleed = { rate: w.rate, from: w.from, drip: 0, by, lost: !!w.lost };
+  }
+  /** Bandaged: the bleeding is stopped, and they will be up again if they have two legs to stand on. */
+  dress(by = null) { if (!this.hurt?.dress(by)) return false; this.dressed = true; return true; }
+  /** Bandaged, and rested a while: up, and home, on what legs they have. Without one of them they lie where they are until somebody fetches them. */
+  mend() {
+    if (this.severed?.leftLeg || this.severed?.rightLeg) { if (!this.hurt.waits) { this.hurt.waits = true; this.area.onLaidUp?.(this); } return false; }
+    const H = this.hurt; this.hurt = null; H.was = null; for (const s of ['l', 'r']) H.arm[s].upper.position.copy(H.arm[s].home); this.sheet.health = Math.max(H.lost ? 0 : this.sheet.health, this.sheet.maxHealth * WOUNDED.up); this.beaten = 0; this.flat = false; this.body.setEnabled(false);
+    if (H.part.endsWith('Leg')) this.sheet.limbs[H.part] = Math.min(this.sheet.limbs[H.part], 0.2); this.fightMode(false); this.rising = this.riseFromLimp(); this.area.onMended?.(this); return true;
+  }
+  /**
+   * From however they lie, limp or posed, into the first moment of clip `name`, held there, over `dur` seconds, their hips where they were (D-138).
+   * front: that clip begins on their face. Returns where the clip has the hips, from where they stand (metres, turned with them).
+   */
+  lieInto(name, front, dur) {
+    const R = this.rag, o = this.obj, A = this.area; R.freeze(false); const L = R.lie(), hips = R.bones[HUMAN.root], hq = hips.getWorldQuaternion(new THREE.Quaternion()), from = {}; for (const b of R.order) from[b.name] = b.quaternion.clone();
+    this.limpNow = false; this.prone = front; this.blend = null; this.yaw = front ? L.yaw : L.yaw + Math.PI; o.rotation.set(0, this.yaw, 0); this.mesh.boundingSphere?.set(_sphere.center.set(0, 0.35, 0), 1.7);
+    this.mixer.stopAllAction(); this.current = null; this.currentName = ''; this.play(name, { once: true, fade: 0 }); this.current.time = 0; this.current.paused = true; this.mixer.update(0);
+    const k = o.scale.x, at = { x: hips.position.x * k, z: hips.position.z * k }, c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = L.hips.x - (at.x * c + at.z * s), z = L.hips.z - (at.z * c - at.x * s); o.position.set(x, A.floorAt(L.hips.x, L.hips.y + 0.2, L.hips.z), z); o.updateMatrixWorld(true);
+    const clip = {}; for (const b of R.order) clip[b.name] = b.quaternion.clone(); from[HUMAN.root] = hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hq);
+    this.blend = { t: 0, dur, from, clip, last: {}, fromP: hips.parent.worldToLocal(L.hips.clone()), clipP: hips.position.clone(), lastP: null, bones: R.order, hips }; this.blendPose(0); return at;
   }
   /** Each frame while they bleed: weaker, a trail of blood where they go, and at the end they die of it. */
   bleedTick(dt) {
     const B = this.bleed; if (!B || this.state === 'dead') return;
     this.sheet.health = Math.max(0, this.sheet.health - B.rate * dt);
     if ((B.drip -= dt) <= 0) { B.drip = rand(0.22, 0.5); this.area.onBleed?.(this, false); }
+    // (An arm gone: they keep their feet for a while, and then they do not. D-138.)
+    if (B.part && !this.hurt && this.state !== 'down' && !this.swim && !this.floored && !this.burning && this.sheet.health < B.from * (1 - WOUNDED.arm)) { this.offSpot(); this.fallHurt({ part: B.part, lost: true }, B.by); return; }
     if (this.sheet.health > 0) return;
-    this.bleed = null; this.area.onBleed?.(this, true, B.by);
+    this.bleed = null; this.area.onBleed?.(this, !this.spared, B.by);
+    if (this.hurt) { this.die(B.by); return; }                    // (they go limp where they lie)
     if (this.state === 'down') {
       // Already on the ground: they die where they lie, without getting up to fall again.
       this.state = 'dead'; this.dead = true; this.untouchable = true; this.foe = null; this.blow = null;
@@ -1799,6 +1843,7 @@ export class NPC {
   brawl(dt, area) {
     const o = this.obj;
     if (this.state === 'down') {
+      if (this.hurt) { this.hurt.tick(dt, area); return; }
       if ((this.timer -= dt) <= 0 && !this.rising) {
         // Coming round: up off the ground from where they lie, with a third of their health back. (Whoever has
         // hold of them loses it: nobody is dragged about awake.)
@@ -1905,7 +1950,8 @@ export class NPC {
     // (Their arms full when something happened to them: it falls. D-120.)
     if (this.load && this.state !== 'load') this.endLoad();
     if (this.carried && !CALM.has(this.state)) this.dropCarried();
-    this.sheet.tick(dt); this.sheet.breathe(dt, this.guardUp > 0);
+    if (!this.bleed) this.sheet.tick(dt);                    // (nobody mends while they bleed: D-138)
+    this.sheet.breathe(dt, this.guardUp > 0);
     if (this.bout && (!BOUTS.has(this.state) || this.floored)) this.bout.end();
     if (this._plead?.w > 0 && this.state !== 'yield' && this.state !== 'take') pleadEnd(this);
     if (this.queued && (this.queued.t -= dt) <= 0) { this.play(this.queued.name, { fade: 0.15 }); this.queued = null; }
@@ -2072,7 +2118,7 @@ export class NPC {
     }
     let shown = true; this.near = dd < TASK.near ** 2; this.eyeD2 = dd;
     if (lod) {
-      _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = 1.3;
+      _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = this.hurt ? 2 : 1.3;
       const d2 = camera.position.distanceToSquared(p);
       // Far away: animate at a half or a quarter of the rate. Not someone running: their body moves every frame,
       // and legs that move every other frame under it look like sliding (D-088), so they keep the full rate out to
@@ -2102,9 +2148,9 @@ export class NPC {
     const N = this.knees && !this.knees.idle ? this.knees : null; if (N && !this.begs) N.want = 0;
     const S = this.stance && !this.stance.idle && !N ? this.stance : null;
     const J = this.jar && !this.jar.idle ? this.jar : null; this.jarWas?.before(); this.jarWas = J; this.kneesWas?.before(); this.kneesWas = N;
-    this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S; this.swim?.before();
+    this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S; this.swim?.before(); const U = this.hurt; U?.before();
     this.mixer.update(dt);
-    S?.after(dt, this.yaw); this.swim?.after(); N?.after(dt, this.yaw);
+    S?.after(dt, this.yaw); this.swim?.after(); N?.after(dt, this.yaw); U?.after(dt, this.yaw);
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook(dt);
     if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }
     J?.after(dt);

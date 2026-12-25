@@ -65,19 +65,19 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3
 export const whoOf = (n) => (n.person ? 'p:' + n.person.id : n.gunman ? 'g' : 'f:' + n.index);
 const seeded = (n) => { let s = (n * 2654435761) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 
-export function makeBodies({ save, player, area, witness, director, gore, say, slip = null }) {
+export function makeBodies({ save, player, area, witness, director, gore, say, slip = null, spared = () => false }) {
   const mem = () => { const m = (save.memory ??= {}); m.pockets ??= {}; m.out ??= []; m.lying ??= {}; m.creatures ??= {}; return m; };
   const L = () => mem().lying;
   let forgot = false;
   const here = () => (L()[area().id] ??= []);
   const r3 = (n) => Math.round(n * 1000) / 1000;
-  let acc = 0, C = null, carried = null; const left = [];       // (C: the sisters at their work; left: carts they were driven off from)
+  let acc = 0, C = null, carried = null; const left = [], fetched = [];       // (C: the sisters at their work; left: carts they were driven off from)
 
   /** Whether a lying person can be searched or dragged: dead, or knocked out (not just knocked flat for a moment). */
-  const lies = (n) => !!n.limpNow && !n.gone && (n.state === 'dead' || (n.state === 'down' && !n.flat && !n.rising));
+  const lies = (n) => !!n.limpNow && !n.gone && (n.state === 'dead' || (n.state === 'down' && !n.flat && !n.rising && !n.hurt));
   const recOf = (n, list = here()) => { const w = n.kindName ? null : whoOf(n); return w ? list.find((r) => r.who === w) || null : null; };
   const drop = (rec, list = here()) => { const i = list.indexOf(rec); if (i >= 0) list.splice(i, 1); const m = mem(); if (rec.who[0] === 'f') m.out = m.out.filter((x) => x !== +rec.who.slice(2)); if (rec.who[0] === 'p') director.out?.delete(rec.who.slice(2)); };
-  const sync = () => { const A = area(); if (A) A.outFillers = new Set(mem().out); };
+  const sync = () => { const A = area(); if (A) A.outFillers = new Set([...mem().out, ...(mem().laid || [])]); };
 
   /** What `who` has on them now: the table's for one of the named, a few Betties for anyone else, less what has
    *  been taken from them (for good) and their Betties if they were robbed in the last few days. */
@@ -111,10 +111,12 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     get carried() { return carried; },
 
     /** A place has just been built, before it is peopled: it is told who lies knocked out somewhere. */
-    told(A) { A.outFillers = new Set(mem().out); },
+    told(A) { A.outFillers = new Set([...mem().out, ...(mem().laid || [])]); },
     /** Someone has just been made (src/npc.js): what they carry goes onto their own sheet. */
     fill(n) {
       if (n.script || n.sister) return;
+      // (An arm that came off somebody who lived is off for good: D-138.)
+      const lost = mem().lost?.[whoOf(n)]; if (lost?.length && gore?.on && n.obj) { gore.lose(n, lost); n.brave = false; }
       const P = pockets(whoOf(n));
       n.sheet.money = P.money;
       for (const k of P.items) n.sheet.add(k, 1);
@@ -169,7 +171,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
      *  (The dead are written down when the place says they have died, `died`: who is dead for good is the
      *  witnesses' to keep, src/witness.js, and a body is kept only for someone who is.) */
     note(n) {
-      if (n.kindName || n.script || n.sister || n.flat || n.state !== 'down') return null;
+      if (n.kindName || n.script || n.sister || n.flat || n.hurt || n.state !== 'down') return null;
       return api.write(n);
     },
     /** Someone has died: the body is written down, and if anyone saw it fall it is found from that moment. */
@@ -179,6 +181,11 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       if (!rec.wild && seers(n).length) found(rec, true);
       return rec;
     },
+    /** Bandaged, up, and going home on what they have left: what they have lost is remembered. */
+    kept(n) { const cut = Object.keys(n.severed || {}); if (cut.length) (mem().lost ??= {})[whoOf(n)] = cut; },
+    /** Bandaged, and with a leg gone: they lie there until you are well away, and then somebody has fetched them. They are not seen about again (until there is a clinic: phase 5). */
+    laidUp(n) { const w = whoOf(n); if (w[0] === 'f') { const L = (mem().laid ??= []); if (!L.includes(n.index)) L.push(n.index); } fetched.push({ n, t: 0 }); },
+    fetchTick(A, dt) { for (let i = fetched.length - 1; i >= 0; i--) { const f = fetched[i], { n } = f; if (n.gone || !n.hurt) { fetched.splice(i, 1); continue; } if ((f.t += dt) < 25) continue; const p = n.obj.position; if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < BODIES.unseen || A.lineOfSight([player.camera.position.x, player.camera.position.y, player.camera.position.z], [p.x, p.y + 0.3, p.z])) continue; const rec = recOf(n); if (rec) drop(rec); if (n.gunman) witness.death?.(n); A.removeNpc(n); fetched.splice(i, 1); sync(); } },
     /** Someone has gone under for good (D-125): there is no body, and nothing is kept as lying. */
     lost(n) { const rec = recOf(n); if (rec) drop(rec); if (C?.n === n) api.stopCollecting(); sync(); },
     /** A body has come to rest: where and how it lies is kept, and the blood it was owed is pooled under it. */
@@ -215,6 +222,12 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       for (const n of A.npcs) {
         if (n.sister || n.script || n.kindName || n.washed) continue;
         const rec = recOf(n, list);
+        // (Badly hurt, and awake: how long they have left, and of what. D-138.)
+        if (n.hurt) {
+          const R = rec || api.write(n), H = n.hurt, secs = H.dressed ? 20 : n.bleed ? n.sheet.health / n.bleed.rate : 60, p = n.obj.position; R.dead = 0; R.p = [r3(p.x), r3(p.y), r3(p.z)]; R.yaw = r3(n.yaw); R.pose = n.rag && !n.rag.active ? n.rag.pose() : null; R.up = r3(clock.total + secs / clock.secondsPerMinute);
+          R.cut = n.rag ? n.rag.order.filter((b) => b.scale.x < 0.01).map((b) => b.name) : []; const m = marksOf(n), cut = Object.keys(n.severed || {}); R.hurt = { m, cut, big: 0 }; R.wound = { part: H.part, lost: H.lost ? 1 : 0, mine: H.by === player ? 1 : 0, knows: H.knows ? 1 : 0, began: H.began ? 1 : 0, dressed: H.dressed ? 1 : 0, from: n.bleed ? r3(n.bleed.from) : 0, health: r3(n.sheet.health), rate: n.bleed ? n.bleed.rate : 0, at: H.wound ? [H.wound.bone.name, ...H.wound.at.toArray().map(r3)] : null }; continue;
+        }
+        if (rec?.wound) delete rec.wound;
         if (!lies(n)) { if (rec && !(n.state === 'down' && n.flat)) drop(rec, list); continue; }
         const R = rec || api.note(n); if (!R) continue;             // (dead, and never written down: nobody was told of it, as in a benchmark)
         const p = n.obj.position;
@@ -231,8 +244,9 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** The creatures of a place, kept: a dead one where and how it lies, a hurt one's health. */
     dogs(A) {
       if (!A.creatures.length) return;
-      mem().creatures[A.id] = A.creatures.map((c) => ({ kind: c.kindName, health: r3(c.sheet.health), dead: c.state === 'dead' ? 1 : 0, at: c.diedAt ?? (c.state === 'dead' ? (c.diedAt = Math.round(clock.total)) : null),
-        p: c.state === 'dead' ? [r3(c.obj.position.x), r3(c.obj.position.y), r3(c.obj.position.z)] : null, yaw: r3(c.obj.rotation.y), pose: c.state === 'dead' && c.rag ? c.rag.pose() : null }));
+      mem().creatures[A.id] = A.creatures.map((c) => ({ kind: c.kindName, health: r3(c.sheet.health), dead: c.state === 'dead' || c.hurt ? 1 : 0, at: c.diedAt ?? (c.state === 'dead' || c.hurt ? (c.diedAt = Math.round(clock.total)) : null),
+        // (Left badly hurt, it is dead by the time you are back: D-138.)
+        ...(c.severed ? { cut: Object.keys(c.severed) } : {}), p: c.state === 'dead' || c.hurt ? [r3(c.obj.position.x), r3(c.obj.position.y), r3(c.obj.position.z)] : null, yaw: r3(c.obj.rotation.y), pose: (c.state === 'dead' || c.hurt) && c.rag ? c.rag.pose() : null }));
     },
 
     /** What somebody carried has fallen from their hand (or they have it back): their pockets remember. */
@@ -240,6 +254,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** What time has done to a body nobody was watching: gone (collected, cleared away, or up and about), or still there. */
     stillThere(rec, place) {
       const now = clock.total;
+      // (Left bleeding: dead by now, or not yet. Bandaged: gone home.)
+      if (rec.wound) { if (now < rec.up) return true; if (rec.wound.dressed || spared(rec.who)) return false; rec.dead = 1; rec.at = Math.round(rec.up); rec.up = null; rec.pool = 1; delete rec.wound; if (rec.who[0] === 'f') mem().out = mem().out.filter((x) => x !== +rec.who.slice(2)); api.onBledOut?.(rec); }
       if (!rec.dead) return now < rec.up;
       if (rec.found == null && !rec.wild && !rec.sea && rec.hid === 0 && rec.left != null && now - rec.left >= BODIES.away) { rec.found = rec.left + BODIES.away; rec.call = rec.found + Math.round(rand(...BODIES.call)); }
       if (rec.found != null && !rec.wild && !rec.sea && now >= rec.call && !(C && C.rec === rec)) return false;                // the sisters have been
@@ -263,7 +279,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         const k = kept[i]; if (!k || k.kind !== c.kindName) return;
         if (k.dead) {
           if (clock.total - (k.at ?? clock.total) >= BODIES.clear * DAY_MINUTES) { c.obj.visible = false; c.sheet.health = 0; c.state = 'dead'; c.untouchable = true; c.collider.setEnabled(false); if (c.agent) { A.crowd.removeAgent(c.agent); c.agent = null; } c.clearedAway = true; return; }
-          c.sheet.health = 0; c.diedAt = k.at; c.layAs?.(k);
+          c.sheet.health = 0; c.diedAt = k.at; c.layAs?.(k); if (k.cut && gore?.on) gore.lose(c, k.cut);
         } else c.sheet.health = Math.min(c.sheet.maxHealth, k.health);
       });
     },
@@ -275,8 +291,9 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       else n = new NPC(+w.slice(2), A, { at });
       A.npcs.push(n);
       n.layAs({ ...rec, p: at }, rec.dead ? 0 : Math.max(0.5, (rec.up - clock.total) * clock.secondsPerMinute));
-      if (n.gunman) n.gunTaken = true;
+      if (n.gunman) n.gunTaken = !rec.wound;
       if (rec.hurt && gore?.on) { gore.lose(n, rec.hurt.cut || []); putMarks(n, rec.hurt.m); n.caved = !!rec.hurt.big; }
+      if (rec.wound) n.hurtAs?.(rec.wound, player);
       // (The blood that pooled under them is there still.)
       if (pool && rec.pool && gore?.on && !rec.sea) gore.pool(at[0], A.floorAt(at[0], at[1] + 0.3, at[2]), at[2], true);
       return n;
@@ -341,7 +358,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       if (left.length) api.leftTick(dt);
       if ((acc += dt) < 0.5) return;
       acc = 0;
-      const now = clock.total, list = here();
+      const now = clock.total, list = here(); if (fetched.length) api.fetchTick(A, 0.5);
       // Places you are not in: what time does to their bodies is settled when you come back (restore), but the
       // sisters' call is settled as it falls due, so a body is not kept for ever by never going back.
       for (const [place, recs] of Object.entries(L())) if (place !== A.id) for (const rec of [...recs]) if (!api.stillThere(rec, place)) drop(rec, recs);
@@ -354,7 +371,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         if (rec.dead ? n.state !== 'dead' : n.state !== 'down') { drop(rec, list); continue; }
         if (!rec.dead) continue;
         const far = () => { const p = n.obj.position; return Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > BODIES.unseen || !A.lineOfSight([player.camera.position.x, player.camera.position.y, player.camera.position.z], [p.x, p.y + 0.3, p.z]); };
-        if (rec.found == null && !rec.wild && !n.rag?.inSea) { const s = seers(n, A); if (s.length) { found(rec); for (const m of s) m.lookAtBody?.(n); } }
+        if (rec.found == null && !rec.wild && !n.rag?.inSea) { const s = seers(n, A); if (s.length) { found(rec); for (const m of s) m.lookAtBody?.(n); A.onFound?.(n, s); } }
         // (Never found, outside town, or in the sea: gone after a few days, when you are not there to see it go.)
         // (In town a body nobody has found stays until someone does: Matt's card.)
         if ((rec.wild || n.rag?.inSea) && now - rec.at >= BODIES.clear * DAY_MINUTES && far()) { A.removeNpc(n); drop(rec, list); continue; }

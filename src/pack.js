@@ -42,7 +42,7 @@ export function makePack({ player, hud }) {
       s.remove(kind);
       s.heal(it.heals * (1 + s.skills.medicine / 100));
       if (it.mendsLimbs) s.mendLimbs(0.5 + s.skills.medicine / 200);
-      s.use('medicine', 2);
+      s.use('medicine', 2); pack.onUse?.(kind);
       return true;
     },
     /** What you carry, in the page's order: [{ group, label, small, items: [{ kind, name, n, lb, worth, worn }] }], empty groups left out. */

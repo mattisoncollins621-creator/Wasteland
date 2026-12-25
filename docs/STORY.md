@@ -1883,6 +1883,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** “I’d have moved,” he says.
 - **If you keep hitting:** He puts his arms up over his head and waits for it to stop. “All right,” he says. “All right.”
 - **Waking up:** “Is it still today?”
+- **Bandaged:** “You remembered the knot,” he says.
 
 **Lottie**
 
@@ -1897,6 +1898,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** “Why would you *do* that?”
 - **If you keep hitting:** “I give up! I gave up already! I gave up at the start!”
 - **Waking up:** “Oh. I’m still here. Oh, good.”
+- **Bandaged:** “Is that one of my bandages?” he says. “No, no, use it. Use it. Oh dear.”
 
 **Junie**
 
@@ -1911,6 +1913,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** “Oh.” She touches her face. “I’m sure you didn’t mean that.”
 - **If you keep hitting:** She keeps backing up, and she keeps smiling. “I’m sure there’s somebody you can talk to about this!”
 - **Waking up:** “Good morning!” she says. She looks around. “Is it morning?”
+- **Bandaged:** “You’re very good at this,” she says. “I’m going to write that down, as soon as I can hold something.”
 
 **The drifter**
 
@@ -1925,6 +1928,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** “Well,” she says, very quietly. “Now we know.”
 - **If you keep hitting:** She doesn’t put her hands up, and she doesn’t step back. “Look at me while you do it.”
 - **Waking up:** “Help me up,” she says. “Then go away.”
+- **Bandaged:** “I’ve tied ten thousand of those,” she says. “That one’ll hold, child.”
 
 **Royce**
 
@@ -1939,6 +1943,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** He straightens his tie before he does anything else. “That will be noted.”
 - **If you keep hitting:** “I’d like you to remember that I haven’t raised my hand.”
 - **Waking up:** “Thank you,” he says, brushing off his sleeve. “That’s everything I need.”
+- **Bandaged:** “The Company will replace the bandage,” he says.
 
 **Corwin**
 
@@ -1946,6 +1951,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** He doesn’t put his hands up. “Yeah,” he says. “All right.”
 - **If you keep hitting:** “Go on. I’ve had it coming from somebody.”
 - **Waking up:** “Is she running?” He’s listening for the plant. “Is she still running?”
+- **Bandaged:** “You ought to save those,” he says. “Somebody might need one.”
 
 **Marguerite**
 
@@ -1967,6 +1973,7 @@ Copied from the plan doc's Phase 4 words tab for build 3 (D-133), word for word.
 - **Hit:** She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.
 - **If you keep hitting:** “Harder, dear. They can’t see it from over there.”
 - **Waking up:** “No, leave it,” she says. She means her eye. “I want everybody to see it.”
+- **Bandaged:** “Too tight, dear,” she says. “That’s how your (mother) did everything.” ((mother) is the parent who died, so record it twice.)
 
 **Gus**
 
@@ -2024,6 +2031,15 @@ People who want you dead (the drifter’s kind now; outlaws and wreck crews in p
 
 Pete is always the one who goes down. Nobody else in the game is called Pete. The shouting about him rests like any other joke, so the leg is the one people remember.
 
+### Finding a body (builds 3 and 4; final, Dec 23)
+
+- **Dead:** “Oh, no. No, no.” / “Somebody come here! Somebody!” / “Go get the sisters. Don’t run. There’s no hurry now.”
+- **Somebody they knew:** “It’s (name). It’s (name).”
+- **Only knocked out:** “Hey. Hey. Wake up.” / “Still breathing. Get some water.”
+- **You’re standing right there:** “What did you do?”
+- **You’re dragging one:** “What have you got there?” / “You put them down. You put them down right now.”
+- **You’re going through the pockets of the dead:** “They’re not even *cold!*” (In the first hour.) / “What are you doing? What are you *doing?*”
+
 ### Jonah and Wren, to themself, in and after a fight
 
 - **The first person they kill:** “They’re not getting up.”
@@ -2067,3 +2083,49 @@ On the Pack page
 - **Pry bar (pry_bar):** A plain steel pry bar, with a rag wrapped around the grip. Big enough to fight with.
 
 The description doesn’t say where it was found, because the drifter carries the same one. It isn’t Iris’s bar from Rival Salvagers, or either of the two with three notches from The Drifter’s Photograph.
+
+- **Machete (machete):** A broad machete with a nicked edge, for cutting marsh reeds. It’ll cut more than reeds.
+- **Molotov (molotov):** A green beer bottle, half full of lamp oil, with a rag in the neck. Once it’s lit, don’t hang on to it.
+
+### When somebody gives up (Matt, Dec 25; build 4; final)
+
+| When | Words |
+|---|---|
+| Pointing at somebody who’s on their knees | (Name): E let them go |
+| You killed somebody who was begging, once it’s been told | Word is going around Goodhaven that you killed someone who was on their knees. |
+
+“Going round” is British, so the other three say “going around” too:
+
+- Word is going around Goodhaven that you killed someone.
+- Word is going around Goodhaven that you beat someone.
+- Word is going around Goodhaven that you pushed someone into the harbor.
+
+### Hurt, bleeding and bandaged (Matt, Dec 25; build 4; final)
+
+On the screen
+
+| When | Words |
+|---|---|
+| Pointing at somebody badly hurt on the ground | (Name): E bandage them |
+| The same, and the player has no bandage | (Name): badly hurt. You have no bandage. |
+| The player starts bleeding | You’re bleeding. A bandage stops it, or it stops by itself in about a minute. |
+| The player’s bleeding stops | The bleeding has stopped. |
+| Somebody the player hurt has bled to death, and it got told | Word is going around Goodhaven that someone you hurt has bled to death. |
+| The player bandaged somebody they hurt themself | You bandaged someone you hurt. Goodhaven counts that for part of what you did. |
+
+Said out loud
+
+- **Badly hurt on the ground, calling for help:** “Somebody! Over here! *Somebody!*” (plainest) / “I’m holding it, and it won’t *stop.*” / “Don’t go. You don’t have to do anything. Just don’t go.” (Only to somebody close by who didn’t hurt them.) / “I left the stove lit. Somebody go look at my stove.” (Not the drifter. He hasn’t got a stove.)
+- **The player is bandaging them, and didn’t hurt them:** “Go ahead. I’m not looking.” (plainest) / “Talk to me. I don’t care what about. Talk about fish.” / Once it’s tied: “What do I owe you?” A breath. “No. What do I *owe* you?”
+- **The player is bandaging them, and did hurt them:** “Not you. Get somebody else. *Anybody* else.” (plainest) / “You’re helping? Then what was the first part *for?*” / Once it’s tied: “That doesn’t make us even.”
+- **The player is bandaging somebody who started the fight:** “I’d have left me there.” This goes for the people who want you dead, too.
+- **People watching somebody bleed:** “Put something on it! Your shirt! *Something!*” (plainest) / “Go get Celeste! *Run!*” (Not once Celeste’s dead.)
+
+The rules
+
+- **The seven who never fight back** don’t use any of these. They don’t call for help. They lie there. Each of them has one line of their own for being bandaged, on their sheet in part 3 under “Bandaged,” and it’s the same whether or not the player hurt them.
+- **If they don’t know who hurt them,** the player gets the lines for somebody who didn’t.
+- **The people the story still needs never bleed to death.** They pass out instead, the same as when they’re knocked out.
+- **“Goodhaven counts that”** only shows for somebody from Goodhaven.
+- **The people who want you dead** keep their own two for calling out, under “Hurt and down,” above.
+- None of these swear, so Odessa can use them.

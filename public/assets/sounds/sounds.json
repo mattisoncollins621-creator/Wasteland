@@ -898,5 +898,98 @@
   "pubMusic1": "ludo_music_pub_1.ogg",
   "pubMusic2": "ludo_music_pub_2.ogg",
   "fire": "ludo_amb_fire.ogg"
+ },
+ "moanMan": {
+  "gain": 0.5,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_moan_man_1.ogg"
+   },
+   {
+    "file": "ludo_moan_man_2.ogg"
+   },
+   {
+    "file": "ludo_moan_man_3.ogg"
+   }
+  ]
+ },
+ "moanWoman": {
+  "gain": 0.5,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_moan_woman_1.ogg"
+   },
+   {
+    "file": "ludo_moan_woman_2.ogg"
+   }
+  ]
+ },
+ "screamMan": {
+  "gain": 0.62,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_scream_man_1.ogg"
+   },
+   {
+    "file": "ludo_scream_man_2.ogg"
+   }
+  ]
+ },
+ "screamWoman": {
+  "gain": 0.62,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_scream_woman_1.ogg"
+   },
+   {
+    "file": "ludo_scream_woman_2.ogg"
+   }
+  ]
+ },
+ "ragLit": {
+  "gain": 0.8,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_rag_lit.ogg"
+   }
+  ]
+ },
+ "fireBomb": {
+  "gain": 1.0,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_fire_bomb.ogg"
+   }
+  ]
+ },
+ "bandage": {
+  "gain": 0.55,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_bandage.ogg"
+   }
+  ]
+ },
+ "dogWhimper": {
+  "gain": 0.6,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_dog_whimper_1.ogg"
+   },
+   {
+    "file": "ludo_dog_whimper_2.ogg"
+   },
+   {
+    "file": "ludo_dog_whimper_3.ogg"
+   }
+  ]
  }
 }

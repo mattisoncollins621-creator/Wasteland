@@ -30,7 +30,7 @@ export const CREATURES = {
     attack: 'bite',
     walk: 1.0, run: 5.2, patch: 7, leash: 20, notice: 10, warn: 5, crowd: 2.4, patience: 1.3,
     // Its voice (D-085, Matt's recordings): which sound for what, and how many seconds between two growls and two barks.
-    voice: { growl: 'dogGrowl', bark: 'dogBark', bite: 'dogBite', yelp: 'dogYelp', growlEvery: [3.2, 5.5], barkEvery: [1.1, 2.2] },
+    voice: { growl: 'dogGrowl', bark: 'dogBark', bite: 'dogBite', yelp: 'dogYelp', whimper: 'dogWhimper', whimperEvery: [2.6, 5], growlEvery: [3.2, 5.5], barkEvery: [1.1, 2.2] },
   },
 };
 
@@ -55,6 +55,8 @@ async function load(base) {
       const byName = Object.fromEntries(g.animations.map((a) => [a.name, a]));
       const clips = {};
       for (const [k, n] of Object.entries(c.clips || {})) if (byName[n]) clips[k] = byName[n];
+      // (A little of its back hangs on the skeleton's root, which nothing moves: gone limp, that stayed up in the air as a spike. It goes with the hips. D-138.)
+      g.scene.traverse((o) => { if (!o.isSkinnedMesh) return; const B = o.skeleton.bones.map((b) => b.name), from = B.indexOf('root'), to = B.indexOf('hips'), at = o.geometry.attributes.skinIndex; if (from < 0 || to < 0) return; for (let i = 0; i < at.count; i++) for (let j = 0; j < 4; j++) if (at.getComponent(i, j) === from) at.setComponent(i, j, to); });
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       files[kind] = { scene: g.scene, clips, info: c };
     } catch (e) { console.warn(`The ${kind}'s shape could not be loaded; using the stand-in.`, e); }
@@ -78,6 +80,12 @@ const ease = (u) => u * u * (3 - 2 * u);
  *  gives itself to get there; stay: seconds it noses about there, least and most. */
 export const CURIOUS = { far: 45, walk: 25, stay: [9, 16] };
 export const KNOCK = { push: 1.6, flinch: 0.36, roll: 0.55, twist: 0.5, dip: 0.1, over: 1.35, down: 0.8, stop: [0.07, 0.12] };
+/**
+ * A dog with a leg off, or beaten down by a blow that was not to its head (D-138): it lies on its side whimpering, tries to get its head up and
+ * its legs under it, weaker and weaker, and bleeds to death. odds: how often a killing blow leaves it so; time: seconds it has, [so, with a leg off]; low: the
+ * health it has left; lift: radians its neck comes up; kick: radians its legs go; still: seconds after which it has done falling.
+ */
+export const LAID = { odds: 0.5, time: [[24, 38], [16, 26]], low: 3, lift: 1.0, kick: 0.4, still: 2.2 };
 const turnTo = (yaw, want, by) => { const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)); return yaw + Math.max(-by, Math.min(by, d)); };
 
 /** The body from the animal's own file: its skinned shape and its clips. */
@@ -211,7 +219,7 @@ export class Creature {
   }
 
   // --- a fighter (src/combat.js) ---
-  fightPos(out) { return out.set(this.obj.position.x, this.obj.position.y + this.kind.size.mid, this.obj.position.z); }
+  fightPos(out) { return out.set(this.obj.position.x, this.obj.position.y + (this.hurt ? 0.16 : this.kind.size.mid), this.obj.position.z); }
   /** A blow landed on it (or missed): it turns on whoever threw it, or runs if it is badly hurt. */
   // Senses (step 5b, D-080, src/senses.js): it notices the player by sight and by sound like anyone else.
   get facing() { return this.yaw; }
@@ -226,13 +234,56 @@ export class Creature {
   }
   onStruck(res, by) {
     if (this.state === 'dead') return;
+    if (!this.sheet.alive && this.staysHurt(res)) { this.sheet.health = LAID.low; res.down = false; res.hurt = true; }
     this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
     if (res.hit) { this.voice('yelp'); this.voiceT = 1.2; }
+    // (A leg off, or beaten down: D-138.)
+    if (this.sheet.alive && !this.hurt && (res.maimed || res.hurt)) { if (this.layHurt(by, !!res.maimed)) return; if (res.hurt) { this.sheet.health = 0; res.down = true; res.hurt = false; } }
+    if (this.hurt && this.sheet.alive) { this.hurt.by = by; return; }
     if (!this.sheet.alive) { this.die(by); return; }
     this.foe = by; this.mood = 14;
     if (res.hit) this.knock(res, by);
     if (this.sheet.health < this.sheet.maxHealth * FIGHT.fleeBelow) this.setState('flee');
     else if (this.state !== 'attack') { this.setState('attack'); this.cool = Math.min(this.cool, 0.35); }
+  }
+
+  /** Whether what would have killed it leaves it lying badly hurt instead: not a blow to the head, nor fire, nor a second time. */
+  staysHurt(res) { return !this.hurt && !!this.body.skeleton && res.hit && res.part !== 'head' && res.attack !== 'fire' && (res.weapon || res.shot || res.heavy) && (this.hurtDice || Math.random)() < LAID.odds; }
+  /** Down it goes, alive (D-138). Returns false if it cannot (no bones to go limp). */
+  layHurt(by, lost = false) {
+    if (!this.limp(by)) return false;
+    this.hurt = { t: 0, left: rand(...LAID.time[lost ? 1 : 0]), by, lost, drop: 0.6, base: null }; this.state = 'hurt'; this.blow = null; this.reel = null; this.lunge = null; this.foe = null; this.slide.set(0, 0, 0);
+    this.sheet.health = Math.min(this.sheet.health, LAID.low); this.voiceT = 0.8;
+    if (this.agent) { this.area.crowd.removeAgent(this.agent); this.agent = null; } this.collider.setEnabled(false);
+    return true;
+  }
+  /** A frame of lying there: breath, the head coming up and going down again, the legs going; and the blood. */
+  hurtTick(dt) {
+    const H = this.hurt, R = this.rag; H.t += dt; H.left -= dt; this.voiceNow('whimper', dt);
+    if ((H.drop -= dt) <= 0) { H.drop = rand(0.5, 1.4); this.area.onBleed?.(this, false, H.by); }
+    if (R.active && R.t > LAID.still && !R.wet) R.freeze();
+    if (R.active) H.base = null; else this.stir(H, Math.min(1, H.left / 8), dt);
+    if (H.left <= 0) { this.sheet.health = 0; this.area.onBleed?.(this, true, H.by); this.die(H.by); }
+  }
+  /** Its tail comes down to the ground with the rest of it (it has no solid part of its own: src/ragdoll.js DOG). */
+  tailDown(dt) {
+    if (this.tailT > 2.5) return; const B = this.rag?.bones, T = B?.tail_01, E = B?.tail_06; if (!T || !E) return; this.tailT = this.rag.active ? 0 : (this.tailT || 0) + dt;
+    this.obj.updateWorldMatrix(true, true); const a = T.getWorldPosition(_v), d = E.getWorldPosition(_w).sub(a), l = d.length() || 1, flat = Math.hypot(d.x, d.z), want = Math.asin(Math.max(-1, Math.min(1, (this.obj.position.y + 0.05 - a.y) / l))), off = want - Math.atan2(d.y, flat); if (Math.abs(off) < 0.02) return;
+    if (flat < 0.05) d.set(Math.sin(this.yaw + Math.PI), 0, Math.cos(this.yaw + Math.PI)); const ax = _r.crossVectors(d, _up).normalize(); T.parent.getWorldQuaternion(_pq);
+    T.quaternion.premultiply(_q1.copy(_pq).invert().multiply(_turn.setFromAxisAngle(ax, Math.max(-dt * 4, Math.min(dt * 4, off)))).multiply(_pq)).normalize();
+  }
+  /** The pose it came to rest in, and what little it can still do, `k` of it (1 .. 0). */
+  stir(H, k, dt) {
+    const B = this.rag.bones; if (!H.base) { H.base = {}; for (const n of ['spine_05', 'neck_01', 'neck1', 'frontUprL', 'frontUprR', 'rearUprL', 'rearUprR']) if (B[n]) H.base[n] = B[n].quaternion.clone(); H.s = 0; }
+    H.s = Math.min(1, H.s + dt * 1.5); const w = k * H.s, t = H.t;
+    for (const n in H.base) B[n].quaternion.copy(H.base[n]); this.obj.updateWorldMatrix(true, true);
+    const turn = (n, axis, a) => { const b = B[n]; if (!H.base[n] || Math.abs(a) < 1e-4) return; b.parent.getWorldQuaternion(_pq); b.quaternion.premultiply(_q1.copy(_pq).invert().multiply(_turn.setFromAxisAngle(axis, a)).multiply(_pq)).normalize(); b.updateWorldMatrix(false, true); };
+    // (Up comes the head, holds, and sinks back; between times it lies.)
+    const lift = Math.max(0, Math.sin(t * 0.9) + 0.35 * Math.sin(t * 2.3 + 1)) / 1.35 * LAID.lift * w, N = B.neck_01.getWorldPosition(_v), far = B.head.getWorldPosition(_w).sub(N), ax = _r.crossVectors(far, _up);
+    if (ax.lengthSq() > 1e-6) { ax.normalize(); const a = ax.clone(); turn('neck_01', a, lift * 0.55); turn('neck1', a, lift * 0.45); }
+    // (Lying on its side, its legs go to and fro along the ground.)
+    ['frontUprL', 'rearUprR', 'frontUprR', 'rearUprL'].forEach((n, i) => turn(n, _up, Math.sin(t * 3.1 + i * 1.9) * LAID.kick * w * (0.35 + 0.65 * Math.max(0, Math.sin(t * 0.7 + i)))));
+    B.spine_05.scale.setScalar(1 + 0.022 * Math.sin(t * 5.2) * w);
   }
 
   /** Knocked back by a blow that landed: it slides back the blow's push, and can do nothing for its stagger. */
@@ -274,6 +325,8 @@ export class Creature {
 
   die(by = null) {
     this.state = 'dead'; this.blow = null; this.foe = null;
+    // (Dead where it lay: what held it up lets go, and it settles.)
+    if (this.hurt) { this.hurt = null; this.untouchable = true; this.rag.bones.spine_05?.scale.setScalar(1); this.rag.start(); return; }
     // (Its own file's body goes limp and falls as the physics has it, D-119; the stand-in of blocks plays its fall.)
     if (!this.limp(by)) this.body.play('die', { once: true, fade: 0.1 });
     this.area.crowd.removeAgent(this.agent); this.agent = null;
@@ -290,7 +343,8 @@ export class Creature {
     const ux = sp ? (p.x - b.x) / d : 0, uz = sp ? (p.z - b.z) / d : 0, v = this.agent?.velocity?.();
     this.obj.rotation.set(0, this.obj.rotation.y, 0);
     if (!R.start((P) => { const k = P.bone === 'spine2' || P.bone === 'neck_01' ? 1 : 0.5; return { x: (v?.x || 0) + ux * sp * k, y: sp ? RAG.up : 0, z: (v?.z || 0) + uz * sp * k }; })) return false;
-    this.body.letGo();
+    // (The clips put back what they had moved as they let go: a leg that has come off stays off.)
+    const off = R.order.filter((b) => b.scale.x < 0.01); this.body.letGo(); for (const b of off) b.scale.setScalar(0.0001);
     for (const bone of R.order) bone.quaternion.copy(R.locals[bone.name]);
     R.sync();
     this.limpNow = true;
@@ -329,7 +383,11 @@ export class Creature {
   update(dt, area, hero) {
     const K = this.kind, B = this.body, o = this.obj;
     this.sheet.tick(dt); this.sheet.breathe(dt);
-    if (this.state === 'dead') { if (!this.limpNow) B.update(dt); return; }
+    if (this.state === 'dead') {
+      if (!this.limpNow) B.update(dt); else this.tailDown(dt);
+      return;
+    }
+    if (this.hurt) { this.tailDown(dt); this.hurtTick(dt); return; }
     const p = this.agent.position(), v = this.agent.velocity(), speed = Math.hypot(v.x, v.z);
     o.position.set(p.x, p.y, p.z);
     this.cool -= dt; this.mood -= dt;

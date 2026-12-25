@@ -89,6 +89,15 @@ export const SOUND_LIST = [
   { kind: 'downWoman', group: 'Fighting', name: 'A woman going down', when: 'A woman is knocked out or killed by a blow' },
   { kind: 'groanMan', group: 'The world', name: 'A man bumping his head', when: 'A man walks into a low sign, or comes round' },
   { kind: 'groanWoman', group: 'The world', name: 'A woman bumping her head', when: 'A woman walks into a low sign, or comes round' },
+  // Phase 4's build 4 (D-138), made the same way (Matt's card, Dec 25: "Yes, all 8").
+  { kind: 'moanMan', group: 'Fighting', name: 'A man badly hurt, moaning', when: 'A man lies bleeding near you, every few seconds' },
+  { kind: 'moanWoman', group: 'Fighting', name: 'A woman badly hurt, moaning', when: 'A woman lies bleeding near you, every few seconds' },
+  { kind: 'screamMan', group: 'Fighting', name: 'A man screaming', when: 'A man loses an arm or a leg, or catches fire' },
+  { kind: 'screamWoman', group: 'Fighting', name: 'A woman screaming', when: 'A woman loses an arm or a leg, or catches fire' },
+  { kind: 'bandage', group: 'The world', name: 'A bandage being wrapped', when: 'You bandage somebody or yourself, or a neighbor does' },
+  { kind: 'ragLit', group: 'The world', name: 'A rag being lit', when: 'You light a molotov to throw it' },
+  { kind: 'fireBomb', group: 'The world', name: 'A molotov bursting', when: 'A molotov breaks and its oil goes up' },
+  { kind: 'dogWhimper', group: 'The dog', name: 'Dog whimpering', when: 'The dog lies badly hurt' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
 ];

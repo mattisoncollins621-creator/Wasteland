@@ -140,6 +140,8 @@ export class Ragdoll {
   }
 
   get active() { return !this.frozen; }
+  /** Where a part of this body ends now: the bone it runs to, or, with that taken off, the joint it was cut at (the dog's legs, D-138). */
+  stub(P) { let cut = P.to; for (let b = this.bones[P.to]; b?.isBone && b.name !== P.bone; b = b.parent) if (b.scale.x < 0.01) cut = b.name; return cut; }
   /** Whether a bone, or anything it hangs from, has been taken off (src/gore.js closes it to nothing). */
   gone(bone) { for (let b = bone; b?.isBone; b = b.parent) if (b.scale.x < 0.01) return true; return false; }
 
@@ -172,7 +174,7 @@ export class Ragdoll {
       const here = R[P.bone].p;
       if (P.shape?.[0] === 'ball') shape(RAPIER.ColliderDesc.ball(P.shape[1] * k), new THREE.Vector3(...P.shape[2]));
       else if (P.shape?.[0] === 'bar') shape(RAPIER.ColliderDesc.capsule(P.shape[1] * k, P.shape[2] * k), new THREE.Vector3(...P.shape[3]), new THREE.Quaternion().setFromUnitVectors(Y, X));
-      else if (R[P.to]) capsule(new THREE.Vector3(), R[P.to].p.clone().sub(here), P.r, P.past || 0);
+      else if (R[P.to]) { const cut = this.stub(P); if (cut !== P.bone) capsule(new THREE.Vector3(), R[cut].p.clone().sub(here), P.r, cut === P.to ? P.past || 0 : 0); else shape(RAPIER.ColliderDesc.ball(P.r), new THREE.Vector3()); }
       if (P.also && R[P.also[0]] && R[P.also[1]] && !this.gone(this.bones[P.also[0]])) capsule(R[P.also[0]].p.clone().sub(here), R[P.also[1]].p.clone().sub(here), P.also[2]);
       const part = byBone[P.bone] = { P, bone, body, k, parent: P.parent ? byBone[P.parent] : null, end: R[P.to] ? R[P.to].p.clone().sub(here).multiplyScalar(k) : new THREE.Vector3() };
       const v = vel?.(P, _p); if (v) body.setLinvel(v, true);

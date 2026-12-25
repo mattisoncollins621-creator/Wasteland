@@ -53,7 +53,7 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
       // (`saw`: who was looking when a shot was fired, taken before its noise sent them running. `calm`: they saw it and
       // will tell of it, but nobody runs for their life from a push into the water: D-125. Or a function that says it of
       // each: some stop to watch a fistfight, D-133.)
-      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false, push: calm === true, cruel };
+      const seen = saw ? saw.filter((n) => n !== victim && n.sheet?.alive && !n.gone) : A.witnesses(victim), rec = { kind, group: groupOf(victim) || 'town', told: false, push: calm === true, cruel: cruel === 'bled' ? false : cruel, bled: cruel === 'bled', by: seen }; if (victim) victim.crimeRec = rec;
       for (const n of seen) { n.witness(kind, typeof calm === 'function' ? calm(n) : calm); if (n.saw) n.saw.crime = rec; remember(keyOf(n), kind); }
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }
@@ -64,15 +64,17 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
     },
     /** You have killed somebody like the drifter as he begged: no crime, but whoever sees it thinks the less of you. */
     outlaw(victim) { const A = area(), seen = A ? A.witnesses(victim) : []; api.last = { kind: 'outlaw', seen: seen.length, victim }; if (seen.length) standing.move('town', STANDING.moves.cruel.outlaw[1]); return api.last; },
+    /** You have bandaged somebody you hurt yourself (D-138): part of what it cost you comes back, or is never asked. Returns what came back now. */
+    mended(victim) { const rec = victim.crimeRec; if (!rec || rec.mended || rec.kind !== 'assault') return 0; rec.mended = true; if (!rec.told) return 0; const [own, town] = STANDING.mercy.back; standing.move(rec.group, own); if (rec.group !== 'town') standing.move('town', town); return own; },
     /** A witness has reached someone and told them: it costs you with the victim's group, and with the townsfolk. */
     told(n, kind, saw = null) {
       const rec = saw?.crime || { kind, group: 'town', told: false };
       if (rec.told) return;
       rec.told = true;
       const [own, town] = (rec.cruel && STANDING.moves.cruel[rec.kind]) || STANDING.moves[rec.kind] || STANDING.moves.assault;
-      say(rec.kind === 'killing' && rec.cruel ? 'Word is going round Goodhaven that you killed someone who had given up.' : rec.kind === 'killing' ? 'Word is going round Goodhaven that you killed someone.' : rec.push ? 'Word is going round Goodhaven that you pushed someone into the harbor.' : 'Word is going round Goodhaven that you beat someone.', 6000);
-      standing.move(rec.group, own);
-      if (rec.group !== 'town') standing.move('town', town);
+      say(rec.bled ? 'Word is going around Goodhaven that someone you hurt has bled to death.' : rec.kind === 'killing' && rec.cruel === 'knees' ? 'Word is going around Goodhaven that you killed someone who was on their knees.' : rec.kind === 'killing' ? 'Word is going around Goodhaven that you killed someone.' : rec.push ? 'Word is going around Goodhaven that you pushed someone into the harbor.' : 'Word is going around Goodhaven that you beat someone.', 6000);
+      const less = rec.mended && rec.kind === 'assault' ? STANDING.mercy.back : [0, 0]; standing.move(rec.group, own + less[0]);
+      if (rec.group !== 'town') standing.move('town', town + less[1]);
     },
     /**
      * A small offence: 'theft', 'broke' (something owned), 'trespass', 'gunfire'. It counts only if someone sees it

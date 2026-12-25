@@ -34,19 +34,19 @@
   "selfPush": [{"text": "“That was funnier in my head.”"}],
   "sheets": {
     "odessa": {"bump": "“You’re not the only one in this town with somewhere to be.”", "hit": "“Damn you. You’ll answer for that in front of everybody.”", "keep": "“That’s enough. I said that’s *enough.*”", "wake": "“Get away from me. No. Don’t help me up.”"},
-    "eli": {"bump": "“Sorry. I was in your way.” He wasn’t.", "hit": "“I’d have moved,” he says.", "keep": "He puts his arms up over his head and waits for it to stop. “All right,” he says. “All right.”", "wake": "“Is it still today?”"},
+    "eli": {"bump": "“Sorry. I was in your way.” He wasn’t.", "hit": "“I’d have moved,” he says.", "keep": "He puts his arms up over his head and waits for it to stop. “All right,” he says. “All right.”", "wake": "“Is it still today?”", "bandaged": "“You remembered the knot,” he says."},
     "lottie": {"bump": "“Watch it. I’m usually carrying something.”", "hit": "“Oh, you’re going to wish you’d hit the wall.”", "keep": "“I’ve broken up worse than you with a *ladle!*”", "wake": "“Who’s watching the bar?”", "bumpAlt": {"when": "not: With no tray", "text": "“Watch the tray.”"}},
-    "amos": {"bump": "“Sorry! Sorry. Was that me?”", "hit": "“Why would you *do* that?”", "keep": "“I give up! I gave up already! I gave up at the start!”", "wake": "“Oh. I’m still here. Oh, good.”"},
+    "amos": {"bump": "“Sorry! Sorry. Was that me?”", "hit": "“Why would you *do* that?”", "keep": "“I give up! I gave up already! I gave up at the start!”", "wake": "“Oh. I’m still here. Oh, good.”", "bandaged": "“Is that one of my bandages?” he says. “No, no, use it. Use it. Oh dear.”"},
     "junie": {"bump": "“If you’ve got that much go in you, there’s crates.”", "hit": "“*Finally.*”", "keep": "“Is that it? I’ve been hit harder by *fish!*”", "wake": "“Okay. Best of three.”"},
-    "faye": {"bump": "“Oh! Excuse me! My fault!”", "hit": "“Oh.” She touches her face. “I’m sure you didn’t mean that.”", "keep": "She keeps backing up, and she keeps smiling. “I’m sure there’s somebody you can talk to about this!”", "wake": "“Good morning!” she says. She looks around. “Is it morning?”"},
+    "faye": {"bump": "“Oh! Excuse me! My fault!”", "hit": "“Oh.” She touches her face. “I’m sure you didn’t mean that.”", "keep": "She keeps backing up, and she keeps smiling. “I’m sure there’s somebody you can talk to about this!”", "wake": "“Good morning!” she says. She looks around. “Is it morning?”", "bandaged": "“You’re very good at this,” she says. “I’m going to write that down, as soon as I can hold something.”"},
     "drifter": {"bump": "“Careful.”", "hit": "“All right, then.”", "keep": "“You’re going to make me work for this.”", "wake": "“You should’ve taken the gun.”", "wakeAlt": {"when": "If the player did", "text": "“Huh. You took the gun.”"}},
-    "hester": {"bump": "“I was standing here before you were born, child.”", "hit": "“Well,” she says, very quietly. “Now we know.”", "keep": "She doesn’t put her hands up, and she doesn’t step back. “Look at me while you do it.”", "wake": "“Help me up,” she says. “Then go away.”"},
+    "hester": {"bump": "“I was standing here before you were born, child.”", "hit": "“Well,” she says, very quietly. “Now we know.”", "keep": "She doesn’t put her hands up, and she doesn’t step back. “Look at me while you do it.”", "wake": "“Help me up,” she says. “Then go away.”", "bandaged": "“I’ve tied ten thousand of those,” she says. “That one’ll hold, child.”"},
     "royce": {"bump": "“Whoa! You hit like a boat!”", "hit": "“*There* it is! I was wondering if you had one of those in you!”", "keep": "“Now we’re talking! Come on!”", "wake": "“Ow. Ha. Ow. Don’t make me laugh. Who won?”"},
-    "price": {"bump": "“After you.”", "hit": "He straightens his tie before he does anything else. “That will be noted.”", "keep": "“I’d like you to remember that I haven’t raised my hand.”", "wake": "“Thank you,” he says, brushing off his sleeve. “That’s everything I need.”"},
-    "corwin": {"bump": "“Go on through. Everybody does.”", "hit": "He doesn’t put his hands up. “Yeah,” he says. “All right.”", "keep": "“Go on. I’ve had it coming from somebody.”", "wake": "“Is she running?” He’s listening for the plant. “Is she still running?”"},
+    "price": {"bump": "“After you.”", "hit": "He straightens his tie before he does anything else. “That will be noted.”", "keep": "“I’d like you to remember that I haven’t raised my hand.”", "wake": "“Thank you,” he says, brushing off his sleeve. “That’s everything I need.”", "bandaged": "“The Company will replace the bandage,” he says."},
+    "corwin": {"bump": "“Go on through. Everybody does.”", "hit": "He doesn’t put his hands up. “Yeah,” he says. “All right.”", "keep": "“Go on. I’ve had it coming from somebody.”", "wake": "“Is she running?” He’s listening for the plant. “Is she still running?”", "bandaged": "“You ought to save those,” he says. “Somebody might need one.”"},
     "marguerite": {"bump": "“Feet! Pick them up!”", "hit": "“Wrong damn day.”", "keep": "“I’ve got fish *waiting!*”", "wake": "“How long? How *long?* The ice!”", "bumpAlt": {"when": "not: When she isn’t holding one", "text": "“*Knife!*”"}},
     "beau": {"bump": "“Damn. You used to be able to walk.”", "hit": "“Ow! Damn it! Is this *about* something?”", "keep": "“Quit making me hit you, damn it!”", "wake": "“I let you win.”"},
-    "verna": {"bump": "“Don’t mind me. Nobody does.”", "hit": "She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.", "keep": "“Harder, dear. They can’t see it from over there.”", "wake": "“No, leave it,” she says. She means her eye. “I want everybody to see it.”"},
+    "verna": {"bump": "“Don’t mind me. Nobody does.”", "hit": "She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.", "keep": "“Harder, dear. They can’t see it from over there.”", "wake": "“No, leave it,” she says. She means her eye. “I want everybody to see it.”", "bandaged": "“Too tight, dear,” she says. “That’s how your (mother) did everything.”"},
     "gus": {"bump": "“Slow down. Nobody’s chasing you.” He looks past them. “Is somebody chasing you?”", "hit": "“And I was having such a quiet day,” he says, and he reaches for the club.", "keep": "“I’ve got to write this up, you know! Every one of these is a *page!*”", "wake": "“Was I asleep?” He thinks about it. “That was nice.”"}
   },
   "arms": {"odessa": "“Is something coming?” She looks. “Then put it down.”", "eli": "“That’ll get heavy,” he says. “You can set it down. I’ll watch it for you.”", "amos": "“Oh dear. Should I be standing somewhere else?”", "junie": "“Hell, don’t hold it like that. It’s not a *baby.*”", "faye": "“There’s a picture of that in the handbook! It’s got a line through it.”", "lottie": ["“If you scratch my bar with that, you’re sanding it.”", "“That stays outside my place.”"]},
@@ -93,5 +93,42 @@
   "selfWon": [{"text": "“Stay there. Please stay there.”"}],
   "selfKill": [{"text": "“They’re not getting up.”"}],
   "selfPockets": [{"text": "“Sorry. You’re not using it.”"}],
-  "selfDrag": [{"text": "“You’re heavier than you look.”"}]
+  "selfDrag": [{"text": "“You’re heavier than you look.”"}],
+  "selfFound": [{"text": "“Somebody’s going to have to tell somebody.”"}],
+  "selfFoundKnown": [{"text": "“Oh, no. Not you.”"}],
+  "selfBandage": [{"text": "“Hold still. I’m talking to me.”"}],
+  "hurtDown": [{"text": "“Don’t. Please. I’m done.”", "plain": true}, {"text": "“You got anything for this? Anything?”"}],
+  "hurtCall": [
+    {"text": "“Somebody! Over here! *Somebody!*”", "plain": true},
+    {"text": "“I’m holding it, and it won’t *stop.*”"},
+    {"text": "“Don’t go. You don’t have to do anything. Just don’t go.”", "near": true},
+    {"text": "“I left the stove lit. Somebody go look at my stove.”", "home": true}
+  ],
+  "hurtSeen": [
+    {"text": "“Put something on it! Your shirt! *Something!*”", "plain": true},
+    {"text": "“Go get Celeste! *Run!*”", "needs": "celeste"}
+  ],
+  "dressed": [
+    {"text": "“Go ahead. I’m not looking.”", "plain": true},
+    {"text": "“Talk to me. I don’t care what about. Talk about fish.”"}
+  ],
+  "dressedTied": [
+    {"text": "“What do I owe you?” A breath. “No. What do I *owe* you?”"}
+  ],
+  "dressedBy": [
+    {"text": "“Not you. Get somebody else. *Anybody* else.”", "plain": true},
+    {"text": "“You’re helping? Then what was the first part *for?*”"}
+  ],
+  "dressedByTied": [
+    {"text": "“That doesn’t make us even.”"}
+  ],
+  "dressedFoe": [
+    {"text": "“I’d have left me there.”"}
+  ],
+  "foundDead": [{"text": "“Oh, no. No, no.”", "plain": true}, {"text": "“Somebody come here! Somebody!”"}, {"text": "“Go get the sisters. Don’t run. There’s no hurry now.”"}],
+  "foundKnown": [{"text": "“It’s (name). It’s (name).”", "plain": true}],
+  "foundOut": [{"text": "“Hey. Hey. Wake up.”", "plain": true}, {"text": "“Still breathing. Get some water.”"}],
+  "foundYou": [{"text": "“What did you do?”", "plain": true}],
+  "dragSeen": [{"text": "“What have you got there?”", "plain": true}, {"text": "“You put them down. You put them down right now.”"}],
+  "pocketSeen": [{"text": "“They’re not even *cold!*”", "firstHour": true}, {"text": "“What are you doing? What are you *doing?*”", "plain": true}]
 }

@@ -60,6 +60,7 @@
   .bar i { display: block; height: 100%; background: var(--cream); } .bar.low i { background: #c9553f; }
   #vitals .bar { height: 8px; border: 1px solid #6e5a35; border-radius: 1px; background: #0d0b08; margin: 3px 0; }
   #vitals .bar i { background: linear-gradient(#cf4a3a, #8f2219); } #vitals .bar.low i { background: linear-gradient(#ff5a44, #b3261a); }
+  #vitals .bleed::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .4em; background: #a3231c; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: bleeds 1.3s ease-in-out infinite; } @keyframes bleeds { 50% { opacity: .35; } }
   #vitals .bar.stam { height: 6px; margin-top: 5px; } #vitals .bar.stam i { background: linear-gradient(#78b84f, #3c7428); }
   .hurt { color: #ff9a80; }
   /* Who you are fighting, under the compass (D-070). */

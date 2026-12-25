@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { ownPaint, ownCopy } from './fire.js';
 
 /** The kinds of mark. */
-export const BLOOD = 0, BRUISE = 1, CUT = 2, RAW = 3;
+// (WRAP: a bandage: a band of cloth round an arm, a leg or the middle of them, over whatever is under it. D-138.)
+export const BLOOD = 0, BRUISE = 1, CUT = 2, RAW = 3, WRAP = 4;
 /** n: marks on a head or a body, at most (the least of them goes first); near: a new one within this share of an old one's size of the same kind adds to it instead; soak: seconds blood goes on spreading. */
 export const MARKS = { n: 12, near: 0.75, soak: 7 };
 
@@ -18,11 +19,12 @@ float bn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 // (All sizes in metres: vBind is brought to metres by bS. at.w: its size; how: kind, how much, a number of its own, the edge's raggedness; down: which way blood runs from it, and how far; cut: half the line of a cut, and its width.)
 const PUT_F = `#include <map_fragment>
 if (bN > 0) {
-  vec3 P = vBind * bS; float n1 = bn(P * 70.), n2 = bn(P * 210. + 7.), rag = n1 * .65 + n2 * .35 - .5, wet = 0., bru = 0., raw = 0., deep = 0.;
+  vec3 P = vBind * bS; float n1 = bn(P * 70.), n2 = bn(P * 210. + 7.), rag = n1 * .65 + n2 * .35 - .5, wet = 0., bru = 0., raw = 0., deep = 0., cloth = 0., seep = 0., fold = 0.;
   for (int i = 0; i < ${MARKS.n}; i++) {
     if (i >= bN) break; vec4 A = bAt[i], H = bHow[i], D = bDown[i], C = bCut[i]; vec3 d = P - A.xyz;
     if (dot(d, d) > (A.w + D.w + .16) * (A.w + D.w + .16)) continue;
     float e = length(d) / A.w;
+    if (H.x == 4.) { float al = dot(d, C.xyz), out1 = length(d - C.xyz * al); if (out1 < A.w && abs(al) < C.w * 1.15) { cloth = max(cloth, 1. - smoothstep(C.w * .93, C.w, abs(al) + rag * .008)); fold = .5 + .5 * sin(al * 400. + dot(d, D.xyz) * 24. + n1 * 1.6); seep = max(seep, 1. - smoothstep(.12, .5, length(vec2(al * 1.3, out1 - A.w * .2)) / A.w + rag * .3 + (dot(d, D.xyz) < 0. ? .0 : .16))); } continue; }
     if (H.x == 1.) { bru = max(bru, (1. - smoothstep(.25, 1.05, e + rag * .5)) * H.y); continue; }
     if (H.x == 2.) { float hl = length(C.xyz), t = clamp(dot(d, C.xyz) / max(hl * hl, 1e-6), -1., 1.), q = length(d - C.xyz * t), w = C.w * (1.05 - .75 * t * t);
       raw = max(raw, 1. - smoothstep(w * 1.5, w * 2.1, q + rag * w)); deep = max(deep, 1. - smoothstep(w * .35, w * .8, q + rag * w * .6)); wet = max(wet, (1. - smoothstep(.6, 1., q / (w * 3.2 + .006) + rag * .8)) * H.y); }
@@ -34,6 +36,7 @@ if (bN > 0) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.135, .0065, .0075) * (.7 + .6 * n1), clamp(wet, 0., 1.) * .95);
   vec3 meat = mix(vec3(.3, .02, .018), vec3(.5, .1, .075), smoothstep(.35, .75, n2)); meat = mix(meat, vec3(.72, .62, .48), smoothstep(.76, .82, n2 * .6 + n1 * .4) * .8);
   diffuseColor.rgb = mix(diffuseColor.rgb, meat, raw); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.045, .003, .004), deep * .85);
+  if (cloth > 0.) { vec3 lin = vec3(.56, .5, .39) * (.72 + .3 * fold) * (.86 + .28 * n2); lin = mix(lin, vec3(.2, .012, .012), seep * .82); diffuseColor.rgb = mix(diffuseColor.rgb, lin, cloth); }
 }`;
 /** The marks of one mesh, and the paint that shows them. */
 class Marks {
@@ -44,7 +47,7 @@ class Marks {
   }
   /** at, down, cut: in metres, in the mesh's own space before any pose. */
   put({ at, r, kind, k = 1, down = null, run = 0, cut = null, w = 0, soak = 0 }) {
-    let M = null; if (kind !== CUT) for (const o of this.list) if (o.kind === kind && o.at.distanceTo(at) < Math.max(o.r, r) * MARKS.near && (!M || o.at.distanceTo(at) < M.at.distanceTo(at))) M = o;
+    let M = null; if (kind !== CUT && kind !== WRAP) for (const o of this.list) if (o.kind === kind && o.at.distanceTo(at) < Math.max(o.r, r) * MARKS.near && (!M || o.at.distanceTo(at) < M.at.distanceTo(at))) M = o;
     if (M) { M.k = Math.min(1, M.k + k * 0.5); M.to = Math.min(M.to * 1.35 + 0.004, M.to + r * 0.6, M.most); M.run = Math.min(0.34, Math.max(M.run, run) + run * 0.35); M.at.lerp(at, 0.3); }
     else {
       if (this.list.length >= MARKS.n) { let i = 0; this.list.forEach((o, j) => { const v = (x) => x.r * x.k * (x.kind + 1); if (v(o) < v(this.list[i])) i = j; }); this.list.splice(i, 1); }
@@ -109,7 +112,7 @@ export function bodyParts(npc) { if (npc._parts) return npc._parts; const P = { 
  */
 export function markBody(npc, on, p, o) {
   const mesh = bodyParts(npc)[on]; if (!mesh) return null; ownPaint(npc); npc.obj.updateWorldMatrix(true, true);
-  const M = marksOn(mesh), dirs = [DOWN]; if (o.line) dirs.push(o.line); const B = bindOf(mesh, p, dirs), S = B.S, at = onSkin(mesh, B.at).multiplyScalar(S); M.u.bS.value = S;
+  const M = marksOn(mesh), dirs = [DOWN]; if (o.line) dirs.push(o.line); const B = bindOf(mesh, p, dirs), S = B.S, at = (o.raw ? B.at.clone() : onSkin(mesh, B.at)).multiplyScalar(S); M.u.bS.value = S;
   (npc._marks ??= new Set()).add(M);
   return M.put({ ...o, at, down: B.dirs[0], cut: o.line ? B.dirs[1].multiplyScalar(o.long) : null });
 }

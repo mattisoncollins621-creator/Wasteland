@@ -24,7 +24,10 @@ export const BREAKS = {
   plate: { lose: 3.2, pieces: 12, size: [0.03, 0.1], colours: [[0.82, 0.78, 0.66], [0.74, 0.7, 0.58], [0.6, 0.55, 0.45]], sound: 'breakPlate', loud: 14 },
   jug: { lose: 3.8, pieces: 16, size: [0.03, 0.11], colours: [[0.62, 0.34, 0.2], [0.52, 0.28, 0.17], [0.72, 0.45, 0.3]], sound: 'breakMug', loud: 14 },
   lantern: { lose: 3.0, pieces: 14, size: [0.026, 0.08], colours: [[0.75, 0.8, 0.74], [0.6, 0.68, 0.62], [0.33, 0.45, 0.38], [0.3, 0.2, 0.14]], sound: 'breakLantern', fire: true, fireSound: 'breakLanternFire', loud: 15 },
+  molotov: { lose: 2.6, pieces: 16, size: [0.026, 0.085], colours: [[0.32, 0.55, 0.4], [0.22, 0.42, 0.3], [0.45, 0.68, 0.52]], sound: 'breakGlass', onBody: 'breakGlassBody', fire: true, fireSound: 'fireBomb', loud: 18 },
 };
+// (What is left of a thing that has burned: charcoal, or ash. Nothing breaks into these: src/blaze.js.)
+const BURNT = { charred: { pieces: 16, size: [0.05, 0.17], colours: [[0.055, 0.048, 0.043], [0.09, 0.075, 0.062], [0.032, 0.029, 0.027]] }, ash: { pieces: 6, size: [0.014, 0.036], colours: [[0.12, 0.11, 0.1], [0.05, 0.045, 0.04]] } };
 /** What breaking does to a kind of thing, or null: it does not break (a wooden bowl, a candle, a crate). */
 export const breaks = (kind) => BREAKS[kind] || null;
 /** most: shards lying or flying in a place at once. keep: how much of the thing's own speed its pieces keep.
@@ -57,7 +60,7 @@ export function makeShards(scene) {
      * Returns how many pieces were thrown (0 when the kind does not break).
      */
     burst(kind, at, vel, floor) {
-      const K = BREAKS[kind]; if (!K) return 0;
+      const K = BREAKS[kind] || BURNT[kind]; if (!K) return 0;
       broken++;
       mesh.visible = true;                                      // (not drawn at all until something has broken here)
       for (let n = 0; n < K.pieces; n++) {

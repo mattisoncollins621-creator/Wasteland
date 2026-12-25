@@ -126,7 +126,7 @@
       // a round into them as they lie finishes them: they die where they lie
       const s1 = wpos(n5, 'spine_01'), kid = bone(n5, 'spine_01').children.find((c) => c.isBone), hip = kid ? s1.clone().add(kid.getWorldPosition(new V())).multiplyScalar(0.5) : s1;
       me(X + 4, Z + 3, 0); await frames(2); const f = await fireP(hip); await frames(4);
-      blood.finish = { corpse: !!f?.corpse, who: f?.who === n5, part: f?.part, state: n5.state, dead: !n5.sheet.alive, clip: n5.currentName };
+      blood.finish = { onHurt: !!f?.res?.onHurt, who: f?.who === n5, part: f?.part, state: n5.state, dead: n5.dead === true, clip: n5.currentName };
       // and dead, it comes apart: the head (caved in by the first round to it, burst by the second), a forearm, then the
       // rest of that arm at the shoulder
       const neck = wpos(n5, 'neck_01'), hd = wpos(n5, 'Head'), headMid = hd.clone().add(hd.clone().sub(neck).normalize().multiplyScalar(0.09));

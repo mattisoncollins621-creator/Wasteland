@@ -33,9 +33,9 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
   const api = {
     WORDS, busy, put, resting: (text) => resting({ text }) || queue.some((q) => q.L.text === text), get waiting() { return queue.length; }, last: null, log: [],
     /** The line of `group` that `n` would say now, or null. strict: nothing at all while it all rests; not: none with
-     *  this word in it (nobody calls for the harbor where there is none). */
+     *  this word in it (nobody calls for the harbor where there is none); fits(L): only those it says yes to. */
     pick(group, n = null, o = {}) {
-      const all = WORDS[group].filter((L) => suits(L, n) && !(o.not && L.text.includes(o.not)) && !queue.some((q) => q.L === L)), up = all.filter((L) => !resting(L));
+      const all = WORDS[group].filter((L) => suits(L, n) && !(o.not && L.text.includes(o.not)) && !(o.fits && !o.fits(L)) && !queue.some((q) => q.L === L)), up = all.filter((L) => !resting(L));
       return up.length ? up[Math.floor(random() * up.length)] : o.strict ? null : all.find((L) => L.plain) || null;
     },
     /** `n` says a line of `group` (after `after` seconds, when it is their turn). Returns it, or null. */

@@ -331,11 +331,24 @@ function lanternMesh() {
   g.add(earHandle([[-0.052, 0.2], [-0.052, 0.268], [-0.036, 0.29], [0.036, 0.29], [0.052, 0.268], [0.052, 0.2]], 0.004, M.rust()));
   return g;
 }
+let oilMat = null; const oilPaint = () => (oilMat ??= new THREE.MeshLambertMaterial({ color: 0x7a4a16 }));
 const KINDS = {
   mug: mugMesh,
   bowl: () => lathe([[0, 0], [0.045, 0], [0.075, 0.055], [0.069, 0.06], [0.042, 0.012], [0, 0.012]], M.bowlWood()),
   plate: () => lathe([[0, 0], [0.075, 0], [0.11, 0.018], [0.105, 0.022], [0.072, 0.006], [0, 0.006]], M.earthenware(), 14),
   bottle: () => bottleMesh(M.glassGreen()),
+  // (The game's own green bottle, half full of lamp oil, with a rag in its neck: Matt's picture, art/items/items-1-tools.jpg, the rag shorter. D-138.)
+  molotov: () => {
+    const g = new THREE.Group(); g.add(bottleMesh(M.glassGreen())); g.add(lathe([[0, 0.004], [0.0385, 0.004], [0.0393, 0.088], [0, 0.088]], oilPaint(), 8));
+    const cloth = M.linen(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0115, 0.034, 6), cloth); a.position.y = 0.292; g.add(a);
+    const b = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.044, 5), cloth); b.position.set(0.006, 0.312, 0); b.rotation.z = -0.5; g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.05, 0.024), cloth); c.position.set(0.0225, 0.288, 0.003); c.rotation.set(0.12, 0.2, 0.32); g.add(c); return g;
+  },
+  // (A rolled bandage, 7 cm, with its pin.)
+  bandage: () => {
+    const g = new THREE.Group(), cloth = M.linen(), roll = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.07, 12), cloth); roll.rotation.z = Math.PI / 2; roll.position.y = 0.027; g.add(roll);
+    const end = new THREE.Mesh(new THREE.BoxGeometry(0.069, 0.003, 0.03), cloth); end.position.set(0, 0.0525, 0.011); end.rotation.x = 0.35; g.add(end); const core = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.0712, 7), M.rust()); core.rotation.z = Math.PI / 2; core.position.y = 0.027; g.add(core);
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.0035, 0.0025, 0.024), M.pewter()); pin.position.set(0.012, 0.0555, 0.009); pin.rotation.x = 0.35; g.add(pin); return g;
+  },
   jug: () => {
     const g = new THREE.Group();
     g.add(lathe([[0, 0], [0.06, 0], [0.085, 0.09], [0.07, 0.17], [0.04, 0.2], [0.045, 0.23], [0, 0.23]], M.clay(), 10));

@@ -141,6 +141,9 @@ function lazyBookkeeping(world) {
 // wide of the part's middle still hits (m).
 const CORPSE = [['Head', 'head', 0.14], ['lowerarm_l', 'leftArm', 0.085], ['lowerarm_r', 'rightArm', 0.085], ['upperarm_l', 'leftArm', 0.09], ['upperarm_r', 'rightArm', 0.09],
   ['calf_l', 'leftLeg', 0.1], ['calf_r', 'rightLeg', 0.1], ['thigh_l', 'leftLeg', 0.11], ['thigh_r', 'rightLeg', 0.11], ['spine_01', 'body', 0.2], ['spine_03', 'body', 0.19]];
+// (The same for a dog, on its feet as well: which leg a round went into, D-138; one in a leg counts as one in the body, and may take the leg off: src/main.js dogCuts.)
+const DOG_AT = [['head', 'head', 0.13], ['neck1', 'head', 0.1], ['frontLwrL', 'frontLeft', 0.06], ['frontLwrR', 'frontRight', 0.06], ['frontHorselinkL', 'frontLeft', 0.055], ['frontHorselinkR', 'frontRight', 0.055], ['frontUprL', 'frontLeft', 0.06], ['frontUprR', 'frontRight', 0.06],
+  ['rearLwrL', 'rearLeft', 0.065], ['rearLwrR', 'rearRight', 0.065], ['rearHorselinkL', 'rearLeft', 0.055], ['rearHorselinkR', 'rearRight', 0.055], ['rearUprL', 'rearLeft', 0.07], ['rearUprR', 'rearRight', 0.07], ['spine_05', 'body', 0.17], ['spine_02', 'body', 0.17]];
 /** A loose thing's knock on landing: the least speed (m/s) it must lose in a frame to be heard, the loss that makes it a hard fall, and the seconds between two knocks of one thing. */
 export const THUD = { least: 1.6, hard: 4.2, wait: 0.3 };
 
@@ -590,6 +593,8 @@ export class Area {
     this.onBreak?.(kind, at, vel, on, by, d);
   }
 
+  /** Burned up (src/blaze.js): gone as a broken thing is, and in time there is another where it stood. */
+  consume(d) { if (!this.take(d)) return false; if (this.taken?.has(d.id)) (this.brokenAt ??= new Map()).set(d.id, Math.round(this.now?.() ?? 0)); d.onRemove?.(); return true; }
   /** True when this place holds as many loose things as it may (D-068): nothing more is put down or thrown here. */
   get full() { return this.dynamics.length >= LIMITS.loose; }
 
@@ -721,7 +726,7 @@ export class Area {
     return null;
   }
   /** Everyone here who can notice things: living townsfolk and creatures that are awake and on their feet. */
-  watchers() { const out = []; for (const n of this.npcs) if (n.senses) out.push(n); for (const c of this.creatures) if (c.sheet.alive) out.push(c); return out; }
+  watchers() { const out = []; for (const n of this.npcs) if (n.senses) out.push(n); for (const c of this.creatures) if (c.sheet.alive && !c.hurt) out.push(c); return out; }
   /** A noise of `loud` metres at `pos`, made by `by`: whoever hears it is told (onHeard). kind: 'step', 'blow', 'shot'. */
   noise(pos, loud, by, kind) {
     this.lastNoise = { kind, loud, t: this.time, by };
@@ -769,6 +774,11 @@ export class Area {
     const lying = this.corpseAt(from, dir, reach);
     if (lying && lying.dist > dist) { const f = gun.push * Math.min(4, first.mass()); first.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; }
     if (lying) { out.who = lying.who; out.part = lying.part; out.corpse = true; out.dist = lying.dist; out.point.set(from.x + dir.x * lying.dist, from.y + dir.y * lying.dist, from.z + dir.z * lying.dist); return out; }
+    // (A dog on its feet: its own shape, not the ball it is to the physics, so that its head and its legs can be hit. D-138.)
+    for (const c of this.creatures) {
+      if (!c.sheet.alive || c.hurt || c === by || !c.body.skeleton || !c.obj.visible) continue; const far = dist + (first && first.handle === c.rigid.handle ? 1.4 : 0), on = this.partAlong(c, DOG_AT, from, dir, far); if (!on || on.dist > far + 0.1) continue;
+      out.who = c; out.dist = Math.min(on.dist, far); out.point.set(from.x + dir.x * out.dist, from.y + dir.y * out.dist, from.z + dir.z * out.dist); out.part = on.part === 'head' ? 'head' : 'body'; if (on.part !== 'head' && on.part !== 'body') out.leg = on.part; return out;
+    }
     // (A bottle or a mug on a shelf in the way: it comes off the shelf and the round breaks it, D-108.)
     const good = this.goodAlong(from, dir, out.dist, 0.06);
     if (good) {
@@ -797,20 +807,30 @@ export class Area {
   corpseAt(from, dir, reach) {
     let best = null, bestK = 1;
     for (const n of this.npcs) {
-      if (!(n.state === 'dead' || (n.state === 'down' && n.bleed)) || !n.obj?.visible) continue;      // (or lying alive with a leg off)
+      if (!(n.state === 'dead' || (n.state === 'down' && (n.bleed || n.hurt))) || !n.obj?.visible) continue;      // (or lying alive with a leg off)
       const o = n.obj.position; if ((o.x - from.x) * dir.x + (o.z - from.z) * dir.z < -2) continue;                // behind the gun
-      const B = (n._corpse ??= (() => { const m = {}; n.obj.traverse((b) => { if (b.isBone) m[b.name] = b; }); return m; })());
-      for (const [name, part, r] of CORPSE) {
-        const b = B[name]; if (!b || b.scale.x < 0.01) continue;                                                   // (no such bone, or that part is gone)
-        // The middle of the part: half way from this joint to the next one down (the head: a hand's width past the neck).
-        const kid = b.children.find((c) => c.isBone && c.scale.x > 0.01), e = b.matrixWorld.elements; let x = e[12], y = e[13], z = e[14];
-        if (kid && name !== 'Head') { const k = kid.matrixWorld.elements; x = (x + k[12]) / 2; y = (y + k[13]) / 2; z = (z + k[14]) / 2; }
-        else if (name === 'Head' && b.parent?.isBone) { const k = b.parent.matrixWorld.elements, l = Math.hypot(x - k[12], y - k[13], z - k[14]) || 1; x += (x - k[12]) / l * 0.09; y += (y - k[13]) / l * 0.09; z += (z - k[14]) / l * 0.09; }
-        // (A part lying on the ground is passed a hand's width before the round meets the ground under it: that still counts.)
-        const t = (x - from.x) * dir.x + (y - from.y) * dir.y + (z - from.z) * dir.z; if (t < 0.3 || t > reach + r * 1.5) continue;
-        const off = Math.hypot(x - from.x - dir.x * t, y - from.y - dir.y * t, z - from.z - dir.z * t) / (r * (n.scale || 1));
-        if (off < bestK) { bestK = off; best = { who: n, part, dist: t }; }
-      }
+      const on = this.partAlong(n, CORPSE, from, dir, reach); if (on && on.off < bestK) { bestK = on.off; best = { who: n, part: on.part, dist: on.dist }; }
+    }
+    for (const c of this.creatures) {
+      if (!(c.state === 'dead' || c.hurt) || !c.limpNow || !c.obj.visible) continue; const o = c.obj.position; if ((o.x - from.x) * dir.x + (o.z - from.z) * dir.z < -2) continue;
+      const on = this.partAlong(c, DOG_AT, from, dir, reach); if (on && on.off < bestK) { bestK = on.off; best = { who: c, part: on.part, dist: on.dist }; }
+    }
+    return best;
+  }
+  /** The part of somebody a line passes nearest the middle of, of those in `table` (CORPSE, DOG_AT): { part, dist, off } (off: 0 the middle .. 1 its edge), or null. */
+  partAlong(n, table, from, dir, reach) {
+    let best = null, bestK = 1;
+    const B = (n._corpse ??= (() => { const m = {}; n.obj.traverse((b) => { if (b.isBone) m[b.name] = b; }); return m; })());
+    for (const [name, part, r] of table) {
+      const b = B[name]; if (!b || b.scale.x < 0.01) continue;                                                   // (no such bone, or that part is gone)
+      // The middle of the part: half way from this joint to the next one down (the head: a hand's width past the neck).
+      const kid = b.children.find((c) => c.isBone && c.scale.x > 0.01), e = b.matrixWorld.elements; let x = e[12], y = e[13], z = e[14];
+      if (kid && name !== 'Head') { const k = kid.matrixWorld.elements; x = (x + k[12]) / 2; y = (y + k[13]) / 2; z = (z + k[14]) / 2; }
+      else if (name === 'Head' && b.parent?.isBone) { const k = b.parent.matrixWorld.elements, l = Math.hypot(x - k[12], y - k[13], z - k[14]) || 1; x += (x - k[12]) / l * 0.09; y += (y - k[13]) / l * 0.09; z += (z - k[14]) / l * 0.09; }
+      // (A part lying on the ground is passed a hand's width before the round meets the ground under it: that still counts.)
+      const t = (x - from.x) * dir.x + (y - from.y) * dir.y + (z - from.z) * dir.z; if (t < 0.3 || t > reach + r * 1.5) continue;
+      const off = Math.hypot(x - from.x - dir.x * t, y - from.y - dir.y * t, z - from.z - dir.z * t) / (r * (n.scale || 1));
+      if (off < bestK) { bestK = off; best = { part, dist: t, off }; }
     }
     return best;
   }
@@ -986,12 +1006,12 @@ export class Area {
       if (n.animate(dt, camera, frustum, frame, lod)) animated++;
       if (n.stepped) { n.stepped = false; this.onStep?.(n); }       // a foot of theirs has come down near you (npc.js stepTick)
       // (Nobody in the water or on a ladder has a shadow on the ground under them.)
-      _m.makeTranslation(n.obj.position.x, (n.swim && n.swim.phase !== 'ashore') || (n.limpNow && n.rag?.inSea) ? -90 : n.obj.position.y + 0.04, n.obj.position.z);
+      const under = n.hurt?.at || n.obj.position; _m.makeTranslation(under.x, (n.swim && n.swim.phase !== 'ashore') || (n.limpNow && n.rag?.inSea) ? -90 : n.obj.position.y + 0.04, under.z);
       this.blobs.setMatrixAt(i, _m);
     }
     // Creatures get the same soft shadow under them (a dead one keeps it).
     for (let i = 0; i < this.creatures.length; i++) {
-      const p = this.creatures[i].obj.position;
+      const c = this.creatures[i], p = c.limpNow ? _fp.setFromMatrixPosition((c._mid ??= c.obj.getObjectByName('spine_03') || c.obj).matrixWorld).setY(c.obj.position.y) : c.obj.position;      // (lying: under the middle of it)
       _m.makeTranslation(p.x, p.y + 0.04, p.z);
       this.blobs.setMatrixAt(this.npcs.length + i, _m);
     }

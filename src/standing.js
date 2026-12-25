@@ -33,6 +33,8 @@ export const groupOf = (n) => (!n || n.gunman || n.kindName || !n.sheet ? null :
  */
 export const STANDING = {
   most: 100, trusted: 60, liked: 20, wary: -20, hated: -60, fade: 3,
+  // (mercy: bandaging somebody makes up for part of what you did to them: with their group, and the townsfolk; softer: that, off what it costs once it is told, if it has not been yet; other: for somebody you had not hurt. D-138; Matt's card, Dec 25: "Makes up for part".)
+  mercy: { back: [13, 7], other: 8 },
   moves: { killing: [-70, -40], assault: [-30, -15], cruel: { killing: [-90, -60], assault: [-40, -25], outlaw: [0, -15] }, theft: -12, broke: -6, trespass: -6, gunfire: -5, job: 10, jobFail: -3, favor: 30, against: -8 },
 };
 /** The word for a standing. */
