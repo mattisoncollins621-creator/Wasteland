@@ -3968,8 +3968,34 @@ The first full run failed one check of 460 that has nothing to do with fighting 
 
 **Not tested:** the voices by ear, the feel of any of it, a real controller, the Chromebook's speed.
 
+**D-136. Melee after Kingdom Come 2: the swings, stepping in and out, hits that turn heads, kneeling over somebody, and parrying (Dec 24).** Published as `68fb486` (469 checks, none failed). Saves version 6, benchmark v15 (not raised).
+
+Matt on D-135: "It's better but the melee still needs tuned." He sent a clip of it, three of a mace and two of fists in Kingdom Come 2, and said the punches on somebody on the ground "miss every once in a while". On cards:
+
+- **On the ground:** "Kneel over them."
+- **Out cold:** "Enough punches kill."
+- **The view with each blow:** "Strong, like KCD2", with a slider to turn it down.
+- **Afterward:** "I meant parrying", and "I would like people to parry you. Especially the guard and anyone else who is a fighter like the rangers. Normal townsfolk don't need to necessarily unless they're one of the more aggressive ones."
+
+*What was wrong.* D-135 checked that the bar crossed the view, not that it looked like a blow: in his clip it went over like a windshield wiper, stopped beside the face and came all the way back. Look at the frame of contact beside his clips, not only at numbers.
+
+*What was done.*
+
+- **Swings and punches** (`SWING`, `FIST`, `ownFist` in `src/blows.js`). The bar waits low at the edge of view, goes back behind the shoulder, and comes round with the whole arm (the elbow is told where to be) onto the face in the middle of the screen. It sticks there a moment, then falls out of the bottom of the view; it is never seen coming back. Fists the same, waiting low with the left ahead. The arm now stops exactly at the moment of contact: it was held one frame short.
+- **In and out** (`stepped`, `OUT`, `SWAY` in `src/player.js`). You fight from about 1.6 m, go in to about 1 m with a blow, and step back out unless you are pressing a move key. The view leans, turns and rolls with the blow. Settings, "View moves with your blows": 0 to 100%.
+- **How they take it** (`src/jar.js`, `Jar`). On top of the clip, the back and the head are sprung: thrown round by a swing from the side, back by one to the face, folded over one to the body, less behind a guard, and with nothing left of it in a second and a half. It works on bones, so on old and new bodies alike.
+- **On the ground** (`GROUND`, `kneelBy`, `landLow` in `src/player.js`). A blow at somebody lying down takes you onto a knee beside them, looking down at their face; every blow lands. You are up again after 1.5 s, or with a move key, or when you are hit.
+- **Beaten to death** (`BEAT`, `beat` in `src/combat.js`). Punches at somebody out cold add up: about seven light ones kill. It is a killing like any other. The six are only out for longer. A bar still kills at once.
+- **Parrying, yours.** Half of it was there (raise your guard just as a blow lands) with nothing to see. Now a small shield shows in the middle of the view from about a third of a second before a blow lands (`cue`; Settings, "Show the moment to parry"). Raise your guard in the last quarter of a second and your arm, or the bar, goes out to the side it comes from and knocks it away, with sparks off steel (`src/sparks.js`). They are thrown back and open for a second, and your next blow at them is a third quicker and half as hard again. Raising the guard over and over does not work: a second try within half a second only blocks.
+- **Parrying, theirs** (`PARRY` in `src/combat.js`). `fighter: true` on a person (guards and Rangers, from the day they are built): about 4 light blows in 10. The drifter: about 1 in 4. Townsfolk with a temper (`nerve` over 0.74, about 1 in 5 of them): about 1 in 7. Nobody else ever. Half as often for a heavy blow, or with bare hands against a bar; more often for the same side twice running. Your arm is thrown wide, you cannot strike for 0.7 s, and theirs comes straight back; you can guard or parry that.
+
+**For Matt to overrule:** about seven punches to kill; how often people parry; that they answer at once; the half second that stops a guard being tapped; the shield being on to begin with.
+
+**Not tested:** the feel of any of it, a real controller, how strong the view's movement is over time, the sounds by ear, the Chromebook's speed.
+
 ## Open items
 
+- **After D-136, for Matt's eyes and hands:** the redrawn swings and punches in motion; whether the view moves too much with them; parrying (is the shield early enough, does it get in the way); kneeling over somebody on the ground.
 - **After D-135, for Matt's eyes, ears and hands:** the new swings, punches and lock in motion; the hurt voices by ear (sound test room: a man or a woman hit lightly, hit hard, going down, bumping the head); whether people now differ enough in how much they take.
 - **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);
   how often signs are missed; the frame rate with a fight going (benchmark v15). Drunk townsfolk who miss signs half the time, groan and stumble off: build 8. The words when a melee weapon is taken out, and the pry bar's line for the Pack page, come from the Story chat.
