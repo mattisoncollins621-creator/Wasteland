@@ -484,7 +484,7 @@ export async function buildTown(settings) {
   for (const [x, z] of [[-4.5, 9], [4.4, -8], [-3.9, -19], [9, 21], [-12, 22.5], [17, 25.5], [6.3, -12]]) a.crate(`crate-${c++}`, [x, 0.3, z]);
 
   // A pry bar on the pier, by the cargo, to test with (D-133): the drifter carries the other one.
-  a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X - 0.15, 0.12, QUAY + 5]);
+  a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X + 0.45, 0.12, QUAY + 3.6]);
   // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
   a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
   a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);

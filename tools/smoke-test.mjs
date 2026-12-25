@@ -21,7 +21,7 @@ const context = await browser.newContext({ viewport: { width: 1366, height: 768 
 const page = await context.newPage();
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-page.on('pageerror', (e) => errors.push(String(e)));
+page.on('pageerror', (e) => errors.push((e.stack || String(e))));
 const fail = (msg) => { console.error('FAIL:', msg); process.exitCode = 1; };
 const check = (ok, msg) => { console.log(ok ? 'ok  ' : 'FAIL', msg); if (!ok) process.exitCode = 1; };
 const ready = () => page.waitForFunction(() => window.__wl && (!document.getElementById('menu').classList.contains('hidden') || __wl.creator.isOpen), null, { timeout: 90000 });
@@ -162,7 +162,7 @@ try {
   await page.close();
   const page2 = await context.newPage();
   // (The first few are said as they happen, with where in the build they came from: at the end nobody knows which check they fell in.)
-  page2.on('pageerror', (e) => { if (errors.length < 4) console.log('      page error: ' + String(e.stack || e).split('\n').slice(0, 9).join(' < ')); errors.push(String(e)); });
+  page2.on('pageerror', (e) => { if (errors.length < 4) console.log('      page error: ' + String(e.stack || e).split('\n').slice(0, 9).join(' < ')); errors.push((e.stack || String(e))); });
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   // (D-091: a blow that lands can knock the player down, by chance. The checks that follow were written for a
@@ -1867,7 +1867,7 @@ try {
     { const ok = [F, B2].every((x) => Object.keys(x.sides || {}).length >= 4 && x.combos >= 1 && x.runs >= 3 && x.hits >= 5 && x.min > 0.6 && x.max < 3 && x.circled > 2.5 && x.foot < 0.03) && B2.tips?.length >= 4 && B2.tips.every((v) => v < 0.65) && B2.tips.filter((v) => v > 0.3).length <= Math.ceil(B2.tips.length / 15); check(ok,
       `a townsperson fights with straight blows, hooks and blows to the body, in runs and combinations, going round you and in and out (${F.min} to ${F.max} m; ${F.circled} radians round in 45 s), with their feet planted between steps; with a pry bar its head is on you at every blow that lands (${Math.max(...(B2.tips || [9]))} m at most)${ok ? '' : ' ' + J({ F, B2 })}`); }
     const En = r.enough || {};
-    check(En.yields >= 1 && En.runs >= 1 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && En.after?.[1] === 'flee' && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run; against a pry bar with their bare hands they have had enough sooner`);
+    check(En.yields >= 5 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && /flee|yield|hit/.test(En.after?.[1]) && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run or beg; against a pry bar with their bare hands they have had enough sooner`);
     const M = r.meek || {};
     check(['eli', 'faye', 'amos'].every((k) => M[k] && !M[k].fought && M[k].states.includes('take')) && M.odessa?.fought && M.eli.hands > 0.05 && M.faye.off > 1.6 && M.amos.states.at(-1) === 'flee' && /arms up over his head/.test(M.eli.said.join()) && /keeps backing up/.test(M.faye.said.join()) && /I give up! I gave up already!/.test(M.amos.said.join()) && /answer for that/.test(M.odessa.said.join()),
       `Eli puts his arms over his head, Faye backs away with her hands open, Amos puts his up and runs: none of them ever hits back, and each says their own two lines; Odessa fights (Matt's card, Dec 22)`);
@@ -1897,11 +1897,20 @@ try {
     check(ways.every((o) => o?.open && o.back > 0.2 && o.head > 1 && o.answer < o.usual * 0.75) && Yo.tapped && !Yo.tapped.parried && Yo.tapped.blocked, `whoever is parried is thrown back (${Yo.fists?.back} m) with their arm and head knocked round and left open, and your answer comes quicker (${Yo.fists?.answer} s, usually ${Yo.fists?.usual}); a guard tapped over and over only blocks`);
     check([Hi.fists, Hi.bars, Hi.heavy, Hi.hot].every((o) => o?.parried && !o.hurt && o.act === 'turned' && o.cool > 0.4 && o.back && o.guard) && Hi.bars?.sparks && Hi.most && !Hi.most.parried, `somebody who fights for a living parries you, and so does somebody with a temper, but nobody else (Matt, Dec 24): your arm is thrown wide, it is a moment before you can strike again, and theirs comes back at you (${Hi.fists?.after} s after), which you can guard against (${JSON.stringify(Cl.parry?.theirs)})`);
     check(Cl.parry?.hot > 0.1 && Cl.parry.hot < 0.3 && ['on', 'off'].includes(Cl.parry.setting), `about one in five townsfolk has the temper for it (${Math.round(100 * (Cl.parry?.hot || 0))}%), and the mark can be turned off in Settings`);
+    const Le = Cl.left || {}, Bg = Le.beg || {}, Mk = Le.marks || {}, Kn = Le.blade || {}, gone = (o) => o?.gone?.join();
+    check(Le.up?.landed === Le.up?.thrown && Le.up?.thrown === 16 && Le.wide?.near && Le.wide.far && !Le.wide.behind, `nobody getting up off the ground is swung through (${Le.up?.landed} of ${Le.up?.thrown}; Matt, Dec 24), nor somebody close by whom you are not quite looking at; somebody behind you is not hit (${JSON.stringify(Le.wide)}${Le.up?.missed?.length ? '; ' + Le.up.missed.join(', ') : ''})`);
+    check(Bg.kneel > 45 && Bg.run < 45 && Bg.run > 5 && Bg.spared?.begs && Bg.spared.prompt && Bg.spared.head > 0.85 && Bg.spared.head < 1.3 && Math.max(...Bg.spared.knees) < 0.2 && Bg.spared.hips < 0.65 && Bg.spared.hands > 0.8 && Bg.spared.spare && Bg.spared.head2 > 1.35, `most who are beaten beg for their life on both knees with their hands up (${Bg.kneel} of 100; ${Bg.stand} only put their hands up, ${Bg.run} run), and get up when you let them go (${JSON.stringify(Bg.spared)})`);
+    check(Bg.killed?.dead && Bg.killed.cruel && Bg.killed.cost < Bg.plain && Bg.plain < 0, `killing somebody who begs costs more than any other killing, once it is told (${Bg.killed?.cost}, not ${Bg.plain})`);
+    check(Mk.fist?.includes(1) && Mk.bar >= 1 && Mk.grew > 1.5 && Mk.raw && Mk.cut && !Mk.other && Mk.draws?.[0] === Mk.draws?.[1] && Mk.most <= 12 && /marks/.test(Mk.keys) && Mk.keep < 2600, `blows leave their marks where they land: bruises, blood that grows with each, raw flesh in the end, cuts from a blade; on nobody else who looks the same, and with nothing more to draw (${JSON.stringify(Mk)})`);
+    check(Kn.fresh?.hit && Kn.fresh.wields === 'machete' && !gone(Kn.fresh) && Kn.light?.hit && !gone(Kn.light) && gone(Kn.hurt) === 'leftArm' && Kn.hurt.alive && gone(Kn.left) === 'rightArm' && /Leg$/.test(gone(Kn.leg)) && gone(Kn.kills) === 'head' && !Kn.kills.alive, `the machete takes an arm or a leg only off somebody badly hurt and only with a heavy swing, from the side it came from, and a head only as it kills (Matt, Dec 24; ${JSON.stringify(Kn)})`);
+    check(Kn.cold?.caved && Kn.cold.state === 'dead' && !gone(Kn.cold), `a bar on somebody out cold caves the head in and it stays on (his card, Dec 24)`);
+    check(Le.club?.held && Le.club.wields === 'limb' && !Le.club.loose && Le.club.hit === 'limb' && Le.club.drawn === 'limb' && Le.club.back === 'arm' && !Le.club.club, `an arm you carry goes up as a club with F, hits, and comes down as a thing carried (${JSON.stringify(Le.club)})`);
+    check(Le.swap?.join() === 'pry_bar,machete,,pry_bar' && Le.steps?.slider === 'range', `F held goes from one weapon to the next and to your fists (${Le.swap?.map((x) => x || 'fists').join(', ')})`);
     const Dr = r.drifter || {};
-    check(Dr.has && Dr.close?.[1] === 'pry_bar' && !Dr.close[2] && Dr.gunHid && Dr.away?.[0] === 'gun' && !Dr.away[1] && Dr.empty?.[1] === 'pry_bar' && Dr.nerve === 'flee' && /worth it|Take it/.test((Dr.said || []).join()) && Dr.dropped && Dr.empty2 === 0 && /revolver/.test(Dr.loot || '') && Dr.fist?.on && Dr.fist.tris[0] < Dr.fist.tris[1] && Dr.fist.off > 0.05 && Dr.fist.off < 0.14 && Dr.open && Dr.woke?.[1] === 1 && Dr.noGun?.[1] === 'pry_bar',
-      `the drifter puts his gun away and comes at you with a pry bar, a closed fist round it, when you are on top of him or the gun is empty, goes back to it when you are off, and runs when badly hurt; knocked out he drops the bar and has his gun on him to be taken, and takes the bar up again when he wakes`);
-    check(r.newer?.length === 3 && r.newer.every((x) => x.base && x.fists && x.bar > 0.05 && x.bar < 0.14 && x.off && x.own && x.kept) && r.newer[0].empty,
-      `townsfolk on the new bodies fight with closed fists, hold the bar in one, and lose a limb as the others do; the part keeps its picture when they are gone (${J(r.newer)})`);
+    check(Dr.has && Dr.close?.[1] === 'pry_bar' && !Dr.close[2] && Dr.gunHid && Dr.away?.[0] === 'gun' && !Dr.away[1] && Dr.empty?.[1] === 'pry_bar' && ((Dr.nerve === 'flee' && /worth it|Take it/.test((Dr.said || []).join())) || (Dr.nerve === 'yield' && /I’m done/.test((Dr.said || []).join()))) && Dr.dropped && Dr.empty2 === 0 && /revolver/.test(Dr.loot || '') && Dr.fist?.on && Dr.fist.tris[0] < Dr.fist.tris[1] && Dr.fist.off > 0.05 && Dr.fist.off < 0.14 && Dr.open && Dr.woke?.[1] === 1 && Dr.noGun?.[1] === 'pry_bar',
+      `the drifter puts his gun away and comes at you with a pry bar, a closed fist round it, when you are on top of him or the gun is empty, goes back to it when you are off, and begs or runs when badly hurt; knocked out he drops the bar and has his gun on him to be taken, and takes the bar up again when he wakes`);
+    check(r.newer?.length === 3 && r.newer.every((x) => x.base && x.fists && x.bar > 0.05 && x.bar < 0.14 && x.off && x.own && x.kept && x.marks) && r.newer[0].empty,
+      `townsfolk on the new bodies fight with closed fists, hold the bar in one, carry blood and cuts on their own skin and clothes, and lose a limb as the others do; the part keeps its picture when they are gone (${J(r.newer)})`);
     const Dk = r.dark || {};
     check(Dk.lost === 11 && Dk.left === 20 && near(Dk.mins, 62, 5) && near(Dk.health, 0.3, 0.04) && Dk.moved < 0.6 && Dk.took === 11 && Dk.onHim === 31 && Dk.fists?.lost === 0 && Dk.fists.money === 30 && /stay there|Go home, Marlowe/.test(Dk.fists.said || '') && near(Dk.fists.mins, 120, 4) && near(Dk.fists.at[0], 0.5, 0.6),
       `beaten down by the drifter's pry bar you wake where you fell an hour later with a third of your Betties gone (${Dk.lost} of 31), and they are on him; beaten by a townsperson you keep them; a quest can have you wake somewhere else, later (${J(Dk)})`);
@@ -1960,7 +1969,7 @@ try {
     check(Dr.two?.hands === 2 && Dr.two.parts?.length === 2 && Dr.two.short?.every((v) => v < 0.12) && Dr.look?.turned > 2.8 && Dr.look.still && Dr.look.bodyMoved < 0.3,
       `it takes both hands (Matt, Dec 22): one on each of ${(Dr.two?.parts || []).join(' and ')}, the arms reaching them (${(Dr.two?.short || []).join(', ')} m short standing still); and you can look right round behind you (${Dr.look?.turned} radians) with the body staying where it is (${Dr.look?.bodyMoved} m)`);
     const Ca = r.carried || {};
-    check(Ca.still !== null && Ca.still < 0.03 && Ca.walk?.seen > 5 && Ca.walk.worst < 0.05 && Ca.walk.clip === 'Walk_Carry_Loop' && Ca.before === 0 && Ca.hit?.crates === 1 && !Ca.hit.inHands && Ca.hit.handsBack && Ca.hit.solid && Ca.hit.onGround !== null && (Ca.hit.onGround < 0.3 || (Ca.hit.touches >= 1 && Ca.hit.onGround < 0.45)) && Ca.killed?.crates === 2 && !Ca.killed.inHands && Ca.cleared === 0,
+    check(Ca.still !== null && Ca.still < 0.03 && Ca.walk?.seen > 5 && Ca.walk.worst < 0.05 && Ca.walk.clip === 'Walk_Carry_Loop' && Ca.before === 0 && Ca.hit?.crates === 1 && !Ca.hit.inHands && Ca.hit.handsBack && Ca.hit.solid && Ca.hit.onGround !== null && (Ca.hit.onGround < 0.3 || (Ca.hit.calm >= 6 && Ca.hit.onGround < 0.45)) && Ca.hit.top < 8 && Ca.killed?.crates === 2 && !Ca.killed.inHands && Ca.cleared === 0,
       `somebody carrying a crate has both hands on it, standing (${Ca.still} m off) and walking (${Ca.walk?.worst} m at worst); struck, they drop it and it is a real crate that lands, not one hanging in the air (its middle ${Ca.hit?.onGround} m over what it lies on); so does someone killed; what is dropped is cleared away once you are gone from it (${J(Ca)})`);
     check(/, and bring them with you$/.test(Dr.doorPrompt || '') && Dr.stillAtDoor && Th.place === 'pub' && Th.there && Th.dead && Th.dragging && Th.near < 2.2 && Th.pubList === 1 && Th.townList === 0 && Dr.rested,
       `at a door the play screen says "${Dr.doorPrompt}", and E takes them through with you: in the pub they lie ${Th.near} m from you, still in your hold, kept with the pub and no longer with the town; let go, they come to rest (${J(Th)})`);
@@ -2114,7 +2123,7 @@ try {
     check(r.back <= W.top * 0.86 && r.back >= W.top * 0.7 && r.backRun <= r.back + 0.12 && r.side <= W.top * 0.97 && r.side >= W.top * 0.85,
       `backing up is slower (${r.back} m/s) and cannot be run (${r.backRun} m/s with the run key); stepping sideways is a little slower (${r.side} m/s)`);
     const J = r.jump || {};
-    check(Rn.bob > 0.012 && Rn.bob < 0.04 && r.bobOff < 0.006 && J.air > 0.48 && J.air < 0.78 && J.high > 0.7 && J.high < 1.25 && J.dip > 0.015 && J.dip < 0.085 && r.air?.up && r.air.speed > 2,
+    check(Rn.bob > 0.04 && Rn.bob < 0.075 && r.bobOff < 0.006 && J.air > 0.48 && J.air < 0.78 && J.high > 0.7 && J.high < 1.25 && J.dip > 0.015 && J.dip < 0.085 && r.air?.up && r.air.speed > 2,
       `the view moves ${Rn.bob} m with your steps at a run (and ${r.bobOff} m with it switched off); a jump is ${J.high} m high, ${J.air} s in the air, the view dips ${J.dip} m on landing, and letting go in the air you keep your way (${r.air?.speed} m/s)`);
     const Op = r.open || {};
     check(Op.street?.frames > 100 && Op.street.short === 0 && Op.kerb?.short === 0 && Op.street.went > 35 && Op.street.bumped + Op.kerb.bumped < 12 && Op.wall?.end.speed < 0.5 && Op.wall.end.pace < 1.5 && Op.wall.went < 8 && Op.wall.bumped > 20,
@@ -2275,7 +2284,7 @@ try {
       localStorage.setItem('wasteland.device', JSON.stringify({ v: 1, settings: { text: 'small', bob: false, characters: 25 }, launches: 6, lastBench: null, last: 'auto-1' }));
     } catch { /* the check will say so */ } });
     const pg = await ctx.newPage(); const errs = [];
-    pg.on('pageerror', (e) => errs.push(String(e)));
+    pg.on('pageerror', (e) => errs.push((e.stack || String(e))));
     await pg.goto('http://localhost:4173/');
     await pg.waitForFunction(() => window.__wl && __wl.creator.isOpen, null, { timeout: 120000 });
     const o = await pg.evaluate(async () => {

@@ -63,7 +63,7 @@ import { WORK } from './sisters.js';
 import { TASKS, LOAD } from './work.js';
 import { WOOD, SPLIT } from './firewood.js';
 import { STANCE } from './stance.js';
-import { BAR, barMesh, barInHand, looseBar } from './bar.js';
+import { BAR, barMesh, barInHand, looseBar, weaponMesh } from './bar.js';
 import { makeSearch, SEARCH_WORDS } from './search.js';
 import { RAG, HUMAN, DOG } from './ragdoll.js';
 import { makePack } from './pack.js';
@@ -74,7 +74,7 @@ import { drawVisitorMap } from './visitormap.js';
 import BOOK from './data/handbook.json';
 import { makeShards, BREAKS } from './shards.js';
 import { makeSparks } from './sparks.js';
-import { struckMarks, markBody, bloodTick, washed, bleedOn, marksOf as bloodOf, marksOn, bodyParts, HURT, MARKS as BLOODMARKS } from './blood.js';
+import { struckMarks, markBody, bloodTick, washed, readyBlood, bleedOn, marksOf as bloodOf, marksOn, bodyParts, HURT, MARKS as BLOODMARKS } from './blood.js';
 import { makeFire, FIRE, FIRE_LOOK, char, fireRules, FIRE_SOURCES, FIRE_TUNING, FIRE_DAMAGE_TABLE, ENABLE_FIRE_DAMAGE_TABLE } from './fire.js';
 import { burnRules, burnRate, burnOdds, BURN_MODEL } from './burn.js';
 import { swingPose } from './blows.js';
@@ -346,8 +346,9 @@ function blowCuts(who, res, at, dir, floor) {
 /** Where a blow in the hand met them: the near side of the head, on the side it came from, or the ribs. */
 function struckAt(who, res, dx, dz) {
   if (who.kindName || !who.headAt || !who.lieLine) return null; const [H, P] = who.lieLine(), k = who.scale || 1, body = res.side === 'body', o = body ? H.clone().lerp(P, 0.5) : H.clone();
-  const sg = res.side === 'left' ? -1 : res.side === 'right' ? 1 : 0, r = (body ? 0.13 : 0.085) * k, sx = -dz * sg, sz = dx * sg, l = Math.hypot(sg ? 0.55 : 1, sg ? 0.85 : 0);       // (a swing from your right meets the side of them that is to your right)
-  if (who.lying) { o.y += r; return o; } o.x += (-dx * (sg ? 0.55 : 1) + sx * 0.85) / l * r; o.z += (-dz * (sg ? 0.55 : 1) + sz * 0.85) / l * r; if (!body && !sg && res.weapon) o.y += 0.05 * k; return o;
+  const sg = res.side === 'left' ? -1 : res.side === 'right' ? 1 : 0, r = (body ? 0.13 : 0.095) * k, a = sg ? 0.7 : 1, b = sg ? 0.72 : 0;       // (a swing from your right meets the side of them that is to your right: the cheek and the temple)
+  if (who.lying) { o.y += r; return o; }
+  o.x += (-dx * a - dz * sg * b) * r; o.z += (-dz * a + dx * sg * b) * r; if (!body) o.y += (res.weapon ? (sg ? 0.045 : 0.1) : sg ? 0.02 : 0.01) * k; return o;
 }
 function wound(who, res, by) {
   // (A light fist draws no blood that flies, but it bruises.)
@@ -944,7 +945,7 @@ function gunTick() {
   for (const n of area.npcs) {
     if (n.gunman || !n.senses || n.state === 'flee' || !(n.seesHero > 0)) continue;
     if (Math.hypot(n.obj.position.x - player.pos.x, n.obj.position.z - player.pos.z) > OWN.drawn) continue;
-    if (n.scare(player, OWN.calm) && performance.now() - gunSaid > OWN.complain * 1000) { gunSaid = performance.now(); speak(n, DRAWN_GUN[n.index % DRAWN_GUN.length]); }
+    if (n.scare(player, OWN.calm) && performance.now() - gunSaid > OWN.complain * 1000) { gunSaid = performance.now(); const L = DRAWN_GUN.filter((x) => area.id === 'town' || !/square|going inside/.test(x)); speak(n, L[(n.index + clock.day) % L.length]); }
   }
 }
 player.gun.loaded = save.gun?.loaded ?? 0; player.wield = save.hands || null;
@@ -1102,7 +1103,7 @@ async function goNow(id, spawn) {
   };
   overboard.attach(area);                                   // (somebody in the water, or alight: src/overboard.js, D-125)
   area.onAlarm = (n, bar) => { hud.toast(bar ? 'The drifter is coming at you with a pry bar.' : 'The drifter has seen you. He is going for his gun.', bar ? 2600 : 3800); };
-  area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z); gore.land = (x, y, z) => area.landAt(x, y, z);
+  area.onLimbBack = (d) => gore.adopt(d, area); area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z); gore.land = (x, y, z) => area.landAt(x, y, z);
   area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
   // (Into the water alight: a hiss of steam and a splash.)
   area.onBurnedOut = (n, how) => { if (!bench.active) overboard.doused(n, how); if (how !== 'water') return; const q = n.obj.position; fire.steam({ x: q.x, y: (area.water?.surface(q.x, q.z) ?? q.y) + 0.2, z: q.z }); soundAt('splash', q, 0.9, 35); };
@@ -1147,7 +1148,8 @@ async function goNow(id, spawn) {
   // A creature that is warning you off says so in words too (there is no sound yet), at most every 8 seconds.
   for (const c of area.creatures) c.onWarn = () => { const now = performance.now(); if (now - (c.saidAt || -1e9) > 8000) { c.saidAt = now; hud.toast(`The ${c.name.toLowerCase()} lowers its head and growls. Back away, or put your fists up (F).`, 4200); } };
   const tCompile = performance.now();
-  renderer.compile(scene, camera);
+  const dry = readyBlood(scene, area.npcs, [weaponMesh('pry_bar'), weaponMesh('machete'), body.arm.r.jointed?.mesh, body.person?.body]);      // (the paints of the hurt with them: D-137)
+  renderer.compile(scene, camera); dry();
   loadMs = Math.round(performance.now() - t0);
   // Where the load went (D-059): building (parts, merging, the walking map, people), shaders.
   area.loadParts = { total: loadMs, build: Math.round(tBuilt - tBuild - (area.bakeMs || 0) - (area.navMs || 0)), merge: Math.round(area.bakeMs || 0), nav: Math.round(area.navMs || 0), shaders: Math.round(performance.now() - tCompile) };
@@ -1394,7 +1396,7 @@ hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always
 hud.$('setParry').onchange = (e) => { settings.parry = e.target.value === 'on'; };
 hud.$('setSway').oninput = (e) => { settings.sway = +e.target.value / 100; player.sway = settings.sway; hud.$('swayNow').textContent = e.target.value + '%'; };
 hud.$('setBob').oninput = (e) => { settings.steps = +e.target.value / 100; settings.bob = settings.steps > 0; player.bob.k = settings.steps; player.bob.on = settings.bob; hud.$('bobNow').textContent = e.target.value + '%'; };
-hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) gore.clear(); };
+hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) { gore.clear(); washed(); for (const n of area.npcs) n._marks?.forEach((M) => M.clear()); } };
 hud.$('setRumble').onchange = (e) => { settings.rumble = e.target.value === 'on'; rumbling.on = settings.rumble; if (rumbling.on) rumble('heavy'); };
 hud.$('setSound').onchange = (e) => { settings.sound = e.target.value === 'on'; sound.on = settings.sound; if (sound.on) playSound('knock'); };
 hud.$('setMusic').onchange = (e) => { settings.music = e.target.value; };
@@ -1877,7 +1879,7 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, swapHands,  newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { gore, standing, begging: () => area.npcs.find((n) => n.begs && n.foe === player && player.facing(n, 2.6, 0.7)) || null, blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, swapHands,  newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick);
   } catch (e) {
     console.error(e);

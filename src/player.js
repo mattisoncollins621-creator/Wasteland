@@ -74,7 +74,7 @@ export const BARHAND = { reach: 0.7, lean: [0.18, 0.26], cold: 1.0 };
 //   be for a blow to be thrown at them, made up by a longer step in. near: metres, middle to middle, inside which walking at
 //   them brings you no nearer, with fists and with a bar: each blow steps in the rest of the way (D-136). under: somebody on the ground nearer
 //   than this no longer turns your view (stepping over them, it spun right round).
-export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.06, rest: 0.16, flick: 0.45, close: 0.32, near: [1.22, 1.4], under: [0.5, 1.1], next: 5 };
+export const LOCK = { far: 8, reach: 6, turn: 11, aim: 0.011, pick: 0.42, hold: 2, run: 0.35, height: 0.72, cheek: 0.06, rest: 0.16, flick: 0.45, close: 0.55, near: [1.22, 1.4], under: [0.5, 1.1], next: 5 };
 /**
  * What your view does with a blow of your own (D-136; Matt's clips of Kingdom Come 2, and his card: "Strong, like KCD2"). It never moves
  * your aim. Each: [yaw, pitch, roll] in radians as it is drawn back, and as it lands: with a swing from the right it looks to the right first
@@ -1497,7 +1497,7 @@ export class Player {
       const c = b.who.fightPos(_c), dx = c.x - cam.x, dz = c.z - cam.z, d = Math.hypot(dx, dz) || 1;
       if ((dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / d > 0.6) who = b.who;
     }
-    if (!who && this.lock && b.who === this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach + 0.2)) who = this.lock;
+    if (!who && this.lock && b.who === this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach + 0.32)) who = this.lock;
     who ||= this.nearBlow(_dir, A.reach + 0.2, b.who);
     if (who) {
       const C = b.combo && who === b.who ? b.combo : null;

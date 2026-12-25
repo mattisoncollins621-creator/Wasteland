@@ -461,7 +461,7 @@ export class Creature {
         // Bowled over: onto its side as it slides, lying there, then up onto its feet over the last fifth of a second.
         const up = Math.max(0.2, R.dur - 0.22), k = R.t < 0.14 ? ease(R.t / 0.14) : R.t > up ? 1 - ease(Math.min(1, (R.t - up) / Math.max(0.05, R.dur - up))) : 1;
         o.rotation.z = KNOCK.over * k * R.side; o.rotation.y += KNOCK.twist * 0.6 * k * R.side; o.position.y += 0.03 * k;
-      } else if (R.t < KNOCK.flinch) { const k = Math.sin(Math.PI * R.t / KNOCK.flinch); o.rotation.z = KNOCK.roll * k * R.side; o.rotation.y += KNOCK.twist * k * R.side; o.position.y -= KNOCK.dip * k; }
+      } else if (R.t < KNOCK.flinch) { const k = Math.sin(Math.PI * R.t / KNOCK.flinch); o.rotation.z = KNOCK.roll * k * R.side; this.rolled = Math.max(this.rolled || 0, Math.abs(o.rotation.z)); o.rotation.y += KNOCK.twist * k * R.side; o.position.y -= KNOCK.dip * k; }
     }
     { const c = (this._bodyAt ??= { x: NaN, y: 0, z: 0 }), y = p.y + K.size.mid;      // (only when it has moved, D-101: see Npc.bodyTo)
       if (Math.abs(c.x - p.x) >= 1e-3 || Math.abs(c.y - y) >= 1e-3 || Math.abs(c.z - p.z) >= 1e-3) { c.x = p.x; c.y = y; c.z = p.z; this.rigid.setNextKinematicTranslation(c); } }

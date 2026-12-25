@@ -16,6 +16,7 @@
 //   memory.creatures[place] = [{ kind, health, dead, at, p, yaw, pose }]
 //   memory.pockets[who] = { gone: [kinds taken for good], robbed: the day their Betties were taken }
 //   memory.out = [numbers of ordinary townsfolk who lie knocked out somewhere: nobody else is put in their place]
+import { marksOf, putMarks } from './blood.js';
 import * as THREE from 'three';
 import { NPC, GUNMAN } from './npc.js';
 import { clock, DAY_MINUTES } from './clock.js';
@@ -188,6 +189,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       if (owed) rec.pool = 1;
       const p = n.obj.position;
       rec.p = [r3(p.x), r3(p.y), r3(p.z)]; rec.yaw = r3(n.yaw); rec.pose = n.rag && !n.rag.active ? n.rag.pose() : null; rec.sea = n.rag?.inSea ? 1 : 0;
+      // (What was done to them stays done to them, through a door and a save: the marks on them, and what they have lost. D-137.)
+      { const m = marksOf(n), cut = Object.keys(n.severed || {}); if (m || cut.length) rec.hurt = { m, cut, big: n.caved ? 1 : 0 }; }
       rec.wild = wild(rec.p, area()) ? 1 : 0;
     },
     /** Someone knocked out is coming round: they are no longer kept as lying. Where their day is elsewhere (they
@@ -273,6 +276,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       A.npcs.push(n);
       n.layAs({ ...rec, p: at }, rec.dead ? 0 : Math.max(0.5, (rec.up - clock.total) * clock.secondsPerMinute));
       if (n.gunman) n.gunTaken = true;
+      if (rec.hurt && gore?.on) { gore.lose(n, rec.hurt.cut || []); putMarks(n, rec.hurt.m); n.caved = !!rec.hurt.big; }
       // (The blood that pooled under them is there still.)
       if (pool && rec.pool && gore?.on && !rec.sea) gore.pool(at[0], A.floorAt(at[0], at[1] + 0.3, at[2]), at[2], true);
       return n;

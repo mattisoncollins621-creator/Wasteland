@@ -439,6 +439,8 @@ export class NPC {
   }
   alarm(foe, phase = 'close') {
     const G = this.gunman; if (!G || !this.sheet.alive || this.state === 'down' || this.state === 'dead') return;
+    // (He has given up, and you let him live: he does not come at you again until he is whole. D-137.)
+    if (this.gaveUp) { if (this.sheet.health > this.sheet.maxHealth * 0.8) this.gaveUp = false; else { if (this.state !== 'yield' && this.state !== 'flee' && this.state !== 'hit') { this.foe = foe; this.calm = Math.max(this.calm, 10); this.runFrom(this.area); } return; } }
     if (this.gunTaken && !G.disarmed) { if (this.hasBar) this.toBar(foe); else { this.foe = foe; this.calm = Math.max(this.calm, 12); this.runFrom(this.area); } return; }      // (no gun: his bar, or his legs)
     if (G.disarmed) { this.foe = foe; this.runFrom(this.area); return; }        // his gun arm is gone (D-086): he can only run
     if (this.state !== 'gun') this.area.onAlarm?.(this);
@@ -560,7 +562,8 @@ export class NPC {
     const A = this.area, p = c.getWorldPosition(new THREE.Vector3()), v = this.agent?.velocity?.() || { x: 0, z: 0 };
     this.setCarry(false);
     if (!A?._addDynamic || A.full) return null;
-    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, crateMesh(), CARRIED.half, [p.x, p.y, p.z], { density: 0.5 });
+    // (A hand's breadth clear of their chest: begun inside their solid shape, it was thrown off it.)
+    const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, crateMesh(), CARRIED.half, [p.x + Math.sin(this.yaw) * 0.14, p.y, p.z + Math.cos(this.yaw) * 0.14], { density: 0.5 });
     d.spill = 0;                                                  // (not kept with the place: A.spillTick clears it away)
     const s = Math.sin(this.yaw), k = Math.cos(this.yaw);
     d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true);
@@ -912,7 +915,7 @@ export class NPC {
     const E = this.eyes;
     if (E && ((E.t -= dt) <= 0 || E.who.gone)) this.eyes = null;
     else if (E && this.agent && !this.left && this.spot?.type !== 'sleep' && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll')) {
-      const q = E.who.obj.position, sea = E.who.swim?.low || E.who.rag?.inSea, dx = q.x - p.x, dz = q.z - p.z, want = Math.atan2(dx, dz), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)), y = q.y + (sea ? 0.1 : 1.5);
+      const you = !E.who.obj, q = you ? E.who.pos : E.who.obj.position, sea = E.who.swim?.low || E.who.rag?.inSea, dx = q.x - p.x, dz = q.z - p.z, want = Math.atan2(dx, dz), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)), y = q.y + (you ? 0.6 : sea ? 0.1 : 1.5);
       if (this.state === 'act' && this.spot?.temp && this.spot.type === 'stand') this.spot.yaw = want;
       if (Math.abs(rel) < 2) { yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.down, Math.min(LOOK.pitch, Math.atan2(y - p.y - 1.62 * this.scale, Math.max(0.8, Math.hypot(dx, dz))))); }
     }

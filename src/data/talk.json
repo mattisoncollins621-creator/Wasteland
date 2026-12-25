@@ -44,7 +44,7 @@
     }
   },
   "refusal": "I’ve nothing to say to you.",
-  "drawnGun": ["Put that away!", "Not in the square, for pity’s sake."],
+  "drawnGun": ["Put that away!", "Not in the square, for pity’s sake.", "Point that at the ground.", "Is that loaded? Don’t tell me.", "I’m going inside. I was going inside anyway."],
   "privateRoom": { "warn": "This isn’t your room. Out.", "again": "I asked you once." },
   "walkAway": "Walk away.",
   "back": "Back.",

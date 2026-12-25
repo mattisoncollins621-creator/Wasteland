@@ -49,6 +49,12 @@
     "verna": {"bump": "“Don’t mind me. Nobody does.”", "hit": "She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.", "keep": "“Harder, dear. They can’t see it from over there.”", "wake": "“No, leave it,” she says. She means her eye. “I want everybody to see it.”"},
     "gus": {"bump": "“Slow down. Nobody’s chasing you.” He looks past them. “Is somebody chasing you?”", "hit": "“And I was having such a quiet day,” he says, and he reaches for the club.", "keep": "“I’ve got to write this up, you know! Every one of these is a *page!*”", "wake": "“Was I asleep?” He thinks about it. “That was nice.”"}
   },
+  "arms": {"odessa": "“Is something coming?” She looks. “Then put it down.”", "eli": "“That’ll get heavy,” he says. “You can set it down. I’ll watch it for you.”", "amos": "“Oh dear. Should I be standing somewhere else?”", "junie": "“Hell, don’t hold it like that. It’s not a *baby.*”", "faye": "“There’s a picture of that in the handbook! It’s got a line through it.”", "lottie": ["“If you scratch my bar with that, you’re sanding it.”", "“That stays outside my place.”"]},
+  "armOut": [{"text": "“Careful with that.”", "plain": true}, {"text": "“What do you need that for?”"}, {"text": "“Is it behind me? What is it? Is it *behind* me?”"}, {"text": "“You fixing something, or breaking something?”"}, {"text": "“If that’s for me, I didn’t do it.”"}],
+  "armStill": [{"text": "“You’ve still got that out.”", "plain": true}, {"text": "“I’m tired just looking at you. Put it down.”"}, {"text": "“All right, Marlowe. That’s long enough.”"}],
+  "armAway": [{"text": "“Thank you.”", "plain": true}, {"text": "“There. Now I can turn my back.”"}],
+  "armIn": [{"text": "“Not in here.”", "plain": true}, {"text": "“Watch the lamp. Watch the *lamp!*”"}],
+  "carryLimb": [{"text": "“Is that an arm? That’s an *arm!*”"}, {"text": "“Whose *is* that?”"}],
   "bump": [{"text": "“Hey!”"}, {"text": "“Watch it.”", "plain": true}, {"text": "“That was my foot.”"}, {"text": "“Go around! I’m not a gate.”"}],
   "bumpShort": [{"text": "“Hey.”", "plain": true}, {"text": "“Watch it.”"}],
   "bumpAgain": [{"text": "“That’s twice.”", "plain": true}, {"text": "“You’re doing it on purpose now.”"}],

@@ -54,11 +54,11 @@
     out.dog.crowded = { state: dog.state, bit: +(h0 - P.sheet.health).toFixed(1), panel: document.getElementById('foe').textContent.slice(0, 60) };
 
     // 3. You hit it: it takes the blow by the same sum, and turns on you.
-    const d0 = dog.sheet.health, at0 = { x: dp.x, z: dp.z }, p1 = await punch(dog);
+    dog.rolled = 0; const d0 = dog.sheet.health, at0 = { x: dp.x, z: dp.z }, p1 = await punch(dog);
     out.punchDog = { threw: p1.ok, who: p1.who === dog, hit: !!p1.res?.hit, took: +(d0 - dog.sheet.health).toFixed(1), state: dog.state, foe: dog.foe === P };
     // (D-090: and it is seen to take it. A light blow knocks it sideways and back, held for a beat; a heavy one bowls
     // it over onto its side, where it lies a moment before it is up again.)
-    { const raf = () => new Promise((f) => requestAnimationFrame(f)); let roll = 0; const t0 = performance.now(); while (performance.now() - t0 < 900 && dog.reel) { await raf(); roll = Math.max(roll, Math.abs(dog.obj.rotation.z)); }
+    { const raf = () => new Promise((f) => requestAnimationFrame(f)); let roll = 0; const t0 = performance.now(); while (performance.now() - t0 < 900 && dog.reel) { await raf(); roll = Math.max(roll, dog.rolled || 0); }      // (kept by the dog itself: a slow frame here missed the whole of it)
       out.punchDog.knocked = { roll: +roll.toFixed(2), slid: +Math.hypot(dp.x - at0.x, dp.z - at0.z).toFixed(2), over: false };
       dog.sheet.health = dog.sheet.maxHealth; const at1 = { x: dp.x, z: dp.z }; dog.knock({ hit: true, heavy: true, push: 1.2, stagger: 0.75 }, P); const beat = dog.hitStop || 0;
       let most = 0, lying = 0, frames = 0; const over = !!dog.reel?.over, t1 = performance.now(); while (performance.now() - t1 < 6000 && dog.reel) { await raf(); const z = Math.abs(dog.obj.rotation.z); most = Math.max(most, z); frames++; if (z > 1) lying++; }

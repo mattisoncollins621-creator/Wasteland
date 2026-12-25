@@ -18,10 +18,12 @@ import { targetAlong } from './combat.js';
  * talk      how often a line comes: they land one, you land one, they miss, they are out of breath
  * pain      how often a light blow that hurts is heard from them, and seconds between
  * cry       the same for a hard one: a heavy blow, a pry bar, a round, or whatever puts them on the ground (D-135)
+ * arms      something to swing in your hand and nobody to swing it at (D-137): metres from which somebody says so; after: seconds before they do; still: seconds
+ *           until they say it again; limb: metres within which an arm or a leg in your hand is seen for what it is; bolt: how much nerve it takes not to run from it
  * hurt      shares of your health under which you say so to yourself; quiet: seconds you say nothing after hurting one of the seven
  */
 export const BRAWLS = { joins: 0.25, most: 2, from: 16, after: [1.6, 3.2], watch: { near: 17, most: 4, off: [3.9, 5], stay: [1.8, 4], often: 0.65, long: 60 },
-  bump: { near: 0.78, apart: 1.15, pace: 1.6, run: 4, again: 14, push: 0.45 }, talk: { land: 0.28, take: 0.35, miss: 0.2, winded: 0.5 }, pain: [0.6, 1.1], cry: [0.92, 0.7], hurt: [0.6, 0.3], quiet: 25 };
+  bump: { near: 0.78, apart: 1.15, pace: 1.6, run: 4, again: 14, push: 0.45 }, talk: { land: 0.28, take: 0.35, miss: 0.2, winded: 0.5 }, pain: [0.6, 1.1], cry: [0.92, 0.7], hurt: [0.6, 0.3], quiet: 25, arms: { near: 7, after: 0.7, still: 28, limb: 10, bolt: 0.6 } };
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf = () => 1, book = () => false, on = () => true, random = Math.random }) {
@@ -79,6 +81,26 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
       const { m } = J; if (m.gone || !m.senses || !m.canBeSent() || player.gone || against().length >= BRAWLS.most || flat(at(m), player.pos) > BRAWLS.from + 4) return false;
       m.helps = J.for; m.startFight(player); say('friend', m, { after: 0.2 }); return false;
     });
+  };
+
+  // ---- What you have in your hand (D-137; the words' part 4, "A weapon out in town") ----
+  let arm = null;
+  const seesYou = (n) => area().lineOfSight([at(n).x, at(n).y + 1.5, at(n).z], [player.pos.x, player.pos.y + 0.6, player.pos.z]);
+  const armTick = (dt) => {
+    const A = BRAWLS.arms, limb = player.club || (player.held?.gore && /^(arm|leg)$/.test(player.held.mesh.name)), busy = against().length > 0, what = limb ? 'limb' : player.wields ? 'arm' : null;
+    if (busy || player.gone) { if (arm) arm.busy = true; return; }
+    if (!what) { if (arm?.by && !arm.busy && !arm.by.gone && flat(at(arm.by), player.pos) < A.near + 2 && about(player.pos, A.near + 3).includes(arm.by)) say('armAway', arm.by, { after: 0.4, late: 3 }); arm = null; return; }
+    if (arm?.what !== what) arm = { what, t: 0, n: 0, by: null, saw: new Set(), busy: false }; if (arm.busy) return; arm.t += dt; if ((arm.next = (arm.next || 0) - dt) > 0) return; arm.next = 0.4;
+    if (what === 'limb') {
+      // (Most people do not stay to ask whose it is.)
+      for (const n of about(player.pos, A.limb)) { if (arm.saw.has(n) || !seesYou(n)) continue; arm.saw.add(n); n.eyes = { who: player, t: 8 }; if (arm.saw.size <= 2 && !barks.waiting) say('carryLimb', n, { strict: true, after: 0.3, late: 3 }); if ((n.nerve ?? 0.5) < A.bolt && !(n.person && !meek(n))) n.scare?.(player, 12); }
+      return;
+    }
+    if (arm.t < A.after || (arm.n && arm.t < A.still * arm.n)) return; const n = about(player.pos, A.near).find((m) => !m.gunman && seesYou(m)); if (!n) return;
+    n.eyes = { who: player, t: 5 }; const id = n.person?.id, M = mem(), S = (M.arms ??= {}), mine = W.arms[id], inside = area().id !== 'town'; let L = null;
+    if (!arm.n && mine && S[id] !== clock.day) { S[id] = clock.day; L = barks.put(n, { text: Array.isArray(mine) ? mine[area().id === 'pub' ? 0 : 1] : mine }, { late: 4 }); }
+    else L = say(arm.n ? 'armStill' : inside && /^(pub|store)$/.test(area().id) ? 'armIn' : 'armOut', n, { late: 4 });
+    if (L) { arm.n++; arm.by = n; } else arm.t = Math.max(0, arm.t - 3);
   };
 
   // ---- Walking into people ----
@@ -192,7 +214,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
     tick(dt) {
       if (quiet > 0) quiet -= dt;
       for (const [n, F] of fights) if ((F.t += dt) > 20 && !['fight', 'hit'].includes(n.state)) fights.delete(n);
-      lookTick(dt); joinTick(dt); if (!book()) bumpTick(dt);
+      lookTick(dt); joinTick(dt); armTick(dt); if (!book()) bumpTick(dt);
       // Yourself: hurt, and out of breath.
       const s = player.sheet, k = s.health / s.maxHealth, stage = k < BRAWLS.hurt[1] ? 2 : k < BRAWLS.hurt[0] ? 1 : 0;
       if (stage > hurtSaid && against().length) self(stage === 2 ? 'selfBad' : 'selfHurt', { after: 0.9 }); hurtSaid = stage;

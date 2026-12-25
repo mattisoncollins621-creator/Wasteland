@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RAG } from './ragdoll.js';
 import { samePaint } from './base.js';
+import { sameMarks, bleedOn, markBody, markThing, cleanPaint, bodyParts, BLOOD } from './blood.js';
 
 /**
  * drops: how many drops a wound of gore 1 throws; speed: how fast, slowest to fastest (m/s); size: their radius (m); long: how much a drop is drawn out for each metre a second; near: they are drawn smaller from the second of these distances (m) from your eye, and not at all inside the first (one flew past as a dark lump the size of a fist: Matt's video, Dec 24).
@@ -342,6 +343,8 @@ export function makeGore(scene) {
       };
       const big = npc.kindName ? 0.8 : npc.scale || 1, first = hits[0], last = hits[hits.length - 1];
       put(first.point, d.clone().negate(), woundBlot, rand(0.028, 0.04) * big, rand(0.028, 0.04) * big, 0);                 // where it went in: facing whoever fired
+      // (And it soaks into whatever they have on round it, D-137.)
+      { const P = npc.kindName ? {} : bodyParts(npc), soak = (h, r, run) => { if (h.object === P.head || h.object === P.body) markBody(npc, h.object === P.head ? 'head' : 'body', h.point, { kind: BLOOD, r: r * big, k: 0.95, run, soak: 1 }); }; soak(first, 0.034, 0.1); if (last.distance - first.distance > 0.04) soak(last, 0.055, 0.18); bleedOn(npc); }
       if (last.distance - first.distance > 0.04) { const h = rand(0.085, 0.12) * big; put(last.point, d, woundRun, rand(0.05, 0.065) * big, h, h * 0.56); }   // where it came out: bigger, and it runs
       while (list.length > GORE.wounds) list.shift().removeFromParent();
       // (and never more in the place than it may have: the oldest anywhere goes)
@@ -447,8 +450,9 @@ export function makeGore(scene) {
       // The piece's own axes (D-122): y along the limb from the cut to its far end (for a head, up), so that it is a
       // long thin thing that lies and is held as one, whichever way it was turned when it came off.
       const turn = new THREE.Quaternion(), back = new THREE.Quaternion(), along = new THREE.Vector3(0, 1, 0);
-      let own = null, hold = null; const paints = [], paint = (m) => { const n = samePaint(m); if (n !== m) paints.push(n); return n; };
+      let own = null, hold = null; const paints = [], paint = (m) => { const n = sameMarks(m, samePaint(m)); if (n !== m) paints.push(n); return n; };
       if (part === 'head') {
+        markBody(npc, 'head', cut, { kind: BLOOD, r: 0.062 * big, k: 1, run: 0.05, soak: 1 });
         // The head (and whatever is on it: a hat, glasses, the blood of an earlier wound) is a rigid thing on the neck's last bone: it is lifted off whole.
         const kids = b.children.filter((c) => !c.isBone && c.visible && !c.userData.stump);
         if (!kids.length) return null;
@@ -501,7 +505,8 @@ export function makeGore(scene) {
         const mid = box.getCenter(new THREE.Vector3()); center.copy(mid).applyQuaternion(turn).add(cut); box.translate(mid.clone().negate());
         for (let i = 0; i < pos.length; i += 3) { pos[i] -= mid.x; pos[i + 1] -= mid.y; pos[i + 2] -= mid.z; }
         own = new THREE.BufferGeometry(); own.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uvs.length) own.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); smooth(own);
-        const m = new THREE.Mesh(own, paint(body.material)); m.castShadow = true; piece.add(m);
+        const m = new THREE.Mesh(own, paint(cleanPaint(body.material))); m.castShadow = true; piece.add(m);
+        markThing(m, new THREE.Vector3(-mid.x, -mid.y + 0.01, -mid.z), { r: r * 1.9, run: 0.16, down: new THREE.Vector3(0, 1, 0) }, true);      // (soaked where it was cut)
         // A forearm or a shin is held in one hand, round the wrist or the ankle, the raw end up and away from you. (Whole
         // upper arms and thighs, too thick to go round, lie across both arms.)
         hold = grip ? { at: [-mid.x, end + grip.at * big - mid.y, -mid.z], palm: [1, 0, 0], fingers: [0, 0, 1], tube: grip.r * big, pose: 'round', off: 0, along: null, turn: 0, tilt: HELD_LIMB, reach: 0.44 } : { across: true, r: Math.max(0.04, (box.max.x - box.min.x) / 2) };
@@ -512,6 +517,7 @@ export function makeGore(scene) {
       const out = part === 'head' ? b.position.clone().normalize().applyQuaternion(b.quaternion.clone().invert()) : b.position.clone().normalize();
       if (out.lengthSq() < 0.5) out.set(0, 1, 0);
       const stump = rawEnd(on, part === 'head' ? new THREE.Vector3() : b.position, out, r);
+      markBody(npc, 'body', cut, { kind: BLOOD, r: r * 1.8, k: 1, run: 0.24, soak: 1 }); bleedOn(npc);
       const end = rawEnd(piece, cut.clone().sub(center).applyQuaternion(back), new THREE.Vector3(0, -1, 0), r * 0.95);
       piece.userData.hold = hold;
       (npc.severed ??= {})[high ? part + 'High' : part] = true;
@@ -519,7 +525,7 @@ export function makeGore(scene) {
       piece.name = part === 'head' ? 'head' : part.endsWith('Arm') ? 'arm' : 'leg';
       const d = area._addDynamic(`${piece.name}-${Date.now() % 100000}${pieces.length}`, piece, half, [center.x, center.y, center.z], { density: 0.9 });
       d.body.setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w }, true); piece.quaternion.copy(turn);
-      d.gore = true; d.onRemove = () => { own?.dispose(); paints.forEach((m) => m.dispose()); };
+      d.gore = true; d.onRemove = () => { own?.dispose(); piece.traverse((o) => { if (o.material?.userData.mine) o.material.dispose(); }); paints.forEach((m) => m.dispose()); };
       const mass = d.body.mass();
       // (Up, on the way the round was going, and off to one side: not straight back to where the body will fall.)
       const off = (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 1.7), fwd = rand(0.5, 1.3);
@@ -532,6 +538,18 @@ export function makeGore(scene) {
       while (pieces.length > GORE.pieces) { const old = pieces.shift(); old.area.removeLoose?.(old.d); }
       return d;
     },
+    /** Somebody who lost these parts before (a body come back to, src/bodies.js): they are gone, and the ends raw, with no blood flying. */
+    lose(npc, parts) {
+      const bones = {}; npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; }); npc.obj.updateWorldMatrix(true, true);
+      for (const part of parts) {
+        const high = part.endsWith('High'), p = high ? part.slice(0, -4) : part, name = high ? CUT_HIGH[p] : CUT[p], b = bones[name]; if (!b) continue; const big = npc.scale || 1, out = b.position.clone().normalize();
+        if (p === 'head') { for (const k of [...b.children]) if (!k.isBone) k.visible = false; rawEnd(b, new THREE.Vector3(), out.applyQuaternion(b.quaternion.clone().invert()), THICK.Head * 1.1 * big); }
+        else { b.scale.setScalar(0.0001); rawEnd(b.parent, b.position, out, (THICK[name.replace(/_[lr]$/, '')] || 0.05) * big); }
+        (npc.severed ??= {})[part] = true; if (p in npc.sheet.limbs) npc.sheet.limbs[p] = 0;
+      }
+    },
+    /** A part that was in your hand as a club is a loose thing again (src/player.js, clubDown). */
+    adopt(d, area) { pieces.push({ d, area, born: now, pooled: true, still: 0 }); while (pieces.length > GORE.pieces) { const old = pieces.shift(); old.area.removeLoose?.(old.d); } },
     /** Each frame: drops fall and leave their mark where they land; stumps pump; pools spread. */
     tick(dt) {
       now += dt;

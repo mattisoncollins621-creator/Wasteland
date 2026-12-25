@@ -139,11 +139,11 @@
       n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
       await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
       // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
-      let calm = 0; await until(() => { const v = d?.body.linvel(); calm = !d || Math.hypot(v.x, v.y, v.z) < 0.05 ? calm + 1 : 0; return calm >= 6 && off(n) == null; }, 12000, 100); const t = d?.body.translation();
+      let calm = 0, top = 0; await until(() => { const v = d?.body.linvel(), sp = d ? Math.hypot(v.x, v.y, v.z) : 0; top = Math.max(top, sp); calm = sp < 0.05 ? calm + 1 : 0; return calm >= 6; }, 12000, 100); const t = d?.body.translation();
       // (Or it leans: on its corner against a leg or a pot its middle is higher, and it is held up all the same. Then what it touches says so.)
       let leans = 0; if (d) { const c = d.body.collider(0); a.world.contactPairsWith(c, (o2) => a.world.contactPair(c, o2, (m2) => { if (m2.numContacts() > 0) leans++; })); }
       const under = t && a.world.castRay(new R.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, d.body);
-      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: off(n) == null, onGround: under ? r2(under.timeOfImpact) : null, up: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, touches: leans, solid: !!d?.body.numColliders() };
+      o.hit = { crates: crates(), inHands: !!n.carried?.visible, handsBack: n.handsFor !== 'crate', onGround: under ? r2(under.timeOfImpact) : null, up: t ? r2(t.y - a.floorAt(t.x, t.y, t.z)) : null, touches: leans, solid: !!d?.body.numColliders(), calm, top: r2(top), at: t && [r2(t.x), r2(t.y), r2(t.z)], him: [n.state, n.handsFor || '', r2(n.obj.position.x), r2(n.obj.position.z)], by: t ? a.dynamics.filter((x) => x !== d && Math.hypot(x.mesh.position.x - t.x, x.mesh.position.z - t.z) < 0.9).map((x) => x.id) : [] };
       put(m, -21, 0, 24, 0); m.setCarry(true); await wait(300); m.sheet.health = 0; m.sheet.mend?.(0); m.die(from(-21, 22)); await wait(700); o.killed = { crates: crates(), inHands: !!m.carried?.visible };
       // (Left lying a while, and with you gone from it, it is cleared away.)
       C.stay = 1; W.view(null); me(30, 1.2, -30, Math.PI, 0); await until(() => crates() === 0, 15000); o.cleared = crates(); C.stay = was.stay;

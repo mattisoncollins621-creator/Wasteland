@@ -67,7 +67,7 @@ class Marks {
 }
 /** Let a material show the marks in `u`, on top of whatever else it does. */
 export function wearMarks(m, u) {
-  if (m.userData.marks) { m.userData.marks.u = u; m.needsUpdate = true; } const was = m.onBeforeCompile, key = m.customProgramCacheKey?.call(m) ?? '', own = { u };
+  if (m.userData.marks) { m.userData.marks.u = u; m.needsUpdate = true; } const was = m.onBeforeCompile, wasKey = m.customProgramCacheKey, key = wasKey?.call(m) ?? '', own = { u, was: Object.hasOwn(m, 'onBeforeCompile') ? was : null, key: wasKey };
   if (!m.userData.marks) {
     Object.defineProperty(m.userData, 'marks', { value: own, configurable: true });
     m.onBeforeCompile = function (sh, r) { was?.call(m, sh, r); Object.assign(sh.uniforms, own.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD_V).replace('#include <begin_vertex>', PUT_V); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', HEAD_F).replace('#include <map_fragment>', PUT_F); };
@@ -77,6 +77,8 @@ export function wearMarks(m, u) {
 }
 /** The same marks on a copy of a paint (a head that came off keeps its blood). */
 export function sameMarks(from, to) { const M = from?.userData?.marks; if (M && to !== from) wearMarks(to, M.u); return to; }
+/** A copy of somebody's paint without what is on them: for an arm or a leg that came off, whose shape is its own. */
+export function cleanPaint(m) { const M = m.userData.marks; if (!M) return m; const c = m.clone(); if (M.was) { c.onBeforeCompile = M.was; c.customProgramCacheKey = M.key; } if (m.userData.canvas) Object.defineProperty(c.userData, 'canvas', { value: m.userData.canvas }); return c; }
 /** Marks on any mesh that has a paint of its own already: a weapon, your own hands. */
 export const marksOn = (mesh) => (mesh.userData.marks ??= new Marks(mesh));
 
@@ -112,13 +114,27 @@ export function markBody(npc, on, p, o) {
   return M.put({ ...o, at, down: B.dirs[0], cut: o.line ? B.dirs[1].multiplyScalar(o.long) : null });
 }
 /** Marks on something held or on your own hands: a paint of its own the first time, and a mark at `at` (its own space, metres). */
-export function markThing(mesh, at, o) {
+// (still: there at once and for good, as on an arm that has come off, not something of yours the sea can wash.)
+export function markThing(mesh, at, o, still = false) {
   if (!mesh.userData.marks) { if (!mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } } const M = marksOn(mesh); if (M.list.length >= 9 && Math.random() < 0.6) return null;
-  thing.add(M); return M.put({ kind: BLOOD, k: 0.95, soak: 1, down: new THREE.Vector3(0, -1, 0), ...o, at });
+  const p = M.put({ kind: BLOOD, k: 0.95, soak: still ? 0 : 1, down: new THREE.Vector3(0, -1, 0), ...o, at }); if (still) { p.ran = p.run; M.send(); } else thing.add(M); return p;
 }
 const thing = new Set();
 /** Everything of yours that has blood on it, clean again (the sea does it). True if there was any. */
 export function washed() { let was = false; for (const M of thing) if (M.list.length) { was = true; M.clear(); } return was; }
+/**
+ * Every kind of paint somebody here can come to wear once they bleed, made ready while the place is loading: the first blow of a fight must not stop the game to do it.
+ * Puts a stand-in for each into `scene` and returns what takes them out again (the paints are kept, and so what was made ready is).
+ */
+const ready = new Set(), kept = [];
+export function readyBlood(scene, npcs, things = []) {
+  const put = []; const add = (o) => {
+    const m = [].concat(o.material)[0]; if (!m || m.userData.marks) return; const key = `${m.type}|${o.isSkinnedMesh ? 1 : 0}|${m.map ? 1 : 0}|${m.vertexColors ? 1 : 0}|${m.side}|${m.customProgramCacheKey?.call(m) || ''}`; if (ready.has(key)) return; ready.add(key);
+    const c = wearMarks(ownCopy(m), new Marks({ material: [] }).u), d = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, c) : new THREE.Mesh(o.geometry, c); d.castShadow = o.castShadow; d.receiveShadow = o.receiveShadow; if (o.isSkinnedMesh) d.bind(o.skeleton, o.bindMatrix); d.frustumCulled = false; scene.add(d); put.push(d); kept.push(c);
+  };
+  for (const n of npcs) { const P = bodyParts(n); if (P.head) add(P.head); if (P.body) add(P.body); } things.forEach((o) => o && add(o));
+  return () => put.forEach((d) => d.removeFromParent());
+}
 /** Everybody whose blood is still spreading. */
 const running = new Set();
 export function bleedOn(npc) { if (npc._marks) running.add(npc); }
@@ -139,7 +155,7 @@ export function struckMarks(npc, res, at, dx, dz) {
   if (npc.kindName || !npc.obj || !bodyParts(npc).head || res.blocked && !res.weapon) return;
   const K = HURT, k = npc.scale || 1, on = res.side === 'body' ? 'body' : 'head', T = (npc._took ??= { head: 0, body: 0 }), blade = !!res.blade, p = new THREE.Vector3(at.x, at.y, at.z), any = () => 0.88 + Math.random() * 0.24;
   T[on] += K.hard[(res.weapon ? 2 : 0) + (res.heavy ? 1 : 0)] * (res.blocked ? 0.3 : 1); _r.set(-dz, 0, dx);
-  p.y += (Math.random() - 0.5) * 0.03 * k; p.addScaledVector(_r, (Math.random() - 0.5) * 0.03 * k);
+  p.y += (Math.random() - 0.5) * 0.06 * k; p.addScaledVector(_r, (Math.random() - 0.5) * 0.05 * k);
   if (blade) {
     const h = res.heavy ? 1 : 0, big = on === 'body' ? 1.5 : 1, sg = res.side === 'left' ? 1 : -1, line = new THREE.Vector3(); if (npc.lying) line.copy(_r).addScaledVector(_f.set(dx, 0, dz), 0.3); else if (res.side === 'left' || res.side === 'right') line.copy(_r).setY(0.3 * sg); else line.set(0, 1, 0).addScaledVector(_r, res.side === 'body' ? 0.8 : 0.25);
     markBody(npc, on, p, { kind: CUT, r: 0.05 * k, k: 1, run: K.cut.run[h] * any() * big, line: line.normalize(), long: K.cut.long[h] * big * any() * k, w: K.cut.wide[h] * any() * k });
@@ -147,7 +163,7 @@ export function struckMarks(npc, res, at, dx, dz) {
   } else if (res.weapon) {
     const h = res.heavy ? 1.3 : 1;
     if (on === 'head') markBody(npc, on, p, { kind: BRUISE, r: 0.06 * h * k, k: 0.8 });
-    markBody(npc, on, p, { kind: BLOOD, r: (on === 'head' ? 0.034 : 0.03) * h * any() * k, k: 0.95, run: (on === 'head' ? 0.1 : 0.07) * h * any(), soak: 1 });
+    markBody(npc, on, p, { kind: BLOOD, r: (on === 'head' ? 0.04 : 0.034) * h * any() * k, k: 1, run: (on === 'head' ? 0.15 : 0.08) * h * any(), soak: 1 });
     if (T[on] >= K.raw[on === 'head' ? 0 : 1]) markBody(npc, on, p, { kind: RAW, r: 0.03 * h * any() * k, k: Math.min(1, 0.3 + (T[on] - K.raw[on === 'head' ? 0 : 1]) * 0.15), run: 0.08 });
   } else if (on === 'head') {
     markBody(npc, on, p, { kind: BRUISE, r: (res.heavy ? 0.05 : 0.04) * any() * k, k: res.heavy ? 0.75 : 0.5 });
