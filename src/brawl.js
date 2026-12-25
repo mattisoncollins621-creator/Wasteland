@@ -157,7 +157,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
         else if (!res?.hit && random() < BRAWLS.talk.miss) say('misses', n, { after: 0.3, late: 1.5, strict: true, alive });
       };
       A.onWinded = (n) => { if (n.foe === player && !n.gunman && !meek(n) && random() < BRAWLS.talk.winded) say('winded', n, { after: 0.3, late: 2, strict: true }); };
-      A.onLose = (n, run) => { if (n.foe !== player || meek(n)) return; say(n.gunman ? 'theirNerve' : run ? 'runs' : 'giveUp', n, { after: 0.35, late: 3 }); };
+      A.onLose = (n, run) => { if (n.foe !== player || meek(n)) return; say(n.gunman ? (run ? 'theirNerve' : 'begs') : run ? 'runs' : 'giveUp', n, { after: 0.35, late: 3 }); if (!run) soundAt(voiceOf(n, 'groan'), at(n), 0.8, 18, pitchOf(n)); };
       A.onBarOut = (n, first) => { if (first && n.gunman) say('theyStart', n, { after: 0.1, strict: true }); };
       A.onReload = (n) => { if (n.gunman) say('theyReload', n, { after: 0.2, late: 2, strict: true }); };
       const died = A.onDeath;

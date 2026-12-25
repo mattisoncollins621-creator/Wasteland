@@ -41,8 +41,45 @@ export function barMesh() {
   const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.name = 'pry_bar';
   return m;
 }
+// --- The machete (build 4, D-137) ---
+// Its outline, cut from the picture by tools/make_machete.py: [metres up from the middle of the fist, metres toward the edge], first
+// along the edge from the butt to the tip, then along the back. Steel as thick as a real one's: 3.6 mm at the back, nothing at the edge.
+const EDGE = [[-0.0675, 0.0155], [-0.0592, 0.0307], [-0.045, 0.0341], [-0.0148, 0.0223], [0.035, 0.025], [0.0834, 0.0212], [0.1044, 0.0315], [0.1234, 0.0315], [0.1288, 0.0254], [0.2011, 0.0265], [0.2089, 0.0242], [0.2157, 0.0273], [0.4594, 0.0376], [0.4677, 0.0341], [0.4751, 0.0372], [0.5097, 0.0311], [0.5405, 0.0181], [0.5644, -0.0002], [0.582, -0.0216]];
+const BACK = [[-0.0675, 0.0105], [-0.0651, 0.004], [-0.0538, -0.0082], [-0.0402, -0.0143], [-0.0231, -0.0158], [0.3134, -0.0154], [0.582, -0.0226]];
+const BLADE = { from: 0.119, wide: 0.0606, mid: 0.62, up: 0.068, long: 0.65 };
+let bladeGeo = null, bladeMat = null;
+function bladeShape() {
+  const at = (L, s) => { for (let i = 0; i + 1 < L.length; i++) if (s <= L[i + 1][0]) { const [a, x] = L[i], [b, y] = L[i + 1], u = b > a ? Math.max(0, (s - a) / (b - a)) : 1; return x + (y - x) * u; } return L.at(-1)[1]; };
+  const S = [...new Set([...EDGE, ...BACK].map((p) => p[0]).concat([BLADE.from, BLADE.from + 0.0005, 0.05, 0.3, 0.38]))].sort((a, b) => a - b), pos = [], uv = [];
+  const row = (s) => { const e = at(EDGE, s), b = at(BACK, s), grip = s <= BLADE.from, t = grip ? [0.0075, 0.0118, 0.0078] : [0.0018, 0.0015, 0.0001], z = grip ? [b, b + (e - b) * 0.5, e] : [b, b + (e - b) * 0.66, e]; return z.map((zz, i) => [t[i] * (s < -0.06 || s > 0.57 ? 0.7 : 1), s, zz]); };
+  const put = (p, sg) => { pos.push(p[0] * sg, p[1], p[2]); uv.push(BLADE.mid - p[2] / BLADE.wide, (p[1] + BLADE.up) / BLADE.long); };
+  const quad = (a, b, c, d, sa, sb) => { for (const [p, s] of [[a, sa], [b, sb], [c, sb], [a, sa], [c, sb], [d, sa]]) put(p, s); };
+  for (let j = 0; j + 1 < S.length; j++) {
+    const A = row(S[j]), B = row(S[j + 1]);
+    for (let i = 0; i < 2; i++) { quad(A[i], A[i + 1], B[i + 1], B[i], 1, 1); quad(A[i + 1], A[i], B[i], B[i + 1], -1, -1); }
+    const flat = (P, Q, turn) => { const w = [[P, 1], [P, -1], [Q, -1], [P, 1], [Q, -1], [Q, 1]]; for (const [p, s] of turn ? w.reverse() : w) put(p, s); }; flat(A[0], B[0], true); flat(A[2], B[2], false);
+  }
+  const P = row(S[0]); for (const t of [[P[0], 1, P[0], -1, P[1], -1], [P[0], 1, P[1], -1, P[1], 1], [P[1], 1, P[1], -1, P[2], -1], [P[1], 1, P[2], -1, P[2], 1]]) for (let i = 0; i < 6; i += 2) put(t[i], t[i + 1]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+/** A machete to put in the world: +y up the blade, +z toward its edge, the middle of the fist at the origin, as a pry bar's hook is. */
+export function macheteMesh() {
+  if (!bladeGeo) { bladeGeo = bladeShape(); const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'assets/props/machete.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; bladeMat = new THREE.MeshPhongMaterial({ map: t, specular: 0x5a5a5a, shininess: 34, side: THREE.DoubleSide }); bladeMat.name = 'machete'; }
+  const m = new THREE.Mesh(bladeGeo, bladeMat); m.castShadow = true; m.name = 'machete'; return m;
+}
+function looseMachete() {
+  const g = new THREE.Group(), m = macheteMesh(); g.name = 'machete'; m.rotation.set(0, Math.PI / 2, Math.PI / 2, 'ZYX'); m.position.set(0.257, 0, 0); g.add(m);
+  g.userData.hold = { at: [0.257, 0, 0], palm: [0, 1, 0], fingers: [0, 0, -1], tube: BAR.r, pose: 'round', off: 0, along: 0.095, turn: 0.2, lift: 0.02 };
+  return { mesh: g, half: [0.32, 0.014, 0.034] };
+}
+/** Whatever a hand can hold to fight with, by its name in WEAPONS (src/combat.js). */
+export const weaponMesh = (kind) => (kind === 'machete' ? macheteMesh() : barMesh());
+/** What lies about as a weapon and is picked up as one. */
+export const LOOSE_WEAPONS = new Set(['pry_bar', 'machete']);
+
 /** One to lie about, its middle at the origin, on its side: { mesh, half } as src/area.js wants a loose thing. */
-export function looseBar() {
+export function looseBar(kind = 'pry_bar') {
+  if (kind === 'machete') return looseMachete();
   const g = new THREE.Group(), m = barMesh(); g.name = 'pry_bar'; m.rotation.set(0, 0, Math.PI / 2); m.position.set(0.115, 0, -0.03); m.rotation.y = 0; g.add(m);
   // (Carried in the hand like any other small thing: round the rag, the hook up.)
   g.userData.hold = { at: [0.115, 0, -0.03], palm: [0, 1, 0], fingers: [0, 0, -1], tube: BAR.r, pose: 'round', off: 0, along: 0.095, turn: 0.2, lift: 0.02 };
@@ -55,14 +92,14 @@ const _x = new THREE.Vector3(), _m = new THREE.Matrix4();
  * does. fit: how that outfit's hand is drawn (hands.json: y along the fingers, z out of the palm), or null. hands:
  * the ones that close, in place of the drawn ones (src/hands.js, closingHands): the bar is in the right one.
  */
-export function barInHand(hand, fit, scale = 1, hands = null) {
+export function barInHand(hand, fit, scale = 1, hands = null, kind = 'pry_bar') {
   if (hands) {
-    const m = barMesh(), at = rodIn(BAR.r, hands.k); m.quaternion.setFromRotationMatrix(_m.makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+    const m = weaponMesh(kind), at = rodIn(BAR.r, hands.k); m.quaternion.setFromRotationMatrix(_m.makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
     m.position.set(0, ...at); m.scale.setScalar(1 / (scale * hands.k)); hands.roots.r.add(m); return m;
   }
   const f = fit ? new THREE.Vector3(...fit.y) : new THREE.Vector3(0, -1, 0), n = fit ? new THREE.Vector3(...fit.z) : new THREE.Vector3(1, 0, 0);
   n.addScaledVector(f, -n.dot(f)).normalize();
-  const up = new THREE.Vector3().crossVectors(f, n).normalize(), m = barMesh();                     // (the thumb's side of the fist: up the bar)
+  const up = new THREE.Vector3().crossVectors(f, n).normalize(), m = weaponMesh(kind);                     // (the thumb's side of the fist: up the bar)
   // (+y up the bar, +z the way the knuckles lead.)
   m.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(up, f), up, f));
   m.position.copy(f).multiplyScalar(0.078).addScaledVector(n, 0.018); m.scale.setScalar(1 / scale);

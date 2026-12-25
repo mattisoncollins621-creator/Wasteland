@@ -64,6 +64,7 @@
   "misses": [{"text": "“Hold still!”", "plain": true}],
   "winded": [{"text": "“Give me a second.”", "plain": true}, {"text": "“You want to stop? I’d stop.”"}],
   "giveUp": [{"text": "“Enough! That’s enough!”", "plain": true}, {"text": "“You win. What did you even want?”"}],
+  "begs": [{"text": "“Don’t. Please. I’m done.”", "plain": true}],
   "runs": [{"text": "“You’re out of your damn mind!”", "swears": true}, {"text": "“Help! Somebody!”", "plain": true}],
   "beatYou": [{"text": "“And stay there.”", "plain": true}, {"text": "“Go home, Marlowe.”"}],
   "friend": [{"text": "“Get off my neighbor!”", "plain": true}],

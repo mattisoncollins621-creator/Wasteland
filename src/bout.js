@@ -41,7 +41,7 @@ export class Bout {
     this.n = n; this.phase = 'in'; this.t = 0; this.way = Math.random() < 0.5 ? 1 : -1; this.wayT = rand(...BOUT.turn); this.plan = []; this.chain = []; this.chainT = 0; this.hand = 1; this.aim = 'head'; this.w = { l: 0, r: 0 };
     this.H = { l: goal(), r: goal() }; this.swing = null; this.pose = null; this.feet = false; this.landed = 0; this.thrown = 0;
   }
-  get bar() { return this.n.wields === 'pry_bar'; }
+  get bar() { return !!this.n.wields; }
   /** How far from the one they are fighting they mean to stand. */
   get want() { const n = this.n, foe = n.foe; return (this.bar ? BOUT.stand[1] : foe?.wields ? BOUT.stand[0] + 0.06 : BOUT.stand[0]) * (0.5 + 0.5 * n.scale); }
   /** The feet are their own while they stand and move about; running up to somebody, the clip's. */
@@ -232,6 +232,10 @@ export function plead(n, what, t) {
     for (const [h, sg] of [[P.l, -1], [P.r, 1]]) own(h, [sg * 0.055, 0.2 + bob * 0.4, sg > 0 ? 0.015 : -0.045], [-sg * 0.8, 0.12, -0.55], [-sg * 0.35, -1, 0]); lean = 0.42; n.dipNeck = 0.42;
   } else if (what === 'face') { own(P.r, [0.078, 0.055 + bob * 0.3, 0.07], [-0.12, 0.95, 0.12], [-0.85, 0, -0.5]); one = 'r'; n.dipNeck = 0.14; }
   else if (what === 'open') for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * 0.22, -0.46 + bob, 0.36], [sg * 0.15, 0.35, 0.9], [0, 0.85, 0.35]);
+  else if (what === 'beg') {
+    // On their knees: both hands up and open before their face, shaking, the head ducked between them (their eyes on you).
+    const sh = Math.sin(t * 29) * 0.004, y = n.headAt(_hv).y - ey + 0.05; for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * (0.2 + 0.02 * Math.sin(t * 1.3)), y - 0.06 + bob + sh * sg, 0.4], [-sg * 0.1, 1, 0.22], [-sg * 0.12, -0.05, 1]); lean = 0.1; n.dipNeck = -0.12;
+  }
   else for (const [h, sg] of [[P.l, -1], [P.r, 1]]) put(h, [sg * 0.27, -0.09 + bob + (sg > 0 ? 0.02 : 0), 0.31], [-sg * 0.06, 1, 0.12], [0, -0.1, 1]);              // up, palms out
   P.w = Math.min(1, P.w + 0.12);
   P.l.drive = P.r.drive = ease(P.w); n.handsFor = 'plead'; n.reaching().to(able[0] && one !== 'r' ? P.l : null, able[1] ? P.r : null, lean);

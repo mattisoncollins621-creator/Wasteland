@@ -53,11 +53,12 @@ export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3 };
 //   not a wall).
 export const MOVE = { accel: 20, stop: 26, turn: 1.6, air: 5, drift: 1.2, back: 0.8, side: 0.92, wall: 0.07 };
 // What your view does as you walk (it never moves your aim): it sinks a little at each footfall and sways from
-// foot to foot, and dips when you land. up, side: metres at a full run (a walk is a little over half of it);
+// foot to foot, and dips when you land. up, side: metres at a full run (a walk is a little over half of it); roll: how far it
+// tips over the foot that is down, and lean: into a step to the side (radians). (D-137, more than twice what it was: Matt, Dec 24, "not too much just enough to immerse the player more".)
 // aiming: the share of it left while aiming a gun. step: metres to a step, at rest and added per m/s.
 // land: how far the view dips (m per m/s of the fall, and the most), the fall speed under which it does not, and
 // the seconds it takes to reach its lowest (it is back in about five times that).
-export const BOB = { up: 0.024, side: 0.011, aiming: 0.25, step: [0.75, 0.15], land: [0.008, 0.07], from: 2.5, landIn: 0.07 };
+export const BOB = { up: 0.056, side: 0.03, roll: 0.0125, lean: 0.011, aiming: 0.25, step: [0.75, 0.15], land: [0.008, 0.07], from: 2.5, landIn: 0.07 };
 /**
  * Breath (phase 4, build 3, D-133; Matt's card, Dec 24: "About 20 seconds, jumping and dragging bodies should cost
  * endurance"). It is the same stamina a fight is paid from (100 with 5 Endurance). run: a second of running flat out costs
@@ -86,6 +87,8 @@ export const SWAY = {
   barHead: [[-0.02, 0.065, -0.025], [0.03, -0.12, 0.03]], barRight: [[-0.075, 0.025, -0.045], [0.15, -0.035, 0.08]], barLeft: [[0.09, 0.02, 0.05], [-0.15, -0.035, -0.08]], barBody: [[-0.035, -0.015, -0.02], [0.045, -0.06, 0.03]],
   heavy: 1.35, hold: 0.1, back: [0.36, 0.5], draw: 0.045, jar: 1.5,
 };
+/** How far off your line of sight somebody can be for a blow to be for them (radians): `wide` at `from` metres, middle to middle, and at `to`; others: times that for somebody you are not fighting. */
+export const NEAR = { wide: [0.85, 0.45], from: 0.9, to: 1.8, others: 0.55 };
 /** Your blow at somebody whose own you have just turned aside is this much of its time on the way (D-136); it hits harder too (FIGHT.openPower). */
 export const ANSWER = 0.65;
 /** Out again after a blow (D-136): the share of the step in, the most (m), and seconds: how long you stay in first (the next blow of a run comes before it), and the way out. */
@@ -122,7 +125,7 @@ export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.
  *   up       seconds without a blow after which you get up again (or a move key, or their getting up); lean: metres your head goes in at most
  *   look     how far from their face toward their chest you look; back: metres you step back from somebody who is getting up
  */
-export const GROUND = { reach: 2.1, see: 0.75, low: -0.32, beside: 0.48, by: 0.55, down: 0.3, drop: 0.7, up: 1.5, pace: 3.4, lean: 0.7, look: 0.25, back: 0.6 };
+export const GROUND = { reach: 2.1, see: 0.75, low: -0.32, beside: 0.48, by: 0.55, down: 0.3, drop: 0.7, up: 1.5, pace: 3.4, lean: 0.7, look: 0.25, back: 0.6, feet: 2 };
 export const twoHanded = (d) => { const hold = d.mesh?.userData.hold; return hold ? !!hold.across : Math.max(...d.half) > 0.15; };
 // (How a thing you hold is turned: with you, and by its own `turn`, then its `tilt`; what lies across both arms, its long side from left to right.)
 const ACROSS = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
@@ -234,9 +237,9 @@ export class Player {
     // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
     this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0;
     // Momentum and the walking view (D-083).
-    this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
+    this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, k: 1, lean: 0, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
     // What F raises (D-133): your fists (null) or 'pry_bar'; and whether what you carry is in your left hand, the right free.
-    this.wield = null; this.leftHeld = false; this.puffed = false;
+    this.wield = null; this.club = null; this.leftHeld = false; this.puffed = false;
     this.armed = false; this.gun = { kind: 'revolver', loaded: 0, cool: 0, reloading: 0, aiming: false };
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
@@ -486,6 +489,7 @@ export class Player {
     // The walking view: how strongly it bobs (with your pace, on the ground), and how many steps along you are.
     { const B = this.bob, stepping = this.grounded && this.speed > 0.5 && !this.dodge;
       B.amp += ((stepping ? Math.min(1, this.speed / PLAYER.run) : 0) - B.amp) * Math.min(1, dt * 8);
+      { const across = stepping && dt > 0 ? (m.x * Math.cos(this.yaw) - m.z * Math.sin(this.yaw)) / dt / PLAYER.run : 0; B.lean += (-BOB.lean * Math.max(-1, Math.min(1, across)) - B.lean) * Math.min(1, dt * 6); }
       // (A foot comes down at the bottom of each dip: that is when its step is heard, whatever is underfoot.)
       if (stepping) { const was = Math.floor(B.t + 0.5); B.t += went / (BOB.step[0] + BOB.step[1] * this.speed); if (Math.floor(B.t + 0.5) > was) this.onAct?.('step', this.crouched ? 0.35 : this.running ? 1 : 0.7); } }
     if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
@@ -1053,10 +1057,10 @@ export class Player {
   syncCamera() {
     const K = this.kick, B = this.bob;
     // (The walking view: down a little at each footfall, across from foot to foot; and the dip of a landing.)
-    const a = B.on && !this.sitting && !this.swimming ? B.amp * (this.armed && this.gun.aiming ? BOB.aiming : 1) : 0;
-    const down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * Math.sin(B.t * Math.PI);
+    const less = B.k * (this.armed && this.gun.aiming ? BOB.aiming : 1), a = B.on && !this.sitting && !this.swimming ? B.amp * less : 0;
+    const swing = Math.sin(B.t * Math.PI), down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * swing, over = -a * BOB.roll * swing + (B.on ? B.lean * less : 0);
     this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down, this.pos.z - Math.cos(this.yaw) * K.fwd - Math.sin(this.yaw) * across);
-    const S = this.swayAt; this.camera.rotation.set(this.pitch + K.pitch + S[1], this.yaw + K.yaw + S[0], K.roll + this.lieRoll + S[2]);
+    const S = this.swayAt; this.camera.rotation.set(this.pitch + K.pitch + S[1], this.yaw + K.yaw + S[0], K.roll + this.lieRoll + S[2] + over);
   }
 
   /** What the view does in a fight (it never moves your aim): it leans into your own blows and dips to a low
@@ -1240,9 +1244,23 @@ export class Player {
   /** True when your hands and feet are free to fight. */
   get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && (!this.held || this.leftHeld) && !this.dragging && !this.down && !!this.sheet?.alive; }
   /** Whether you have a pry bar with you. */
-  get hasBar() { return !!this.sheet?.count(WEAPONS.pry_bar.item); }
+  /** What there is in your pack to fight with, by its name in WEAPONS. */
+  get arms() { return ['pry_bar', 'machete'].filter((k) => this.sheet?.count(WEAPONS[k].item)); }
+  get hasBar() { return this.arms.length > 0; }
   /** What is in your right hand to fight with, raised: 'pry_bar', or null (your fists, or nothing raised). */
-  get wields() { return this.fistsUp && this.wield === 'pry_bar' && !this.armed && this.hasBar ? 'pry_bar' : null; }
+  get wields() { return !this.fistsUp || this.armed ? null : this.club ? 'limb' : this.wield && this.sheet?.count(WEAPONS[this.wield]?.item) ? this.wield : null; }
+  /**
+   * The arm or the leg you are carrying, up as a club (D-137), held by the wrist or the ankle; and down again: back in your hand as a thing carried, or on
+   * the ground if it cannot be. While it is up it is no loose thing of the place, so it can hit nobody by itself.
+   */
+  clubUp() {
+    const d = this.held, H = d?.mesh.userData.hold; if (!d?.gore || !H?.tilt || this.club || this.armed) return false; const keep = d.onRemove; d.onRemove = null; this.held = null; this.leftHeld = false; this.throwing = null; this.area.removeLoose(d);
+    this.club = { mesh: d.mesh, keep, half: d.half, name: d.mesh.name, at: H.at, long: H.at[1] + d.half[1] }; return true;
+  }
+  clubDown(hold = true) {
+    const C = this.club; if (!C) return false; this.club = null; const A = this.area, f = this.forward(new THREE.Vector3()); C.mesh.removeFromParent(); C.mesh.visible = true; C.mesh.quaternion.identity(); C.mesh.scale.setScalar(1);
+    const d = A._addDynamic(`${C.name}-${Date.now() % 100000}c`, C.mesh, C.half, [this.pos.x + f.x * 0.45, this.camera.position.y - 0.35, this.pos.z + f.z * 0.45], { density: 0.9 }); d.gore = true; d.onRemove = C.keep; A.onLimbBack?.(d); if (hold) this.pickUp(d); return d;
+  }
 
   /** Throw a punch (fists up, a click): the arm goes out now and the blow lands a moment later. */
   punch() { return this.attack('light'); }
@@ -1311,7 +1329,7 @@ export class Player {
     this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
     // (Eyes on their collar: just under their face, so a person's head and shoulders fill the middle of the view
     // and a dog's back does. `height` is a share of half their height, above their middle.)
-    const wantPitch = Math.atan2(c.y + (who.fightTall ?? 0.5) * LOCK.height - (this.pos.y + this.eye), flat);
+    const wantPitch = Math.atan2((who.begs ? who.headAt(_c).y + 0.05 : c.y + (who.fightTall ?? 0.5) * LOCK.height) - (this.pos.y + this.eye), flat);
     this.pitch += (Math.max(-1.2, Math.min(1.2, wantPitch)) - this.pitch) * k;
   }
 
@@ -1336,14 +1354,14 @@ export class Player {
     tire(this, A);
     const cam = this.camera.position; this.forward(_dir);
     { const low = this.lyingAt(_dir, A.reach); if (low) return this.groundBlow(low, { A, S, kind, side, bar, heavy, windup }); if (this.kneel) this.getUp(); }
-    let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
+    let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach) || this.nearBlow(_dir, A.reach + LOCK.close);
     // (Locked on, the blow is for the one you are locked to even while your view is still coming round to them.)
     // (And from a little further off: you step in to reach them.)
     const held = !!this.lock && !this.lock.untouchable; if (!who && held && inReach(this, this.lock, A.reach + LOCK.close)) who = this.lock;
     let at = null, dip = 0, stepIn = 0, lean = (bar ? BARHAND.lean : MELEE.lean)[heavy ? 1 : 0] * this.sway;      // how far your head goes down and forward with the blow
     // (A body with shorter arms than the tallest leans that much further in, so its fist gets as near from the same step.)
     const short = Math.max(0, Math.min(MELEE.leanMore, MELEE.armLong - (this.armLen ?? MELEE.armLong)));
-    lean += short;
+    lean += short; if (bar) lean += Math.max(0, 0.385 - (this.club?.long ?? W.long)) * 0.8;
     if (who) {
       if (this.fistsUp) this.lockOn(who);
       at = this.markOn(who, side, !!bar);
@@ -1367,12 +1385,30 @@ export class Player {
     return true;
   }
 
+  /** Whether somebody within `far` metres is in front of you, give or take `off` radians. */
+  facing(n, far, off) { const c = n.obj.position, dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01; return d < far && Math.abs(c.y - this.pos.y) < 2 && (dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / d > Math.cos(off); }
+  /**
+   * Whoever a blow is plainly for though your line of sight does not cross them (D-137; Matt, Dec 24: "I'll be right on top of them and
+   * every once in a while it just swings through air"): within `reach`, and in front of you, the wider the nearer they are (NEAR). Somebody
+   * you are fighting, more so than a bystander. Somebody just getting up off the ground can be hit as well: that was where most of the air came from.
+   */
+  nearBlow(dir, reach, meant = null) {
+    const fl = Math.hypot(dir.x, dir.z); if (fl < 0.2) return null; let best = null, bo = Infinity;
+    for (const f of this.area.fighters()) {
+      const up = !!f.gettingUp; if (f === this || !f.sheet?.alive || (f.untouchable && !up) || (f.lying && !up) || !inReach(this, f, reach)) continue;
+      const c = f.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01, off = Math.acos(Math.max(-1, Math.min(1, (dx * dir.x + dz * dir.z) / (d * fl))));
+      const u = Math.max(0, Math.min(1, (d - NEAR.from) / (NEAR.to - NEAR.from))), mine = f === meant || f === this.lock || f.foe === this || this.lastPunch?.who === f, most = (NEAR.wide[0] + (NEAR.wide[1] - NEAR.wide[0]) * u) * (mine ? 1 : NEAR.others);
+      if (off < most && off < bo) { bo = off; best = f; }
+    }
+    return best;
+  }
   /**
    * Where on them a blow goes: where your line of sight meets their body, kept inside it, then out to its near surface; aimed at
    * somebody standing, the face for a straight one or one from the side (on the cheek of its own side), the ribs for a body blow.
    * Asked again each frame until it lands (D-135): they move, and so do you, and a hook thrown at where a face had been went past it.
    */
   markOn(who, side = 'head', bar = false) {
+    if (who.gettingUp || who.begs) return who.headAt(new THREE.Vector3()).setY(who._head.getWorldPosition(_c).y + 0.09);      // (their head, wherever it has got to)
     const cam = this.camera.position, S = SIDES[side] || SIDES.head, c = who.fightPos(_c), r = who.fightRadius ?? 0.35, tall = who.fightTall ?? 0.85; this.forward(_dir);
     const along = Math.max(0.1, (c.x - cam.x) * _dir.x + (c.y - cam.y) * _dir.y + (c.z - cam.z) * _dir.z);
     const at = new THREE.Vector3(cam.x + _dir.x * along, cam.y + _dir.y * along, cam.z + _dir.z * along);
@@ -1453,17 +1489,21 @@ export class Player {
   landPunch(b = { attack: ATTACKS.light, who: null, kind: 'light' }) {
     const A = b.attack, cam = this.camera.position;
     this.forward(_dir); if (b.low) return this.landLow(b);
+    let sure = b.sure ? b.who : null;
     // (Whoever walks into it is hit too, but only within the blow's own reach: what is counted is what was seen.)
-    let who = targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
+    let who = sure || targetAlong(this.area.fighters(), this, cam, _dir, A.reach);
     if (!who && b.who?.sheet?.alive && !b.who.untouchable && inReach(this, b.who, A.reach + 0.2)) {
       // (They were in front of you when it was thrown: a small move of theirs or yours does not make it miss.)
       const c = b.who.fightPos(_c), dx = c.x - cam.x, dz = c.z - cam.z, d = Math.hypot(dx, dz) || 1;
       if ((dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / d > 0.6) who = b.who;
     }
     if (!who && this.lock && b.who === this.lock && !this.lock.untouchable && inReach(this, this.lock, A.reach + 0.2)) who = this.lock;
+    who ||= this.nearBlow(_dir, A.reach + 0.2, b.who);
     if (who) {
       const C = b.combo && who === b.who ? b.combo : null;
-      const res = strike(this, who, A, Math.random, b.dir ? { side: b.dir, power: C?.power, stagger: C?.stagger, floors: C?.floors, opens: C?.opens } : null);
+      // (Somebody on their knees with their hands up: a weapon in your hand is the end of them. D-137.)
+      const mercy = !!who.begs, res = mercy && A.weapon && !who.spared ? finish(this, who, A) : strike(this, who, A, Math.random, b.dir ? { side: b.dir, power: C?.power, stagger: C?.stagger, floors: C?.floors, opens: C?.opens } : null);
+      if (mercy) { res.begging = true; if (res.finish) { who.sheet.health = 0; res.side = b.dir; } }
       // The run of aimed blows: one that lands clean adds to it, anything else ends it; the last blow of a
       // combination ends it too, with its bonus.
       const clean = res.hit && !res.blocked;
@@ -1499,14 +1539,16 @@ export class Player {
    * are looking down at, near by. Somebody on their feet in front of you comes first, unless you are already down there.
    */
   lyingAt(dir, reach) {
-    const K = this.kneel, cam = this.camera.position, lies = (n) => n.agent && !n.kindName && !n.gone && !n.swim && !n.rag?.inSea && n.lying && !n.rising && Math.abs(n.obj.position.y - (this.pos.y - PLAYER.halfHeight - PLAYER.radius)) < 0.7;
+    const K = this.kneel, cam = this.camera.position, lies = (n) => n.agent && !n.kindName && !n.gone && !n.swim && !n.rag?.inSea && n.lying && !n.gettingUp && Math.abs(n.obj.position.y - (this.pos.y - PLAYER.halfHeight - PLAYER.radius)) < 0.7;
     if (this.swimming || this.sitting || !this.grounded) return null;
     if (K && lies(K.who)) return K.who;
     const L = this.lock; if (L && lies(L) && this.toLine(L) < GROUND.reach + 0.3) return L;
-    if (L || targetAlong(this.area.fighters().filter((f) => !f.lying), this, cam, dir, reach)) return null;
-    let best = null, bd = GROUND.see; if (dir.y > GROUND.low) return null;
+    if (L || targetAlong(this.area.fighters().filter((f) => !f.lying), this, cam, dir, reach) || this.nearBlow(dir, reach + LOCK.close)) return null;
+    let best = null, bd = GROUND.see;
+    // (Looking straight ahead over somebody you have just knocked down, at your feet: it is for them.)
+    if (dir.y > GROUND.low) { for (const n of this.area.npcs) { if (n.state === 'dead' || !lies(n) || (n.foe !== this && this.lastPunch?.who !== n) || this.toLine(n) > GROUND.feet) continue; const c = n.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01; if ((dx * dir.x + dz * dir.z) / (d * Math.hypot(dir.x, dir.z) || 1) > (d < 0.7 ? 0 : 0.6)) return n; } return null; }
     for (const n of this.area.npcs) {
-      if (n.state === 'dead' || !lies(n) || this.toLine(n) > GROUND.reach) continue;
+      if ((n.state === 'dead' && !this.wields) || !lies(n) || this.toLine(n) > GROUND.reach) continue;
       const [H, P] = n.lieLine();
       for (let i = 0; i <= 4; i++) { _c.copy(H).lerp(P, i / 4 * 1.7).sub(cam); const along = _c.dot(dir); if (along < 0.2) continue; const off = _c.addScaledVector(dir, -along).length(); if (off < bd) { bd = off; best = n; } }
     }
@@ -1568,9 +1610,16 @@ export class Player {
   }
   /** It comes down. On somebody with their wits it is a blow like any other; on somebody out cold a bar kills, and so do enough punches. */
   landLow(b) {
-    const A = b.attack, n = b.who, K = this.kneel; if (n.gone || K?.who !== n || n.rising || !n.lying) { this.lastPunch = { who: null, res: null, kind: b.kind }; return this.lastPunch; }
+    const A = b.attack, n = b.who, K = this.kneel;
+    // (They were on their way up, or up, before it came down: it meets them there, as long as they are still by you. D-137.)
+    if (!n.gone && n.sheet?.alive && (n.gettingUp || (!n.lying && !n.untouchable)) && inReach(this, n, A.reach + 0.45)) { this.kneel = null; return this.landPunch({ ...b, low: false, sure: true }); }
+    if (n.gone || K?.who !== n || n.rising || !n.lying) { this.lastPunch = { who: null, res: null, kind: b.kind }; return this.lastPunch; }
     K.idle = 0; let res;
-    if (n.state === 'dead') { n.limpKnock?.('body', { x: 0, y: -0.25, z: 0 }); this.onImpact?.(null, null, b.kind); return this.lastPunch = { who: n, res: null, kind: b.kind }; }
+    // (The dead take no more harm, but what is in your hand marks them, and a blade takes them apart: D-137.)
+    if (n.state === 'dead') {
+      const kd = { hit: true, corpse: true, damage: 0, down: false, lethal: false, heavy: !!A.heavy, side: b.dir, weapon: A.weapon || null, blade: !!A.blade, soft: !!A.soft, attack: A.name, gore: (A.gore || 0) * 0.7, stagger: 0, push: 0 };
+      this.area.onWound?.(n, kd, this); n.limpKnock?.(b.dir === 'body' ? 'body' : 'head', { x: (Math.random() - 0.5) * 0.4, y: -0.3, z: (Math.random() - 0.5) * 0.4 }); this.onImpact?.(A.weapon ? kd : null, A.weapon ? n : null, b.kind); return this.lastPunch = { who: n, res: null, kind: b.kind };
+    }
     // (Out cold is out cold, whatever is left of their health; `flat`: only knocked over, with their wits about them.)
     if (n.state === 'down' && !n.flat) { res = A.weapon ? finish(this, n, A) : beat(this, n, A); n.finished?.(res, this, b.dir); }
     else { n.untouchable = false; res = strike(this, n, A, Math.random, { side: b.dir }); if (n.state === 'down') n.flatHit(res, this); else n.onStruck?.(res, this); }

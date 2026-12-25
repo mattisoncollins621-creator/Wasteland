@@ -181,8 +181,8 @@ let talkLines = 0;
   // tab's words, as written: each must be in the repo's copy of it, docs/STORY.md.)
   const storyCopy = fs.readFileSync('docs/STORY.md', 'utf8');
   // (No line yet, and none made up: the pry bar's is asked of the Story chat, D-133.)
-  const unsaid = new Set(['pry_bar']);
-  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (m[2] === '' && unsaid.has(m[1])) continue; else if (!storyCopy.includes(`| ${m[2]} |`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
+  const unsaid = new Set(['machete']);
+  for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (m[2] === '' && unsaid.has(m[1])) continue; else if (!storyCopy.includes(`| ${m[2]} |`) && !storyCopy.includes(`:** ${m[2]}\n`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);
   // (D-123: the search page's words, and what is said of finding, pointing at and dragging a body, are the plan doc's too.)
   { const said = [...fs.readFileSync('src/search.js', 'utf8').match(/SEARCH_WORDS = \{[\s\S]*?\};/)[0].matchAll(/\w: '([^']{8,})'/g)].map((m) => m[1]), main = fs.readFileSync('src/main.js', 'utf8');
     for (const w of [...said, quests.slips.body.plain, quests.slips.body.small, quests.slips.bodyNamed.plain.replace('{name}', '(name)')]) if (!storyCopy.includes(w)) fail(`the words "${w}" are not the plan doc's (docs/STORY.md, "Phase 4 words, part 1")`);
@@ -197,7 +197,7 @@ let talkLines = 0;
       const w = key.endsWith('Alt') ? S[key]?.text : S[key]; if (w == null) { if (!key.endsWith('Alt')) fail(`src/data/barks.json, ${k}: no line for "${key}"`); continue; }
       if (!storyCopy.includes(w)) fail(`src/data/barks.json, ${k}: "${w}" is not the plan doc's line (docs/STORY.md, "the lines of a fight")`);
     }
-    for (const g of ['bump', 'bumpShort', 'bumpAgain', 'runInto', 'carrying', 'drops', 'night', 'theyBump', 'shoved', 'startIt', 'startRun', 'landOne', 'takeOne', 'misses', 'winded', 'giveUp', 'runs', 'beatYou', 'friend', 'watching', 'noFight', 'outCold', 'dying', 'wakeUp', 'gunInFist', 'pointed', 'fired', 'theyStart', 'theyReload', 'theirNerve']) if (B[g]?.filter((l) => l.plain).length !== 1) fail(`src/data/barks.json: "${g}" needs one plain line, for when all of it rests`);
+    for (const g of ['bump', 'bumpShort', 'bumpAgain', 'runInto', 'carrying', 'drops', 'night', 'theyBump', 'shoved', 'startIt', 'startRun', 'begs', 'landOne', 'takeOne', 'misses', 'winded', 'giveUp', 'runs', 'beatYou', 'friend', 'watching', 'noFight', 'outCold', 'dying', 'wakeUp', 'gunInFist', 'pointed', 'fired', 'theyStart', 'theyReload', 'theirNerve']) if (B[g]?.filter((l) => l.plain).length !== 1) fail(`src/data/barks.json: "${g}" needs one plain line, for when all of it rests`);
     for (const g of ['over', 'in', 'fight', 'home', 'pier', 'push', 'under', 'burning', 'alight', 'out']) if (B[g].filter((l) => l.plain).length !== 1) fail(`src/data/barks.json: "${g}" needs one plain line, for when all of it rests`);
     const cold = [...Object.values(B.own), ...Object.values(B).filter(Array.isArray).flat()].filter((l) => l.cold).length; if (cold !== 6) fail(`src/data/barks.json: ${cold} lines are for the cold months, not the six Matt chose`); }
   for (const id of ['favor-pamphlets', 'favor-banner']) { const e = quests.sheets[id].ends.over; if (!storyCopy.includes(`“${e.company}” *Plain:* ${e.plain}`)) fail(`src/data/quests.json: ${id}'s closing line for a dead giver is not the Story tab's (docs/STORY.md)`); }

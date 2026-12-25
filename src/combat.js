@@ -54,7 +54,18 @@ export const ATTACKS = {
  */
 ATTACKS.barLight = { name: 'pry bar', weapon: 'pry_bar', finishes: true, reach: 1.15, lunge: 0.75, damage: [11, 16], windup: 0.32, cooldown: 0.76, stagger: 0.62, push: 0.65, tire: 11, gore: 0.35 };
 ATTACKS.barHeavy = { name: 'heavy blow of the pry bar', weapon: 'pry_bar', finishes: true, heavy: true, reach: 1.32, lunge: 0.9, damage: [21, 30], windup: 0.46, cooldown: 1.2, stagger: 0.95, push: 1.2, floors: true, tire: 22, gore: 0.8 };
+// (The machete, D-137: a little lighter and quicker; it cuts, so it knocks nobody down and shoves less, a bare arm stops little of it, and the last of somebody's health
+// taken with it is their life. What it takes off, and when: src/main.js, BLADE.)
+ATTACKS.bladeLight = { name: 'machete', weapon: 'machete', blade: true, finishes: true, reach: 1.18, lunge: 0.75, damage: [11, 17], windup: 0.29, cooldown: 0.68, stagger: 0.5, push: 0.35, tire: 9, gore: 0.6 };
+ATTACKS.bladeHeavy = { name: 'heavy blow of the machete', weapon: 'machete', blade: true, finishes: true, heavy: true, reach: 1.34, lunge: 0.9, damage: [21, 31], windup: 0.43, cooldown: 1.12, stagger: 0.8, push: 0.7, tire: 20, gore: 1 };
+// (Somebody's arm or leg, held by the wrist or the ankle: D-137. It hurts less than a bar; what it does to whoever sees it coming is another matter: NERVE.limb, src/npc.js.)
+ATTACKS.limbLight = { name: 'severed limb', weapon: 'limb', soft: true, reach: 1.05, lunge: 0.75, damage: [6, 10], windup: 0.3, cooldown: 0.72, stagger: 0.55, push: 0.6, tire: 9, gore: 0.45 };
+ATTACKS.limbHeavy = { name: 'heavy blow of a severed limb', weapon: 'limb', soft: true, heavy: true, reach: 1.2, lunge: 0.9, damage: [12, 19], windup: 0.44, cooldown: 1.15, stagger: 0.85, push: 1.1, floors: true, tire: 20, gore: 0.7 };
 export const WEAPONS = {
+  limb: { name: 'severed limb', item: null, long: 0.3, light: ATTACKS.limbLight, heavy: ATTACKS.limbHeavy,
+    sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
+  machete: { name: 'machete', item: 'machete', long: 0.42, light: ATTACKS.bladeLight, heavy: ATTACKS.bladeHeavy,
+    sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a cut across the body' } },
   fists: { name: 'fists', long: 0, light: ATTACKS.light, heavy: ATTACKS.heavy },
   pry_bar: { name: 'pry bar', item: 'pry_bar', long: 0.385, light: ATTACKS.barLight, heavy: ATTACKS.barHeavy,
     sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
@@ -205,7 +216,7 @@ export const quick = (attacker) => clamp(1 - ((attacker.sheet ?? attacker).skill
 export function strike(attacker, target, attack, rnd = Math.random, how = null) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
   const S = how?.side ? SIDES[how.side] : null;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, clash: false };
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, soft: !!attack.soft, clash: false };
   if (!A.alive || !T.alive) return out;
   let def = target.defence?.(attacker, attack) || null; const open = !!target.open;
   if (!attack.certain) A.use('melee', 1);
@@ -227,14 +238,14 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
     : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
   let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker) * (attacker.sure || open || target.helpless ? 1 : hitChance(attacker, target))) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
   // (Steel on steel: `clash`. A bare arm stops less of it.)
-  out.clash = out.blocked && !!attack.weapon && !!target.wields;
+  out.clash = out.blocked && !!attack.weapon && !!target.wields && !attack.soft && target.wields !== 'limb';
   if (out.blocked) power *= (attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0];
   out.damage = attack.harmless ? 0 : T.hurt(power, out.limb);
   if (S?.wind && T.spend) T.spend(S.wind * (out.blocked ? 0.5 : 1));           // a blow to the body takes their wind
   out.down = !T.alive;
   // (Beaten down with a weapon they are knocked out. The last of somebody's health taken while they are on the ground is their
   // life: unless they are somebody this cannot happen to, `spared`.)
-  if (out.down && attack.finishes && target.lying && !target.spared) out.lethal = true;
+  if (out.down && attack.finishes && (attack.blade || target.lying) && !target.spared) out.lethal = true;
   const reel = (S?.stagger ?? 1) * (how?.stagger ?? 1);
   out.stagger = (out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger) * reel;
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
@@ -252,7 +263,7 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
 export function finish(attacker, target, attack) {
   const spared = !!target.spared, A = attacker.sheet ?? attacker; A.use?.('melee', 1);
   return { hit: true, damage: spared ? 0 : Math.max(0, (target.sheet ?? target).health), limb: null, down: true, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false,
-    side: null, turn: 0, opened: false, weapon: attack.weapon || null, clash: false, gore: Math.max(0.6, attack.gore || 0), lethal: !spared, finish: true };
+    side: null, turn: 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, clash: false, gore: Math.max(0.6, attack.gore || 0), lethal: !spared, finish: true };
 }
 
 /**

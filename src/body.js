@@ -23,7 +23,8 @@ import { makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } fro
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
-import { BAR, barMesh } from './bar.js';
+import { BAR, weaponMesh } from './bar.js';
+import { markThing, bindOf } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, FIST } from './blows.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
@@ -150,7 +151,7 @@ export class PlayerBody {
   }
   dispose() {
     if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; }
-    if (this.barObj) { this.scene.remove(this.barObj); this.barObj = null; }
+    for (const m of Object.values(this.barObjs || {})) this.scene.remove(m); this.barObjs = null; this.barObj = null;
     const p = this.person; if (!p) return;
     this.mixer?.stopAllAction();
     p.obj.removeFromParent();
@@ -214,6 +215,28 @@ export class PlayerBody {
   /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
   muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). (Right on it: held a frame short, a fast one stopped beside their face. D-136.) */
+  /** Blood on you: on what you hit them with, on your knuckles, and now and then on your sleeve (D-137). It washes off in the sea. */
+  stain(res, side = 1) {
+    const r = Math.random, A = this.arm[side > 0 ? 'r' : 'l'], hand = A.jointed?.mesh, V = (x, y, z) => new THREE.Vector3(x, y, z), B = this.barObj, big = res.heavy ? 1.3 : 1;
+    if (res.weapon) {
+      if (B?.isMesh) { if (B.name === 'machete') markThing(B, V(0, 0.24 + r() * 0.3, 0.005 + r() * 0.03), { r: (0.022 + r() * 0.022) * big, run: 0.05 + r() * 0.06 }); else markThing(B, V(0, 0.36 + r() * 0.05, r() * 0.05), { r: (0.018 + r() * 0.014) * big, run: 0.03 + r() * 0.05 }); }
+      if (hand && r() < (res.blade ? 0.45 : 0.25) * big) markThing(hand, V((r() - 0.5) * 0.05, 0.03 + r() * 0.06, -0.014), { r: 0.006 + r() * 0.01 });
+    } else if (hand) markThing(hand, V((r() - 0.5) * 0.06, 0.068 + r() * 0.03, -0.016), { r: 0.009 + r() * 0.01 });
+    if (this.person?.body && r() < (res.finish || res.maimed ? 0.8 : res.blade ? 0.35 : res.weapon ? 0.2 : 0.06)) {
+      const w = this.bones[side > 0 ? 'lowerarm_r' : 'lowerarm_l'], h = this.bones[side > 0 ? 'hand_r' : 'hand_l']; if (!w || !h) return; const p = w.getWorldPosition(V(0, 0, 0)).lerp(h.getWorldPosition(V(0, 0, 0)), 0.45 + r() * 0.4).add(V((r() - 0.5) * 0.05, 0.045, (r() - 0.5) * 0.05)), b = bindOf(this.person.body, p);
+      markThing(this.person.body, b.at.multiplyScalar(b.S), { r: 0.012 + r() * 0.022, run: 0 }); this.person.body.userData.marks.u.bS.value = b.S;
+    }
+  }
+  /** What is in your right hand to fight with, as it is drawn: one shape for each kind, and somebody's arm or leg by its far end. */
+  showArm(player) {
+    const kind = player.wields || this.barObj?.name || 'pry_bar', L = (this.barObjs ??= {}); if (this.barObj) this.barObj.visible = false;
+    if (kind === 'limb' || this.clubOn) {
+      const G = (this.clubObj ??= (() => { const g = new THREE.Group(); g.name = 'limb'; g.matrixAutoUpdate = false; this.scene.add(g); return g; })()), C = player.club;
+      if (this.clubOn !== (C?.mesh || null)) { G.clear(); this.clubOn = C?.mesh || null; if (C) { C.mesh.position.set(-C.at[0], C.at[1], C.at[2]); C.mesh.quaternion.set(1, 0, 0, 0); C.mesh.scale.setScalar(1); C.mesh.visible = true; C.mesh.traverse((o) => { o.frustumCulled = false; }); G.add(C.mesh); } }
+      G.visible = false; if (C) return (this.barObj = G);
+    }
+    return (this.barObj = L[kind] ??= (() => { const m = weaponMesh(kind); m.matrixAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); return m; })());
+  }
   impact(heavy = false) { const A = this.act; if (A?.kind === 'punch') { A.landed = true; A.t = Math.max(A.t, A.peak + 1e-4); this.freeze = (heavy ? 0.15 : 0.095) + (A.bar ? 0.035 : 0); } }
 
   /**
@@ -351,10 +374,10 @@ export class PlayerBody {
     }
     // The pry bar, in the hand that holds it, wherever the arm really got it to (as the gun is, below).
     if (this.barAt) {
-      const g = this.barAt, wrist = goals.r?.p; this.barObj ??= (() => { const m = barMesh(); m.matrixAutoUpdate = false; m.frustumCulled = false; this.scene.add(m); return m; })();
+      const g = this.barAt, wrist = goals.r?.p; this.showArm(player);
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
-    } else if (this.barObj) this.barObj.visible = false;
+    } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
     // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
     // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
     // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)

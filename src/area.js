@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, texture } from './models/kit.js';
 import { Swinger, updateSwingers } from './swing.js';
 import { duckTick } from './duck.js';
-import { looseBar } from './bar.js';
+import { looseBar, LOOSE_WEAPONS } from './bar.js';
 import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
@@ -586,12 +586,12 @@ export class Area {
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
     else if (kind === 'revolver') ({ mesh, half } = looseGun());
-    else if (kind === 'pry_bar') ({ mesh, half } = looseBar());
+    else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
     else if (kind === 'pamphlet_box') ({ mesh, half } = pamphletBox());
     else if (kind === 'pamphlet') ({ mesh, half } = pamphletPaper());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
-    return this._addDynamic(id, mesh, half, pos, { density: kind === 'pry_bar' ? 2 : 0.6 });
+    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) ? 2 : 0.6 });
   }
 
   /** A small thing that lies here from the start, to be found and taken (a revolver, a box of rounds): as a
@@ -599,9 +599,9 @@ export class Area {
   thing(id, kind, pos) {
     let mesh, half;
     if (kind === 'revolver') ({ mesh, half } = looseGun());
-    else if (kind === 'pry_bar') ({ mesh, half } = looseBar());
+    else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else ({ mesh, half } = ammoBox());
-    return this._addDynamic(id, mesh, half, pos, { density: kind === 'pry_bar' ? 2 : 0.8 });
+    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) ? 2 : 0.8 });
   }
 
   /** The height of the ground (or the floor, or whatever fixed thing is there) under a point: looked for from a
@@ -1006,10 +1006,10 @@ export class Area {
         }
       }
       if (this.onSound) {
-        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown|pry_bar)/.test(d.id)))) {
+        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown|pry_bar|machete)/.test(d.id)))) {
           d.thudAt = this.time;
           if (d.gore) this.onSound('splat', t, Math.min(1, 0.35 + lost / 8), 20);
-          else if (d.id.startsWith('pry_bar')) this.onSound('barDrop', t, Math.min(1, 0.4 + lost / 5), 26);
+          else if (/^(pry_bar|machete)/.test(d.id)) this.onSound('barDrop', t, Math.min(1, 0.4 + lost / 5), 26);
           else this.onSound(lost > THUD.hard ? 'boxFall' : 'boxThud', t, Math.min(1, 0.4 + lost / (lost > THUD.hard ? 9 : 5)), 28);
         }
       }

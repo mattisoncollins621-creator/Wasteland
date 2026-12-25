@@ -26,13 +26,14 @@ export const groupOf = (n) => (!n || n.gunman || n.kindName || !n.sheet ? null :
  * fade: points a game day that standing creeps back towards 0.
  * moves: how far each thing moves it. First guesses, for Matt to tune by play.
  *   killing, assault: [with the victim's group, with the townsfolk as well when the victim was not one of them]
+ *   cruel: the same two when they had given up and were on their knees (D-137); outlaw: killing somebody like the drifter so, whom it is no crime to fight
  *   theft, broke, trespass: with the owner's group; gunfire: with the townsfolk
  *   job: a full shift of work for a group; jobFail: taking work and doing none of it
  *   favor: a favor done for a group; against: what a favor marked as taking a side costs with the other side
  */
 export const STANDING = {
   most: 100, trusted: 60, liked: 20, wary: -20, hated: -60, fade: 3,
-  moves: { killing: [-70, -40], assault: [-30, -15], theft: -12, broke: -6, trespass: -6, gunfire: -5, job: 10, jobFail: -3, favor: 30, against: -8 },
+  moves: { killing: [-70, -40], assault: [-30, -15], cruel: { killing: [-90, -60], assault: [-40, -25], outlaw: [0, -15] }, theft: -12, broke: -6, trespass: -6, gunfire: -5, job: 10, jobFail: -3, favor: 30, against: -8 },
 };
 /** The word for a standing. */
 export const wordFor = (v) => (v >= STANDING.trusted ? 'Trusted' : v >= STANDING.liked ? 'Liked' : v > STANDING.wary ? 'Neutral' : v > STANDING.hated ? 'Wary' : 'Hated');

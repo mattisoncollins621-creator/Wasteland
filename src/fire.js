@@ -809,13 +809,21 @@ export function char(npc, k) {
   C.k = Math.min(1, k); paintSkin(C);
   return C.k;
 }
+/** A copy of a paint for one person or thing alone. */
+// (A copy of a paint does not take what was built into it with it (dyed hair, bare skin's own colour), nor the picture it holds on to.)
+export function ownCopy(m) {
+  const c = m.clone(); if (Object.hasOwn(m, 'onBeforeCompile')) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; }
+  if (m.userData.canvas) Object.defineProperty(c.userData, 'canvas', { value: m.userData.canvas }); if (m.userData.own) c.addEventListener('dispose', () => m.dispose()); c.userData.own = true; return c;
+}
+/** The same, for anything else that shows on one person alone (src/blood.js). */
+export const ownPaint = (npc) => skinOf(npc);
 /** This person's own materials, made the first time something has to show on them. */
 function skinOf(npc) {
   return (npc._char ??= (() => {
     const list = [];
     npc.obj.traverse((o) => {
       if (!o.isMesh || o.userData.wound || o.userData.stump) return;
-      const own = (m) => { const c = m.clone(); if (m.userData.own) c.addEventListener('dispose', () => m.dispose()); list.push({ m: c, base: m.color ? m.color.clone() : null }); return c; };
+      const own = (m) => { const c = ownCopy(m); list.push({ m: c, base: m.color ? m.color.clone() : null }); return c; };
       o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
     });
     return { list, k: 0, wet: 0 };

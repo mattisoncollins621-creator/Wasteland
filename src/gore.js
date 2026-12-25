@@ -27,6 +27,7 @@ import { samePaint } from './base.js';
  *   bursts, from within `near` metres and from further off (otherwise it caves in); bits: how many bits a burst
  *   throws, how fast (m/s) and how big (m); dent: how wide and how deep the round's way in is pressed in, then its way
  *   out (m); pit: how wide the raw flesh in each is (m). bits: bits left lying in a place at once (the oldest go first).
+ *   crush: what something blunt presses in: [how wide, how deep], each from and to (m).
  * (D-086, Matt, Dec 18: twice the blood, parts off more often, blood on walls and on bodies, limbs off the living,
  * bodies that come apart, and gore on the parts themselves.)
  */
@@ -36,7 +37,7 @@ export const GORE = {
   wall: { reach: 3.2, marks: [3, 8], size: [0.07, 0.19], run: [0.18, 0.42] },
   spurt: { time: 4.5, every: 0.42, drops: 9, speed: [1.6, 3.4] }, drip: { time: 1.8, every: 0.07 },
   bleed: { leg: [5, 9], arm: [14, 24] }, wounds: 8, woundsAll: 48,
-  head: { burst: [0.7, 0.3], near: 7, bits: 16, speed: [1.2, 4.2], size: [0.012, 0.034], dent: [0.075, 0.03, 0.115, 0.058], pit: [0.03, 0.062] }, bits: 64,
+  head: { burst: [0.7, 0.3], near: 7, bits: 16, speed: [1.2, 4.2], size: [0.012, 0.034], dent: [0.075, 0.03, 0.115, 0.058], pit: [0.03, 0.062], crush: [[0.085, 0.105], [0.034, 0.048]] }, bits: 64,
 };
 const CUT = { head: 'Head', leftArm: 'lowerarm_l', rightArm: 'lowerarm_r', leftLeg: 'calf_l', rightLeg: 'calf_r' };
 // (A second round into what is left of an arm or a leg takes the rest: at the shoulder, at the hip.)
@@ -357,7 +358,8 @@ export function makeGore(scene) {
      * A head already caved in bursts when it is hit again. `at` is where the round landed, `dir` the way it was
      * going, `dist` how far it came. Returns 'burst', 'cave' or null (no head to hit).
      */
-    head(npc, at, dir, dist = 0, floor = null) {
+    // blunt (D-137): something heavy in the hand. It never bursts a head: it presses it in where it landed, and further with each blow after that.
+    head(npc, at, dir, dist = 0, floor = null, { blunt = false } = {}) {
       if (!api.on || npc.severed?.head) return null;
       const bones = {}; npc.obj.traverse((o) => { if (o.isBone) bones[o.name] = o; });
       const b = bones.Head; if (!b) return null;
@@ -367,7 +369,8 @@ export function makeGore(scene) {
       if (box.isEmpty()) return null;
       const H = GORE.head, mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), big = npc.scale || 1;
       const d = new THREE.Vector3(dir.x, 0, dir.z).normalize(), fl = floor ?? (api.ground ? api.ground(mid.x, mid.y, mid.z) : mid.y - 1.6);
-      const burst = npc.caved || Math.random() < (dist < H.near ? H.burst[0] : H.burst[1]);
+      const burst = !blunt && (npc.caved || Math.random() < (dist < H.near ? H.burst[0] : H.burst[1]));
+      if (blunt && (npc.dents = (npc.dents || 0) + 1) > 4) { api.burst(at, d, GORE.drops * 0.4, fl); return null; }
       const fling = (n, from, cone) => { for (let i = 0; i < n; i++) { const sp = rand(...H.speed), a = rand(-cone, cone), c = Math.cos(a), sn = Math.sin(a), along = rand(0.25, 1);
         bit({ x: from.x + rand(-0.05, 0.05), y: from.y + rand(-0.05, 0.06), z: from.z + rand(-0.05, 0.05) }, (d.x * c - d.z * sn) * sp * along, rand(0.4, 3.2), (d.x * sn + d.z * c) * sp * along, fl, rand(...H.size) * big); } };
       if (burst) {
@@ -385,11 +388,11 @@ export function makeGore(scene) {
       // Caved in. The head's own shape, a copy that is this person's alone, pressed in where the round went in and
       // (wider and deeper) where it came out.
       const head = kids.find((k) => k.isMesh && k.name === 'head') || kids.find((k) => k.isMesh);
-      const inAt = new THREE.Vector3(mid.x - d.x * size.z * 0.42, Math.max(box.min.y + size.y * 0.45, Math.min(box.max.y - size.y * 0.12, at?.y ?? mid.y)), mid.z - d.z * size.z * 0.42);
-      const outAt = new THREE.Vector3(mid.x + d.x * size.z * 0.42, inAt.y + 0.01, mid.z + d.z * size.z * 0.42);
+      const inAt = blunt ? new THREE.Vector3(at.x, at.y, at.z).sub(mid).setLength(size.z * 0.42).add(mid) : new THREE.Vector3(mid.x - d.x * size.z * 0.42, Math.max(box.min.y + size.y * 0.45, Math.min(box.max.y - size.y * 0.12, at?.y ?? mid.y)), mid.z - d.z * size.z * 0.42);
+      const outAt = blunt ? inAt : new THREE.Vector3(mid.x + d.x * size.z * 0.42, inAt.y + 0.01, mid.z + d.z * size.z * 0.42);
       if (head?.geometry?.attributes?.position) {
         const g = head.geometry.clone(), pos = g.attributes.position, k = 1 / (head.getWorldScale(_s).x || 1), c = head.worldToLocal(mid.clone());
-        const dents = [[head.worldToLocal(inAt.clone()), H.dent[0] * big * k, H.dent[1] * big * k], [head.worldToLocal(outAt.clone()), H.dent[2] * big * k, H.dent[3] * big * k]];
+        const dents = blunt ? [[head.worldToLocal(inAt.clone()), rand(...H.crush[0]) * big * k, rand(...H.crush[1]) * big * k]] : [[head.worldToLocal(inAt.clone()), H.dent[0] * big * k, H.dent[1] * big * k], [head.worldToLocal(outAt.clone()), H.dent[2] * big * k, H.dent[3] * big * k]];
         // (A head lying on its side, as a limp body's does, is not the shape the places above were reckoned for: a dent
         // that would touch nothing is moved to the head's nearest point, D-119.)
         for (const dn of dents) { let near = Infinity, at = -1; for (let i = 0; i < pos.count; i++) { const dd = _v.fromBufferAttribute(pos, i).distanceTo(dn[0]); if (dd < near) { near = dd; at = i; } }
@@ -404,6 +407,12 @@ export function makeGore(scene) {
         pos.needsUpdate = true; g.computeVertexNormals(); head.geometry = g; head.userData.lods = [g, g]; caved.push(g);
       }
       npc.caved = true;
+      if (blunt) {
+        const way = inAt.clone().sub(mid).normalize(), q = b.getWorldQuaternion(_q2).invert(), sunk = inAt.clone().addScaledVector(way, -H.crush[1][0] * 1.25 * big);
+        E.push({ obj: rawEnd(b, b.worldToLocal(sunk), way.clone().applyQuaternion(q), rand(0.032, 0.04) * big, true), kind: 'drip', until: now + GORE.drip.time, span: GORE.drip.time, next: now + 0.04, every: GORE.drip.every, up: 0.15 });
+        for (let i = 0; i < 5; i++) { const sp = rand(...H.speed) * 0.8, a = rand(0, 6.283); bit({ x: inAt.x, y: inAt.y, z: inAt.z }, Math.cos(a) * sp * 0.6 + d.x * sp * 0.5, rand(0.6, 2.4), Math.sin(a) * sp * 0.6 + d.z * sp * 0.5, fl, rand(...H.size) * big * 0.8); }
+        api.burst(inAt, d, GORE.drops * 0.7, fl); return 'cave';
+      }
       // Raw flesh in both, and a little of it thrown out of the back.
       const local = (p, axis, r) => { const q = b.getWorldQuaternion(_q2).invert(); return rawEnd(b, b.worldToLocal(p.clone()), axis.clone().applyQuaternion(q), r * big, true); };
       local(inAt.clone().addScaledVector(d, H.dent[1] * 0.75 * big), d.clone().negate(), H.pit[0]);
