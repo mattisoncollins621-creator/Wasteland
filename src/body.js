@@ -24,7 +24,7 @@ import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
 import { BAR, barMesh } from './bar.js';
-import { swingPose, readyPose, guardPose, gripOn, arc } from './blows.js';
+import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, FIST } from './blows.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -56,6 +56,19 @@ const ease = (u) => u * u * (3 - 2 * u);
 // shorter arm); under it, what is left of two rungs' height (a hand has every other one). move: seconds from one rung to the next but one. lift: metres the
 // hand comes off the ladder on the way.
 export const CLIMB_HANDS = { high: 0.48, move: 0.2, lift: 0.07 };
+
+/**
+ * How far your shoulders are turned through a blow (radians, the right one coming forward): away as it is drawn back, round with it as it
+ * lands, and back (D-136). For the right hand; the left's are the other way about. A swing of the bar from the left is the right arm across you, so it is
+ * the right shoulder that is drawn forward.
+ */
+const TURN = { head: [-0.12, 0.42], hook: [-0.32, 0.6], body: [-0.2, 0.42], barHead: [-0.22, 0.4], barRight: [-0.42, 0.55], barLeft: [0.6, -0.3], barBody: [-0.3, 0.45] };
+function turnOf(A) {
+  const T = TURN[A.bar ? 'bar' + ({ left: 'Left', right: 'Right', body: 'Body' }[A.swing] || 'Head') : A.swing === 'left' || A.swing === 'right' ? 'hook' : A.swing === 'body' ? 'body' : 'head'];
+  const sg = A.bar ? 1 : A.side, k = A.heavy ? 1.2 : 1, w = T[0] * sg * k, h = T[1] * sg * k, c = 0.45, q = A.t / A.peak;
+  if (q < 1) return q < c ? A.twist + (w - A.twist) * (1 - (1 - q / c) ** 2) : w + (h - w) * ((q - c) / (1 - c)) ** 1.4;
+  return h * (1 - ease((A.t - A.peak) / (1 - A.peak)));
+}
 
 export class PlayerBody {
   constructor(scene) {
@@ -97,11 +110,11 @@ export class PlayerBody {
     this.mixer = new THREE.AnimationMixer(obj);
     const walk = p.set === 'f' && clips.Walk_F_Loop ? clips.Walk_F_Loop : clips.Walk_Loop;
     this.actions = {};
-    for (const [k, clip] of Object.entries({ idle: clips.Idle_Loop, walk, jog: clips.Jog_Fwd_Loop, sprint: clips.Sprint_Loop, sit: clips.Sitting_Idle_Loop, crouch: clips.Crouch_Idle_Loop, creep: clips.Crouch_Fwd_Loop })) {
+    for (const [k, clip] of Object.entries({ idle: clips.Idle_Loop, walk, jog: clips.Jog_Fwd_Loop, sprint: clips.Sprint_Loop, sit: clips.Sitting_Idle_Loop, crouch: clips.Crouch_Idle_Loop, creep: clips.Crouch_Fwd_Loop, kneel: clips.Fixing_Kneeling })) {
       if (!clip) continue;
       const a = this.mixer.clipAction(clip); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); this.actions[k] = a;
     }
-    this.weights = { idle: 1, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
+    this.weights = { idle: 1, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0, kneel: 0 };
     // Each arm's bones, lengths and the hand's own directions at rest (bones rest with the world's axes).
     for (const [s, sg] of [['l', 1], ['r', -1]]) {
       const A = this.arm[s];
@@ -152,14 +165,14 @@ export class PlayerBody {
    *  'punch' (side: 1 the right fist, -1 the left; at: the point on the other's body the fist goes to, or null for
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
   play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null, bar = false } = {}) {
-    let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4 }[kind]; if (!dur) return;
-    if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.66 : 0.5) : heavy ? 0.4 : 0.26);
+    let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4, parry: 0.42, turned: 0.6 }[kind]; if (!dur) return;
+    if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.66 : 0.54) : heavy ? 0.54 : 0.44);
     // (A throw: the wind of it, when the hand is on the thing, then the follow-through. swing: how it is thrown.)
     if (kind === 'throw') dur = windup + 0.34;
     // (swing: where an aimed blow goes: 'left' or 'right' comes round in a hook, 'body' comes up from below.)
     // (bar: it is the pry bar that is swung. drawn: how far back a heavy one was held as it was let go.)
-    this.act = { kind, t: 0, dur, side: bar && swing === 'left' ? -1 : side, heavy, swing, bar, drawn: this.charge || 0, landed: false, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
-    if (kind === 'punch') this.charge = 0;
+    this.act = { kind, t: 0, dur, start: null, twist: this.twist, side: bar && swing === 'left' ? -1 : side, heavy, swing, bar, drawn: this.charge || 0, landed: false, peak: windup / dur, at: at ? new THREE.Vector3(at.x, at.y, at.z) : null };
+    if (kind === 'punch' || kind === 'turned') { if (bar && this.barHad) this.act.start = this.barWas; this.charge = 0; }
   }
   /** A shot: the muzzle is thrown up and flashes. reloadFor: how long a reload takes, so the hands can follow it. */
   shot() { this.gunKick = 1; this.flashT = 0.06; gunTurn(this.gunShape); this.spent = Math.min(gunInfo.chambers, (this.spent || 0) + 1); }
@@ -200,8 +213,8 @@ export class PlayerBody {
   }
   /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
   muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
-  /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). */
-  impact(heavy = false) { const A = this.act; if (A?.kind === 'punch') { A.landed = true; this.freeze = (heavy ? 0.14 : 0.085) + (A.bar ? 0.03 : 0); } }
+  /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). (Right on it: held a frame short, a fast one stopped beside their face. D-136.) */
+  impact(heavy = false) { const A = this.act; if (A?.kind === 'punch') { A.landed = true; A.t = Math.max(A.t, A.peak + 1e-4); this.freeze = (heavy ? 0.15 : 0.095) + (A.bar ? 0.035 : 0); } }
 
   /**
    * One frame, after the player has moved. view: 'own' (the camera is the body's eyes) or 'outside' (tests).
@@ -229,9 +242,10 @@ export class PlayerBody {
     this.last.copy(player.pos);
     this.speed += (v - this.speed) * Math.min(1, dt * 10);
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, onLadder = player.ladder || null, climb = !!player.vaulting || !!onLadder;
-    const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0 };
+    const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0, kneel: 0 };
     if (sit) want.sit = 1;
-    else if ((player.crouched || player.stoop) && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
+    else if (player.stoop) want.kneel = 1;                        // on a knee over somebody lying there (D-136)
+    else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (player.dragging && !player.tow?.sea) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
     else if (swim) { want.walk = 1; }                                // legs paddle under the water
     else if (climb) { want.walk = onLadder && Math.abs(onLadder.going) > 0.05 ? 1 : 0; want.idle = 1 - want.walk; }      // the legs step from rung to rung, and are still when you hang
@@ -273,19 +287,20 @@ export class PlayerBody {
       // sprint more) moves the hips and legs under you and never brings the collar up under the camera. Standing, the
       // feet are on the ground; swimming, the body lies out behind the shoulders.
       // The shoulders turn into a blow (the hip turn: the side that punches comes forward), and wind back for a heavy one.
-      const A = this.act?.kind === 'punch' ? this.act : null, out = A ? (A.t < A.peak ? ease(A.t / A.peak) : 1 - ease((A.t - A.peak) / (1 - A.peak))) : 0;
-      const wantTwist = A ? A.side * ((A.heavy ? 0.62 : 0.4) + (A.swing === 'left' || A.swing === 'right' ? 0.16 : 0)) * out : this.charge ? -0.3 * this.charge : 0;
-      this.twist += (wantTwist - this.twist) * Math.min(1, dt * 26);
+      const A = this.act?.kind === 'punch' ? this.act : null, wantTwist = A ? turnOf(A) : this.charge ? -0.3 * this.charge : 0;
+      this.twist += (wantTwist - this.twist) * (A ? 1 : Math.min(1, dt * 14));
       obj.rotation.set(this.lean, yaw + Math.PI + this.twist, 0);
       obj.position.set(player.pos.x, feetY, player.pos.z);
       obj.updateMatrixWorld(true);
       const n = this.bones.Head.getWorldPosition(_a);
       const lx = hy == null ? fx : -Math.sin(player.yaw), lz = hy == null ? fz : -Math.cos(player.yaw);      // (behind your eyes, the way you look)
       obj.position.x += player.pos.x - lx * this.back - n.x; obj.position.z += player.pos.z - lz * this.back - n.z;
+      // (Your shoulders go in with your head, as you lean into a blow: D-136. Left behind it, the arm came out from behind your eyes and fell short.)
+      if (own && player.kick.fwd) { obj.position.x += fx * player.kick.fwd; obj.position.z += fz * player.kick.fwd; }
       if (this.lean > 0.01) obj.position.y += (feetY + this.headRest.y - n.y) * Math.min(1, this.lean * 4);
       // Crouched, the body is set so its own neck is under your eyes (the clip's crouch is not exactly as deep as
       // the view's): from your eyes you see your knees in front of you, not the inside of your chest.
-      const low = W.crouch + W.creep;
+      const low = W.crouch + W.creep + W.kneel;
       if (own && low > 0.01) obj.position.y += (camera.position.y - this.eyeUp - n.y) * Math.min(1, low * (player.dragging ? 2 : 1));
     }
     obj.updateMatrixWorld(true);
@@ -553,7 +568,7 @@ export class PlayerBody {
     }
     this.gunAt = null;
     const bar = player.wields && !swim;
-    if (bar && (!act || act.kind === 'punch')) return this.barGoals(player, out, kept, { frame, at, dirn, palmOn, dt });
+    if (bar && (!act || act.kind === 'punch' || act.kind === 'parry' || act.kind === 'turned')) return this.barGoals(player, out, kept, { frame, at, dirn, palmOn, dt });
     if (act) {
       const u = act.t;
       if (act.kind === 'throw') {
@@ -575,23 +590,24 @@ export class PlayerBody {
         if (act.at) { fd = act.at.clone().sub(cam); const far = fd.length(); fd.normalize(); to = cam.clone().addScaledVector(fd, Math.min(far, 0.46)).addScaledVector(V.R, 0.05).addScaledVector(V.U, -0.06); }
         out.r = { p: home.lerp(to, reach), f: fd.clone().addScaledVector(V.U, 0.25).addScaledVector(V.R, -0.1).normalize(), n: dirn(V, -0.35, -1, 0.1), w: u < 0.9 ? 1 : 0, hand: u < 0.3 ? 'cup' : 'grip' };
       } else if (act.kind === 'punch') {
-        // One fist to the point on the other's body it was thrown at (or straight out along your line of sight) and
-        // back to the guard; the other stays up. It is furthest out at the moment the blow lands (src/combat.js).
-        const V = frame(1), sg = act.side, pk = act.peak, out01 = u < pk ? ease(u / pk) : 1 - ease((u - pk) / (1 - pk));
-        const home = at(V, sg * 0.19, -0.235, 0.34), far = act.at ? act.at.clone() : at(V, sg * 0.05, -0.12, act.heavy ? 0.7 : 0.64);
-        const way = far.clone().sub(home), len = way.length() || 1; way.multiplyScalar(1 / len);
-        // (Knuckles first: the fist is turned along its way, flat as it lands; a heavy blow comes round a little.)
-        const p = home.clone().addScaledVector(way, len * out01);
-        const arc = u < pk ? Math.sin(Math.PI * Math.min(1, u / pk)) : 0, hook = act.swing === 'left' || act.swing === 'right';
-        if (hook) p.addScaledVector(V.R, sg * 0.24 * arc).addScaledVector(V.U, 0.05 * arc);       // out wide, and in from the side
-        else if (act.swing === 'body') p.addScaledVector(V.U, -0.07 * arc).addScaledVector(V.R, sg * 0.05 * arc);   // down, and up into the ribs
-        else if (act.heavy) p.addScaledVector(V.R, sg * 0.1 * arc);
-        // (A hook's knuckles come round across your view; a body blow's turn up.)
-        const f = dirn(V, -sg * 0.2, 0.62, 0.75).multiplyScalar(1 - out01).addScaledVector(way, 0.4 + out01);
-        if (hook) f.addScaledVector(V.R, -sg * 0.9 * out01); else if (act.swing === 'body') f.addScaledVector(V.U, 0.35 * out01);
-        const fist = { p, f: f.normalize(), n: dirn(V, -sg * 0.55, hook ? -0.35 : -0.75, 0.1), hand: 'fist' };
+        // One fist to the point on the other's body it was thrown at (or straight out along your line of sight), on through, and
+        // round below your view to where it waits (src/blows.js, `ownFist`); the other stays up. It is furthest out at the moment the blow lands.
+        const V = frame(1), sg = act.side, loc = (w) => { const v = w.clone().sub(cam); return [v.dot(V.R), v.dot(V.U), v.dot(V.F)]; }, dl = (v) => [v.dot(V.R), v.dot(V.U), v.dot(V.F)], hand = this.arm[sg > 0 ? 'r' : 'l'];
+        act.start ??= hand.set && hand.w > 0.5 ? { p: loc(hand.p), f: dl(hand.f), n: dl(hand.n) } : undefined;
+        const P = ownFist(act.swing || 'head', sg, u, act.peak, act.at ? loc(act.at) : [sg * 0.03, -0.1, act.heavy ? 0.66 : 0.6], { landed: act.landed, heavy: act.heavy, start: act.start });
+        const fist = { p: at(V, ...P.p), f: dirn(V, ...P.f), n: dirn(V, ...P.n), hand: 'fist', firm: true, bent: P.elbow ? P.bent : 0, elbow: P.elbow && dirn(V, ...P.elbow) };
         const guard = this.restHand(-sg, frame, at, dirn);
         if (sg > 0) { out.r = fist; out.l = guard; } else { out.l = fist; out.r = guard; }
+      } else if (act.kind === 'turned') {
+        // (Yours, knocked aside by theirs: flung wide, and home.)
+        const V = frame(1), sg = act.side, loc = (w) => { const v = w.clone().sub(cam); return [v.dot(V.R), v.dot(V.U), v.dot(V.F)]; }, dl = (v) => [v.dot(V.R), v.dot(V.U), v.dot(V.F)], hand = this.arm[sg > 0 ? 'r' : 'l'];
+        act.start ??= hand.set && hand.w > 0.5 ? { p: loc(hand.p), f: dl(hand.f), n: dl(hand.n) } : undefined;
+        const P = turnedArm(u, sg, act.swing || sg, act.start), arm = { p: at(V, ...P.p), f: dirn(V, ...P.f), n: dirn(V, ...P.n), hand: 'fist', firm: true }, other = this.restHand(-sg, frame, at, dirn);
+        if (sg > 0) { out.r = arm; out.l = other; } else { out.l = arm; out.r = other; }
+      } else if (act.kind === 'parry') {
+        // (The forearm on the side it comes from goes out to meet it and knocks it wide; the other stays up.)
+        const V = frame(0.9), sg = act.side || 1, P = parryArm(u, sg), arm = { p: at(V, ...P.p), f: dirn(V, ...P.f), n: dirn(V, ...P.n), hand: 'fist', firm: true }, was = this.guard; this.guard = true; const other = this.restHand(-sg, frame, at, dirn); this.guard = was;
+        if (sg > 0) { out.r = arm; out.l = other; } else { out.l = arm; out.r = other; }
       } else if (act.kind === 'door') {
         const V = frame(0.5), reach = u < 0.4 ? ease(u / 0.4) : 1;
         out.r = { p: at(V, 0.14, -0.22, 0.3 + 0.3 * reach), f: dirn(V, -0.1, 1, 0.3), n: dirn(V, 0, 0, 1), hand: 'press' };
@@ -617,23 +633,26 @@ export class PlayerBody {
   barGoals(player, out, kept, { frame, at, dirn, palmOn, dt }) {
     const V = frame(0.9), A = this.act?.kind === 'punch' && this.act.bar ? this.act : null, aim = player.side, cam = at(V, 0, 0, 0);
     const local = (w) => { const v = w.clone().sub(cam); return [v.dot(V.R), v.dot(V.U), v.dot(V.F)]; }, bob = 0.007 * Math.sin(this.phase) * Math.min(1, this.speed / 3.2);
-    let P;
-    if (A) {
+    let P; const Q = this.act?.kind === 'parry' ? this.act : null, Z = this.act?.kind === 'turned' ? this.act : null;
+    if (Q) P = this.barWas = parryPose(Q.t, Q.side);
+    else if (Z) P = this.barWas = turnedPose(Z.t, Z.swing || 1, Z.start, readyPose(aim, 0, true));
+    else if (A) {
       const mark = A.at ? local(A.at) : [0.02, -0.12, 0.82];
-      P = swingPose(A.swing || 'head', A.t, A.peak, mark, { landed: A.landed, heavy: A.heavy, aim, charge: A.drawn });
+      P = swingPose(A.swing || 'head', A.t, A.peak, mark, { landed: A.landed, heavy: A.heavy, aim, charge: A.drawn, start: A.start, own: true });
       this.barWas = P;
     } else {
       // (From one way of holding it to another it is carried over, not jumped.)
-      const want = this.guard ? guardPose() : readyPose(aim, this.charge), k = Math.min(1, dt * (this.guard ? 24 : 15)), w = this.barWas;
+      const want = this.guard ? guardPose() : readyPose(aim, this.charge, true), k = Math.min(1, dt * (this.guard ? 24 : 13)), w = this.barWas;
       P = this.barWas = w && this.barHad ? { g: w.g.map((v, i) => v + (want.g[i] - v) * k), d: arc(w.d, want.d, k) } : { g: [want.g[0], want.g[1] - 0.3, want.g[2]], d: want.d };
     }
     this.barHad = true;
     const G = at(V, P.g[0], P.g[1] + bob, P.g[2]), d = new THREE.Vector3().addScaledVector(V.R, P.d[0]).addScaledVector(V.U, P.d[1]).addScaledVector(V.F, P.d[2]).normalize();
     const H = gripOn(G, d, this.arm.r.upper.getWorldPosition(_a).clone());
     out.r = palmOn(1, G.clone().addScaledVector(H.n, -BAR.r), H.f, H.n, HAND_POSES.grip, 1, gripAlong(BAR.r)); out.r.firm = true;
+    if (P.elbow && P.bent > 0.01) { out.r.bent = P.bent; out.r.elbow = dirn(V, ...P.elbow); }
     this.barAt = { p: G, n: H.n, d, out: H.out };
     if (kept) out.l = kept;
-    else if (this.guard) {
+    else if (this.guard || Q) {
       // The left hand open behind it, further along.
       const c = G.clone().addScaledVector(d, 0.27).addScaledVector(V.F, -BAR.r - 0.004), n = dirn(V, 0, 0.05, 1), f = new THREE.Vector3().crossVectors(d, n).normalize(); if (f.y < 0) f.negate();
       out.l = palmOn(-1, c, f.addScaledVector(V.R, 0.25).normalize(), n, 'press', 1, 0.06);
@@ -659,9 +678,9 @@ export class PlayerBody {
       return { p: at(V, -0.25 - 0.05 * k, -0.33 - 0.03 * k + 0.012 * bob, 0.34 - 0.08 * k), f: dirn(V, 0.25, 0.35, 0.9), n: dirn(V, 0.7, -0.6, 0.1), hand: 'fist' };
     }
     if (this.fists) {
-      const V = frame(0.75), lead = sg < 0 ? 0.07 : 0;            // the left a little ahead, as a right-hander stands
       // (Knuckles up and forward, palms turned in and down: from your eyes you see the backs of your fists.)
-      return { p: at(V, sg * 0.2, -0.245 + 0.008 * bob, 0.34 + lead), f: dirn(V, -sg * 0.2, 0.62, 0.75), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
+      const V = frame(0.75), h = FIST.home[sg > 0 ? 'r' : 'l'], step = stride * 0.014;
+      return { p: at(V, h[0], h[1] + 0.006 * bob + step * bob, h[2] - step * bob), f: dirn(V, -sg * 0.2, 0.62, 0.75), n: dirn(V, -sg * 0.55, -0.75, 0.1), hand: 'fist' };
     }
     const V = frame(0.6);
     return { p: at(V, sg * 0.22, -0.31 + 0.018 * bob * stride + 0.004 * bob, 0.38 + 0.03 * bob * stride), f: dirn(V, -sg * 0.1, 0.22, 1), n: dirn(V, -sg, -0.15, 0) };
@@ -676,6 +695,7 @@ export class PlayerBody {
       const k = A.set && !goal.firm ? Math.min(1, dt * 22) : 1;    // follow the goal quickly, but never snap between jobs (a hand on a gun is firm: it does not trail)
       A.p.lerp(goal.p, k); A.f.lerp(goal.f, k).normalize(); A.n.lerp(goal.n, k).normalize(); A.set = true;
     }
+    A.bent = goal?.bent || 0; if (A.bent) (A.elbow ??= new THREE.Vector3()).copy(goal.elbow);
     if (A.w < 0.004) { A.set = false; return; }
     placeArm(A, { fx, fz, rx, rz });                                // (shoulder, elbow, wrist: src/reach.js)
   }

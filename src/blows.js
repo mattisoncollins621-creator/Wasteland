@@ -19,60 +19,113 @@ export function arc(a, b, k) {
 const cl = (u) => Math.max(0, Math.min(1, u)), ease = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 
 /**
- * ready    the bar held up, waiting, cocked on the side the next blow is aimed at: head (overhead), left, right, body
- * wind     drawn back for it; hit: which way the bar runs as it lands, beside the way to the mark; from: how far out to
- *          the side the fist swings on its way; through: carried on past, when it met nothing
+ * Drawn again for D-136, from Matt's clips of Kingdom Come 2. A swing used to turn the bar in the plane of your view, hand
+ * low, like a windscreen wiper, and come back the way it went. Now it is drawn back over a shoulder, the arm comes round (or
+ * down) ahead of it and the bar whips out after the hand, level with their head, to point at them as it lands.
+ *
+ * ready    held up where it can be seen by whoever is about to be hit with it: how a townsperson stands; rest: how you do, low
+ *          at the edge of your view, on the side the next blow is aimed at
+ * wind     drawn back for it, the head of the bar behind the shoulder; via: the way the bar runs half way round
+ * hit      which way it runs as it lands, beside the way to the mark; bow: how far the hand swings out on its way
+ * past     where it goes on to; low: where your own hand drops to after that, out of your view, on its way back
+ * elbow    where the elbow is while it is drawn back [right, up, ahead]
+ * on       how far of the way past it goes when it has met somebody; cock: the share of the time before it lands that is the drawing back [light, heavy]
  * guard    held across in front of the face, the other hand behind it (`off`: how far along it that hand is)
- * on       how far of that way it goes on after it has met somebody, from the side or into the body: through them, not back off them (D-135)
- * cock     the share of the time before a blow lands that is the drawing back [light, heavy]
  */
 export const SWING = {
   ready: { head: { g: [0.2, -0.25, 0.36], d: [0.1, 0.97, -0.16] }, right: { g: [0.23, -0.22, 0.38], d: [0.5, 0.85, -0.08] }, left: { g: [0.03, -0.25, 0.4], d: [-0.56, 0.82, -0.06] }, body: { g: [0.23, -0.23, 0.32], d: [-0.3, 0.42, 0.86] } },
-  wind: { head: { g: [0.2, 0.0, 0.2], d: [0.2, 0.72, -0.66] }, right: { g: [0.37, -0.13, 0.35], d: [0.8, 0.56, -0.2] }, left: { g: [-0.17, -0.2, 0.38], d: [-0.84, 0.48, -0.26] }, body: { g: [0.27, -0.18, 0.24], d: [-0.24, 0.02, 0.97] } },
-  hit: { head: [0.02, 0.62, 0], right: [0.85, 0.3, 0], left: [-0.85, 0.3, 0], body: [0.26, 0.04, 0] },
-  from: { head: [0, 0.16, 0], right: [0.09, 0.04, 0], left: [-0.07, 0.04, 0], body: [0.02, 0.02, 0] },
-  through: { head: { g: [0.05, -0.5, 0.4], d: [-0.2, -0.3, 0.93] }, right: { g: [-0.17, -0.25, 0.43], d: [-0.93, 0.02, 0.36] }, left: { g: [0.4, -0.24, 0.4], d: [0.92, 0.04, 0.38] }, body: { g: [0.1, -0.24, 0.6], d: [-0.08, -0.06, 0.99] } },
+  rest: { head: { g: [0.29, -0.31, 0.34], d: [0.2, 0.62, 0.76] }, right: { g: [0.35, -0.3, 0.32], d: [0.5, 0.52, 0.69] }, left: { g: [-0.13, -0.31, 0.37], d: [-0.5, 0.56, 0.66] }, body: { g: [0.28, -0.32, 0.27], d: [-0.12, 0.2, 0.97] } },
+  wind: { head: { g: [0.21, 0.13, 0.24], d: [0.12, 0.5, -0.86] }, right: { g: [0.36, -0.02, 0.13], d: [0.42, 0.34, -0.84] }, left: { g: [-0.2, -0.05, 0.22], d: [-0.42, 0.34, -0.84] }, body: { g: [0.27, -0.2, 0.1], d: [-0.2, 0.04, 0.98] } },
+  via: { head: [0.04, 0.99, 0.1], right: [0.96, 0.26, 0.12], left: [-0.97, 0.22, 0.12], body: [-0.12, 0.08, 0.99] },
+  hit: { head: [0.02, 0.62, 0], right: [0.42, 0.24, 0], left: [-0.3, 0.24, 0], body: [0.2, 0.06, 0] },
+  bow: { head: [0, 0.07, 0.1], right: [0.12, 0.02, 0.12], left: [-0.1, 0.02, 0.13], body: [0, 0.01, 0] },
+  past: { head: { g: [0.02, -0.44, 0.4], d: [-0.12, -0.2, 0.97] }, right: { g: [-0.24, -0.2, 0.4], d: [-0.94, -0.06, 0.32] }, left: { g: [0.44, -0.19, 0.32], d: [0.92, -0.04, 0.38] }, body: { g: [0.1, -0.22, 0.6], d: [-0.08, -0.02, 0.99] } },
+  low: { head: [0.1, -0.56, 0.3], right: [-0.12, -0.54, 0.3], left: [0.34, -0.54, 0.26], body: [0.26, -0.5, 0.16] },
+  elbow: { head: [0.75, 0.15, 0.6], right: [1, 0.1, -0.15], left: [0.5, 0.2, 0.9], body: null },
   guard: { g: [0.2, -0.1, 0.33], d: [-0.96, 0.24, 0.1], off: 0.29 },
-  cock: [0.45, 0.4], on: 0.6,
+  cock: [0.5, 0.48], on: 0.75,
 };
-/** The bar held up ready, for a blow aimed at `side`. charge: how far a heavy one is drawn back (0..1). */
-export function readyPose(side, charge = 0) {
-  const R = SWING.ready[side] || SWING.ready.head, W = SWING.wind[side] || SWING.wind.head, k = ease(charge) * 0.9;
-  return { g: mix(R.g, W.g, k), d: arc(norm(R.d), norm(W.d), k) };
+/** The bar held waiting, for a blow aimed at `side`. charge: how far a heavy one is drawn back (0..1). own: from your own eyes. */
+export function readyPose(side, charge = 0, own = false) {
+  const T = own ? SWING.rest : SWING.ready, R = T[side] || T.head, W = SWING.wind[side] || SWING.wind.head, k = ease(charge) * 0.9;
+  return { g: mix(R.g, W.g, k), d: around(norm(R.d), norm(W.d), k, SWING.via[side]) };
 }
+/** Between two directions a long way apart, by the way of a third. */
+function around(a, b, k, via) { const v = via && dot(a, b) < 0.2 ? norm(via) : null; return !v ? arc(a, b, k) : k < 0.5 ? arc(a, v, k * 2) : arc(v, b, k * 2 - 1); }
 /** Where the head of the bar must be held from for it to be on `at`: the grip and the way it runs, as it lands. */
 export function hitPose(side, at) {
-  // (Brought more across than the way to the mark, by its side: an overhead swing comes down on it, a side one round.)
   const way = norm(at), T = SWING.hit[side] || SWING.hit.head, d = norm([way[0] - T[0], way[1] + T[1], way[2] - T[2]]);
   return { g: add(at, d, -BAR.reach), d };
 }
 /**
- * The bar `u` of the way (0..1) through a swing that lands at `peak`: { g, d }. at: the mark, from the eyes. landed: it met
- * something, and comes back from there; otherwise it goes on past. aim: the side it is held ready for afterwards.
+ * The bar `u` of the way (0..1) through a swing that lands at `peak`: { g, d, elbow, bent: how far the elbow goes there }. at: the
+ * mark, from the eyes. landed: it met something: it holds there (whoever swings it stops its clock) and goes on through. aim: the side it is
+ * held for afterwards. start: how it was held as the swing began. own: your own, seen from your eyes: it drops out of your view and comes back up.
  */
-export function swingPose(side, u, peak, at, { landed = false, heavy = false, aim = 'head', charge = 0 } = {}) {
-  const S = SWING, W = S.wind[side] || S.wind.head, wd = norm(W.d), R = readyPose(side, charge), H = hitPose(side, at), F = S.from[side] || S.from.head;
+export function swingPose(side, u, peak, at, { landed = false, heavy = false, aim = 'head', charge = 0, start = null, own = false } = {}) {
+  const S = SWING; if (!S.wind[side]) side = 'head';
+  const W = S.wind[side], wd = norm(W.d), R = start || readyPose(side, charge, own), H = hitPose(side, at), via = norm(S.via[side]), elbow = S.elbow[side];
   if (u < peak) {
     const q = u / peak, c = S.cock[heavy ? 1 : 0];
-    if (q < c) { const k = ease(q / c); return { g: mix(R.g, W.g, k), d: arc(R.d, wd, k) }; }
-    // (Slow to start and quickest as it lands; the fist leads and the bar comes round after it.)
-    const v = (q - c) / (1 - c), round = side === 'left' || side === 'right', k = v ** (round ? 1.3 : 1.5), kd = v ** (round ? 1.45 : 2.1), out = Math.sin(Math.PI * v);
-    return { g: add(mix(W.g, H.g, k), F, out), d: arc(wd, H.d, kd) };
+    if (q < c) { const k = 1 - (1 - q / c) ** 2; return { g: mix(R.g, W.g, k), d: around(norm(R.d), wd, k, S.ready[side].d), elbow, bent: k }; }
+    // (Slow to start and quickest as it lands; the hand goes first and the bar comes round after it.)
+    const v = (q - c) / (1 - c), k = v ** 1.35, kd = v ** 1.75, out = Math.sin(Math.PI * k);
+    return { g: add(mix(W.g, H.g, k), S.bow[side], out), d: kd < 0.5 ? arc(wd, via, kd * 2) : arc(via, H.d, kd * 2 - 1), elbow, bent: 1 - k };
   }
-  const v = (u - peak) / (1 - peak), B = readyPose(aim, 0);
-  const T = S.through[side] || S.through.head, td = norm(T.d);
-  if (landed && side !== 'head') {
-    const far = S.on * (side === 'body' ? 0.4 : 1), g = mix(H.g, T.g, far), d = arc(H.d, td, far);
-    if (v < 0.36) { const k = 1 - (1 - v / 0.36) ** 2; return { g: mix(H.g, g, k), d: arc(H.d, d, k) }; }
-    const k = ease((v - 0.36) / 0.64), via = norm(add(add(d, B.d), [0, 0.5, 0.3]));
-    return { g: mix(g, B.g, k), d: k < 0.5 ? arc(d, via, k * 2) : arc(via, B.d, k * 2 - 1) };
+  const v = (u - peak) / (1 - peak), B = readyPose(aim, 0, own), T = S.past[side], td = norm(T.d);
+  // Through them: one from the side goes on past, one from above bites and drags down.
+  const far = landed ? (side === 'head' ? 0.35 : side === 'body' ? 0.25 : S.on) : 1, pg = mix(H.g, T.g, far), pd = arc(H.d, td, far), a = 0.22;
+  if (v < a) { const k = 1 - (1 - v / a) ** 2; return { g: mix(H.g, pg, k), d: arc(H.d, pd, k), elbow, bent: 0 }; }
+  if (own) {
+    const L = S.low[side], b = 0.52;
+    if (v < b) { const k = ((v - a) / (b - a)) ** 1.2; return { g: mix(pg, L, k), d: arc(pd, norm([pd[0], pd[1] - 0.3, pd[2] + 0.4]), k), elbow, bent: 0 }; }
+    const k = ease((v - b) / (1 - b)), from = [B.g[0] * 0.7 + L[0] * 0.3, L[1], B.g[2]]; return { g: mix(from, B.g, k), d: B.d, elbow, bent: 0 };
   }
-  if (landed) { const k = ease(v); return { g: mix(H.g, B.g, k), d: arc(H.d, B.d, k) }; }
-  if (v < 0.34) { const k = 1 - (1 - v / 0.34) ** 2; return { g: mix(H.g, T.g, k), d: arc(H.d, td, k) }; }
-  const k = ease((v - 0.34) / 0.66), via = norm(add(add(td, B.d), [0, 0.5, 0.3]));
-  return { g: mix(T.g, B.g, k), d: k < 0.5 ? arc(td, via, k * 2) : arc(via, B.d, k * 2 - 1) };
+  const k = ease((v - a) / (1 - a)), up = norm(add(add(pd, norm(B.d)), [0, 0.5, 0.3]));
+  return { g: mix(pg, B.g, k), d: k < 0.5 ? arc(pd, up, k * 2) : arc(up, norm(B.d), k * 2 - 1), elbow, bent: 0 };
 }
 export const guardPose = () => ({ g: [...SWING.guard.g], d: norm(SWING.guard.d) });
+
+/**
+ * A blow knocked aside (D-136), `u` of the way through: from the guard out to meet it on the side it comes from (`way`: -1 your left, 1 your right, 0 from
+ * above or straight), and back. The bar: { g, d }; an open arm: { p: the wrist, f, n } of the hand on that side (sg).
+ */
+const swat = (u) => (u < 0.22 ? ease(u / 0.22) : u < 0.4 ? 1 : 1 - ease((u - 0.4) / 0.6));
+export function parryPose(u, way) { const G = guardPose(), k = swat(u); return { g: add(G.g, [way * 0.15, way ? 0.03 : 0.1, 0.17], k), d: arc(G.d, norm(way ? [way * 0.35 - 0.25, 0.9, 0.42] : [-0.9, 0.12, 0.42]), k) }; }
+export function parryArm(u, sg) { const k = swat(u); return { p: mix([sg * 0.105, -0.045, 0.25], [sg * 0.27, 0.01, 0.4], k), f: norm(mix([-sg * 0.1, 1, 0.12], [sg * 0.38, 0.86, 0.34], k)), n: norm(mix([-sg * 0.75, -0.2, -0.35], [-sg * 0.35, 0.1, -0.9], k)) }; }
+
+/** Your own arm when they knock your blow aside, `u` of the way through: thrown wide to the side it came from (w: -1 your left, 1 your right), then home. */
+const thrown = (u) => (u < 0.24 ? [ease(u / 0.24), 0] : u < 0.42 ? [1, 0] : [1, ease((u - 0.42) / 0.58)]);
+export function turnedPose(u, w, from, home) { const [a, b] = thrown(u), W = { g: [w * 0.4, -0.02, 0.36], d: norm([w * 0.72, 0.68, 0.12]) }, S = from || W; return { g: mix(mix(S.g, W.g, a), home.g, b), d: arc(arc(S.d, W.d, a), home.d, b) }; }
+export function turnedArm(u, sg, w, from) { const [a, b] = thrown(u), h = FIST.home[sg > 0 ? 'r' : 'l'], W = { p: [w * 0.4, 0.0, 0.36], f: norm([w * 0.55, 0.75, 0.3]), n: norm([-sg * 0.7, -0.5, 0.3]) }, S = from || W, H = { p: h, f: norm([-sg * 0.2, 0.62, 0.75]), n: norm([-sg * 0.55, -0.75, 0.1]) }; return { p: mix(mix(S.p, W.p, a), H.p, b), f: norm(mix(mix(S.f, W.f, a), H.f, b)), n: norm(mix(mix(S.n, W.n, a), H.n, b)) }; }
+
+/**
+ * Your own fists (D-136). home: where each waits, low at the edges of your view, the left ahead. For each kind of blow: wind: drawn
+ * back; f: the way the knuckles go as it lands; bow: how far it swings out on its way; past: how far on it goes, missing; elbow as above. All for the right hand:
+ * the left's are the same, the other way about. wrist: from the wrist to the knuckles.
+ */
+export const FIST = {
+  home: { r: [0.215, -0.235, 0.33], l: [-0.175, -0.2, 0.44] }, wrist: 0.088,
+  head: { wind: [0.2, -0.2, 0.22], f: null, n: [-0.35, -0.94, 0], bow: [0.05, 0.03, 0], past: [-0.03, -0.02, 0.05], elbow: null },
+  hook: { wind: [0.4, -0.1, 0.2], f: [-0.84, 0.04, 0.54], n: [-0.2, -0.8, -0.55], bow: [0.24, 0.06, 0.06], past: [-0.4, -0.05, -0.06], elbow: [1, 0.3, -0.1] },
+  body: { wind: [0.25, -0.36, 0.18], f: [-0.12, 0.34, 0.93], n: [-0.6, 0.45, -0.3], bow: [0.04, -0.12, 0], past: [-0.02, 0.05, 0.04], elbow: null },
+  low: [0.13, -0.5, 0.24], cock: [0.36, 0.42],
+};
+/** One of them `u` of the way through a blow: { p: the wrist, f: the way the knuckles go, n: the palm, elbow, bent }, from your eyes. sg: 1 right, -1 left. */
+export function ownFist(side, sg, u, peak, at, { landed = false, heavy = false, start = null } = {}) {
+  const M = (v) => [v[0] * sg, v[1], v[2]], K = side === 'left' || side === 'right' ? FIST.hook : side === 'body' ? FIST.body : FIST.head, home = FIST.home[sg > 0 ? 'r' : 'l'];
+  const f0 = norm(M([-0.2, 0.62, 0.75])), n0 = M([-0.55, -0.75, 0.1]), way = norm(add(at, M([0.17, -0.2, 0.02]), -1)), f1 = K.f ? norm(M(K.f)) : way, n1 = M(K.n), hit = add(at, f1, -FIST.wrist);
+  const S = start || { p: home, f: f0, n: n0 }, wind = heavy && !K.f ? add(M(K.wind), M([0.05, 0.05, -0.08])) : M(K.wind), elbow = K.elbow && M(K.elbow);
+  if (u < peak) {
+    const q = u / peak, c = FIST.cock[heavy ? 1 : 0];
+    if (q < c) { const k = 1 - (1 - q / c) ** 2; return { p: mix(S.p, wind, k), f: arc(S.f, f0, k), n: mix(S.n, n0, k), elbow, bent: k }; }
+    const v = (q - c) / (1 - c), k = v ** 1.4, out = Math.sin(Math.PI * k); return { p: add(mix(wind, hit, k), M(K.bow), out), f: arc(f0, f1, k), n: mix(n0, n1, k), elbow, bent: 1 - 0.35 * k };
+  }
+  const v = (u - peak) / (1 - peak), past = add(hit, M(K.past), landed ? (K === FIST.hook ? 0.55 : 0.4) : 1), L = M(FIST.low), a = 0.24, b = 0.58;
+  if (v < a) { const k = 1 - (1 - v / a) ** 2; return { p: mix(hit, past, k), f: f1, n: n1, elbow, bent: 0.65 * (1 - k) }; }
+  if (v < b) { const k = ((v - a) / (b - a)) ** 1.15; return { p: mix(past, L, k), f: arc(f1, f0, k), n: mix(n1, n0, k), elbow, bent: 0 }; }
+  const k = ease((v - b) / (1 - b)); return { p: mix([L[0] * 0.4 + home[0] * 0.6, L[1], home[2]], home, k), f: f0, n: n0, elbow, bent: 0 };
+}
 
 const _u = new THREE.Vector3(0, 1, 0);
 /**

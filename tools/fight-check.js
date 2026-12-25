@@ -88,7 +88,7 @@
     if (calm.length < 2) throw new Error(`only ${calm.length} of ${a.npcs.length} people could be put on the open street`);
     await wait(300);
     const bold = calm[0], shy = calm[1];
-    bold.brave = true; shy.brave = false;
+    bold.brave = true; bold.nerve = 0.6; shy.brave = false; shy.nerve = 0.4;      // (one who neither runs at a blow nor parries: D-136)
     const bh = bold.sheet.health, p2 = await punch(bold);
     const ph = P.sheet.health; out.person = { who: p2.who === bold, took: +(bh - bold.sheet.health).toFixed(1), first: bold.state };
     await until(() => { face(bold, 1.0); return P.sheet.health < ph - 1; }, 9000);

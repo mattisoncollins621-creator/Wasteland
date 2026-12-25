@@ -376,7 +376,7 @@ export class Creature {
         } else if (close && this.cool <= 0) {
           this.agent.resetMoveTarget();
           // (the blow lands `windup` seconds in by the rules; an animal's own clip may put its bite elsewhere: biteAt)
-          const at = (B.fromFile && info[this.kindName]?.biteAt) || ATTACKS[K.attack].windup;
+          const at = (B.fromFile && info[this.kindName]?.biteAt) || ATTACKS[K.attack].windup; if (foe.sure) foe.onAttackComing(this, ATTACKS[K.attack], at, 'head');      // (you: the moment to parry it, D-136)
           this.blow = { t: at, rest: Math.max(0.2, B.duration('bite') - at), done: false };
           // The lunge: it springs far enough that its teeth are on the target's body when the bite lands.
           const snout = (B.fromFile && info[this.kindName]?.snout) || K.size.length * 0.5;

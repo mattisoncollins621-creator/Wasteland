@@ -5,9 +5,9 @@
 // clips; hooks, blows to the body and every swing of a pry bar are put there by the arms themselves (src/blows.js through
 // src/reach.js), with the shoulders turning into them. What a blow does is src/combat.js's one sum, as before.
 import * as THREE from 'three';
-import { WEAPONS, COMBOS, COMBO, SIDES, strike, tire, inReach, comboFor } from './combat.js';
+import { WEAPONS, COMBOS, COMBO, SIDES, strike, tire, inReach, comboFor, PARRY } from './combat.js';
 import { clips } from './assets.js';
-import { swingPose, readyPose, guardPose, fistPose, gripOn, arc } from './blows.js';
+import { swingPose, readyPose, guardPose, parryPose, parryArm, fistPose, gripOn, arc } from './blows.js';
 import { REACH } from './reach.js';
 import { rodIn } from './hands.js';
 import { BAR } from './bar.js';
@@ -26,7 +26,7 @@ import { BAR } from './bar.js';
  * winded, breath  shares of their stamina under which they stand off, and with which they come on again
  * feet      apart, lead: metres; quick: seconds a step takes; crouch: metres their hips are down
  */
-export const BOUT = { stand: [0.98, 1.28], circle: 0.72, turn: [0.9, 2.4], out: [0.45, 0.8], back: 1.15, rest: [0.75, 1.7], bar: 1.25, between: 0.1, plan: [0.42, 0.33], press: 0.3, heavy: 0.36, far: [0.7, 0.86], arms: [16, 9], winded: 0.18, breath: 0.5,
+export const BOUT = { stand: [1.4, 1.62], circle: 0.72, turn: [0.9, 2.4], out: [0.45, 0.8], back: 1.15, rest: [0.75, 1.7], bar: 1.25, between: 0.1, plan: [0.42, 0.33], press: 0.3, heavy: 0.36, far: [0.7, 0.86], arms: [16, 9], winded: 0.18, breath: 0.5,
   feet: { apart: 0.38, lead: 0.38, quick: 0.18, crouch: 0.03 } };
 const rand = (a, b) => a + Math.random() * (b - a), ease = (u) => u * u * (3 - 2 * u), turned = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -178,11 +178,14 @@ export class Bout {
       if (S.t >= S.dur) { if (!S.over) { S.over = true; } }
     }
     let wr = 0, wl = 0, twist = 0, lean = 0;
+    // (A blow of yours knocked aside: their arm, or the bar, is out to it as it arrives. D-136.)
+    const Y = !S && n.turns ? n.turns : null, tu = Y ? Math.max(0, Math.min(1, (Y.t - Y.at + 0.1) / PARRY.long)) : 0, tk = Y ? Math.sin(Math.PI * Math.min(1, tu * 1.6)) : 0;
     const u = S ? Math.min(1, S.t / S.dur) : 0, pk = S ? S.at / S.dur : 1, on = S ? (u < pk ? ease(u / pk) : 1 - ease((u - pk) / (1 - pk))) : 0;
     if (this.bar) {
       const guard = n.guardUp > 0 && !S;
       let P;
       if (S) { P = swingPose(S.side, u, pk, S.mark, { landed: S.landed, heavy: S.heavy }); this.pose = P; twist = (S.side === 'left' ? -1 : 1) * (S.heavy ? 0.5 : 0.36) * (u < pk ? (u / pk < 0.45 ? -0.7 * ease(u / pk / 0.45) : -0.7 + 1.7 * ease((u / pk - 0.45) / 0.55)) : on); lean = 0.12 * on + (S.low ? 0.55 * on : 0); }
+      else if (Y) { P = this.pose = parryPose(tu, Y.way); twist = Y.way * 0.35 * tk; }
       else { const want = guard ? guardPose() : readyPose(this.aim), q = Math.min(1, dt * (guard ? 20 : 10)), w = this.pose; P = this.pose = w ? { g: w.g.map((v, i) => v + (want.g[i] - v) * q), d: arc(w.d, want.d, q) } : want; }
       wr = hold || S ? 1 : 0;
       // (Held ready it is nearer the chest than yours, which has to be in your view.)
@@ -190,9 +193,12 @@ export class Bout {
       // (The grip, and the hand that is on it: the same as yours.)
       const G = at(P.g, _b).clone(), d = dir(P.d, new THREE.Vector3()).normalize(), sh = at([0.18, -0.2, -0.04], _c), T = gripOn(G, d, sh, 0);
       H.r.p.copy(G); H.r.f.copy(T.f); H.r.n.copy(T.n); if (n.fist) H.r.p.addScaledVector(T.f, REACH.palm * k - rodIn(BAR.r, n.fist.k)[0] * n.fist.k * k).addScaledVector(T.n, REACH.thick * k - rodIn(BAR.r, n.fist.k)[1] * n.fist.k * k); else H.r.p.addScaledVector(T.n, -0.0165);
+      H.r.bent = S && P.elbow ? P.bent : 0; if (H.r.bent) H.r.elbow = dir(P.elbow, H.r.elbow || new THREE.Vector3());
       if (guard) { const c = G.clone().addScaledVector(d, 0.27 * k), nn = dir([0, 0, 1], new THREE.Vector3()), f = new THREE.Vector3().crossVectors(d, nn).normalize(); if (f.y < 0) f.negate(); H.l.p.copy(c).addScaledVector(nn, -0.02); H.l.f.copy(f); H.l.n.copy(nn); wl = 1; }
+    } else if (Y) {
+      const sg = Y.way || 1, F = parryArm(tu, sg), h = sg > 0 ? H.r : H.l; H.r.bent = 0; at(F.p, h.p); dir(F.f, h.f); dir(F.n, h.n); if (sg > 0) wr = 1; else wl = 1; twist = -sg * 0.3 * tk;
     } else if (S) {
-      const sg = S.hand, F = fistPose(S.side, sg, u, pk, S.mark, [sg * 0.17, -0.24, 0.3]), h = sg > 0 ? H.r : H.l;
+      H.r.bent = 0; const sg = S.hand, F = fistPose(S.side, sg, u, pk, S.mark, [sg * 0.17, -0.24, 0.3]), h = sg > 0 ? H.r : H.l;
       at(F.p, h.p); dir(F.f, h.f); dir(F.n, h.n); if (sg > 0) wr = 1; else wl = 1;
       // (The side that throws it comes round with it, wound back first.)
       twist = sg * (S.side === 'body' ? 0.34 : 0.55) * (u < pk ? (u / pk < 0.4 ? -0.6 * ease(u / pk / 0.4) : -0.6 + 1.6 * ease((u / pk - 0.4) / 0.6)) : on); lean = (S.side === 'body' ? 0.26 : 0.08) * on;
@@ -204,7 +210,7 @@ export class Bout {
       if (!wl && L.leftArm > 0) { at([-0.12, -0.2 - tired + beat, 0.34], H.l.p); dir([0.12, 0.72, 0.68], H.l.f).normalize(); dir([0.62, -0.5, 0.3], H.l.n).normalize(); wl = 1; }
       if (!wr && L.rightArm > 0) { at([0.13, -0.21 - tired - beat, 0.25], H.r.p); dir([-0.16, 0.8, 0.56], H.r.f).normalize(); dir([-0.62, -0.45, 0.3], H.r.n).normalize(); wr = 1; }
     }
-    for (const [s, w] of [['l', wl], ['r', wr]]) { const c = this.w[s]; this.w[s] = c + (w - c) * Math.min(1, dt * BOUT.arms[w > c ? 0 : 1] * (S ? 1.6 : 1)); H[s].drive = this.w[s]; }
+    for (const [s, w] of [['l', wl], ['r', wr]]) { const c = this.w[s]; this.w[s] = c + (w - c) * Math.min(1, dt * BOUT.arms[w > c ? 0 : 1] * (S || Y ? 1.6 : 1)); H[s].drive = this.w[s]; }
     const l = this.w.l > 0.01 ? H.l : null, r = this.w.r > 0.01 ? H.r : null;
     if (l || r || twist || lean) { n.handsFor = 'fight'; n.reaching().to(l, r, lean, twist); } else if (n.handsFor === 'fight') n.handsOn(null);
     if (S?.over && this.swing === S && !n.blow) this.swing = null;

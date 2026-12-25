@@ -72,6 +72,11 @@
   #rose i.on { background: #e8b46a; width: 13px; height: 13px; margin: -6.5px; }
   #rose i[data-side=head] { left: 50%; top: 0; } #rose i[data-side=body] { left: 50%; top: 100%; }
   #rose i[data-side=left] { left: 0; top: 50%; } #rose i[data-side=right] { left: 100%; top: 50%; }
+  /* The moment to parry (D-136). */
+  #parry { position: fixed; left: 50%; top: 50%; width: 34px; height: 40px; margin: -20px -17px; pointer-events: none; opacity: 0; transform: scale(.6); }
+  #parry svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+  #parry.now { opacity: .95; transform: scale(1); transition: transform .07s ease-out; } #parry.hit { animation: parried .26s ease-out; }
+  @keyframes parried { 0% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(2); } }
   #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #e8b46a; text-shadow: 0 0 3px #000; }
   /* The eye (D-080): shut when nobody sees you, opening as someone notices, open when you are seen, red when by someone hostile. */
   #eye { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: calc(var(--ui) * .6); --open: 0.12; }
@@ -81,7 +86,7 @@
   #eye.hostile .lid { border-color: #d8553f; } #eye.hostile .lid::after { background: #d8553f; } #eye.hostile { color: #e8705a; }
   #ammo { position: fixed; right: 12px; bottom: 34px; display: none; pointer-events: none; font-size: calc(var(--ui) * .74); border-bottom: 1px solid rgba(176, 141, 74, .8); padding: 0 2px 1px; }
   /* Nothing of the play screen shows over a menu, a conversation or the creator. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette,
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #parry, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette,
   body.creating #compass, body.creating #compassmid, body.creating #clock, body.creating #talk, body.creating #slips { display: none !important; }
   body.talking #cross, body.talking #rose, body.talking #help, body.talking #toast, body.talking #compass, body.talking #compassmid, body.talking #vitals { display: none !important; }
   body.reading #cross, body.reading #rose, body.reading #help, body.reading #prompt, body.reading #compass, body.reading #compassmid, body.reading #clock, body.reading #vitals, body.reading #foe, body.reading #eye, body.reading #ammo { display: none !important; }
@@ -265,6 +270,7 @@
 <div id="foe" class="hudtext"></div>
 <div id="eye" class="hudtext"><div class="lid"></div><span id="eyeNote"></span></div>
 <div id="ammo" class="hudtext"></div>
+<div id="parry"><svg viewBox="0 0 34 40"><path d="M17 2 31 7v12c0 9-6 15-14 19C9 34 3 28 3 19V7z" fill="rgba(232,180,106,.28)" stroke="#f0c983" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
 <div id="hurt"></div>
 <div id="creator" class="hidden"><div class="cpanel paper" id="cpanel"></div><div class="chint hudtext">Drag the figure to turn it</div></div>
@@ -314,6 +320,8 @@
           <h3>Playing</h3>
           <label class="row">Text size <select id="setText"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
           <label class="row">Your arms <select id="setArms"><option value="busy">Only when busy</option><option value="always">Always in view</option></select></label>
+          <label class="row">Show the moment to parry <select id="setParry"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label class="row">View moves with your blows <span><input type="range" id="setSway" min="0" max="100" step="10" value="100" style="width:120px;vertical-align:middle"> <span id="swayNow" style="display:inline-block;min-width:2.8em;text-align:right">100%</span></span></label>
           <label class="row">View moves with your steps <select id="setBob"><option value="on">On</option><option value="off">Off</option></select></label>
           <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
           <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
@@ -344,7 +352,7 @@
           <kbd>Tab</kbd> the handbook (<kbd>J</kbd> opens it at Assignments) · <kbd>M</kbd> or <kbd>Esc</kbd> pause (in full screen, hold <kbd>Esc</kbd> to leave it) · <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave<br>
           In the handbook: <kbd>1</kbd> to <kbd>7</kbd> turn to a page, the arrows move, <kbd>Enter</kbd> chooses, <kbd>Tab</kbd> or <kbd>Esc</kbd> closes it<br>
           Talking: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away<br>
-          Fighting: <kbd>F</kbd> fists or pry bar up, hold <kbd>F</kbd> to change between them · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands: a counter) · <kbd>Q</kbd> dodge<br>
+          Fighting: <kbd>F</kbd> fists or pry bar up, hold <kbd>F</kbd> to change between them · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands, when the shield shows: a parry, and your next blow is quicker and harder) · <kbd>Q</kbd> dodge<br>
           Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): flick the mouse or the right stick and your blows come from that side until you flick another way: left or right a hook, down the body, up a straight one<br>
           Combinations: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
           The revolver: <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>

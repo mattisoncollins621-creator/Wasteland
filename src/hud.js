@@ -142,6 +142,11 @@ export const hud = {
     el.innerHTML = `${f.name}<div class="bar${s.health < s.maxHealth * 0.35 ? ' low' : ''}"><i style="width:${Math.round(100 * s.health / s.maxHealth)}%"></i></div>` +
       `<div class="bar stam"><i style="width:${Math.round(100 * (s.fresh ?? 1))}%"></i></div><span>${f.note}</span>`;
   },
+  /** The moment to parry (D-136): a small shield in the middle of the view, while a guard raised now would turn the blow aside. hit: it did. */
+  parry(on, hit = false) {
+    if (hit) { const el = $('parry'); el.className = ''; void el.offsetWidth; el.className = 'hit'; this._parryT = performance.now() + 260; this._parry = null; return; }
+    if (on === this._parry || performance.now() < (this._parryT || 0)) return; this._parry = on; $('parry').className = on ? 'now' : '';
+  },
   /** Each frame of a fight (D-077): your stamina bar follows your stamina, and while you are locked on to someone
    *  the mark in the middle of the view shows where your next blow goes and the blows you have landed in a row. */
   fight(player, fists) {

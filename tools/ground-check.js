@@ -77,7 +77,7 @@
       out.trip = { ran, speed: r2(res.hit ? C.THROWN.tripSpeed : 0), tripped, clip, on: r2(on), headUp: hLow, hurt: r2(hp - n.sheet.health), up, after: n.state };
       n.foe = null; n.calm = 0; n.settle?.(a);
     }
-    // 4. On the ground: your view goes down to them when you are locked on, you stoop over them, and your fist lands.
+    // 4. On the ground: your view goes down to them when you are locked on; a blow takes you down on a knee beside them (D-136), and lands.
     {
       const n = folk[4]; n.sheet.health = n.sheet.maxHealth; put(n, home.x, home.z + 4, Math.PI); n.brave = true;
       stand(home.x, home.z + 2.9, Math.PI);                  // facing them (the player looks along -z at yaw 0: at pi, along +z)
@@ -89,16 +89,16 @@
       const c = n.fightPos(new V()), flat = Math.hypot(c.x - P.pos.x, c.z - P.pos.z);
       // (Walk up to them as a player would.)
       stand(c.x, c.z - 0.95, Math.PI); P.lock = n; await wait(700);
-      const look = { pitch: r2(P.pitch), locked: P.lock === n, stoop: !!P.stoop, drop: r2(P.viewDrop), tall: n.fightTall, midUp: r2(n.fightPos(new V()).y - n.obj.position.y), flatWas: r2(flat) };
+      const look = { pitch: r2(P.pitch), locked: P.lock === n, tall: n.fightTall, midUp: r2(n.fightPos(new V()).y - n.obj.position.y), flatWas: r2(flat) };
       const hp = n.sheet.health, timerWas = n.timer;
       P.punchCool = 0; P.lastPunch = null; n.timer = Math.max(n.timer, 2.5);      // (they would be getting up by now: kept down for the blow)
       n.floored.rise = false;
-      const threw = P.attack('light'); await until(() => P.lastPunch, 2000);
+      const threw = P.attack('light'); await until(() => P.lastPunch, 2500); look.stoop = !!P.kneel && P.stoop; look.drop = r2(P.viewDrop);
       const L = P.lastPunch || {};
       out.ground = { ...look, threw, landed: L.who === n && !!L.res?.hit, damage: r2(hp - n.sheet.health), hits: n.floored?.hits || 0, stillDown: !!n.floored && n.lying, clip: n.currentName };
       // The blow that takes the last of their health leaves them where they lie, knocked out (fists do not kill).
       n.sheet.health = 1; P.punchCool = 0; P.lastPunch = null; n.timer = Math.max(n.timer, 2.5); if (n.floored) n.floored.rise = false;
-      await wait(450); P.punchCool = 0; P.attack('light'); await until(() => P.lastPunch, 2000);
+      await wait(450); P.punchCool = 0; n.timer = Math.max(n.timer, 2.5); P.attack('light'); await until(() => P.lastPunch, 2500);
       await raf();
       const lay = n.fightPos(new V());
       out.groundOut = { state: n.state, limp: !!n.limpNow, moved: r2(Math.hypot(lay.x - n.obj.position.x, lay.z - n.obj.position.z)), alive: n.sheet.alive, dead: !!n.dead, locked: !!P.lock };      // (limp where they lay: D-119)

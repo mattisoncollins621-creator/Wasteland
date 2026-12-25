@@ -31,7 +31,7 @@ export function setupArm(A, B, s, sg, fit = null) {
  * Put the wrist of arm `A` at A.p with the fingers along A.f and the palm facing A.n, as far as A.w says (0: as the
  * clip has it, 1: there). The elbow hangs down and out to its own side, a little behind (fx, fz: the way the person
  * faces; rx, rz: their right). What is just past the arm's length the shoulder goes forward for, as yours does (the
- * outfits' arms are short).
+ * outfits' arms are short). A.elbow, A.bent: a way for the elbow to point instead (in the world), and how far it does (0..1).
  */
 export function placeArm(A, { fx, fz, rx, rz }) {
   const S = A.upper.getWorldPosition(_a), parentQ = A.clav.getWorldQuaternion(_q);
@@ -46,6 +46,8 @@ export function placeArm(A, { fx, fz, rx, rz }) {
   A.short = Math.max(0, d - max);                                  // (metres the hand falls short of what it reaches for)
   d = Math.max(min, Math.min(max, d));
   const pole = _c.set(rx * A.side * 0.55 - fx * 0.3, -1, rz * A.side * 0.55 - fz * 0.3);
+  // (Somewhere of its own while it is drawn back for a swing or comes round in a hook: up and out, not hanging. D-136.)
+  if (A.bent > 0.01) pole.multiplyScalar(1 - A.bent).addScaledVector(A.elbow, A.bent);
   pole.addScaledVector(to, -pole.dot(to)).normalize();
   const along = (A.l1 * A.l1 - A.l2 * A.l2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, A.l1 * A.l1 - along * along));
   const E = _d.copy(S).addScaledVector(to, along).addScaledVector(pole, off);
@@ -119,6 +121,7 @@ export class Reach {
         A.p.lerp(p, e); A.f.lerp(g.f, e).normalize(); A.n.lerp(n, e).normalize(); A.set = true;
         // (What moves with them, a handle or a crate, is followed exactly once the hand is on it.)
         if (g.drive != null || (g.firm && A.w > 0.9)) { A.p.copy(p); A.f.copy(g.f); A.n.copy(n); }
+        A.bent = g.bent || 0; if (A.bent) (A.elbow ??= new THREE.Vector3()).copy(g.elbow);
       }
       if (A.w < 0.004) { A.set = false; continue; }
       placeArm(A, { fx, fz, rx, rz });

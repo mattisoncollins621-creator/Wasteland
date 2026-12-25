@@ -76,13 +76,13 @@
     const loiter = () => { n.state = 'stroll'; n.target = new V(X, 0, Z - 40); n.stuck = 0; n.agent.resetMoveTarget(); };
     Math.random = () => 0.5;                                       // every blow lands, on the body, for middling damage
 
-    // ---- 2. Your blow: thrown from 1.1 m, the fist is on their body when it is counted, and they react then ----
+    // ---- 2. Your blow: thrown from a step and a half off (D-136), the fist is on their body when it is counted, and they react then ----
     const myBlow = async (kind, dist) => {
       scene(dist); await wait(250);
       let seen = null; const was = P.onImpact;
       P.onImpact = (res, who, k) => { was?.(res, who, k); B.freeze = 99; seen = { res, who, state: n.state, clip: n.currentName, npcZ: n.agent.position().z }; };
       const z0 = P.pos.z; kind === 'heavy' ? P.attack('heavy') : P.attack('light');
-      const side = P.punchSide, plan = P.step ? { by: r2(Math.hypot(P.step.vx, P.step.vz) * P.step.t), x: r2(P.step.vx * P.step.t) } : null;
+      const side = P.punchSide, plan = P.step ? { by: r2(P.step.len), x: r2(P.step.x * P.step.len) } : null;
       await until(() => seen, 2500); P.onImpact = was;
       await raf(); await raf();
       const fist = at(bone(B.person.obj, side > 0 ? 'hand_r' : 'hand_l')), c = n.fightPos(new V());
@@ -91,8 +91,8 @@
         plan, yaw: r2(P.yaw), pitch: r2(P.pitch), eye: r2(P.camera.position.y), offX: r2(P.pos.x - X), theirs: r2(n.fightPos(new V()).y) };
       B.freeze = 0; return o;
     };
-    out.light = await myBlow('light', 1.1);
-    out.heavy = await myBlow('heavy', 1.36);
+    out.light = await myBlow('light', 1.5);
+    out.heavy = await myBlow('heavy', 1.6);
 
     // ---- 2b. Knocked down: a heavy blow that lands clean puts them on the ground; they get up and carry on ----
     { scene(1.3); await wait(200); n.update = realUpdate; loiter(); n.agent.resetMoveTarget(); await raf();
