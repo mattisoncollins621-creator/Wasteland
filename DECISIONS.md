@@ -4094,7 +4094,7 @@ Matt said "Go" on Dec 25. His cards the same day:
 - The Pack's sections come in B, because that is when the Pack fills up.
 - The Company's mark goes on the baton's disc in B, the pistol's in C and the vest's in D.
 
-*What each needs from others.* A: the watch's words, from the Story chat, before it can be finished. D: a picture of gloves from the Art chat (none is drawn for Jonah and Wren), and Matt sees a picture of the Pack and You pages with the 3D preview before they are built. B and C: tried in code from the pictures first, as the pry bar and the machete were, at no cost; any Meshy credits are asked for first, with the total. Before build 7, remind Matt about a second builder.
+*What each needs from others.* A: the watch's words, from the Story chat, before it can be finished. D: a picture of gloves from the Art chat (drawn and approved later the same day: `docs/HANDOFF.md`), and Matt sees a picture of the Pack and You pages with the 3D preview before they are built. B and C: tried in code from the pictures first, as the pry bar and the machete were, at no cost; any Meshy credits are asked for first, with the total. Before build 7, remind Matt about a second builder.
 
 ## Open items
 

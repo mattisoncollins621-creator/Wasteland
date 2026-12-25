@@ -179,6 +179,16 @@ Three more for the same session (Matt, Dec 24; the Phase 4 tab, "Three more for 
 the Pack is one long list under headings today, `src/pack.js`); gun attachments must be seen on the gun, with no mini game needed (phase 7, the three marked spots the same on every gun); and a turning 3D preview for clothes and
 armour with the gear build, which must look good in the menu (the creator's figure can be used again; the Pack page is empty below the item's card and the You page under the portrait; show him a picture of both pages before building them).
 
+**For build D, the gloves are drawn and approved (the Art chat, Dec 25). Nothing to do before then.** Two pairs, in the plan doc's Art tab, stage 4, under "Gloves"; the asset ids and measurements are there too. Get them with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569` (tried on Dec 25: it works).
+
+- `gloves-work` (dark brown leather, faded blue canvas cuffs) is the `work_gloves` item, the pair Junie carries. `gloves-fingerless` is the same pair cut off at the middle of the fingers. It has no item yet: the Story chat writes its name and description if Matt wants it as something to find or buy.
+- Each pair has a front, a back and a left side, drawn on Jonah's finished body like the other clothes. Fit them to Wren the same way. Everybody else is built on those two bodies, so the same gloves go on them.
+- Each has a flat sheet too, for the player's own hands, drawn over `hand.glb` so it can be laid straight on, the way the law's marks are. How to line it up is in the tab (5,900 pixels a meter, the wrist joint at row 1190).
+- The cuff runs 7.7 cm up from the wrist and the jointed hand stops at 4, so **the cuff needs a short shape of its own.** It goes under a long sleeve.
+- **Both pairs cover the exile's hook and the thief's small hook. Keep those marks hidden while gloves are on.**
+- Other colors are only a recolor. Ask Matt first, with the total, before spending any Meshy credits on these.
+- Nobody has tried them in 3D or in the game. If a picture does not give what is needed, tell Matt: he takes it back to the Art chat.
+
 **Still waiting on Matt from build 2:** the rest of the Chromebook list at the end of the Phase 4 tab, "Build 2 as built". Answered on Dec 23: the benchmark (D-128); the five water sounds are "All good"; build 2 plays "Good, with small problems", so **Opus 5.6 goes on with builds 3 to 6**. The problem was people jamming at the ladder: put right the same night (D-129).
 
 **What builds 2 and 3 left for later builds:**
