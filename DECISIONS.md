@@ -3993,8 +3993,39 @@ Matt on D-135: "It's better but the melee still needs tuned." He sent a clip of 
 
 **Not tested:** the feel of any of it, a real controller, how strong the view's movement is over time, the sounds by ear, the Chromebook's speed.
 
+**D-137. Build 4, first half: begging for mercy, blood and wounds from blows, the machete, lost limbs by health (Dec 24).** Published as `9f974a1` (477 checks, none failed). Saves version 6, benchmark v15 (not raised).
+
+Matt on D-136: "fights definitely feel way better now". Still wrong: swings through air "even if they aren't dodging" when he is right on top of somebody. He asked for a little movement of the view when walking and running, moves learned over time, and blood from blows that builds up on heads and bodies. On cards:
+
+- **How build 4 is split:** "Two halves". This is the first; the second waits for his go.
+- **A blunt weapon's worst:** "Caves in at the end".
+- **Lost limbs:** "I think we should do it by health so the fights aren't so easy. I don't want it to be to easy to take off a limb even if it's unrealistic. Also, I don't want fighters to just run away, some can but it would be cool to do what they do in KCD 2 where the person begs for mercy and you can let them live or kill them which can lower your reputation."
+- **New moves:** "Both ways": picks as Melee goes up, and a few special ones taught by people. **Build 9**, with skills and perks.
+
+*What was done.*
+
+- **Swings through air** (`nearBlow`, `lyingAt` in `src/player.js`; `gettingUp`, `riseHit` in `src/npc.js`). They were at people getting up off the ground, whom nothing could hit. They can be struck now, and it puts them down again. Somebody close by is found by the blow even if you are not turned right at them. In test fights 0 of 431 swings met air; before, about 1 in 4 with the lock on. The lock also steps in from a little further off.
+- **Walking** (`BOB`). The view rises, sways and tips with each step, about twice what it did. Settings, "View moves with your steps": 0 to 150%.
+- **Begging** (`YIELDS`, `beg`, `spare` in `src/npc.js`; `src/kneel.js`; `plead` in `src/bout.js`). Of those who have had enough and give up, 85 in 100 go down on their knees with their hands up; the rest stand. Some still run (`NERVE.runs`), fewer the braver they are. **E lets them go**; so does walking off or lowering your hands for a moment, and after 16 to 24 seconds they go by themselves. A blow with a weapon at somebody kneeling kills. Seen, that costs more than an ordinary killing (`cruel` in `src/standing.js`: 90 and 60, not 70 and 40; beating one up 40 and 25). Killing the drifter as he begs is no crime, but whoever sees it thinks less of you (15). A drifter let off does not start again until he has healed.
+- **Blood and wounds** (`src/blood.js`). Every blow leaves its mark where it lands: a fist a bruise, then a bloody nose; the bar broken skin that runs; the machete an open cut. They add up, soak clothes and run down the chest. They are laid on in the paint's shader, on a copy for that one person: never in the shared picture, so on the new bodies nobody else shows them. Blood gets on what you hit with and on your sleeves; water washes it off. It stays when you leave and come back (`src/bodies.js`).
+- **Heads** (`crush` in `src/gore.js`). The blow of a blunt weapon that kills caves the head in, and up to four in all go deeper. It never bursts: that is for guns.
+- **The machete** (`tools/make_machete.py`, `src/bar.js`, `WEAPONS`), ahead of the other weapons, which come with gear: only a blade takes limbs off. It lies on the pier near the pry bar. Hold F goes round what you carry.
+- **Lost limbs** (`BLADE`, `blowCuts` in `src/main.js`). An arm or a leg comes off the living only by a heavy swing at somebody with less than a quarter of their health left, and then 6 times in 10; a head only as it kills, or afterwards. Once somebody is dying or dead, parts come off more easily.
+- **An arm or a leg as a weapon** (`limbLight`, `limbHeavy`). F raises the one you carry. It hits a little harder than a fist and leaves blood, not cuts; people give up sooner in front of it (`NERVE.limb`).
+- **The words for a weapon out in town** are in, word for word (`armTick` in `src/brawl.js`), with the three more for a drawn gun and the pry bar's line on the Pack page.
+- **Crates people drop** stay where they fall. People's solid shapes went a whole frame's way in the first physics step of it, so a walker kicked a crate off like a ball (14 m, into the sea). They move evenly through the steps now (`easeBodies` in `src/area.js`).
+
+**The build chat's own words, for Matt to change:** "[Name]: E let them go", and "Word is going round Goodhaven that you killed someone who had given up."
+
+**For Matt to overrule:** 85 in 100 kneel; the quarter of health for limbs, and 6 in 10; what killing somebody who begs costs; how soon blood builds up; that a drifter's killing is seen badly too.
+
+**Not tested:** the feel of any of it, sound by ear (the machete uses the sounds there were), a real controller, the Chromebook's speed.
+
+**The second half, when Matt says go:** wounded people who crawl or limp, bandages and Medicine, the molotov, fire that spreads and scorched walls, bullet holes, you bleeding, the dog losing limbs, the "Finding a body" words.
+
 ## Open items
 
+- **After D-137, for Matt's eyes and hands:** whether swings still miss; how much the view moves on foot; begging, letting go and killing; how fast blood builds up; how hard a limb is to take off; the frame rate in a bloody fight. The machete's line for the Pack page comes from the Story chat (`about` in `src/items.js`, `unsaid` in `tools/lint.mjs`).
 - **After D-136, for Matt's eyes and hands:** the redrawn swings and punches in motion; whether the view moves too much with them; parrying (is the shield early enough, does it get in the way); kneeling over somebody on the ground.
 - **After D-135, for Matt's eyes, ears and hands:** the new swings, punches and lock in motion; the hurt voices by ear (sound test room: a man or a woman hit lightly, hit hard, going down, bumping the head); whether people now differ enough in how much they take.
 - **After D-133, for Matt's eyes, ears and hands (Claude saw stills and numbers only):** how the fight moves and feels; the eight new sounds by ear (sound test room); aiming the bar with the right stick or the mouse (he may want the left stick);

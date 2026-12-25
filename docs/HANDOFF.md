@@ -98,15 +98,16 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build 4 (what a fight leaves), when Matt says go
+## Next: build 4's second half, when Matt says go
 
-**The live build is `68fb486`** (469 checks, none failed): phase 4's build 3 (D-133), its touch-up (D-135) and the melee after Kingdom Come 2 (D-136). **Build 4 waits until Matt has tried it and says go.** After build 4: a planning session with him for phase 4's other half, then build 5.
+**The live build is `9f974a1`** (477 checks, none failed): build 3 (D-133), its touch-ups (D-135, D-136) and the first half of build 4 (D-137). **The second half waits until Matt has tried the first and says go.** After it: a planning session with him for phase 4's other half, then build 5.
 
-**What build 4's limbs as weapons follow (D-135, D-136):** a blow that reaches lands, unless it is blocked, parried or they are seen to get out of its way; the side you flick to stays; each person has their own `NERVE`; a swing is a row in `SWING` (`src/blows.js`): judge a new one by its frame of contact beside Matt's Kingdom Come clips, not by numbers alone. **When guards go in (phase 4's other half) and the Rangers after them, give each `fighter: true`:** that is what makes them parry. Matt has not said anything of the new hurt voices yet: any he turns down can go back to the old takes in the sound test room, and new ones cost Ludo credits, so tell him the cost first.
-**The words for a melee weapon taken out are final (Matt, Dec 24), and build 4 puts them in:** "A weapon out in town" at the end of `docs/STORY.md` (the plan doc's "Phase 4 words", part 4), word for word. Not in the game yet. Nobody runs from it. A named person's own line is said the first time each day, then they use the shared ones;
-Lottie has two, at her bar and away from it. Three more for a drawn gun go with `drawnGun` in `src/data/talk.json`, and one of them ("I'm going inside") is for outdoors only. The pry bar's `about` in `src/items.js` is blank until then: put the line in and take `pry_bar` out of `unsaid` in `tools/lint.mjs`.
+**The second half is** wounded people who crawl or limp, bandages and Medicine; the molotov, fire that spreads and scorched walls; bullet holes; you bleeding; the dog losing limbs; the "Finding a body" words.
 
-**Build 4 is what a fight leaves** (Matt's cards, Dec 24): wounded people who crawl or limp, bandages and Medicine; limbs as weapons and the fear they cause; the molotov; blood on bodies, clothes and walls; bullet holes; you bleeding; the dog losing limbs; fire that spreads and scorched walls; the "Finding a body" words.
+**What the first half left to build on:** marks on a body go through `markBody` in `src/blood.js` (kinds `BLOOD`, `BRUISE`, `CUT`, `RAW`), never into a picture; what comes off goes through `lose` and `gore.sever`; what a body keeps between visits is `rec.hurt` in `src/bodies.js`. A new hand weapon is a shape in `src/bar.js` (`weaponMesh`, `LOOSE_WEAPONS`), a row in `WEAPONS` (`src/combat.js`) and swings in `src/blows.js`; everything else follows.
+**The machete's line for the Pack page is not written yet** (the Story chat): `about` in `src/items.js` is blank and `machete` is in `unsaid` in `tools/lint.mjs`. It has no sounds of its own: new ones cost Ludo credits, so tell Matt the cost first.
+**A blow that reaches lands** (D-135 to D-137), unless it is blocked, parried or they are seen to get out of its way. A swing is a row in `SWING` (`src/blows.js`): judge a new one by its frame of contact beside Matt's Kingdom Come clips, not by numbers alone. **When guards go in (phase 4's other half) and the Rangers after them, give each `fighter: true`:** that is what makes them parry.
+**Moves learned over time are build 9's** (Matt's card, Dec 24: "Both ways"): picks as Melee goes up, and a few special ones taught by people.
 
 - **Everything put on people must work on the new bodies too** (Matt, Dec 24): the townsfolk move to them in phase 5. Try it on a few townsfolk wearing them (`__wl.newBodies()`, then make people; it returns what puts the old ones back; `await __wl.painted()` before a picture), as `tools/brawl-check.js` does in "newer".
 - **Never paint blood or a wound into a person's picture on the new bodies:** everybody who looks the same shares it (`shared` in `src/base.js`), so it would show on all of them. Lay it on as its own thing (as the wounds and burns are now), or give that one person a picture of their own.
@@ -223,8 +224,9 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-24, after build 3)
+## Where things stand (2026-12-24, after build 4's first half)
 
+- **Phase 4, build 4, first half (begging, blood and wounds, the machete, lost limbs) is published** (D-137): `9f974a1`, 477 checks; benchmark v15, saves version 6. Before it, the melee after Kingdom Come 2 (D-136): `68fb486`, 469 checks.
 - **Phase 4, build 3 (the fight itself) is published** (D-133): `ebe0456`, 455 checks; benchmark v15, saves version 6.
 - **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.
 - **Build 2's ladder is put right** (D-129): `f6d9e1f`, 425 checks.

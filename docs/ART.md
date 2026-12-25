@@ -410,6 +410,7 @@ planning any of them.
 
 - **Not out of turn, and ask Matt before spending any Meshy credits,** with the total first.
 - The pry bar takes one hand, so a light fits in the other. The drifter carries one.
+- The machete is in the game (D-137), cut from sheet 2 by `tools/make_machete.py`: 65 cm, one hand.
 - Who carries each gun, and what it fires, is in the plan doc: Game needs, "Act one guns", and the Story lock, "Lore: law, fences and
   gear". The sawn-off and the homemade gun fire the shotgun's shells, and the lever-action the revolver's .38 rounds.
 - Use these files, not Gemini's originals: some were cleaned up.
