@@ -126,11 +126,18 @@ Lottie has two, at her bar and away from it. Three more for a drawn gun go with 
   base's folder, so another face is another pair of files on the same head. The benchmark's crowd (`newBodies` in `src/main.js`) shows what it costs.
 - **Crime and law:** the hook and the thief's brand are cut out already (`public/assets/characters/marks/hook.webp`, `thief.webp`): add them to `MARKS` in `src/base.js`.
 
-**For phase 5: the art of everybody in Goodhaven is drawn and approved (the Art chat, Dec 24). Nothing to do before then.**
+**For phase 5: the art of everybody in Goodhaven, and of the town, is drawn and approved (the Art chat, Dec 24). Nothing to do before then.**
 
 - **The people** (all of them but the children, who come later in phase 5, and five visitors): the plan doc's Art tab, stage 5; the newest sections are "The first six and the Mouton sisters, redrawn" and "The ten who share a face, and five visitors". Each has a table of who wears what and a hand-off list.
   All 260 files are listed in `people-files.csv`, asset `d565014b9fd505bdb7dd445784e07868` of the plan doc. The six shared faces are among them.
 - **The eight creatures:** stage 7, "The eight creatures", with sizes, asset ids and a hand-off list. Each needs a model and a skeleton.
+- **The town itself is drawn too (the Art chat, Dec 24), all of it approved:** 63 pictures of Goodhaven and its surroundings, in the plan doc's Art tab, stage 6, and the 4 close-ups for The Winter Thief, in stage 8. Nothing of it is built before its turn, and nobody has tried any of it in 3D yet.
+  - When a place's turn comes, read its part of stage 6 first: the pictures, their asset ids, the real sizes and a hand-off list ("Hand-off to the Build chat: the whole town" sums it up). Get the pictures with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569`; tell Matt if that does not work.
+  - Go by the sizes in the hand-off lists and the Map lock, not by how big things look in the pictures. Use the copies in the Art tab, not the ones in Meshy: many were fixed after they were drawn.
+  - Every sign, page and board is blank on purpose: the game writes the words. They are in the quests' own tabs, and in the Story lock under "Words on the town's signs and posters" and "The ships that call". The trading ships are the Good Enough, the tug No Smoking and the House Call.
+  - The granary: its sacks hold flour; its hatches are solid planks, so that Tully's candle cannot show through them; its sacks, barrels, floor board and one piece of lattice all have to move.
+  - Betty needs a new shape for her empty tray, about 20 Meshy credits. Ask Matt first, with the total, before spending any credits on the town.
+  - When phase 5 is planned, tell Matt if a picture does not give what is needed: he takes it back to the Art chat.
 - **Small extras the new bodies leave out today:** Odessa, Amos and Pearl need their glasses, and Eli his navy cap.
 - **`trousers-pressed` was replaced on Dec 24** (a stray line round the legs): take it fresh from the Art tab. No copy of it was in the repo then.
 - **Meshy:** some pieces need new 3D shapes. Count them all, give Matt the total in credits, and get his yes before making any.
