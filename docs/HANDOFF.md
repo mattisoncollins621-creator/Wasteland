@@ -126,7 +126,7 @@ Lottie has two, at her bar and away from it. Three more for a drawn gun go with 
   base's folder, so another face is another pair of files on the same head. The benchmark's crowd (`newBodies` in `src/main.js`) shows what it costs.
 - **Crime and law:** the hook and the thief's brand are cut out already (`public/assets/characters/marks/hook.webp`, `thief.webp`): add them to `MARKS` in `src/base.js`.
 
-**For phase 5: the art of everybody in Goodhaven, and of the town, is drawn and approved (the Art chat, Dec 24). Nothing to do before then.**
+**For phase 5: the art of everybody in Goodhaven, of the town, and of all twelve side quests, is drawn and approved (the Art chat, Dec 24). Nothing to do before then.**
 
 - **The people** (all of them but the children, who come later in phase 5, and five visitors): the plan doc's Art tab, stage 5; the newest sections are "The first six and the Mouton sisters, redrawn" and "The ten who share a face, and five visitors". Each has a table of who wears what and a hand-off list.
   All 260 files are listed in `people-files.csv`, asset `d565014b9fd505bdb7dd445784e07868` of the plan doc. The six shared faces are among them.
@@ -138,6 +138,14 @@ Lottie has two, at her bar and away from it. Three more for a drawn gun go with 
   - The granary: its sacks hold flour; its hatches are solid planks, so that Tully's candle cannot show through them; its sacks, barrels, floor board and one piece of lattice all have to move.
   - Betty needs a new shape for her empty tray, about 20 Meshy credits. Ask Matt first, with the total, before spending any credits on the town.
   - When phase 5 is planned, tell Matt if a picture does not give what is needed: he takes it back to the Art chat.
+- **All twelve side quests' pictures are drawn too (the Art chat, Dec 24), all approved:** the plan doc's Art tab, stage 8, under "The other nine side quests' close-ups" and "The Founders' Night Boat Race". Not to be built out of turn, and nobody has tried any of it in 3D or in the game.
+  - When a quest's turn comes, read its lines in those hand-off lists first. Get the pictures with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569`; tell Matt if that does not work.
+  - Every page, sign, tag and board is blank: the game writes the words, and they are in the quests' own tabs.
+  - **Gerald, the swan pedal boat, is the only big new shape:** 3 m long, 1.5 m wide, his head 2 m above the water. He has to float, lean, fill up and go down tail first. His second look, with tar along the bottom, is only new paint.
+  - The four skiffs are the game's own rowboat in new paint: mustard, slate with rust red, plum, and sky blue.
+  - The children's drawings go on top of the primer's page, on Betty's tray. Augie's scar, the red and the pencil lines go on his own leg. Sabine's chalk has a see-through png for the live well's wall.
+  - The oars are drawn with handles that are too short: build them 2.4 m long.
+  - Ask Matt first, with the total, before spending any Meshy credits on these. When phase 5 is planned, tell him if a picture does not give what is needed.
 - **Small extras the new bodies leave out today:** Odessa, Amos and Pearl need their glasses, and Eli his navy cap.
 - **`trousers-pressed` was replaced on Dec 24** (a stray line round the legs): take it fresh from the Art tab. No copy of it was in the repo then.
 - **Meshy:** some pieces need new 3D shapes. Count them all, give Matt the total in credits, and get his yes before making any.
