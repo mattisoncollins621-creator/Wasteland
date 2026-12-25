@@ -137,7 +137,7 @@
       await wait(700); for (let i = 0; i < 25 && n.state === 'walk'; i++) { const v = off(n); if (v != null) { worst = Math.max(worst, v); seen++; } await wait(60); }
       o.walk = { worst: r2(worst), seen, clip: n.currentName }; o.before = crates();
       n.onStruck({ hit: true, damage: 3, lethal: false, down: false, attack: 'light', push: 0, part: 'body', side: 'r', type: 'blunt' }, P); n.sheet.health = Math.max(20, n.sheet.health);
-      await wait(800); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
+      await until(() => crates() > 0, 2000); const d = a.dynamics.find((x) => x.spill !== undefined && !x.placed);
       // (Until it has stopped; then how far under it the nearest solid thing is, whatever that is: ground, a lobster pot, a foot.)
       let calm = 0, top = 0; await until(() => { const v = d?.body.linvel(), sp = d ? Math.hypot(v.x, v.y, v.z) : 0; top = Math.max(top, sp); calm = sp < 0.05 ? calm + 1 : 0; return calm >= 6; }, 12000, 100); const t = d?.body.translation();
       // (Or it leans: on its corner against a leg or a pot its middle is higher, and it is held up all the same. Then what it touches says so.)

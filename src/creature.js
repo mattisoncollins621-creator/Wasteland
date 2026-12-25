@@ -325,6 +325,7 @@ export class Creature {
   }
 
   /** One frame. hero: the player (a fighter); others: everyone else who can fight (townsfolk). */
+  get solid() { return this.rigid; }
   update(dt, area, hero) {
     const K = this.kind, B = this.body, o = this.obj;
     this.sheet.tick(dt); this.sheet.breathe(dt);
@@ -464,14 +465,14 @@ export class Creature {
       } else if (R.t < KNOCK.flinch) { const k = Math.sin(Math.PI * R.t / KNOCK.flinch); o.rotation.z = KNOCK.roll * k * R.side; this.rolled = Math.max(this.rolled || 0, Math.abs(o.rotation.z)); o.rotation.y += KNOCK.twist * k * R.side; o.position.y -= KNOCK.dip * k; }
     }
     { const c = (this._bodyAt ??= { x: NaN, y: 0, z: 0 }), y = p.y + K.size.mid;      // (only when it has moved, D-101: see Npc.bodyTo)
-      if (Math.abs(c.x - p.x) >= 1e-3 || Math.abs(c.y - y) >= 1e-3 || Math.abs(c.z - p.z) >= 1e-3) { c.x = p.x; c.y = y; c.z = p.z; this.rigid.setNextKinematicTranslation(c); } }
+      if (Math.abs(c.x - p.x) >= 1e-3 || Math.abs(c.y - y) >= 1e-3 || Math.abs(c.z - p.z) >= 1e-3) { c.x = p.x; c.y = y; c.z = p.z; this.rigid.setNextKinematicTranslation(c); area.moving.add(this); } }
     if (this.hitStop > 0) this.hitStop -= dt; else B.update(dt);
   }
 
   dispose(area) {
     this.gone = true;
     if (this.agent) area.crowd.removeAgent(this.agent);
-    area.world.removeRigidBody(this.rigid);
+    area.moving.delete(this); area.world.removeRigidBody(this.rigid);
     this.rag?.dispose();
     this.body.dispose();
     area.group.remove(this.obj);

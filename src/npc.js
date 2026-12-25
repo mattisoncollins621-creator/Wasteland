@@ -35,7 +35,7 @@ const CARRY_GEO = new THREE.BoxGeometry(0.4, 0.28, 0.32);
  * real crate, with `toss` metres a second of the way they were going. most: dropped crates lying in a place at once.
  * stay: seconds one lies there at least; it is cleared after that once you are `far` metres off or cannot see it.
  */
-export const CARRIED = { at: [1.02, 0.31], grip: [-0.05, 0.03], half: [0.2, 0.14, 0.16], toss: 0.7, most: 5, stay: 90, far: 14 };
+export const CARRIED = { at: [1.02, 0.31], grip: [-0.05, 0.03], half: [0.2, 0.14, 0.16], toss: 0.7, pushed: 1.6, most: 5, stay: 90, far: 14 };
 const CALM = new Set(['walk', 'stroll', 'act', 'glide', 'rise', 'script', 'load']);
 let carryMat = null;      // the crate's picture, shared by everyone carrying one
 /** A crate of the size people carry (the same shape and picture in their arms and out of them). */
@@ -564,7 +564,7 @@ export class NPC {
     if (!A?._addDynamic || A.full) return null;
     // (A hand's breadth clear of their chest: begun inside their solid shape, it was thrown off it.)
     const d = A._addDynamic(`crate-n${this.index}-${(A.spillN = (A.spillN || 0) + 1)}`, crateMesh(), CARRIED.half, [p.x + Math.sin(this.yaw) * 0.14, p.y, p.z + Math.cos(this.yaw) * 0.14], { density: 0.5 });
-    d.spill = 0;                                                  // (not kept with the place: A.spillTick clears it away)
+    A.fell.push(d); d.spill = 0;                                  // (not kept with the place: A.spillTick clears it away)
     const s = Math.sin(this.yaw), k = Math.cos(this.yaw);
     d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true);
     d.body.setLinvel({ x: v.x * 0.6 + s * CARRIED.toss, y: 0.2, z: v.z * 0.6 + k * CARRIED.toss }, true);
@@ -2027,6 +2027,8 @@ export class NPC {
     this.bodyTo(o.position.x, o.position.y + CFG.height / 2, o.position.z);
   }
 
+  /** Their solid shape (Area.easeBodies moves it). */
+  get solid() { return this.body; }
   /** The solid body follows the person (D-101): set only when they have moved a millimetre since it was last set.
    *  Set every frame whether they had moved or not, all fifty bodies were kept awake in the physics world, which
    *  made a step thirty times what it is with them still. */
@@ -2034,7 +2036,7 @@ export class NPC {
     const c = (this._bodyAt ??= { x: NaN, y: 0, z: 0 });
     if (Math.abs(c.x - x) < 1e-3 && Math.abs(c.y - y) < 1e-3 && Math.abs(c.z - z) < 1e-3) return;
     c.x = x; c.y = y; c.z = z;
-    this.body.setNextKinematicTranslation(c);
+    this.body.setNextKinematicTranslation(c); this.area.moving.add(this);
   }
 
   /** Advances the skeleton. Returns true if the animation was actually updated this frame. */
@@ -2128,7 +2130,7 @@ export class NPC {
     this.gone = true;                            // anyone still fighting this person stops (src/combat.js)
     this.swim?.free();
     if (this.agent) area.crowd.removeAgent(this.agent);
-    area.world.removeRigidBody(this.body);
+    area.moving.delete(this); area.world.removeRigidBody(this.body);
     this.rag?.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);

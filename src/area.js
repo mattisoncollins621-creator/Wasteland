@@ -159,6 +159,8 @@ export class Area {
     this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
+    this.moving = new Set();  // people and creatures whose solid shapes have somewhere to go (easeBodies)
+    this.fell = [];           // what people let fall out of their arms (fellTick)
     this.acc = 0; this.thrown = 0; this.navMs = 0;
     this.time = 0; this.tickers = []; this.onDispose = [];   // per-frame updates (water, boats) and extra clean-up
     this.env = { bg: 0xaab7b0, fogNear: 30, fogFar: 110, hemi: 1.0, sun: 1.6 };
@@ -367,6 +369,27 @@ export class Area {
 
   /** Crates people have dropped (npc.js dropCarried, D-120) are cleared away: one that has lain its time, once you are
    *  well off or cannot see it, and the oldest of too many as soon as you cannot. Never the one in your hands. */
+  /** People's and creatures' solid shapes go where they walked to over all of this frame's physics steps, not in the
+   *  first: moved a whole frame's way in one step, a walker was three times as fast as they looked to anything they
+   *  touched, the slower the machine the worse, and kicked it off like a ball. n: the steps left this frame. */
+  easeBodies(n) {
+    for (const m of this.moving) {
+      const b = m.solid, to = m._bodyAt; if (!b.isEnabled()) { this.moving.delete(m); continue; }
+      if (n > 1) { const c = b.translation(), f = 1 / n; if (Math.hypot(to.x - c.x, to.z - c.z) < 1.2) { b.setNextKinematicTranslation({ x: c.x + (to.x - c.x) * f, y: c.y + (to.y - c.y) * f, z: c.z + (to.z - c.z) * f }); continue; } }
+      b.setNextKinematicTranslation(to); this.moving.delete(m);
+    }
+  }
+  /** What people let fall is never kicked off like a ball: a body walked or run into it moves it, but no faster than
+   *  `CARRIED.pushed` (on a slow frame a runner's shape crosses it in one step and sent it 14 m, into the sea). Yours
+   *  once you have had it in your hands: then it flies as you throw it. */
+  fellTick() {
+    for (let i = this.fell.length - 1; i >= 0; i--) {
+      const d = this.fell[i]; if (d.gone || d.placed || d === this.hero?.held) { this.fell.splice(i, 1); continue; }
+      if (d.body.isSleeping()) continue;
+      const v = d.body.linvel(), h = Math.hypot(v.x, v.z), k = h > CARRIED.pushed ? CARRIED.pushed / h : 1;
+      if (k < 1 || v.y > 1) d.body.setLinvel({ x: v.x * k, y: Math.min(v.y, 1), z: v.z * k }, true);
+    }
+  }
   spillTick(dt) {
     let n = 0; for (const d of this.dynamics) if (d.spill !== undefined && !d.placed) { d.spill += dt; n++; }
     if (!n) return;
@@ -947,6 +970,7 @@ export class Area {
     prof.mark('scene');
     this.crowd.update(dt);
     prof.mark('crowd');
+    if (this.fell.length) this.fellTick();
     if ((this._fillT = (this._fillT || 0) + dt) > 0.5) { this.errandTick(); this.spillTick(this._fillT); this._fillT = 0; this.tickFillers(); }
     prof.mark('people');
     this.flyingTick(dt);      // (thrown things reaching people: combat, D-100)
@@ -978,7 +1002,7 @@ export class Area {
 
     this.acc = Math.min(this.acc + dt, STEP * 3);   // never more than 3 physics steps in one frame
     if (this.rags.size) this.ragBefore(dt);         // (limp bodies: joints kept inside their limits, the living on the ground)
-    while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
+    for (let n = Math.floor(this.acc / STEP + 1e-6); n > 0; n--) { if (this.moving.size) this.easeBodies(n); this.world.step(); this.acc = Math.max(0, this.acc - STEP); }
     if (this.rags.size) this.ragAfter(dt);          // (their bones turned to where the physics has them)
     let broke = null;
     for (const d of this.dynamics) {
