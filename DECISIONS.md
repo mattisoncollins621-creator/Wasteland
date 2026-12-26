@@ -4190,6 +4190,14 @@ Matt said "Go" on Dec 26 at 11:54. His cards for it: **worn guns** "Misses more,
 
 *Not tested:* the twelve sounds by ear, the triggers and the wheel on a real controller, how each gun feels, and the frame rate on the Chromebook with a flare up at night.
 
+**D-143. Benchmark v15 on Matt's new laptop, first run: on the wrong graphics chip (Dec 26).** HP Victus, RTX 3050, build `eea4a9a` (`docs/bench/2026-12-26-victus-v15-integrated.txt`).
+
+- **The game ran on the AMD graphics built into the processor, not on the RTX 3050** (the `gpu:` line). So this says nothing yet about the 3050. He is asked to set Chrome to "High performance" in Windows, plug in, and run it again.
+- **Even so it is about twice the Chromebook uncapped, with full resolution and shadows on** (the Chromebook: resolution 0.75, no shadows): 50 people 87 a second, 100 people 66, 51 buildings 83. The graphics chip takes 4.7 ms with 50 people; the Chromebook's takes 11.5.
+- **The processor is the limit there:** 11.1 ms of work with 50 people (13.3 on the Chromebook), 9.4 of it sending the picture. The yardstick is 7.3 ms against 11.1 at best. That is a smaller gap than such a processor should show; battery, a power mode or Windows still setting itself up may be holding it back. To be read again on the second run.
+- *Single slow frames* (146 ms with limp bodies, 97% on the beat when done again; 76 ms with 23 buildings): once each, in different systems, so most likely Windows busy in the background. To be read again too.
+- **Steady 30 is 28.8 on his screen:** it refreshes 144 times a second, and 30 does not go into 144 (five refreshes are 34.7 ms). Nothing breaks. For phase 8, with the higher setting: count refreshes, and offer a rate that fits the screen (36, 48, 72).
+
 ## Open items
 
 - **The watch (D-140), Matt, Dec 26:** "seems to be fine for now, I won't know for sure what I think until the other things are built for it." Ask again after stealth (build 5) and the fences (build 6). He now has an HP Victus with its own graphics card as well; the Chromebook stays the target, and a higher graphics setting is phase 8's.
