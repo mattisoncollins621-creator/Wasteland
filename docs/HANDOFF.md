@@ -98,27 +98,29 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build A, the law and the watch, when Matt says go
+## Next: build B, hand weapons and the wheel, when Matt says go
 
-**The live build is `74c161e`** (499 checks, none failed): all of build 4 (D-137, D-138). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
+**The live build is `78b102f`** (518 checks, none failed): build A, the law and the watch (D-140). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
-**The order now:** A the law and the watch; B hand weapons, the wheel, wear, the Pack's sections; C guns; D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them.
+**The order now:** B hand weapons, the wheel, wear, the Pack's sections; C guns; D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them. **Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names).
 
-**Build A waits for two things:** Matt's go, and the watch's words from the Story chat (he was given the prompt on Dec 25). "Getting caught, and keeping people quiet" (Phase 4 words, part 2, and the lines marked build 6 in parts 3 and 4 that go with it) is final and belongs to A now.
+**The words of the law** are `src/data/law.json`, made from `docs/STORY.md` by `tools/law_words.py`: change a line there (from the plan doc) and run it again. `W.work.nets.goalNow` is the nets line until the net loft is built (phase 5): then it goes.
+
+**Build A's pieces:** `src/crimes.js` (the record, `LAW`), `src/caught.js` (owners and witnesses, `CAUGHT`), `src/watch.js` (`WATCH`), `src/gear.js` (club, shotgun, lantern, `CARRY`), `src/lockup.js`, `src/amends.js`, `src/rumour.js`. A crime of a new kind goes through `crimes.record` and `crimes.hold`; everything after that follows. A conversation node can be made on the spot (`src/talk.js`). `director.hold(id, at)` borrows one of the named for something, `release` gives them back to their day. `tools/law-check.js` tries all of it; on `?skipcreator` and `?hour=` pages the watch keep to themselves until `watch.on` is set.
 
 **Not in phase 4 any more:** taking clothes off people, disguises, the public shamings, the real cell and breaking out of it (phase 5); trials, exile and the boat (phase 6).
 
 **What build 4 left to build on:** marks on a body go through `markBody` in `src/blood.js` (kinds `BLOOD`, `BRUISE`, `CUT`, `RAW`, and `WRAP` for a bandage), never into a picture; marks on the world (blood, holes, soot) are one mesh, `src/gore.js`; what comes off goes through `lose` and `gore.sever`, the dog's too; what a body keeps between visits is `rec.hurt` and `rec.wound` in `src/bodies.js`. A new hand weapon is a shape in `src/bar.js` (`weaponMesh`, `LOOSE_WEAPONS`), a row in `WEAPONS` (`src/combat.js`) and swings in `src/blows.js`; everything else follows. A loose thing burns if it is in `BLAZE.burns` (`src/blaze.js`).
 **A check that shoots somebody dead** gets them dead: the suite turns off `WOUNDED.odds`, `WOUNDED.drops` and `LAID.odds` at its start, and `tools/hurt-check.js` turns on what it needs. Without that, about 6 in 10 would lie there hurt.
 **Build 5:** molotovs can be made (a bottle, a rag, lamp oil), if Matt wants it. **The character creator** asks which parent died, one day: put it in `memory.parent` ('mother' or 'father') and Verna's line follows.
-**A blow that reaches lands** (D-135 to D-137), unless it is blocked, parried or they are seen to get out of its way. A swing is a row in `SWING` (`src/blows.js`): judge a new one by its frame of contact beside Matt's Kingdom Come clips, not by numbers alone. **When guards go in (phase 4's other half) and the Rangers after them, give each `fighter: true`:** that is what makes them parry.
+**A blow that reaches lands** (D-135 to D-137), unless it is blocked, parried or they are seen to get out of its way. A swing is a row in `SWING` (`src/blows.js`): judge a new one by its frame of contact beside Matt's Kingdom Come clips, not by numbers alone. **The watch are `fighter`s (D-140); give the Rangers `fighter: true` too:** that is what makes them parry.
 **Moves learned over time are build 9's** (Matt's card, Dec 24: "Both ways"): picks as Melee goes up, and a few special ones taught by people.
 
 - **Everything put on people must work on the new bodies too** (Matt, Dec 24): the townsfolk move to them in phase 5. Try it on a few townsfolk wearing them (`__wl.newBodies()`, then make people; it returns what puts the old ones back; `await __wl.painted()` before a picture), as `tools/brawl-check.js` does in "newer".
 - **Never paint blood or a wound into a person's picture on the new bodies:** everybody who looks the same shares it (`shared` in `src/base.js`), so it would show on all of them. Lay it on as its own thing (as the wounds and burns are now), or give that one person a picture of their own.
 - **A part that comes off keeps the picture** with `samePaint` (D-133). Whatever else outlives its owner must do the same, or it goes black.
 
-**Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (6 now) whenever what is saved changes.
+**Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (7 now) whenever what is saved changes.
 
 **Build 3's pieces:** `src/blows.js` (the poses of every swing, yours and theirs), `src/bout.js` (how a townsperson fights; `plead`), `src/stance.js` (feet that plant), `src/brawl.js` (onlookers, joining in, bumps, what is said), `src/duck.js` (hanging things), `src/bar.js` (the pry bar), `closingHands` in `src/hands.js` (hands that close, for a fighter near by),
 `WEAPONS` and `finish` in `src/combat.js`, `PROTECT`, `TAKES`, `YIELDS`, `DRIFTER_BAR` in `src/npc.js`, `BREATH` and `BARHAND` in `src/player.js`, `KNOCKED`, `blackOut`, `wakeAt`, `mayDie` in `src/main.js`. `tools/brawl-check.js` tries all of it. In other checks the odds of joining in and of onlookers are held at none (`brawl.was` puts them back).
@@ -254,8 +256,9 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-24, after build 4's first half)
+## Where things stand (2026-12-25, after build A)
 
+- **Phase 4, build A (the law and the watch) is published** (D-140): `78b102f`, 518 checks; benchmark v15, saves version 7.
 - **Phase 4, build 4 is published**, both halves: the badly hurt, bandages, the molotov, spreading fire, bullet holes, the dog's legs (D-138): `74c161e`, 499 checks; begging, blood and wounds, the machete, lost limbs (D-137): `9f974a1`, 477 checks. Benchmark v15, saves version 6.
 - **Phase 4, build 3 (the fight itself) is published** (D-133): `ebe0456`, 455 checks; benchmark v15, saves version 6.
 - **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.

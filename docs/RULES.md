@@ -239,6 +239,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **The people the story still needs never bleed to death.** They pass out instead (the Story chat, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
 | **The seven who never fight back never call for help.** Each has one line of their own for being bandaged (the Story chat, Dec 25) | Build (`tools/hurt-check.js`) | Passing (D-138) |
 | **Fire spreads to loose things and blackens walls; buildings don't burn down** (Matt, Dec 19) | Build (`tools/hurt-check.js`) | Passing (D-138) |
+| **Proof is one of three things:** caught in the act, the word of two people, or stolen goods in your pack. Anything less is suspicion, and passes in a week (Matt's cards, Dec 21 and 25) | Build (`tools/law-check.js`) | Passing (D-140) |
+| **The watch want you down, not dead.** Whatever they put you down with, you wake in the lock-up; the shotgun comes out only if you have a gun or a blade in your hand (Matt's card, Dec 25) | Build (`tools/law-check.js`) | Passing (D-140) |
+| **You can say no to a search**, and it looks bad; with proof you can't (Matt's card, Dec 25) | Build (`tools/law-check.js`) | Passing (D-140) |
+| **A second proven theft is the thief's mark**, on the wrist, over anything else there. The creator never offers it, and gloves will hide it (Matt; build D) | Build (`tools/law-check.js`) | Passing (D-140) |
+| **The law's words are the plan doc's**, every line, and nobody says a shared line the table keeps from them (Matt, Dec 25: "use the words exactly as written") | Build (`tools/lint.mjs`, `tools/law-check.js`) | Passing (D-140) |
+| **Eli, Beau, Royce and the drifter never tell**; Faye and Price write it down (the Story chat) | Build (`tools/law-check.js`) | Passing (D-140) |
 | Nobody runs from a raised bar or raised fists (Matt, Dec 24: "It depends on your intent"); they look at it | Build | Kept (D-133) |
 | Sprinting, jumping and dragging cost stamina, about 20 seconds of running from full (Matt's card, Dec 24; `BREATH` in `src/player.js`) | Build (`tools/brawl-check.js`) | Passing (D-133) |
 | The screen is kept awake while the game or the benchmark runs, and let go in the handbook (`awakeScreen` in `src/main.js`) | Build (`tools/water-check.js`) | Passing (D-125); not seen on ChromeOS |

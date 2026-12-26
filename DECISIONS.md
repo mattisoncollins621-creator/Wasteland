@@ -4096,6 +4096,40 @@ Matt said "Go" on Dec 25. His cards the same day:
 
 *What each needs from others.* A: the watch's words, from the Story chat, before it can be finished. D: a picture of gloves from the Art chat (drawn and approved later the same day: `docs/HANDOFF.md`), and Matt sees a picture of the Pack and You pages with the 3D preview before they are built. B and C: tried in code from the pictures first, as the pry bar and the machete were, at no cost; any Meshy credits are asked for first, with the total. Before build 7, remind Matt about a second builder.
 
+**D-140. Build A: the law and the watch (Dec 25).** Published as `78b102f` (518 checks, none failed). Saves version 7, benchmark v15 (not raised).
+
+Matt sent the go with the watch's words on Dec 25 at 17:53: "Read the whole file first, then use the words exactly as written. … If something in the words doesn't fit what you're building, tell me and I'll take it back to the Story chat. Don't change a line yourself." His cards are in D-139.
+
+*What was done.*
+
+- **One record of every crime** (`src/crimes.js`, `LAW`; saved in `memory.law`): what, whose, where, who saw it, who saw you near it. Somebody who saw keeps it to themselves for 40 to 75 seconds of play, and then tells. The first to tell makes you suspected and costs you standing; a second is proof, and so are being caught in the act, one of the watch seeing it, and stolen goods in your pack. Eli, Beau, Royce and the drifter never tell; Faye and Price write it down for the Cult. A theft nobody saw is missed one to four game hours later, while its owner is up. Suspicion passes after a week.
+- **Caught by whose it is** (`src/caught.js`): they say so to your face. Talk them round (the thing is yours), pay, put it back (it lies where it lay), or go, which is proof. The same for their own room after a warning.
+- **Keeping people quiet** (the same file): in the time before they tell, somebody who saw can be paid or scared, some of them. A third secret in a week comes out half the time, a fourth nearly always, a day or two later.
+- **The watch** (`src/watch.js`, `WATCH`): Gus, Remy and Nola walk rounds (`src/routines.js`), one by day and two late at night, off duty at the visitor center. They come over for no light at night (once a night), creeping by a stall or a building, being suspected (once a day), a fine owed, and proof. They may look in your pack. A fine is paid, worked off or sat out; after they have asked three times it is the lock-up or work.
+- **The chase:** walk away from an arrest, or raise a hand, and it is clubs. Gus runs at 4.2 m/s, Remy at 4.9, Nola at 5.75; you sprint at 5.6 while your wind lasts. Up to two follow you through a door. They give up 14 seconds after losing sight of you, and still want you. Hands down and standing still for a second is giving up.
+- **The shotgun** is Gus's to carry, on his back (Remy's or Nola's if he is dead). A gun or a machete in your hand: they say it once, Gus comes out of the visitor center if he was off duty, and three seconds later he fires if it is still in your hand. Whatever the watch put you down with, you wake in the lock-up; they never kill you.
+- **The lock-up** (`src/lockup.js`): dark lines, seven the next morning, stolen goods gone, one of them at the door. For a killing three days, your weapons kept, and 150 Betties or more owed. For a second proven theft Gus puts the thief's mark on your right wrist (`LAW_MARKS` in `src/base.js`), over any tattoo there, and the character creator never offers it.
+- **Working off a fine** (`src/amends.js`): crates to the chalk square at any hour for no pay, or nets mended by hand on the beach near Eli, holding E. Two days with none of it done and the fine is back.
+- **The town** (`src/rumour.js`): people who suspect you turn their heads and say so, once a day each; they see the hook; an owner who finds something gone says that; and somebody who hates you keeps the door shut while they are in.
+- **Bodies:** one of the watch goes to a body that has been found, kneels, asks if you were there, and says whether somebody did it. That is what sets the talk going about a killing nobody saw.
+- **What they carry** (`src/gear.js`), made in code from Matt's pictures at no cost: the watch's club (55 cm) on the belt, the old shotgun (110 cm), and a lantern they hold after dark, whose light goes with them (two moving lamps in `src/lamps.js`, no more drawing).
+- **The Standing page** has a block for the watch. Nine slips and two assignment sheets are new.
+
+*Numbers, for Matt to overrule.* Fines: a theft 12 and half again what it was worth, breaking in 20, hurting somebody 25 (20 more with a weapon), a killing 150, small offenses 6, twice that if repeated in a week; no more than 90 without a killing. An owner takes twice the thing's worth and 4. A witness wants 8 to 60. Six in ten townsfolk can be paid. A crate takes 2 off a fine, a net 5.
+
+*Readings, for Matt to overrule.*
+
+- With proof, going along with them gives you the choice of a fine, work or the lock-up. Being knocked out is a night, and the night pays for it.
+- The public shamings wait for phase 5 (D-139), so a repeated small offense costs double instead.
+- Suspicion shows in heads turning and in what people say, not in how they treat you: Matt's quests go on as before. Being told on still turns people cold, as it has since D-080.
+- The watch have nothing to say until they have business with you. Their everyday talk comes with their faces in phase 5.
+- Their club and gun cannot be taken off them. Finding both comes with B and C.
+- `?skipcreator` and `?hour=` pages (tests) start with the watch keeping to themselves (`watch.on`).
+
+*Asked of the Story chat and answered the same evening* (Phase 4 words, part 8, section 16, final): what the watch say when you talk your way past them; lines for when it was done to somebody without a name; who the pay goes to; and a goal line for nets "at the drying rack" until the net loft is built. **When the net loft comes in phase 5**, take `goalNow` out of the nets sheet (`src/quests.js`) and move `MEND_AT` there.
+
+*Not tested:* the feel of the chase and of the talk checks, a real controller, the Chromebook's speed with two moving lights at night.
+
 ## Open items
 
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.
