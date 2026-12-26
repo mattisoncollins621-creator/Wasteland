@@ -162,12 +162,26 @@ export function comboFor(chain, side) {
  *   spread   radians a shot may stray, from the hip and aimed; moving adds to it and Guns skill takes from it
  *   range    metres a round carries; push: how hard it knocks a loose thing or a hanging sign
  *   loud     metres the shot is heard at (src/senses.js); gore: how bloody its wounds are (src/gore.js)
+ * And since there are nine of them (phase 4, build C, D-142; how each is held and worked is src/guns.js):
+ *   pellets  how many go out at once, each its own way and each doing `damage`; close: metres inside which, putting somebody down, it can take off what it hit
+ *   each     seconds to put one more round in, for a gun loaded a round at a time (`reload` is then the working of it before and after); pulling the trigger stops it there
+ *   work     seconds its bolt or its lever takes after a shot (inside `every`)
+ *   dud      how often it only clicks, as good as new; wear: how much of it a shot wears away, in hundredths (src/wear.js)
+ *   burns    it sets whoever it hits alight; keeps: what it fires can be had back (a spear); sound: what the shot, and the loading of it, sound like (src/sound.js)
  */
 export const GUNS = {
   revolver: { name: 'revolver', item: 'revolver', rounds: 'rounds', chamber: 6, every: 0.42, reload: 2.2, damage: [26, 36], head: 1.8, limb: 0.7,
-    spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70, gore: 1 },
+    spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70, gore: 1, wear: 0.7, sound: ['shot', 'reload'] },
+  shotgun: { name: 'shotgun', item: 'shotgun', rounds: 'shells', chamber: 2, every: 0.5, reload: 2.7, damage: [14, 18], pellets: 7, close: 3, head: 1.5, limb: 0.9, spread: [0.058, 0.042], range: 32, push: 2.2, stagger: 1.0, loud: 90, gore: 1.4, wear: 0.9, sound: ['shotgunShot', 'loadShells'] },
+  hunting_rifle: { name: 'hunting rifle', item: 'hunting_rifle', rounds: 'rifle_rounds', chamber: 5, every: 1.45, work: 1.05, reload: 1.5, each: 0.62, damage: [68, 88], head: 2, limb: 0.7, spread: [0.075, 0.0022], range: 170, push: 7, stagger: 0.9, loud: 95, gore: 1.3, wear: 0.8, sound: ['rifleShot', 'loadRound', 'boltWork'] },
+  lever_rifle: { name: 'lever-action rifle', item: 'lever_rifle', rounds: 'rounds', chamber: 8, every: 0.78, work: 0.5, reload: 1.1, each: 0.5, damage: [30, 40], head: 1.9, limb: 0.7, spread: [0.06, 0.0042], range: 120, push: 4.5, stagger: 0.6, loud: 78, gore: 1, wear: 0.6, sound: ['shot', 'loadRound', 'leverWork'] },
+  sawed_off: { name: 'sawed-off shotgun', item: 'sawed_off', rounds: 'shells', chamber: 2, every: 0.45, reload: 2.6, damage: [14, 18], pellets: 7, close: 3, head: 1.5, limb: 0.9, spread: [0.105, 0.085], range: 16, push: 2.2, stagger: 1.0, loud: 90, gore: 1.4, wear: 0.9, sound: ['shotgunShot', 'loadShells'] },
+  homemade_gun: { name: 'homemade gun', item: 'homemade_gun', rounds: 'shells', chamber: 1, every: 0.6, reload: 3.5, damage: [11, 15], pellets: 7, close: 2, head: 1.5, limb: 0.9, spread: [0.13, 0.11], range: 14, push: 2, stagger: 0.9, loud: 85, gore: 1.2, dud: 0.25, wear: 2.4, sound: ['homemadeShot', 'doorBolt'] },
+  speargun: { name: 'speargun', item: 'speargun', rounds: 'spears', chamber: 1, every: 0.6, reload: 2.9, damage: [50, 64], head: 1.8, limb: 0.7, spread: [0.04, 0.007], range: 26, push: 5, stagger: 0.8, loud: 9, gore: 0.9, keeps: true, wear: 0.8, sound: ['spearShot', 'loadSpear'] },
+  flare_gun: { name: 'flare gun', item: 'flare_gun', rounds: 'flares', chamber: 1, every: 0.6, reload: 2.4, damage: [16, 24], head: 1.4, limb: 0.8, spread: [0.05, 0.02], range: 34, push: 3, stagger: 0.7, loud: 45, gore: 0.2, burns: true, wear: 0.8, sound: ['flareShot', 'loadShells'] },
+  company_pistol: { name: 'Company pistol', item: 'company_pistol', rounds: 'company_rounds', chamber: 8, every: 0.24, reload: 2.1, damage: [22, 30], head: 1.9, limb: 0.7, spread: [0.036, 0.0055], range: 80, push: 3.5, stagger: 0.5, loud: 55, gore: 1, wear: 0.3, sound: ['companyShot', 'loadTin'] },
   // (The watch's old break-action, D-140: two barrels, bird shot. It puts you on the ground; it is not meant to kill.)
-  shotgun: { name: 'shotgun', item: null, rounds: null, chamber: 2, every: 0.9, reload: 3.6, damage: [40, 58], head: 1.15, limb: 0.8, spread: [0.09, 0.03], range: 14, push: 7, stagger: 1.0, loud: 85, gore: 1, floors: true },
+  watch_shotgun: { name: 'shotgun', item: null, rounds: null, chamber: 2, every: 0.9, reload: 3.6, damage: [40, 58], head: 1.15, limb: 0.8, spread: [0.09, 0.03], range: 14, push: 7, stagger: 1.0, loud: 85, gore: 1, floors: true },
 };
 /**
  * Which part of a standing body a point is on: `height` above its feet (its whole height: `tall`) and `side`

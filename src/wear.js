@@ -7,7 +7,7 @@
 // for nothing but the time. Either way your own hands are seen to do it (src/body.js).
 import * as THREE from 'three';
 import { ARMS } from './arms.js';
-import { WEAPONS } from './combat.js';
+import { GUNS, WEAPONS } from './combat.js';
 import { inWords, kindOfKey, marksOf, stackKey } from './items.js';
 
 /**
@@ -28,7 +28,9 @@ export const keenOf = (key) => 1 - WEAR.loss * wornOf(key) / 100;
 /** The line of `sheet`'s pack a weapon of `kind` is used from: the least worn of them. */
 export const usedKey = (sheet, kind) => { let best = null; for (const [k, n] of sheet?.pack || []) if (n > 0 && kindOfKey(k) === kind && (best == null || wornOf(k) < wornOf(best))) best = k; return best; };
 /** Whether a kind of thing wears. */
-export const wears = (kind) => !!ARMS[kindOfKey(kind)]?.wear;
+export const wears = (kind) => !!wearOf(kindOfKey(kind));
+/** What a light blow, or a shot, of it wears away: hundredths. (A worn gun hits as hard as it ever did: it shoots wide, and then it sometimes only clicks. src/player.js `fire`, D-142.) */
+const wearOf = (kind) => ARMS[kind]?.wear || GUNS[kind]?.wear || 0;
 
 /** player; area(); tell(text, ms); heard(kind, vol); pass(minutes); onChange(): the pack has changed; busy(): whether nothing may be begun now. */
 export function makeWear({ player, area, tell, heard, pass, onChange = () => {} }) {
@@ -41,7 +43,7 @@ export function makeWear({ player, area, tell, heard, pass, onChange = () => {} 
     get share() { return job ? Math.min(1, job.t / job.secs) : 0; },
     /** What you are fighting with has been used: `times` a light blow's wear. */
     used(times = 1, kind = player.wields) {
-      const W = ARMS[kind]?.wear; if (!W || kind === 'limb') return null; const key = usedKey(sheet(), kind); if (!key || wornOf(key) >= WEAR.most) return null;
+      const W = wearOf(kind); if (!W || kind === 'limb') return null; const key = usedKey(sheet(), kind); if (!key || wornOf(key) >= WEAR.most) return null;
       part[kind] = (part[kind] || 0) + W * times; if (part[kind] < WEAR.step) return key;
       const n = Math.floor(part[kind] / WEAR.step), was = stateOf(key); part[kind] -= n * WEAR.step; const to = set(key, wornOf(key) + n * WEAR.step);
       if (stateOf(to) > was) { api.last = { kind, state: stateOf(to) }; api.onState?.(kind, stateOf(to), inWords(to)); } return to;

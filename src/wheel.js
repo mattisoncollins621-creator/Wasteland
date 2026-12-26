@@ -9,20 +9,21 @@
 // There are eight places round it, and your fists at the bottom. Something new takes the first empty one by itself; what is on it is chosen in the Pack
 // (src/pack.js), and a place is kept for what you have put down, so nothing moves about under your thumb.
 import { HAND_WEAPONS } from './arms.js';
+import { GUN_KINDS, isGun } from './guns.js';
 import { item, kindOfKey } from './items.js';
 import { stateOf, usedKey, wears, wornOf } from './wear.js';
 
 /** places: round the ring besides your fists; hold: seconds the button is held before it opens; slow: how fast time runs meanwhile; stick: how far the stick is pushed before it points; mouse: pixels from the middle to its edge */
 export const WHEEL = { places: 8, hold: 0.28, slow: 0.07, stick: 0.45, mouse: 110 };
 /** What may go on it. */
-export const WHEELED = [...HAND_WEAPONS, 'revolver', 'molotov', 'lantern', 'torch'];
+export const WHEELED = [...HAND_WEAPONS, ...GUN_KINDS, 'molotov', 'lantern', 'torch'];
 /** Where each place is, degrees clockwise from the top, and the order they are filled in: the top ones first. */
 const AT = (i) => 180 + 40 * (i + 1), FILL = [3, 4, 2, 5, 1, 6, 0, 7];
 /** Each one's picture, by its number in public/assets/ui/arms.webp (tools/make_arm_icons.mjs), five to a row. */
-export const ICONS = [...WHEELED, 'fists', 'mending_kit'];
-export const iconAt = (kind) => { const i = ICONS.indexOf(kindOfKey(kind)); return i < 0 ? null : `${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / 3}%`; };
+export const ICONS = [...WHEELED, 'fists', 'mending_kit'], ROWS = Math.ceil(ICONS.length / 5);
+export const iconAt = (kind) => { const i = ICONS.indexOf(kindOfKey(kind)); return i < 0 ? null : `${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / (ROWS - 1)}%`; };
 
-/** player; hud; take(kind): have it in hand ('fists' too); held(): what is in hand now; gun(): the revolver's rounds, in words; words: what worn things are called */
+/** player; hud; take(kind): have it in hand ('fists' too); held(): what is in hand now; gun(kind): what is in that gun, and to spare, in words; words: what worn things are called */
 export function makeWheel({ player, hud, take, held, gun = () => '', words = ['', ''], onOpen = () => {}, onStep = () => {} }) {
   const el = document.createElement('div'); el.id = 'wheel'; el.className = 'hidden hudtext'; document.body.appendChild(el);
   const places = Array(WHEEL.places).fill(null), off = new Set(); let up = false, lit = 'fists', seen = new Set(), before = 'fists', now = 'fists', px = 0, py = 0, was = {};
@@ -60,7 +61,7 @@ export function makeWheel({ player, hud, take, held, gun = () => '', words = [''
   function light(kind) { if (kind === lit) return; lit = kind; onStep(); draw(); }
   const nameOf = (k) => (k === 'fists' ? 'Fists' : item(k).name);
   /** What is said under its name: how worn it is, how many there are, what is in the gun. */
-  const says = (k) => { if (k === 'fists') return ''; if (k === 'revolver') return gun(); const n = player.sheet.count(k), w = wears(k) ? words[stateOf(usedKey(player.sheet, k)) - 1] : ''; return [n > 1 ? `× ${n}` : '', w].filter(Boolean).join(' · '); };
+  const says = (k) => { if (k === 'fists') return ''; if (isGun(k)) { const w = words[stateOf(usedKey(player.sheet, k)) - 1]; return [gun(k), w].filter(Boolean).join(' · '); } const n = player.sheet.count(k), w = wears(k) ? words[stateOf(usedKey(player.sheet, k)) - 1] : ''; return [n > 1 ? `× ${n}` : '', w].filter(Boolean).join(' · '); };
   function draw() {
     const h = held(), R = 39, esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const place = (k, deg, i) => { const a = deg * Math.PI / 180, x = 50 + R * Math.sin(a), y = 50 - R * Math.cos(a), there = k && has(k), key = there && k !== 'fists' && wears(k) ? usedKey(player.sheet, k) : null;

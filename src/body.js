@@ -30,7 +30,9 @@ import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turne
 import { armOf } from './arms.js';
 import { WEAR } from './wear.js';
 import { mendingTools } from './models/workbench.js';
-import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
+import { gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
+import { acrossOf, gunAcross, holdOf, isGun, placesOn } from './guns.js';
+import { gunGoals, gunStow, gunWorks, shapeFor } from './gunhold.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
 // hip, and brought up to your eye when you aim. kick: how far a shot throws the muzzle up (radians); reload: how
@@ -38,6 +40,13 @@ import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } f
 const _hq = new THREE.Quaternion();
 const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, back: 0.05, reload: [0.14, 0.75], load: { at: [0.09, -0.17, 0.38], tip: 0.38, roll: 0.3, turn: 0.65, feeds: 6, hand: [-0.05, -0.055, 0.03], fetch: [-0.09, -0.07, -0.05], open: [0.05, 0.16, 0.84, 0.93], feed: [0.18, 0.82] } };
 const _gm = new THREE.Matrix4();
+/** The flash of a shot, painted once: seen from behind it (a ragged star), and from the side (a tongue of it). */
+let flashes = null;
+const flashPaint = () => (flashes ??= [(g) => {
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 62); r.addColorStop(0, 'rgba(255,250,232,1)'); r.addColorStop(0.18, 'rgba(255,226,160,.9)'); r.addColorStop(0.45, 'rgba(255,150,60,.3)'); r.addColorStop(1, 'rgba(255,110,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + Math.sin(i * 7) * 0.2, l = 34 + 24 * Math.abs(Math.sin(i * 3.1)), w = 0.13; g.fillStyle = 'rgba(255,214,140,.55)'; g.beginPath(); g.moveTo(64 + Math.cos(a - w) * 14, 64 + Math.sin(a - w) * 14); g.lineTo(64 + Math.cos(a) * l, 64 + Math.sin(a) * l); g.lineTo(64 + Math.cos(a + w) * 14, 64 + Math.sin(a + w) * 14); g.fill(); }
+}, (g) => { g.translate(64, 104); g.scale(0.4, 1); const r = g.createRadialGradient(0, 0, 0, 0, -30, 72); r.addColorStop(0, 'rgba(255,246,220,1)'); r.addColorStop(0.4, 'rgba(255,190,100,.6)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(-160, -104, 320, 128); }]
+  .map((paint) => { const c = document.createElement('canvas'); c.width = c.height = 128; paint(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }));
 // The gun's own weight in the hand (D-083): it trails the view a little as you turn and tilts, and rides your
 // steps. turn: metres of lag per radian a second; most: the most it lags (m); ease: how fast it catches up;
 // step: metres it rides up and across with each step at a full run; aiming: the share of all of it left when the
@@ -157,7 +166,7 @@ export class PlayerBody {
     this.look = look;
   }
   dispose() {
-    if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; }
+    if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; this.gunKind = null; for (const c of this.empties?.list || []) c.obj.removeFromParent(); for (const m of Object.values(this.handRounds || {})) m.removeFromParent(); this.empties = this.handRounds = null; }
     for (const m of Object.values(this.barObjs || {})) this.scene.remove(m); this.barObjs = null; this.barObj = null;
     const p = this.person; if (!p) return;
     this.mixer?.stopAllAction();
@@ -183,7 +192,7 @@ export class PlayerBody {
     if (kind === 'punch' || kind === 'turned') { if (bar && this.barHad) this.act.start = this.barWas; this.charge = 0; }
   }
   /** A shot: the muzzle is thrown up and flashes. reloadFor: how long a reload takes, so the hands can follow it. */
-  shot() { this.gunKick = 1; this.flashT = 0.06; gunTurn(this.gunShape); this.spent = Math.min(gunInfo.chambers, (this.spent || 0) + 1); }
+  shot() { this.gunKick = 1; this.flashT = 0.06; if (this.gunShape) gunTurn(this.gunShape); this.spent = Math.min(gunInfo.chambers, (this.spent || 0) + 1); }
   /** Loading has begun: the empty cases are tipped out, and `rounds` rounds will go in one by one (how many the hand goes to the gun for). */
   loading(rounds, seconds) { this.reloadFor = seconds; this.loadN = Math.max(1, rounds); this.tipOut = this.spent || 0; this.spent = 0; this.fed = 0; this.tipT = 0; }
   /**
@@ -220,7 +229,7 @@ export class PlayerBody {
     gunRounds(this.gunShape, shown);
   }
   /** Where the muzzle is in the world right now (for the line of a shot), or null with no gun out. */
-  muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(gunInfo.muzzle).applyMatrix4(this.gunObj.matrix); }
+  muzzle(out) { if (!this.gunObj?.visible) return null; return out.copy(placesOn(this.gunKind || 'revolver').muzzle).applyMatrix4(this.gunObj.matrix); }
   /** The blow landed on something: the arm holds there for a beat (it reads as weight, not air). (Right on it: held a frame short, a fast one stopped beside their face. D-136.) */
   /** Blood on you: on what you hit them with, on your knuckles, and now and then on your sleeve (D-137). It washes off in the sea. */
   stain(res, side = 1) {
@@ -347,7 +356,7 @@ export class PlayerBody {
     // The gun's own easing: up to the eye as you aim, the kick of a shot dying away, the flash gone in a moment.
     this.aimed = (this.aimed || 0) + ((player.armed && player.gun.aiming ? 1 : 0) - (this.aimed || 0)) * Math.min(1, dt * 14);
     this.gunKick = Math.max(0, (this.gunKick || 0) - dt * 7); if (this.flashT > 0) this.flashT -= dt;
-    this.gunHeld = player.armed ? (this.gunHeld || 0) + dt : 0;
+    if (this.gunOf !== player.gun.kind) { this.gunOf = player.gun.kind; this.gunHeld = 0; } this.gunHeld = player.armed ? (this.gunHeld || 0) + dt : 0;
     { // how fast the view is turning, for the gun's lag behind it
       const S = (this.sway ??= { x: 0, y: 0, yaw, pitch }), cl = (v) => Math.max(-SWAY.most, Math.min(SWAY.most, v));
       const ry = dt > 0 ? Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw)) / dt : 0, rp = dt > 0 ? (pitch - S.pitch) / dt : 0; S.yaw = yaw; S.pitch = pitch;
@@ -358,18 +367,20 @@ export class PlayerBody {
     this.goals = goals;                                              // (kept for the checks: where each hand was asked to be)
     if (this.gunAt) {
       if (!this.gunObj) {
-        this.gunObj = new THREE.Group(); this.gunShape = gunMesh(); this.gunObj.add(this.gunShape); this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
+        this.gunObj = new THREE.Group(); this.gunShape = null; this.gunObj.matrixAutoUpdate = false; this.scene.add(this.gunObj);
         // The round the left hand brings to the gun as you load, and the empty cases tipped out before it (D-090).
         this.roundObj = roundMesh(); this.roundObj.visible = false; this.scene.add(this.roundObj);
         this.cases = Array.from({ length: gunInfo.chambers }, () => { const c = roundMesh(); c.children[1] && (c.children[1].visible = false); c.visible = false; this.scene.add(c); return { obj: c, v: new THREE.Vector3(), t: 0 }; });
         // The flash: a small bright disc at the muzzle with a fainter, wider one round it, seen for a twentieth of a second.
-        const fm = (o) => new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-        this.flash = new THREE.Group();
-        this.flash.add(new THREE.Mesh(new THREE.CircleGeometry(0.022, 10), fm(0.95)), new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), fm(0.35)));
-        for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.09), fm(0.5)); m.rotation.set(Math.PI / 2, r, 0); m.position.z = -0.03; this.flash.add(m); }
-        this.flash.position.copy(gunInfo.muzzle).add(new THREE.Vector3(0, 0, -0.02)); this.gunObj.add(this.flash);
+        // (Soft-edged since D-142: as big as a shotgun's, the plain discs it was made of were plain discs.)
+        const fm = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), [star, tongue] = flashPaint();
+        this.flash = new THREE.Group(); this.flash.add(new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), fm(star)));
+        for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.15).rotateX(-Math.PI / 2).rotateZ(r), fm(tongue)); m.position.z = -0.07; this.flash.add(m); }
+        this.gunObj.add(this.flash);
       }
-    } else if (this.gunObj) { this.gunObj.visible = false; this.roundObj.visible = false; for (const c of this.cases) c.obj.visible = false; }
+      // (Another of them out than the last time: its own shape, and the flash at the end of its own barrel. D-142.)
+      if (this.gunKind !== player.gun.kind) { this.gunKind = player.gun.kind; this.gunShape?.removeFromParent(); this.gunShape = shapeFor(this, this.gunKind); this.gunObj.add(this.gunShape); gunStow(this); this.spent = 0; this.roundObj.visible = false; for (const c of this.cases) c.obj.visible = false; this.flash.position.copy(placesOn(this.gunKind).muzzle).add(new THREE.Vector3(0, 0, -0.02)); }
+    } else if (this.gunObj) { if (this.gunObj.visible) gunStow(this); this.gunObj.visible = false; this.roundObj.visible = false; for (const c of this.cases) c.obj.visible = false; }
     for (const side of ['l', 'r']) {
       const A = this.arm[side], g = goals[side];
       this.solveArm(A, g, dt, { fx, fz, rx, rz });
@@ -394,11 +405,11 @@ export class PlayerBody {
     // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)
     if (this.gunAt) {
       const g = this.gunAt, wrist = goals.r?.p;
-      if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
+      if (wrist && g.byHand !== false) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));      // (byHand: that hand is off it, working the bolt: the left has it)
       _gm.makeBasis(g.R, g.U, _a.copy(g.F).negate()).setPosition(g.p);
       this.gunObj.matrix.copy(_gm); this.gunObj.matrixWorldNeedsUpdate = true; this.gunObj.visible = true;
-      this.flash.visible = this.flashT > 0; if (this.flash.visible) this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
-      this.cylinderTick(player, dt, goals.l);
+      const big = holdOf(this.gunKind).flash; if (this.flashT > 0 && big > 0 && !this.flash.visible) this.flash.rotation.z = Math.random() * 6.28; this.flash.visible = this.flashT > 0 && big > 0; if (this.flash.visible) this.flash.scale.setScalar((0.8 + Math.random() * 0.5) * big);
+      if (this.gunKind === 'revolver') this.cylinderTick(player, dt, goals.l); else gunWorks(this, player, dt, goals);
     }
   }
 
@@ -582,6 +593,7 @@ export class PlayerBody {
       if (!lh) { if (!big && (this.always || this.fists)) out.l = this.restHand(-1, frame, at, dirn); return out; }
     }
     const kept = out.l;                                            // (the hand with the lantern in it goes on holding it, whatever the other does)
+    if (player.armed && !swim && player.gun.kind !== 'revolver') return gunGoals(this, player, out, kept, { frame, at, dirn, palmOn, sway: SWAY, dt });
     if (player.armed && !swim) {
       // The revolver: held out at the hip, or brought up to the eye to aim; the left hand comes under it to steady
       // an aimed shot. A shot throws the muzzle up; loading lowers and tips it. (this.gunAt: where the gun is drawn.)
@@ -722,14 +734,14 @@ export class PlayerBody {
    * stone (an edge or a point) or an oily rag (the rest), pressing out toward its end and coming back lifted. A long one is held near its working end.
    */
   fixGoals(player, out, { frame, at, palmOn }) {
-    const X = player.fixing, W = armOf(X.kind), S = this.scale; let R, U, F, C;
+    const X = player.fixing, W = isGun(X.kind) ? acrossOf(X.kind) : armOf(X.kind), S = this.scale; let R, U, F, C;
     if (X.bench) { const s = Math.sin(X.bench.yaw), c = Math.cos(X.bench.yaw); R = new THREE.Vector3(c, 0, -s); U = UP.clone(); F = new THREE.Vector3(-s, 0, -c); C = X.bench.at.clone().addScaledVector(U, W.r + 0.004); }
     else { const V = frame(0.6); ({ R, U, F } = V); C = at(V, 0.03, -0.27 * S, 0.37 * S); }
     const up = W.tip > 0.59 ? W.tip - 0.45 : 0, d = R.clone().addScaledVector(U, X.bench ? 0 : 0.12).addScaledVector(F, X.bench ? 0 : 0.1).normalize(), G = C.clone().addScaledVector(d, -0.2 * S);
     // (Its edge up and a little toward you: that is what the stone is on.)
     const lead = U.clone().addScaledVector(F, X.bench ? -0.2 : -0.3); lead.addScaledVector(d, -lead.dot(d)).normalize();
     out.l = palmOn(-1, G.clone().addScaledVector(U, W.r), F.clone().addScaledVector(R, 0.3).addScaledVector(U, -0.25).normalize(), U.clone().negate(), HAND_POSES.grip, 1, gripAlong(W.r));
-    const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), near = 0.115, far = Math.max(near + 0.12, Math.min(W.tip - up - 0.03, 0.4));
+    const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), near = W.gun ? 0.07 : 0.115, far = Math.max(near + (W.gun ? 0.06 : 0.12), Math.min(W.tip - up - 0.03, 0.4));
     const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35); f.addScaledVector(lead, -f.dot(lead)).normalize();      // (the hand lies along the face of the stone, whichever way that is)
     out.r = palmOn(1, c.clone().addScaledVector(lead, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);      // (flat on it: bent, the fingers went through the stone)
     this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
@@ -737,7 +749,7 @@ export class PlayerBody {
   /** The weapon in the left hand and what the right works it with, where the hands really are once the arms are solved. */
   fixShown(player, goals) {
     const X = player.fixing, g = X && this.fixAt; if (!g) { if (this.fixObj) { this.fixObj.visible = false; this.stone.visible = this.rag.visible = false; } return; }
-    if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
+    if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = isGun(X.kind) ? gunAcross(X.kind) : weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
     if (!this.stone) { const T = mendingTools(); this.stone = T.stone; this.rag = T.rag; this.scene.add(this.stone, this.rag); }
     const l = X.bench ? _b.set(0, 0, 0) : this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), tool = X.rag ? this.rag : this.stone;
     this.fixObj.matrix.makeBasis(g.n, g.d, g.out).setPosition(g.p.clone().add(l)); this.fixObj.matrixWorldNeedsUpdate = true; this.fixObj.visible = true;

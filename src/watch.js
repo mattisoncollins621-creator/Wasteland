@@ -12,6 +12,7 @@ import { GUNS, WEAPONS, shoot, shotChance } from './combat.js';
 import { STANDING } from './standing.js';
 import { LAW_WORDS as W, ON_WATCH } from './crimes.js';
 import { keyOf } from './witness.js';
+import GUN_WORDS from './data/guns.words.json';
 
 /**
  * near    metres at which they speak; sees: how far off they start over; hail: seconds they will follow you for a question; come: how fast they walk over
@@ -22,14 +23,15 @@ import { keyOf } from './witness.js';
  * grace   seconds after "Put it down" until the shotgun is used, and between lining you up and firing; hang: metres the ones with clubs keep from a gun
  * body    seconds until word of a body somebody found gets to them, metres they come from, and metres within which they ask you
  * give    seconds of standing still with empty hands that is giving up
+ * flare   how fast each of them comes to one (Nola runs), metres off they stop, seconds they look about before they say anything and in all, metres within which something is wrong
  */
 export const WATCH = {
   near: 2.3, sees: 15, hail: 16, come: 2.5, night: [21, 5], creep: [2.2, 4.5], again: 90,
   talk: { light: 8, creep: 14, suspect: 24, pack: 18, kill: 12 }, asks: 3, every: 0.8,
-  run: { gus: 4.2, remy: 4.9, nola: 5.75 }, lost: [14, 11], engage: 3.1, grace: [3, 1.15], hang: 7.5, give: 0.9, second: 7, body: { word: 9, from: 70, you: 6.5 },
+  run: { gus: 4.2, remy: 4.9, nola: 5.75 }, lost: [14, 11], engage: 3.1, grace: [3, 1.15], hang: 7.5, give: 0.9, second: 7, body: { word: 9, from: 70, you: 6.5 }, flare: { come: { gus: 2.4, remy: 2.8, nola: 4.6 }, near: 2.6, looks: [2.2, 7], wrong: 11, most: 75 },
 };
 /** Bird shot has spread by here: it hurts less. */
-const FAR = { ...GUNS.shotgun, damage: [22, 36] };
+const FAR = { ...GUNS.watch_shotgun, damage: [22, 36] };
 const _v = new THREE.Vector3();
 const IDS = ['gus', 'remy', 'nola'], flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), NOTHING = { then: null };
 
@@ -39,7 +41,7 @@ const IDS = ['gus', 'remy', 'nola'], flat = (a, b) => Math.hypot(a.x - b.x, a.z 
  * places(): [{ at: [x, z], r }] what there is to creep about; say(n, text): a line said out loud near you; lockUp(n, how): off to it;
  * workOff(kind, n): a sheet to work it off by; working(): whether one is open; heard(kind); shot(n, foe, res): a gun has gone off.
  */
-export function makeWatch({ player, area, director, crimes, standing, talk, barks, dead, ready, light, dark, places, say, lockUp, workOff, working = () => false, heard = () => {}, shot = () => {} }) {
+export function makeWatch({ player, area, director, crimes, standing, talk, barks, dead, ready, light, dark, places, say, lockUp, workOff, burns = () => false, working = () => false, heard = () => {}, shot = () => {} }) {
   const S = () => crimes.state, A = () => S().asked, L = W.watch, Y = W.you, now = () => clock.total, id = (n) => n.person.id;
   let body = null, job = null, chase = null, follow = null, crept = 0, glance = 0, turn = 0, stillFor = 0, hush = 0;
   const members = () => (area()?.npcs || []).filter((n) => n.person?.watch && !n.gone && n.sheet.alive);
@@ -175,11 +177,31 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     }
   }
 
+  // ---- A flare over the town (src/flare.js, D-142; Matt's card, Dec 26: "Light, and the watch comes") ----
+  let signal = null;
+  const FL = GUN_WORDS.flare;
+  /** Their own line for it, unless it has been heard lately: then the plain one. */
+  const flareLine = (T, n) => { const own = T[id(n)], t = own && !barks.resting(own) ? own : T.anybody || own || ''; if (t) barks.heard({ text: t }); return t; };
+  /** Somebody hurt or dead by where they are, or something on fire: then it was for that, and there is nothing to ask. */
+  const wrong = (p) => area().npcs.some((b) => (b.hurt || b.burning || b.state === 'dead' || b.state === 'down') && flat(b.obj.position, p) < WATCH.flare.wrong) || burns(p) || crimes.wanted().length > 0;
+  function toSignal(dt) {
+    const G = signal, { n } = G; G.t += dt; if (!up(n) || !director.byId[id(n)]?.errand || n.state === 'fight' || n.state === 'hit' || G.t > WATCH.flare.most || (job && job.n === n) || (body && body.n === n)) { signal = null; if (!n.gone && up(n) && job?.n !== n && body?.n !== n && n.state !== 'fight') let_(n); return; }
+    // (To whoever sent it up, if they are still about there; or else to where it went up from.)
+    const to = !player.gone && flat(player.pos, G.at) < 16 ? player.pos : G.at, d = flat(n.obj.position, to);
+    if (G.there == null) {
+      if (d > WATCH.flare.near) { if ((G.next = (G.next || 0) - dt) <= 0) { G.next = 0.4; const o = n.obj.position, k = 1.7 / (d || 1), y = to === player.pos ? player.feet()[1] : G.at.y; n.chase(area().onNav(to.x + (o.x - to.x) * k, y, to.z + (o.z - to.z) * k), WATCH.flare.come[id(n)] || 2.4); } return; }
+      n.chaseEnd(); G.there = 0; if (n.spot) n.spot.yaw = Math.atan2(to.x - n.obj.position.x, to.z - n.obj.position.z);
+    }
+    G.there += dt; if (G.there > WATCH.flare.looks[0] && !G.said) { G.said = true; G.wrong = wrong(n.obj.position); if (!G.wrong && !talk.open) { const t = flareLine(FL.there, n); if (t && flat(n.obj.position, player.pos) < 14) say(n, t); G.asked = t; } }
+    if (G.there > WATCH.flare.looks[1] || (G.said && G.wrong)) { signal = null; let_(n); }
+  }
+
   // ---- The chase ----
   /** You ran, or raised a hand: whoever of them is about comes after you. */
   function begin(from = []) {
+    signal = null;
     if (chase) { for (const n of from) chase.who.add(n); return; }
-    chase = { who: new Set(from), t: 0, unseen: 0, called: false, guns: 0, shots: GUNS.shotgun.chamber, kill: crimes.wanted().some((c) => c.kind === 'kill') };
+    chase = { who: new Set(from), t: 0, unseen: 0, called: false, guns: 0, shots: GUNS.watch_shotgun.chamber, kill: crimes.wanted().some((c) => c.kind === 'kill') };
     for (const n of members()) if (up(n) && (from.includes(n) || flat(n.obj.position, player.pos) < 45)) chase.who.add(n);
     for (const n of chase.who) director.hold(id(n)); const n = near(); if (n && !drawn()) shout(n);
   }
@@ -209,10 +231,10 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       const e = flat(n.obj.position, P), g = n.gear;
       if (g?.slung && C.warned != null) {                                          // whoever has the gun
         if (n.state === 'fight') { n.settle(area()); continue; } n.takeUp(null); g.draw(true); const los = area().lineOfSight([n.obj.position.x, n.obj.position.y + 1.5, n.obj.position.z], [P.x, P.y + 0.4, P.z]);
-        if (!los || e > GUNS.shotgun.range) { n.aimAt = null; C.lined = 0; step(n, dt, beside(n, 6), WATCH.run[id(n)]); continue; }
+        if (!los || e > GUNS.watch_shotgun.range) { n.aimAt = null; C.lined = 0; step(n, dt, beside(n, 6), WATCH.run[id(n)]); continue; }
         if (n.chasing) n.chaseEnd(); n.aimAt = (n._aim ??= new THREE.Vector3()).set(P.x, P.y + 0.12, P.z); n.spot.yaw = Math.atan2(P.x - n.obj.position.x, P.z - n.obj.position.z); if (n.state === 'walk') n.spot.approach.copy(n.obj.position);
-        if (C.reload > 0) { C.reload -= dt; if (C.reload < GUNS.shotgun.reload - 0.5) n.aimAt = null; if (C.reload <= 0) C.shots = GUNS.shotgun.chamber; continue; }
-        C.lined = armed ? (C.lined || 0) + dt : 0; if (C.lined > WATCH.grace[1]) { C.lined = WATCH.grace[1] - GUNS.shotgun.every; fire(n, e); if (--C.shots <= 0) C.reload = GUNS.shotgun.reload; }
+        if (C.reload > 0) { C.reload -= dt; if (C.reload < GUNS.watch_shotgun.reload - 0.5) n.aimAt = null; if (C.reload <= 0) C.shots = GUNS.watch_shotgun.chamber; continue; }
+        C.lined = armed ? (C.lined || 0) + dt : 0; if (C.lined > WATCH.grace[1]) { C.lined = WATCH.grace[1] - GUNS.watch_shotgun.every; fire(n, e); if (--C.shots <= 0) C.reload = GUNS.watch_shotgun.reload; }
         if (!out && C.away > 1.6) { C.warned = null; g.draw(false); n.aimAt = null; }
         continue;
       }
@@ -231,7 +253,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; chase.call = null; const a = area(), at = a.id === 'town' ? director.doorOf('hall') : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
   const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === keeper()); };      // (they want you down, not dead: src/combat.js)
   function fire(n, d) {
-    const G = GUNS.shotgun; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');
+    const G = GUNS.watch_shotgun; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');
     const hit = Math.random() < Math.min(0.92, shotChance(n, player, d) + (d < 9 ? 0.3 : 0.08)), r = Math.random(), res = hit ? shoot(n, player, d < 8 ? G : FAR, r < 0.62 ? 'body' : r < 0.72 ? 'leftLeg' : r < 0.82 ? 'rightLeg' : r < 0.91 ? 'leftArm' : 'rightArm') : { hit: false, shot: true, damage: 0, attack: G.name };
     if (res.hit) { res.lethal = false; if (d < 9) res.floored = true; } api.shots = (api.shots || 0) + 1; shot(n, player, res); player.onStruck?.(res, n);
   }
@@ -253,13 +275,19 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       const d = near() ? flat(near().obj.position, player.pos) : 0, C = chase; if (job) { const J = job; job = null; if (J.why === 'arrest') follow = { to, eta: 2.5 + flat(J.n.obj.position, player.pos) / 2.5, ids: [id(J.n)], kill: false, walk: true }; }
       if (C) follow = { to, eta: 1.2 + d / 4.4, ids: [...C.who].filter(up).sort((a, b) => flat(a.obj.position, player.pos) - flat(b.obj.position, player.pos)).slice(0, 2).map(id), kill: C.kill, warned: C.warned != null };
       else if (follow && follow.to !== to) follow = { ...follow, to, eta: follow.eta + 2 };
-      chase = null; body = null; for (const k of IDS) { const p = director.byId[k]; if (p?.errand) director.release(k); }
+      chase = null; body = null; signal = null; for (const k of IDS) { const p = director.byId[k]; if (p?.errand) director.release(k); }
     },
     /** Somebody has come on a body (src/aid.js): word gets to the watch, and the town knows of the crime, if it was one. */
     found(b, who = []) { b.foundAt ??= performance.now(); const c = crimes.state.crimes.find((x) => x.kind === 'kill' && x.whose === keyOf(b)); if (c && !c.known) crimes.foundOut(c, { beside: !player.gone && flat(player.pos, b.obj.position) < WATCH.body.you && who.some((n) => n.seesHero > 0) }); },
     get atBody() { return body; },
+    /** A flare has gone up from `at`: whoever of them is nearest, and has nothing better to do, comes to see. Returns who, or null. */
+    signal(at) {
+      if (!api.on || chase || job || signal || !area()) return null; const n = members().filter((m) => up(m) && m.canBeSent() && body?.n !== m).sort((a, b) => flat(a.obj.position, at) - flat(b.obj.position, at))[0]; if (!n) return null;
+      director.hold(id(n)); signal = { n, at: { ...at }, t: 0, there: null, next: 0 }; const t = flareLine(FL.going, n); if (t && flat(n.obj.position, player.pos) < 30) say(n, t); signal.went = t; return n;
+    },
+    get signalled() { return signal; },
     /** In a new place, or a loaded save: nothing of the last one. */
-    reset(all = false) { body = null; job = null; chase = null; stillFor = crept = 0; api.after = api.going = null; if (all) follow = null; },
+    reset(all = false) { body = null; job = null; signal = null; chase = null; stillFor = crept = 0; api.after = api.going = null; if (all) follow = null; },
     /** What they carry: a lantern in the dark, the club, and for one of them the gun. Every frame. */
     gear() {
       const a = area(), slots = (a.carriedLights || []).slice(0, 2), lit = dark(); let i = 0;
@@ -279,11 +307,11 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       if (hush > 0) hush -= dt;
       // (Near a stall or a building that is not yours, bent low, with one of them looking on.)
       const p = player.pos, sly = player.crouched && area().id === 'town' && places().some((q) => Math.hypot(q.at[0] - p.x, q.at[1] - p.z) < q.r); crept = sly ? crept + dt : Math.max(0, crept - dt * 2);
-      if (body) atBody(dt);
+      if (body) atBody(dt); if (signal) toSignal(dt);
       if (job) { if (!job.talking) comeOver(dt); return; }
       if ((glance -= dt) > 0 || hush > 0) return; glance = 0.25; if (!body && !crimes.wanted().length && (turn = (turn + 1) % 4) === 0) bodies(); if (player.down || talk.open) return;
       for (const n of members()) {
-        if (!up(n) || (body?.n === n && !crimes.wanted().length)) continue; const d = flat(n.obj.position, p);
+        if (!up(n) || ((body?.n === n || signal?.n === n) && !crimes.wanted().length)) continue; const d = flat(n.obj.position, p);
         if ((n.state === 'fight' && n.foe === player) || (n.state === 'hit' && n.foe === player)) { begin([n]); return; }        // (somebody has swung at them)
         if (d > WATCH.sees || !(n.seesHero > 0) || !n.canBeSent()) continue; const why = reason(n); if (!why) continue;
         director.hold(id(n)); job = { n, why, t: 0 }; if (why === 'arrest' && drawn()) { job = null; begin([n]); } return;

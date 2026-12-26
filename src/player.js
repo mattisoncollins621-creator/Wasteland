@@ -6,7 +6,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
 import { HAND_WEAPONS, armOf, bothHands } from './arms.js';
-import { usedKey, keenOf } from './wear.js';
+import { usedKey, keenOf, stateOf } from './wear.js';
+import { GUN_KINDS, HELD, isGun } from './guns.js';
 import { LOOSE_WEAPONS } from './bar.js';
 import { blowOf, beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
@@ -44,7 +45,8 @@ export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 export const SNEAK = { drop: 0.55, pace: 0.5, step: 0.45 };
 // Your gun hand (D-080). aimPace: how much slower you walk while aiming; kick: how hard a shot knocks your view
 // (it springs back: your aim is not moved); moving: how much each metre a second of your own speed widens the spread.
-export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3 };
+// worn: how a gun's spread grows with wear (times, and radians on top): as new, beat up, badly beat up; dud: how often a badly beat-up one only clicks (D-142).
+export const GUNHAND = { aimPace: 0.55, kick: 5.5, moving: 0.3, worn: [[1, 0], [1.7, 0.012], [2.4, 0.02]], dud: 0.125 };
 // How you move (D-083; Matt, Dec 17: "look over the movement of my character... if we can make it more natural").
 // Your pace is gathered and lost over a moment instead of at once, as a body with weight does.
 //   accel: m/s gained each second on the ground (a walk is reached in about a sixth of a second); stop: m/s lost each
@@ -245,7 +247,8 @@ export class Player {
     this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, k: 1, lean: 0, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
     // What F raises (D-133): your fists (null) or 'pry_bar'; and whether what you carry is in your left hand, the right free.
     this.wield = null; this.club = null; this.leftHeld = false; this.puffed = false;
-    this.armed = false; this.gun = { kind: 'revolver', loaded: 0, cool: 0, reloading: 0, aiming: false };
+    // (kind: which of your guns is out, or was last; in: what is loaded in each of them; load: one being loaded a round at a time. D-142)
+    this.armed = false; this.gun = { kind: 'revolver', in: {}, get loaded() { return this.in[this.kind] || 0; }, set loaded(n) { this.in[this.kind] = n; }, cool: 0, reloading: 0, load: null, aiming: false };
 
     addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -330,9 +333,13 @@ export class Player {
     if (this.dodgeCool > 0) this.dodgeCool -= dt;
     this.sheet?.breathe(dt, this.guarding);
     const G = this.gun;
-    if (G.cool > 0) G.cool -= dt;
-    if (G.reloading > 0 && (G.reloading -= dt) <= 0) this.finishReload();
+    if (G.cool > 0) { const was = G.cool, W = GUNS[G.kind].work || 0; G.cool -= dt; if (W && this.armed && was >= W && G.cool < W) this.onGun?.('work'); }      // (its bolt, or its lever)
+    if (G.load) this.loadTick(dt); else if (G.reloading > 0 && (G.reloading -= dt) <= 0) this.finishReload();
     if (this.armed && (!this.canFight || !this.sheet.count(GUNS[G.kind].item))) this.holster();
+    // (What is in front of a long barrel, so that it is not put through a wall: src/gunhold.js.)
+    if (this.armed && this.area && (this.wallT = (this.wallT || 0) - dt) <= 0) { this.wallT = 0.07; this.wallAhead = this.area.wallAt(this.camera.position, this.forward(_dir), 1.6)?.dist ?? 9; }
+    // (A gun you no longer have: you took out what was in it as you let it go.)
+    for (const k in G.in) if (G.in[k] > 0 && this.sheet && !this.sheet.count(GUNS[k].item)) { this.sheet.add(GUNS[k].rounds, G.in[k]); G.in[k] = 0; }
     if (this.chain.length && (this.chainT += dt) > COMBO.gap) this.chain.length = 0;      // too slow: the run of blows is over
     this.viewTick(dt);
     const k = this.keys, pad = this.stick;
@@ -934,7 +941,7 @@ export class Player {
     const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, PAST_BODIES, this.collider);      // (through a limp body's parts: what lies under an arm can be reached)
     // (A crate that stands at an errand's end is held still, not loose: until D-123 it was not seen here, and could not be taken.)
     const d = this.area.inCart(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, hit) || this.area.looseOf(hit?.collider.parent());
-    return d && (Math.max(...d.half) <= CARRY.maxHalf || LOOSE_WEAPONS.has(kindOf(d.id))) ? d : null;
+    return d && (Math.max(...d.half) <= CARRY.maxHalf || LOOSE_WEAPONS.has(kindOf(d.id)) || isGun(kindOf(d.id)) || /^spear/.test(d.id)) ? d : null;
   }
 
   /** Pick up a loose thing (from lookAtLoose). */
@@ -1200,53 +1207,88 @@ export class Player {
   /** Crouch or stand (C). Crouched you sneak: slower, lower, quieter, harder to see. */
   crouch(on = !this.crouched) { this.crouched = !!on && !this.sitting && !this.swimming; return this.crouched; }
 
-  // --- The gun (step 5b, D-080; the sums are GUNS and shoot in src/combat.js) ---
-  /** Draw the revolver if you have one (it takes your hands: no fists, nothing carried), or put it away. */
-  draw(on = !this.armed) {
+  // --- The guns (step 5b, D-080; nine of them since D-142: the sums are GUNS and shoot in src/combat.js, how each is held and worked is src/guns.js) ---
+  /** The guns you have, in the order the wheel first puts them. */
+  get guns() { return GUN_KINDS.filter((k) => this.sheet?.count(GUNS[k].item)); }
+  /** Draw one (`kind`: the last you had out, or else the first you have; it takes your hands: no fists, nothing carried), or put it away. */
+  draw(on = !this.armed, kind = null) {
     if (!on) return this.holster();
-    if (!this.canFight || !this.sheet.count(GUNS[this.gun.kind].item)) return false;
+    if (!this.canFight) return false; const G = this.gun, k = [kind, G.kind, this.guns[0]].find((x) => x && this.sheet.count(GUNS[x].item)); if (!k || (kind && k !== kind)) return false;
+    if (this.armed && k === G.kind) return true; G.aiming = false; G.reloading = 0; G.load = null; if (k !== G.kind) { G.kind = k; G.cool = 0; }
     this.armed = true; this.guarding = false; this.charging = false; this.blow = null; this.unlock();
     this.onGun?.('draw');
     return true;
   }
-  holster() { if (!this.armed) return false; this.armed = false; this.gun.aiming = false; this.gun.reloading = 0; this.onGun?.('holster'); return false; }
+  holster() { if (!this.armed) return false; this.armed = false; this.gun.aiming = false; this.gun.reloading = 0; this.gun.load = null; this.onGun?.('holster'); return false; }
   aimGun(on) { this.gun.aiming = !!on && this.armed && this.gun.reloading <= 0; return this.gun.aiming; }
-  /** Fire: the round goes where the barrel points, strayed by the gun's spread (less aimed, more on the move, less
-   *  with Guns skill), and stops in the first thing it meets. Returns what it met, or false if it did not fire. */
+  /** How worn the gun you have out is (src/wear.js): 0 as good as new, 1 beat up, 2 badly. (Matt's card, Dec 26: "Misses more, then clicks".) */
+  get gunState() { const key = usedKey(this.sheet, this.gun.kind); return key ? stateOf(key) : 0; }
+  /** Fire: the round goes where the barrel points, strayed by the gun's spread (less aimed, more on the move, less with Guns skill, more from a worn
+   *  gun), and stops in the first thing it meets; a shotgun's pellets each go their own way. Returns what it met, or false if it did not fire. */
   fire() {
     const G = this.gun, R = GUNS[G.kind];
-    if (!this.armed || !this.canFight || G.cool > 0 || G.reloading > 0) return false;
+    if (!this.armed || !this.canFight || G.cool > 0) return false;
+    // (Loading a round at a time: the trigger stops it there, and it goes off as soon as the gun is shut.)
+    if (G.reloading > 0) { const L = G.load; if (L && G.loaded > 0 && !L.fire) { L.fire = true; L.n = L.done; const e = L.before + L.n * L.each; if (L.t > e) L.t = e; L.total = e + L.after; } return false; }
     if (G.loaded <= 0) { G.cool = 0.25; this.onGun?.('empty'); return false; }
+    const worn = this.gunState, D = GUNHAND.dud;
+    if (Math.random() < (R.dud || 0) + (worn > 1 ? D : 0)) { G.cool = 0.4; this.onGun?.('dud'); return false; }      // (it only clicks: the round is still in it)
     G.loaded--; G.cool = R.every;
-    const stray = (G.aiming ? R.spread[1] : R.spread[0]) * (1 + this.speed * GUNHAND.moving) * (1.5 - this.sheet.skills.guns / 100) + this.sheet.aimShake;
-    this.forward(_dir);
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
+    const W = GUNHAND.worn[worn], stray = (G.aiming ? R.spread[1] : R.spread[0]) * W[0] * (1 + this.speed * GUNHAND.moving) * (1.5 - this.sheet.skills.guns / 100) + W[1] + this.sheet.aimShake;
     // (Who sees it fired is asked now, before the round lands and the noise goes out: a shot sends whoever hears
     // it running, and someone already up off their bench and turning is no longer looking at you. D-093.)
-    const saw = this.area.witnesses ? this.area.witnesses() : null;
-    const cam = this.camera.position, met = this.area.shoot(cam, _dir, R, this);
-    met.saw = saw;
-    // (A dead body takes no more harm, but it bleeds and can come apart: src/gore.js through the area's onWound.)
-    // (Somebody lying badly hurt, awake: it is a killing like any other. D-138.)
-    if (met.corpse && met.who.hurt) { met.corpse = false; met.res = { hit: true, shot: true, damage: met.who.sheet.health, down: true, lethal: true, onHurt: true, gore: R.gore || 0, part: met.part, at: met.point, push: 0 }; this.area.onWound?.(met.who, met.res, this); met.who.lastHurtBy = this; met.who.die(this); }
-    else if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
-    else if (met.who) { met.res = shoot(this, met.who, R, met.part); met.res.at = met.point; if (met.leg) met.res.leg = met.leg; met.who.onStruck?.(met.res, this); }
-    this.kick.vp += GUNHAND.kick; this.kick.vy += (Math.random() - 0.5) * 2;
-    this.area.noise(this.pos, R.loud, this, 'shot');
+    const saw = this.area.witnesses ? this.area.witnesses() : null, cam = this.camera.position, all = [];
+    for (let i = 0; i < (R.pellets || 1); i++) {
+      this.forward(_dir); const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * stray, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+      _dir.x += (cy * Math.cos(a) * r); _dir.z += (-sy * Math.cos(a) * r); _dir.y += Math.sin(a) * r; _dir.normalize();
+      const m = this.area.shoot(cam, _dir, R, this); m.dir = { x: _dir.x, y: _dir.y, z: _dir.z }; all.push(m);
+    }
+    const met = R.pellets ? this.pellets(all, R) : all[0]; met.saw = saw; met.kind = G.kind; met.range = R.range; met.all = all;
+    for (const m of [met, ...(met.also || [])]) this.hitBy(m, R);
+    this.kick.vp += GUNHAND.kick * (HELD[G.kind].jolt ?? 1); this.kick.vy += (Math.random() - 0.5) * 2;
+    // (A flare sent up over the town is something to look at, not to run from: src/flare.js.)
+    met.sky = !!R.burns && !met.who && met.dist >= R.range - 0.5 && met.dir.y > 0.3;
+    this.area.noise(this.pos, R.loud, this, met.sky ? 'flare' : 'shot');
     this.lastShot = met;
     this.onGun?.('fire', met);
     return met;
   }
-  /** Start loading the gun from the rounds in your pack. */
+  /** A shotgun's pellets, put together: what each person took of them. The one with the most in them, or what the first of them met; `also`: anybody else. */
+  pellets(all, R) {
+    const by = new Map(); for (const m of all) if (m.who) (by.get(m.who) || by.set(m.who, []).get(m.who)).push(m);
+    const list = [...by.values()].map((L) => {
+      const parts = {}; let sum = 0; for (const m of L) { parts[m.part] = (parts[m.part] || 0) + 1; const [lo, hi] = R.damage; sum += (lo + (hi - lo) * Math.random()) * (m.part === 'head' ? R.head : m.part === 'body' ? 1 : R.limb) * (1 - 0.45 * m.dist / R.range); }
+      // (Where it is said to have hit them: where the most of it went, the head and a limb counting for a little more.)
+      const part = Object.keys(parts).sort((a, b) => parts[b] * (b === 'body' ? 1 : 1.3) - parts[a] * (a === 'body' ? 1 : 1.3))[0], m = L.find((x) => x.part === part);
+      return Object.assign(m, { sum, parts, hits: L.length, points: L.map((x) => ({ x: x.point.x, y: x.point.y, z: x.point.z, part: x.part })) });
+    }).sort((a, b) => b.hits - a.hits);
+    const met = list[0] || all[0]; met.also = list.slice(1); return met;
+  }
+  /** What a round (or a charge of shot) did to whoever it met. */
+  hitBy(met, R) {
+    if (!met.who) return; const near = R.pellets ? met.dist <= R.close : null, more = R.pellets ? { pellets: met.hits, near, parts: met.parts, points: met.points } : {};
+    // (A dead body takes no more harm, but it bleeds and can come apart: src/gore.js through the area's onWound.)
+    // (Somebody lying badly hurt, awake: it is a killing like any other. D-138.)
+    if (met.corpse && met.who.hurt) { met.corpse = false; met.res = { hit: true, shot: true, damage: met.who.sheet.health, down: true, lethal: true, onHurt: true, gore: R.gore || 0, part: met.part, at: met.point, push: 0, ...more }; this.area.onWound?.(met.who, met.res, this); met.who.lastHurtBy = this; met.who.die(this); }
+    else if (met.corpse) { met.res = { hit: true, shot: true, corpse: true, damage: 0, gore: R.gore || 0, part: met.part, at: met.point, ...more }; this.area.onWound?.(met.who, met.res, this); if (met.who.sheet?.alive) met.who.sheet.health = 0; }   // (lying alive with a leg off: this finishes them)
+    else { met.res = Object.assign(shoot(this, met.who, met.sum != null ? { ...R, damage: [met.sum, met.sum], head: 1, limb: 1 } : R, met.part), more); met.res.at = met.point; if (met.leg) met.res.leg = met.leg; met.who.onStruck?.(met.res, this); }
+  }
+  /** Start loading the gun from the rounds in your pack: all of it in one go, or a round at a time (`each`), which the trigger stops. */
   reload() {
     const G = this.gun, R = GUNS[G.kind];
-    if (!this.armed || G.reloading > 0 || G.loaded >= R.chamber) return false;
-    if (!this.sheet.count(R.rounds)) { this.onGun?.('norounds'); return false; }
+    if (!this.armed || G.reloading > 0 || G.loaded >= R.chamber || (R.work && G.cool > 0)) return false;
+    const have = this.sheet.count(R.rounds); if (!have) { this.onGun?.('norounds'); return false; }
     if (this.leftHeld) this.putDown();                           // (it takes both hands: the lantern is set down, D-133)
-    G.reloading = R.reload; G.aiming = false;
-    this.onGun?.('reload');
+    const n = Math.min(R.chamber - G.loaded, have); G.aiming = false;
+    if (R.each) { const before = R.reload * 0.5, after = R.reload * 0.5; G.load = { t: 0, n, done: 0, each: R.each, before, after, total: before + n * R.each + after }; G.reloading = G.load.total; } else G.reloading = R.reload;
+    this.onGun?.('reload', n);
     return true;
+  }
+  /** Loading a round at a time: each is in the gun as your fingers put it there. */
+  loadTick(dt) {
+    const G = this.gun, L = G.load, R = GUNS[G.kind]; L.t += dt; G.reloading = Math.max(1e-3, L.total - L.t);
+    while (L.done < L.n && L.t >= L.before + (L.done + 0.8) * L.each) { L.done++; if (!this.sheet.remove(R.rounds, 1)) { L.n = L.done; L.total = Math.min(L.total, L.t + L.after); break; } G.loaded++; this.onGun?.('fed'); }
+    if (L.t < L.total) return; const go = L.fire; G.load = null; G.reloading = 0; G.cool = 0; this.onGun?.('loaded'); if (go) this.fire();
   }
   finishReload() {
     const G = this.gun, R = GUNS[G.kind], n = Math.min(R.chamber - G.loaded, this.sheet.count(R.rounds));

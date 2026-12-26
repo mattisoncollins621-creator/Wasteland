@@ -81,6 +81,8 @@ export async function buildStore() {
   a.thing('sickle-1', 'sickle', [-2.9, 1.06, 0.4]); a.thing('torch-1', 'torch', [0.42, TOP + 0.05, cz + 0.12]); a.thing('torch-2', 'torch', [0.4, TOP + 0.05, cz + 0.03]); a.thing('mending_kit-1', 'mending_kit', [1.22, TOP + 0.06, cz + 0.05]);
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
+  // (Amos's own rifle, on the chest at the foot of his bed: D-142.)
+  { const d = a.thing('lever_rifle-2', 'lever_rifle', [-3.05, 0.55, BED_Z + 1.45]); d.marks = { w: 40 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 16 });

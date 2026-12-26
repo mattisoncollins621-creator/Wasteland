@@ -24,22 +24,12 @@ import { ATTACKS, strike, partAt, thrownStrike } from './combat.js';
 import { kindOf, item } from './items.js';
 import { breaks, SHARDS } from './shards.js';
 import { sees, hears, notice } from './senses.js';
-import { gunMesh } from './gun.js';
+import { isGun, looseGun } from './guns.js';
+import { FOUND_KINDS, ROUNDS, looseRound, makeAmmo } from './models/ammo.js';
 import { ragKeeper, PAST_BODIES } from './ragdoll.js';
 
 const STEP = 1 / 60;
 const crateGeo = new THREE.BoxGeometry(1, 1, 1);
-/** A box of rounds: a small red carton with a pale label round it, so it reads as a box and not a stone (Matt, Dec 17). */
-const boxRed = new THREE.MeshLambertMaterial({ color: 0x9a2b20 }), boxLabel = new THREE.MeshLambertMaterial({ color: 0xe6dcc0 }), boxBrass = new THREE.MeshPhongMaterial({ color: 0xb08a3a, specular: 0x998866, shininess: 40 });
-const ammoBox = () => {
-  const half = [0.065, 0.035, 0.045], mesh = new THREE.Group();
-  mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.09), boxRed));
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.03, 0.092), boxLabel); band.position.y = 0.004; mesh.add(band);
-  // two rounds lying on the lid, so what is in it can be seen
-  for (const x of [-0.02, 0.012]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.034, 8), boxBrass); r.rotation.x = Math.PI / 2; r.position.set(x, 0.041, 0); mesh.add(r); }
-  mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; }); mesh.name = 'ammo_box'; mergeInPlace(mesh);
-  return { mesh, half };
-};
 // The glow on things worth picking up (D-081; Matt's card: "Soft glow when near", and no beams of light): a soft
 // pool of light on the ground under the thing, breathing, with a small spark over it, once you are near.
 // Not on junk (mugs, plates, bottles): a pub full of glowing crockery would be noise, and each glow is drawn.
@@ -114,8 +104,6 @@ export const pamphletPaper = () => {
   const band = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.013, 0.035), paperGreen); band.position.z = 0.045; mesh.add(band);
   return { mesh: mergedByMaterial(mesh, 'pamphlet'), half };
 };
-/** A revolver lying loose: its own shape, on its side. */
-const looseGun = () => { const mesh = new THREE.Group(), g = gunMesh(); g.rotation.z = Math.PI / 2; g.position.y = -0.005; mesh.add(g); mesh.name = 'revolver'; mergeInPlace(mesh); return { mesh, half: [0.07, 0.02, 0.13] }; };      // (lying about it is never worked, so its six rounds are one draw, D-101)
 let crateMats = null;   // the crate picture (Matt's Gemini crate side) in three slightly different shades
 const crateMat = (i) => (crateMats ??= [0xffffff, 0xd8cfc2, 0xf0e2c8].map((c) => new THREE.MeshLambertMaterial({ color: c, map: texture('crate_side.jpg') })))[i];
 const blobGeo = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2);
@@ -617,25 +605,27 @@ export class Area {
   loose(id, kind, pos) {
     let mesh, half;
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
-    else if (kind === 'revolver') ({ mesh, half } = looseGun());
+    else if (isGun(kind)) { ({ mesh, half } = looseGun(kind)); mergeInPlace(mesh); }
+    else if (FOUND_KINDS.includes(kind)) ({ mesh, half } = makeAmmo(kind));
+    else if (ROUNDS.includes(kind)) ({ mesh, half } = looseRound(kind));
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
-    else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
     else if (kind === 'pamphlet_box') ({ mesh, half } = pamphletBox());
     else if (kind === 'pamphlet') ({ mesh, half } = pamphletPaper());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
-    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) ? 2 : 0.6 });
+    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) || isGun(kind) ? 2 : 0.6 });
   }
 
   /** A small thing that lies here from the start, to be found and taken (a revolver, a box of rounds): as a
    *  thing put down from a pack looks, but part of the place, so taking it is remembered as a crate's is. */
   thing(id, kind, pos) {
     let mesh, half;
-    if (kind === 'revolver') ({ mesh, half } = looseGun());
+    if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));      // (the molotovs on the pier: until build C they lay there looking like boxes of rounds)
+    else if (isGun(kind)) { ({ mesh, half } = looseGun(kind)); mergeInPlace(mesh); }
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
-    else ({ mesh, half } = ammoBox());
-    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) ? 2 : 0.8 });
+    else ({ mesh, half } = ROUNDS.includes(kind) ? looseRound(kind) : makeAmmo(kind));
+    return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) || isGun(kind) ? 2 : 0.8 });
   }
 
   /** The height of the ground (or the floor, or whatever fixed thing is there) under a point: looked for from a

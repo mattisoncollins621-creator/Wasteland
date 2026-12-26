@@ -7,7 +7,7 @@ import os, re, subprocess, sys, tempfile
 from PIL import Image, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = tempfile.mkdtemp(); S = 128
 r = subprocess.run(['node', 'tools/dev/step.mjs', 'tools/make_arm_icons.js', OUT, '640', '400'], cwd=ROOT, capture_output=True, text=True); print(r.stdout[-900:])
-names = re.findall(r'"(\w+)"', r.stdout); sheet = Image.new('RGBA', (S * 5, S * 4))
+names = re.findall(r'"(\w+)"', r.stdout); sheet = Image.new('RGBA', (S * 5, S * -(-len(names) // 5)))
 for i, k in enumerate(names):
     m = Image.open(f'{OUT}/{k}.jpg').convert('RGBA').resize((S, S), Image.LANCZOS)
     if k == 'fists':      # (nobody's skin in particular)
