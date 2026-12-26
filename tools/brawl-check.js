@@ -212,6 +212,7 @@
 
     // ---- 12. Breath, and a lantern in the left hand ----
     out.stage = 'breath'; await until(() => !P.gone, 20000); a = await empty(); { const R = out.breath = {}, S = P.sheet; Object.defineProperty(P, 'locked', { value: true, configurable: true }); S.health = S.maxHealth; S.limbs = Object.fromEntries(Object.keys(S.limbs).map((k) => [k, 1])); W.raise(false);
+      if (!P.enabled) { R.gate = { safe: P.safe, gone: P.gone, talk: W.talk?.open, book: W.book.open, menu: !document.getElementById('menu').classList.contains('hidden') }; await until(() => P.enabled, 15000); R.gate.after = P.enabled; }
       // (Your own legs, stepped by hand round the square: how long a run lasts, at 5 Endurance.)
       S.attributes.endurance = 5; S.stamina = S.maxStamina; const keys = P.keys, up = P.update.bind(P); P.update = () => {}; keys.add('KeyW'); keys.add('ShiftLeft'); let t = 0; me(0, -4, 0); for (; t < 60 && !P.puffed; t += DT) { if (P.pos.z < -20) me(0, -4, 0); up(DT); } R.run = r2(t); let ran = 0; for (let i = 0; i < 20; i++) { up(DT); if (P.running) ran++; } R.after = ran; let back = 0; keys.clear(); for (; back < 20 && P.sheet.fresh < W.BREATH.again; back += DT) up(DT); R.back = r2(back); up(DT);
       S.stamina = 100; me(0, -10); for (let i = 0; i < 10; i++) up(DT); const s0 = S.stamina; keys.add('Space'); up(DT); keys.clear(); R.jump = r2(s0 - S.stamina); R.up = P.vy > 0 || !P.grounded; for (let i = 0; i < 60; i++) up(DT); S.stamina = 3; keys.add('Space'); up(DT); R.tired = P.grounded; keys.clear(); for (let i = 0; i < 30; i++) up(DT);

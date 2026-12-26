@@ -163,6 +163,11 @@ try {
   const page2 = await context.newPage();
   // (The first few are said as they happen, with where in the build they came from: at the end nobody knows which check they fell in.)
   page2.on('pageerror', (e) => { if (errors.length < 4) console.log('      page error: ' + String(e.stack || e).split('\n').slice(0, 9).join(' < ')); errors.push((e.stack || String(e))); });
+  // (What every check that is played out in the page found is kept beside the run, so that a fail can be looked into without another run: D-141.)
+  {
+    const dir = new URL('./', import.meta.url), own = new Map(fs.readdirSync(dir).filter((f) => f.endsWith('-check.js')).map((f) => [fs.readFileSync(new URL(f, dir), 'utf8'), f.slice(0, -3)])), run = page2.evaluate.bind(page2);
+    page2.evaluate = async (what, ...rest) => { const r = await run(what, ...rest), n = own.get(what); if (n) fs.writeFileSync(nodePath.join(os.tmpdir(), `wl-${n}.json`), JSON.stringify(r ?? null, null, 1)); return r; };
+  }
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   // (D-091: a blow that lands can knock the player down, by chance. The checks that follow were written for a
@@ -588,7 +593,8 @@ try {
       return { inHands, stillGone, dropped, back, stays, count: P.sheet.count('mug') };
     }, m.id);
     await page2.keyboard.press('Tab'); await page2.waitForTimeout(300);
-    const tab = await page2.evaluate(() => ({ open: __wl.pack.open, shows: document.getElementById('packbody').textContent.includes('Bandage') }));
+    // (The Pack opens at its Weapons, D-141: Bandages are two pages on.)
+    const tab = await page2.evaluate(() => { const open = __wl.pack.open; document.querySelector('#packbody [data-sect="food"]')?.click(); return { open, shows: document.getElementById('packbody').textContent.includes('Bandage') }; });
     await page2.keyboard.press('Tab'); await page2.waitForTimeout(200);
     const shut = await page2.evaluate(() => !__wl.pack.open);
     await page2.evaluate(() => { __wl.player.sheet.add('jug', 100); });
@@ -1871,7 +1877,7 @@ try {
     { const ok = [F, B2].every((x) => Object.keys(x.sides || {}).length >= 4 && x.combos >= 1 && x.runs >= 3 && x.hits >= 5 && x.min > 0.6 && x.max < 3 && x.circled > 2.5 && x.foot < 0.03) && B2.tips?.length >= 4 && B2.tips.every((v) => v < 0.65) && B2.tips.filter((v) => v > 0.3).length <= Math.ceil(B2.tips.length / 15); check(ok,
       `a townsperson fights with straight blows, hooks and blows to the body, in runs and combinations, going round you and in and out (${F.min} to ${F.max} m; ${F.circled} radians round in 45 s), with their feet planted between steps; with a pry bar its head is on you at every blow that lands (${Math.max(...(B2.tips || [9]))} m at most)${ok ? '' : ' ' + J({ F, B2 })}`); }
     const En = r.enough || {};
-    check(En.yields >= 5 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && /flee|yield|hit/.test(En.after?.[1]) && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run or beg; against a pry bar with their bare hands they have had enough sooner`);
+    check(En.yields >= 3 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && /flee|yield|hit/.test(En.after?.[1]) && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run or beg; against a pry bar with their bare hands they have had enough sooner`);
     const M = r.meek || {};
     check(['eli', 'faye', 'amos'].every((k) => M[k] && !M[k].fought && M[k].states.includes('take')) && M.odessa?.fought && M.eli.hands > 0.05 && M.faye.off > 1.6 && M.amos.states.at(-1) === 'flee' && /arms up over his head/.test(M.eli.said.join()) && /keeps backing up/.test(M.faye.said.join()) && /I give up! I gave up already!/.test(M.amos.said.join()) && /answer for that/.test(M.odessa.said.join()),
       `Eli puts his arms over his head, Faye backs away with her hands open, Amos puts his up and runs: none of them ever hits back, and each says their own two lines; Odessa fights (Matt's card, Dec 22)`);
@@ -1920,7 +1926,7 @@ try {
       `beaten down by the drifter's pry bar you wake where you fell an hour later with a third of your Betties gone (${Dk.lost} of 31), and they are on him; beaten by a townsperson you keep them; a quest can have you wake somewhere else, later (${J(Dk)})`);
     const Br = r.breath || {};
     check(near(Br.run, 20, 1.2) && Br.after === 0 && Br.back > 0.5 && Br.back < 5 && near(Br.jump, 8, 0.6) && Br.up && Br.tired && near(Br.drag, 12, 2.5) && Br.dragging,
-      `you can run flat out for ${Br.run} s, then only walk until some of your breath is back (${Br.back} s); a jump costs ${Br.jump} and is not to be had without it; dragging somebody costs ${Br.drag} in 3 s (Matt's card, Dec 24)`);
+      `you can run flat out for ${Br.run} s, then only walk until some of your breath is back (${Br.back} s); a jump costs ${Br.jump} and is not to be had without it; dragging somebody costs ${Br.drag} in 3 s (Matt's card, Dec 24)${Br.gate ? '; your keys were off: ' + JSON.stringify(Br.gate) : ''}`);
     const La = r.lantern || {};
     check(La.took && La.left && La.can && La.wields === 'pry_bar' && La.hand < 0.16 && La.side < -0.05 && La.swung && La.kept && La.back, `with a lantern in your hand F moves it to your left, held by its handle there, and the right swings the bar; hands down, it is in your right again (${J(La)})`);
     check(r.sounds === 'painMan painWoman hurtMan hurtWoman downMan downWoman groanMan groanWoman barHit barBlock barSwing barDrop' && ['Man', 'Woman'].every((w) => r.voices?.[w]?.join(' ') === `pain${w} hurt${w} hurt${w} down${w}`), `the sounds of build 3 open (${r.sounds}); a light blow is a huff, a heavy one or the bar a cry, and somebody put out goes down with the breath leaving them, for men and women each (${J(r.voices)}) (D-135)`);

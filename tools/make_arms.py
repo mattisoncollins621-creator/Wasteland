@@ -42,7 +42,8 @@ if os.path.exists(mk):
     m = cv2.resize(cv2.imread(mk, cv2.IMREAD_UNCHANGED), (int(D * 0.84),) * 2, interpolation=cv2.INTER_AREA); o = (D - m.shape[0]) // 2; a = m[:, :, 3:4].astype(float) / 255 * 0.82; q = brass[o:o + m.shape[0], o:o + m.shape[1]]
     q[:] = (q * (1 - a) + np.array([30, 58, 74]) * a).astype(np.uint8)                                   # (cut into the brass: darker than it)
 atlas[DY:DY + D, DX:DX + D] = brass
-cv2.imwrite(os.path.join(ROOT, 'public/assets/props/arms.jpg'), atlas, [cv2.IMWRITE_JPEG_QUALITY, 90])
+# (The game's pictures are at most 1024 wide. Where the paint is on the sheet is kept as a share of it, so the shapes are the same at any size.)
+cv2.imwrite(os.path.join(ROOT, 'public/assets/props/arms.jpg'), cv2.resize(atlas, (1024, round(H * 1024 / W / 4) * 4), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])
 
 class Shape:
     """Points in metres [thickness, up, ahead], each with the place on the sheet its paint is from."""
