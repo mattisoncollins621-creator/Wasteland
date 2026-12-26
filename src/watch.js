@@ -127,6 +127,8 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   const NODE = { arrest: arrestNode, owe: (n) => (S().fine.asks >= WATCH.asks ? orNode(n, 'wont') : fineNode(n, true)), suspect: suspectNode, creep: creepNode, light: lightNode };
   /** Where to stand to speak to you: a step or two off, on the side they come from. */
   const beside = (n, k = 1.35) => { const o = n.obj.position, d = flat(o, player.pos) || 1, f = player.feet(); return area().onNav(player.pos.x + (o.x - player.pos.x) * k / d, f[1], player.pos.z + (o.z - player.pos.z) * k / d); };
+  /** Their club out, if they still have one (it can be taken off them: src/bodies.js). */
+  const club = (n) => { if (n.sheet.count('watch_club')) n.takeUp('watch_club'); };
   const let_ = (n) => { n.chaseEnd?.(); n.lampUp = false; n.aimAt = null; n.gear?.draw(false); if (n.wields === 'watch_club' && n.state !== 'fight') n.takeUp(null); if (!n.gone) director.release(id(n)); };
   function drop() { const J = job; job = null; if (J && !J.n.gone) let_(J.n); }
 
@@ -214,8 +216,8 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
         if (!out && C.away > 1.6) { C.warned = null; g.draw(false); n.aimAt = null; }
         continue;
       }
-      if (n.state === 'fight' || n.state === 'hit') { if (n.state === 'fight') { if (n.wields !== 'watch_club') n.takeUp('watch_club'); n.calm = 40; if (e > 6.5 || (e > 2.4 && player.speed > 3.2 && !player.fistsUp && !n.blow) || (C.warned != null && armed)) n.settle(area()); } continue; }
-      if (n.wields !== 'watch_club' && e < 12) n.takeUp('watch_club');
+      if (n.state === 'fight' || n.state === 'hit') { if (n.state === 'fight') { if (n.wields !== 'watch_club') club(n); n.calm = 40; if (e > 6.5 || (e > 2.4 && player.speed > 3.2 && !player.fistsUp && !n.blow) || (C.warned != null && armed)) n.settle(area()); } continue; }
+      if (n.wields !== 'watch_club' && e < 12) club(n);
       if (C.warned != null && out) { if (e < WATCH.hang) step(n, dt, away(n), 2.2); else step(n, dt, beside(n, WATCH.hang + 1), WATCH.run[id(n)]); continue; }
       if (e < (player.speed > 3.2 && !player.fistsUp ? WATCH.engage * 0.55 : WATCH.engage) && n.canBeSent() && Math.abs(n.obj.position.y - player.feet()[1]) < 1.3 && !player.down && !player.gone && !(quiet && stillFor > 0.12)) { n.chaseEnd(); n.startFight(player); n.calm = 40; continue; }
       step(n, dt, beside(n, 0.9), WATCH.run[id(n)]);

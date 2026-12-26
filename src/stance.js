@@ -9,8 +9,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 const turned = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), ease = (u) => u * u * (3 - 2 * u);
 
 /** step: seconds a step takes; lift: how high the foot is picked up; off, turn: how far a foot may be from where it belongs
- *  (metres, radians) before it steps; ease: how fast it comes on and goes; follow: how fast the hips go after the feet; toes: how far they point out (radians). */
-export const STANCE = { step: 0.3, lift: 0.07, off: 0.13, turn: 0.42, ease: 7, follow: 5, toes: 0.24, straight: 0.992 };
+ *  (metres, radians) before it steps; leash: how far from under them it may ever be left; ease: how fast it comes on and goes; follow: how fast the hips go after the feet; toes: how far they point out (radians). */
+export const STANCE = { step: 0.3, lift: 0.07, off: 0.13, turn: 0.42, ease: 7, follow: 5, toes: 0.24, straight: 0.992, leash: 0.46 };
 
 /** Turn a bone by `q` (in the world) on top of how it is. */
 function turnBone(b, q) { b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_qi.copy(_q3).invert().multiply(q).multiply(_q3).multiply(b.quaternion)); }
@@ -67,6 +67,9 @@ export class Stance {
         L.at.x = S.x + (want.x - S.x) * e; L.at.z = S.z + (want.z - S.z) * e; L.at.yaw = S.yaw + turned(want.yaw, S.yaw) * e; L.at.up = Math.sin(Math.PI * u) * STANCE.lift * k; if (u >= 1) { L.step = null; L.at.up = 0; }
       } else { const bad = Math.max(Math.hypot(want.x - L.at.x, want.z - L.at.z) / STANCE.off, Math.abs(turned(want.yaw, L.at.yaw)) / STANCE.turn); if (bad > by) { by = bad; worst = L; } }
     }
+    // (A long step in goes faster than a foot can follow it: past `leash` the foot left behind is drawn along the ground after them. Left where it was, it pulled
+    // the hips down until they were all but sitting. D-141.)
+    for (const s of ['l', 'r']) { const L = this.leg[s]; if (L.step) continue; const hx = o.x + lx * L.side * G.apart / 2 * k, hz = o.z + lz * L.side * G.apart / 2 * k, dx = L.at.x - hx, dz = L.at.z - hz, d = Math.hypot(dx, dz), most = STANCE.leash * k; if (d > most) { L.at.x = hx + dx * most / d; L.at.z = hz + dz * most / d; } }
     if (worst && !this.leg.l.step && !this.leg.r.step) worst.step = { t: 0, x: worst.at.x, z: worst.at.z, yaw: worst.at.yaw };
   }
   get stepping() { return !!(this.leg.l.step || this.leg.r.step); }

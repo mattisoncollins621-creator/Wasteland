@@ -25,7 +25,7 @@ export const iconAt = (kind) => { const i = ICONS.indexOf(kindOfKey(kind)); retu
 /** player; hud; take(kind): have it in hand ('fists' too); held(): what is in hand now; gun(): the revolver's rounds, in words; words: what worn things are called */
 export function makeWheel({ player, hud, take, held, gun = () => '', words = ['', ''], onOpen = () => {}, onStep = () => {} }) {
   const el = document.createElement('div'); el.id = 'wheel'; el.className = 'hidden hudtext'; document.body.appendChild(el);
-  const places = Array(WHEEL.places).fill(null), off = new Set(); let up = false, lit = 'fists', seen = null, before = 'fists', now = 'fists', px = 0, py = 0, was = {};
+  const places = Array(WHEEL.places).fill(null), off = new Set(); let up = false, lit = 'fists', seen = new Set(), before = 'fists', now = 'fists', px = 0, py = 0, was = {};
   const has = (k) => k === 'fists' || !!player.sheet?.count(k), ring = () => [...places.map((k, i) => [k, AT(i) % 360]).filter(([k]) => k && has(k)), ['fists', 180]].sort((a, b) => a[1] - b[1]);
   const api = {
     WHEEL, el, places, off, get open() { return up; }, get slow() { return up ? WHEEL.slow : 1; }, get lit() { return lit; }, get before() { return before; }, has,
@@ -34,9 +34,9 @@ export function makeWheel({ player, hud, take, held, gun = () => '', words = [''
     get full() { return places.every((k) => k && has(k)); },
     put(kind) { kind = kindOfKey(kind); if (!WHEELED.includes(kind) || places.includes(kind)) return places.includes(kind); const i = FILL.find((j) => !places[j]) ?? FILL.find((j) => !has(places[j])); if (i == null) return false; places[i] = kind; off.delete(kind); return true; },
     drop(kind) { kind = kindOfKey(kind); const i = places.indexOf(kind); if (i >= 0) places[i] = null; off.add(kind); },
-    /** Something in the pack that was not there a moment ago goes on by itself, if it was never taken off and there is room. */
+    /** Something in the pack that was not there a moment ago goes on by itself, if it was never taken off and there is room. (Only then: one there was no room for waits to be put on from the Pack, and does not take the place of whatever you put down.) */
     tick() {
-      const list = WHEELED.filter(has), key = list.join(); if (key !== seen) { for (const k of list) if (!places.includes(k) && !off.has(k)) api.put(k); seen = key; }
+      const list = WHEELED.filter(has); if (!seen) seen = new Set(list); if (list.length !== seen.size || list.some((k) => !seen.has(k))) { for (const k of list) if (!seen.has(k) && !places.includes(k) && !off.has(k)) api.put(k); seen = new Set(list); }
       const h = held(); if (h && h !== now) { before = now; now = h; } if (up && (player.down || player.gone || player.swimming || player.ladder || !player.enabled)) api.close();
     },
     show() {
@@ -55,7 +55,7 @@ export function makeWheel({ player, hud, take, held, gun = () => '', words = [''
     /** A controller's button while it is up. Every one is the wheel's until it closes. */
     button(b) { if (b === 'RT' || b === 'A') api.pick(); else if (b === 'RIGHT') api.close(); else if (b === 'LEFT') api.step(-1); return true; },
     toJSON: () => ({ places: [...places], off: [...off], before, now }),
-    load(o) { places.fill(null); (o?.places || []).slice(0, WHEEL.places).forEach((k, i) => { places[i] = WHEELED.includes(k) ? k : null; }); off.clear(); for (const k of o?.off || []) off.add(k); before = o?.before || 'fists'; now = o?.now || 'fists'; seen = null; api.close(); },
+    load(o) { places.fill(null); (o?.places || []).slice(0, WHEEL.places).forEach((k, i) => { places[i] = WHEELED.includes(k) ? k : null; }); off.clear(); for (const k of o?.off || []) off.add(k); before = o?.before || 'fists'; now = o?.now || 'fists'; seen = o ? null : new Set(); api.close(); },
   };
   function light(kind) { if (kind === lit) return; lit = kind; onStep(); draw(); }
   const nameOf = (k) => (k === 'fists' ? 'Fists' : item(k).name);

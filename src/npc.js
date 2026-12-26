@@ -388,7 +388,7 @@ export class NPC {
     if (!this.wields) return null; const A = this.area; let d = null;
     if (this.bar && this.sheet.count(this.wields) && !A.full) {
       const p = this.bar.getWorldPosition(new THREE.Vector3()); d = A.drop(this.wields, [p.x, Math.max(p.y, this.obj.position.y + 0.15), p.z]);
-      if (d) { d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true); d.body.setAngvel({ x: rand(-3, 3), y: rand(-4, 4), z: rand(-3, 3) }, true); this.sheet.remove(this.wields); this.lostBar = d; A.onParted?.(this, this.wields, true); }
+      if (d) { d.body.setRotation({ x: 0, y: Math.sin(this.yaw / 2), z: 0, w: Math.cos(this.yaw / 2) }, true); d.body.setAngvel({ x: rand(-3, 3), y: rand(-4, 4), z: rand(-3, 3) }, true); this.sheet.remove(this.wields); this.lostBar = d; if (this.person?.watch) d.owner = this.person.id; A.onParted?.(this, this.wields, true); }
     }
     this.takeUp(null); return d;
   }
