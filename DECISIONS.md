@@ -4192,6 +4192,7 @@ Matt said "Go" on Dec 26 at 11:54. His cards for it: **worn guns** "Misses more,
 
 ## Open items
 
+- **The watch (D-140), Matt, Dec 26:** "seems to be fine for now, I won't know for sure what I think until the other things are built for it." Ask again after stealth (build 5) and the fences (build 6). He now has an HP Victus with its own graphics card as well; the Chromebook stays the target, and a higher graphics setting is phase 8's.
 - **After D-142, for Matt's eyes, ears and hands:** the twelve gun sounds; how each gun feels and kicks; whether worn guns are too poor; limbs off close up; the flare at night and its frame rate; the watch coming to it.
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.
 - **After D-137, for Matt's eyes and hands:** whether swings still miss; how much the view moves on foot; begging, letting go and killing; how fast blood builds up; how hard a limb is to take off; the frame rate in a bloody fight.
