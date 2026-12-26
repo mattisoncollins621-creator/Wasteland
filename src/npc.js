@@ -23,6 +23,8 @@ import { handsInfo, closingHands } from './hands.js';
 import { Swim, SWIMMER, ASHORE, NEVER_FIGHT, afloat, stranded } from './swim.js';
 import { Bout, BOUT, plead, pleadEnd } from './bout.js';
 import { barInHand } from './bar.js';
+import { bothHands } from './arms.js';
+import { kindOf } from './items.js';
 import { Kneel } from './kneel.js';
 import { brinkAlong } from './watermap.js';
 import { soreHand } from './duck.js';
@@ -379,7 +381,7 @@ export class NPC {
     const has = this.gear?.grip() || null, want = !!this.wields || ((fights || has) && d2 < (on ? FISTS.off : FISTS.on) ** 2); if (want !== on) this.fisted(want);
     if (!want || !this.fist) return;
     if (has && !this.wields && !fights) { this.fist.set('r', has.r || 'relaxed'); this.fist.set('l', has.l || 'relaxed'); this.fist.tick(dt); return; }
-    this.fist.set('r', this.wields ? 'grip' : 'fist'); this.fist.set('l', this.wields ? (this.guardUp > 0 && !this.blow ? 'press' : 'relaxed') : 'fist'); this.fist.tick(dt);
+    this.fist.set('r', this.wields ? 'grip' : 'fist'); this.fist.set('l', this.wields ? (bothHands(this.wields) ? 'grip' : this.guardUp > 0 && !this.blow ? 'press' : 'relaxed') : 'fist'); this.fist.tick(dt);
   }
   /** What is in their hand falls from it, a real one from there on. */
   letGoOf() {
@@ -394,7 +396,7 @@ export class NPC {
   pickBackUp() {
     const d = this.lostBar; this.lostBar = null; if (!d || d.gone || !this.area.dynamics.includes(d)) return false;
     const t = d.body.translation(), p = this.obj.position; if (Math.hypot(t.x - p.x, t.z - p.z) > 2.6 || this.area.hero?.held === d) return false;
-    const kind = d.id.startsWith('machete') ? 'machete' : 'pry_bar'; this.area.take(d); this.sheet.add(kind, 1); this.area.onParted?.(this, kind, false); return true;
+    const kind = kindOf(d.id); this.area.take(d); this.sheet.add(kind, 1); this.area.onParted?.(this, kind, false); return true;
   }
   /** Dead, for good: a gun took their last health. They lie where they fell; nobody takes their place. */
   die(by = null) {
@@ -1634,8 +1636,10 @@ export class NPC {
   }
   /** Moved back from `by` at once, and drawn sliding there over a moment. */
   slideBack(by, push, turn = 0) {
-    if (!(push > 0.02)) return;
+    if (!(Math.abs(push || 0) > 0.02)) return;
     const b = by.fightPos(_fv), p = this.obj.position, d = Math.hypot(p.x - b.x, p.z - b.z) || 1;
+    // (A push under nothing: hooked, and hauled in, as near as two people can stand.)
+    if (push < 0) { const in_ = Math.min(-push, d - 0.95); if (in_ > 0.02) this.slideAlong((b.x - p.x) / d, (b.z - p.z) / d, in_); return; }
     // (turn: a hook knocks them to the side it was going, not straight back.)
     let ux = (p.x - b.x) / d, uz = (p.z - b.z) / d;
     if (turn) { const c = Math.cos(turn), sn = Math.sin(turn), x = ux * c + uz * sn; uz = -ux * sn + uz * c; ux = x; }

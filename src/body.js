@@ -24,9 +24,10 @@ import { makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } fro
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
-import { BAR, weaponMesh } from './bar.js';
+import { weaponMesh } from './bar.js';
 import { markThing, bindOf } from './blood.js';
-import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, FIST } from './blows.js';
+import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
+import { armOf } from './arms.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -223,7 +224,7 @@ export class PlayerBody {
   stain(res, side = 1) {
     const r = Math.random, A = this.arm[side > 0 ? 'r' : 'l'], hand = A.jointed?.mesh, V = (x, y, z) => new THREE.Vector3(x, y, z), B = this.barObj, big = res.heavy ? 1.3 : 1;
     if (res.weapon) {
-      if (B?.isMesh) { if (B.name === 'machete') markThing(B, V(0, 0.24 + r() * 0.3, 0.005 + r() * 0.03), { r: (0.022 + r() * 0.022) * big, run: 0.05 + r() * 0.06 }); else markThing(B, V(0, 0.36 + r() * 0.05, r() * 0.05), { r: (0.018 + r() * 0.014) * big, run: 0.03 + r() * 0.05 }); }
+      if (B?.isMesh) { const W = armOf(B.name), up = Math.max(0.05, W.reach - 0.02 + (r() - 0.5) * (W.tip - W.reach) * 1.2); if (B.name === 'machete') markThing(B, V(0, 0.24 + r() * 0.3, 0.005 + r() * 0.03), { r: (0.022 + r() * 0.022) * big, run: 0.05 + r() * 0.06 }); else if (B.name === 'gutting_knife' || B.name === 'sickle') markThing(B, V(0, up, W.ahead + (r() - 0.4) * 0.02), { r: (0.014 + r() * 0.014) * big, run: 0.03 + r() * 0.04 }); else markThing(B, V(0, up, W.ahead * (0.4 + r())), { r: (0.018 + r() * 0.014) * big, run: 0.03 + r() * 0.05 }); }
       if (hand && r() < (res.blade ? 0.45 : 0.25) * big) markThing(hand, V((r() - 0.5) * 0.05, 0.03 + r() * 0.06, -0.014), { r: 0.006 + r() * 0.01 });
     } else if (hand) markThing(hand, V((r() - 0.5) * 0.06, 0.068 + r() * 0.03, -0.016), { r: 0.009 + r() * 0.01 });
     if (this.person?.body && r() < (res.finish || res.maimed ? 0.8 : res.blade ? 0.35 : res.weapon ? 0.2 : 0.06)) {
@@ -678,30 +679,36 @@ export class PlayerBody {
    * front of your face with the left hand behind it. this.barAt: where the bar is drawn.
    */
   barGoals(player, out, kept, { frame, at, dirn, palmOn, dt }) {
-    const V = frame(0.9), A = this.act?.kind === 'punch' && this.act.bar ? this.act : null, aim = player.side, cam = at(V, 0, 0, 0);
+    const V = frame(0.9), W = armOf(player.wields || 'pry_bar'), A = this.act?.kind === 'punch' && this.act.bar ? this.act : null, aim = player.side, cam = at(V, 0, 0, 0);
     const local = (w) => { const v = w.clone().sub(cam); return [v.dot(V.R), v.dot(V.U), v.dot(V.F)]; }, bob = 0.007 * Math.sin(this.phase) * Math.min(1, this.speed / 3.2);
     let P; const Q = this.act?.kind === 'parry' ? this.act : null, Z = this.act?.kind === 'turned' ? this.act : null;
-    if (Q) P = this.barWas = parryPose(Q.t, Q.side);
-    else if (Z) P = this.barWas = turnedPose(Z.t, Z.swing || 1, Z.start, readyPose(aim, 0, true));
+    if (Q) P = this.barWas = parryPose(Q.t, Q.side, W);
+    else if (Z) P = this.barWas = turnedPose(Z.t, Z.swing || 1, Z.start, readyPose(aim, 0, true, W));
     else if (A) {
-      const mark = A.at ? local(A.at) : [0.02, -0.12, 0.82];
-      P = swingPose(A.swing || 'head', A.t, A.peak, mark, { landed: A.landed, heavy: A.heavy, aim, charge: A.drawn, start: A.start, own: true });
+      const mark = A.at ? local(A.at) : [0.02, -0.12, W.from + 0.12];
+      P = swingPose(A.swing || 'head', A.t, A.peak, mark, { landed: A.landed, heavy: A.heavy, aim, charge: A.drawn, start: A.start, own: true, arm: W });
       this.barWas = P;
     } else {
       // (From one way of holding it to another it is carried over, not jumped.)
-      const want = this.guard ? guardPose() : readyPose(aim, this.charge, true), k = Math.min(1, dt * (this.guard ? 24 : 13)), w = this.barWas;
-      P = this.barWas = w && this.barHad ? { g: w.g.map((v, i) => v + (want.g[i] - v) * k), d: arc(w.d, want.d, k) } : { g: [want.g[0], want.g[1] - 0.3, want.g[2]], d: want.d };
+      const want = this.guard ? guardPose(W) : readyPose(aim, this.charge, true, W), k = Math.min(1, dt * (this.guard ? 24 : 13)), w = this.barWas;
+      P = this.barWas = w && this.barHad ? { g: w.g.map((v, i) => v + (want.g[i] - v) * k), d: arc(w.d, want.d, k), roll: (w.roll || 0) + ((want.roll || 0) - (w.roll || 0)) * k } : { g: [want.g[0], want.g[1] - 0.3, want.g[2]], d: want.d, roll: want.roll };
     }
     this.barHad = true;
     const G = at(V, P.g[0], P.g[1] + bob, P.g[2]), d = new THREE.Vector3().addScaledVector(V.R, P.d[0]).addScaledVector(V.U, P.d[1]).addScaledVector(V.F, P.d[2]).normalize();
-    const H = gripOn(G, d, this.arm.r.upper.getWorldPosition(_a).clone());
-    out.r = palmOn(1, G.clone().addScaledVector(H.n, -BAR.r), H.f, H.n, HAND_POSES.grip, 1, gripAlong(BAR.r)); out.r.firm = true;
+    const lead = P.roll && W.roll ? V.R.clone().multiplyScalar(-Math.sign(P.roll)) : null, H = gripOn(G, d, this.arm.r.upper.getWorldPosition(_a).clone(), 0.6, 0.35, lead, Math.abs(P.roll || 0) * (W.roll || 0));
+    out.r = palmOn(1, G.clone().addScaledVector(H.n, -W.r), H.f, H.n, HAND_POSES.grip, 1, gripAlong(W.r)); out.r.firm = true;
     if (P.elbow && P.bent > 0.01) { out.r.bent = P.bent; out.r.elbow = dirn(V, ...P.elbow); }
-    this.barAt = { p: G, n: H.n, d, out: H.out };
+    this.barAt = { p: G, n: new THREE.Vector3().crossVectors(d, H.out), d, out: H.out };
+    const off = leftOn(W, P, this.guard || !!Q);
     if (kept) out.l = kept;
+    else if (off != null) {
+      // Both hands on it: the left closed round it too, its palm the other way. (It is carried along it from one hold to the next, not jumped.)
+      const was = this.offWas ?? off, o = this.offWas = was + (off - was) * Math.min(1, dt * (A ? 30 : 12)), g = G.clone().addScaledVector(d, o), L = gripOn(g, d, this.arm.l.upper.getWorldPosition(_a).clone()), n = L.n.negate();
+      out.l = palmOn(-1, g.clone().addScaledVector(n, -W.r), L.f, n, HAND_POSES.grip, 1, gripAlong(W.r)); out.l.firm = true;
+    } else if ((this.guard || Q) && W.way === 'knife') { const was = this.guard; this.guard = true; out.l = this.restHand(-1, frame, at, dirn); this.guard = was; }          // (a forearm up beside it: there is nothing of it to put a hand behind)
     else if (this.guard || Q) {
       // The left hand open behind it, further along.
-      const c = G.clone().addScaledVector(d, 0.27).addScaledVector(V.F, -BAR.r - 0.004), n = dirn(V, 0, 0.05, 1), f = new THREE.Vector3().crossVectors(d, n).normalize(); if (f.y < 0) f.negate();
+      const c = G.clone().addScaledVector(d, Math.min(0.27, W.tip * 0.62)).addScaledVector(V.F, -W.r - 0.004), n = dirn(V, 0, 0.05, 1), f = new THREE.Vector3().crossVectors(d, n).normalize(); if (f.y < 0) f.negate();
       out.l = palmOn(-1, c, f.addScaledVector(V.R, 0.25).normalize(), n, 'press', 1, 0.06);
     } else out.l = this.restHand(-1, frame, at, dirn);
     return out;

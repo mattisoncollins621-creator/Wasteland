@@ -39,6 +39,19 @@ export const ITEMS = {
   // The first weapon held in the hand (phase 4, build 3, D-133; src/bar.js). (The pack says nothing of it yet: its line is the Story chat's to write.)
   pry_bar: { name: 'Pry bar', lb: 4.5, kind: 'weapon', hold: true, worth: 18, about: 'A plain steel pry bar, with a rag wrapped around the grip. Big enough to fight with.' },
   machete: { name: 'Machete', lb: 1.5, kind: 'weapon', hold: true, worth: 24, about: 'A broad machete with a nicked edge, for cutting marsh reeds. It’ll cut more than reeds.' },
+  // The rest of act one's hand weapons, the torch and what mends them (phase 4, build B, D-141; src/arms.js). What is said of each is the Story chat's.
+  // big: it takes both hands, so it cannot be held in one to be thrown.
+  gutting_knife: { name: 'Gutting knife', lb: 0.4, kind: 'weapon', hold: true, worth: 8, about: '' },
+  boat_hook: { name: 'Boat hook', lb: 5, kind: 'weapon', big: true, worth: 14, about: '' },
+  gaff: { name: 'Gaff', lb: 2.6, kind: 'weapon', hold: true, worth: 16, about: '' },
+  sickle: { name: 'Saltwheat sickle', lb: 1.6, kind: 'weapon', hold: true, worth: 12, about: '' },
+  shovel: { name: 'Shovel', lb: 5, kind: 'weapon', big: true, worth: 12, about: '' },
+  belaying_pin: { name: 'Belaying pin', lb: 1.4, kind: 'weapon', hold: true, worth: 6, about: '' },
+  watch_club: { name: 'Watch club', lb: 2.2, kind: 'weapon', hold: true, worth: 15, about: '' },
+  pipe: { name: 'Length of pipe', lb: 4, kind: 'weapon', hold: true, worth: 5, about: '' },
+  baton: { name: 'Company baton', lb: 2, kind: 'weapon', hold: true, worth: 90, about: '' },
+  torch: { name: 'Torch', lb: 1.2, kind: 'light', hold: true, worth: 2, about: '' },
+  mending_kit: { name: 'Mending kit', lb: 1.5, kind: 'tool', mends: true, worth: 10, about: '' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon', worth: 120, about: 'A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead.' },
   rounds: { name: '.38 round', lb: 0.03, kind: 'ammo', worth: 1, about: 'One round for the revolver.' },

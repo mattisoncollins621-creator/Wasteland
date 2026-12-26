@@ -5,12 +5,12 @@
 // clips; hooks, blows to the body and every swing of a pry bar are put there by the arms themselves (src/blows.js through
 // src/reach.js), with the shoulders turning into them. What a blow does is src/combat.js's one sum, as before.
 import * as THREE from 'three';
-import { WEAPONS, COMBOS, COMBO, SIDES, strike, tire, inReach, comboFor, PARRY } from './combat.js';
+import { WEAPONS, COMBOS, COMBO, SIDES, blowOf, strike, tire, inReach, comboFor, PARRY } from './combat.js';
 import { clips } from './assets.js';
-import { swingPose, readyPose, guardPose, parryPose, parryArm, fistPose, gripOn, arc } from './blows.js';
+import { swingPose, readyPose, guardPose, parryPose, parryArm, fistPose, gripOn, arc, leftOn } from './blows.js';
+import { armOf } from './arms.js';
 import { REACH } from './reach.js';
 import { rodIn } from './hands.js';
-import { BAR } from './bar.js';
 
 /**
  * stand     metres from middle to middle they fight at: with their fists, with a pry bar
@@ -42,8 +42,9 @@ export class Bout {
     this.H = { l: goal(), r: goal() }; this.swing = null; this.pose = null; this.feet = false; this.landed = 0; this.thrown = 0;
   }
   get bar() { return !!this.n.wields; }
+  get arm() { return armOf(this.n.wields || 'pry_bar'); }
   /** How far from the one they are fighting they mean to stand. */
-  get want() { const n = this.n, foe = n.foe; return (this.bar ? BOUT.stand[1] : foe?.wields ? BOUT.stand[0] + 0.06 : BOUT.stand[0]) * (0.5 + 0.5 * n.scale); }
+  get want() { const n = this.n, foe = n.foe; return (this.bar ? BOUT.stand[1] + this.arm.stand - 1.4 : foe?.wields ? BOUT.stand[0] + 0.06 : BOUT.stand[0]) * (0.5 + 0.5 * n.scale); }
   /** The feet are their own while they stand and move about; running up to somebody, the clip's. */
   stance(on, vx = 0, vz = 0) {
     const n = this.n, S = on || this.feet ? n.stand(on) : null; this.feet = on; if (!S || !on) return;
@@ -108,14 +109,14 @@ export class Bout {
   get jog() { return 3.0 * this.n.sheet.moveFactor; }
   /** A blow begins. */
   throw(X, foe, dist) {
-    const n = this.n, W = WEAPONS[n.wields] || WEAPONS.fists, A = W[X.kind], S = SIDES[X.side] || SIDES.head, heavy = X.kind === 'heavy', low = !!X.low, k = n.scale;
+    const n = this.n, W = WEAPONS[n.wields] || WEAPONS.fists, A = blowOf(W, X.kind, X.side), S = SIDES[X.side] || SIDES.head, heavy = X.kind === 'heavy', low = !!X.low, k = n.scale;
     let hand = S.hand || (heavy ? 1 : (this.hand = -this.hand)), L = null, at, far; const L_ = n.sheet.limbs; if (this.bar) hand = 1; else if ((hand > 0 ? L_.rightArm : L_.leftArm) <= 0) hand = -hand;
     this.aim = this.bar ? X.side : 'head';
     const clip = !this.bar && (low || X.side === 'head');
     if (clip) {
       L = STRAIGHT[low ? 'low' : X.kind]; at = L.slow ? L.at / L.slow : L.at; far = L.far * k; n.play(L.clip, { once: true, fade: 0.06 }); if (L.slow) n.current.setEffectiveTimeScale(L.slow); this.swing = null;
     } else {
-      at = (A.windup + S.windup) * (this.bar ? 1.35 : 1.5); far = BOUT.far[this.bar ? 1 : 0] * k;             // (townsfolk are no boxers: slower to throw it than you, and it can be seen coming)
+      at = (A.windup + S.windup) * (this.bar ? 1.35 : 1.5); far = (BOUT.far[this.bar ? 1 : 0] + (this.bar ? this.arm.from - 0.7 : 0)) * k;             // (townsfolk are no boxers: slower to throw it than you, and it can be seen coming)
       this.swing = { side: X.side, hand, t: 0, at, dur: at + (this.bar ? (heavy ? 0.6 : 0.42) : 0.26), bar: this.bar, heavy, low, mark: null, landed: false, foe };
       if (this.bar) n.area.onBarSwing?.(n, heavy);
     }
@@ -182,19 +183,25 @@ export class Bout {
     const Y = !S && n.turns ? n.turns : null, tu = Y ? Math.max(0, Math.min(1, (Y.t - Y.at + 0.1) / PARRY.long)) : 0, tk = Y ? Math.sin(Math.PI * Math.min(1, tu * 1.6)) : 0;
     const u = S ? Math.min(1, S.t / S.dur) : 0, pk = S ? S.at / S.dur : 1, on = S ? (u < pk ? ease(u / pk) : 1 - ease((u - pk) / (1 - pk))) : 0;
     if (this.bar) {
-      const guard = n.guardUp > 0 && !S;
+      const guard = n.guardUp > 0 && !S, W = this.arm;
       let P;
-      if (S) { P = swingPose(S.side, u, pk, S.mark, { landed: S.landed, heavy: S.heavy }); this.pose = P; twist = (S.side === 'left' ? -1 : 1) * (S.heavy ? 0.5 : 0.36) * (u < pk ? (u / pk < 0.45 ? -0.7 * ease(u / pk / 0.45) : -0.7 + 1.7 * ease((u / pk - 0.45) / 0.55)) : on); lean = 0.12 * on + (S.low ? 0.55 * on : 0); }
-      else if (Y) { P = this.pose = parryPose(tu, Y.way); twist = Y.way * 0.35 * tk; }
-      else { const want = guard ? guardPose() : readyPose(this.aim), q = Math.min(1, dt * (guard ? 20 : 10)), w = this.pose; P = this.pose = w ? { g: w.g.map((v, i) => v + (want.g[i] - v) * q), d: arc(w.d, want.d, q) } : want; }
+      if (S) { P = swingPose(S.side, u, pk, S.mark, { landed: S.landed, heavy: S.heavy, arm: W }); this.pose = P; twist = (S.side === 'left' ? -1 : 1) * (S.heavy ? 0.5 : 0.36) * (u < pk ? (u / pk < 0.45 ? -0.7 * ease(u / pk / 0.45) : -0.7 + 1.7 * ease((u / pk - 0.45) / 0.55)) : on); lean = 0.12 * on + (S.low ? 0.55 * on : 0); }
+      else if (Y) { P = this.pose = parryPose(tu, Y.way, W); twist = Y.way * 0.35 * tk; }
+      else { const want = guard ? guardPose(W) : readyPose(this.aim, 0, false, W), q = Math.min(1, dt * (guard ? 20 : 10)), w = this.pose; P = this.pose = w ? { g: w.g.map((v, i) => v + (want.g[i] - v) * q), d: arc(w.d, want.d, q), roll: want.roll } : want; }
       wr = hold || S ? 1 : 0;
       // (Held ready it is nearer the chest than yours, which has to be in your view.)
-      if (!guard) P = { g: P.g.map((v, i) => v + HOLD[i] * (1 - on)), d: P.d };
+      if (!guard) P = { g: P.g.map((v, i) => v + HOLD[i] * (1 - on)), d: P.d, roll: P.roll };
       // (The grip, and the hand that is on it: the same as yours.)
-      const G = at(P.g, _b).clone(), d = dir(P.d, new THREE.Vector3()).normalize(), sh = at([0.18, -0.2, -0.04], _c), T = gripOn(G, d, sh, 0);
-      H.r.p.copy(G); H.r.f.copy(T.f); H.r.n.copy(T.n); if (n.fist) H.r.p.addScaledVector(T.f, REACH.palm * k - rodIn(BAR.r, n.fist.k)[0] * n.fist.k * k).addScaledVector(T.n, REACH.thick * k - rodIn(BAR.r, n.fist.k)[1] * n.fist.k * k); else H.r.p.addScaledVector(T.n, -0.0165);
+      const G = at(P.g, _b).clone(), d = dir(P.d, new THREE.Vector3()).normalize(), sh = at([0.18, -0.2, -0.04], _c), T = gripOn(G, d, sh, 0, 0.35, P.roll && W.roll ? new THREE.Vector3(rx, 0, rz).multiplyScalar(-Math.sign(P.roll)) : null, Math.abs(P.roll || 0) * (W.roll || 0));
+      if (n.bar) { const q0 = (n.bar.userData.q0 ??= n.bar.quaternion.clone()); n.bar.quaternion.copy(q0); if (T.more) n.bar.rotateY(T.more); }
+      H.r.p.copy(G); H.r.f.copy(T.f); H.r.n.copy(T.n); if (n.fist) H.r.p.addScaledVector(T.f, REACH.palm * k - rodIn(W.r, n.fist.k)[0] * n.fist.k * k).addScaledVector(T.n, REACH.thick * k - rodIn(W.r, n.fist.k)[1] * n.fist.k * k); else H.r.p.addScaledVector(T.n, -0.0165);
       H.r.bent = S && P.elbow ? P.bent : 0; if (H.r.bent) H.r.elbow = dir(P.elbow, H.r.elbow || new THREE.Vector3());
-      if (guard) { const c = G.clone().addScaledVector(d, 0.27 * k), nn = dir([0, 0, 1], new THREE.Vector3()), f = new THREE.Vector3().crossVectors(d, nn).normalize(); if (f.y < 0) f.negate(); H.l.p.copy(c).addScaledVector(nn, -0.02); H.l.f.copy(f); H.l.n.copy(nn); wl = 1; }
+      const off = leftOn(W, P, guard || !!Y); if (off == null) this.off = null;
+      if (off != null && n.sheet.limbs.leftArm > 0) {
+        // (Both hands on it, as yours are.)
+        const o = this.off = (this.off ?? off) + (off - (this.off ?? off)) * Math.min(1, dt * (S ? 30 : 12)), g = G.clone().addScaledVector(d, o * k), L = gripOn(g, d, at([-0.18, -0.2, -0.04], _c), 0), nn = L.n.negate(); H.l.f.copy(L.f); H.l.n.copy(nn); H.l.p.copy(g);
+        if (n.fist) H.l.p.addScaledVector(L.f, REACH.palm * k - rodIn(W.r, n.fist.k)[0] * n.fist.k * k).addScaledVector(nn, REACH.thick * k - rodIn(W.r, n.fist.k)[1] * n.fist.k * k); else H.l.p.addScaledVector(nn, -0.0165); wl = 1;
+      } else if (guard) { const c = G.clone().addScaledVector(d, Math.min(0.27, W.tip * 0.62) * k), nn = dir([0, 0, 1], new THREE.Vector3()), f = new THREE.Vector3().crossVectors(d, nn).normalize(); if (f.y < 0) f.negate(); H.l.p.copy(c).addScaledVector(nn, -0.02); H.l.f.copy(f); H.l.n.copy(nn); wl = 1; }
     } else if (Y) {
       const sg = Y.way || 1, F = parryArm(tu, sg), h = sg > 0 ? H.r : H.l; H.r.bent = 0; at(F.p, h.p); dir(F.f, h.f); dir(F.n, h.n); if (sg > 0) wr = 1; else wl = 1; twist = -sg * 0.3 * tk;
     } else if (S) {
