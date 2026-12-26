@@ -4161,8 +4161,38 @@ Matt said "Go" on Dec 25 at 22:56. His cards for it: **mending** "A kit a work b
 
 *Not tested:* the seven sounds by ear, the wheel on a real controller, how the new swings feel, and the frame rate on the Chromebook with a torch lit at night.
 
+**D-142. Build C: nine guns, their ammunition, worn guns, spears and the flare (Dec 26).** Published as `eea4a9a` (555 checks, none failed). Saves version 8 (an older save's revolver is read as it was), benchmark v15 (not raised).
+
+Matt said "Go" on Dec 26 at 11:54. His cards for it: **worn guns** "Misses more, then clicks"; **shotguns** "Yes, close up"; **the flare gun** "Light, and the watch comes"; **sounds** "Yes, make them". The words are "Phase 4 words", part 10, final on Dec 26 (13:18); all of them fit, and are in the game letter for letter. It is "Shotgun", not "Double-barreled shotgun", and "sawed-off", never "sawn-off" (Matt, Dec 26).
+
+*What was done.*
+
+- **Eight guns new to the player, and new paint for the revolver,** made in code from Matt's pictures at no cost (`tools/make_guns.py`, `src/guns.js`): shotgun, hunting rifle, lever-action rifle, sawed-off shotgun, homemade gun, speargun, flare gun, Company pistol. One sheet of paint for the long ones, one for the short. Each has the three spots marked where attachments will go (`spotsOn`), for the build that has them.
+- **Each is held, fired and loaded its own way** (`src/gunhold.js`): both hands go to what they work. The shotguns break open and are filled a shell at a time; the bolt and the lever are worked after every shot and throw the empty; the rifles are loaded a round at a time, and pulling the trigger stops that and fires what is in; the homemade gun's door bolt is drawn; the speargun is stood on your hip and its bands pulled back; the Company pistol gives up a plate of rounds and takes a new one. A long gun is lifted out of the way of a wall in front of you.
+- **What each does** is one table, `GUNS` (`src/combat.js`). A shell is seven pellets, each its own way, each with its own hole. The hunting rifle hits hardest and farthest, and is slowest; the Company pistol is quickest; the speargun is heard at 9 metres where a gun is heard at 45 to 95.
+- **Six kinds of ammunition** (`src/models/ammo.js`), found as a box, a bundle, a strip, a tin, a pair, and a bundle of spears; six rounds to a box now, not twelve.
+- **A worn gun** (`src/wear.js`, `GUNHAND` in `src/player.js`) from 35 shoots about 1.7 times as wide, from 70 about 2.4 times, and then one shot in eight only clicks. It still hits as hard, and it never breaks. A kit or the workbench puts it right, with a rag. The homemade gun clicks one time in four from new, and wears three times as fast.
+- **A shotgun inside 3 metres** (the homemade gun: 2) that puts somebody down can take off the arm, the leg or the head it hit. Never further off, never one that did not put them down, never with "Blood and gore" off.
+- **Spears stay where they go** (`src/spears.js`): in a wall, or in somebody, and go with them. E pulls one out of a wall, or of somebody who is down.
+- **The flare** (`src/flare.js`): sent up, it lights the street red for 20 seconds. People look up, and somebody near you says so. Whoever of the watch is out and nearest comes to see what's wrong, looks, says so, and goes back. If somebody is hurt or dead there they go to them instead, with part 8's words, and never say that nobody is hurt (Matt's note, Dec 26). It is no crime. A flare that hits somebody sets them alight; one that hits the ground burns there.
+- **Where they are:** one of each, with its ammunition, on the west side of the pier across from the hand weapons, free, until things are sold (build 6). Old guns people keep at home, theirs and worn: Odessa's hunting rifle in the chest upstairs, Lottie's shotgun in hers, Amos's lever-action rifle in his.
+- **Twelve new sounds**, 12 credits in all.
+
+*Put right on the way.* The molotovs on the pier looked like boxes of ammunition; they are bottles again. Bodies could vanish from view for a moment after a shot (their bounds were worked out from last frame's bones).
+
+*Readings, for Matt to overrule.*
+
+- Nola runs to a flare; Gus and Remy walk quickly.
+- Whoever has come to a flare does not ask about your light that night.
+- The guns in homes have next to nothing to load them with: one shell with Lottie's.
+- To somebody only hurt, the watch say "Stand back. Let me see." and "Were you here when it happened?", and nothing about whose doing it was.
+- Let go of a loaded gun and its rounds stay in your pack.
+
+*Not tested:* the twelve sounds by ear, the triggers and the wheel on a real controller, how each gun feels, and the frame rate on the Chromebook with a flare up at night.
+
 ## Open items
 
+- **After D-142, for Matt's eyes, ears and hands:** the twelve gun sounds; how each gun feels and kicks; whether worn guns are too poor; limbs off close up; the flare at night and its frame rate; the watch coming to it.
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.
 - **After D-137, for Matt's eyes and hands:** whether swings still miss; how much the view moves on foot; begging, letting go and killing; how fast blood builds up; how hard a limb is to take off; the frame rate in a bloody fight.
 - **After D-136, for Matt's eyes and hands:** the redrawn swings and punches in motion; whether the view moves too much with them; parrying (is the shield early enough, does it get in the way); kneeling over somebody on the ground.
