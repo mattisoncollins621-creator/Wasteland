@@ -89,6 +89,7 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
       if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type === 'text') return false;       // (a name being typed)
       const d = /^(Digit|Numpad)([1-7])$/.exec(e.code);
       if (d) { api.show(TABS[+d[2] - 1].id); return true; }
+      if (api.tab === 'pack' && (e.code === 'KeyQ' || e.code === 'KeyE')) { pages.pack?.turn?.(e.code === 'KeyQ' ? -1 : 1); return true; }      // (the Pack's own sections: D-141)
       if (e.code === 'PageDown' || e.code === 'BracketRight') { api.turn(1); return true; }
       if (e.code === 'PageUp' || e.code === 'BracketLeft') { api.turn(-1); return true; }
       return false;

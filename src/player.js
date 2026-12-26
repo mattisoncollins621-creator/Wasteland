@@ -6,6 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
 import { HAND_WEAPONS, armOf, bothHands } from './arms.js';
+import { usedKey, keenOf } from './wear.js';
 import { LOOSE_WEAPONS } from './bar.js';
 import { blowOf, beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
@@ -267,6 +268,7 @@ export class Player {
       if (H.skip > 0 || performance.now() - H.at < LOOK_GUARD.settle * 1000) { if (H.skip > 0) H.skip--; H.dropped++; return; }
       if (Math.abs(e.movementX) > LOOK_GUARD.spike || Math.abs(e.movementY) > LOOK_GUARD.spike) { H.dropped++; return; }
       if (!this.enabled) return;
+      if (this.wheelUp) { this.onWheelMouse?.(e.movementX, e.movementY); return; }        // (it moves about the weapon wheel: src/wheel.js)
       if (this.lock) { this.aimBy(e.movementX * LOCK.aim, e.movementY * LOCK.aim); return; }   // locked on: the mouse aims the blow
       this.yaw -= e.movementX * 0.0022;
       this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * 0.0022));
@@ -335,7 +337,8 @@ export class Player {
     this.viewTick(dt);
     const k = this.keys, pad = this.stick;
     this.kneelTick(dt); this.lockTick(dt);
-    if (this.lock || this.kneel) {
+    if (this.wheelUp) this.onWheelStick?.(pad.lookX, pad.lookY);
+    else if (this.lock || this.kneel) {
       // Locked on: a flick of the right stick (or the mouse) chooses where your blows go, and it stays so.
       if (this.enabled && Math.hypot(pad.lookX, pad.lookY) > LOCK.flick) { this.aim.x = pad.lookX; this.aim.y = pad.lookY; this.aimPad = true; }
       else if (this.aimPad) { this.aim.x = this.aim.y = 0; this.aimPad = false; }
@@ -344,7 +347,7 @@ export class Player {
     } else if (this.enabled && (pad.lookX || pad.lookY)) {
       this.yaw -= pad.lookX * PAD_LOOK.turn * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt));
     }
-    if (this.enabled) {
+    if (this.enabled && !this.wheelUp) {
       const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
       if (k.has('ArrowLeft')) this.yaw += turn;
       if (k.has('ArrowRight')) this.yaw -= turn;
@@ -959,7 +962,7 @@ export class Player {
   holdTarget(out) {
     // Big things (crates) lower, further out and more to the side, so they don't fill the view.
     const big = this.held && twoHanded(this.held);
-    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : this.leftHeld ? -0.2 : 0.17;
+    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), side = this.held?.mesh?.userData.hold?.aside, r = big ? 0.03 : this.leftHeld ? side?.[1] ?? -0.2 : side?.[0] ?? 0.17;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
     out.y += (this.held?.mesh?.userData.hold?.lift || 0) - (this.leftHeld ? 0.05 : 0);          // (a lantern, hung from the hand, is carried higher)
@@ -1021,10 +1024,15 @@ export class Player {
    *  fight or shoot (D-133); or back. False if it will not go there. */
   toLeft(on = true) {
     const d = this.held; if (!on) { this.leftHeld = false; return true; }
-    if (!d || this.throwing || twoHanded(d) || d.mesh?.userData.hold?.pose !== 'hook') return false;
+    if (!d || this.throwing || twoHanded(d) || !(d.mesh?.userData.hold?.pose === 'hook' || d.mesh?.userData.hold?.lefty)) return false;
     this.leftHeld = true; return true;
   }
 
+  /** What you carry goes into your pack, if it is a thing for a pack (the wheel, D-141): with whatever marks it has. */
+  stow() {
+    const d = this.held; if (!d || d.gore || !this.sheet || item(kindOf(d.id)).handsOnly) return false; const kind = kindOf(d.id);
+    this.throwing = null; this.release(); if (!this.sheet.add(kind, 1, d.marks || null)) return false; this.area.take(d); return true;
+  }
   /** Put it down gently where it is (it drops the last few centimetres). */
   putDown() { this.throwing = null; const b = this.held?.body; if (!b) return false; const v = b.linvel(); this.release({ x: v.x * 0.2, y: Math.min(v.y, 0) * 0.2, z: v.z * 0.2 }); return true; }
 
@@ -1254,6 +1262,8 @@ export class Player {
   /** What there is in your pack to fight with, by its name in WEAPONS. */
   get arms() { return HAND_WEAPONS.filter((k) => this.sheet?.count(WEAPONS[k].item)); }
   get hasBar() { return this.arms.length > 0; }
+  /** What is in your hand does this share of its harm, for how worn it is (src/wear.js, D-141). */
+  get keen() { const k = this.wields, key = k && k !== 'limb' ? usedKey(this.sheet, k) : null; return key ? keenOf(key) : 1; }
   /** What is in your right hand to fight with, raised: 'pry_bar', or null (your fists, or nothing raised). */
   get wields() { return !this.fistsUp || this.armed ? null : this.club ? 'limb' : this.wield && this.sheet?.count(WEAPONS[this.wield]?.item) ? this.wield : null; }
   /**

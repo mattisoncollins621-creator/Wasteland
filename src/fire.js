@@ -642,6 +642,8 @@ export function makeFire(scene) {
     },
     /** A flame no bigger than a hand, somewhere: { x, y, z, vx, vz, floor, k }, or null. */
     torch: null,
+    /** And torches alight, however many: a list of the same, each with its `size` (src/torch.js), or null. */
+    torches: null,
     /** Told of every fire as it starts, to lay down what it leaves (src/main.js). */
     leaves: null,
     /** A burst of steam where someone has gone into the water alight. */
@@ -649,7 +651,7 @@ export function makeFire(scene) {
     /** Each frame: every piece is laid out again; a fire dies down over its last second and a half. */
     tick(dt, eye = null) {
       time += dt; timeU.value = time % 1000;
-      if (!fires.length && !people.length && !api.puffs && !bursts.length && !api.torch) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
+      if (!fires.length && !people.length && !api.puffs && !bursts.length && !api.torch && !api.torches) { if (drawn) { for (const S of sets) { S.n = 0; S.flush(); } glow.visible = false; drawn = 0; } return; }
       for (const S of sets) S.n = 0;
       let glows = 0;
       const lit = (x, y, z, r, k) => { if (glows >= GLOWS || k <= 0.02) return; const f = r * (0.92 + 0.12 * Math.sin(time * 17 + x) + 0.08 * Math.sin(time * 29.3 + z)); _m.compose(_p.set(x, y + 0.02, z), _q.identity(), _s.set(f, 1, f)); glow.setMatrixAt(glows, _m); glow.setColorAt(glows, _c.setRGB(k, k, k)); glows++; };
@@ -669,7 +671,8 @@ export function makeFire(scene) {
         lit(F.at.x, F.on ? F.floor - F.on.half[1] * 0.6 : F.floor, F.at.z, 2.3 * g, k);
       }
       // ---- a rag alight, in a hand or on its way (D-138) ----
-      if (api.torch) { const L = api.torch, k = L.k; for (let i = 0; i < 4; i++) tongues.put(L.x + Math.sin(i * 2.1) * 0.012, L.y - 0.01, L.z + Math.cos(i * 2.1) * 0.012, 0.05 * (1.2 - i * 0.15), 0.17 * k * (1.15 - i * 0.18), 0.2 + i * 0.21, 0.5, L.vx * -0.012, L.vz * -0.012, k, 0); cards.put(L.x, L.y + 0.05, L.z, 0.02, 0.5, 0.4, 2, 0.05, 0.02, k * 0.8, 0); lit(L.x, L.floor, L.z, 1.1, k * 0.35); }
+      const rag = (L) => { const k = L.k, s = L.size || 1, w = 0.012 * s; for (let i = 0; i < 4; i++) tongues.put(L.x + Math.sin(i * 2.1) * w, L.y - 0.01 * s * s, L.z + Math.cos(i * 2.1) * w, 0.05 * s * (1.2 - i * 0.15), 0.17 * (s > 1 ? 1 + (s - 1) * 0.62 : 1) * k * (1.15 - i * 0.18), 0.2 + i * 0.21, 0.5, L.vx * -0.012, L.vz * -0.012, k, 0); cards.put(L.x, L.y + 0.05 * s, L.z, 0.02, 0.5, 0.4, 2, 0.05, 0.02, k * 0.8, 0); if (s > 1) puffs.put(L.x, L.y + 0.22 * s, L.z, 0.05 * s, 0.9, 0.37, k * 0.35, 0.25, 0.1, 0.4, 0.6); lit(L.x, L.floor, L.z, 1.1 * s, k * 0.35); };
+      if (api.torch) rag(api.torch); if (api.torches) api.torches.forEach(rag);
       // ---- someone alight ----
       for (let n = people.length - 1; n >= 0; n--) {
         const P = people[n], B = P.npc.burning; P.t += dt;
@@ -794,7 +797,7 @@ export function makeFire(scene) {
     /** Nothing burning, no scorch, no burned flesh (leaving a place). */
     clear() {
       for (const P of people) unwrap(P);
-      fires.length = 0; people.length = 0; bursts.length = 0; api.puffs = null; scorched = 0; api.torch = null; glow.visible = false; glow.count = 0; drawn = 0;
+      fires.length = 0; people.length = 0; bursts.length = 0; api.puffs = null; scorched = 0; api.torch = null; api.torches = null; glow.visible = false; glow.count = 0; drawn = 0;
       for (const S of sets) { S.n = 0; S.flush(); }
       for (const n of scarred) if (n._burns) { n._burns.m.removeFromParent(); n._burns.g.dispose(); n._burns = null; }
       scarred.length = 0;

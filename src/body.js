@@ -28,6 +28,8 @@ import { weaponMesh } from './bar.js';
 import { markThing, bindOf } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
+import { WEAR } from './wear.js';
+import { mendingTools } from './models/workbench.js';
 import { gunMesh, gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
 
 // The gun in your hand (step 5b, D-080), in the view's own right, up and forward (metres from your eyes): at the
@@ -297,7 +299,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -383,6 +385,7 @@ export class PlayerBody {
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
+    this.fixShown(player, goals);
     // (The roll of bandage in your fingers.)
     if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
     if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
@@ -488,6 +491,7 @@ export class PlayerBody {
       const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
     }
+    if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
     // Mending a net (D-140, src/amends.js): a fold of it held up in the left hand, the needle through it and drawn tight with the right, as Eli does it.
     if (player.mending) {
       const M = player.mending, C = M.at.clone(), V = frame(0), u = (M.u % 2.6) / 2.6, thru = smooth(0, 0.25, u) * (1 - smooth(0.25, 0.4, u)), draw = smooth(0.4, 0.62, u) * (1 - smooth(0.78, 1, u));
@@ -547,7 +551,7 @@ export class PlayerBody {
       // Carrying: a small thing sits in the right hand; a crate is held between both, a hand on each side.
       const V = frame(1), o = held.body.translation(), O = new THREE.Vector3(o.x, o.y, o.z), h = held.half, big = twoHanded(held), lh = player.leftHeld;
       // (The palms are flat on the crate's sides near the top, thumbs along its top edge: where they show from above.)
-      const hold = held.mesh?.userData.hold;
+      const hold = lh && held.mesh?.userData.hold?.left ? { ...held.mesh.userData.hold, ...held.mesh.userData.hold.left } : held.mesh?.userData.hold;
       if (hold?.across) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[1] * 0.55).addScaledVector(V.U, -hold.r), dirn(V, -sg * 0.45, 0.1, 1), dirn(V, 0, 1, -0.1), 'cup'));      // (lying across both hands: a thigh)
       else if (big) both((sg) => palmOn(sg, O.clone().addScaledVector(V.R, sg * h[0]).addScaledVector(V.U, h[1] - 0.05).addScaledVector(V.F, -0.01), dirn(V, 0, 0.22, 1), V.R.clone().multiplyScalar(-sg), 'cup'));
       else if (hold) {
@@ -712,6 +716,32 @@ export class PlayerBody {
       out.l = palmOn(-1, c, f.addScaledVector(V.R, 0.25).normalize(), n, 'press', 1, 0.06);
     } else out.l = this.restHand(-1, frame, at, dirn);
     return out;
+  }
+  /**
+   * Mending a weapon (D-141, src/wear.js): it lies across in front of you, or on the workbench, held down by the left hand, and the right goes along it with a
+   * stone (an edge or a point) or an oily rag (the rest), pressing out toward its end and coming back lifted. A long one is held near its working end.
+   */
+  fixGoals(player, out, { frame, at, palmOn }) {
+    const X = player.fixing, W = armOf(X.kind), S = this.scale; let R, U, F, C;
+    if (X.bench) { const s = Math.sin(X.bench.yaw), c = Math.cos(X.bench.yaw); R = new THREE.Vector3(c, 0, -s); U = UP.clone(); F = new THREE.Vector3(-s, 0, -c); C = X.bench.at.clone().addScaledVector(U, W.r + 0.004); }
+    else { const V = frame(0.6); ({ R, U, F } = V); C = at(V, 0.03, -0.27 * S, 0.37 * S); }
+    const up = W.tip > 0.59 ? W.tip - 0.45 : 0, d = R.clone().addScaledVector(U, X.bench ? 0 : 0.12).addScaledVector(F, X.bench ? 0 : 0.1).normalize(), G = C.clone().addScaledVector(d, -0.2 * S);
+    // (Its edge up and a little toward you: that is what the stone is on.)
+    const lead = U.clone().addScaledVector(F, X.bench ? -0.25 : -0.45); lead.addScaledVector(d, -lead.dot(d)).normalize();
+    out.l = palmOn(-1, G.clone().addScaledVector(U, W.r), F.clone().addScaledVector(R, 0.3).addScaledVector(U, -0.25).normalize(), U.clone().negate(), HAND_POSES.grip, 1, gripAlong(W.r));
+    const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), near = 0.115, far = Math.max(near + 0.12, Math.min(W.tip - up - 0.03, 0.4));
+    const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35).addScaledVector(U, -0.3).normalize();
+    out.r = palmOn(1, c.clone().addScaledVector(lead, 0.013), f, n, 'cup', 1, 0.085);
+    this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
+  }
+  /** The weapon in the left hand and what the right works it with, where the hands really are once the arms are solved. */
+  fixShown(player, goals) {
+    const X = player.fixing, g = X && this.fixAt; if (!g) { if (this.fixObj) { this.fixObj.visible = false; this.stone.visible = this.rag.visible = false; } return; }
+    if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
+    if (!this.stone) { const T = mendingTools(); this.stone = T.stone; this.rag = T.rag; this.scene.add(this.stone, this.rag); }
+    const l = X.bench ? _b.set(0, 0, 0) : this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), tool = X.rag ? this.rag : this.stone;
+    this.fixObj.matrix.makeBasis(g.n, g.d, g.out).setPosition(g.p.clone().add(l)); this.fixObj.matrixWorldNeedsUpdate = true; this.fixObj.visible = true;
+    this.stone.visible = !X.rag; this.rag.visible = X.rag; const z = g.f.clone().addScaledVector(g.lead, -g.f.dot(g.lead)).normalize(); _gm.makeBasis(new THREE.Vector3().crossVectors(g.lead, z), g.lead, z); tool.quaternion.setFromRotationMatrix(_gm); tool.position.copy(g.c).add(r);
   }
   /** A hand held in view with nothing to do: fists up (F), or low and swaying (the menu's "always"). */
   restHand(sg, frame, at, dirn) {

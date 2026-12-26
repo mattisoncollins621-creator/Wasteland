@@ -991,5 +991,74 @@
     "file": "ludo_dog_whimper_3.ogg"
    }
   ]
+ },
+ "knifeHit": {
+  "gain": 0.8,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_knife_hit.ogg"
+   }
+  ]
+ },
+ "woodHit": {
+  "gain": 0.95,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_wood_hit.ogg"
+   }
+  ]
+ },
+ "pipeHit": {
+  "gain": 0.9,
+  "vary": 0.07,
+  "takes": [
+   {
+    "file": "ludo_pipe_hit.ogg"
+   }
+  ]
+ },
+ "shovelHit": {
+  "gain": 0.95,
+  "vary": 0.07,
+  "takes": [
+   {
+    "file": "ludo_shovel_hit.ogg"
+   }
+  ]
+ },
+ "woodBlock": {
+  "gain": 0.65,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_wood_block.ogg"
+   }
+  ]
+ },
+ "woodDrop": {
+  "gain": 0.7,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_wood_drop.ogg"
+   }
+  ]
+ },
+ "mend": {
+  "gain": 0.5,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_mend_1.ogg"
+   },
+   {
+    "file": "ludo_mend_2.ogg"
+   },
+   {
+    "file": "ludo_mend_3.ogg"
+   }
+  ]
  }
 }

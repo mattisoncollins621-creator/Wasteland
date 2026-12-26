@@ -1,0 +1,8 @@
+{
+ "about": "The words of build B (D-141): part 9 of the plan document's \"Phase 4 words\", exactly as Matt marked them final. Nothing here is a stand-in: an empty line has not been written yet, and tools/lint.mjs refuses to pass while there is one.",
+ "worn": ["", ""],
+ "nowWorn": ["", ""],
+ "mended": { "kit": "", "bench": "" },
+ "nothing": "",
+ "items": { "gutting_knife": "", "boat_hook": "", "gaff": "", "sickle": "", "shovel": "", "belaying_pin": "", "watch_club": "", "pipe": "", "baton": "", "torch": "", "mending_kit": "" }
+}

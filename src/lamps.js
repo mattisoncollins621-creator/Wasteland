@@ -71,7 +71,8 @@ export function makeStreetLights(points) {
       if (!on) return;
       glowMat.opacity = 0.95 * L; poolMat.opacity = LAMPS.poolStrength * L;
       // (A lantern somebody is carrying: its glow, its pool and its light go with it. No drawing more: they are part of the same two.)
-      for (const i of movers) { const p = points[i]; if (p.was === p.x + p.z * 31 + p.y * 977) continue; p.was = p.x + p.z * 31 + p.y * 977; glowGeo.attributes.position.setXYZ(i, p.x, p.y, p.z); poolGeo.attributes.position.array.set(square(p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true; const l = lights.find((x) => x.userData.lamp === i); if (l) l.position.set(p.x, p.y - 0.12, p.z); }
+      for (const i of movers) { const p = points[i]; if (p.was === p.x + p.z * 31 + p.y * 977) continue; p.was = p.x + p.z * 31 + p.y * 977; { const g = p.glow || p; glowGeo.attributes.position.setXYZ(i, g.x, g.y, g.z); }      // (`glow`: where its flame is, when its light is put somewhere else)
+        poolGeo.attributes.position.array.set(square(p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true; const l = lights.find((x) => x.userData.lamp === i); if (l) l.position.set(p.x, p.y - 0.12, p.z); }
       if (tick++ % 6 === 0) {
         const c = camera.position;
         for (let i = 0; i < n; i++) dist[i] = Math.hypot(points[i].x - c.x, points[i].z - c.z);
@@ -85,7 +86,7 @@ export function makeStreetLights(points) {
       for (const l of lights) {
         const i = l.userData.lamp, d = i < 0 ? Infinity : dist[i];
         const k = Math.min(1, Math.max(0, (LAMPS.far - d) / (LAMPS.far - LAMPS.near)));
-        l.intensity = LAMPS.intensity * L * k * k * (3 - 2 * k);
+        l.intensity = LAMPS.intensity * L * k * k * (3 - 2 * k) * (i < 0 ? 1 : points[i].strength ?? 1);
       }
     },
     dispose() { glowGeo.dispose(); glowMat.dispose(); poolGeo.dispose(); poolMat.dispose(); },

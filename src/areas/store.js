@@ -77,6 +77,8 @@ export async function buildStore() {
   const TOP = 1.03;
   loose('jug', -1.55, TOP, cz + 0.05); loose('bottle', -1.2, TOP, cz - 0.03); loose('lantern', 0.95, TOP, cz); loose('bowl', -0.93, TOP, cz + 0.12);      // (clear of where Amos wipes)
   loose('mug', TX - 0.2, 0.76, TZ + 0.1); loose('candle', TX + 0.15, 0.76, TZ - 0.2);
+  // (What he has to sell to work with and see by, his until things are sold: D-141.)
+  a.thing('sickle-1', 'sickle', [-2.9, 1.06, 0.4]); a.thing('torch-1', 'torch', [0.42, TOP + 0.05, cz + 0.12]); a.thing('torch-2', 'torch', [0.4, TOP + 0.05, cz + 0.03]); a.thing('mending_kit-1', 'mending_kit', [1.22, TOP + 0.06, cz + 0.05]);
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
   a.clutterCount = c;

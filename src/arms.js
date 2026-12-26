@@ -38,6 +38,10 @@ export const ARMS = {
 export const TORCH = { r: 0.0165, foot: -0.08, tip: 0.414, flame: 0.31, half: [0.247, 0.029, 0.029] };
 /** What a pack can hold to fight with, in the order the wheel first puts them (guns are GUNS, src/combat.js). */
 export const HAND_WEAPONS = ['pry_bar', 'machete', 'gutting_knife', 'boat_hook', 'gaff', 'sickle', 'shovel', 'belaying_pin', 'watch_club', 'pipe', 'baton'];
+/** What a weapon sounds like: landing on somebody, stopped by `other` (wood on wood is wood, anything else is the harder of the two), and coming down on the ground. */
+export const landSound = (kind) => (ARMS[kind] || ARMS.pry_bar).sound[0];
+export const stopSound = (kind, other = null) => { const a = (ARMS[kind] || ARMS.pry_bar).sound[1], b = other && ARMS[other] ? ARMS[other].sound[1] : a; return a === 'woodBlock' || b === 'woodBlock' ? 'woodBlock' : a; };
+export const dropSound = (kind) => (kind === 'torch' ? 'woodDrop' : ARMS[kind]?.sound[2] || null);
 export const armOf = (kind) => ARMS[kind] || ARMS.pry_bar;
 export const bothHands = (kind) => !!ARMS[kind]?.off;
 
@@ -64,6 +68,10 @@ export function looseArm(kind, shape = null) {
   // (Along x, its far end toward -x, as the pry bar and the machete lie.)
   m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...LIE[A.flat].map((a) => new THREE.Vector3(...a)))); m.position.set(mid, 0, 0);
   // (Picked up to be thrown, it is held where it is held to fight with.)
-  g.userData.hold = { at: [mid, 0, 0], palm: [0, 1, 0], fingers: [0, 0, -1], tube: A.r, pose: 'round', off: 0, along: 0.095, turn: 0.2, lift: 0.02 };
+  if (kind === 'torch') {
+    // (A torch is held up, and in either hand: `left` is the left one's. D-141.)
+    const up = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0.965, -0.26).normalize()), back = up.clone().invert(), own = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(back).toArray();
+    g.userData.hold = { at: [mid, 0, 0], palm: own(0.94, 0.05, 0.34), fingers: own(-0.34, 0.12, -0.94), left: { palm: own(-0.94, 0.05, 0.34), fingers: own(0.34, 0.12, -0.94) }, tube: A.r, pose: 'round', off: 0, along: 0.095, turn: 0, tilt: up, reach: 0.5, lefty: true, aside: [0.24, -0.29], lift: -0.085 };
+  } else g.userData.hold = { at: [mid, 0, 0], palm: [0, 1, 0], fingers: [0, 0, -1], tube: A.r, pose: 'round', off: 0, along: 0.095, turn: 0.2, lift: 0.02 };
   return { mesh: g, half: A.half };
 }
