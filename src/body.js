@@ -727,11 +727,11 @@ export class PlayerBody {
     else { const V = frame(0.6); ({ R, U, F } = V); C = at(V, 0.03, -0.27 * S, 0.37 * S); }
     const up = W.tip > 0.59 ? W.tip - 0.45 : 0, d = R.clone().addScaledVector(U, X.bench ? 0 : 0.12).addScaledVector(F, X.bench ? 0 : 0.1).normalize(), G = C.clone().addScaledVector(d, -0.2 * S);
     // (Its edge up and a little toward you: that is what the stone is on.)
-    const lead = U.clone().addScaledVector(F, X.bench ? -0.25 : -0.45); lead.addScaledVector(d, -lead.dot(d)).normalize();
+    const lead = U.clone().addScaledVector(F, X.bench ? -0.2 : -0.3); lead.addScaledVector(d, -lead.dot(d)).normalize();
     out.l = palmOn(-1, G.clone().addScaledVector(U, W.r), F.clone().addScaledVector(R, 0.3).addScaledVector(U, -0.25).normalize(), U.clone().negate(), HAND_POSES.grip, 1, gripAlong(W.r));
     const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), near = 0.115, far = Math.max(near + 0.12, Math.min(W.tip - up - 0.03, 0.4));
-    const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35).addScaledVector(U, -0.3).normalize();
-    out.r = palmOn(1, c.clone().addScaledVector(lead, 0.013), f, n, 'cup', 1, 0.085);
+    const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35); f.addScaledVector(lead, -f.dot(lead)).normalize();      // (the hand lies along the face of the stone, whichever way that is)
+    out.r = palmOn(1, c.clone().addScaledVector(lead, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);      // (flat on it: bent, the fingers went through the stone)
     this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
   }
   /** The weapon in the left hand and what the right works it with, where the hands really are once the arms are solved. */

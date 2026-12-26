@@ -53,21 +53,23 @@
     out.stage = 'pack';
     { __wl.pack.toggle(true); await raf();
       const body = $('packbody'), text = () => body.textContent.replace(/\s+/g, ' ');
-      const groups = [...body.querySelectorAll('h3')].map((h) => h.textContent.replace(/\s+/g, ' ').trim());
-      const lines = [...body.querySelectorAll('.it')].map((el) => [...el.children].map((c) => c.textContent.trim()).join(' | '));
+      // (In five sections since phase 4, build B: D-141.)
+      const sect = async (id) => { body.querySelector(`button[data-sect="${id}"]`).click(); await raf(); }, groups = [], lines = [];
+      for (const id of ['weapons', 'clothes', 'food', 'quest', 'rest']) { await sect(id); groups.push(...[...body.querySelectorAll('h3')].map((h) => h.textContent.replace(/\s+/g, ' ').trim())); lines.push(...[...body.querySelectorAll('.it')].map((el) => [...el.children].map((c) => c.textContent.trim()).join(' | '))); }
+      await sect('weapons'); __wl.pack.toggle(false); __wl.pack.toggle(true); await raf();
       const first = { sel: __wl.pack.sel, about: $('packabout').textContent.replace(/\s+/g, ' ').trim(), ring: nav.current?.dataset?.kind };
-      body.querySelector('.it[data-kind="bandage"]').click(); await raf();
+      await sect('food'); body.querySelector('.it[data-kind="bandage"]').click(); await raf();
       const band = { sel: __wl.pack.sel, about: $('packabout').textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
       P.sheet.health = P.sheet.maxHealth - 12; $('packabout').querySelector('[data-act="use"]').click(); await raf();
       const used = { left: P.sheet.count('bandage'), healed: P.sheet.health > P.sheet.maxHealth - 12, line: lines.length && [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'bandage')?.textContent.replace(/\s+/g, ' ').trim() };
-      body.querySelector('.it[data-kind="dock_coat"]').click(); await raf(); $('packabout').querySelector('[data-act="wear"]').click(); await raf();
+      await sect('clothes'); body.querySelector('.it[data-kind="dock_coat"]').click(); await raf(); $('packabout').querySelector('[data-act="wear"]').click(); await raf();
       const worn = { gear: P.sheet.gear.outfit, line: [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'dock_coat')?.textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
-      body.querySelector('.it[data-kind="pamphlet"]').click(); await raf(); $('packabout').querySelector('[data-act="read"]').click(); await raf();
+      await sect('rest'); body.querySelector('.it[data-kind="pamphlet"]').click(); await raf(); $('packabout').querySelector('[data-act="read"]').click(); await raf();
       const read = { reader: __wl.reader.open, over: shown('readerbody'), bookStill: book.open }; key('KeyE'); await raf(); read.closed = !__wl.reader.open && book.open;
       const top = body.querySelector('.top').textContent.replace(/\s+/g, ' ').trim(), coin = body.querySelector('img.coin');
       P.sheet.add('salvage_leathers', 30); __wl.pack.renderPack(); await raf();
       const heavy = { over: P.sheet.overloaded, text: /Please lift only what you were issued\./.test(text()) && /Too heavy to run or jump\./.test(text()) };
-      P.sheet.remove('salvage_leathers', 30);
+      P.sheet.remove('salvage_leathers', 30); await sect('weapons');
       // The other two pages that were the old sheet.
       book.show('you'); await raf(); const you = $('youbody').textContent.replace(/\s+/g, ' ');
       // (a clean record for this page: what the watch have on you is judged in tools/law-check.js, and the checks before this one leave crimes behind)

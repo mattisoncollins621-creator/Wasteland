@@ -1590,7 +1590,7 @@ function raise(on = !body.fists) {
   if (on) { if (player.held && !player.leftHeld) player.toLeft(); } else player.toLeft(false);
   // (What to do with them is said in full the first time, and the first time after that you are only told which it is.)
   const what = player.club ? 'limb' : player.arms.includes(player.wield) ? player.wield : 'fists', short = what === 'limb' ? '' : what === 'fists' ? 'Fists.' : ARM[what] + '.';
-  hud.toast(!on ? 'Hands down: click to shove.' : handsTold[what] ? short : RAISED[what], !on || handsTold[what] ? 1400 : 5200); if (on) handsTold[what] = true;
+  hud.toast(!on ? 'Hands down: click to shove.' : handsTold[what] ? short : RAISED[what], !on || handsTold[what] ? 1400 : 5200); if (on) handsTold[what] = true; wheel.tick();
 }
 // The weapon wheel (D-141, src/wheel.js): a tap of 2, or of the D-pad's right side, is the gun, as it was; held, it opens the wheel, and so does F.
 const wheel = makeWheel({ player, hud, words: ARM_WORDS.worn, gun: () => `${player.gun.loaded} of ${GUNS.revolver.chamber}, ${player.sheet.count(GUNS.revolver.rounds)} more`, onStep: () => { playSound('knock', 0.25); rumble('knock'); },
@@ -1618,7 +1618,7 @@ function takeUp(kind) {
 /** 2 tapped: the gun out, or away; with no gun, whatever you last had up. */
 function drawGun() {
   if (!player.armed && !player.sheet.count('revolver')) { if (player.arms.length) raise(); else hud.toast('You have no gun.', 1500); return; }
-  if (!player.armed && player.held && !player.leftHeld) player.toLeft(); player.draw(); if (!player.armed && !body.fists) player.toLeft(false);
+  if (!player.armed && player.held && !player.leftHeld) player.toLeft(); player.draw(); if (!player.armed && !body.fists) player.toLeft(false); wheel.tick();
 }
 let wHold = null, fWas = false;
 const canWheel = () => playing() && !player.down && !player.gone && !player.swimming && !player.ladder && !player.sitting && !player.vaulting && !player.dragging && !player.tending && !player.mending;

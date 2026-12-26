@@ -94,6 +94,8 @@ export function makeNav() {
         const lap = vert ? Math.min(a.right, b.right) - Math.max(a.left, b.left) : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         found.push({ el, along, off: lap > 0 ? 0 : vert ? Math.abs(bx - ax) : Math.abs(by - ay), same: zone(el) === mine, pin: pinned(el, root) });
       }
+      // (A row of its own, `data-navrow`: the Pack's sections. Left and right come onto it only from within it: it is above you, not beside you. D-141.)
+      if (!vert) for (let i = found.length - 1; i >= 0; i--) { const row = found[i].el.closest('[data-navrow]'); if (row && !row.contains(from)) found.splice(i, 1); }
       // A bar pinned over a scrolling page (D-106) stands over whatever has scrolled under it: it is gone to only when
       // nothing else lies that way, or from within it. (Seen in the creator: scrolled part way, the hair colours lay
       // behind its Cancel and Done, and the ring went to the bar and never to them.)

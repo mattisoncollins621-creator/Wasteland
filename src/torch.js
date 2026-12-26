@@ -34,7 +34,10 @@ export function makeTorches({ player, area, fire, soundAt, setAlight, carries, t
         if (W && W.surface(p.x, p.z) > p.y && A.landAt(p.x, p.y + 0.3, p.z)?.wet) { api.out(d); soundAt('splash', p, 0.25, 12); continue; }
         if (d.burnt >= TORCHES.secs) { d.burnt = TORCHES.secs; api.out(d); if (d === player.held) tell(d); continue; }
         // (Thrown, and come to rest: whatever is under it may catch.)
-        if (d.flying) d.flew = d.flying.by || player; else if (d === player.held) d.flew = null; else if (d.flew && sp < 0.6) { { const by = d.flew; d.flew = null; if (Math.random() < TORCHES.ground.odds) { const y = A.floorAt(p.x, p.y + 0.1, p.z); if (Math.abs(p.y - y) < 0.5) fire.start({ x: p.x, y, z: p.z }, y, by, TORCHES.ground.life, { r: TORCHES.ground.r }); } } }
+        if (d.flying) d.flew = d.flying.by || player; else if (d === player.held) d.flew = null; else if (d.flew && sp < 0.6) {
+          const by = d.flew, y = A.floorAt(p.x, p.y + 0.1, p.z); d.flew = null;
+          if (Math.random() < TORCHES.ground.odds && Math.abs(p.y - y) < 0.5) fire.start({ x: p.x, y, z: p.z }, y, by, TORCHES.ground.life, { r: TORCHES.ground.r });
+        }
         // (It sinks over its last twenty seconds.)
         d.flame = Math.min(1, (d.flame || 0) + dt * 1.6); const left = TORCHES.secs - d.burnt, k = d.flame * Math.min(1, 0.35 + left / 30);
         if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < TORCHES.near) show.push({ x: p.x, y: p.y, z: p.z, vx: d === player.held ? player.vel?.x || 0 : v.x, vz: d === player.held ? player.vel?.y || 0 : v.z, floor: A.floorAt(p.x, p.y, p.z), k, size: TORCHES.size });

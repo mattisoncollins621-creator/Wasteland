@@ -290,7 +290,7 @@
       page.empty = document.querySelector('#searchbody .bettyline').textContent;
       out.loot = { page, table, had, onSheet, prompt, at, open, lines, paused, pad: padTook, steal: /Steal all/.test(text), took: took?.length, money: S.money - money0, betties, stolen: S.stack('bottle|s=goodhaven'), plain: S.stack('bottle'), count: S.count('bottle'),
         told: W.search.told, unseen: W.search.last?.seen === 0, empty: W.search.lines().length, after: B.pockets(who), words: W.items.markWords('bottle|s=goodhaven') };
-      W.pack.renderPack(); out.loot.packSays = /Bottle × 2\s*\(stolen\)/.test(document.getElementById('packbody').textContent);
+      W.pack.section = 'rest'; W.pack.renderPack(); W.pack.section = 'weapons'; out.loot.packSays = /Bottle × 2\s*\(stolen\)/.test(document.getElementById('packbody').textContent);
       W.book.hide(); await wait(200);
       // (Dropped and picked up again, a stolen thing is still stolen.)
       const dropped = P.dropFromPack('bottle|s=goodhaven'); await wait(600);
