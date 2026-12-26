@@ -9,6 +9,8 @@ import { bake, texture } from './models/kit.js';
 import { Swinger, updateSwingers } from './swing.js';
 import { duckTick } from './duck.js';
 import { looseBar, LOOSE_WEAPONS } from './bar.js';
+import { makeMendingKit } from './models/workbench.js';
+import { dropSound } from './arms.js';
 import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
 import { tableware, TABLEWARE } from './models/furniture.js';
@@ -44,6 +46,8 @@ const ammoBox = () => {
 //   near: metres at which it is at its full; far: metres at which it is gone. size: the pool's width against the
 //   thing's own (never under `least` metres). pulse: breaths a second. strength: how bright at its fullest.
 //   spark: the spark's width (m). most: glows shown at once (the nearest).
+/** Metres past which a small loose thing is not drawn. */
+export const SMALL_FAR = 24;
 export const GLOW = { near: 6, far: 9, size: 3.4, least: 0.42, pulse: 0.55, strength: 0.6, spark: 0.2, most: 8 };
 let glowParts = null;
 const glowKit = () => {
@@ -144,8 +148,8 @@ const CORPSE = [['Head', 'head', 0.14], ['lowerarm_l', 'leftArm', 0.085], ['lowe
 // (The same for a dog, on its feet as well: which leg a round went into, D-138; one in a leg counts as one in the body, and may take the leg off: src/main.js dogCuts.)
 const DOG_AT = [['head', 'head', 0.13], ['neck1', 'head', 0.1], ['frontLwrL', 'frontLeft', 0.06], ['frontLwrR', 'frontRight', 0.06], ['frontHorselinkL', 'frontLeft', 0.055], ['frontHorselinkR', 'frontRight', 0.055], ['frontUprL', 'frontLeft', 0.06], ['frontUprR', 'frontRight', 0.06],
   ['rearLwrL', 'rearLeft', 0.065], ['rearLwrR', 'rearRight', 0.065], ['rearHorselinkL', 'rearLeft', 0.055], ['rearHorselinkR', 'rearRight', 0.055], ['rearUprL', 'rearLeft', 0.07], ['rearUprR', 'rearRight', 0.07], ['spine_05', 'body', 0.17], ['spine_02', 'body', 0.17]];
-/** A loose thing's knock on landing: the least speed (m/s) it must lose in a frame to be heard, the loss that makes it a hard fall, and the seconds between two knocks of one thing. */
-export const THUD = { least: 1.6, hard: 4.2, wait: 0.3 };
+/** A loose thing's knock on landing: the least speed (m/s) it must lose in a frame to be heard, the loss that makes it a hard fall, the seconds between two knocks of one thing, and how long a place has to settle before any is heard. */
+export const THUD = { least: 1.6, hard: 4.2, wait: 0.3, settled: 1.5 };
 
 export class Area {
   constructor(id, label) {
@@ -615,6 +619,7 @@ export class Area {
     if (TABLEWARE.includes(kind)) ({ mesh, half } = tableware(kind));
     else if (kind === 'revolver') ({ mesh, half } = looseGun());
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
+    else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
     else if (kind === 'ammo_box') ({ mesh, half } = ammoBox());
     else if (kind === 'pamphlet_box') ({ mesh, half } = pamphletBox());
     else if (kind === 'pamphlet') ({ mesh, half } = pamphletPaper());
@@ -628,6 +633,7 @@ export class Area {
     let mesh, half;
     if (kind === 'revolver') ({ mesh, half } = looseGun());
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
+    else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
     else ({ mesh, half } = ammoBox());
     return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) ? 2 : 0.8 });
   }
@@ -662,6 +668,8 @@ export class Area {
       const near = [];
       for (const d of this.dynamics) {
         const t = d.body.translation(), dist = Math.hypot(t.x - hero.pos.x, t.z - hero.pos.z);
+        // (A small thing a long way off is a pixel or two, and costs as much to draw as one at your feet: D-141.)
+        if (!d.gore && !d.stall && (d.half[0] < 0.95 && d.half[1] < 0.06 || Math.max(...d.half) < 0.16)) d.mesh.visible = dist < SMALL_FAR;
         if (dist < GLOW.far && d !== hero.held && !d.gore && worth(d)) { d.glowDist = dist; near.push(d); } else if (d.glow) d.glow.visible = false;
       }
       near.sort((a, b) => a.glowDist - b.glowDist);
@@ -1050,10 +1058,10 @@ export class Area {
         }
       }
       if (this.onSound) {
-        if (lost > THUD.least && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown|pry_bar|machete)/.test(d.id)))) {
+        if (lost > THUD.least && this.time > THUD.settled && d !== this.hero?.held && this.time - (d.thudAt ?? -9) > THUD.wait && (d.gore || (d.wood ??= /^(crate|thrown)/.test(d.id) || (d.drops = dropSound(kindOf(d.id))) || false))) {
           d.thudAt = this.time;
           if (d.gore) this.onSound('splat', t, Math.min(1, 0.35 + lost / 8), 20);
-          else if (/^(pry_bar|machete)/.test(d.id)) this.onSound('barDrop', t, Math.min(1, 0.4 + lost / 5), 26);
+          else if (d.drops) this.onSound(d.drops, t, Math.min(1, 0.4 + lost / 5), 26);
           else this.onSound(lost > THUD.hard ? 'boxFall' : 'boxThud', t, Math.min(1, 0.4 + lost / (lost > THUD.hard ? 9 : 5)), 28);
         }
       }

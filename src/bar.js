@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { rodIn } from './hands.js';
 import { clubMesh } from './gear.js';
+import { HAND_WEAPONS, armMesh, armOf, looseArm, made } from './arms.js';
 
 /** r: how thick what the hand is round is (radius); head: where a swing meets something (the back of the hook: up, ahead); tip: the chisel's end; reach: metres from the fist to the head. */
 export const BAR = { r: 0.0165, head: [0.385, 0.02], tip: -0.165, reach: 0.385, half: [0.03, 0.29, 0.075] };
@@ -74,13 +75,13 @@ function looseMachete() {
   return { mesh: g, half: [0.32, 0.014, 0.034] };
 }
 /** Whatever a hand can hold to fight with, by its name in WEAPONS (src/combat.js). */
-export const weaponMesh = (kind) => (kind === 'machete' ? macheteMesh() : kind === 'watch_club' ? clubMesh() : barMesh());
-/** What lies about as a weapon and is picked up as one. */
-export const LOOSE_WEAPONS = new Set(['pry_bar', 'machete']);
+export const weaponMesh = (kind) => (made(kind) ? armMesh(kind) : kind === 'machete' ? macheteMesh() : kind === 'watch_club' ? clubMesh() : barMesh());
+/** What lies about as a weapon (or a torch) and is picked up as one. */
+export const LOOSE_WEAPONS = new Set([...HAND_WEAPONS, 'torch']);
 
 /** One to lie about, its middle at the origin, on its side: { mesh, half } as src/area.js wants a loose thing. */
 export function looseBar(kind = 'pry_bar') {
-  if (kind === 'machete') return looseMachete();
+  if (kind === 'machete') return looseMachete(); if (made(kind)) return looseArm(kind); if (kind === 'watch_club') return looseArm(kind, clubMesh());
   const g = new THREE.Group(), m = barMesh(); g.name = 'pry_bar'; m.rotation.set(0, 0, Math.PI / 2); m.position.set(0.115, 0, -0.03); m.rotation.y = 0; g.add(m);
   // (Carried in the hand like any other small thing: round the rag, the hook up.)
   g.userData.hold = { at: [0.115, 0, -0.03], palm: [0, 1, 0], fingers: [0, 0, -1], tube: BAR.r, pose: 'round', off: 0, along: 0.095, turn: 0.2, lift: 0.02 };
@@ -95,7 +96,7 @@ const _x = new THREE.Vector3(), _m = new THREE.Matrix4();
  */
 export function barInHand(hand, fit, scale = 1, hands = null, kind = 'pry_bar') {
   if (hands) {
-    const m = weaponMesh(kind), at = rodIn(BAR.r, hands.k); m.quaternion.setFromRotationMatrix(_m.makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+    const m = weaponMesh(kind), at = rodIn(armOf(kind).r, hands.k); m.quaternion.setFromRotationMatrix(_m.makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
     m.position.set(0, ...at); m.scale.setScalar(1 / (scale * hands.k)); hands.roots.r.add(m); return m;
   }
   const f = fit ? new THREE.Vector3(...fit.y) : new THREE.Vector3(0, -1, 0), n = fit ? new THREE.Vector3(...fit.z) : new THREE.Vector3(1, 0, 0);

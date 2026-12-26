@@ -161,7 +161,9 @@ export function struckMarks(npc, res, at, dx, dz) {
   p.y += (Math.random() - 0.5) * 0.06 * k; p.addScaledVector(_r, (Math.random() - 0.5) * 0.05 * k);
   if (blade) {
     const h = res.heavy ? 1 : 0, big = on === 'body' ? 1.5 : 1, sg = res.side === 'left' ? 1 : -1, line = new THREE.Vector3(); if (npc.lying) line.copy(_r).addScaledVector(_f.set(dx, 0, dz), 0.3); else if (res.side === 'left' || res.side === 'right') line.copy(_r).setY(0.3 * sg); else line.set(0, 1, 0).addScaledVector(_r, res.side === 'body' ? 0.8 : 0.25);
-    markBody(npc, on, p, { kind: CUT, r: 0.05 * k, k: 1, run: K.cut.run[h] * any() * big, line: line.normalize(), long: K.cut.long[h] * big * any() * k, w: K.cut.wide[h] * any() * k });
+    // (A point goes in where an edge goes across: a short mark, wide for its length, that runs more. D-141.)
+    const In = !!res.stab && res.side !== 'left' && res.side !== 'right';
+    markBody(npc, on, p, { kind: CUT, r: 0.05 * k, k: 1, run: K.cut.run[h] * any() * big * (In ? 1.5 : 1), line: line.normalize(), long: K.cut.long[h] * big * any() * k * (In ? 0.3 : 1), w: K.cut.wide[h] * any() * k * (In ? 1.25 : 1) });
     markBody(npc, on, p, { kind: BLOOD, r: (on === 'body' ? 0.075 : 0.042) * (1 + h * 0.4) * any() * k, k: 0.95, run: (on === 'body' ? 0.22 : 0.09) * any(), soak: 1 });
   } else if (res.weapon) {
     const h = res.heavy ? 1.3 : 1;

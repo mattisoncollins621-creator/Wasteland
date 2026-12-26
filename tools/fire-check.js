@@ -164,6 +164,15 @@
         out.dog = { went, there, nearest: r2(Math.hypot(dog.obj.position.x - cr.x, dog.obj.position.z - cr.z)), state: dog.state, sniffs: dog.pose };
       }
     }
+    // Somebody alight who is taken out of the place (gone through a door): the fire goes with them, and nothing that
+    // reaches them afterwards touches the body they no longer have. It stopped the physics for good, D-141.
+    {
+      const p = a.onNav(home.x + 4, home.y, home.z), n = new __wl.NPC(5, a, { at: [p.x, p.y, p.z] }); a.npcs.push(n); n.sheet.health = 12;
+      const G = out.taken = { lit: n.ignite(null, 'body') }; fire.ignite(n); await wait(700); G.alight = fire.people.some((x) => x.npc === n); a.removeNpc(n); G.gone = n.gone;
+      const h0 = n.sheet.health; await wait(1500); G.stops = n.sheet.health === h0; await until(() => !fire.people.some((x) => x.npc === n), 20000); G.out = !fire.people.some((x) => x.npc === n);
+      for (const f of [() => n.onStruck({ hit: true, damage: 99, down: true, lethal: true, weapon: 'pry_bar' }, null), () => n.die(null), () => n.goDown(null)]) f();
+      const y0 = P.pos.y; a.world.step(); await raf(); G.runs = Number.isFinite(P.body.translation().y) && Math.abs(P.pos.y - y0) < 1;
+    }
     delete P.update;
     P.pos.copy(start); P.body.setTranslation(P.pos, true); P.yaw = yaw0;
   } catch (e) { out.error = String(e?.stack || e).slice(0, 600); }

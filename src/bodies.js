@@ -53,7 +53,7 @@ export const POCKETS = {
   amos: { money: 12, items: ['key_store', 'pencil_stub', 'sweets'] },
   junie: { money: 4, items: ['work_gloves', 'crate_hook', 'chalk', 'first_betty'] },
   faye: { money: 2, items: ['key_room', 'pamphlet', 'pen', 'associate_badge', 'tea_tin'] },
-  gus: { money: 9, items: [] }, remy: { money: 6, items: [] }, nola: { money: 3, items: [] },
+  gus: { money: 9, items: ['watch_club'] }, remy: { money: 6, items: ['watch_club'] }, nola: { money: 3, items: ['watch_club'] },      // (the club off their belt: src/gear.js. They have another in a few days: D-141)
   g: { money: 20, items: ['trade_goods', 'photograph', 'pry_bar'] },        // the drifter (his revolver and rounds fall where he does)
 };
 /** The two who collect the dead: stand-in looks from the bodies and heads there are (their own come with the town,
@@ -85,7 +85,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
   const pockets = (who) => {
     const base = who[0] === 'p' ? POCKETS[who.slice(2)] : who === 'g' ? POCKETS.g : null, took = mem().pockets[who];
     const money = base ? base.money + (who === 'g' ? mem().drifter?.took || 0 : 0) : who[0] === 'f' ? Math.floor(seeded(+who.slice(2) + 77)() * (BODIES.few + 1)) : 0, items = [...(base?.items || [])];
-    for (const k of took?.gone || []) { const i = items.indexOf(k); if (i >= 0) items.splice(i, 1); }
+    for (const k of took?.gone || []) { if (k === 'watch_club' && clock.day - (took.club ?? -9) >= BODIES.purse) continue; const i = items.indexOf(k); if (i >= 0) items.splice(i, 1); }
     return { money: took?.robbed != null && clock.day - took.robbed < BODIES.purse ? 0 : money, items };
   };
 
@@ -143,7 +143,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       const have = s.stack(key); count = Math.min(count, have); if (!count) return null;
       s.remove(key, count);
       mine.add(key, count, api.free(n) ? null : { s: TOWN_ID });
-      for (let i = 0; i < count; i++) P.gone.push(kindOfKey(key));
+      for (let i = 0; i < count; i++) P.gone.push(kindOfKey(key)); if (kindOfKey(key) === 'watch_club') P.club = clock.day;
       return { key, n: count };
     },
     /** You have taken from `n`'s pockets (once for each time their pockets are opened): theft, if anyone sees. */
@@ -252,7 +252,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     },
 
     /** What somebody carried has fallen from their hand (or they have it back): their pockets remember. */
-    parted(n, kind, gone) { const w = whoOf(n), T = (mem().pockets[w] ??= { gone: [], robbed: null }); T.gone ??= []; const i = T.gone.indexOf(kind); if (gone && i < 0) T.gone.push(kind); else if (!gone && i >= 0) T.gone.splice(i, 1); },
+    parted(n, kind, gone) { const w = whoOf(n), T = (mem().pockets[w] ??= { gone: [], robbed: null }); T.gone ??= []; const i = T.gone.indexOf(kind); if (gone && kind === 'watch_club') T.club = clock.day; if (gone && i < 0) T.gone.push(kind); else if (!gone && i >= 0) T.gone.splice(i, 1); },
     /** What time has done to a body nobody was watching: gone (collected, cleared away, or up and about), or still there. */
     stillThere(rec, place) {
       const now = clock.total;

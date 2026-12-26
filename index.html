@@ -63,6 +63,18 @@
   #vitals .bleed::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .4em; background: #a3231c; border-radius: 0 50% 50% 50%; transform: rotate(45deg); animation: bleeds 1.3s ease-in-out infinite; } @keyframes bleeds { 50% { opacity: .35; } }
   #vitals .bar.stam { height: 6px; margin-top: 5px; } #vitals .bar.stam i { background: linear-gradient(#78b84f, #3c7428); }
   .hurt { color: #ff9a80; }
+  /* The weapon wheel (D-141, src/wheel.js): eight places round a ring and your fists at the bottom, on the play screen's own dark plate and worn brass. */
+  #wheel { position: fixed; left: 50%; top: 50%; width: min(430px, 82vh); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 6;
+    background: radial-gradient(circle, rgba(18, 15, 11, .74) 0 27%, rgba(18, 15, 11, .5) 27.4% 67%, rgba(18, 15, 11, .18) 70%, rgba(18, 15, 11, 0) 71%); }
+  #wheel::before { content: ''; position: absolute; inset: 22.5%; border: 1px solid rgba(176, 141, 74, .55); border-radius: 50%; } 
+  #wheel > i { position: absolute; width: 20.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; border: 1px solid rgba(176, 141, 74, .5); background: radial-gradient(circle at 50% 40%, rgba(64, 54, 38, .92), rgba(26, 21, 15, .92)); box-shadow: 0 1px 5px rgba(0, 0, 0, .55); }
+  #wheel > i.none { width: 5%; opacity: .4; background: none; } #wheel > i.now { border-color: var(--cream); }
+  #wheel > i.lit { width: 24%; border: 2px solid #e8b46a; background: radial-gradient(circle at 50% 40%, rgba(122, 98, 56, .96), rgba(52, 41, 25, .96)); box-shadow: 0 0 14px rgba(232, 180, 106, .45); }
+  #wheel b { position: absolute; inset: 9%; background-image: url(assets/ui/arms.webp); background-size: 500% 400%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .7)); }
+  #wheel u { position: absolute; left: 24%; right: 24%; bottom: 7%; height: 3px; background: rgba(0, 0, 0, .6); border-radius: 2px; overflow: hidden; } #wheel u s { display: block; height: 100%; background: #b9b08c; } #wheel u s.st1 { background: #d8a04a; } #wheel u s.st2 { background: #cf4a3a; }
+  #wheel .mid { position: absolute; left: 24%; right: 24%; top: 50%; transform: translateY(-50%); text-align: center; } #wheel .mid strong { display: block; font-size: calc(var(--ui) * 1.02); font-weight: 700; } #wheel .mid span { font-size: calc(var(--ui) * .76); color: #d9c9a0; }
+  #wheel .how { position: absolute; left: -20%; right: -20%; top: 103%; text-align: center; font-size: calc(var(--ui) * .74); } #wheel .how kbd { display: inline-block; border: 1px solid var(--brass); border-radius: 3px; padding: 0 .3em; font: inherit; font-size: .88em; font-weight: 700; background: rgba(18, 16, 12, .55); }
+  body.wheeling #prompt, body.wheeling #cross, body.wheeling #rose, body.wheeling #help { visibility: hidden; }
   /* Who you are fighting, under the compass (D-070). */
   #foe { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: none; text-align: center; min-width: 190px; pointer-events: none; font-size: calc(var(--ui) * .68); }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
@@ -171,6 +183,15 @@
   :is(#packbody, #searchbody) .head { display: flex; gap: 8px; padding: 0 6px; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: #5f563f; } :is(#packbody, #searchbody) .head span:first-child { flex: 1; } :is(#packbody, #searchbody) .head span + span { flex: 0 0 5.9em; text-align: right; }
   :is(#packbody, #searchbody) .about h4 { font-size: 1.05em; } :is(#packbody, #searchbody) .about .acts { margin-top: 8px; } :is(#packbody, #searchbody) .about .acts button { margin: 3px 6px 3px 0; }
   :is(#packbody, #searchbody) .coin { width: 1.5em; height: 1.5em; vertical-align: -0.42em; margin-right: .15em; }
+  /* The Pack's five sections (D-141), a row across the top; the pictures of what you fight with; what is on the wheel; how worn it is. */
+  #packbody .sects { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px; border-bottom: 2px solid var(--green); }
+  #packbody .sects button { background: none; color: var(--ink); border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; margin: 0; padding: 3px 10px 4px; font-size: .92em; box-shadow: none; } #packbody .sects button.on { background: var(--green); color: var(--cream); } #packbody .sects button small { opacity: .7; }
+  #packbody .sects kbd { font: 700 .72em Georgia, serif; border: 1px solid var(--rule); border-radius: 3px; padding: 0 .4em; color: #5f563f !important; background: none !important; margin: 0 2px; }
+  .armpic { display: inline-block; width: 1.75em; height: 1.75em; margin: -.3em .35em -.45em -.2em; background-image: url(assets/ui/arms.webp); background-size: 500% 400%; vertical-align: baseline; }
+  :is(#packbody, #searchbody) .it span:first-child:has(> .armpic) { padding-left: 1.9em; text-indent: -1.9em; } .armpic, .onwheel { text-indent: 0; }
+  .armpic.big { float: right; width: 5.6em; height: 5.6em; margin: -4px -4px 2px 8px; border-radius: 50%; background-color: rgba(63, 107, 71, .16); }
+  .onwheel { display: inline-block; width: .62em; height: .62em; margin-left: .5em; border: 2px solid var(--brass); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--paper); background: var(--brass); opacity: .85; }
+  #packbody .cond { display: flex; align-items: center; gap: 8px; clear: right; margin: .3em 0; } #packbody .cond u { flex: 1; max-width: 150px; height: 6px; background: #bba67c; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; } #packbody .cond s { display: block; height: 100%; background: var(--green); } #packbody .cond s.st1 { background: #b9822e; } #packbody .cond s.st2 { background: var(--red); }
   #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
   #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody td .seal { margin-right: 10px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
   #mapcanvas { display: block; margin: 0 auto; }
@@ -356,11 +377,13 @@
           <kbd>Tab</kbd> the handbook (<kbd>J</kbd> opens it at Assignments) · <kbd>M</kbd> or <kbd>Esc</kbd> pause (in full screen, hold <kbd>Esc</kbd> to leave it) · <kbd>P</kbd> quicksave · <kbd>L</kbd> twice, load the quicksave<br>
           In the handbook: <kbd>1</kbd> to <kbd>7</kbd> turn to a page, the arrows move, <kbd>Enter</kbd> chooses, <kbd>Tab</kbd> or <kbd>Esc</kbd> closes it<br>
           Talking: <kbd>1</kbd> to <kbd>9</kbd> or the arrows and <kbd>E</kbd> pick a reply, <kbd>Q</kbd> goes back or walks away<br>
-          Fighting: <kbd>F</kbd> fists or weapon up, hold <kbd>F</kbd> to change (with an arm or a leg in your hand, F swings that) · beaten, somebody may beg: <kbd>E</kbd> lets them go · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands, when the shield shows: a parry, and your next blow is quicker and harder) · <kbd>Q</kbd> dodge<br>
+          Fighting: <kbd>F</kbd> fists or weapon up (with an arm or a leg in your hand, F swings that) · beaten, somebody may beg: <kbd>E</kbd> lets them go · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands, when the shield shows: a parry, and your next blow is quicker and harder) · <kbd>Q</kbd> dodge<br>
           Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): flick the mouse or the right stick and your blows come from that side until you flick another way: left or right a hook, down the body, up a straight one<br>
           Combinations: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+          The weapon wheel: hold <kbd>2</kbd> or <kbd>F</kbd>, point with the mouse and click, or turn the mouse wheel; <kbd>2</kbd> closes it. What is on it is chosen in the Pack<br>
+          Weapons wear with use: a repair kit (in the Pack) or the workbench on the quay (hold <kbd>E</kbd>) fixes them · a torch lights itself when you take it in your hand<br>
           The revolver: <kbd>2</kbd> draw or put away · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>
-          Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists or weapon (hold to change) · right stick click lock on · D-pad up wait, down the handbook, left crouch, right the revolver (then RT fire, RB reload) · View quicksave · Menu pause<br>
+          Xbox controller: sticks move and look · RB light · RT heavy · LT block · B dodge · A jump · X use · Y fists or weapon (hold: the weapon wheel) · right stick click lock on · D-pad up wait, down the handbook, left crouch, right the revolver (then RT fire, RB reload), held the weapon wheel (right stick points, RT takes, D-pad right closes) · View quicksave · Menu pause<br>
           Controller in menus: D-pad or left stick move · A choose · B back · LB and RB turn the handbook's pages · right stick scrolls · a name box opens a keyboard (A types, B deletes, Menu finishes)<br>
           Testing: <kbd>B</kbd> run the benchmark (about 4 minutes, hands off) · <kbd>K</kbd> throw a test crate</p>
         </details>

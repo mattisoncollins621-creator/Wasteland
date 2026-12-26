@@ -1,0 +1,33 @@
+{
+ "about": "The words of build B (D-141): part 9 of the plan document's \"Phase 4 words\", exactly as Matt marked them final (Dec 26). Nothing here is a stand-in: tools/lint.mjs refuses to pass while a line is empty or is not the plan doc's.",
+ "worn": [
+  "beat up",
+  "badly beat up"
+ ],
+ "nowWorn": [
+  "Your {weapon} is getting beat up. It won’t hit as hard now.",
+  "Your {weapon} is badly beat up. It won’t break, but it needs fixing."
+ ],
+ "mended": {
+  "kit": "Your {weapon} is in better shape. That used up the kit.",
+  "bench": "Everything you have is as good as new."
+ },
+ "nothing": "Nothing you have needs fixing.",
+ "burnt": {
+  "mark": "burned out",
+  "now": "Your torch just burned out."
+ },
+ "items": {
+  "gutting_knife": "A short, sharp knife for cleaning fish. It’s quick, but you have to get in close.",
+  "boat_hook": "A long pole with an iron point and a hook. It takes both hands, and it keeps people off you.",
+  "gaff": "A big barbed hook on a short pole, for hauling fish into a boat. People come in about the same way.",
+  "sickle": "A curved blade for cutting saltwheat. It’ll come in around somebody’s guard.",
+  "shovel": "A rusty old shovel. It takes both hands, and it puts people on the ground.",
+  "belaying_pin": "A short wooden pin off a ship, for tying off rope. It makes a quick little club.",
+  "watch_club": "One of the town watch’s clubs, with an iron band around the end. Nobody’s going to believe they gave it to you.",
+  "pipe": "A rusty pipe with the elbow still on it. It’s slow, but it hits hard.",
+  "baton": "A green club with the Company’s mark on it, made for their guards. There aren’t many left.",
+  "torch": "A stick with tarred rags on the end. It burns for about five minutes, and it can start a fire if you throw it.",
+  "mending_kit": "A stone, a rag and some oil. There’s enough to fix up one weapon, but maybe not all the way."
+ }
+}

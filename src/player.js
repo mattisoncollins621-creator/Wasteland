@@ -1,11 +1,14 @@
 // First-person player on Rapier's built-in character controller (walking, stairs, slopes, pushing loose objects).
 import * as THREE from 'three';
-import { kindOf, item, kindOfKey, marksOf } from './items.js';
+import { kindOf, item, inWords, kindOfKey, marksOf } from './items.js';
 import { PAST_BODIES } from './ragdoll.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { PLAYER } from './config.js';
 import { sitForward, sitBottom } from './assets.js';
-import { beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
+import { HAND_WEAPONS, armOf, bothHands } from './arms.js';
+import { usedKey, keenOf } from './wear.js';
+import { LOOSE_WEAPONS } from './bar.js';
+import { blowOf, beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
 import { CLIMB, ladderInfo } from './ladders.js';
 
@@ -215,7 +218,7 @@ const NAMES = { crate: 'crate', thrown: 'crate', mug: 'mug', bowl: 'bowl', plate
 export const LOOK_GUARD = { first: 2, settle: 0.15, spike: 900 };
 /** What to call a loose thing in prompts, from its id ("mug-3" is a mug). */
 // (Anything else that has a name in src/items.js goes by it: a bandage on a stall is not a "thing", D-092.)
-export const thingName = (id) => NAMES[String(id).split('-')[0]] || item(kindOf(id)).name.toLowerCase() || 'thing';
+export const thingName = (id) => NAMES[String(id).split('-')[0]] || inWords(kindOf(id)) || 'thing';
 
 export class Player {
   constructor(camera, dom) {
@@ -265,6 +268,7 @@ export class Player {
       if (H.skip > 0 || performance.now() - H.at < LOOK_GUARD.settle * 1000) { if (H.skip > 0) H.skip--; H.dropped++; return; }
       if (Math.abs(e.movementX) > LOOK_GUARD.spike || Math.abs(e.movementY) > LOOK_GUARD.spike) { H.dropped++; return; }
       if (!this.enabled) return;
+      if (this.wheelUp) { this.onWheelMouse?.(e.movementX, e.movementY); return; }        // (it moves about the weapon wheel: src/wheel.js)
       if (this.lock) { this.aimBy(e.movementX * LOCK.aim, e.movementY * LOCK.aim); return; }   // locked on: the mouse aims the blow
       this.yaw -= e.movementX * 0.0022;
       this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * 0.0022));
@@ -333,7 +337,8 @@ export class Player {
     this.viewTick(dt);
     const k = this.keys, pad = this.stick;
     this.kneelTick(dt); this.lockTick(dt);
-    if (this.lock || this.kneel) {
+    if (this.wheelUp) this.onWheelStick?.(pad.lookX, pad.lookY);
+    else if (this.lock || this.kneel) {
       // Locked on: a flick of the right stick (or the mouse) chooses where your blows go, and it stays so.
       if (this.enabled && Math.hypot(pad.lookX, pad.lookY) > LOCK.flick) { this.aim.x = pad.lookX; this.aim.y = pad.lookY; this.aimPad = true; }
       else if (this.aimPad) { this.aim.x = this.aim.y = 0; this.aimPad = false; }
@@ -342,7 +347,7 @@ export class Player {
     } else if (this.enabled && (pad.lookX || pad.lookY)) {
       this.yaw -= pad.lookX * PAD_LOOK.turn * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt));
     }
-    if (this.enabled) {
+    if (this.enabled && !this.wheelUp) {
       const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
       if (k.has('ArrowLeft')) this.yaw += turn;
       if (k.has('ArrowRight')) this.yaw -= turn;
@@ -417,7 +422,7 @@ export class Player {
     if (this.step) { const S = this.step, was = stepped(S); S.t = Math.min(S.dur, S.t + dt); const go = (stepped(S) - was) * S.len; mx += S.x * go; mz += S.z * go; if (S.t >= S.dur) this.step = null; }
     if (this.lock && !(this.step && !this.step.out) && !this.dodge) {
       // (Locked on, you come no nearer than arm's length by walking: LOCK.near.)
-      const c = this.lock.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 1, on = (mx * dx + mz * dz) / d, room = Math.max(0, d - LOCK.near[this.wields ? 1 : 0]);
+      const c = this.lock.fightPos(_c), dx = c.x - this.pos.x, dz = c.z - this.pos.z, d = Math.hypot(dx, dz) || 1, on = (mx * dx + mz * dz) / d, room = Math.max(0, d - (this.wields ? armOf(this.wields).stand : LOCK.near[0]));
       if (on > room) { mx -= dx / d * (on - room); mz -= dz / d * (on - room); }
     }
     // (To your place beside them: gathering pace, and slowing as you get there.)
@@ -929,11 +934,12 @@ export class Player {
     const hit = this.area.world.castRay(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, true, undefined, PAST_BODIES, this.collider);      // (through a limp body's parts: what lies under an arm can be reached)
     // (A crate that stands at an errand's end is held still, not loose: until D-123 it was not seen here, and could not be taken.)
     const d = this.area.inCart(new RAPIER.Ray(this.camera.position, _dir), CARRY.reach, hit) || this.area.looseOf(hit?.collider.parent());
-    return d && Math.max(...d.half) <= CARRY.maxHalf ? d : null;
+    return d && (Math.max(...d.half) <= CARRY.maxHalf || LOOSE_WEAPONS.has(kindOf(d.id))) ? d : null;
   }
 
   /** Pick up a loose thing (from lookAtLoose). */
   pickUp(d) {
+    if (d && item(kindOf(d.id)).big) return false;         // (a boat hook is not held out in one hand: it is taken, D-141)
     if (!d || d.gone || this.held) return false;       // (gone: it left the world between the key going down and now)
     const b = d.body, c = b.collider(0);
     if (d.placed) {                                    // (a crate of somebody's errand, D-122: loose from here on)
@@ -956,7 +962,7 @@ export class Player {
   holdTarget(out) {
     // Big things (crates) lower, further out and more to the side, so they don't fill the view.
     const big = this.held && twoHanded(this.held);
-    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), r = big ? 0.03 : this.leftHeld ? -0.2 : 0.17;
+    const p = Math.max(-1.15, Math.min(0.7, this.pitch - (big ? 0.78 : 0.5))), side = this.held?.mesh?.userData.hold?.aside, r = big ? 0.03 : this.leftHeld ? side?.[1] ?? -0.2 : side?.[0] ?? 0.17;
     out.set(-Math.sin(this.yaw) * Math.cos(p), Math.sin(p), -Math.cos(this.yaw) * Math.cos(p)).multiplyScalar(this.holdAt).add(this.camera.position);
     out.x += Math.cos(this.yaw) * r; out.z -= Math.sin(this.yaw) * r;
     out.y += (this.held?.mesh?.userData.hold?.lift || 0) - (this.leftHeld ? 0.05 : 0);          // (a lantern, hung from the hand, is carried higher)
@@ -1018,10 +1024,15 @@ export class Player {
    *  fight or shoot (D-133); or back. False if it will not go there. */
   toLeft(on = true) {
     const d = this.held; if (!on) { this.leftHeld = false; return true; }
-    if (!d || this.throwing || twoHanded(d) || d.mesh?.userData.hold?.pose !== 'hook') return false;
+    if (!d || this.throwing || twoHanded(d) || !(d.mesh?.userData.hold?.pose === 'hook' || d.mesh?.userData.hold?.lefty)) return false;
     this.leftHeld = true; return true;
   }
 
+  /** What you carry goes into your pack, if it is a thing for a pack (the wheel, D-141): with whatever marks it has. */
+  stow() {
+    const d = this.held; if (!d || d.gore || !this.sheet || item(kindOf(d.id)).handsOnly) return false; const kind = kindOf(d.id);
+    this.throwing = null; this.release(); if (!this.sheet.add(kind, 1, d.marks || null)) return false; this.area.take(d); return true;
+  }
   /** Put it down gently where it is (it drops the last few centimetres). */
   putDown() { this.throwing = null; const b = this.held?.body; if (!b) return false; const v = b.linvel(); this.release({ x: v.x * 0.2, y: Math.min(v.y, 0) * 0.2, z: v.z * 0.2 }); return true; }
 
@@ -1249,8 +1260,10 @@ export class Player {
   get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && (!this.held || this.leftHeld) && !this.dragging && !this.down && !!this.sheet?.alive; }
   /** Whether you have a pry bar with you. */
   /** What there is in your pack to fight with, by its name in WEAPONS. */
-  get arms() { return ['pry_bar', 'machete'].filter((k) => this.sheet?.count(WEAPONS[k].item)); }
+  get arms() { return HAND_WEAPONS.filter((k) => this.sheet?.count(WEAPONS[k].item)); }
   get hasBar() { return this.arms.length > 0; }
+  /** What is in your hand does this share of its harm, for how worn it is (src/wear.js, D-141). */
+  get keen() { const k = this.wields, key = k && k !== 'limb' ? usedKey(this.sheet, k) : null; return key ? keenOf(key) : 1; }
   /** What is in your right hand to fight with, raised: 'pry_bar', or null (your fists, or nothing raised). */
   get wields() { return !this.fistsUp || this.armed ? null : this.club ? 'limb' : this.wield && this.sheet?.count(WEAPONS[this.wield]?.item) ? this.wield : null; }
   /**
@@ -1346,7 +1359,7 @@ export class Player {
    */
   attack(kind = 'light', side = this.side) {
     if (!this.canFight || this.punchCool > 0 || this.dodge || this.armed) return false;
-    const W = WEAPONS[this.wields] || WEAPONS.fists, bar = this.wields, A = W[kind] || W.light, heavy = !!A.heavy;
+    const W = WEAPONS[this.wields] || WEAPONS.fists, bar = this.wields, A = blowOf(W, kind, side), heavy = !!A.heavy, far = bar ? armOf(bar).from : 0;
     // (With nothing left you can still throw a light one, weakly; a heavy blow needs something behind it.)
     if (heavy && this.sheet.stamina <= 0) { this.onTired?.('heavy'); return false; }
     const S = SIDES[side] || SIDES.head, q = quick(this); let windup = (A.windup + S.windup) * q; this.pick = side; this.step = null;
@@ -1365,7 +1378,7 @@ export class Player {
     let at = null, dip = 0, stepIn = 0, lean = (bar ? BARHAND.lean : MELEE.lean)[heavy ? 1 : 0] * this.sway;      // how far your head goes down and forward with the blow
     // (A body with shorter arms than the tallest leans that much further in, so its fist gets as near from the same step.)
     const short = Math.max(0, Math.min(MELEE.leanMore, MELEE.armLong - (this.armLen ?? MELEE.armLong)));
-    lean += short; if (bar) lean += Math.max(0, 0.385 - (this.club?.long ?? W.long)) * 0.8;
+    lean += short; if (this.club && bar) lean += Math.max(0, 0.385 - this.club.long) * 0.8;
     if (who) {
       if (this.fistsUp) this.lockOn(who);
       at = this.markOn(who, side, !!bar);
@@ -1373,7 +1386,7 @@ export class Player {
       // (To something low you stoop: your head and shoulders go down and forward with the fist.)
       const flat = Math.hypot(at.x - cam.x, at.z - cam.z), drop = cam.y - at.y;
       dip = Math.max(0, Math.min(0.6, drop - 0.5)); lean += 0.45 * dip;
-      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - ((bar ? BARHAND.reach : MELEE.reach) - short);
+      const lack = Math.hypot(Math.max(0, flat - lean), Math.max(0, drop - dip - 0.2)) - ((bar ? far : MELEE.reach) - short);
       const stepBy = Math.max(0, Math.min(A.lunge + (this.lock === who ? LOCK.close : 0), lack));
       // (From further off it takes that much longer to get there.)
       windup += Math.max(0, stepBy - 0.35) * MELEE.far; stepIn = stepBy;
@@ -1581,7 +1594,7 @@ export class Player {
   }
   /** How far your head goes down and in with a blow at `at`, so that the arm reaches it from where you kneel. */
   leanTo(at, bar) {
-    const V = this.punchView; if (!V) return; const flat = Math.hypot(at.x - this.pos.x, at.z - this.pos.z), fall = this.pos.y + this.eye - GROUND.drop - at.y, far = Math.hypot(flat, fall) || 1, need = Math.max(0.1, Math.min(GROUND.lean, far - (bar ? BARHAND.reach : MELEE.reach) + 0.06));
+    const V = this.punchView; if (!V) return; const flat = Math.hypot(at.x - this.pos.x, at.z - this.pos.z), fall = this.pos.y + this.eye - GROUND.drop - at.y, far = Math.hypot(flat, fall) || 1, need = Math.max(0.1, Math.min(GROUND.lean, far - (bar ? armOf(this.wields).from : MELEE.reach) + 0.06));
     V.lean = need * flat / far; V.dip = need * fall / far;
   }
   /** Up off your knee again. from: somebody who is getting up themselves: you are out of their way. */
@@ -1621,7 +1634,7 @@ export class Player {
     K.idle = 0; let res;
     // (The dead take no more harm, but what is in your hand marks them, and a blade takes them apart: D-137.)
     if (n.state === 'dead') {
-      const kd = { hit: true, corpse: true, damage: 0, down: false, lethal: false, heavy: !!A.heavy, side: b.dir, weapon: A.weapon || null, blade: !!A.blade, soft: !!A.soft, attack: A.name, gore: (A.gore || 0) * 0.7, stagger: 0, push: 0 };
+      const kd = { hit: true, corpse: true, damage: 0, down: false, lethal: false, heavy: !!A.heavy, side: b.dir, weapon: A.weapon || null, blade: !!A.blade, chop: !!A.chop, stab: !!A.stab, soft: !!A.soft, attack: A.name, gore: (A.gore || 0) * 0.7, stagger: 0, push: 0 };
       this.area.onWound?.(n, kd, this); n.limpKnock?.(b.dir === 'body' ? 'body' : 'head', { x: (Math.random() - 0.5) * 0.4, y: -0.3, z: (Math.random() - 0.5) * 0.4 }); this.onImpact?.(A.weapon ? kd : null, A.weapon ? n : null, b.kind); return this.lastPunch = { who: n, res: null, kind: b.kind };
     }
     // (Out cold is out cold, whatever is left of their health; `flat`: only knocked over, with their wits about them.)

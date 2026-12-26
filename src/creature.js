@@ -233,7 +233,7 @@ export class Creature {
     }
   }
   onStruck(res, by) {
-    if (this.state === 'dead') return;
+    if (this.state === 'dead' || this.gone) return;
     if (!this.sheet.alive && this.staysHurt(res)) { this.sheet.health = LAID.low; res.down = false; res.hurt = true; }
     this.area?.onWound?.(this, res, by);                      // blood (src/gore.js)
     if (res.hit) { this.voice('yelp'); this.voiceT = 1.2; }
@@ -324,6 +324,7 @@ export class Creature {
   }
 
   die(by = null) {
+    if (this.gone) return;      // (as with people: Npc.die)
     this.state = 'dead'; this.blow = null; this.foe = null;
     // (Dead where it lay: what held it up lets go, and it settles.)
     if (this.hurt) { this.hurt = null; this.untouchable = true; this.rag.bones.spine_05?.scale.setScalar(1); this.rag.start(); return; }

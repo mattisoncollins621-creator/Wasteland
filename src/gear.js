@@ -165,7 +165,7 @@ export class WatchGear {
   }
   /** After: what they hold goes where the hands have gone, and what hangs, hangs. */
   hold(dt) {
-    const n = this.n, k = n.scale, drawn = (n.eyeD2 ?? 0) < CARRY.far ** 2 && n.obj.visible; this.club.visible = drawn && n.wields !== 'watch_club';
+    const n = this.n, k = n.scale, drawn = (n.eyeD2 ?? 0) < CARRY.far ** 2 && n.obj.visible; this.club.visible = drawn && n.wields !== 'watch_club' && n.sheet.count('watch_club') > 0;
     if (this.slung) {
       const inHands = this.gunW > 0.35 && !this.lying; this.slung.visible = !inHands && drawn; this.gun.visible = inHands;
       if (inHands) { _x.crossVectors(this.dir, this.up).normalize(); this.gun.quaternion.setFromRotationMatrix(_m.makeBasis(_x, this.up, _z.copy(this.dir).negate())); this.gun.position.copy(this.at); this.gun.scale.setScalar(1); }

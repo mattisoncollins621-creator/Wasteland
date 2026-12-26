@@ -56,15 +56,36 @@ ATTACKS.barLight = { name: 'pry bar', weapon: 'pry_bar', finishes: true, reach: 
 ATTACKS.barHeavy = { name: 'heavy blow of the pry bar', weapon: 'pry_bar', finishes: true, heavy: true, reach: 1.32, lunge: 0.9, damage: [21, 30], windup: 0.46, cooldown: 1.2, stagger: 0.95, push: 1.2, floors: true, tire: 22, gore: 0.8 };
 // (The machete, D-137: a little lighter and quicker; it cuts, so it knocks nobody down and shoves less, a bare arm stops little of it, and the last of somebody's health
 // taken with it is their life. What it takes off, and when: src/main.js, BLADE.)
-ATTACKS.bladeLight = { name: 'machete', weapon: 'machete', blade: true, finishes: true, reach: 1.18, lunge: 0.75, damage: [11, 17], windup: 0.29, cooldown: 0.68, stagger: 0.5, push: 0.35, tire: 9, gore: 0.6 };
-ATTACKS.bladeHeavy = { name: 'heavy blow of the machete', weapon: 'machete', blade: true, finishes: true, heavy: true, reach: 1.34, lunge: 0.9, damage: [21, 31], windup: 0.43, cooldown: 1.12, stagger: 0.8, push: 0.7, tire: 20, gore: 1 };
+ATTACKS.bladeLight = { name: 'machete', weapon: 'machete', blade: true, chop: true, finishes: true, reach: 1.18, lunge: 0.75, damage: [11, 17], windup: 0.29, cooldown: 0.68, stagger: 0.5, push: 0.35, tire: 9, gore: 0.6 };
+ATTACKS.bladeHeavy = { name: 'heavy blow of the machete', weapon: 'machete', blade: true, chop: true, finishes: true, heavy: true, reach: 1.34, lunge: 0.9, damage: [21, 31], windup: 0.43, cooldown: 1.12, stagger: 0.8, push: 0.7, tire: 20, gore: 1 };
 // (Somebody's arm or leg, held by the wrist or the ankle: D-137. It hurts less than a bar; what it does to whoever sees it coming is another matter: NERVE.limb, src/npc.js.)
 ATTACKS.limbLight = { name: 'severed limb', weapon: 'limb', soft: true, reach: 1.05, lunge: 0.75, damage: [6, 10], windup: 0.3, cooldown: 0.72, stagger: 0.55, push: 0.6, tire: 9, gore: 0.45 };
 ATTACKS.limbHeavy = { name: 'heavy blow of a severed limb', weapon: 'limb', soft: true, heavy: true, reach: 1.2, lunge: 0.9, damage: [12, 19], windup: 0.44, cooldown: 1.15, stagger: 0.85, push: 1.1, floors: true, tire: 20, gore: 0.7 };
-// (The watch's club, D-140: wood, with an iron band. They want you down, not dead: it never finishes anybody.)
-ATTACKS.clubLight = { name: 'club', weapon: 'watch_club', reach: 1.15, lunge: 0.75, damage: [10, 14], windup: 0.32, cooldown: 0.8, stagger: 0.6, push: 0.6, tire: 10, gore: 0.2 };
-ATTACKS.clubHeavy = { name: 'heavy blow of the club', weapon: 'watch_club', heavy: true, reach: 1.32, lunge: 0.9, damage: [18, 26], windup: 0.47, cooldown: 1.25, stagger: 0.95, push: 1.2, floors: true, tire: 21, gore: 0.45 };
+// (The watch's club, D-140: wood, with an iron band. They want you down, not dead: in their hands it never finishes anybody, `gentle`.)
+ATTACKS.clubLight = { name: 'club', weapon: 'watch_club', finishes: true, reach: 1.15, lunge: 0.75, damage: [10, 14], windup: 0.32, cooldown: 0.8, stagger: 0.6, push: 0.6, tire: 10, gore: 0.2 };
+ATTACKS.clubHeavy = { name: 'heavy blow of the club', weapon: 'watch_club', finishes: true, heavy: true, reach: 1.32, lunge: 0.9, damage: [18, 26], windup: 0.47, cooldown: 1.25, stagger: 0.95, push: 1.2, floors: true, tire: 21, gore: 0.45 };
+/**
+ * The hand weapons of build B (D-141), each with its own way of fighting. blade: it opens skin, and the last of somebody's health taken with it is their life; chop:
+ * it can take an arm, a leg or a head off (src/main.js, BLADE); stab: a straight blow and one to the body go in, where the ones from the side cut. round: it comes round
+ * a raised guard (a sickle's inside edge). A push under nothing pulls them in (a gaff). `turn`: what a blow from the side is, where that is another thing (a boat hook is thrust, or swept round).
+ */
+const weapon = (item, name, own, light, heavy) => { const L = { name, weapon: item, finishes: true, lunge: 0.75, ...own, ...light }, H = { name: `heavy blow of the ${name}`, weapon: item, finishes: true, heavy: true, lunge: 0.9, ...own, ...heavy }; ATTACKS[`${item}Light`] = L; ATTACKS[`${item}Heavy`] = H; return { light: L, heavy: H }; };
+const SWINGS = { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' }, CUTS = { head: 'a stab at the head', left: 'a cut from the left', right: 'a cut from the right', body: 'a stab into the body' };
+const hand = (item, name, long, A, sides = SWINGS, turn = null) => ({ name, item, long, ...A, ...(turn ? { turn } : {}), sides });
+const POINTED = { blade: true }, HOOK = weapon('boat_hook', 'boat hook', { ...POINTED, stab: true }, { reach: 1.9, damage: [10, 15], windup: 0.38, cooldown: 0.95, stagger: 0.6, push: 0.7, tire: 12, gore: 0.5 }, { reach: 2.1, damage: [19, 28], windup: 0.52, cooldown: 1.35, stagger: 0.95, push: 1.2, tire: 24, gore: 0.85 });
+const GAFF = weapon('gaff', 'gaff', { ...POINTED }, { reach: 1.32, damage: [11, 16], windup: 0.35, cooldown: 0.82, stagger: 0.6, push: 0.3, tire: 11, gore: 0.55 }, { reach: 1.5, damage: [20, 29], windup: 0.5, cooldown: 1.25, stagger: 0.95, push: 0.9, tire: 22, gore: 0.9 });
+/** What a blow of `kind` with weapon W, aimed at `side`, is. */
+export const blowOf = (W, kind, side) => (side === 'left' || side === 'right' ? W.turn?.[kind] : null) || W[kind] || W.light;
 export const WEAPONS = {
+  gutting_knife: hand('gutting_knife', 'gutting knife', 0.15, weapon('gutting_knife', 'gutting knife', { ...POINTED, stab: true }, { reach: 1.0, damage: [8, 12], windup: 0.2, cooldown: 0.5, stagger: 0.38, push: 0.15, tire: 6, gore: 0.5 }, { reach: 1.12, damage: [18, 26], windup: 0.36, cooldown: 0.88, stagger: 0.6, push: 0.3, tire: 14, gore: 0.85 }), CUTS),
+  boat_hook: hand('boat_hook', 'boat hook', 1.24, HOOK, { head: 'a thrust at the head', left: 'a sweep from the left', right: 'a sweep from the right', body: 'a thrust into the body' },
+    { light: { ...HOOK.light, blade: false, stab: false, damage: [8, 12], push: 0.9, gore: 0.2 }, heavy: { ...HOOK.heavy, blade: false, stab: false, damage: [15, 22], floors: true, gore: 0.4 } }),
+  gaff: hand('gaff', 'gaff', 0.66, GAFF, { ...SWINGS, left: 'a hook from the left', right: 'a hook from the right' }, { light: GAFF.light, heavy: { ...GAFF.heavy, push: -0.6, opens: true } }),
+  sickle: hand('sickle', 'sickle', 0.27, weapon('sickle', 'sickle', { ...POINTED, chop: true, round: true }, { reach: 1.05, damage: [10, 15], windup: 0.28, cooldown: 0.64, stagger: 0.46, push: 0.2, tire: 8, gore: 0.65 }, { reach: 1.2, damage: [20, 29], windup: 0.42, cooldown: 1.05, stagger: 0.75, push: 0.5, tire: 18, gore: 1 }), { ...CUTS, head: 'an overhead cut', body: 'a cut across the body' }),
+  shovel: hand('shovel', 'shovel', 0.44, weapon('shovel', 'shovel', {}, { reach: 1.25, damage: [13, 19], windup: 0.4, cooldown: 0.96, stagger: 0.75, push: 0.85, tire: 13, gore: 0.35 }, { reach: 1.42, damage: [25, 36], windup: 0.56, cooldown: 1.45, stagger: 1.1, push: 1.5, floors: true, tire: 26, gore: 0.85 })),
+  belaying_pin: hand('belaying_pin', 'belaying pin', 0.26, weapon('belaying_pin', 'belaying pin', {}, { reach: 1.0, damage: [8, 12], windup: 0.24, cooldown: 0.56, stagger: 0.52, push: 0.45, tire: 7, gore: 0.2 }, { reach: 1.15, damage: [16, 22], windup: 0.38, cooldown: 0.95, stagger: 0.8, push: 0.9, floors: true, tire: 17, gore: 0.45 })),
+  pipe: hand('pipe', 'pipe', 0.53, weapon('pipe', 'pipe', {}, { reach: 1.28, damage: [12, 18], windup: 0.36, cooldown: 0.84, stagger: 0.68, push: 0.75, tire: 12, gore: 0.35 }, { reach: 1.45, damage: [23, 32], windup: 0.51, cooldown: 1.3, stagger: 1, push: 1.3, floors: true, tire: 24, gore: 0.8 })),
+  baton: hand('baton', 'baton', 0.42, weapon('baton', 'baton', {}, { reach: 1.17, damage: [10, 14], windup: 0.26, cooldown: 0.62, stagger: 0.72, push: 0.55, tire: 8, gore: 0.2 }, { reach: 1.34, damage: [18, 25], windup: 0.4, cooldown: 1.02, stagger: 1.1, push: 1, floors: true, tire: 17, gore: 0.45 })),
   watch_club: { name: 'club', item: 'watch_club', long: 0.385, light: ATTACKS.clubLight, heavy: ATTACKS.clubHeavy,
     sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
   limb: { name: 'severed limb', item: null, long: 0.3, light: ATTACKS.limbLight, heavy: ATTACKS.limbHeavy,
@@ -86,8 +107,9 @@ export const TOUCH = 0.22;
  *  it cannot be tapped all day).
  *  open: seconds the one whose blow was turned reels, and how much harder they are hit meanwhile.
  *  bare: the same share for a bare arm against something held in the hand (light, heavy): a forearm stops less of a pry bar.
+ *  round: the least a guard lets through of what comes round it (a sickle).
  *  guardArc: a guard only stops what comes from in front (radians each side). dodge: seconds a dodge cannot be hit. */
-export const FIGHT = { fleeBelow: 0.35, limbChance: 0.45, hitBase: 0.75, block: [0.2, 0.5], bare: [0.45, 0.7], parry: 0.24, cue: 0.38, again: 0.5, open: 1.1, openPower: 1.5, guardArc: 1.25, dodge: 0.3 };
+export const FIGHT = { fleeBelow: 0.35, limbChance: 0.45, hitBase: 0.75, block: [0.2, 0.5], bare: [0.45, 0.7], round: 0.6, parry: 0.24, cue: 0.38, again: 0.5, open: 1.1, openPower: 1.5, guardArc: 1.25, dodge: 0.3 };
 
 /**
  * Where an aimed blow goes (D-077). `head` is the plain straight blow. A hook comes round from the side: a little
@@ -223,7 +245,7 @@ export const quick = (attacker) => clamp(1 - ((attacker.sheet ?? attacker).skill
 export function strike(attacker, target, attack, rnd = Math.random, how = null) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
   const S = how?.side ? SIDES[how.side] : null;
-  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, soft: !!attack.soft, clash: false };
+  const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, chop: !!attack.chop, stab: !!attack.stab && (how?.side === 'head' || how?.side === 'body'), soft: !!attack.soft, clash: false };
   if (!A.alive || !T.alive) return out;
   let def = target.defence?.(attacker, attack) || null; const open = !!target.open;
   if (!attack.certain) A.use('melee', 1);
@@ -246,18 +268,19 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker) * (attacker.sure || open || target.helpless ? 1 : hitChance(attacker, target))) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
   // (Steel on steel: `clash`. A bare arm stops less of it.)
   out.clash = out.blocked && !!attack.weapon && !!target.wields && !attack.soft && target.wields !== 'limb';
-  if (out.blocked) power *= (attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0];
+  if (out.blocked) power *= Math.max((attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0], attack.round ? FIGHT.round : 0);
+  if (attack.weapon) power *= attacker.keen ?? 1;                             // (worn: src/wear.js)
   out.damage = attack.harmless ? 0 : T.hurt(power, out.limb);
   if (S?.wind && T.spend) T.spend(S.wind * (out.blocked ? 0.5 : 1));           // a blow to the body takes their wind
   out.down = !T.alive;
   // (Beaten down with a weapon they are knocked out. The last of somebody's health taken while they are on the ground is their
   // life: unless they are somebody this cannot happen to, `spared`.)
-  if (out.down && attack.finishes && (attack.blade || target.lying) && !target.spared) out.lethal = true;
+  if (out.down && attack.finishes && (attack.blade || target.lying) && !target.spared && !attacker.gentle) out.lethal = true;
   const reel = (S?.stagger ?? 1) * (how?.stagger ?? 1);
   out.stagger = (out.blocked ? (attack.heavy ? attack.stagger * 0.5 : 0) : attack.stagger) * reel;
   out.push = out.blocked ? attack.push * (attack.heavy ? 0.6 : 0.25) : attack.push;
   out.floored = (!!attack.floors || !!how?.floors) && !out.blocked && !out.down;
-  out.opened = !!how?.opens && !out.blocked && !out.down;
+  out.opened = (!!how?.opens || !!attack.opens) && !out.blocked && !out.down;
   // (How bloody: what the attack says, and the last blow of a combination draws blood whatever it was.)
   out.gore = out.blocked || attack.harmless ? 0 : Math.max(attack.gore || 0, how?.power > 1 ? 0.35 : 0);
   return out;
@@ -270,7 +293,7 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
 export function finish(attacker, target, attack) {
   const spared = !!target.spared, A = attacker.sheet ?? attacker; A.use?.('melee', 1);
   return { hit: true, damage: spared ? 0 : Math.max(0, (target.sheet ?? target).health), limb: null, down: true, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false,
-    side: null, turn: 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, clash: false, gore: Math.max(0.6, attack.gore || 0), lethal: !spared, finish: true };
+    side: null, turn: 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, chop: !!attack.chop, stab: !!attack.stab, clash: false, gore: Math.max(0.6, attack.gore || 0), lethal: !spared, finish: true };
 }
 
 /**

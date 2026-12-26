@@ -13,7 +13,10 @@
 //   s  stolen, and where from (the town's id): hard to sell there (build 6), evidence later (crime and law)
 //   f  fresh: the game day it was caught or baked (food spoils in build 8; nothing sets or reads it yet)
 //   d  dirty: 1 to 3 (clothes, build 8; nothing sets or reads it yet)
+//   w  worn: hundredths of a weapon worn away, in fives (src/wear.js), or of a torch burnt (src/torch.js) (D-141)
 // `item(key)` answers for a key as for a kind.
+
+import WORDS from './data/arms.words.json';
 
 export const ITEMS = {
   mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true, worth: 1, about: 'A heavy mug. It breaks if you throw it, and people hear it.' },
@@ -33,12 +36,25 @@ export const ITEMS = {
   leg: { name: 'Leg', lb: 9, kind: 'junk', handsOnly: true, worth: 0, about: 'Somebody’s leg. Carry it in your hands.' },
   pamphlet: { name: 'Greater Good pamphlet', lb: 0.05, kind: 'note', reads: 'pamphlet', worth: 0, about: 'One of Faye’s pamphlets. Read it to see what the Company people tell folks.' },
   // Faye's box of them (step 8, D-096): hers, so taking it is theft; it can be carried, dropped, sunk or burned.
-  pamphlet_box: { name: 'Pamphlet box', lb: 6, kind: 'junk', hold: true, worth: 0, about: 'Faye’s box, with her stack of pamphlets inside. You can carry it, give it back, burn it or sink it.' },
+  pamphlet_box: { name: 'Pamphlet box', lb: 6, kind: 'quest', hold: true, worth: 0, about: 'Faye’s box, with her stack of pamphlets inside. You can carry it, give it back, burn it or sink it.' },
   // The Cult's banner from the square, once you have pulled it down for Odessa (step 6, D-092).
-  cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'junk', worth: 0, about: 'The banner from the corner of the square. Odessa wants it.' },
+  cult_banner: { name: 'Cult banner', lb: 1.5, kind: 'quest', worth: 0, about: 'The banner from the corner of the square. Odessa wants it.' },
   // The first weapon held in the hand (phase 4, build 3, D-133; src/bar.js). (The pack says nothing of it yet: its line is the Story chat's to write.)
   pry_bar: { name: 'Pry bar', lb: 4.5, kind: 'weapon', hold: true, worth: 18, about: 'A plain steel pry bar, with a rag wrapped around the grip. Big enough to fight with.' },
   machete: { name: 'Machete', lb: 1.5, kind: 'weapon', hold: true, worth: 24, about: 'A broad machete with a nicked edge, for cutting marsh reeds. It’ll cut more than reeds.' },
+  // The rest of act one's hand weapons, the torch and what mends them (phase 4, build B, D-141; src/arms.js). What is said of each is the Story chat's.
+  // big: it takes both hands, so it cannot be held in one to be thrown.
+  gutting_knife: { name: 'Gutting knife', lb: 0.4, kind: 'weapon', hold: true, worth: 8, about: '' },
+  boat_hook: { name: 'Boat hook', lb: 5, kind: 'weapon', big: true, worth: 14, about: '' },
+  gaff: { name: 'Gaff', lb: 2.6, kind: 'weapon', hold: true, worth: 16, about: '' },
+  sickle: { name: 'Saltwheat sickle', lb: 1.6, kind: 'weapon', hold: true, worth: 12, about: '' },
+  shovel: { name: 'Shovel', lb: 5, kind: 'weapon', big: true, worth: 12, about: '' },
+  belaying_pin: { name: 'Belaying pin', lb: 1.4, kind: 'weapon', hold: true, worth: 6, about: '' },
+  watch_club: { name: 'Watch club', lb: 2.2, kind: 'weapon', hold: true, worth: 15, about: '' },
+  pipe: { name: 'Length of pipe', lb: 4, kind: 'weapon', hold: true, worth: 5, about: '' },
+  baton: { name: 'Company baton', lb: 2, kind: 'weapon', hold: true, worth: 90, about: '' },
+  torch: { name: 'Torch', lb: 1.2, kind: 'light', hold: true, worth: 2, about: '' },
+  mending_kit: { name: 'Repair kit', lb: 1.5, kind: 'mend', mends: true, worth: 10, about: '' },
   // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
   revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon', worth: 120, about: 'A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead.' },
   rounds: { name: '.38 round', lb: 0.03, kind: 'ammo', worth: 1, about: 'One round for the revolver.' },
@@ -99,10 +115,15 @@ export const kindOfKey = (key) => { const s = String(key), i = s.indexOf('|'); r
 /** A key's marks: { s: 'goodhaven' } ({}: none). */
 export const marksOf = (key) => { const out = {}, parts = String(key).split('|'); for (let i = 1; i < parts.length; i++) { const j = parts[i].indexOf('='); if (j > 0) out[parts[i].slice(0, j)] = parts[i].slice(j + 1); } return out; };
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
-export const markWords = (key) => Object.keys(marksOf(key)).map((k) => MARK_WORDS[k] || k).join(', ');
+export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : MARK_WORDS[k] || k)).filter(Boolean).join(', '); };
+/** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */
+const wearWord = (kind, w) => (kind === 'torch' ? (w >= 100 ? WORDS.burnt.mark : '') : w >= 70 ? WORDS.worn[1] : w >= 35 ? WORDS.worn[0] : '');
 
 export const SLOTS = ['outfit', 'head', 'face', 'pack'];
 
 /** What a loose thing's id names: "mug-3" → mug, "crate-12" → crate, "thrown-2" → thrown. */
 export const kindOf = (id) => String(id).replace(/[-_]\d+$/, '').replace(/-.*$/, '');
+/** A thing's name inside a sentence: "pry bar", but "Company baton" (a name keeps its capital; the Story chat, "Phase 4 words", part 9). */
+export const inWords = (kind) => item(kind).name.toLowerCase().replace(/\b(company|cult|greater good)\b/g, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase()));
 export const item = (kind) => ITEMS[kindOfKey(kind)] || { name: kindOfKey(kind), lb: 1, kind: 'junk', worth: 0, about: '' };
+for (const [k, t] of Object.entries(WORDS.items)) ITEMS[k].about = t;      // (what is said of build B's things is kept with the rest of its words)

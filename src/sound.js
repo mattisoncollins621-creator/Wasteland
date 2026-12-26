@@ -98,6 +98,14 @@ export const SOUND_LIST = [
   { kind: 'ragLit', group: 'The world', name: 'A rag being lit', when: 'You light a molotov to throw it' },
   { kind: 'fireBomb', group: 'The world', name: 'A molotov bursting', when: 'A molotov breaks and its oil goes up' },
   { kind: 'dogWhimper', group: 'The dog', name: 'Dog whimpering', when: 'The dog lies badly hurt' },
+  // Phase 4's build B (D-141), made the same way (Matt's card, Dec 25: "Yes, make them").
+  { kind: 'knifeHit', group: 'Fighting', name: 'Knife landing', when: 'A gutting knife lands on someone' },
+  { kind: 'woodHit', group: 'Fighting', name: 'Wooden club landing', when: 'A belaying pin, a watch club or a baton lands on someone' },
+  { kind: 'pipeHit', group: 'Fighting', name: 'Length of pipe landing', when: 'A pipe lands on someone' },
+  { kind: 'shovelHit', group: 'Fighting', name: 'Shovel landing', when: 'A shovel lands on someone' },
+  { kind: 'woodBlock', group: 'Fighting', name: 'Wood stopping a blow', when: 'A blow is stopped by a wooden club, or stops one' },
+  { kind: 'woodDrop', group: 'Fighting', name: 'Wooden club falling', when: 'A club or a torch comes down on the ground' },
+  { kind: 'mend', group: 'The world', name: 'A weapon being fixed', when: 'Each stroke of the stone as you fix a weapon' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
 ];

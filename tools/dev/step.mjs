@@ -3,7 +3,7 @@
 // Usage: node tools/dev/step.mjs <script.js> <out folder> [width] [height]       (on the built dist/)
 // The script is an async function given T: T.run(seconds, each) steps the game (each(t): called every frame; returning
 // true ends it), T.shot(name, [camera x, y, z], [look at x, y, z], fov) draws one picture, T.own(name) one through your
-// own eyes. What it returns is printed. tools/dev/sheet.py puts the pictures side by side.
+// own eyes; await T.page(name) the whole page as it is seen, what is written over the game with it. What it returns is printed. tools/dev/sheet.py puts the pictures side by side.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=s
 const page = await (await browser.newContext({ viewport: { width: +w, height: +h } })).newPage();
 const seen = new Set(); page.on('pageerror', (e) => { const k = String(e.stack || e).slice(0, 700); if (!seen.has(k)) { seen.add(k); console.log('PAGE ERROR', k); } });
 page.on('console', (m) => { if (m.type() === 'log' && m.text().startsWith('>')) console.log(m.text()); });
+await page.exposeFunction('__snap', (name) => page.screenshot({ path: `${out}/${name}.png` }).then(() => true));
 await page.addInitScript(() => {
   const raf = window.requestAnimationFrame.bind(window), real = performance.now.bind(performance); let own = false, now = 0, id = 0; const due = new Map();
   window.requestAnimationFrame = (f) => { if (!own) return raf(() => (own ? due.set(++id, f) : f(real()))); due.set(++id, f); return id; };
@@ -36,7 +37,7 @@ try {
       run(sec, each) { for (let t = 0; t < sec; t += 1 / 30) { step(); if (each?.(t)) return t; } return sec; },
       picture(name) { on = true; step(1000 / 30); on = false; T.shots[name] = asked; },
       shot(name, pos, look, fov = 50) { const c = g.camera; g.view(pos, look, true); const f = c.fov; c.fov = fov; c.updateProjectionMatrix(); const u = c.updateProjectionMatrix; T.picture(name); c.fov = f; c.updateProjectionMatrix = u; c.updateProjectionMatrix(); g.view(null); },
-      own(name) { g.view(null); T.picture(name); } };
+      own(name) { g.view(null); T.picture(name); }, async page(name) { on = true; step(1000 / 30); on = false; await window.__snap(name); } };
   });
   await page.evaluate(() => window.__own(0)); await page.waitForTimeout(150);      // (the frame already asked of the browser comes in under the new clock)
   const r = await page.evaluate(`(${fs.readFileSync(script, 'utf8').trim().replace(/;$/, '')})(window.T)`);

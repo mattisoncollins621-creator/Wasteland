@@ -3135,3 +3135,76 @@ Why some of them can’t use any:
 - **Gus** has his own lines, and he’s the one who put the hook there.
 
 - **The drifter** doesn’t have a door.
+
+## Phase 4 words, part 9: hand weapons, wear and repair (final, Dec 26)
+
+A copy of part 9 of the plan doc's "Phase 4 words" tab, taken 2026-12-26 (tab revision 96), for build B (D-141). It's plain working text, so it skips the outside review, as part 1 did. The game reads it from `src/data/arms.words.json`, and the lint holds the two together.
+
+### 1. What the Pack says of each
+
+| Item (its key) | Description |
+| --- | --- |
+| Gutting knife (gutting_knife) | A short, sharp knife for cleaning fish. It’s quick, but you have to get in close. |
+| Boat hook (boat_hook) | A long pole with an iron point and a hook. It takes both hands, and it keeps people off you. |
+| Gaff (gaff) | A big barbed hook on a short pole, for hauling fish into a boat. People come in about the same way. |
+| Saltwheat sickle (sickle) | A curved blade for cutting saltwheat. It’ll come in around somebody’s guard. |
+| Shovel (shovel) | A rusty old shovel. It takes both hands, and it puts people on the ground. |
+| Belaying pin (belaying_pin) | A short wooden pin off a ship, for tying off rope. It makes a quick little club. |
+| Watch club (watch_club) | One of the town watch’s clubs, with an iron band around the end. Nobody’s going to believe they gave it to you. |
+| Length of pipe (pipe) | A rusty pipe with the elbow still on it. It’s slow, but it hits hard. |
+| Company baton (baton) | A green club with the Company’s mark on it, made for their guards. There aren’t many left. |
+| Torch (torch) | A stick with tarred rags on the end. It burns for about five minutes, and it can start a fire if you throw it. |
+| Repair kit (mending_kit) | A stone, a rag and some oil. There’s enough to fix up one weapon, but maybe not all the way. |
+
+### 2. How worn a weapon is, after its name
+
+| State | Words |
+| --- | --- |
+| Worn | beat up |
+| Badly worn | badly beat up |
+
+### 3. When a weapon gets there
+
+| When | Words |
+| --- | --- |
+| It has just become worn | Your {weapon} is getting beat up. It won’t hit as hard now. |
+| It has just become badly worn | Your {weapon} is badly beat up. It won’t break, but it needs fixing. |
+
+### 4. After a repair
+
+| Where | Words |
+| --- | --- |
+| With a kit | Your {weapon} is in better shape. That used up the kit. |
+| At the workbench | Everything you have is as good as new. |
+
+(No weapon is named at the bench on purpose: it fixes everything, and the line only plays for the last one.)
+
+### 5. At the workbench, with nothing to fix
+
+Nothing you have needs fixing.
+
+### 6. The torch
+
+| When | Words |
+| --- | --- |
+| After its name, once it's used up | burned out |
+| On the screen, when it goes out | Your torch just burned out. |
+
+### 7. The Pack's sections
+
+- **The small Company phrase for “Quest things”:** On Loan To You
+- **Notes and keys** stay under The rest. Once a note or a key belongs to a quest, it goes under Quest things until that quest closes, and then it goes back.
+
+### 8. Build B's own labels
+
+“Mend” sounds British for anything but nets and cloth, so these change (Matt, Dec 26). The nets keep “mend.” The keys in the code can stay.
+
+| Where | Was | Now |
+| --- | --- | --- |
+| The item's name | Mending kit | Repair kit |
+| The Pack, on a weapon | Mend it | Fix it |
+| The Pack, on the kit | Mend your (weapon) | Fix your (weapon) |
+| At the workbench | hold E to mend your (weapon) | hold E to fix your (weapon) |
+| At the workbench, nothing to fix | nothing of yours to mend | nothing of yours to fix |
+
+**For the build:** “Company” keeps its capital inside a sentence, so it's “Your Company baton,” and not “Your company baton.”

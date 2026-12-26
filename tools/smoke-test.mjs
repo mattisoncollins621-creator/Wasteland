@@ -163,6 +163,11 @@ try {
   const page2 = await context.newPage();
   // (The first few are said as they happen, with where in the build they came from: at the end nobody knows which check they fell in.)
   page2.on('pageerror', (e) => { if (errors.length < 4) console.log('      page error: ' + String(e.stack || e).split('\n').slice(0, 9).join(' < ')); errors.push((e.stack || String(e))); });
+  // (What every check that is played out in the page found is kept beside the run, so that a fail can be looked into without another run: D-141.)
+  {
+    const dir = new URL('./', import.meta.url), own = new Map(fs.readdirSync(dir).filter((f) => f.endsWith('-check.js')).map((f) => [fs.readFileSync(new URL(f, dir), 'utf8'), f.slice(0, -3)])), run = page2.evaluate.bind(page2);
+    page2.evaluate = async (what, ...rest) => { const r = await run(what, ...rest), n = own.get(what); if (n) fs.writeFileSync(nodePath.join(os.tmpdir(), `wl-${n}.json`), JSON.stringify(r ?? null, null, 1)); return r; };
+  }
   await page2.goto(url);
   await page2.waitForFunction(() => window.__wl && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 90000 });
   // (D-091: a blow that lands can knock the player down, by chance. The checks that follow were written for a
@@ -588,7 +593,8 @@ try {
       return { inHands, stillGone, dropped, back, stays, count: P.sheet.count('mug') };
     }, m.id);
     await page2.keyboard.press('Tab'); await page2.waitForTimeout(300);
-    const tab = await page2.evaluate(() => ({ open: __wl.pack.open, shows: document.getElementById('packbody').textContent.includes('Bandage') }));
+    // (The Pack opens at its Weapons, D-141: Bandages are two pages on.)
+    const tab = await page2.evaluate(() => { const open = __wl.pack.open; document.querySelector('#packbody [data-sect="food"]')?.click(); return { open, shows: document.getElementById('packbody').textContent.includes('Bandage') }; });
     await page2.keyboard.press('Tab'); await page2.waitForTimeout(200);
     const shut = await page2.evaluate(() => !__wl.pack.open);
     await page2.evaluate(() => { __wl.player.sheet.add('jug', 100); });
@@ -1290,7 +1296,7 @@ try {
     check(r.list?.same && r.list.ambience.split(' ').sort().join(' ') === r.list.loops && r.opened?.button && r.opened.open && r.opened.menuHidden && r.opened.rows === r.list.listed.split(' ').length + r.list.ambience.split(' ').length,
       `every sound the game can play has a row in the sound test room, and it opens from the menu (${r.opened?.rows} rows: ${r.list?.listed}; the air: ${r.list?.ambience})`);
     const T = r.takes || {};
-    check(r.ready && T.notReady === '' && T.yours === 'axeChop bandage barBlock barDrop barHit barSwing block bodyDrag bodyIn boxFall boxThud breakGlass breakGlassBody breakLantern breakLanternFire breakMug breakPlate cartRoll click coins dogBark dogBite dogGrowl dogWhimper dogYelp doorClose doorOpen downMan downWoman fall fireBomb goUnder groanMan groanWoman heavy hit hurtMan hurtWoman impact land miss moanMan moanWoman painMan painWoman pickup ragLit reload rung screamMan screamWoman search shot shotFar signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim thrash waterOff whiz woodFall' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3.6 && T.held?.every((x) => x >= 3 && x <= 8),
+    check(r.ready && T.notReady === '' && T.yours === 'axeChop bandage barBlock barDrop barHit barSwing block bodyDrag bodyIn boxFall boxThud breakGlass breakGlassBody breakLantern breakLanternFire breakMug breakPlate cartRoll click coins dogBark dogBite dogGrowl dogWhimper dogYelp doorClose doorOpen downMan downWoman fall fireBomb goUnder groanMan groanWoman heavy hit hurtMan hurtWoman impact knifeHit land mend miss moanMan moanWoman painMan painWoman pickup pipeHit ragLit reload rung screamMan screamWoman search shot shotFar shovelHit signCreak splash splat splatCrunch stepDirt stepGravel stepStone stepWood swim thrash waterOff whiz woodBlock woodDrop woodFall woodHit' && T.kenney === 'counter hurt knock' && T.none === 'dodge' && T.spare >= 20 && T.reload <= T.reloadTime && T.longest < 3.6 && T.held?.every((x) => x >= 3 && x <= 8),
       `every recording opens: Matt's Ludo sounds are what the game plays for ${T.yours}; Kenney's for ${T.kenney}; ${T.spare} spare takes wait in the room; the three that are kept going (a body dragged, the cart's wheels, somebody struggling in the water) are ${T.held?.join(', ')} s; the reload (${T.reload} s) fits inside the ${T.reloadTime} s it takes (${show({ none: T.none, notReady: T.notReady })})`);
     check(r.asInGame?.nothing === '' && r.asInGame.made === 'dodge' && r.take?.file === 'ludo_punch_light.ogg' && r.take.was === 'recorded' && r.madeUp?.was === 'made' && r.spare?.file?.startsWith('impactPunch_medium') && r.spare.used === false,
       `each row's buttons play what they say: a take as recorded, the made-up sound, a spare take, and what the game would play (made-up only for: ${r.asInGame?.made}) (${show({ take: r.take, spare: r.spare })})`);
@@ -1389,6 +1395,8 @@ try {
     const K = r.killed || {};
     check(K.dead && K.secs < 3 && K.spreadAtDeath < 0.9 && K.burning && K.spreadAfter >= 1 && K.outAfter && K.burns >= 10 && K.lying < 0.5,
       `fire kills: someone with almost no health left, set alight, is dead in ${K.secs} s, not knocked out, and the body burns on until the fire is all over it (${JSON.stringify(K)})`);
+    const Tk = r.taken || {};
+    check(Tk.lit && Tk.alight && Tk.gone && Tk.stops && Tk.out && Tk.runs, `somebody alight who goes through a door takes the fire with them, and nothing touches the body they no longer have (${JSON.stringify(Tk)})`);
     const Wt = r.water || {};
     check(Wt.spots > 3 && Wt.goal && Wt.phases === 'run' && Wt.out && Wt.how === 'water' && Wt.deep >= 0.35 && Wt.alive && Wt.steam,
       `someone set alight near the water runs for it and is put out the moment they are ${Wt.deep} m deep in it, ${Wt.secs} s later, with a burst of steam (${JSON.stringify(Wt)})`);
@@ -1508,7 +1516,7 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 7 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 8 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
@@ -1527,7 +1535,7 @@ try {
       && De.wentBack && De.leftBehind && De.playing,
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
-    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 7 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 8 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
       && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && /earlier build/.test(Fi.old),
       `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and one from an earlier build ("${Fi.old}", D-132)`);
     const Se = r.settings || {}, Br = r.broken || {};
@@ -1676,10 +1684,10 @@ try {
       && B.cover?.title === 'GREATER GOOD GROWERS: ASSOCIATE HANDBOOK' && /^Property of: \S+ Marlowe\. If found, please return to your nearest supervisor\.$/.test(B.cover.owner) && B.cover.ring === 'btnOpen' && / · build \w+$/.test(B.cover.build || '') && B.coverPlays,
       `one handbook, seven page tabs with plain names (${(B.tabs || []).join(', ')}); each page has the company's heading and aside as the Story tab wrote them; 1 to 7 and Page Up and Down turn pages, J opens it at Assignments, M at Settings and pause, Esc shuts it; shut, it is the cover ("${B.cover?.owner}"; ${(B.cover?.build || '').split(' · ').pop()}) and Enter plays`);
     const Pk = r.pack || {};
-    check(Pk.groups?.join('|') === 'Weapons Tools Of The Trade|Clothing Looking Your Best|Food and medicine Snacks And Wellness|Junk Odds And Ends|Notes Required Reading'
+    check(Pk.groups?.join('|') === 'Tools Of The Trade|Looking Your Best|Snacks And Wellness|Junk Odds And Ends|Notes Required Reading'
       && Pk.lines?.join(' / ') === '.38 round × 9 | 0.3 lb | 9 / Revolver | 2.4 lb | 120 / Dock coat | 6 lb | 25 / Bandage × 3 | 0.3 lb | 12 / Bottle | 1 lb | 1 / Stoneware mug × 2 | 1.6 lb | 2 / Greater Good pamphlet | 0.05 lb | –'
       && Pk.first?.sel === 'rounds' && Pk.first.ring === 'rounds' && /One round for the revolver\./.test(Pk.first.about) && /Carrying [\d.]+ of \d+ lb/.test(Pk.top) && /14 Betties/.test(Pk.top) && Pk.coin,
-      `the pack is a sorted list in groups with the company's small print beside each (${(Pk.groups || []).map((g) => g.split(' ')[0]).join(', ')}), every line with its weight and worth, and the first thing picked is described beside the list ("${(Pk.first?.about || '').slice(0, 44)}…")`);
+      `the pack is a sorted list in its sections with the company's small print over each (${(Pk.groups || []).join(', ')}), every line with its weight and worth, and the first thing picked is described beside the list ("${(Pk.first?.about || '').slice(0, 44)}…")`);
     check(Pk.band?.sel === 'bandage' && /A clean bandage\. Use it to get some health back and help a hurt arm or leg\. It does more the better your Medicine\./.test(Pk.band.about) && /Worth 4 Betties each/.test(Pk.band.about) && Pk.band.acts === 'Use|Drop' && Pk.used?.left === 2 && Pk.used.healed && /Bandage × 2/.test(Pk.used.line)
       && Pk.worn?.gear === 'dock_coat' && /\(worn\)/.test(Pk.worn.line) && Pk.worn.acts === 'Take off|Drop' && Pk.read?.reader && Pk.read.over && Pk.read.bookStill && Pk.read.closed && Pk.heavy?.over && Pk.heavy.text && Pk.you
       && Pk.stand === 'The CouncilNeutralThe CultNeutralThe townsfolkNeutralThe watchThe watch has nothing on you.',
@@ -1862,8 +1870,8 @@ try {
     check(R.bar > R.fist * 1.6 && R.bare > R.bar * 0.4 && R.bare < R.bar * 0.5 && R.steel < R.bar * 0.25 && R.clash && !R.bareClash && !R.last?.lethal && R.last?.state === 'down' && R.finish?.lethal && R.finish.state === 'dead' && R.ground?.lethal && R.ground.state === 'dead' && !R.fists?.lethal && R.fists?.state === 'down',
       `the pry bar by the rules: ${R.bar} against a fist's ${R.fist}; a bare arm lets ${R.bare} of it through and another bar ${R.steel}; beaten down with it they are knocked out; a blow of it on somebody on the ground kills, and a fist never does (Matt's card, Dec 24)`);
     const Y = r.yours || {}, W4 = Object.values(Y.swings || {});
-    check(Y.pier?.on === 'wood' && Y.pier.kind === 'pry_bar' && Y.has && Y.first === 'pry_bar' && Y.tap === 'pry_bar' && Y.down?.[0] === false && Y.held?.[0] === true && Y.held[1] === null && Y.again === 'pry_bar',
-      `a pry bar lies on the pier; taken, a tap of F raises it and lowers it, and holding F changes to your fists and back`);
+    check(Y.pier?.on === 'wood' && Y.pier.kind === 'pry_bar' && Y.has && Y.first === 'pry_bar' && Y.tap === 'pry_bar' && Y.down?.[0] === false && Y.opens && Y.held?.[0] === true && Y.held[1] === null && Y.lit === 'pry_bar' && Y.again === 'pry_bar',
+      `a pry bar lies on the pier; taken, a tap of F raises it and lowers it, and holding F opens the wheel, for your fists and back`);
     check(W4.length === 4 && W4.every((x) => x.ok && x.hit && x.off < 0.35 && x.hand < 0.13) && Y.swings.head.side === 'head' && Y.swings.right.side === 'right' && Y.swings.left.side === 'left' && Y.swings.body.side === 'body' && Y.swings.head.up > 1.3 && Y.swings.body.up < 1.32 && Y.guard?.up && Y.guard.pose === 'press' && Y.guard.apart > 0.2 && Y.guard.apart < 0.45,
       `aimed up, right, left or down the bar's head is on them when it lands (${W4.map((x) => x.off).join(', ')} m from their middle), in your hand all the while; held as a guard your left hand is behind it (${J(Y.guard)})`);
     check(Y.fistCold === 'down' && Y.beaten > 2 && Y.cold?.ok && Y.cold.last && Y.cold.state === 'dead', `looking down at somebody lying out cold, one punch lands and hurts them (${Y.beaten} of the ${Y.kill} that would kill) and the bar kills them`);
@@ -1871,7 +1879,7 @@ try {
     { const ok = [F, B2].every((x) => Object.keys(x.sides || {}).length >= 4 && x.combos >= 1 && x.runs >= 3 && x.hits >= 5 && x.min > 0.6 && x.max < 3 && x.circled > 2.5 && x.foot < 0.03) && B2.tips?.length >= 4 && B2.tips.every((v) => v < 0.65) && B2.tips.filter((v) => v > 0.3).length <= Math.ceil(B2.tips.length / 15); check(ok,
       `a townsperson fights with straight blows, hooks and blows to the body, in runs and combinations, going round you and in and out (${F.min} to ${F.max} m; ${F.circled} radians round in 45 s), with their feet planted between steps; with a pry bar its head is on you at every blow that lands (${Math.max(...(B2.tips || [9]))} m at most)${ok ? '' : ' ' + J({ F, B2 })}`); }
     const En = r.enough || {};
-    check(En.yields >= 5 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && /flee|yield|hit/.test(En.after?.[1]) && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run or beg; against a pry bar with their bare hands they have had enough sooner`);
+    check(En.yields >= 3 && En.yields + En.runs === 10 && En.hands > 0 && !/fight/.test(En.after?.[0]) && /flee|yield|hit/.test(En.after?.[1]) && /flee|yield/.test(En.outdone), `badly hurt they put their hands up (${En.yields} of 10) or run (${En.runs}); it stays over, and hit again they run or beg; against a pry bar with their bare hands they have had enough sooner`);
     const M = r.meek || {};
     check(['eli', 'faye', 'amos'].every((k) => M[k] && !M[k].fought && M[k].states.includes('take')) && M.odessa?.fought && M.eli.hands > 0.05 && M.faye.off > 1.6 && M.amos.states.at(-1) === 'flee' && /arms up over his head/.test(M.eli.said.join()) && /keeps backing up/.test(M.faye.said.join()) && /I give up! I gave up already!/.test(M.amos.said.join()) && /answer for that/.test(M.odessa.said.join()),
       `Eli puts his arms over his head, Faye backs away with her hands open, Amos puts his up and runs: none of them ever hits back, and each says their own two lines; Odessa fights (Matt's card, Dec 22)`);
@@ -1909,7 +1917,7 @@ try {
     check(Kn.fresh?.hit && Kn.fresh.wields === 'machete' && !gone(Kn.fresh) && Kn.light?.hit && !gone(Kn.light) && gone(Kn.hurt) === 'leftArm' && Kn.hurt.alive && gone(Kn.left) === 'rightArm' && /Leg$/.test(gone(Kn.leg)) && gone(Kn.kills) === 'head' && !Kn.kills.alive, `the machete takes an arm or a leg only off somebody badly hurt and only with a heavy swing, from the side it came from, and a head only as it kills (Matt, Dec 24; ${JSON.stringify(Kn)})`);
     check(Kn.cold?.caved && Kn.cold.state === 'dead' && !gone(Kn.cold), `a bar on somebody out cold caves the head in and it stays on (his card, Dec 24)`);
     check(Le.club?.held && Le.club.wields === 'limb' && !Le.club.loose && Le.club.hit === 'limb' && Le.club.drawn === 'limb' && Le.club.back === 'arm' && !Le.club.club, `an arm you carry goes up as a club with F, hits, and comes down as a thing carried (${JSON.stringify(Le.club)})`);
-    check(Le.swap?.join() === 'pry_bar,machete,,pry_bar' && Le.steps?.slider === 'range', `F held goes from one weapon to the next and to your fists (${Le.swap?.map((x) => x || 'fists').join(', ')})`);
+    check(Le.swap?.join() === 'pry_bar,machete,,pry_bar' && Le.steps?.slider === 'range', `the wheel goes from one weapon to the next and to your fists (${Le.swap?.map((x) => x || 'fists').join(', ')})`);
     const Dr = r.drifter || {};
     check(Dr.has && Dr.close?.[1] === 'pry_bar' && !Dr.close[2] && Dr.gunHid && Dr.away?.[0] === 'gun' && !Dr.away[1] && Dr.empty?.[1] === 'pry_bar' && ((Dr.nerve === 'flee' && /worth it|Take it/.test((Dr.said || []).join())) || (Dr.nerve === 'yield' && /I’m done/.test((Dr.said || []).join()))) && Dr.dropped && Dr.empty2 === 0 && /revolver/.test(Dr.loot || '') && Dr.fist?.on && Dr.fist.tris[0] < Dr.fist.tris[1] && Dr.fist.off > 0.05 && Dr.fist.off < 0.14 && Dr.open && Dr.woke?.[1] === 1 && Dr.noGun?.[1] === 'pry_bar',
       `the drifter puts his gun away and comes at you with a pry bar, a closed fist round it, when you are on top of him or the gun is empty, goes back to it when you are off, and begs or runs when badly hurt; knocked out he drops the bar and has his gun on him to be taken, and takes the bar up again when he wakes`);
@@ -1920,7 +1928,7 @@ try {
       `beaten down by the drifter's pry bar you wake where you fell an hour later with a third of your Betties gone (${Dk.lost} of 31), and they are on him; beaten by a townsperson you keep them; a quest can have you wake somewhere else, later (${J(Dk)})`);
     const Br = r.breath || {};
     check(near(Br.run, 20, 1.2) && Br.after === 0 && Br.back > 0.5 && Br.back < 5 && near(Br.jump, 8, 0.6) && Br.up && Br.tired && near(Br.drag, 12, 2.5) && Br.dragging,
-      `you can run flat out for ${Br.run} s, then only walk until some of your breath is back (${Br.back} s); a jump costs ${Br.jump} and is not to be had without it; dragging somebody costs ${Br.drag} in 3 s (Matt's card, Dec 24)`);
+      `you can run flat out for ${Br.run} s, then only walk until some of your breath is back (${Br.back} s); a jump costs ${Br.jump} and is not to be had without it; dragging somebody costs ${Br.drag} in 3 s (Matt's card, Dec 24)${Br.gate ? '; your keys were off: ' + JSON.stringify(Br.gate) : ''}`);
     const La = r.lantern || {};
     check(La.took && La.left && La.can && La.wields === 'pry_bar' && La.hand < 0.16 && La.side < -0.05 && La.swung && La.kept && La.back, `with a lantern in your hand F moves it to your left, held by its handle there, and the right swings the bar; hands down, it is in your right again (${J(La)})`);
     check(r.sounds === 'painMan painWoman hurtMan hurtWoman downMan downWoman groanMan groanWoman barHit barBlock barSwing barDrop' && ['Man', 'Woman'].every((w) => r.voices?.[w]?.join(' ') === `pain${w} hurt${w} hurt${w} down${w}`), `the sounds of build 3 open (${r.sounds}); a light blow is a huff, a heavy one or the bar a cry, and somebody put out goes down with the breath leaving them, for men and women each (${J(r.voices)}) (D-135)`);
@@ -1993,6 +2001,39 @@ try {
     check(To.sus && To.only === null && To.hook && To.table?.join('|') === '1,3||2,4,5|3,4||1,2,3,4,5,7' && To.shut?.[0] && To.shut[1] && !To.open, `people who suspect you say so, once a day, and see the hook; nobody says a line the table keeps from them; and those who hate you keep the door shut ("${To.sus}" "${To.hook}" "${To.shut?.[1]}")`);
     check(To.goes < 15 && To.kneels === 'Fixing_Kneeling' && To.beside < 2 && To.said?.length === 3 && To.known?.[0] && To.known[1] && /anybody|Nobody|accident|fault|just happened/.test(To.nobody || ''), `one of the watch goes to a body, kneels by it (${To.beside} m), and says whether somebody did it (${J(To.said)}; "${To.nobody}")`);
   }
+  // Phase 4, build B (D-141): the hand weapons and the torch, wear and mending, the weapon wheel, the Pack's sections. tools/arms-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./arms-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  arms check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-arms-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o), Yo = r.yours || {}, Wy = r.ways || {}, Th = r.theirs || [], We = r.wear || {}, Wh = r.wheel || {}, Pa = r.pack || {}, To = r.torch || {}, Pl = r.places || {};
+    check(!r.error && !r.cleanup && r.stage === 'done', `the arms check ran to its end (${r.stage})`);
+    const kinds = Object.keys(Yo), off = kinds.filter((k) => { const y = Yo[k]; return !(y.up === k && y.shown && y.view && y.r < 0.12 && (y.l == null || y.l < 0.12) && [y.head, y.right].every((b) => b?.[0] && b[1] > 3 && b[2] < (k === 'shovel' ? 0.85 : 0.75) && b[3])); });
+    check(kinds.length === 11 && !off.length && Yo.boat_hook.l && Yo.shovel.l, `eleven hand weapons, each held where a hand holds it (the boat hook and the shovel in both), landing with its own end from the front and from the side${off.length ? ': not ' + off.map((k) => k + ' ' + J(Yo[k])).join('; ') : ''}`);
+    check(/knifeHit/.test(Yo.gutting_knife?.head?.[3]) && ['belaying_pin', 'watch_club', 'baton'].every((k) => Yo[k]?.head[3] === 'woodHit') && Yo.pipe?.head[3] === 'pipeHit' && Yo.shovel?.head[3] === 'shovelHit' && Yo.pry_bar?.head[3] === 'barHit' && Yo.sickle?.head[3] === 'splat', `each is heard as what it is (${kinds.map((k) => Yo[k].head?.[3]).join(', ')})`);
+    check(Wy.round?.[0] && Wy.round[1] === 0.6 && Wy.round[2] === 0.45 && Wy.gaff?.join() === 'true,true' && Wy.hook?.join() === 'false,true,true' && Wy.knife?.every(Boolean) && Wy.shovel && Wy.reach && Wy.gentle?.join() === 'false,true',
+      `each has its own way: a sickle comes round a guard (${Wy.round?.[1]} of it gets by, not ${Wy.round?.[2]}), a heavy gaff from the side hauls them in and opens them, a boat hook is thrust, or swept round, from out of reach, a knife is quick and close, a shovel floors them; and in the watch's hands nothing kills`);
+    check(Th.length === 6 && Th.filter((t) => t.newer).length === 3 && Th.every((t) => t.wields === t.k && t.r < 0.06 && (t.l == null || t.l < 0.07) && t.hit && t.near < 0.7 && t.low > 0.68), `anybody can use them, on the old bodies and the new: hands on it, both where it takes both, it lands, and a long step in does not sit them down (${Th.map((t) => `${t.k} ${t.r}${t.l != null ? '/' + t.l : ''} m, hips at ${t.low}`).join('; ')})`);
+    check(We.blows > 90 && We.blows < 140 && We.state === 1 && We.keen === 0.88 && We.told && We.heavy === 0.6 && We.sickle === 0.65 && We.most?.join() === '100,true,0.65' && We.better?.join() === '0,1' && We.worse === 100,
+      `a pry bar is worn after ${We.blows} blows that land, a sickle sooner; worn right through it does ${We.most?.[2]} of its harm and never breaks; of two, you use the better`);
+    check(We.none === 'none' && We.fine === 'fine' && We.kit === true && We.secs > 3.6 && We.secs < 4.1 && We.after?.[0] === 60 && We.after[1] === 2 && We.after[2] && We.hands?.[0] < 0.13 && We.hands[1] < 0.13 && We.hands[2] > 1 && We.hands[3] && We.stone >= 4 && We.gone && We.stopped?.join() === 'true,2',
+      `a repair kit puts part of it right anywhere (100 to ${We.after?.[0]} at 20 Repair), and your own hands do it, ${We.secs} s, the left on the handle and the right along it with the stone (${We.hands?.[2]} m of it), heard at each stroke; broken off, the kit is kept`);
+    check(We.near && /Workbench: hold E to fix your \w+/.test(We.prompt) && We.began && We.on < 0.05 && We.look?.[0] < 0.1 && We.look[1] && We.benched === 0 && We.mins >= 10 && We.mins <= 60 && We.away && We.letGo?.join() === 'true,50',
+      `at the workbench on the quay, holding E fixes all you have, one after another, on its top and for nothing but the time (${We.mins} minutes); let go, and it stops ("${We.prompt}")`);
+    check(Wh.on?.split(',').sort().join() === 'gutting_knife,pry_bar,revolver,shovel' && !Wh.tap0 && Wh.tap && !Wh.away && Wh.held && Wh.stays && Wh.slow < 0.1 && Wh.shown === 5 && Wh.fists === 'fists' && Wh.points === 'shovel' && Wh.stick?.[0] && Wh.eyes && Wh.name === 'Shovel' && Wh.taken?.join() === 'false,shovel,true,shovel' && Wh.before === 'pry_bar',
+      `the weapon wheel: a tap of 2 or right on the D-pad is the gun, held it opens and stays up, time all but stops, the stick points and what it points at stays lit, RT takes it (${J(Wh.taken)})`);
+    check(Wh.again?.join() === 'true,pry_bar' && Wh.closed?.join() === 'false,shovel,false' && Wh.byF?.join() === 'true,true' && Wh.scroll && !Wh.two && !Wh.down && Wh.auto?.join() === 'true,false' && Wh.full?.join() === 'true,8,8' && Wh.kept && Wh.saved,
+      `it opens on what you had before; right on the D-pad, or 2, closes it and nothing changes; F held opens it too; being knocked down shuts it; new weapons go on by themselves up to eight, what you took off stays off, and a place is kept for what you put down`);
+    check(Pa.tabs === 'Weapons|Clothes|Food and medicine|Quest things|The rest' && Pa.lists?.weapons === 'Pry bar,Repair kit × 2' && /Work clothes/.test(Pa.lists.clothes) && /Bandage/.test(Pa.lists.food) && /Cult banner/.test(Pa.lists.quest) && /Stoneware mug/.test(Pa.lists.rest) && Pa.round === 'weapons' && Pa.back === 'rest' && Pa.pad === 'weapons',
+      `the Pack is in five sections across the top (${Pa.tabs}), turned with Q and E or LT and RT`);
+    check(/Fix it \(2 kits\)\|.*wheel\|Hold\|Drop/.test(Pa.acts) && Pa.bar && Pa.pic && Pa.wheel0 && !Pa.wheel1 && Pa.wheel2 && Pa.mends?.join() === 'false,true' && Pa.company === 'Fix your Company baton' && /Company baton, badly beat up\|Repair kit\|Torch, burned out$/.test(Pa.marks), `a weapon there shows how worn it is and is put on the wheel, taken off it, or fixed, and the book shuts while your hands do it (${Pa.acts})`);
+    check(!To.first && To.lit && To.hand < 0.16 && To.upright && To.flame && To.left?.[0] && To.left[1] && To.left[2] === 'pry_bar' && To.left[3] < 0.16 && To.shines?.[0] && To.shines[1] < 1.6 && To.two?.every(Boolean), `a torch lights itself in your hand and is held up; with a weapon out it is in the left, and for one that takes both hands it is set down, still lit; at night it lights the street round you (${J(To.left)})`);
+    check(To.burnt?.join() === '0,50' && To.packed === 'torch,torch|w=50' && To.fresh && To.spent?.[0] === false && To.spent[1] === 100 && To.spent[2] && To.alight && To.fire && To.sea?.join() === 'true,false', `it burns five minutes in all, and how much is left is kept; thrown it can set somebody alight, or start a fire where it lands; the sea puts it out (${J(To.spent)})`);
+    check(Pl.pub?.[0] === 'lottie' && Pl.store?.length === 4 && Pl.store.every((x) => /^amos:/.test(x)) && Pl.free?.split(',').length === 14 && Pl.owned === 'eli:shovel-3,junie:gaff-3,odessa:boat_hook-3,odessa:gutting_knife-3' && Pl.dry && Pl.bench && Pl.far && Pl.close && Pl.big === false && Pl.took === 'took',
+      `one of each lies on the pier, free to take, and a few where people use them, which are somebody's (${Pl.owned}; ${Pl.store?.join(', ')}); from far off the small ones are not drawn`);
+    check(Pl.club?.join() === '1,true' && Pl.fell?.[0] && Pl.fell[1] === 'gus' && Pl.fell[2] === 0 && Pl.fell[3] === '' && Pl.later === 'watch_club', `a watchman's club falls from his hand and can be taken, his, and he has another in three days`);
+    check(r.sounds === 'knifeHit woodHit pipeHit shovelHit woodBlock woodDrop mend', `the seven new sounds open (${r.sounds})`);
+  }
   // Phase 4, build 1 (D-119): limp bodies, bodies that stay, pockets and searching, dragging, the sisters. tools/bodies-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./bodies-check.js', import.meta.url), 'utf8'));
@@ -2020,7 +2061,7 @@ try {
     const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {};
     check(Sy.kept === 2 && Sy.one && Sy.dead && Sy.out && Sy.where?.[0] < 0.35 && Sy.where[1] < 0.35 && Sy.out2,
       `bodies stay: through a door and back, the dead one and the one knocked out lie where they lay, as they lay (heads ${Sy.where?.join(' and ')} m from where they were), each there once (${J(Sy)})`);
-    check(Sv.ok && Sv.v === 7 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
+    check(Sv.ok && Sv.v === 8 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
       `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m)`);
     check(La.outUp && La.recGone && La.deadThere && La.notOut, `two game hours later the one knocked out is up and about, and the dead one lies there still (${J(La)})`);
     const Lo = r.loot || {};

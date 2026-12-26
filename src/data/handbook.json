@@ -12,11 +12,19 @@
   ],
 
   "groups": [
-    { "id": "weapons", "label": "Weapons", "small": "Tools Of The Trade", "kinds": ["weapon", "ammo"] },
+    { "id": "weapons", "label": "Weapons", "small": "Tools Of The Trade", "kinds": ["weapon", "ammo", "mend"] },
     { "id": "clothing", "label": "Clothing", "small": "Looking Your Best", "kinds": ["gear"] },
     { "id": "food", "label": "Food and medicine", "small": "Snacks And Wellness", "kinds": ["aid", "food"] },
-    { "id": "junk", "label": "Junk", "small": "Odds And Ends", "kinds": ["junk", "tool", "key", "keepsake"] },
+    { "id": "quest", "label": "Quest things", "small": "On Loan To You", "kinds": ["quest"] },
+    { "id": "junk", "label": "Junk", "small": "Odds And Ends", "kinds": ["junk", "tool", "light", "key", "keepsake"] },
     { "id": "notes", "label": "Notes", "small": "Required Reading", "kinds": ["note"] }
+  ],
+  "sections": [
+    { "id": "weapons", "label": "Weapons", "groups": ["weapons"] },
+    { "id": "clothes", "label": "Clothes", "groups": ["clothing"] },
+    { "id": "food", "label": "Food and medicine", "groups": ["food"] },
+    { "id": "quest", "label": "Quest things", "groups": ["quest"] },
+    { "id": "rest", "label": "The rest", "groups": ["junk", "notes"] }
   ],
   "heavy": { "company": "“Please lift only what you were issued.”", "plain": "Too heavy to run or jump." },
 
@@ -45,7 +53,7 @@
   "plain": {
     "standIn": true,
     "carrying": "Carrying {lb} of {limit} lb",
-    "empty": "Nothing in your pack.",
+    "empty": "Nothing in your pack.", "none": "Nothing here.", "worn": "Condition",
     "pick": "Pick a thing to read about it.",
     "worth": "Worth",
     "weight": "Weight",

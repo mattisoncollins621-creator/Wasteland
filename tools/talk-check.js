@@ -9,7 +9,8 @@
   const menuWas = hud.menuOpen(), memoryWas = JSON.stringify(W.state), packWas = JSON.stringify(P.sheet.toJSON()), jobWas = JSON.stringify(J.state);
   const clockWas = { minutes: C.minutes, day: C.day, held: C.held };
   const frames = async (n) => { for (let i = 0; i < n; i++) await raf(); };
-  const said = () => document.getElementById('toast').textContent;
+  const said = () => { const now = document.getElementById('toast').textContent; return /^Word is going around/.test(now) && lastSaid ? lastSaid : now; };      // (word going round the town may be said over it)
+  let lastSaid = ''; const toastWas = hud.toast; hud.toast = function (t, ...x) { if (!/^Word is going around/.test(String(t))) lastSaid = String(t).replace(/<[^>]*>/g, ''); return toastWas.call(hud, t, ...x); };
   const prompt = () => { const el = document.getElementById('prompt'); return !el || el.style.display === 'none' ? '' : el.textContent.trim(); };
   const key = (code) => { dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
   const V = __wl.THREE.Vector3;
@@ -174,7 +175,7 @@
     C.held = null; C.minutes = clockWas.minutes; C.day = clockWas.day; C.held = clockWas.held;
     SV.calmNow(); __wl.habits && D.vary(__wl.habits());
     await __wl.go('town'); D.resync(); F.forgetGreetings();
-    hud.menu(menuWas);
+    hud.toast = toastWas; hud.menu(menuWas);
   } catch (e) { out.cleanup = String(e?.stack || e).slice(0, 500); }
   return out;
 })()

@@ -16,6 +16,7 @@ import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
 import { makeRowboat, makeWorkBoat, makeBuoy, ROWBOAT } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
+import { makeWorkbench, WORKBENCH } from '../models/workbench.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
 import * as K from '../models/market.js';
@@ -62,6 +63,8 @@ export const HOUSES_WITH_INSIDES = [0];
 const PIER_X = -6, PIER_L = 16, beachAt = (z) => -(z - QUAY) * 3 / 16;
 const bettyBench = (() => { const t = 315 * Math.PI / 180; return [BETTY[0] + Math.sin(t) * 7, BETTY[1] + Math.cos(t) * 7, t + Math.PI]; })();
 const QUAY_BENCH = [10.6, 20.4, -0.55];
+/** The workbench on the quay [x, z, turn], and a place on its top [across, toward you] as [x, y, z]. */
+const WORKBENCH_AT = [7.7, 17.7, -0.35], onWorkbench = (u, v) => { const [x, z] = toWorld([u, v], [WORKBENCH_AT[0], WORKBENCH_AT[1]], WORKBENCH_AT[2]); return [x, WORKBENCH.top + 0.05, z]; };
 /** Faye's table in the square [x, z]: where she offers her favor (src/favors.js). */
 export const FAYE_TABLE = [-2.2, -28.2];
 const onBench = ([x, z, rot], side) => { const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot); return { type: 'sit', pos: [sx, 0, sz], yaw: rot, approach: [ax, 0, az], seatH: 0.45 }; };
@@ -494,6 +497,16 @@ export async function buildTown(settings) {
   for (let row = 0; row < 4; row++) for (let i = 0; i < 4 - row; i++) a.crate(`crate-${c++}`, [3.4 + i * 0.64 + row * 0.32, 0.3 + row * 0.6, 21 - 0.0]);
   for (const [x, z] of [[-4.5, 9], [4.4, -8], [-3.9, -19], [9, 21], [-12, 22.5], [17, 25.5], [6.3, -12]]) a.crate(`crate-${c++}`, [x, 0.3, z]);
 
+  // The workbench on the quay (D-141, src/wear.js): between the stalls and Odessa's bench, its front to the street and the water.
+  { const [x, z, r] = WORKBENCH_AT; a.place(makeWorkbench(), [x, 0, z], { rotY: r, collider: [WORKBENCH.w, WORKBENCH.top, WORKBENCH.d] }); spotShade(x, z, 0.9, 0.6); gp.circle('dirt', x + Math.sin(r) * 0.8, z + Math.cos(r) * 0.8, 1.0, 0.7); mark('workbench', x, 0, z, r);
+    a.workbench = { x, z, yaw: r, top: WORKBENCH.top, at: toWorld([WORKBENCH.work[0], WORKBENCH.work[2]], [x, z], r), stand: toWorld([WORKBENCH.work[0], WORKBENCH.stand], [x, z], r) }; }
+  // The hand weapons (D-141). One of each in a row at the head of the pier, on its east side, free to take, until things are sold (build 6); with two torches and two kits.
+  for (const [k, x, z] of [['boat_hook', -5.35, 1.3], ['shovel', -4.95, 1.55], ['torch', -5.85, 1.52], ['gaff', -4.9, 1.82], ['torch', -5.75, 1.75], ['pipe', -4.8, 2.06], ['watch_club', -5.55, 2.03], ['baton', -4.75, 2.28], ['belaying_pin', -5.4, 2.25], ['sickle', -4.68, 2.55], ['gutting_knife', -5.2, 2.48], ['mending_kit', -4.6, 2.85], ['mending_kit', -4.92, 2.83]])
+    a.thing(`${k}-${k === 'torch' && x > -5.8 || k === 'mending_kit' && x < -4.7 ? 2 : 1}`, k, [x, 0.12, QUAY + z]);
+  // And a few where people use them, which are somebody's: Odessa's knife on the workbench, the boat hook and the gaff out by the boats, the Pruitts' shovel by their house; and a pipe that is nobody's, by the plant.
+  for (const [id, k, x, y, z, owner, yaw] of [['gutting_knife-3', 'gutting_knife', ...onWorkbench(-0.3, -0.04), 'odessa', -0.1], ['boat_hook-3', 'boat_hook', PIER_X + 1.45, 0.12, QUAY + 8.2, 'odessa', Math.PI / 2 - 0.05], ['gaff-3', 'gaff', PIER_X + 1.0, 0.12, QUAY + 11.6, 'junie', 0.5], ['shovel-3', 'shovel', -8.2, 0.12, 2.6, 'eli', 0.4], ['pipe-3', 'pipe', 13.4, 0.12, QUAY - 1.7, null, 1.1]]) {
+    const d = a.thing(id, k, [x, y, z]); if (!d) continue; d.owner = owner; d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
+  }
   // A pry bar on the pier, by the cargo, to test with (D-133): the drifter carries the other one.
   a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X + 0.45, 0.12, QUAY + 3.6]);
   // (And three molotovs beside them: until lamp oil comes in a can, build 5, they are found and not made. D-138.)
@@ -590,7 +603,7 @@ export async function buildTown(settings) {
 
   // --- The night's light from the lamps and lanterns (src/lamps.js) ---
   // (And two that move: a lantern in the hand of whoever is on the watch, src/watch.js. Out of sight until it is carried.)
-  const carried = [0, 1].map(() => ({ x: 0, y: -60, z: 0, ground: -60, moves: true })), lights = makeStreetLights([...lampAt, ...carried]); a.carriedLights = carried;
+  const carried = [0, 1, 2].map(() => ({ x: 0, y: -60, z: 0, ground: -60, moves: true })), lights = makeStreetLights([...lampAt, ...carried]); a.carriedLights = carried;
   a.group.add(lights.group); a.streetLights = lights;
   a.tickers.push((dt, t, camera) => lights.update(camera));
 

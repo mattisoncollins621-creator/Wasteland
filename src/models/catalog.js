@@ -15,6 +15,7 @@ import * as B from './boats.js';
 import * as G from './signs.js';
 import * as K from './market.js';
 import * as HM from './home.js';
+import { makeWorkbench, makeMendingKit } from './workbench.js';
 import { loadProps, prop } from '../props.js';
 
 const wall = (obj, h = 1.6) => { const g = new THREE.Group(); obj.position.y = h; g.add(obj); return g; };
@@ -69,6 +70,8 @@ export const CATALOG = [
   ['Market', 'Lobster pots', 'K.makeLobsterPots()', K.makeLobsterPots, 'Three, stacked'],
   ['Market', 'Crates and sacks', 'K.makeCargoStack()', K.makeCargoStack, 'Rope coil on top'],
   ['Market', 'Mooring bollard', 'K.makeBollard()', K.makeBollard, 'On a timber plinth, rope wound round'],
+  ['Market', 'Workbench', 'makeWorkbench()', makeWorkbench, 'src/models/workbench.js. Top at 0.88 m; you stand on its +z side (D-141)'],
+  ['Market', 'Repair kit (loose)', 'makeMendingKit()', () => { const { mesh, half } = makeMendingKit(); mesh.position.y = half[1]; return mesh; }, 'Centred for a physics body, with its half size'],
   ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
   ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
   ['Street', 'Quay ladder', 'S.makeLadder(2.6)', () => S.makeLadder(2.6), 'Iron ladder down a quay wall into the water, for climbing out after a swim'],
