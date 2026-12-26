@@ -98,7 +98,9 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build B, hand weapons and the wheel, when Matt says go
+## Next: build B, hand weapons and the wheel: built and tested, waiting for its words
+
+**Build B is finished on the branch `build-b`** (Dec 26; the full test there passes, 534 checks). It is not published because its words, "Phase 4 words", part 9, are not in the plan doc yet, and the lint refuses to pass without them. When they are there and final: copy part 9 into `docs/STORY.md`, fill `src/data/arms.words.json` (and the company phrase for "Quest things" in `src/data/handbook.json`), bring the branch onto main as one commit, `npm run deploy`, push, then `python3 docs/drafts/after-publishing.py <build> <checks>` writes the records (D-141, this file, the rules). Delete `docs/drafts` and the branch after that. **Do not start build B again.**
 
 **The live build is `78b102f`** (518 checks, none failed): build A, the law and the watch (D-140). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
