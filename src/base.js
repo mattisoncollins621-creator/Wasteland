@@ -32,9 +32,15 @@ export const MARKS = {
   thick: ['Broad band', 0, 1.9, 'band'], lines: ['Three lines', 0, 2.4, 'band'], diamonds: ['Diamond band', 0, 2.6, 'band'], shapes: ['Four shapes', 6.4, 1.36], ladder: ['Dots and lines', 3.8, 7], sun: ['Sun', 6, 6],
   cut: ['Long scar', 9.5, 1.06, 'scar'], burn: ['Burn scar', 6.4, 3.75, 'scar'], bite: ['Bite scar', 6, 5, 'scar'], rope: ['Rope burn', 0, 1.7, 'scar band'], stitches: ['Stitched scar', 8.6, 1.93, 'scar'], claws: ['Claw marks', 6.6, 2.25, 'scar'],
 };
+/**
+ * What the law puts on somebody, never offered in the creator (docs/ART.md): the thief's mark, a small hook burned on the right wrist for a
+ * second proven theft (phase 4, build A, D-140). A look says so with `law: 'thief'`, and it shows over anything else there. (Gloves will hide it, build D.)
+ */
+export const LAW_MARKS = { thief: ['Thief’s mark', 2.1, 2.6, 'scar'] };
+const kindIn = (look, place) => (place === 'wristR' ? look?.law : look?.marks?.[place]), infoOf = (kind) => MARKS[kind] || LAW_MARKS[kind];
 /** Where they can go. arm: how far down the forearm its middle is (0 the elbow, 1 the wrist); turn: how far round (radians, 0 the outside). */
 export const PLACES = { armL: 'Left forearm', armR: 'Right forearm', handL: 'Left hand', handR: 'Right hand', neckL: 'Neck, left', neckR: 'Neck, right' };
-const PLACE_MOST = { armL: [99, 9.5], armR: [99, 9.5], handL: [5, 5], handR: [5, 5], neckL: [5, 4.6], neckR: [5, 4.6] };      // the most it can be there (centimetres)
+const PLACE_MOST = { armL: [99, 9.5], armR: [99, 9.5], handL: [5, 5], handR: [5, 5], neckL: [5, 4.6], neckR: [5, 4.6], wristR: [9, 9] };      // the most it can be there (centimetres)
 /** Which marks fit a place: a band only goes round a forearm. */
 export const marksFor = (place) => Object.keys(MARKS).filter((k) => !/band/.test(MARKS[k][3] || '') || place.startsWith('arm'));
 
@@ -203,24 +209,24 @@ function markAt(B, place, kind) {
   const right = place.endsWith('R'), s = right ? 'r' : 'l', sk = B.meshes.body.skeleton, at = (n) => new THREE.Vector3().setFromMatrixPosition(_m.copy(sk.boneInverses[sk.bones.findIndex((b) => b.name === n)]).invert());
   if (place.startsWith('neck')) { return { at: new THREE.Vector3(0, -0.004, -0.012), along: new THREE.Vector3(0, 1, 0), out: new THREE.Vector3(right ? -1 : 1, 0, 0.3).normalize() }; }
   // (On the back of a hand: laid flat on it, its top to the fingers, as the player's own jointed hand has it. Which way a hand lies was measured for hands.json.)
-  if (place.startsWith('hand')) { const m = right ? -1 : 1, up = new THREE.Vector3(0.595 * m, -0.75, 0.287).normalize(); return { at: at('hand_' + s).addScaledVector(up, 0.062), along: up, out: new THREE.Vector3(0.73 * m, 0.654, 0.192).normalize(), flat: true }; }
+  if (place.startsWith('hand') || place.startsWith('wrist')) { const m = right ? -1 : 1, up = new THREE.Vector3(0.595 * m, -0.75, 0.287).normalize(); return { at: at('hand_' + s).addScaledVector(up, place.startsWith('wrist') ? 0.03 : 0.062), along: up, out: new THREE.Vector3(0.73 * m, 0.654, 0.192).normalize(), flat: true }; }
   const E = at('lowerarm_' + s), W = at('hand_' + s), along = E.clone().sub(W).normalize(), out = new THREE.Vector3(right ? -1 : 1, 0.55, 0.55); out.addScaledVector(along, -out.dot(along)).normalize();
-  return { at: E.clone().lerp(W, /band/.test(MARKS[kind][3] || '') ? 0.62 : 0.52), along, out };
+  return { at: E.clone().lerp(W, /band/.test(infoOf(kind)[3] || '') ? 0.62 : 0.52), along, out };
 }
 /** How large a mark is in a place (metres, wide and high): as it was meant, or as much as there is room for. */
-export function markSize(kind, place) { const [, w, h] = MARKS[kind], [mw, mh] = PLACE_MOST[place], k = Math.min(1, w ? mw / w : 1, mh / h); return [w * k / 100, h * k / 100]; }
+export function markSize(kind, place) { const [, w, h] = infoOf(kind), [mw, mh] = PLACE_MOST[place], k = Math.min(1, w ? mw / w : 1, mh / h); return [w * k / 100, h * k / 100]; }
 function drawMarks(B, look, tex, from, put, places, geo, box, wide) {
   let i = from;
-  for (const p of places) { const kind = look.marks?.[p]; if (!kind) continue; const M = MARKS[kind], A = markAt(B, p, kind), [w, h] = markSize(kind, p), T = tex[i++]; if (!T) continue;
+  for (const p of places) { const kind = kindIn(look, p); if (!infoOf(kind)) continue; const M = infoOf(kind), A = markAt(B, p, kind), [w, h] = markSize(kind, p), T = tex[i++]; if (!T) continue;
     // (An anchor hangs with its ring to the elbow; a long flat one, a fish or a cut, lies along the arm.)
     const lying = w > h * 1.6 && p.startsWith('arm'), band = /band/.test(M[3] || '');
     put(passes().mark, { tMap: T, at: A.at, along: A.along, outward: A.out, size: new THREE.Vector4(w || 1, h, band ? 1 : A.flat ? 3 : lying ? 2 : 0, p.endsWith('R') !== !!A.flat ? 1 : -1), scar: /scar/.test(M[3] || '') ? 1 : 0, wide, repeat: kind === 'rope' ? 3 : 1 }, box, geo); }
 }
-const marksOf = (look, places) => places.map((p) => look.marks?.[p]).filter((k) => MARKS[k]).map((k) => [`marks/${k}.webp`, false]);
+const marksOf = (look, places) => places.map((p) => kindIn(look, p)).filter((k) => infoOf(k)).map((k) => [`marks/${k}.webp`, false]);
 
 /** The body's picture: skin in its shade, what is on the skin, and the clothes over it. */
 export function bodyMaterial(look, size = 1024) {
-  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR', 'handL', 'handR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => look.marks?.[p] || '')].join('|'), dir = `base/${name}/`;
+  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR', 'handL', 'handR', 'wristR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => kindIn(look, p) || '')].join('|'), dir = `base/${name}/`;
   const list = [[dir + 'body.webp', true], [dir + 'body-skin.webp', false], [dir + `trousers-${look.bottom}.webp`, true], [dir + `top-${look.top}.webp`, true], ...marksOf(look, arms)];
   return canvas(key, size * 2, size, list, ([body, skin, legs, top, ...marks], put) => {
     const S = passes(), page = [0, 0, size, size];
@@ -244,12 +250,26 @@ export function headPaint(look, size = 1024) {
     if (b) put(S.hair, { tMap: b, dye }, [FACE_WIDE * k, PIECE * k, PIECE * k, PIECE * k]);
   });
 }
+/** The right hand with the law's mark at its wrist, and whatever else is on the back of it: one picture, 5.4 by 10.4 cm, its middle where a mark's is. */
+function lawHand(look, kind, law) {
+  const W = 0.054, H = 0.104, NX = 208, NY = 400;
+  return { kind: law, width: W, height: H, load: async () => {
+    const out = new Uint8Array(NX * NY * 4).fill(128); for (let i = 3; i < out.length; i += 4) out[i] = 255;
+    for (const [k, y] of [[kind, 0.058], [law, 0.031]]) {
+      if (!k) continue; const [w, h] = markSize(k, k === law ? 'wristR' : 'handR'), scar = /scar/.test(infoOf(k)[3] || ''), nx = Math.round(w / W * NX), ny = Math.round(h / H * NY), x0 = Math.round((NX - nx) / 2), y0 = Math.round((0.5 - (y - 0.058) / H) * NY - ny / 2);
+      const bmp = await createImageBitmap(await (await fetch(`${bases.url}marks/${k}.webp`)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(nx, ny), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, nx, ny); bmp.close();
+      const d = g.getImageData(0, 0, nx, ny).data;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = x0 + i, Y = y0 + j; if (X < 1 || Y < 1 || X > NX - 2 || Y > NY - 2) continue; const s = (j * nx + i) * 4, t = (Y * NX + X) * 4, a = d[s + 3] / 255, near = Math.abs(d[s] - 128) < 7; if (a < 0.5 || (scar && near)) continue; for (let q = 0; q < 3; q++) out[t + q] = scar ? d[s + q] : 128 * (1 - a * 0.9 * (1 - [0.2, 0.24, 0.33][q])); }
+    }
+    const t = new THREE.DataTexture(out, NX, NY); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+  } };
+}
 /**
  * A mark for the back of one of the player's own jointed hands (src/hands.js): { width, height, load } or null. load(): a picture
  * whose middle gray changes nothing, darker for ink, either way for a scar.
  */
 export function handMark(look, side) {
-  const p = side === 'l' ? 'handL' : 'handR', kind = look?.marks?.[p]; if (!kind || !MARKS[kind]) return null;
+  const p = side === 'l' ? 'handL' : 'handR', kind = look?.marks?.[p], law = side === 'r' && LAW_MARKS[look?.law] ? look.law : null; if (law) return lawHand(look, MARKS[kind] ? kind : null, law); if (!kind || !MARKS[kind]) return null;
   const [w, h] = markSize(kind, p), scar = /scar/.test(MARKS[kind][3] || '');
   return { kind, width: w, height: h, load: async () => {
     const bmp = await createImageBitmap(await (await fetch(`${bases.url}marks/${kind}.webp`)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), N = 160, c = new OffscreenCanvas(N, N), g = c.getContext('2d', { willReadFrequently: true });

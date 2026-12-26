@@ -222,7 +222,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
       // A gun held on somebody: their hands go up, and then they run for it.
       if (player.armed && player.gun.aiming && !player.gone) {
         player.forward(dark ??= player.pos.clone()); const n = targetAlong(area().npcs, player, player.camera.position, dark, 9);
-        aimT = n && !n.gunman && !n.sister && n.senses && !['down', 'flee', 'yield', 'swim', 'burn'].includes(n.state) && n.agent ? aimT + dt : 0;
+        aimT = n && !n.gunman && !n.sister && !n.gear && n.senses && !['down', 'flee', 'yield', 'swim', 'burn'].includes(n.state) && n.agent ? aimT + dt : 0;
         if (aimT > 0.45) { aimT = 0; n.handsUp(player); say('pointed', n, { after: 0.2, late: 2.5 }); }
       } else aimT = 0;
     },

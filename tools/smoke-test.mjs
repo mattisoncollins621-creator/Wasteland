@@ -172,7 +172,9 @@ try {
   // (And in a fight nobody joins in or stays to watch unless a check asks for it, D-133: `was` is what the game has.)
   await page2.evaluate(() => { __wl.player.fallRnd = () => 1; __wl.OWN.drawn = 0; const b = __wl.brawl; b.was = { joins: b.BRAWLS.joins, often: b.BRAWLS.watch.often }; b.BRAWLS.joins = 0; b.BRAWLS.watch.often = 0;
     // (Whoever is shot dead dies there and then, unless a check asks otherwise: D-138.)
-    __wl.WOUNDED.odds.shot = __wl.WOUNDED.odds.blade = __wl.WOUNDED.drops = 0; __wl.LAID.odds = 0; });
+    __wl.WOUNDED.odds.shot = __wl.WOUNDED.odds.blade = __wl.WOUNDED.drops = 0; __wl.LAID.odds = 0;
+    // (And whoever saw something tells at once: tools/law-check.js has them wait as they do in play, D-140.)
+    __wl.LAW.tells = [0, 0]; });
   // (D-093: the older checks give each thing so many seconds by the wall clock to happen, and this machine draws
   // two to six frames a second, fewer on a slow day, when the game gets through less in those seconds. Four runs
   // in one morning each failed a different check that way. So every such wait is given this many times longer;
@@ -1491,11 +1493,11 @@ try {
     check(Rm.pub?.common === null && Rm.pub.freeBed === null && Rm.pub.landing === null && Rm.pub.sleep && Rm.pub.faye === 'pub-faye' && Rm.pub.lottie === 'pub-lottie' && Rm.pub.keeper === 'lottie' && /lantern:lottie/.test(Rm.pub.owned) && Rm.pub.freeJunk > 5
       && Rm.store?.shopByDay === null && Rm.store.backByDay === 'store-back' && Rm.store.shopAtNight === 'store-front' && Rm.home?.things > 0 && Rm.home.owned === Rm.home.things,
       `private rooms: the pub's common room and its free bed are open (you can sleep in it) and the bedsides of Faye's and Lottie's beds are theirs; the pub's lanterns are Lottie's and its mugs and bottles nobody's; the store's shop is open by day and shut at night, its back room private always; everything in the house is its owners'`);
-    check(Rm.warned?.warned && /This isn.t your room\. Out\./.test(Rm.warned.said) && Rm.warned.cost === 0 && Rm.stayed && !Rm.stayed.warned && /I asked you once\./.test(Rm.stayed.said) && Rm.stayed.cost === -6 && Rm.stayed.minds === 'cold' && Rm.onceAVisit === -6
+    check(Rm.warned?.warned && Rm.words?.every(Boolean) && Rm.warned.cost === 0 && Rm.stayed && !Rm.stayed.warned && Rm.stayed.replies >= 2 && Rm.stayed.cost === -6 && Rm.stayed.minds === 'cold' && Rm.onceAVisit === -6
       && Rm.back && !Rm.back.warned && Rm.back.cost === -12,
-      `caught in the house: ${Rm.warned?.by} tells you to leave first, at no cost; you stay, and it costs with their group (${Rm.stayed?.group} ${Rm.stayed?.cost}), once for the visit; come back and there is no second warning (${Rm.back?.cost} in all${Rm.back?.why ? '; nobody caught you the second time: ' + show(Rm.back.why) : ''})`);
+      `caught in the house: ${Rm.warned?.by} tells you to leave first, at no cost ("${Rm.warned?.said}"); you stay, they say so to your face ("${Rm.stayed?.said}"), and walking off costs with their group (${Rm.stayed?.group} ${Rm.stayed?.cost}), once for the visit; come back and there is no second warning (${Rm.back?.cost} in all${Rm.back?.why ? '; nobody caught you the second time: ' + show(Rm.back.why) : ''})`);
     const Lk = r.looks || {};
-    check(Lk.fixed && Lk.distinct === 6 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'council_member,recruiter,barkeep,trader,harbor_hand,fisher',
+    check(Lk.fixed && Lk.distinct === 9 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'council_member,recruiter,barkeep,trader,harbor_hand,fisher,dockhand,salvager,watchwoman',
       `the six have fixed looks of their own (${Lk.outfits}), and none of the first 200 townsfolk is given the same outfit with the same head`);
   }
   // Step 7, save and load (D-095; the choices are Matt's, Dec 19). tools/save-check.js: the step's own test (save
@@ -1506,7 +1508,7 @@ try {
     const show = (o) => JSON.stringify(o);
     const Pw = r.partway || {}, Nm = r.named || {}, Ld = r.load || {}, Fn = r.finish || {};
     check(!r.error && !r.cleanup && r.stage === 'done', `the save check ran to its end (${r.stage})`);
-    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 6 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
+    check(Pw.asked && Pw.gave && Pw.put && Pw.favor === 'on' && Pw.given === 1 && Pw.pamphlets === 2 && Nm.ok && Nm.listed === 1 && Nm.kind === 'manual' && Nm.name === 'check: partway' && Nm.who && Nm.place === 'town' && Nm.day === 5 && Nm.minutes === 552 && Nm.v === 7 && Nm.newestFirst && Nm.holds && Nm.leavesOut?.length === 0,
       `partway through Faye's favor (asked, one pamphlet placed, two in the pack) the game is saved under a name: the list shows the name, whose game it is, the place and day ${Nm.day}, ${Math.floor(Nm.minutes / 60)}:${String(Nm.minutes % 60).padStart(2, '0')}, and the save holds the game and none of the device's settings (${show(Nm)})`);
     check(Ld.loaded && Ld.differed && Ld.same && !Ld.menu && Ld.eliAlive && Ld.playerUp && /Loaded .check: partway.: day 5, 9:12/.test(Ld.said) && Ld.ms < 20000,
       `then everything is changed (another pamphlet placed, standing, two more dead, the pack, money, the name, health, the hour, the place) and the save is loaded where the game stands, in ${Ld.ms} ms: it is all as it was saved, the thing put down lying where it lay (${show(Ld.back)})`);
@@ -1525,7 +1527,7 @@ try {
       && De.wentBack && De.leftBehind && De.playing,
       `death loads the last save, which is the one last written or loaded and not the newest by the clock: with a later save left behind by loading an earlier one, killed by the dog, the screen says "${De.screen}", and you are back as you were in the earlier one, alive (${show({ health: De.health, said: De.said, leftBehind: De.leftBehind })})`);
     const Fi = r.file || {};
-    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 6 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
+    check(/^wasteland-check-partway\.json$/.test(Fi.file || '') && Fi.mark === 'save' && Fi.v === 7 && Fi.deleted && Fi.in && /check: partway \(imported\)/.test(Fi.name || '') && Fi.kind === 'manual' && Fi.loaded && Fi.same
       && /not a Wasteland save/.test(Fi.bad) && /not a Wasteland save/.test(Fi.wrong) && /newer build/.test(Fi.newer) && /earlier build/.test(Fi.old),
       `a save is written out as a file (${Fi.file}), deleted, read back in as "${Fi.name}" and loaded: the same game; a file that is not a save is refused ("${Fi.wrong}"), one from a newer build too, and one from an earlier build ("${Fi.old}", D-132)`);
     const Se = r.settings || {}, Br = r.broken || {};
@@ -1680,7 +1682,7 @@ try {
       `the pack is a sorted list in groups with the company's small print beside each (${(Pk.groups || []).map((g) => g.split(' ')[0]).join(', ')}), every line with its weight and worth, and the first thing picked is described beside the list ("${(Pk.first?.about || '').slice(0, 44)}…")`);
     check(Pk.band?.sel === 'bandage' && /A clean bandage\. Use it to get some health back and help a hurt arm or leg\. It does more the better your Medicine\./.test(Pk.band.about) && /Worth 4 Betties each/.test(Pk.band.about) && Pk.band.acts === 'Use|Drop' && Pk.used?.left === 2 && Pk.used.healed && /Bandage × 2/.test(Pk.used.line)
       && Pk.worn?.gear === 'dock_coat' && /\(worn\)/.test(Pk.worn.line) && Pk.worn.acts === 'Take off|Drop' && Pk.read?.reader && Pk.read.over && Pk.read.bookStill && Pk.read.closed && Pk.heavy?.over && Pk.heavy.text && Pk.you
-      && Pk.stand === 'The CouncilNeutralThe CultNeutralThe townsfolkNeutral',
+      && Pk.stand === 'The CouncilNeutralThe CultNeutralThe townsfolkNeutralThe watchThe watch has nothing on you.',
       `picking a thing shows what it is and what can be done with it (a bandage: ${Pk.band?.acts}; used, ${Pk.used?.left} are left; a coat worn says so and offers ${Pk.worn?.acts}); a pamphlet is read over the open book and E comes back to it; carrying too much says so in the company's words and plainly; You and Standing are pages of their own`);
     const Ct = r.controller || {};
     check(Ct.opened?.open && Ct.opened.tab === 'pack' && Ct.opened.ring && Ct.right?.inAbout && Ct.left && Ct.rb === 'you' && Ct.lb === 'settings' && Ct.start === 'btnPlay' && Ct.onText && Ct.medium?.value === 'medium' && Ct.small?.value === 'small' && Ct.stepped === 'medium' && Ct.closed
@@ -1953,6 +1955,44 @@ try {
     check(Ke.was && Ke.rec?.part === 'leftLeg' && Ke.back?.part === 'leftLeg' && Ke.back.alive && Ke.back.bleeds && Ke.back.state === 'down' && Ke.later?.dead && !Ke.later.hurt, `left lying hurt, they lie there still, and bleed still, when you are back; gone too long, they are dead (${J(Ke)})`);
     check(r.sounds?.ready === 'moanMan moanWoman screamMan screamWoman ragLit fireBomb bandage dogWhimper', `the eight new sounds open (${r.sounds?.ready})`);
   }
+  // Phase 4, build A (D-140): the law, being caught, keeping people quiet, the watch, the lock-up, working off a fine. tools/law-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./law-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  law check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-law-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o), Re = r.record || {}, Qu = r.quiet || {}, Ca = r.caught || {}, St = r.stops || {}, Ch = r.chase || {}, Gu = r.gun || {}, Lk = r.lockup || {}, Am = r.amends || {}, To = r.town || {};
+    check(!r.error && !r.cleanup && r.stage === 'done', `the law check ran to its end (${r.stage})`);
+    check(Re.held === 'junie,lottie' && Re.first?.[0] === '' && !Re.one?.[0] && Re.one[1] === 'steal' && /Nobody can prove it/.test(Re.one[3]) && /somebody stole from Amos/.test(Re.word?.[0]) && /it was you/.test(Re.word[1]) && Re.minds?.[0] === 'cold' && Re.minds[1] === -12 && Re.two?.[0] && Re.two[1] === 'Wanted by the watch: stealing.' && /People think it was you\./.test(Re.slips?.join()) && /The watch is looking for you\./.test(Re.slips.join()),
+      `one record of every crime: somebody who saw it keeps it a while; the first to tell makes you suspected and costs you, the second is proof (${J(Re.one)}; ${J(Re.two)})`);
+    check(Re.quiet?.[0] === 0 && Re.quiet[1] && Re.guard, `Eli never tells, Faye writes it down for the Cult, and one of the watch seeing it is proof enough`);
+    check(Re.miss >= 70 && Re.miss <= 260 && Re.noticed?.[0] && Re.noticed[1] === 'Junie noticed something’s gone.' && /somebody stole from Junie/.test(Re.around) && Re.free === 0 && Re.nameless?.[0] === 'Somebody noticed something’s gone.' && Re.nameless[1] === 'Word is going around Goodhaven that there’s a thief.' && Re.near?.[0] === 'steal' && Re.week?.[0] === 0 && Re.week[1] === 'People have stopped asking about you.',
+      `a theft nobody saw is missed ${Re.miss} minutes later and talked about; if two people saw you near it, it is you they mean; and a week on nobody asks (${J(Re.near)}, ${J(Re.week)})`);
+    check(Qu.sixInTen > 15 && Qu.sixInTen < 32 && Qu.knows && /Leave it\./.test(Qu.opens?.[1]?.join()) && Qu.cost > 0 && Qu.waits === 0 && Qu.secrets === 1 && Qu.kept && Qu.still === 1 && Qu.hushed === 0 && Qu.sooner && Qu.wont !== Qu.paid,
+      `somebody who saw can be paid (${Qu.cost} Betties; ${Qu.sixInTen} of 40 townsfolk take it) or frightened into silence, or not, and then they tell the sooner ("${Qu.paid}", "${Qu.wont}", "${Qu.scared}", "${Qu.not}")`);
+    check(Qu.out?.[0] === 0 && Qu.out[1] && Qu.out[2] === 'steal' && Qu.says && Qu.once === null, `a secret can come out: it costs you with the town, it is known, and the one who talked says so once ("${Qu.says}")`);
+    check(Ca.caught && Ca.after < 3 && Ca.replies?.length === 4 && /Put it back/.test(Ca.replies.join()) && Ca.gave?.join() === '0,true,0' && Ca.keeps?.join() === '0,1,0' && Ca.left === 3 && Ca.price > 0 && Ca.walk?.[0] === 'steal' && Ca.walk[1] === 'cold' && Ca.run === 'steal',
+      `whoever's it is catches you at it and says so: put it back and it lies where it lay, talk them round and it is yours, pay (${Ca.price}), or go, and then it is proved (${J(Ca.replies)})`);
+    check(St.gear?.every(Boolean) && St.night < 6 && St.near < 2.6 && /light/i.test(St.light?.[0]) && St.light[1].length === 4 && St.lamp > 0.9 && St.lampAt < 0.05 && St.shines && !St.again && St.back && St.held && !St.withLight,
+      `out at night with no light Gus comes over with his lantern up (in his hand to ${St.lampAt} m, and it lights the street), asks once a night, and not at all if you carry one ("${St.go}")`);
+    check(!St.walking && St.creep < 10 && St.creepSays?.[1]?.length === 2 && /good enough|had to ask|boring|If you say so/.test(St.through || '') && St.after === 1 && St.asks < 6 && St.suspect?.[1]?.length === 4 && St.packReplies?.length === 4 && St.clean && !St.twice, `creeping about by the store is asked about, walking there is not, and you can talk your way past them ("${St.through}"); suspected, you are asked once a day and your pack looked in ("${St.pack}" "${St.clean}")`);
+    check(St.found && St.took === 0 && St.proof && St.fineReplies?.length === 3 && St.or?.length === 4 && /You owe a fine: \d+ Betties/.test(St.owes) && !St.notYet && St.owe && St.paid?.[0] && St.paid[1] === null,
+      `stolen goods in it are taken and are proof; the fine can be paid, worked off or sat out, or owed, and they ask again another day (${St.owes})`);
+    check(St.no && St.bad?.every(Boolean), `saying no to a search is allowed, and looks bad ("${St.no}")`);
+    check(Ch.comes < 6 && Ch.says?.[1]?.[0] === '“All right. I’ll come.”' && Ch.on && /Remy: /.test(Ch.stop) && Ch.fights < 6 && Ch.wields === 'watch_club' && Ch.club?.[0] && !Ch.club[1] && Ch.hits > 0 && Ch.hurt >= 25 && Ch.gives < 2 && Ch.give,
+      `with proof they come for you; walk off and it is a chase ("${Ch.stop}") with the club off the belt and in the fist (${Ch.hits} blows, ${Ch.hurt} health); hands down and standing still is giving up`);
+    check(Ch.speed > 5.4 && Ch.speed < 6.2 && Ch.clip === 'Sprint_Loop' && Ch.lost > 13 && Ch.lost < 16 && Ch.over, `Nola runs at ${Ch.speed} m/s, faster than you; and they give up ${Ch.lost} s after losing sight of you`);
+    check(/Get the shotgun/.test(Gu.says) && Gu.gone === 'gus' && Gu.comes < 6 && Gu.from < 4 && Gu.aims < 20 && Gu.true > 0.995 && Gu.hands?.[0] < 0.03 && Gu.hands[1] < 0.03 && Gu.range < 14.5 && Gu.other > 5 && Gu.fires < 6 && Gu.lowers < 5 && Gu.slung?.[0] && !Gu.slung[1],
+      `a gun in your hand: Gus comes out of the visitor center with the shotgun, both hands on it (${Gu.hands?.join(' and ')} m), the barrels on you, and fires; put yours away and his goes on his back again (${J(Gu)})`);
+    const N = Lk.night || {}, Ma = Lk.mark || {}, Th = Lk.three || {};
+    check(N.shown?.[0] === 'Somebody carried you here.' && N.shown.at(-1) === 'They took back what you stole.' && N.day === 1 && N.time === '7:00' && N.at < 1.5 && N.mug === 0 && N.thefts === 1 && N.health && N.lines === 'The watch has nothing on you.' && /Nobody look at me/.test(Lk.out?.at(-1)) && Lk.who,
+      `knocked out you wake in the lock-up: a night of dark lines, what you stole is taken back, and at seven one of them lets you out by the visitor center (${J(N.shown)}; ${J(Lk.out)})`);
+    check(Ma.marked && Ma.look === 'thief' && Ma.shown?.filter((x) => /^Gus: /.test(x)).length === 3 && /thief’s mark/.test(Ma.line) && Th.days === 3 && Th.time === '7:00' && Th.bar === 0 && Th.fine === 150 && Th.shown?.length === 3,
+      `a second theft is the thief's mark, put on by Gus and drawn on your wrist; a killing is three days, your weapons, and ${Th.fine} Betties owed (${J(Th.shown)})`);
+    check(Am.sheet?.[0] === 'Working off your fine' && /Carry 11 crates/.test(Am.sheet[1]) && /The pay goes to Amos\./.test(Am.sheet[2]) && !Am.junie && !Am.done?.[0] && Am.done[1] === 0 && Am.done[2] === null && Am.end?.[0] && Am.nets?.[0] === 'The pay goes to the winter stores.' && Am.near && Am.begun && Am.one === 1 && !Am.late?.[0] && Am.late[1],
+      `a fine can be worked off with crates, for no pay, or by mending nets on the beach; leave it two days and it is owed again (${J(Am.sheet)}; ${J(Am.end)})`);
+    check(To.sus && To.only === null && To.hook && To.table?.join('|') === '1,3||2,4,5|3,4||1,2,3,4,5,7' && To.shut?.[0] && To.shut[1] && !To.open, `people who suspect you say so, once a day, and see the hook; nobody says a line the table keeps from them; and those who hate you keep the door shut ("${To.sus}" "${To.hook}" "${To.shut?.[1]}")`);
+    check(To.goes < 15 && To.kneels === 'Fixing_Kneeling' && To.beside < 2 && To.said?.length === 3 && To.known?.[0] && To.known[1] && /anybody|Nobody|accident|fault|just happened/.test(To.nobody || ''), `one of the watch goes to a body, kneels by it (${To.beside} m), and says whether somebody did it (${J(To.said)}; "${To.nobody}")`);
+  }
   // Phase 4, build 1 (D-119): limp bodies, bodies that stay, pockets and searching, dragging, the sisters. tools/bodies-check.js.
   {
     const r = await page2.evaluate(fs.readFileSync(new URL('./bodies-check.js', import.meta.url), 'utf8'));
@@ -1980,11 +2020,11 @@ try {
     const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {};
     check(Sy.kept === 2 && Sy.one && Sy.dead && Sy.out && Sy.where?.[0] < 0.35 && Sy.where[1] < 0.35 && Sy.out2,
       `bodies stay: through a door and back, the dead one and the one knocked out lie where they lay, as they lay (heads ${Sy.where?.join(' and ')} m from where they were), each there once (${J(Sy)})`);
-    check(Sv.ok && Sv.v === 6 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
+    check(Sv.ok && Sv.v === 7 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
       `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m)`);
     check(La.outUp && La.recGone && La.deadThere && La.notOut, `two game hours later the one knocked out is up and about, and the dead one lies there still (${J(La)})`);
     const Lo = r.loot || {};
-    check(Lo.table?.odessa?.money === 8 && Lo.table.odessa.items?.join(',') === 'key_seabreeze,catch_tally,folding_knife,gull_feather' && Lo.table.drifter?.money === 20 && Lo.table.names === 7 && Lo.onSheet === Lo.had?.money && Lo.had.money <= 4,
+    check(Lo.table?.odessa?.money === 8 && Lo.table.odessa.items?.join(',') === 'key_seabreeze,catch_tally,folding_knife,gull_feather' && Lo.table.drifter?.money === 20 && Lo.table.names === 10 && Lo.onSheet === Lo.had?.money && Lo.had.money <= 4,
       `people carry what is theirs: the Story lock's table for the named (Odessa: ${Lo.table?.odessa?.money} Betties, ${Lo.table?.odessa?.items?.join(', ')}; the drifter ${Lo.table?.drifter?.money}), a few Betties for anyone else (${Lo.had?.money})`);
     check(/Townsperson: E search, hold E drag/.test(Lo.prompt || '') && Lo.at && Lo.open && Lo.paused && Lo.steal && Lo.lines?.length === 2 && Lo.pad?.walk?.n >= 3 && Lo.pad.walk.unreachable?.length === 0 && Lo.pad.walk.skipped === 0 && Lo.pad.on === 'money' && Lo.pad.money === Lo.betties && Lo.pad.left?.join() === 'bottle',
       `looking at someone knocked out the play screen says "${Lo.prompt}"; a tap of E opens the page on their pockets, with the game paused; a controller reaches everything on it (${Lo.pad?.walk?.n} things, none skipped) and A on a line takes it (${Lo.pad?.money} Betties)`);

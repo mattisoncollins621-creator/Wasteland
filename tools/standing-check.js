@@ -54,7 +54,8 @@
     const folk = () => a.npcs.filter((n) => !n.person && !n.gunman && n.agent);
     const six = (id) => D.byId[id].npc;
     for (const d of a.dynamics) { const t = d.body.translation(); if (Math.abs(t.x - 0.5) < 4 && t.z > -16 && t.z < 2 && !/revolver|ammo/.test(d.id)) d.body.setTranslation({ x: 32, y: 1, z: 33 }, true); }
-    folk().forEach((n, i) => away(n, i));
+    folk().forEach((n, i) => away(n, i)); for (const w of ['gus', 'remy', 'nola']) if (six(w)) away(six(w), 8);          // (the watch have a check of their own: tools/law-check.js)
+    const tell = async () => { __wl.crimes.tick(); await pass(60); };        // (whoever saw it tells: at once in a test, D-140)
 
     // ---- 1. Day one: Neutral with all three, on the sheet, in words and never numbers ----
     out.stage = 'day one';
@@ -154,8 +155,8 @@
     const watcher = folk()[0]; await reach(good('ammo_box'));
     stand(watcher, P.pos.x - 2.5, P.pos.z + 2.5, Math.atan2(2.5, -2.5)); await pass(300); await reach(good('ammo_box'));
     stl.seenBy = a.witnesses().length; const roundsWas = P.sheet.count('rounds'), n5 = hud.notes.length;
-    key('KeyE'); await pass(200);
-    stl.seen = { said: said(), rounds: P.sheet.count('rounds') - roundsWas, town: ST.value('town'), words: words().town, amos: W.attitudeOf('amos'), watcher: W.minds(watcher), notes: notes(n5) };
+    key('KeyE'); await pass(200); const stole = said(); await tell();
+    stl.seen = { said: stole, rounds: P.sheet.count('rounds') - roundsWas, town: ST.value('town'), words: words().town, amos: W.attitudeOf('amos'), watcher: W.minds(watcher), notes: notes(n5) };
     const wm = await meet(watcher); stl.cold = { tone: wm.tone, said: wm.said };
     // the next morning the stall is set out again
     // (The new day is told to the town here and now: a day lets a little of a bad name go, and left to the game's
@@ -225,7 +226,7 @@
       let again = 0;
       for (let x = 3; x >= -9; x -= 0.3) { me(x, -23.6, 0, 0.95, -0.5); await pass(110); if (c2.walked) break; if (P.held !== c2 && again < 4) { again++; const t = c2.body.translation(); me(t.x, t.z + 1.1, 0, 0.95, -0.5); await pass(200); P.pickUp(c2); await pass(400); x = Math.min(x, P.pos.x) + 0.3; } }
       job.again = again;
-      job.walkedOff = { walked: !!c2.walked, at: r2(P.pos.x), held: P.held === c2, cost: ST.value('town') - t0, last: W.last?.kind + ':' + W.last?.seen, said: said() };
+      const walkSaid = said(); await tell(); job.walkedOff = { walked: !!c2.walked, at: r2(P.pos.x), held: P.held === c2, cost: ST.value('town') - t0, last: W.last?.kind + ':' + W.last?.seen, said: walkSaid };
       P.putDown(); await pass(200); a.removeLoose(c2); ST.state.v.town = 10; W.state.knows = {}; away(w, 0); }
     // (The clock is put on to noon first and the town told of it, and only then is its standing set: the hours
     // between let a third of a point of a good name go, whenever the game next looked at the calendar.)
@@ -280,7 +281,9 @@
       await until(() => !!L.lastTrespass, 4000);
       rooms.warned = { ...L.lastTrespass, said: said(), cost: cost() };
       L.lastTrespass = null; turn(); await until(() => !!L.lastTrespass, 6000);
-      rooms.stayed = { ...L.lastTrespass, said: said(), cost: cost(), minds: L.lastTrespass ? W.attitudeOf(L.lastTrespass.by) : null, group: L.lastTrespass ? __wl.MEMBERS[L.lastTrespass.by] : null };
+      // (They say so to your face, and leaving it at that is what costs: D-140, src/caught.js.)
+      const face_ = async () => { const T = __wl.talk; await until(() => T.open, 16000); const t = T.read(); if (T.open) T.leave(); await pass(200); return t; };
+      const t1 = await face_(); rooms.stayed = { ...L.lastTrespass, said: t1?.text || said(), replies: t1?.replies?.length || 0, cost: cost(), minds: L.lastTrespass ? W.attitudeOf(L.lastTrespass.by) : null, group: L.lastTrespass ? __wl.MEMBERS[L.lastTrespass.by] : null };
       L.lastTrespass = null; await pass(2500); rooms.onceAVisit = !L.lastTrespass && cost();
       // out and back in: no second warning
       await __wl.go('town'); await wait(300); L.lastTrespass = null; await __wl.go('house-0'); a = __wl.area; await wait(300);
@@ -294,9 +297,10 @@
         const woke = !host2.senses; if (woke) { host2.offSpot?.(); host2.state = 'hit'; host2.timer = 99; }
         const why = { state: host2.state, woke, spot: host2.spot?.type || null, seen: a.witnesses().includes(host2), room: L.roomAt(a)?.id || null };
         await until(() => { host2.yaw = Math.atan2(P.pos.x - host2.obj.position.x, P.pos.z - host2.obj.position.z); return !!L.lastTrespass; }, 6000);
-        rooms.back = { ...L.lastTrespass, said: said(), cost: cost(), why: L.lastTrespass ? null : { ...why, later: { state: host2.state, senses: !!host2.senses, seen: a.witnesses().includes(host2), room: L.roomAt(a)?.id || null } } };
+        const t2 = await face_(); rooms.back = { ...L.lastTrespass, said: t2?.text || said(), cost: cost(), why: L.lastTrespass ? null : { ...why, later: { state: host2.state, senses: !!host2.senses, seen: a.witnesses().includes(host2), room: L.roomAt(a)?.id || null } } };
       }
     }
+    { const by = rooms.warned?.by, w = __wl.LAW_WORDS.caught[by] || {}, bare = (s) => String(s || '').replace(/[*“”]/g, '').replace(/^\w+: /, '').trim(); rooms.words = [bare(rooms.warned?.said) === bare(w.room), bare(rooms.stayed?.said) === bare(w.still)]; }
     out.rooms = rooms;
 
     // ---- 11. The six's looks: fixed, and nobody else is given the same outfit and head ----

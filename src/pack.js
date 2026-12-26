@@ -111,7 +111,8 @@ export function makePack({ player, hud }) {
     },
     renderStanding() {
       if (!stand) return;
-      stand.innerHTML = `<table class="standing">${(pack.standing?.() || []).map((r) => `<tr><td>${seal(STAND_SEAL[r.group] || 'star')}${esc(r.name)}</td><td><b class="${r.word === 'Hated' || r.word === 'Wary' ? 'hurt' : ''}">${r.word}</b></td></tr>`).join('')}</table>`;
+      const law = pack.lawLines?.() || null, W = pack.lawName || '';
+      stand.innerHTML = `<table class="standing">${(pack.standing?.() || []).map((r) => `<tr><td>${seal(STAND_SEAL[r.group] || 'star')}${esc(r.name)}</td><td><b class="${r.word === 'Hated' || r.word === 'Wary' ? 'hurt' : ''}">${r.word}</b></td></tr>`).join('')}</table>${law ? `<div class="watchpage"><h3>${esc(W)}</h3>${law.map((l) => `<p${l.bad ? ' class="hurt"' : ''}>${esc(l.text)}</p>`).join('')}</div>` : ''}`;
     },
   };
   body.addEventListener('click', (e) => {

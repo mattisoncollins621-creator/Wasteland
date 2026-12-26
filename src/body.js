@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { handMark } from './base.js';
+import { toolMesh } from './work.js';
 import { makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
@@ -382,6 +383,7 @@ export class PlayerBody {
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
     // (The roll of bandage in your fingers.)
+    if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
     if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
     // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
     // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
@@ -484,6 +486,13 @@ export class PlayerBody {
       out.l = { ...palmOn(-1, C.clone().addScaledVector(V.R, -0.035).addScaledVector(UP, 0.03 - press), dirn(V, 0.55, 0, 0.8), new THREE.Vector3(0, -1, 0), 'flat', 1), firm: false };
       const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
+    }
+    // Mending a net (D-140, src/amends.js): a fold of it held up in the left hand, the needle through it and drawn tight with the right, as Eli does it.
+    if (player.mending) {
+      const M = player.mending, C = M.at.clone(), V = frame(0), u = (M.u % 2.6) / 2.6, thru = smooth(0, 0.25, u) * (1 - smooth(0.25, 0.4, u)), draw = smooth(0.4, 0.62, u) * (1 - smooth(0.78, 1, u));
+      out.l = palmOn(-1, C.clone().addScaledVector(V.R, -0.08).addScaledVector(UP, 0.05), dirn(V, 0.6, 0.05, 0.75), dirn(V, 0.6, -0.55, -0.1), 'grip', 1, 0.07);
+      const p = C.clone().addScaledVector(V.R, 0.1 - 0.05 * thru + 0.13 * draw).addScaledVector(UP, 0.055 + 0.17 * draw).addScaledVector(V.F, -0.03 + 0.03 * thru - 0.07 * draw);
+      out.r = palmOn(1, p, dirn(V, -0.8, 0.1 + 0.3 * draw, 0.5), dirn(V, -0.35, -0.8, -0.2), 'grip', 1, 0.07); this.needleAt = { p, z: dirn(V, -0.9, -0.1, 0.35) }; return out;
     }
     // Swimming somebody in (D-125): a hand over each of their shoulders, from behind their head.
     if (player.tow?.sea && player.dragging) {

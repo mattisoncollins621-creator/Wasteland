@@ -119,6 +119,9 @@
   .card pre { white-space: pre-wrap; background: #d5c29d; border: 1px solid var(--rule); padding: 8px; border-radius: 4px; font-size: 12px; color: var(--ink); }
   #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; font-family: Georgia, serif; color: var(--cream); }
   #loading small { color: #a59d8c; font-size: 14px; }
+  #loading.dark { background: #060504; }
+  #loading.dark #loadtext { max-width: 30em; padding: 0 1.2em; text-align: center; line-height: 1.5; animation: darkline .7s ease-out; }
+  @keyframes darkline { from { opacity: 0; } to { opacity: 1; } }
   #failbox { background: rgba(20,17,14,0.96); z-index: 7; }
   #failbox pre { max-height: 30vh; overflow: auto; text-align: left; color: #7a2c20; }
 

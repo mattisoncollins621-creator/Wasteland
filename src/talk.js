@@ -27,7 +27,7 @@ export const TALK = {
   mouth: [0.055, 7],
 };
 export const oddsWord = (p) => TALK.words.find(([min]) => p >= min)[1];
-const SKILL_NAMES = { speech: 'Speech', barter: 'Barter' };
+const SKILL_NAMES = { speech: 'Speech', barter: 'Barter', strength: 'Strength' };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** A line as it is shown: directions between asterisks in italics, two speeches in a row as two paragraphs. */
@@ -41,14 +41,18 @@ export const mouthFor = (text) => Math.min(TALK.mouth[1], 0.6 + spoken(text).len
  * $: document.getElementById; player; rules: { cond(token, ctx), act(token, ctx), vars(ctx) } (src/talkrules.js);
  * tone(npc): 'warm' | 'neutral' | 'cold' | 'refuse' | null; regard(npc): what they remember of you themselves
  * ('minds', 'likes' or null); canTalk(npc); onOpen(npc), onClose(npc); speak(npc, line): a line said in passing;
- * heard(kind): a sound. onSay(npc, text): each thing they say in the conversation, as they begin it.
+ * heard(kind): a sound. onSay(npc, text): each thing they say in the conversation, as they begin it. first(npc): a node this person opens with before
+ * anything in the data (being caught, a fine, what they saw: src/caught.js, src/watch.js), or null.
  */
-export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null }) {
+export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null, first = null }) {
   const box = $('talk'), elWho = $('talkwho'), elText = $('talktext'), elList = $('talkreplies');
+  // (A node made on the spot, phase 4 build A: { say, replies, leave, left, last } as in the data, but what it does may be functions,
+  // `goto`, `passGo` and `failGo` may be nodes or functions that give one, and `tag` is shown before a reply as a check is.)
   let S = null;                     // the open conversation
   const ctx = () => ({ npc: S.npc, id: S.id, tone: S.tone, talk: api });
-  const holds = (list, c = ctx()) => !list || list.every((t) => (t[0] === '!' ? !rules.cond(t.slice(1), c) : !!rules.cond(t, c)));
-  const run = (list) => { for (const t of list || []) rules.act(t, ctx()); };
+  const holds = (list, c = ctx()) => !list || list.every((t) => (typeof t === 'function' ? !!t(c) : t[0] === '!' ? !rules.cond(t.slice(1), c) : !!rules.cond(t, c)));
+  const run = (list) => { for (const t of list || []) if (typeof t === 'function') t(S && ctx()); else rules.act(t, ctx()); };
+  const nodeOf = (to) => (typeof to === 'function' ? to() : typeof to === 'string' ? DATA.nodes[to] : to);
   const fill = (text) => String(text).replace(/\{(\w+)\}/g, (m, k) => { const v = DATA.vars?.[k] ?? rules.vars(ctx())[k]; return v == null ? '' : fill(v); }).replace(/\s+$/, '');
   const nameOf = (n) => (n.person ? n.person.name.split(' ')[0] : 'Townsperson');
   const greeting = (n, t) => {
@@ -59,7 +63,8 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   /** The chance a check passes with this person, and the word shown for it. */
   const odds = (check) => {
     const s = player.sheet, c = ctx();
-    let p = s.chance(check.skill, check.hard) + (s.attributes.charm - 5) * TALK.charm;
+    // (Strength is not a skill: five of it is as good as a skill of 35, and each point as good as ten.)
+    let p = check.skill === 'strength' ? Math.max(0.05, Math.min(0.95, 0.5 + (35 + (s.attributes.strength - 5) * 10 - check.hard) / 60)) : s.chance(check.skill, check.hard) + (s.attributes.charm - 5) * TALK.charm;
     p += S.tone === 'warm' ? TALK.warm : S.tone === 'cold' ? TALK.cold : 0;
     const r = regard(S.npc); p += r === 'minds' ? TALK.minds : r === 'likes' ? TALK.likes : 0;
     for (const t of check.easier || []) if (rules.cond(t, c)) p += TALK.step;
@@ -112,7 +117,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
       S.list = replies();
       items = S.list.map((r, i) => {
         const o = r.check ? odds(r.check) : null;
-        return { label: r.you, tag: o ? `[${SKILL_NAMES[r.check.skill] || r.check.skill}: ${o.word}]` : '', asked: S.asked.has(r.you), act: i };
+        return { label: r.you, tag: o ? `[${SKILL_NAMES[r.check.skill] || r.check.skill}: ${o.word}]` : r.tag ? `[${r.tag}]` : '', asked: S.asked.has(r.you), act: i };
       });
       items.push({ label: leaveOf().you, act: 'leave' });
     }
@@ -130,13 +135,14 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     /** What is on the panel now, as words: { who, text, replies: [labels], view }. */
     read() { return S ? { who: nameOf(S.npc), id: S.id, text: S.text, view: S.view, over: !!S.over, replies: S.items.map((it) => (it.tag ? it.tag + ' ' : '') + it.label), asked: S.items.filter((it) => it.asked).map((it) => it.label) } : null; },
 
-    /** Start talking to `n`. Returns whether a conversation opened. */
-    start(n) {
+    /** Start talking to `n` (at `node`, if one is given: they have something to say to you). Returns whether a conversation opened. */
+    start(n, node = null) {
       if (S || !canTalk(n)) return false;
-      const t = tone(n); if (!t || t === 'refuse') return false;
+      const own = node || first?.(n) || null; let t = tone(n); if (!own && (!t || t === 'refuse')) return false; t ||= 'neutral';
       S = { npc: n, id: n.person?.id || null, tone: t, roll: api.fixRoll ?? Math.random(), asked: new Set(), view: 'list', over: false, node: null, text: '', sel: 0, items: [], list: [] };
       box.classList.remove('hidden'); document.body.classList.add('talking'); document.exitPointerLock?.();
       onOpen?.(n);
+      if (own) { enter(own); return true; }
       const P = DATA.people[S.id] || {};
       const e = [...(DATA.everyone?.entries || []), ...(P.entries || [])].find((x) => holds(x.if));
       if (e) enter(DATA.nodes[e.node]); else enter({}, true);
@@ -155,7 +161,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
       }
       const r = S.list[it.act]; if (!r) return false;
       S.asked.add(r.you);
-      if (r.goto) { enter(DATA.nodes[r.goto]); return true; }
+      if (r.goto) { if (typeof r.goto === 'string') { enter(DATA.nodes[r.goto]); return true; } run(r.do); if (!S) return true; const to = nodeOf(r.goto); if (to) enter(to); else if (S) api.close(); return true; }
       let text, did;
       if (r.offer) {                                           // Faye's pamphlet, offered to this person
         const o = DATA.offer[S.id] || DATA.offer.townsperson; text = o.say; did = ['fav:p:offer'];
@@ -163,6 +169,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
         const o = odds(r.check), pass = S.roll < o.p;
         player.sheet.use?.(r.check.skill, TALK.effort);
         api.last = { skill: r.check.skill, p: o.p, word: o.word, roll: S.roll, pass };
+        if (r.passGo || r.failGo) { run([...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])]); if (!S) return true; const to = nodeOf(pass ? r.passGo : r.failGo); if (to) enter(to); else if (S) api.close(); return true; }
         text = pass ? r.pass : r.fail; did = [...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])];
       } else { text = r.say; did = r.do; }
       // (The answer is worked out before what it does is done: "{left} to go" is the number as it stood.)

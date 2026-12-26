@@ -10,6 +10,7 @@ import { NPC as CFG } from './config.js';
 import { FIGHT, PARRY, BEAT, GUNS, shoot, shotChance, inFront } from './combat.js';
 import { SENSES, sees } from './senses.js';
 import { gunMesh, gunTurn, gunTick } from './gun.js';
+import { WatchGear } from './gear.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
 import { FIRE, FIRE_BONES, burnMap, burnLevels, soak } from './fire.js';
@@ -164,7 +165,7 @@ export const DRIFTER_BAR = { near: 2.7, empty: 9, away: 5.5, lost: 1.1 };
  * burned or gone under, they are knocked out, and come round. over(id): whether that has ended for one of them
  * (a quest says so: src/main.js keeps it in the save).
  */
-export const PROTECT = { ids: new Set(['odessa', 'faye', 'lottie', 'amos', 'junie', 'eli']), over: () => false };
+export const PROTECT = { ids: new Set(['odessa', 'faye', 'lottie', 'amos', 'junie', 'eli', 'gus', 'remy']), over: () => false };
 /**
  * People who never hit back (the Story side's words: "They take it, talk, or get away, and it should feel bad"), and how each
  * takes it. hands: what their hands do (src/bout.js, plead): on the first blow, and on any after; back: metres a second they back
@@ -181,7 +182,7 @@ export const TAKES = {
  * stands: over this they never stop, and are knocked out. runs: how often having had enough means running, not hands up, for
  * none and for all of it. bar: how much sooner, bare-handed against something swung at them; limb: against somebody's arm or leg (D-137). own: people the story knows.
  */
-export const NERVE = { spread: 1.35, at: [0.62, 0.08], bolts: 0.17, stands: 0.86, runs: [0.45, 0.08], bar: 0.22, limb: 0.4, own: { odessa: 0.8, lottie: 0.55, junie: 0.9 }, drifter: 0.45 };
+export const NERVE = { spread: 1.35, at: [0.62, 0.08], bolts: 0.17, stands: 0.86, runs: [0.45, 0.08], bar: 0.22, limb: 0.4, own: { odessa: 0.8, lottie: 0.55, junie: 0.9, gus: 0.92, remy: 0.9, nola: 0.9 }, drifter: 0.45 };
 export const nerveOf = (i) => { const h = (k) => { let t = Math.imul((i + 1) * 7919 + k * 104729, 0x9e3779b1) >>> 0; t = Math.imul(t ^ (t >>> 15), 0x85ebca6b) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; }; return Math.max(0, Math.min(1, 0.5 + ((h(1) + h(2)) / 2 - 0.5) * NERVE.spread)); };
 /**
  * Getting out of a blow's way (D-135): with nothing left to chance unseen, whoever is missed is seen to duck or step back. chance: at
@@ -219,7 +220,7 @@ export class NPC {
     this.state = 'act'; this.timer = 0; this.spot = null; this.yaw = yaw; this.animAcc = 0; this.stuck = 0;
     this.script = script; this.scriptIndex = 0; this.queued = null;
     // Who stands and fights when hit, and who runs: from their own sheet (about half do each).
-    this.brave = this.sheet.attributes.strength + this.sheet.attributes.endurance >= 10;
+    this.brave = person?.watch || this.sheet.attributes.strength + this.sheet.attributes.endurance >= 10;
     this.foe = null; this.calm = 0; this.cool = 0; this.blow = null; this.bout = null; this.wields = null; this.gaveUp = false;
     this.lunge = null; this.slide = new THREE.Vector3(); this.guardUp = 0; this.openT = 0; this.shoves = []; this.onlyShoved = false;
     area.group.add(obj);
@@ -247,6 +248,7 @@ export class NPC {
     }
     obj.rotation.y = this.yaw;
     if (gunman) this.makeGunman(gunman);
+    if (person?.watch) this.gear = new WatchGear(this);           // (made now, while the body still stands as it was drawn)
     NPC.onMade?.(this);                                          // (what they carry goes onto their sheet: src/bodies.js)
   }
 
@@ -329,6 +331,7 @@ export class NPC {
   }
   /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
   scare(by, calm) {
+    if (this.gear) return false;                                // (the watch do not run from it: they come and see. src/watch.js)
     if (this.burning && !this.burning.out) return false;        // (they have troubles of their own)
     if (!this.senses || !by?.fightPos || this.gunman || this.swim || this.state === 'hit' || this.state === 'fight' || this.state === 'rise' || this.state === 'glide') { if (this.state === 'flee') this.calm = Math.max(this.calm, calm); return false; }
     if (this.state === 'flee') { this.calm = Math.max(this.calm, calm); return true; }
@@ -373,8 +376,9 @@ export class NPC {
   /** In a fight, and near enough to be seen, their hands are fists; round a bar one is, and the other open behind it as a guard. */
   fistTick(dt, d2) {
     const F = this.fist, on = !!F?.was, fights = this.state === 'fight' || (on && this.state === 'hit');
-    const want = !!this.wields || (fights && d2 < (on ? FISTS.off : FISTS.on) ** 2); if (want !== on) this.fisted(want);
+    const has = this.gear?.grip() || null, want = !!this.wields || ((fights || has) && d2 < (on ? FISTS.off : FISTS.on) ** 2); if (want !== on) this.fisted(want);
     if (!want || !this.fist) return;
+    if (has && !this.wields && !fights) { this.fist.set('r', has.r || 'relaxed'); this.fist.set('l', has.l || 'relaxed'); this.fist.tick(dt); return; }
     this.fist.set('r', this.wields ? 'grip' : 'fist'); this.fist.set('l', this.wields ? (this.guardUp > 0 && !this.blow ? 'press' : 'relaxed') : 'fist'); this.fist.tick(dt);
   }
   /** What is in their hand falls from it, a real one from there on. */
@@ -541,6 +545,14 @@ export class NPC {
     else this.next(this.area);
   }
   /** At a jog, until they get there (coming to see who is in the water: D-125), or at their own walk again. */
+  /** Run somebody down (src/watch.js): make for `to` at `pace` metres a second. Called a few times a second; `chaseEnd` when it is over. */
+  chase(to, pace) {
+    if (!this.canBeSent()) return false; this.chasing = true; this.sprints = pace > 4.4;
+    if (this.state !== 'walk' || !this.spot?.chase) { const s = NPC.point(to); s.chase = true; this.sendTo(s, { run: true }); }
+    if (this.spot?.chase) { this.spot.approach.set(to.x, to.y, to.z); this.spot.seat.copy(this.spot.approach); this.agent.requestMoveTarget(to); this.stuck = 0; this.going = null; }
+    this.agent.maxSpeed = pace * this.sheet.moveFactor; this.agent.maxAcceleration = 13; return true;
+  }
+  chaseEnd() { if (!this.chasing) return; this.chasing = false; this.sprints = false; if (this.agent) this.agent.maxAcceleration = 6; this.hurry = true; this.setHurry(false); if (this.state === 'walk' && this.spot?.chase) { this.spot.approach.copy(this.obj.position); this.agent.requestMoveTarget(this.agent.position()); } }
   setHurry(on) { if (!!on === !!this.hurry || !this.agent) return; this.hurry = !!on; this.agent.maxSpeed = (on ? BRAWL.jog : this.pace) * this.sheet.moveFactor; if (!on) this.gait = null; }
   /** Leave this place by the door at `door` (then the area takes this person out). */
   goHome(door) { this.leaving = true; this.sendTo(NPC.point(door, 'exit')); }
@@ -577,10 +589,10 @@ export class NPC {
   // ---- Hands on what they are doing (D-120, src/reach.js) ----
   /** Put their hands to something: l, r: { p, f, n } in the world (or null: that arm goes with the clip), and how far
    *  they bend over it. Called each frame by whoever gives them the work; `handsOn(null)` lets go. */
-  handsOn(l, r = null, lean = 0, what = null) {
+  handsOn(l, r = null, lean = 0, what = null, twist = 0) {
     this.handsFor = l || r || lean ? what : null;
     if (!l && !r && !lean && !this.reach) return;
-    this.reaching().to(l, r, lean);
+    this.reaching().to(l, r, lean, twist);
   }
   /** What puts their hands to things and bends their back (src/reach.js), made the first time it is wanted. */
   reaching() { return (this.reach ??= new Reach(this.obj, handsInfo()?.outfits?.[this.look?.outfit] || null, this.scale)); }
@@ -2010,7 +2022,7 @@ export class NPC {
       o.position.set(p.x, p.y, p.z);
       const speed = Math.hypot(v.x, v.z);
       if (speed > 0.15) this.yaw = turnBy(this.yaw, Math.atan2(v.x, v.z), dt);
-      if (!this.hurry || !this.runAt(speed)) this.stepAt(speed);
+      if (!this.hurry || !this.runAt(speed, !!this.sprints)) this.stepAt(speed);        // (sprints: somebody running you down, src/watch.js)
       this.stuck += dt;
       const a = this.spot.approach;
       const on = this.getOn(dt, area, p, a);
@@ -2048,7 +2060,7 @@ export class NPC {
       if (this.spot.type !== 'sit' && this.spot.type !== 'sleep') {
         const p = this.agent.position();
         o.position.set(p.x, p.y, p.z);
-        const live = this.work?.live; this.yaw = live ? turnBy(this.yaw, live.yaw, dt, 6, 2.7) : turnBy(this.yaw, this.spot.yaw, dt, 6);
+        const live = this.work?.live; this.yaw = live ? turnBy(this.yaw, live.yaw, dt, 6, 2.7) : turnBy(this.yaw, this.gear ? this.spot.yaw + this.gear.about(dt) : this.spot.yaw, dt, this.gear ? 2.2 : 6);
       }
       if (this.quit && !this.finishing(area)) { this.next(area); return; }
       // One of the six stays until their day sends them on; anyone else moves on after a while.
@@ -2140,10 +2152,10 @@ export class NPC {
   /** The clips played on by `dt`, and what goes on top of them: getting up, a look, hands put to something. */
   playOn(dt) {
     if (this.load) this.loadHands(); else if (this.carried && this.carried.visible) this.carryHands();
-    this.bout?.hands(dt, this.state === 'fight' && this.bout.feet); if (this.bout || this.fist) this.fistTick(dt, this.eyeD2 ?? 0);
+    this.bout?.hands(dt, this.state === 'fight' && this.bout.feet); if (this.bout || this.fist || this.gear) this.fistTick(dt, this.eyeD2 ?? 0);
     if (this.state === 'yield' || this.state === 'take') { const Y = this.stand_; if (Y.hands) plead(this, Y.hands, Y.t); }
     if (this.sore) soreHand(this);                               // (a hand to the head they have just hit: D-133)
-    this.workTick(dt, this.near);
+    this.workTick(dt, this.near); this.gear?.hands(dt);
     const R = this.reach && !this.reach.idle ? this.reach : null;
     const N = this.knees && !this.knees.idle ? this.knees : null; if (N && !this.begs) N.want = 0;
     const S = this.stance && !this.stance.idle && !N ? this.stance : null;
@@ -2153,6 +2165,7 @@ export class NPC {
     S?.after(dt, this.yaw); this.swim?.after(); N?.after(dt, this.yaw); U?.after(dt, this.yaw);
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook(dt);
     if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }
+    this.gear?.hold(dt);
     J?.after(dt);
   }
 
@@ -2181,7 +2194,7 @@ export class NPC {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);
     area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
-    this.work?.end(); this.work = null;
+    this.work?.end(); this.work = null; this.gear?.end();
     this.mesh?.skeleton.dispose(); this.fist?.dispose();
     // This person's own add-on shapes (people.js fuse) and skin-matched body material (assets.js skinMaterial).
     this.obj.traverse((o) => { if (o.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); });

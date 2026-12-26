@@ -93,11 +93,22 @@ export const TOWN_SPOTS = {
     slots: [[0.62, 0], [0.62, 0.28], [-0.62, 0], [-0.62, 0.28]].map(([x, y]) => ({ x, y, z: 0.12 })) },
   'quay-handcart': inCart([7.2, 14.2], -1.2),
   'pier-end': { type: 'sit', pos: [PIER_X - 0.6, -0.02, QUAY + PIER_L - 0.42], yaw: 0, approach: [PIER_X - 0.6, 0, QUAY + PIER_L - 1.3], seatH: 0.02, noGlide: true },   // on the edge, legs over the water
+  // The watch on its rounds (phase 4, build A): places to stop and look about, by day and by night.
+  'watch-betty': { type: 'stand', pos: [3.6, 0, -28.6], yaw: 2.6, anim: 'Idle_Loop' }, 'watch-hall': { type: 'stand', pos: [2.4, 0, -43.6], yaw: 0, anim: 'Idle_FoldArms_Loop' },
+  'watch-stalls': { type: 'stand', pos: [3.0, 0, -17.4], yaw: 1.7, anim: 'Idle_Loop' }, 'watch-street': { type: 'stand', pos: [-2.7, 0, -1.5], yaw: 1.4, anim: 'Idle_Loop' },
+  'watch-quay': { type: 'stand', pos: [1.2, 0, QUAY - 2.4], yaw: 0.2, anim: 'Idle_FoldArms_Loop' }, 'watch-pier': { type: 'stand', pos: [PIER_X - 1.1, 0, QUAY + 1.2], yaw: 0, anim: 'Idle_Loop' },
+  'watch-lane': { type: 'stand', pos: [-19.5, 0, QUAY - 1.2], yaw: 0.6, anim: 'Idle_Loop' }, 'watch-west': { type: 'stand', pos: [-12.6, 0, -38.2], yaw: 1.2, anim: 'Idle_Loop' },
   'drying-rack': { type: 'work', pos: [-31.1, beachAt(QUAY + 2.75), QUAY + 2.75], yaw: Math.PI, work: { do: 'net', at: [-31.1, beachAt(QUAY + 2.75) + 0.42, QUAY + 2.33] } },  // Eli mends nets
 };
 /** Where each place's door lets out onto the street: people on their way in walk here and are gone; on their way out
  *  they appear here. */
-export const TOWN_DOORS = { pub: PUB_EXIT.pos, store: STORE_EXIT.pos, 'house-0': houseExit(0).pos };
+export const TOWN_DOORS = { pub: PUB_EXIT.pos, store: STORE_EXIT.pos, 'house-0': houseExit(0).pos, hall: [-1.5, 0, -44.6] };
+/** What there is to creep about in the street, for the watch (src/watch.js): the stalls, the store, the pub and the houses, and metres from the middle of each. */
+export const LAW_PLACES = [{ at: AMOS_STALL.pos, r: 4.2 }, { at: STORE_AT, r: 7 }, { at: PUB_AT, r: 9 }, ...HOUSES.map(([x, z]) => ({ at: [x, z], r: 6.4 }))];
+/** Where a net is spread for whoever works off a fine by mending them, near Eli's (src/amends.js). */
+export const MEND_AT = [-28.4, beachAt(QUAY + 2.6), QUAY + 2.6];
+/** Outside the visitor center, where the lock-up is (its inside comes in phase 5): where whoever is let out of it stands, and which way they look. */
+export const HALL_EXIT = { pos: [-1.1, 0, -42.5], yaw: 0.12 };
 /** Doors townsfolk without written routines go home through in the evening: the houses, and a few lodge at the pub. */
 export const HOME_DOORS = [...HOUSES.map((_, i) => houseExit(i).pos), PUB_EXIT.pos];
 
@@ -545,8 +556,8 @@ export async function buildTown(settings) {
   // Everyone without a written routine (D-071): out by day, home through a door in the evening, back in the morning.
   // (The two who used to spar in the square for show are gone: there is real fighting now, D-070.)
   a.fillers = {
-    // The six named people count towards the number on the menu; with them away (the benchmark) all are ordinary.
-    list: (count, all) => Array.from({ length: Math.max(0, count - (all ? 0 : 6)) }, (_, i) => i + (all ? 0 : 6)),
+    // The six named people count towards the number on the menu, and so does whoever of the watch is out by day (D-140); with them away (the benchmark) all are ordinary.
+    list: (count, all) => Array.from({ length: Math.max(0, count - (all ? 0 : 7)) }, (_, i) => i + (all ? 0 : 7)),
     hours: (i) => { const u = hash01(i), v = hash01(i * 31 + 7); return [5.75 + u * 1.75, i % 9 === 0 ? 22.5 + v : 18.5 + v * 2.5]; },
     door: (i) => HOME_DOORS[i % HOME_DOORS.length],
   };
@@ -578,7 +589,8 @@ export async function buildTown(settings) {
   };
 
   // --- The night's light from the lamps and lanterns (src/lamps.js) ---
-  const lights = makeStreetLights(lampAt);
+  // (And two that move: a lantern in the hand of whoever is on the watch, src/watch.js. Out of sight until it is carried.)
+  const carried = [0, 1].map(() => ({ x: 0, y: -60, z: 0, ground: -60, moves: true })), lights = makeStreetLights([...lampAt, ...carried]); a.carriedLights = carried;
   a.group.add(lights.group); a.streetLights = lights;
   a.tickers.push((dt, t, camera) => lights.update(camera));
 

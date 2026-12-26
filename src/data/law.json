@@ -1,0 +1,1262 @@
+{
+ "about": "The law and the watch, getting caught and keeping people quiet (phase 4, build A, D-140). Made by tools/law_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. *word* is slanted: stressed, or what somebody does.",
+ "rest": 3,
+ "caught": {
+  "odessa": {
+   "room": "“This is my room. The stairs are behind you.”",
+   "still": "“I told you once. I don’t like telling people twice.”",
+   "steal": "“I’ve been robbed by the sea, the winter and the Company. I didn’t have you on the list.”",
+   "round": "“...Fine. Once.”",
+   "not": "“I argue with Amos every night. I know what an excuse sounds like.”",
+   "paid": "“Good. That’s one thing I don’t have to carry.”",
+   "back": "“Good. Now we can both pretend you came by to talk.”",
+   "saw": "“I saw that. Don’t make a face. I saw it.”",
+   "money": "She doesn’t look at it. “I’m on the Council. Put that away before I have to know what it is.”",
+   "scare": "“I’ve got nine people out on the water most days. You think *you* scare me?”"
+  },
+  "eli": {
+   "room": "“You must be lost,” he says. “There’s nothing in here but a bed and me.”",
+   "still": "“I don’t mind company. I just like it to knock.”",
+   "steal": "“Are you in some kind of trouble?”",
+   "round": "“All right. I’d sooner believe you.”",
+   "not": "“No. I don’t think that’s it.” He waits, in case there’s a better one.",
+   "paid": "“That’s too much. I’ll take it, though. It’s a long winter.”",
+   "back": "“Thank you. I’d have missed it.”",
+   "saw": "“I saw you.” He goes back to what he was doing. “I’m not going to do anything about it. I just didn’t want you wondering.”",
+   "money": "“Put that away. I wasn’t going to tell anybody.”",
+   "scare": "“You don’t have to do that. I already wasn’t going to say anything.” A pause. “I wish you hadn’t done that.”"
+  },
+  "lottie": {
+   "room": "“The bar’s downstairs. So are you.”",
+   "still": "“I say that every night at closing. I don’t usually have to say it up here.”",
+   "steal": "“I know where every mug in this place lives. That one lived on the shelf.”",
+   "round": "“That’s a terrible story. I’m going to be telling it for years.”",
+   "not": "“I’ve heard better from people who couldn’t stand up.”",
+   "paid": "“There. Now you’re a customer.”",
+   "back": "“Good. Wipe it first.”",
+   "saw": "“I saw that. I see everything. There’s nothing else to do back here.”",
+   "money": "She wipes the bar, and the money isn’t on it anymore. “I was counting bottles.”",
+   "scare": "“I’ve thrown out bigger than you with a tray in my other hand.”",
+   "out": "“You paid me not to bring it up, and I didn’t. Then somebody asked me straight out. I don’t lie for anybody.”",
+   "stealElse": "“I know where everything in this place lives. It doesn’t live in your coat.”",
+   "sawAway": "“I saw that. I don’t miss much.”"
+  },
+  "amos": {
+   "room": "“Oh. Oh, I’m sorry, this is, this is where we sleep. Would you mind?”",
+   "still": "“I did ask. I’m almost sure I asked.”",
+   "steal": "“Oh dear. You’re stealing that. I’m watching you steal that.”",
+   "round": "“No, no, of course. I shouldn’t have said anything. I’m sorry.”",
+   "not": "“I’d like to believe that. I’ve been standing here trying to.”",
+   "paid": "“Well, that’s, yes. That’s very fair. Thank you. Sorry.”",
+   "back": "“Thank you. I’ll just put it here, where I can see it.”",
+   "saw": "“I saw. I was hoping it was somebody else, and then you turned around.”",
+   "money": "“Put it away!” He looks around to see who’s watching. “No. Give it here. Quick.”",
+   "scareYes": "“All right. All right. I’ve got a daughter. You don’t need to say it again.”",
+   "scareNo": "“Please don’t talk to me like that. I’ll have to tell somebody about that, too.”",
+   "outMoney": "“I told Junie. I only told Junie.” He shuts his eyes. “I shouldn’t have told Junie.”",
+   "outScare": "“I wasn’t sleeping. So I told Odessa, and then I slept.”"
+  },
+  "junie": {
+   "room": "“That’s my bed. You want to explain that fast?”",
+   "still": "“Out. I don’t ask the way Dad asks.”",
+   "steal": "“Drop it or I drop you.”",
+   "round": "“That’s so damn dumb it might be true. Go on, get.”",
+   "not": "“Bullshit.”",
+   "paid": "“Damn right you’ll pay for it.”",
+   "back": "“Good. You carried that better than you carry crates.”",
+   "saw": "“I saw that. Hell, the *gulls* saw that.”",
+   "money": "“You’re paying me? I haul fish for my money. Get that shit out of my face.”",
+   "scare": "She laughs. “You and who? Go on. Take a swing. I’ve had a boring day.”"
+  },
+  "faye": {
+   "room": "“Oh! You’ve found my room! It isn’t part of the tour.”",
+   "still": "“I’m going to write down that you were lost.”",
+   "steal": "“You only have to ask! Everything I have is for sharing. Except that. That one’s assigned to me.”",
+   "round": "“Of course! I knew there’d be a reason. There’s always a reason.”",
+   "not": "“I want to believe you. The handbook says wanting to is most of it.” She writes it down anyway.",
+   "paid": "“Oh, you didn’t have to do that! But there’s a form, so thank you.”",
+   "back": "“Look at that! ‘Returned in good condition.’”",
+   "saw": "“I saw you take that, and I forgive you.” She’s already writing. “I’ve only put down that it happened.”",
+   "money": "“We can’t accept gifts! But I’ll put down that you offered.”",
+   "scare": "“You must be having such a hard day,” she says, and she means it."
+  },
+  "drifter": {
+   "room": "“That’s close enough.”",
+   "still": "“I said close enough.”",
+   "steal": "“I’ve shot people for less than that. Not many.”",
+   "round": "“Sure. Why not.”",
+   "not": "“No.”",
+   "paid": "“Now we’re just trading.”",
+   "back": "“Huh. Most don’t.”",
+   "saw": "“I saw that,” he says. “Whose is it?”",
+   "money": "“For what? I wasn’t going to say anything.” He holds out his hand. “I’ll take it, though.”",
+   "scare": "“You’re wasting that on me.”"
+  },
+  "hester": {
+   "room": "“You’re in my house, child. I don’t recall asking you to be.”",
+   "still": "“I’ve asked. Now I’m going to sit here and look at you until you go.”",
+   "steal": "“Your grandmother took something out of here when she was nine. She brought it back. I’ll wait.”",
+   "round": "“Hm. I’ve decided to believe that. Don’t make me sorry.”",
+   "not": "“The tide keeps the books, child. So do I.”",
+   "paid": "“Good. Now you don’t owe me, and you don’t owe the sea.”",
+   "back": "“There. We’ll say you were only looking.”",
+   "saw": "“I was watching, child. I’m telling you first, so you can think about what you’ll say.”",
+   "money": "“Who taught you that?” she says, and she waits for an answer.",
+   "scare": "“Everybody I was ever afraid of has gone out with the tide.”"
+  },
+  "royce": {
+   "room": "“Kitchen’s downstairs, if you’re hungry. There’s nothing up here but me and my socks.”",
+   "still": "“I’m going to start charging you rent.”",
+   "steal": "“Ha! With me standing right here! Now I’ve got to be mad about it.”",
+   "round": "“I believe every damn word. Get out of here.”",
+   "not": "“No, no. Back up and take another run at it.”",
+   "paid": "“Look at that. Honest as hell, once you’re caught.”",
+   "back": "“Good. Now come have a beer, so I know we’re fine.”",
+   "saw": "“I saw that! Ha! Not a word. I won’t say a word.” He says it much too loud.",
+   "money": "“Put that away. You owe me a beer.”",
+   "scare": "He laughs until he has to wipe his eyes. “Oh, that’s good. Do it again.”"
+  },
+  "price": {
+   "room": "“I think you’ve mistaken this for yours. It’s easily done.”",
+   "still": "“I’d like to be able to forget this. Please help me.”",
+   "steal": "“You’ll want to put that down. It’s itemized.”",
+   "round": "“A misunderstanding. I’m fond of those. They cost so little.”",
+   "not": "“No. But it was nicely put.”",
+   "paid": "“Paid in full. I wish everything were.”",
+   "back": "“Thank you. I’ll amend the record.”",
+   "saw": "“I happened to see that. I wouldn’t worry. I’m very careful with what I know.”",
+   "money": "“There’s no charge.” He picks a bit of lint off his cuff. “There isn’t one yet.”",
+   "scare": "“You’re upset. I’ll wait.” He does."
+  },
+  "corwin": {
+   "room": "“Nobody comes in here. It’s not a rule. They just don’t.”",
+   "still": "“You’re going to get hurt in here, and then that’ll be mine too.”",
+   "steal": "“Take it. I’d only lose it.” He thinks about that. “No. Put it back. It’s not mine to give.”",
+   "round": "“All right. It’s only you.”",
+   "not": "“I’ve said that one myself. Nobody believed me either.”",
+   "paid": "“That’s fair. That’s more than fair.” He can’t seem to find a place to put it.",
+   "back": "“Thanks.” He wipes it off, though it wasn’t dirty.",
+   "saw": "“I saw you. I’m a fine one to talk.”",
+   "money": "“I know what I’d do with that,” he says, and takes it anyway.",
+   "scareYes": "“You don’t have to push. I fall over fine on my own.”",
+   "scareNo": "“No,” he says. “I’ve kept quiet about enough.”",
+   "outMoney": "“It got away from me. I’m sorry. Things do.”",
+   "outScare": "“I got scared,” he says. “Then I got tired of it.”"
+  },
+  "marguerite": {
+   "room": "“It’s cold, it’s dark, and it’s shut. Out.”",
+   "still": "“That’s two. There’s no three.”",
+   "steal": "“I counted that an hour ago. Don’t make me count it again.”",
+   "round": "“Fine. I’ve got forty crates to do. Go.”",
+   "not": "“No. Shorter, and try the truth.”",
+   "paid": "“Good. That’s square.”",
+   "back": "“Good. Next time, wash your hands first.”",
+   "saw": "“I saw you. You want to know what that costs, or do you want to guess?”",
+   "money": "It’s in her apron before the player’s hand is all the way out. “Saw what? I’m working.”",
+   "scare": "“I’ve got a knife on me, Marlowe. What have you got?”",
+   "out": "“Luc saw you pay me. You should’ve paid Luc.”"
+  },
+  "beau": {
+   "room": "“You know my dad sleeps in there, right?”",
+   "still": "“*I’m* not mad. He’s going to be mad as hell.”",
+   "steal": "“Seriously? You could’ve had it. All you ever had to do was ask.”",
+   "round": "“That’s a lie. I’m going to let you have it, because I’ve told you worse.”",
+   "not": "“I’ve known you since we were four. Try that on somebody else.”",
+   "paid": "“I don’t want your money.” He takes it. “I’m spending this on you, at Lottie’s, and you’re going to feel terrible.”",
+   "back": "“Thank you. Let’s not do that again. It was weird.”",
+   "saw": "“I saw that. What the hell, (Name)?”",
+   "money": "He pushes it back at them. “I’m not going to tell anybody, you ass. I’m just going to be mad.”",
+   "scare": "It takes him a second to see that they mean it. “Okay,” he says. “Wow. Okay.”"
+  },
+  "verna": {
+   "room": "“I don’t believe I left that door open for you, dear.”",
+   "still": "“Your (mother) never knew when to leave, either.”",
+   "steal": "“People told me you’d steal. I said, surely not from family.”",
+   "round": "“If you say so.” She smiles. “I’ll tell people you said so.”",
+   "not": "“Say it again, dear, a little louder. People are listening.”",
+   "paid": "“How generous.” She counts it, out loud.",
+   "back": "“I’ll have to wash it.”",
+   "saw": "“Oh, I did see that. It’s a terrible thing, seeing. People will ask me.”",
+   "money": "“Put it away, dear. This is worth so much more than that.”",
+   "scare": "“Say that again in the morning, when there’s a line.”"
+  },
+  "gus": {
+   "room": "“There are five kids in this house. If you wake one up, it’s yours.”",
+   "still": "“I do this all night for strangers. I’m not doing it in my own kitchen.”",
+   "steal": "“Put it down. I’m off duty, and I’d like to stay that way.”",
+   "round": "“All right. I’m too tired to find out you’re lying.”",
+   "not": "“I heard that one last week, from a man with a goose in his coat.”",
+   "paid": "“Fine. That’s the end of it. Let’s both go home.”",
+   "back": "“That’s all I ever want. Nobody ever does it.”",
+   "saw": "“I saw you. Now I’ve got to do something about it, and I was almost home.”",
+   "money": "“Don’t. Don’t hold that out. Now it’s two things.”",
+   "scare": "“I’ve got five kids. You think you’re the scariest thing I’ll see today?”"
+  },
+  "folk": {
+   "room": [
+    "“This isn’t your room. Out.”",
+    "“You live here? No? Then go.”",
+    "“You’ve got till I find my shoes.”"
+   ],
+   "still": [
+    "“I asked you once.”",
+    "“I found my shoes.”"
+   ],
+   "steal": [
+    "“Hey! That’s mine!”",
+    "“Put it back. Put it back, and I didn’t see it.”",
+    "“I knew it. I told everybody, I said, watch that one.”"
+   ],
+   "round": [
+    "“Well. All right. This time.”",
+    "“Fine. But I’m locking the door behind you.”"
+   ],
+   "not": [
+    "“Do I look stupid?”",
+    "“Uh-huh. Try again.”"
+   ],
+   "paid": [
+    "“That’ll do.”",
+    "“All right. Go on.”"
+   ],
+   "back": [
+    "“All right. We’re square.”",
+    "“Thank you. Now get.”"
+   ],
+   "saw": [
+    "“I saw what you did.”",
+    "“You know people can see you, right?”",
+    "“I saw it. I wish I’d gone the other way.”"
+   ],
+   "moneyYes": [
+    "“See what?”",
+    "“That’ll do. Go on, before somebody sees this, too.”"
+   ],
+   "moneyNo": [
+    "“Keep it. I’ve got to live here.”",
+    "“No. That was my neighbor’s.”"
+   ],
+   "scareYes": [
+    "“All right! All right. I didn’t see anything.”",
+    "“I never saw you. I never see anybody.”"
+   ],
+   "scareNo": [
+    "“You don’t scare me. My mother scares me.”",
+    "“Go ahead. There’s one of you.”"
+   ],
+   "outMoney": [
+    "“I couldn’t sit on it. Somebody asked, and out it came.”"
+   ],
+   "outScare": [
+    "“You leaned on the wrong person. I told everybody.”"
+   ]
+  }
+ },
+ "you": {
+  "caught": {
+   "talk": "“It’s not what it looks like.”",
+   "pay": "“What do I owe you?”",
+   "back": "Put it back.",
+   "go": "Say nothing, and go."
+  },
+  "saw": {
+   "pay": "“You didn’t see anything.”",
+   "talk": "“Think about what happens if you tell.”",
+   "strength": "“You’re not going to tell anybody.”",
+   "leave": "Leave it."
+  },
+  "light": {
+   "forgot": "“I forgot it.”",
+   "talk": "“It blew out.”",
+   "mine": "“That’s my business.”"
+  },
+  "creep": {
+   "talk": "“I dropped something.”",
+   "leave": "“I’m leaving.”"
+  },
+  "suspect": {
+   "talk": "“You’ve got the wrong person.”",
+   "nothing": "“I don’t know anything about it.”",
+   "silent": "Say nothing."
+  },
+  "pack": {
+   "yes": "Let them look. “Go ahead.”",
+   "no": "“No. It’s my pack.”",
+   "talk": "“I was just on my way home.”"
+  },
+  "fine": {
+   "pay": "“I’ll pay it.”",
+   "cant": "“I don’t have it.”",
+   "wont": "“I’m not paying that.”"
+  },
+  "work": {
+   "work": "“I’ll work it off.”",
+   "lock": "“Then lock me up.”"
+  },
+  "come": "“All right. I’ll come.”"
+ },
+ "page": {
+  "name": "The watch",
+  "none": "The watch has nothing on you.",
+  "suspected": {
+   "steal": "Suspected of stealing.",
+   "kill": "Suspected of a killing.",
+   "break": "Suspected of breaking in.",
+   "hurt": "Suspected of hurting somebody."
+  },
+  "under": "Nobody can prove it. Stay out of trouble for a week, and it should pass.",
+  "fine": "You owe a fine: {n} Betties. The watch will keep asking.",
+  "wanted": {
+   "steal": "Wanted by the watch: stealing.",
+   "kill": "Wanted by the watch: a killing.",
+   "break": "Wanted by the watch: breaking in.",
+   "hurt": "Wanted by the watch: hurting somebody."
+  },
+  "marked": "You have the thief’s mark."
+ },
+ "slips": {
+  "suspect": {
+   "plain": "People think it was you.",
+   "small": "“Your name came up!”"
+  },
+  "faded": {
+   "plain": "People have stopped asking about you.",
+   "small": "“What’s forgotten is forgiven!”"
+  },
+  "fined": {
+   "plain": "Fined: {n} Betties.",
+   "small": "“Every lesson has a cost!”"
+  },
+  "paid": {
+   "plain": "Fine paid.",
+   "small": "“Thank you for your generosity!”"
+  },
+  "wanted": {
+   "plain": "The watch is looking for you.",
+   "small": "“Someone would love to see you!”"
+  },
+  "quiet": {
+   "plain": "{Name} won’t say anything.",
+   "small": "“Discretion is a courtesy!”"
+  },
+  "talked": {
+   "plain": "{Name} talked.",
+   "small": "“A good neighbor has no secrets!”"
+  },
+  "noticed": {
+   "plain": "{Name} noticed something’s gone.",
+   "small": "“Some items like to wander!”"
+  },
+  "noticedAny": {
+   "plain": "Somebody noticed something’s gone.",
+   "small": "“Some items like to wander!”"
+  }
+ },
+ "dark": {
+  "night": [
+   {
+    "text": "Somebody carried you here.",
+    "if": "carried"
+   },
+   {
+    "text": "A night in the lock-up."
+   },
+   {
+    "text": "There’s a sign on the wall: LOST? STAY RIGHT WHERE YOU ARE!"
+   },
+   {
+    "text": "They took back what you stole.",
+    "if": "taken"
+   }
+  ],
+  "three": [
+   {
+    "text": "Three days in the lock-up. Somebody brings soup. They don’t stay."
+   },
+   {
+    "text": "There’s a sign on the wall: SOMEONE WILL BE RIGHT WITH YOU!"
+   },
+   {
+    "text": "They kept your weapons."
+   }
+  ],
+  "marked": [
+   {
+    "text": "They hold your arm down on the table."
+   },
+   {
+    "text": "It’s quick."
+   },
+   {
+    "text": "There’s a small hook on your wrist now."
+   }
+  ]
+ },
+ "word": {
+  "steal": "Word is going around Goodhaven that somebody stole from {Name}.",
+  "break": "Word is going around Goodhaven that somebody broke in at {Name}’s.",
+  "hurt": "Word is going around Goodhaven that somebody hurt {Name}.",
+  "kill": "Word is going around Goodhaven that somebody killed {Name}.",
+  "you": "Word is going around Goodhaven that it was you."
+ },
+ "work": {
+  "crates": {
+   "title": "ASSIGNMENT: MAKING IT RIGHT",
+   "tagline": "“Every mistake is a chance to lift something!”",
+   "plain": "Working off your fine",
+   "goal": "Carry {n} crates at the docks. You won’t be paid for them.",
+   "who": "The pay goes to {Name}.",
+   "left": "{n} crates left.",
+   "done": "“ASSIGNMENT COMPLETE! You have been improved.” You worked off your fine.",
+   "quit": "“ASSIGNMENT CLOSED. Some lessons take longer.” You stopped showing up. You owe the fine again."
+  },
+  "nets": {
+   "title": "ASSIGNMENT: MAKING IT RIGHT",
+   "tagline": "“Every mistake is a chance to untangle something!”",
+   "plain": "Working off your fine",
+   "goal": "Mend {n} nets at the net loft. You won’t be paid for them.",
+   "who": "The pay goes to {Name}.",
+   "left": "{n} nets left.",
+   "done": "“ASSIGNMENT COMPLETE! You have been improved.” You worked off your fine.",
+   "quit": "“ASSIGNMENT CLOSED. Some lessons take longer.” You stopped showing up. You owe the fine again.",
+   "goalNow": "Mend {n} nets at the drying rack. You won’t be paid for them."
+  },
+  "whoAny": "The pay goes to whoever you did it to.",
+  "whoNone": "The pay goes to the winter stores."
+ },
+ "watch": {
+  "light": {
+   "any": [
+    "“Where’s your light?”"
+   ],
+   "gus": [
+    "“No light. So you’re up to something, or you forgot it. Tell me you forgot it.”"
+   ],
+   "remy": [
+    "“Evening. I’ve got a light. Where’s yours?”"
+   ],
+   "nola": [
+    "“No light! Are you sneaking, or are you broke?”"
+   ]
+  },
+  "lightGo": {
+   "any": [
+    "“Go home and get one.”"
+   ],
+   "gus": [
+    "“All right. Go home. Walk loud, so I know where you are.”"
+   ],
+   "remy": [
+    "“There’s a loose board by the pump. Walk around it.”"
+   ],
+   "nola": [
+    "“All right. But I can see you from pretty much anywhere.”"
+   ]
+  },
+  "creep": {
+   "any": [
+    "“What are you doing back there?”"
+   ],
+   "gus": [
+    "“If you’re looking for the door, it’s on the front.”"
+   ],
+   "remy": [
+    "“They’re closed.” *He gives them a second.* “You knew that.”"
+   ],
+   "nola": [
+    "“What’s back there? Is it good?”"
+   ]
+  },
+  "suspectSteal": {
+   "any": [
+    "“I’ve got to ask you about something.”"
+   ],
+   "gus": [
+    "“Something’s gone, and your name came up. I didn’t bring it up. I was eating.”"
+   ],
+   "remy": [
+    "“People are saying it was you.” *He gives them time.* “Was it?”"
+   ],
+   "nola": [
+    "“Everybody says it was you. I said no, you’d have run.”"
+   ]
+  },
+  "suspectHurt": {
+   "any": [
+    "“Where were you when it happened?”"
+   ],
+   "gus": [
+    "“I’ve got to ask everybody, so I’m asking you. Were you there?”"
+   ],
+   "remy": [
+    "“People are saying it was you.” *He gives them time.* “Was it?”"
+   ],
+   "nola": [
+    "“I don’t want to ask you this one,” *she says.* “Was it you?”"
+   ]
+  },
+  "caught": {
+   "any": [
+    "“That’s enough. You’re coming with me.”"
+   ],
+   "gus": [
+    "“I had a whole list of people I’d rather it was.”"
+   ],
+   "remy": [
+    "“So it was you.” *He nods for a while.* “All right. Come on.”"
+   ],
+   "nola": [
+    "“You can run, if you want. I’d like it if you ran.”"
+   ]
+  },
+  "caughtKill": {
+   "any": [
+    "“You killed somebody. Walk.”"
+   ],
+   "gus": [
+    "“I knew you when you were little,” *he says.* “Walk in front of me. Keep your hands out.”"
+   ],
+   "remy": [
+    "“Don’t talk. Walk.”"
+   ],
+   "nola": [
+    "“Don’t run,” *she says.* “Not for this one.”"
+   ]
+  },
+  "pack": {
+   "any": [
+    "“Let’s see the pack.”"
+   ],
+   "gus": [
+    "“Open the pack. Slow. The last one had an eel in it.”"
+   ],
+   "remy": [
+    "“I’d like to look in your pack. You can say no.” *He waits.* “I’d have to tell Gus you did.”"
+   ],
+   "nola": [
+    "“Pack! Open it up. I love this part.”"
+   ]
+  },
+  "packMust": {
+   "any": [
+    "“I’m not asking this time. Open it.”"
+   ]
+  },
+  "clean": {
+   "any": [
+    "“All right. You can go.”"
+   ],
+   "gus": [
+    "“Nothing. That’s the best thing that’s happened to me all week.”"
+   ],
+   "remy": [
+    "“That’s all yours,” *he says. He closes it back up for them.* “I’m sorry about that.”"
+   ],
+   "nola": [
+    "“Nothing? But you looked so *guilty!*”"
+   ]
+  },
+  "found": {
+   "any": [
+    "“This isn’t yours.”"
+   ],
+   "gus": [
+    "“And this? No. Don’t tell me. You’ll only make it longer.”"
+   ],
+   "remy": [
+    "“I know whose this is.”"
+   ],
+   "nola": [
+    "“You let me *look!*” *she says.* “Why’d you let me look?”"
+   ]
+  },
+  "refused": {
+   "any": [
+    "“All right. I’ll remember you said that.”"
+   ],
+   "gus": [
+    "“You can say no. Now I get to wonder about it all day.”"
+   ],
+   "remy": [
+    "“That’s up to you.” *He looks at the pack one more time.*"
+   ],
+   "nola": [
+    "“No? So there’s something *in* it!” *She couldn’t be happier.*"
+   ]
+  },
+  "fine": {
+   "any": [
+    "“There’s a fine.”"
+   ],
+   "gus": [
+    "“That’s the fine. I don’t pick the number. I just carry it around.”"
+   ],
+   "remy": [
+    "“That’s what it comes to.”"
+   ],
+   "nola": [
+    "“That’s the number. I’d cry, too.”"
+   ]
+  },
+  "paid": {
+   "any": [
+    "“That’s settled.”"
+   ],
+   "gus": [
+    "“Good. It goes to the winter stores. You just bought somebody supper.”"
+   ],
+   "remy": [
+    "*He counts it twice.* “It’s all here. Thank you.”"
+   ],
+   "nola": [
+    "“You just *had* that?”"
+   ]
+  },
+  "cant": {
+   "any": [
+    "“Then you can work it off, or you can sit in the lock-up.”"
+   ],
+   "gus": [
+    "“Nobody ever has it. Crates, nets, or a night in the lock-up. I’d take the crates. That bed was made for a lost child.”"
+   ],
+   "remy": [
+    "“You can mend nets, or you can sleep in the lock-up.” *He thinks about it.* “My mother checks the nets.”"
+   ],
+   "nola": [
+    "“Crates, nets, or the lock-up. The lock-up’s free!”"
+   ]
+  },
+  "wont": {
+   "any": [
+    "“Then it’s the lock-up.”"
+   ],
+   "gus": [
+    "“You can’t say no to a fine. I’d have tried it by now.”"
+   ],
+   "remy": [
+    "“You’re sure?” *He waits.* “All right.”"
+   ],
+   "nola": [
+    "“Ooh. Nobody ever says that.”"
+   ]
+  },
+  "owe": {
+   "any": [
+    "“You still owe that fine.”"
+   ],
+   "gus": [
+    "“Me again. You know what it’s about.”"
+   ],
+   "remy": [
+    "“I don’t like asking,” *he says.* “I’m asking.”"
+   ],
+   "nola": [
+    "“Hey! You owe us money!”"
+   ]
+  },
+  "work": {
+   "any": [
+    "“Good. They’ll be expecting you.”"
+   ],
+   "gus": [
+    "“Good. Nobody stays mad at somebody who’s carrying something.”"
+   ],
+   "remy": [
+    "“Good,” *he says. He means it.*"
+   ],
+   "nola": [
+    "“Really? Crates are *heavy.*”"
+   ]
+  },
+  "off": {
+   "any": [
+    "“All right. Let’s go.”"
+   ],
+   "gus": [
+    "“Come on. It’s one night. I’ll leave the lamp on for you.”"
+   ],
+   "remy": [
+    "“I’ll carry your pack.”"
+   ],
+   "nola": [
+    "“Want to race there?”"
+   ]
+  },
+  "stop": {
+   "any": [
+    "“Stop! Stop right there!”"
+   ],
+   "gus": [
+    "“Don’t make me run! I know where you *live!*”"
+   ],
+   "remy": [
+    "“Marlowe! *Don’t!*”"
+   ],
+   "nola": [
+    "“*Yes!* Go! Go!”",
+    "“Is that as fast as you *go?*”"
+   ],
+   "nolaKill": [
+    "“Stop! *Stop it!*”"
+   ]
+  },
+  "got": {
+   "any": [
+    "“Got you. Stay down.”"
+   ],
+   "gus": [
+    "“There. Now we’ve both got to lie down.”"
+   ],
+   "remy": [
+    "“Sorry. I’m sorry.” *He says it while he’s swinging.*"
+   ],
+   "nola": [
+    "“Got you! *Got* you!” *A breath.* “Are you all right?”"
+   ]
+  },
+  "drawn": {
+   "any": [
+    "“Put it down! Put it *down!*”"
+   ],
+   "gus": [
+    "“Put it on the ground, Marlowe.” *He doesn’t sound tired.* “I’m only going to say it once.”"
+   ],
+   "remy": [
+    "“No. No, no. Put that away.”"
+   ],
+   "nola": [
+    "“Gus! *Gus!* Get the shotgun!”"
+   ]
+  },
+  "outNight": {
+   "any": [
+    "“Morning. You can go.”"
+   ],
+   "gus": [
+    "“Morning. My littlest wants to know if you cried.”"
+   ],
+   "remy": [
+    "“It’s morning. Your pack’s by the door. I didn’t look in it again.”"
+   ],
+   "nola": [
+    "“You *snore!*” *she says.* “Go home!”"
+   ]
+  },
+  "outThree": {
+   "any": [
+    "“That’s three days. Go.”"
+   ],
+   "gus": [
+    "“That’s three days.” *He stays in the doorway.* “I kept thinking it ought to feel like more.”"
+   ],
+   "remy": [
+    "*He opens the door, and he looks at the floor till they’re past him.* “Go on.”"
+   ],
+   "nola": [
+    "“You can go,” *she says.* “I’m not walking with you.”"
+   ]
+  },
+  "body": {
+   "any": [
+    "“Stand back. Let me see.”"
+   ],
+   "toYou": [
+    "“Were you here when it happened?”"
+   ]
+  },
+  "bodyDone": {
+   "any": [
+    "“Somebody did this. Go get the sisters.”"
+   ],
+   "gus": [
+    "“Somebody did this,” *he says. He doesn’t get up right away.*"
+   ],
+   "remy": [
+    "“This wasn’t an accident.”"
+   ],
+   "nola": [
+    "“Who’d *do* this?” *She looks at everybody, one at a time.*"
+   ]
+  },
+  "bodyNone": {
+   "any": [
+    "“Nobody did this. Let the sisters through.”"
+   ],
+   "gus": [
+    "“It’s nobody’s fault. Go on home.”"
+   ],
+   "remy": [
+    "“No. This just happened.”"
+   ],
+   "nola": [
+    "“It wasn’t anybody,” *she says.* “That’s good, right?”"
+   ]
+  },
+  "through": {
+   "any": [
+    "“If you say so. Go on.”"
+   ],
+   "gus": [
+    "“That’s good enough,” *he says.* “I’d like it to be good enough.”"
+   ],
+   "remy": [
+    "“Okay. I had to ask.”"
+   ],
+   "nola": [
+    "“That’s it? That’s so *boring.* Go on.”"
+   ]
+  }
+ },
+ "mark": {
+  "before": "“That’s twice. You know what twice is.”",
+  "during": "“Don’t look at it. Look at me.” *A breath.* “There. That’s it. It’s done.”",
+  "after": "“Keep it clean. Don’t pick at it.” *It’s how he’d say it to one of his own.*",
+  "any": "“That’s twice. Hold still.” *A breath.* “It’s done.”"
+ },
+ "folk": {
+  "suspects": [
+   {
+    "text": "“People are talking about you.”",
+    "plain": true
+   },
+   {
+    "text": "“I’m not saying it was you. I’m not saying it wasn’t.”"
+   },
+   {
+    "text": "“I’ve got nothing to say to you.”"
+   },
+   {
+    "text": "“Where were you? I’m only asking. Everybody’s asking.”"
+   },
+   {
+    "text": "“Could you stand over there? No. Farther.”"
+   },
+   {
+    "text": "“I counted the spoons after you left.”",
+    "inHouse": true
+   },
+   {
+    "text": "“I’m going to walk on the other side of the street.”",
+    "blood": true,
+    "outdoors": true
+   }
+  ],
+  "gone": [
+   {
+    "text": "“It’s gone. Somebody took it.”",
+    "plain": true
+   },
+   {
+    "text": "“It was right here. It was *right here!*”"
+   },
+   {
+    "text": "“Who’s been in here?”",
+    "indoors": true
+   },
+   {
+    "text": "“I’ve been robbed! In *Goodhaven!*”"
+   },
+   {
+    "text": "“I just had it. Did I just have it?”"
+   }
+  ],
+  "hook": [
+   {
+    "text": "“That’s a thief’s hook.”",
+    "plain": true
+   },
+   {
+    "text": "“I saw your wrist. I’d get a longer sleeve.”"
+   },
+   {
+    "text": "“I haven’t seen one of those since I was a kid.”",
+    "over40": true
+   },
+   {
+    "text": "“*Twice?* They caught you *twice?*”"
+   },
+   {
+    "text": "“Keep that hand where I can see it.”",
+    "counter": true
+   },
+   {
+    "text": "“Did it hurt?” *A breath.* “Good.”"
+   }
+  ],
+  "door": [
+   {
+    "text": "“Go away.”",
+    "plain": true
+   },
+   {
+    "text": "“I know it’s you. That’s why it’s shut.”"
+   },
+   {
+    "text": "“Nobody’s home!”"
+   },
+   {
+    "text": "“There’s a chair against it. Don’t bother.”"
+   },
+   {
+    "text": "“Talk to the door. It likes you more than I do.”"
+   }
+  ]
+ },
+ "self": {
+  "wake": "“Well. It’s got a roof.”",
+  "night": "“Nobody look at me.”",
+  "marked": "“It’s smaller than I thought.”",
+  "caught": "“I’m terrible at this.”",
+  "bought": "“So that’s how it starts.”",
+  "scared": "“I didn’t like that.”",
+  "scared5": "“That’s getting easier.”",
+  "told": "“Of course they told.”"
+ },
+ "cant": {
+  "suspects": {
+   "odessa": [
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "eli": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "lottie": [
+    3,
+    7
+   ],
+   "amos": [
+    3,
+    5
+   ],
+   "junie": [
+    2,
+    5,
+    6,
+    7
+   ],
+   "faye": [
+    1,
+    2,
+    3,
+    4,
+    6
+   ],
+   "drifter": [
+    1,
+    2,
+    4,
+    6,
+    7
+   ],
+   "hester": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "royce": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "price": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "corwin": [
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "marguerite": [
+    2,
+    4,
+    5,
+    7
+   ],
+   "beau": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "verna": [
+    4,
+    5,
+    7
+   ],
+   "gus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  "gone": {
+   "odessa": [
+    2,
+    4,
+    5
+   ],
+   "eli": [
+    4
+   ],
+   "lottie": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "amos": [],
+   "junie": [
+    2,
+    4
+   ],
+   "faye": [
+    1,
+    3
+   ],
+   "drifter": [
+    3,
+    4
+   ],
+   "hester": [
+    2,
+    4,
+    5
+   ],
+   "royce": [
+    2,
+    4,
+    5
+   ],
+   "price": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "corwin": [
+    4
+   ],
+   "marguerite": [
+    2,
+    4,
+    5
+   ],
+   "beau": [
+    4
+   ],
+   "verna": [
+    5
+   ],
+   "gus": [
+    2,
+    3,
+    4
+   ]
+  },
+  "hook": {
+   "odessa": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "eli": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "lottie": [
+    1,
+    6
+   ],
+   "amos": [
+    4,
+    5,
+    6
+   ],
+   "junie": [
+    3
+   ],
+   "faye": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "drifter": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "hester": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "royce": [
+    1,
+    3,
+    5,
+    6
+   ],
+   "price": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "corwin": [
+    4,
+    5,
+    6
+   ],
+   "marguerite": [
+    2,
+    5
+   ],
+   "beau": [
+    1,
+    3,
+    5,
+    6
+   ],
+   "verna": [
+    2,
+    5
+   ],
+   "gus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "door": {
+   "odessa": [
+    3,
+    4,
+    5
+   ],
+   "eli": [
+    2,
+    4,
+    5
+   ],
+   "lottie": [
+    3,
+    4
+   ],
+   "amos": [
+    1,
+    2,
+    5
+   ],
+   "junie": [
+    3,
+    4
+   ],
+   "faye": [
+    1,
+    2,
+    5
+   ],
+   "drifter": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "hester": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "royce": [
+    1,
+    2,
+    4
+   ],
+   "price": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "corwin": [
+    3,
+    5
+   ],
+   "marguerite": [
+    3,
+    4
+   ],
+   "beau": [
+    2,
+    4,
+    5
+   ],
+   "verna": [
+    3
+   ],
+   "gus": [
+    3,
+    4,
+    5
+   ]
+  }
+ },
+ "wordAny": {
+  "steal": "Word is going around Goodhaven that there’s a thief.",
+  "hurt": "Word is going around Goodhaven that somebody got hurt, and it wasn’t an accident.",
+  "kill": "Word is going around Goodhaven that there’s been a killing."
+ }
+}

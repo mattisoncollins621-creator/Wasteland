@@ -58,6 +58,8 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
       // Whoever you hit knows it was you (if they lived, and were awake to see it coming).
       if (victim && victim.sheet.alive && !victim.gunman) { victim.knows = worse(kind, victim.knows); victim.saw = { kind, tell: 9, crime: rec }; remember(keyOf(victim), kind); }
       api.last = { kind, seen: seen.length, victim, rec };
+      // (On the record: src/crimes.js. Whoever saw it, and whoever it was done to if they lived, may tell of it wherever you are by then: D-140.)
+      if (victim) rec.law = api.onCrime?.(kind, victim, rec, [...seen, ...(victim.sheet.alive && !victim.gunman ? [victim] : [])]) ?? null;
       // (Seen: the handbook's slip, "Someone saw that." Step 8, D-096; the words are the Story tab's.)
       if (seen.length) { if (seenSlip) seenSlip(); else say(`${seen.length === 1 ? 'Someone' : seen.length + ' people'} saw that.`); } else say('Nobody saw that.');
       return api.last;
@@ -69,6 +71,11 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
     /** A witness has reached someone and told them: it costs you with the victim's group, and with the townsfolk. */
     told(n, kind, saw = null) {
       const rec = saw?.crime || { kind, group: 'town', told: false };
+      if (rec.law != null && n && api.onTeller?.(rec, keyOf(n))) return;        // (the record has it from here, and asks for what follows the first time somebody tells)
+      api.broadcast(rec);
+    },
+    /** The town has heard of a beating or a killing: what it says, and what it costs you. */
+    broadcast(rec) {
       if (rec.told) return;
       rec.told = true;
       const [own, town] = (rec.cruel && STANDING.moves.cruel[rec.kind]) || STANDING.moves[rec.kind] || STANDING.moves.assault;
@@ -88,11 +95,14 @@ export function makeWitness({ save, say, area, standing, seen: seenSlip = null }
       api.last = { kind: what, seen: who.length, group, moved: 0 };
       if (who.length && seenSlip) seenSlip(); else if (lines) say(who.length ? lines[0] : lines[1]);
       if (!who.length) return api.last;
+      if (what === 'broke' || what === 'gunfire') api.onSmall?.(what, who.map(keyOf), owner);
       for (const n of who) { n.knows = worse(kind, n.knows); remember(keyOf(n), kind, what); }
       if (owner) remember(owner, kind, what);
       api.last.moved = standing.move(group, STANDING.moves[what] || 0);
       return api.last;
     },
+    /** The slip for having been seen. */
+    sawYou() { if (seenSlip) seenSlip(); else say('Someone saw that.'); },
     /** One of the six takes something personally ('pamphlet', 'banner': a slight, forgotten in a few days). */
     note(id, what) { remember(id, REMEMBERED[what] || 'slight', what); },
     /** One of the six thinks well of the player from now on (or no longer does). */

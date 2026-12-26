@@ -4,20 +4,18 @@
 // the goods on Amos's stall, and anything at all in a private room. Cups, bottles and other junk are free to take
 // anywhere. Taking an owned thing is theft: into your pack at once, or carried off in your hands further than
 // OWN.carry from where it lay. Breaking one is a smaller offence. Either counts only if someone sees
-// (src/witness.js `offence`): a theft nobody saw has no consequence yet (stolen goods come in phase 4).
+// (src/witness.js `offence`). What follows a theft, seen or not, is src/caught.js and src/crimes.js (phase 4, build A).
 //
 // Private rooms (each place lists its own as `area.private`): the two-story house, the store's back room, the
 // store's front outside shop hours, and the bedsides of the two owned beds upstairs in the pub (the pub's upstairs
 // is one open room, so a "bedroom" there is the space round the bed). An owner who sees you in theirs tells you to
 // leave; standing drops if you stay, or if you are caught there again.
 //
-// Guards, fines and jail come in phase 4: for now a bad name costs goodwill and work.
+// The watch, fines and the lock-up are src/watch.js.
 import { clock } from './clock.js';
 import { sees } from './senses.js';
-import { kindOf } from './items.js';
+import { kindOf, item } from './items.js';
 import { groupOfId } from './standing.js';
-import { LINES } from './talk.js';
-const PRIVATE_ROOM = LINES.privateRoom;
 import { AMOS_STALL } from './areas/town.js';
 
 /**
@@ -38,13 +36,15 @@ export const STALL = { owner: 'amos', place: 'town', hours: [7, 18], goods: ['ba
  * worth(d): whether a loose thing is more than junk; crateJob: where a job's crates are carried from and to;
  * hostile(): whether someone is shooting at you (a shot back is no offence).
  */
-export function makeLaw({ player, area, witness, memory, dead, say, speak, worth, crateJob, hostile }) {
+export function makeLaw({ player, area, witness, memory, dead, say, speak, worth, crateJob, hostile, caught }) {
   const S = () => { const s = (memory.standing ??= {}); s.warned ??= {}; s.stall ??= { day: 0, gone: [] }; return s; };
   const alive = (id) => !dead().has(id);
   let visit = null, visitIn = null, shotAt = -1e9, acc = 0;
   const gone = (kind) => { const st = S().stall; if (!st.gone.includes(kind)) st.gone.push(kind); };
 
   const law = {
+    /** Something taken from the stall today is back on it. */
+    unstall(kind) { const st = S().stall; st.gone = st.gone.filter((k) => k !== kind); },
     /** A place has just been built (before what the save remembers is put back): whose each loose thing is. */
     claim(A) {
       for (const d of A.dynamics) {
@@ -56,7 +56,8 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
     /** Whose a loose thing is: one of the six, or null (nobody's, yours, or its owner is dead). */
     owned(d) { return d && d.owner && alive(d.owner) ? d.owner : null; },
     /** You have made off with `d`, which was `owner`'s. lines: what to say if it was seen, and if not (null: nothing). */
-    steal(d, owner, lines = ['Someone saw you take that.', 'Nobody saw you take that.']) {
+    steal(d, owner, lines = ['Someone saw you take that.', 'Nobody saw you take that.'], from = null) {
+      const it = item(kindOf(d.id)), stall = !!d.stall;
       d.owner = null; d.free = true;
       if (d.stall) {
         // (Carried off in the hands, it lies wherever you leave it, as a thing put down from a pack does; under a
@@ -65,11 +66,14 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
         gone(kind); d.stall = false;
         if (A && A.dynamics.includes(d)) { d.id = `${kind}-s${Date.now() % 100000000}`; d.dropped = kind; (A.dropped ??= []).push(d.id); }
       }
-      return witness.offence('theft', { group: groupOfId(owner), owner, lines });
+      // (Who saw it, whether its owner has you by the sleeve, and what becomes of it: src/caught.js, D-140.)
+      const r = caught.theft({ whose: owner, worth: it.worth || 0, what: it.gives ? [kindOf(d.id), it.gives[0]] : [kindOf(d.id)], from: from || { held: d, id: d.id, kind: kindOf(d.id), lay: d.lay, stall } });
+      if (r.seen) witness.sawYou(); else if (lines) say(lines[1]);
+      return r;
     },
     /** A loose thing has just gone into your pack (`owner`: whose it was a moment before). Returns what came of it
      *  (null: it was nobody's). */
-    took(d, owner) { return owner ? law.steal(d, owner, null) : null; },
+    took(d, owner, from = null) { return owner ? law.steal(d, owner, null, from) : null; },
     /** Something broke (`d`), thrown or shot by `by`: if it was somebody's and it was you, a small offence. */
     broke(d, by) {
       if (!d) return null;
@@ -109,14 +113,14 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
       const W = S().warned, was = W[z.id], warned = !!was && clock.day - was.day < OWN.forget;
       if (visit.grace == null && !warned) {
         W[z.id] = { day: clock.day }; visit.grace = OWN.warn;
-        speak(owner, PRIVATE_ROOM.warn);
+        speak(owner, caught.roomLine(owner, z).replace(/^“|”$/g, ''));
         return (law.lastTrespass = { room: z.id, by: owner.person.id, warned: true });
       }
       if (visit.grace != null && visit.grace > 0) return null;         // (they are giving you time to go)
       visit.done = true; W[z.id] = { day: clock.day };
-      speak(owner, PRIVATE_ROOM.again);
-      const r = witness.offence('trespass', { group: groupOfId(owner.person.id), owner: owner.person.id, seen: [owner] });
-      return (law.lastTrespass = { room: z.id, by: owner.person.id, warned: false, moved: r?.moved || 0 });
+      // (They say so to your face, and what it costs you is settled between you: D-140.)
+      caught.room(owner, z);
+      return (law.lastTrespass = { room: z.id, by: owner.person.id, warned: false });
     },
 
     /** The goods on Amos's stall: out in his hours (what was taken or broken today stays gone till tomorrow),
@@ -153,7 +157,7 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
         if (h.job && !h.walked && crateJob && alive(STALL.owner)) {
           const [ax, , az] = crateJob.stack, [bx, , bz] = crateJob.drop, vx = bx - ax, vz = bz - az;
           const u = Math.max(0, Math.min(1, ((t.x - ax) * vx + (t.z - az) * vz) / (vx * vx + vz * vz)));
-          if (Math.hypot(t.x - (ax + vx * u), t.z - (az + vz * u)) > OWN.crate) { h.walked = true; witness.offence('theft', { group: groupOfId(STALL.owner), owner: STALL.owner, lines: ['Someone saw you walk off with the crate.', ''] }); }
+          if (Math.hypot(t.x - (ax + vx * u), t.z - (az + vz * u)) > OWN.crate) { h.walked = true; const r = caught.theft({ whose: STALL.owner, worth: item('crate').worth || 4, what: ['crate'], from: { held: h, id: h.id, kind: 'crate' } }); if (r.seen) witness.sawYou(); }
         }
       }
       law.trespass(step, A);

@@ -10,7 +10,8 @@
     const named = {};
     for (const place of __wl.places) { await __wl.go(place); named[place] = Object.fromEntries(Object.entries(__wl.area.named).map(([k, s]) => [k, s.type])); }
     out.spots = Object.fromEntries(Object.entries(named).map(([k, v]) => [k, Object.keys(v).length]));
-    for (const p of D.people) for (const s of p.steps) for (const r of [s, s.haul]) if (r && !named[r.place]?.[r.spot]) out.problems.push(`${p.name}: no spot ${r.place}:${r.spot}`);
+    for (const p of D.people) for (const s of p.steps) for (const r of [s, s.haul]) if (r && r.place !== 'hall' && !named[r.place]?.[r.spot])       // (the visitor center has no inside until phase 5: D-140)
+      out.problems.push(`${p.name}: no spot ${r.place}:${r.spot}`);
     // 2. By the clock alone, every 5 minutes for a whole day: everyone is somewhere, reaches each step's spot before
     // the step ends, and no two of them are ever at the same spot at once.
     out.steps = 0; out.reached = 0; const late = [];

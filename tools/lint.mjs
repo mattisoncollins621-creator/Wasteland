@@ -151,7 +151,8 @@ let talkLines = 0;
   }
   for (const set of [talk.gossip, ...Object.values(talk.after)]) for (const id of Object.keys(set)) if (!six.includes(id)) fail(`src/data/talk.json: a line is given to "${id}", who is not one of the six`);
   for (const id of Object.keys(talk.offer)) if (id !== 'you' && id !== 'townsperson' && !six.includes(id)) fail(`src/data/talk.json: a pamphlet is offered to "${id}", who is not one of the six`);
-  for (const id of six) if (!talk.greetings[id]) fail(`src/data/talk.json: ${id} has no greetings`);
+  // (The watch have no everyday talk until phase 5: they are spoken to only when they have business with you, src/watch.js.)
+  for (const id of six) if (!talk.greetings[id] && !['gus', 'remy', 'nola'].includes(id)) fail(`src/data/talk.json: ${id} has no greetings`);
   // the sheets: whole, and what the code says of them is on them
   for (const [id, sh] of Object.entries(quests.sheets)) {
     for (const k of ['title', 'tagline', 'plain', 'goal']) if (!sh[k]) fail(`src/data/quests.json: the sheet "${id}" has no ${k}`);
@@ -180,6 +181,10 @@ let talkLines = 0;
   // (D-098: what the pack says of a thing, the favors' closing lines and the names the creator suggests are the Story
   // tab's words, as written: each must be in the repo's copy of it, docs/STORY.md.)
   const storyCopy = fs.readFileSync('docs/STORY.md', 'utf8');
+  // (The law's words, D-140: every line of src/data/law.json is the plan doc's, as it stands in "Phase 4 words", parts 2 to 4 and 8. Slanted words are what somebody does.)
+  { const law = JSON.parse(fs.readFileSync('src/data/law.json', 'utf8')), plain = (s) => s.replace(/\*/g, '').replaceAll('{Name}', '(Name)').replace(/^(Wanted by the watch:) (.+)$/, (m, a, b) => (storyCopy.includes(m) ? m : storyCopy.includes(a) ? `/ ${b}` : m)), copy = storyCopy.replace(/\*/g, '').replaceAll('{Name}', '(Name)'); let n = 0;
+    const walk = (v, at) => { if (typeof v === 'string') { n++; if (v.length > 2 && !copy.includes(plain(v)) && !plain(v).split(/(?<=[.”])\s+(?=“)/).every((s) => copy.includes(s))) fail(`src/data/law.json, ${at}: "${v}" is not the plan doc's line (docs/STORY.md, "Phase 4 words")`); } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (k !== 'cant' && k !== 'about' && !(k === 'if' && typeof x === 'string')) walk(x, `${at}.${k}`); };
+    walk(law, 'law'); if (n < 300) fail(`src/data/law.json has only ${n} lines`); }
   // (No line yet, and none made up: the pry bar's is asked of the Story chat, D-133.)
   const unsaid = new Set(['doghead', 'dogleg']);
   for (const m of items.matchAll(/^\s+(\w+): \{ name: [^\n]*about: '([^']*)'/gm)) if (m[2] === '' && unsaid.has(m[1])) continue; else if (!storyCopy.includes(`| ${m[2]} |`) && !storyCopy.includes(`:** ${m[2]}\n`)) fail(`src/items.js: what the pack says of "${m[1]}" is not the Story tab's line (docs/STORY.md, "Item descriptions for the Pack page")`);

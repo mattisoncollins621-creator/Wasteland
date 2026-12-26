@@ -61,7 +61,12 @@ ATTACKS.bladeHeavy = { name: 'heavy blow of the machete', weapon: 'machete', bla
 // (Somebody's arm or leg, held by the wrist or the ankle: D-137. It hurts less than a bar; what it does to whoever sees it coming is another matter: NERVE.limb, src/npc.js.)
 ATTACKS.limbLight = { name: 'severed limb', weapon: 'limb', soft: true, reach: 1.05, lunge: 0.75, damage: [6, 10], windup: 0.3, cooldown: 0.72, stagger: 0.55, push: 0.6, tire: 9, gore: 0.45 };
 ATTACKS.limbHeavy = { name: 'heavy blow of a severed limb', weapon: 'limb', soft: true, heavy: true, reach: 1.2, lunge: 0.9, damage: [12, 19], windup: 0.44, cooldown: 1.15, stagger: 0.85, push: 1.1, floors: true, tire: 20, gore: 0.7 };
+// (The watch's club, D-140: wood, with an iron band. They want you down, not dead: it never finishes anybody.)
+ATTACKS.clubLight = { name: 'club', weapon: 'watch_club', reach: 1.15, lunge: 0.75, damage: [10, 14], windup: 0.32, cooldown: 0.8, stagger: 0.6, push: 0.6, tire: 10, gore: 0.2 };
+ATTACKS.clubHeavy = { name: 'heavy blow of the club', weapon: 'watch_club', heavy: true, reach: 1.32, lunge: 0.9, damage: [18, 26], windup: 0.47, cooldown: 1.25, stagger: 0.95, push: 1.2, floors: true, tire: 21, gore: 0.45 };
 export const WEAPONS = {
+  watch_club: { name: 'club', item: 'watch_club', long: 0.385, light: ATTACKS.clubLight, heavy: ATTACKS.clubHeavy,
+    sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
   limb: { name: 'severed limb', item: null, long: 0.3, light: ATTACKS.limbLight, heavy: ATTACKS.limbHeavy,
     sides: { head: 'an overhead swing', left: 'a swing from the left', right: 'a swing from the right', body: 'a jab into the body' } },
   machete: { name: 'machete', item: 'machete', long: 0.42, light: ATTACKS.bladeLight, heavy: ATTACKS.bladeHeavy,
@@ -139,6 +144,8 @@ export function comboFor(chain, side) {
 export const GUNS = {
   revolver: { name: 'revolver', item: 'revolver', rounds: 'rounds', chamber: 6, every: 0.42, reload: 2.2, damage: [26, 36], head: 1.8, limb: 0.7,
     spread: [0.05, 0.007], range: 90, push: 4, stagger: 0.55, loud: 70, gore: 1 },
+  // (The watch's old break-action, D-140: two barrels, bird shot. It puts you on the ground; it is not meant to kill.)
+  shotgun: { name: 'shotgun', item: null, rounds: null, chamber: 2, every: 0.9, reload: 3.6, damage: [40, 58], head: 1.15, limb: 0.8, spread: [0.09, 0.03], range: 14, push: 7, stagger: 1.0, loud: 85, gore: 1, floors: true },
 };
 /**
  * Which part of a standing body a point is on: `height` above its feet (its whole height: `tall`) and `side`

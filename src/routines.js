@@ -19,7 +19,7 @@ import { reserveLook } from './assets.js';
 
 /** walk: metres a second; bend: how much longer a real path is than the straight line; inside: game minutes to
  *  cross a room between its door and any spot in it; soon: a spot is kept free this many minutes before it is due. */
-export const ROUTINE = { walk: 1.25, bend: 1.3, inside: { pub: 5, store: 3, 'house-0': 5 }, soon: 40, dwell: 6 };
+export const ROUTINE = { walk: 1.25, bend: 1.3, inside: { pub: 5, store: 3, 'house-0': 5, hall: 3 }, soon: 40, dwell: 6 };
 
 const SIT_TALK = 'Sitting_Talking_Loop', TALK = 'Idle_Talking_Loop';
 /**
@@ -109,6 +109,21 @@ export const PEOPLE = {
     ['19:00', 'town:betty-bench-b'],
     ['22:00', 'house-0:bed-eli'],
   ] },
+  // The watch (phase 4, build A, D-140): Gus Thibodeaux runs it, and Remy Fontaine and Nola Breaux take their turns, so there is always one of them
+  // about and two late at night. `watch`: they carry a club, and a lantern after dark (src/watch.js). Their looks are made from what there is until phase 5
+  // gives them their own faces and the watch's jacket. Off duty they are at the visitor center, where the lock-up is ('hall': it has no inside yet).
+  gus: { name: 'Gus Thibodeaux', index: 121, watch: true,
+    look: { outfit: 'dockhand', colour: 0, head: 'souwester', tint: 0, hair: null, build: 'heavy', extras: [], face: [0.35, 0.1, 0.3, 0.2, 0.25, 0.1] },
+    steps: [['0:20', 'town:watch-quay'], ['1:00', 'town:watch-street'], ['1:40', 'town:watch-stalls'], ['2:20', 'town:watch-betty'], ['3:00', 'hall:desk'],
+      ['19:30', 'town:watch-hall'], ['20:00', 'town:watch-betty'], ['20:40', 'town:watch-stalls'], ['21:15', 'town:watch-street'], ['21:55', 'town:watch-quay'], ['22:35', 'town:watch-lane'], ['23:05', 'town:watch-street'], ['23:40', 'town:watch-west']] },
+  remy: { name: 'Remy Fontaine', index: 127, watch: true,
+    look: { outfit: 'salvager', colour: 0, head: 'curly', tint: 1, hair: 'black', build: 'average', extras: [], face: [-0.2, -0.3, 0.1, 0.1, 0, 0.2] },
+    steps: [['0:00', 'town:watch-hall'], ['0:35', 'town:watch-west'], ['1:15', 'town:watch-hall'], ['2:00', 'town:watch-pier'], ['2:50', 'town:watch-lane'], ['3:30', 'town:watch-street'], ['4:15', 'town:watch-stalls'], ['5:00', 'town:watch-betty'], ['5:45', 'town:watch-quay'], ['6:30', 'hall:bench'],
+      ['13:00', 'town:watch-quay'], ['14:00', 'town:watch-pier'], ['15:00', 'town:watch-lane'], ['16:00', 'town:watch-street'], ['17:00', 'town:watch-stalls'], ['18:00', 'town:watch-betty'], ['19:00', 'town:watch-street'], ['19:45', 'hall:bench']] },
+  nola: { name: 'Nola Breaux', index: 133, watch: true,
+    look: { outfit: 'watchwoman', colour: 0, head: 'short_dark', tint: 1, hair: 'brown', build: 'slim', extras: [], face: [-0.3, 0.2, -0.2, -0.3, 0.2, 0.3] },
+    steps: [['0:30', 'hall:cot'], ['6:30', 'town:watch-hall'], ['7:00', 'town:watch-street'], ['7:45', 'town:watch-quay'], ['8:30', 'town:watch-stalls'], ['9:30', 'town:watch-betty'], ['10:15', 'town:watch-street'], ['11:00', 'town:watch-pier'], ['11:45', 'town:watch-stalls'], ['12:30', 'town:watch-west'], ['13:10', 'hall:cot'],
+      ['20:15', 'town:watch-west'], ['21:00', 'town:watch-pier'], ['21:40', 'town:watch-lane'], ['22:20', 'town:watch-street'], ['23:00', 'town:watch-betty'], ['23:40', 'town:watch-stalls']] },
 };
 
 for (const p of Object.values(PEOPLE)) if (p.look) reserveLook(p.look);
@@ -119,7 +134,8 @@ const streetMinutes = (a, b) => dist(a, b) * ROUTINE.bend / ROUTINE.walk * RATE;
 
 class Person {
   constructor(id, data) {
-    this.id = id; this.name = data.name; this.index = data.index; this.look = data.look || null;
+    this.id = id; this.name = data.name; this.index = data.index; this.look = data.look || null; this.watch = !!data.watch; this.fighter = !!data.watch || !!data.fighter;       // (trained: they turn blows aside, D-136)
+    this.errand = null;
     this.base = data.steps.map(([t, r, o = {}]) => ({ t: hours(t) * 60, ...ref(r), ...o, haul: o.haul ? ref(o.haul) : null }));
     this.steps = this.base.map((s) => ({ ...s }));
     this.step = -1; this.legs = []; this.leg = 0; this.legStart = 0; this.npc = null;
@@ -128,7 +144,8 @@ class Person {
   stepAt(m) { let i = this.steps.length - 1; for (let k = 0; k < this.steps.length; k++) if (this.steps[k].t <= m) i = k; return i; }
   get arrived() { return this.leg >= this.legs.length; }
   /** The place this person is in right now. */
-  get place() { return this.arrived ? this.steps[this.step].place : this.legs[this.leg].place; }
+  /** (On an errand of the game's own, src/watch.js: wherever that has them, until it lets them go.) */
+  get place() { return this.errand ? this.errand : this.arrived ? this.steps[this.step].place : this.legs[this.leg].place; }
 }
 
 /**
@@ -164,6 +181,7 @@ export class Director {
   resync() {
     const now = clock.total, m = clock.minutes;
     for (const p of this.people) {
+      p.errand = null;
       const i = p.stepAt(m), s = p.steps[i], prev = p.steps[(i + p.steps.length - 1) % p.steps.length];
       let since = m - s.t; if (since < 0) since += DAY_MINUTES;
       p.step = i; p.legs = route({ place: prev.place, spot: prev.spot }, s); p.leg = 0; p.legStart = now - since; p.blocked = null; p.haulAt = 'to'; p.haulT = 0;
@@ -213,7 +231,7 @@ export class Director {
     this.area = area;
     if (!this.enabled) return;
     if (!this.synced) { this.area = null; this.resync(); this.area = area; }
-    for (const p of this.people) if (p.place === area.id) this.embody(p);
+    for (const p of this.people) if (p.place === area.id && !p.errand) this.embody(p);
     this.reserve();
   }
   /** The place is about to be thrown away (its people with it). */
@@ -283,6 +301,24 @@ export class Director {
     n.sendTo(spot, { anim: s.haul && name !== s.spot ? null : s.anim || null, carry, now, sure: s.sure });
   }
 
+  /** Where the door of a place is, on the street. */
+  doorOf(place) { return TOWN_DOORS[place]; }
+  /** The watch has something for them to do (src/watch.js): their day waits. With no body in this place they are given one, at `at` ([x, y, z]: a door).
+   *  Returns their body, or null if there is nobody to send. */
+  hold(id, at = null) {
+    const p = this.byId[id], a = this.area; if (!p || !a || !this.enabled || this.dead?.has(id) || this.out?.has(id)) return null;
+    if (!p.npc && !at) return null; p.errand = a.id; p.blocked = null;
+    if (!p.npc) { p.npc = new NPC(p.index, a, { person: p, at }); a.npcs.push(p.npc); }
+    p.npc.onArrive = null; p.npc.onFree = null; return p.npc;
+  }
+  /** And back to their day, from where they stand. */
+  release(id) {
+    const p = this.byId[id], a = this.area; if (!p?.errand) return; const at = p.npc && !p.npc.gone ? p.npc.obj.position : null; p.errand = null;
+    const from = at && a ? { place: a.id, spot: null, at: a.id === 'town' ? [at.x, at.y, at.z] : null } : { place: 'town', spot: null, at: TOWN_DOORS.hall };
+    p.step = p.stepAt(clock.minutes); p.legs = route(from, p.steps[p.step]); p.leg = 0; p.legStart = clock.total; p.haulAt = 'to'; p.haulT = 0;
+    if (p.npc && !p.npc.gone) { p.npc.onArrive = (spot) => this.arrived(p, spot); p.npc.onFree = () => this.command(p); this.command(p); }
+  }
+
   /** `p`'s body reached where it was sent. */
   arrived(p, spot) {
     const s = p.steps[p.step];
@@ -298,6 +334,7 @@ export class Director {
     if (!this.synced) this.resync();
     const now = clock.total, m = clock.minutes, a = this.area;
     for (const p of this.people) {
+      if (p.errand) continue;
       const i = p.stepAt(m);
       if (i !== p.step) {
         // The next step is due: a new move from wherever they are now.

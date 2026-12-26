@@ -94,6 +94,8 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
   };
 
   const job = {
+    /** Crates carried for nothing, to work off a fine (src/amends.js), or null: they come before any paid ones, whatever the hour. */
+    amends: () => null,
     state, shiftOn, minds, fromQuay,
     get left() { return CRATE_JOB.shift - state.done; },
     /** What looking at this person offers right now ('' for nothing): the prompt after the E key. */
@@ -102,11 +104,11 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
       if (minds?.(n)) return 'Talk to Junie';                                    // she knows what you did (src/witness.js)
       newDay();
       if (state.owed > 0 && !state.on) return `Collect your pay from Junie (${cash(state.owed)})`;
-      if (!state.on && shiftOn() && state.done < CRATE_JOB.shift) return 'Ask Junie for work';
+      if (job.open) return 'Ask Junie for work';
       return 'Talk to Junie';
     },
     /** Whether she has work for you now: her unloading hours, no shift on, some of today's stack left. */
-    get open() { newDay(); return !state.on && shiftOn() && state.done < CRATE_JOB.shift; },
+    get open() { newDay(); return !state.on && !job.amends() && shiftOn() && state.done < CRATE_JOB.shift; },
     /** The whole stack is carried and she has not yet paid for it. */
     get lastDown() { newDay(); return !state.on && state.owed > 0 && state.done >= CRATE_JOB.shift; },
     /** Take the work on. */
@@ -149,16 +151,16 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
       clearMark();
       if (!a || a.id !== CRATE_JOB.place) return;
       newDay();
-      if (state.on) { putMark(a); if (shiftOn()) restock(a, true); }
+      if (state.on || job.amends()) { putMark(a); if (shiftOn() || job.amends()) restock(a, true); }
     },
     /** A few times a second. */
     update(dt) {
       if ((t += dt) < 0.3) return; t = 0;
       const a = area(); if (!a) return;
       newDay();
-      if (!state.on) { if (mark) clearMark(); return; }
-      if (quests && !quests.isOpen(SHEET)) { quests.start(SHEET, ['rate', 'hours', 'collect']); sheetLeft(); }     // (a save from before step 8 with a shift on)
-      if (!shiftOn()) {                                           // her shift ended (or she broke off to eat)
+      const owed = !state.on && job.amends(); if (!state.on && !owed) { if (mark) clearMark(); return; }
+      if (!owed && quests && !quests.isOpen(SHEET)) { quests.start(SHEET, ['rate', 'hours', 'collect']); sheetLeft(); }     // (a save from before step 8 with a shift on)
+      if (!owed && !shiftOn()) {                                           // her shift ended (or she broke off to eat)
         state.on = false; clearMark();
         say(`The unloading has stopped. ${state.owed ? `Junie owes you ${cash(state.owed)}.` : ''}`);
         if (!state.owed) { tally?.(0, 0); quests?.end(SHEET, 'paid', 0); }
@@ -175,6 +177,7 @@ export function makeJob({ state, director, player, say, area, minds = null, hear
         const p = d.body.translation();
         const inSquare = Math.hypot(p.x - CRATE_JOB.drop[0], p.z - CRATE_JOB.drop[2]) < CRATE_JOB.dropRadius && p.y < 1.6;
         if (inSquare && player.held !== d) {
+          if (owed) { d.delivered = true; if (d.spill !== undefined) d.spill = undefined; owed.one(); if (!job.amends()) return; continue; }
           d.delivered = true; if (d.spill !== undefined) d.spill = undefined; state.done++; state.owed += CRATE_JOB.pay; sheetLeft(); tally?.(carried(), 0);
           if (state.done >= CRATE_JOB.shift) { state.on = false; clearMark(); say(`That is the last of them: ${CRATE_JOB.shift} crates. Junie owes you ${cash(state.owed)}.`); result?.('full'); return; }
           say(`Crate ${state.done} of ${CRATE_JOB.shift}. Junie owes you ${cash(state.owed)}.`);

@@ -47,9 +47,9 @@ export function makeStreetLights(points) {
   const glow = new THREE.Points(glowGeo, glowMat); glow.frustumCulled = false; glow.renderOrder = 4; glow.userData.backdrop = true;
   // Pools: one flat square each, just above the ground, adding warm light to whatever the ground is.
   const pos = [], uv = [], idx = [], h = LAMPS.pool / 2;
+  const square = (p) => { const y = p.ground + 0.045; return [p.x - h, y, p.z - h, p.x + h, y, p.z - h, p.x + h, y, p.z + h, p.x - h, y, p.z + h]; };
   points.forEach((p, i) => {
-    const y = p.ground + 0.045;
-    pos.push(p.x - h, y, p.z - h, p.x + h, y, p.z - h, p.x + h, y, p.z + h, p.x - h, y, p.z + h); uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    pos.push(...square(p)); uv.push(0, 0, 1, 0, 1, 1, 0, 1);
     idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
   });
   const poolGeo = new THREE.BufferGeometry();
@@ -60,7 +60,7 @@ export function makeStreetLights(points) {
   // Real lights: a few, moved to the lamps nearest the camera. Not in the scene at all by day.
   const lights = [];
   for (let i = 0; i < Math.min(LAMPS.real, n); i++) { const l = new THREE.PointLight(LAMPS.color, 0, LAMPS.reach, LAMPS.decay); l.visible = false; l.userData.lamp = -1; group.add(l); lights.push(l); }
-  const order = points.map((_, i) => i), dist = new Float32Array(n);
+  const order = points.map((_, i) => i), dist = new Float32Array(n), movers = points.map((p, i) => i).filter((i) => points[i].moves);
   let tick = 0;
   const out = {
     group, points, lights, level: 0, lit: false,
@@ -70,6 +70,8 @@ export function makeStreetLights(points) {
       if (on !== out.lit) { out.lit = on; for (const l of lights) l.visible = on; glow.visible = pool.visible = on; }
       if (!on) return;
       glowMat.opacity = 0.95 * L; poolMat.opacity = LAMPS.poolStrength * L;
+      // (A lantern somebody is carrying: its glow, its pool and its light go with it. No drawing more: they are part of the same two.)
+      for (const i of movers) { const p = points[i]; if (p.was === p.x + p.z * 31 + p.y * 977) continue; p.was = p.x + p.z * 31 + p.y * 977; glowGeo.attributes.position.setXYZ(i, p.x, p.y, p.z); poolGeo.attributes.position.array.set(square(p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true; const l = lights.find((x) => x.userData.lamp === i); if (l) l.position.set(p.x, p.y - 0.12, p.z); }
       if (tick++ % 6 === 0) {
         const c = camera.position;
         for (let i = 0; i < n; i++) dist[i] = Math.hypot(points[i].x - c.x, points[i].z - c.z);

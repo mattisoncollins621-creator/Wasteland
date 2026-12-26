@@ -70,7 +70,9 @@
       P.sheet.remove('salvage_leathers', 30);
       // The other two pages that were the old sheet.
       book.show('you'); await raf(); const you = $('youbody').textContent.replace(/\s+/g, ' ');
-      book.show('standing'); await raf(); const stand = $('standingbody').textContent.replace(/\s+/g, ' ').trim();
+      // (a clean record for this page: what the watch have on you is judged in tools/law-check.js, and the checks before this one leave crimes behind)
+      const lawWas = __wl.save.memory.law; __wl.save.memory.law = undefined;
+      book.show('standing'); await raf(); const stand = $('standingbody').textContent.replace(/\s+/g, ' ').trim(); __wl.save.memory.law = lawWas;
       hud.menu(false);
       out.pack = { groups, lines, first, band, used, worn, read, top, coin: !!coin, heavy, you: /Health \d+ of \d+/.test(you) && /Strength/.test(you) && /Speech/.test(you) && /Wearing/.test(you) && /Dock coat/.test(you), stand }; }
 

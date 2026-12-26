@@ -301,8 +301,8 @@
       put(w, h.x + 1.5, 0, h.z + 2.4, Math.PI * 1.1); await wait(1200);
       v.sheet.add('mug', 1);
       const st0 = W.standing.value ? W.standing.value('town') : null;
-      W.search.show(v); await new Promise((r) => setTimeout(r, 150)); W.search.take('all'); await new Promise((r) => setTimeout(r, 100));
-      out.loot.seen = { seen: W.search.last?.seen, told: W.search.told, moved: W.search.last?.moved, stolen: S.stack('mug|s=goodhaven') };
+      W.search.show(v); await new Promise((r) => setTimeout(r, 150)); W.search.take('all'); await new Promise((r) => setTimeout(r, 100)); W.crimes.tick();        // (whoever saw it tells: at once in a test, D-140)
+      out.loot.seen = { seen: W.search.last?.seen, told: W.search.told, moved: W.standing.value('town') - st0, stolen: S.stack('mug|s=goodhaven') };
       W.book.hide(); S.remove('mug|s=goodhaven', 1);
       // (From someone who was trying to kill you it is free: no mark, no theft.)
       const g = new W.NPC(W.GUNMAN.look, a, { at: [3, 0, -8], gunman: { loaded: 2, health: 1 } }); a.npcs.push(g);

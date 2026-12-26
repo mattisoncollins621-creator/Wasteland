@@ -5,6 +5,7 @@
 // claws are toward +z, and the middle of the fist that holds it is at the origin.
 import * as THREE from 'three';
 import { rodIn } from './hands.js';
+import { clubMesh } from './gear.js';
 
 /** r: how thick what the hand is round is (radius); head: where a swing meets something (the back of the hook: up, ahead); tip: the chisel's end; reach: metres from the fist to the head. */
 export const BAR = { r: 0.0165, head: [0.385, 0.02], tip: -0.165, reach: 0.385, half: [0.03, 0.29, 0.075] };
@@ -73,7 +74,7 @@ function looseMachete() {
   return { mesh: g, half: [0.32, 0.014, 0.034] };
 }
 /** Whatever a hand can hold to fight with, by its name in WEAPONS (src/combat.js). */
-export const weaponMesh = (kind) => (kind === 'machete' ? macheteMesh() : barMesh());
+export const weaponMesh = (kind) => (kind === 'machete' ? macheteMesh() : kind === 'watch_club' ? clubMesh() : barMesh());
 /** What lies about as a weapon and is picked up as one. */
 export const LOOSE_WEAPONS = new Set(['pry_bar', 'machete']);
 

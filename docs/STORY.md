@@ -2129,3 +2129,1009 @@ The rules
 - **“Goodhaven counts that”** only shows for somebody from Goodhaven.
 - **The people who want you dead** keep their own two for calling out, under “Hurt and down,” above.
 - None of these swear, so Odessa can use them.
+
+## Phase 4 words: the law, getting caught, and keeping people quiet (build A; final, Dec 23 and Dec 25)
+
+The plan document's "Phase 4 words", word for word: part 2; the lines of parts 3 and 4 about being caught and keeping quiet; the ones of part 6 that go with them; and part 8, "the law and the watch". `src/data/law.json` is made from this by `tools/law_words.py`, and the lint holds the two together.
+
+The rules and the player’s replies. What each person says back is in parts 3 and 4.
+
+### When an owner catches you
+They’ve told you to leave once already, or you’re taking something of theirs, or your hand is in their pocket. They say their line, and the player has these:
+
+- [Speech] “It’s not what it looks like.” → **Talked round,** or **Not talked round.** One try.
+
+- (Betties) “What do I owe you?” → **Paid.** Everybody takes it. Paying what you owe is how this town works.
+
+- (If they took something) Put it back. → **Given back.**
+
+- Say nothing, and go. → It counts the way it does today.
+What each one does:
+
+- **Talked round, the player keeps the thing** (Matt’s card, Dec 22). A good liar walks off with it, and nobody calls it stealing. It works once on each person every few days, so one good liar can’t empty a house (the Story chat’s reading).
+
+- **If the talk fails,** the other three replies are still there, but putting it back isn’t free anymore. It’s a small offense, and that person remembers it. So trying to talk is a real risk.
+
+- **Paying** costs well over what the thing is worth and settles it. The player keeps what they paid for, unless it’s a key or that person’s one personal thing. Those go back, and the money is for the trouble.
+
+- **Paying an owner is never hush money.** It doesn’t count toward a secret coming out.
+
+- **For trespassing** there’s nothing to put back, so there are three replies, and the owner still sees the player out.
+
+- **Family counts as an owner.** Eli can catch the player with Odessa’s things, and Junie with her father’s. In somebody else’s room they say the shared “This isn’t your room. Out.”
+
+### When somebody saw you
+Talk to them before they’ve told anyone. They open with **Saw you,** and the player has these:
+
+- (Betties) “You didn’t see anything.” → **Offered money.**
+
+- [Speech] “Think about what happens if you tell.” → **Threatened.**
+
+- [Strength] “You’re not going to tell anybody.” → **Threatened.**
+
+- Leave it. → They tell, the way they do today.
+How they fit together:
+
+- **Money first:** if they turn it down, the player can still try to scare them.
+
+- **Fear first:** one try. If it fails, money is off the table too.
+
+- **Once either one works,** the talk is over.
+
+- **If several people saw,** each one has to be talked to, and anybody the player doesn’t reach in time tells. However many are kept quiet, one crime is one secret.
+
+- **Gus and Hester don’t have to go tell anybody.** If one of them saw it, it already counts, and holding money out to them only adds to it.
+
+- **Knocked out before they can tell:** they tell when they wake up, and now it’s an assault too.
+
+### Who can be bought or scared
+Matt’s card (Dec 22): some people can’t be. He settled the six. The other nine are the Story chat’s draft.
+
+| Who | Money | Fear | What happens |
+| --- | --- | --- | --- |
+| Amos, Corwin | Works | Works | They keep quiet, and it can come out |
+| Lottie, Marguerite | Works | Never | The same |
+| Odessa, Junie, Hester, Verna, Gus | Never | Never | They tell. Holding money out to Odessa, Hester or Gus is a second offense |
+| Eli, Beau, the drifter | No need | No need | They weren’t going to tell. Threaten Eli or Beau and they still won’t, but they think less of the player. The drifter takes money anyway, and it changes nothing |
+| Royce | No need | No need | He thinks it’s funny. The player owes him one |
+| Faye, Price | No need | No need | The town never hears it from them. It goes in the Cult’s records, and so does any money or threat |
+| Townsfolk | Some | Some | Set for each person and kept, so the same neighbor always answers the same way |
+
+
+### When it comes out
+Matt’s card (Dec 22): either kind can come out, the way quest 4’s tricks do, and the more the player does it, the likelier it is.
+
+- **What counts as a secret:** one crime that somebody was paid or scared into keeping quiet about. Nothing counts with the people who weren’t going to tell, whatever they were given.
+
+- **The odds are quest 4’s.** One secret is safe. With two, it’s 1 in 2 that somebody talks. With three or more, 9 in 10. It’s decided when the deed is done, so reloading later changes nothing.
+
+- **It comes back down** (Matt’s card, Dec 22). A secret stops counting after about a week of game days, and the count starts over once somebody talks.
+
+- **Anybody still holding a secret can be the one who talks,** the first one included.
+
+- **The count is its own** (the Story chat’s reading). It isn’t added to quest 4’s, so a few paid-off neighbors can’t sink the vote.
+
+- **When they talk,** a day or two later, the town hears two things: what the player did, and how they kept it quiet. If the person sits on the Council, paying them was bribery (Story lock, “Lore: Goodhaven’s law”).
+
+- **The next time the player talks to them,** they open with **It came out.**
+
+### Notice slips
+
+| When | Plain line | Company small print |
+| --- | --- | --- |
+| Somebody agrees to keep quiet | (Name) won’t say anything. | “Discretion is a courtesy!” |
+| It comes out | (Name) talked. | “A good neighbor has no secrets!” |
+
+
+### How often a line is heard
+Both reviewers said the same thing: these play for 30 hours, and a good joke is only good the first few times.
+
+- **A joke rests.** Once a line has been heard, it isn’t heard again for three game days. If everything that fits is resting, use the plainest one.
+
+- **Bumps.** The first bump with one of the fifteen each day gets their own line. After that it’s “Hey.” or “Watch it.” A third one in a row gets a look, and no words.
+
+- **Marked (once)** means exactly that. It plays one time in the whole game.
+
+- **States.** Each person comments once a day, on the worst one. They only say a second if something worse has happened since.
+
+- **Lines that need a place** say so. If the person isn’t there, use the other one given, or nothing.
+
+- **Out of the water** (Matt, Dec 22). Each of the fifteen says their own line once in the whole game. Every time after that, it’s “*Again?*” If that one is resting, they only look at the player.
+
+- **Cold water** (Matt, Dec 22). Six lines play only in the cold months: Eli’s, Faye’s and Royce’s “Out of the water” lines, “It’s cold! It’s so *cold!*”, “Do you know how *cold* that is?”, and Jonah’s and Wren’s “Cold! Oh, that’s cold!” In warm months the game uses another shared line, or none.
+
+### Odessa Pruitt
+Blunt and burdened. She almost never swears, so it lands.
+- **In her room:** “This is my room. The stairs are behind you.”
+- **Still there:** “I told you once. I don’t like telling people twice.”
+- **Caught stealing:** “I’ve been robbed by the sea, the winter and the Company. I didn’t have you on the list.”
+- **Hand in her pocket:** “That’s my coat you’re in.”
+- **Talked round:** “...Fine. Once.”
+- **Not talked round:** “I argue with Amos every night. I know what an excuse sounds like.”
+- **Paid:** “Good. That’s one thing I don’t have to carry.”
+- **Given back:** “Good. Now we can both pretend you came by to talk.”
+- **Saw you:** “I saw that. Don’t make a face. I saw it.”
+- **Offered money:** She doesn’t look at it. “I’m on the Council. Put that away before I have to know what it is.”
+- **Threatened:** “I’ve got nine people out on the water most days. You think *you* scare me?”
+- **Filthy:** “Stand back. Whatever that is, I don’t want it on me.”
+- **Bloody:** “Is that yours?” A pause. “If it isn’t, think about what you say next.”
+- **Drunk:** “Sit down before you fall on something that belongs to me.”
+- **Worn out:** “Go home. The trouble will still be here. It always is.”
+- **Bumped:** “You’re not the only one in this town with somewhere to be.”
+- **Hit:** “Damn you. You’ll answer for that in front of everybody.”
+- **If you keep hitting:** “That’s enough. I said that’s *enough.*”
+- **Waking up:** “Get away from me. No. Don’t help me up.”
+- **Out of the water:** “I own boats so I don’t have to do this.”
+### Eli Pruitt
+Slow and gentle. Damn and hell, and no worse.
+- **In his room:** “You must be lost,” he says. “There’s nothing in here but a bed and me.”
+- **Still there:** “I don’t mind company. I just like it to knock.”
+- **Caught stealing:** “Are you in some kind of trouble?”
+- **Hand in his pocket:** He takes hold of the player’s hand, not hard. “Your fingers are cold,” he says.
+- **Talked round:** “All right. I’d sooner believe you.”
+- **Not talked round:** “No. I don’t think that’s it.” He waits, in case there’s a better one.
+- **Paid:** “That’s too much. I’ll take it, though. It’s a long winter.”
+- **Given back:** “Thank you. I’d have missed it.”
+- **Saw you:** “I saw you.” He goes back to what he was doing. “I’m not going to do anything about it. I just didn’t want you wondering.”
+- **Offered money:** “Put that away. I wasn’t going to tell anybody.”
+- **Threatened:** “You don’t have to do that. I already wasn’t going to say anything.” A pause. “I wish you hadn’t done that.”
+- **Filthy:** “You’ve been in something,” he says. “That’s all right. I’ve been in most things.”
+- **Bloody:** “Hell. Sit down. Where’s it coming from?”
+- **Drunk:** “Easy. I’ll stand here with you till it stops moving.”
+- **Worn out:** “You’re asleep on your feet. I did that on a boat once. Once is all you get.”
+- **Bumped:** “Sorry. I was in your way.” He wasn’t.
+- **Hit:** “I’d have moved,” he says.
+- **If you keep hitting:** He puts his arms up over his head and waits for it to stop. “All right,” he says. “All right.”
+- **Waking up:** “Is it still today?”
+- **Bandaged:** “You remembered the knot,” he says.
+- **Out of the water:** “Cold,” he says, and he wrings out one sleeve and then the other. “It’s been a damn long time since I was in there.”
+### Lottie Guidry
+Dry. She counts everything, and she won’t lie for anybody.
+- **In her room:** “The bar’s downstairs. So are you.”
+- **Still there:** “I say that every night at closing. I don’t usually have to say it up here.”
+- **Caught stealing:** “I know where every mug in this place lives. That one lived on the shelf.” (For anything else: “I know where everything in this place lives. It doesn’t live in your coat.”)
+- **Hand in her pocket:** “Wrong pocket. That one’s just the rag.”
+- **Talked round:** “That’s a terrible story. I’m going to be telling it for years.”
+- **Not talked round:** “I’ve heard better from people who couldn’t stand up.”
+- **Paid:** “There. Now you’re a customer.”
+- **Given back:** “Good. Wipe it first.”
+- **Saw you:** “I saw that. I see everything. There’s nothing else to do back here.” (Away from the bar: “I saw that. I don’t miss much.”)
+- **Offered money:** She wipes the bar, and the money isn’t on it anymore. “I was counting bottles.” (Away from the bar, it goes in her apron, and she says the same thing.)
+- **Threatened:** “I’ve thrown out bigger than you with a tray in my other hand.”
+- **It came out:** “You paid me not to bring it up, and I didn’t. Then somebody asked me straight out. I don’t lie for anybody.”
+- **Filthy:** “I sell baths, you know. I’ve never wanted to sell one so bad.”
+- **Bloody:** “I just mopped that.” Then she looks up. “Oh, hell. What did you do?” (Outdoors, only the second half.)
+- **Drunk:** “You’re done. I don’t even have to look.”
+- **Worn out:** “You need a bed. I sell beer.”
+- **Bumped:** “Watch the tray.” (With no tray: “Watch it. I’m usually carrying something.”)
+- **Hit:** “Oh, you’re going to wish you’d hit the wall.”
+- **If you keep hitting:** “I’ve broken up worse than you with a *ladle!*”
+- **Waking up:** “Who’s watching the bar?”
+- **Out of the water:** She squeezes out her apron and doesn’t take her eyes off the player. “You drink at home from now on.”
+### Amos Teague
+Hedges, worries and never swears.
+- **In his room:** “Oh. Oh, I’m sorry, this is, this is where we sleep. Would you mind?”
+- **Still there:** “I did ask. I’m almost sure I asked.”
+- **Caught stealing:** “Oh dear. You’re stealing that. I’m watching you steal that.”
+- **Hand in his pocket:** “Please don’t. I’d have to say something, and I don’t know what I’d say.”
+- **Talked round:** “No, no, of course. I shouldn’t have said anything. I’m sorry.”
+- **Not talked round:** “I’d like to believe that. I’ve been standing here trying to.”
+- **Paid:** “Well, that’s, yes. That’s very fair. Thank you. Sorry.”
+- **Given back:** “Thank you. I’ll just put it here, where I can see it.”
+- **Saw you:** “I saw. I was hoping it was somebody else, and then you turned around.”
+- **Offered money:** “Put it away!” He looks around to see who’s watching. “No. Give it here. Quick.”
+- **Threatened, and it works:** “All right. All right. I’ve got a daughter. You don’t need to say it again.”
+- **Threatened, and it doesn’t:** “Please don’t talk to me like that. I’ll have to tell somebody about that, too.”
+- **It came out, after money:** “I told Junie. I only told Junie.” He shuts his eyes. “I shouldn’t have told Junie.”
+- **It came out, after a threat:** “I wasn’t sleeping. So I told Odessa, and then I slept.”
+- **Filthy:** “You, ah. There’s a pump. In the square. I’m only mentioning it.”
+- **Bloody:** “Oh dear. Oh dear. Don’t touch the flour.” (Away from the store: “Oh dear. Should I get somebody? Who would I get?”)
+- **Drunk:** “Have you eaten? You should eat. Please don’t lean on that.”
+- **Worn out:** “You look the way I do when I’ve been at the books. Go home, please.”
+- **Bumped:** “Sorry! Sorry. Was that me?”
+- **Hit:** “Why would you *do* that?”
+- **If you keep hitting:** “I give up! I gave up already! I gave up at the start!”
+- **Waking up:** “Oh. I’m still here. Oh, good.”
+- **Bandaged:** “Is that one of my bandages?” he says. “No, no, use it. Use it. Oh dear.”
+- **Out of the water:** “The receipts,” he says. He’s patting his coat. “Oh, no. The receipts were in here.”
+### Junie Teague
+Blunt and physical. She swears the most.
+- **In her room:** “That’s my bed. You want to explain that fast?”
+- **Still there:** “Out. I don’t ask the way Dad asks.”
+- **Caught stealing:** “Drop it or I drop you.”
+- **Hand in her pocket:** “You want to keep that hand?”
+- **Talked round:** “That’s so damn dumb it might be true. Go on, get.”
+- **Not talked round:** “Bullshit.”
+- **Paid:** “Damn right you’ll pay for it.”
+- **Given back:** “Good. You carried that better than you carry crates.”
+- **Saw you:** “I saw that. Hell, the *gulls* saw that.”
+- **Offered money:** “You’re paying me? I haul fish for my money. Get that shit out of my face.”
+- **Threatened:** She laughs. “You and who? Go on. Take a swing. I’ve had a boring day.”
+- **Filthy:** “Shit, you stink. And I work with cod.”
+- **Bloody:** “Did you win?”
+- **Drunk:** “Oh, this is great. Walk to that post and back. I’ve got a Betty on the post.”
+- **Worn out:** “You look half dead. I’ve pulled up things in nets that looked more awake.”
+- **Bumped:** “If you’ve got that much go in you, there’s crates.”
+- **Hit:** “*Finally.*”
+- **If you keep hitting:** “Is that it? I’ve been hit harder by *fish!*”
+- **Waking up:** “Okay. Best of three.”
+- **Out of the water:** “Okay.” She spits out some of the harbor. “That was pretty good. Now come here.”
+### Faye Calloway
+Sincere every time. She never swears, and she writes everything down.
+- **In her room:** “Oh! You’ve found my room! It isn’t part of the tour.”
+- **Still there:** “I’m going to write down that you were lost.”
+- **Caught stealing:** “You only have to ask! Everything I have is for sharing. Except that. That one’s assigned to me.”
+- **Hand in her pocket:** “Oh, sugar beets! Did you need a pen?”
+- **Talked round:** “Of course! I knew there’d be a reason. There’s always a reason.”
+- **Not talked round:** “I want to believe you. The handbook says wanting to is most of it.” She writes it down anyway.
+- **Paid:** “Oh, you didn’t have to do that! But there’s a form, so thank you.”
+- **Given back:** “Look at that! ‘Returned in good condition.’”
+- **Saw you:** “I saw you take that, and I forgive you.” She’s already writing. “I’ve only put down that it happened.”
+- **Offered money:** “We can’t accept gifts! But I’ll put down that you offered.”
+- **Threatened:** “You must be having such a hard day,” she says, and she means it.
+- **Filthy:** “I have a spare cloth, if you’d like it! It’s for the table, but the table won’t mind.”
+- **Bloody:** “Sweet corn alive! Is somebody hurt? Are *you* hurt?”
+- **Drunk:** “Somebody’s had a big day! Would you like some tea? I have a little left.”
+- **Worn out:** “‘A rested associate is a productive associate!’” Then, not so loud: “I could walk you home.”
+- **Bumped:** “Oh! Excuse me! My fault!”
+- **Hit:** “Oh.” She touches her face. “I’m sure you didn’t mean that.”
+- **If you keep hitting:** She keeps backing up, and she keeps smiling. “I’m sure there’s somebody you can talk to about this!”
+- **Waking up:** “Good morning!” she says. She looks around. “Is it morning?”
+- **Bandaged:** “You’re very good at this,” she says. “I’m going to write that down, as soon as I can hold something.”
+- **Out of the water:** “That was bracing!” Her teeth are chattering. “The guides got wet. That’s all right. They’ll dry.”
+### The drifter
+Few words, all of them tired. He’s from away, and he never asks.
+- **In his camp:** “That’s close enough.”
+- **Still there:** “I said close enough.”
+- **Caught stealing:** “I’ve shot people for less than that. Not many.”
+- **Hand in his pocket:** “Money’s in the other one. Leave what’s in that one alone.”
+- **Talked round:** “Sure. Why not.”
+- **Not talked round:** “No.”
+- **Paid:** “Now we’re just trading.”
+- **Given back:** “Huh. Most don’t.”
+- **Saw you:** “None of my business. I buy things. I don’t ask.”
+- **Offered money:** “For what? I wasn’t going to say anything.” He holds out his hand. “I’ll take it, though.”
+- **Threatened:** “You’re wasting that on me.”
+- **Filthy:** “You smell like me.”
+- **Bloody:** “Yours?” He doesn’t wait to hear. “Burn the shirt.”
+- **Drunk:** “You can sit by the fire. *By* it.”
+- **Worn out:** “Sleep with your boots on. Somebody’ll take them.”
+- **Bumped:** “Careful.”
+- **Hit:** “All right, then.”
+- **If you keep hitting:** “You’re going to make me work for this.”
+- **Waking up:** “You should’ve taken the gun.” (If the player did: “Huh. You took the gun.”)
+- **Out of the water:** “I’ve been thrown in better water than this.”
+**Once he’s heard about the coat** (The Drifter’s Photograph, added Dec 23, for phase 5). He asks now. These take the place of the ones above.
+- **Saw you:** “I saw that,” he says. “Whose is it?”
+- **Buying:** “Whose was it?” / “Are they going to want it back?”
+**With his gun on you.** A way out of the fight, before anybody shoots. Drifter: “That’s far enough. Hands.”
+- [Speech] “I’m only passing through.” → Passes. Drifter: “Then pass.” Fails. Drifter: “Everybody’s passing through.”
+- (Betties) “For your trouble.” → Drifter: “That’s a fair price for not getting shot.”
+- [Strength] “Put it down, or I’ll take it from you.” → Passes. He looks at the player, and then at the road behind them. “I’ve got somewhere to be.” Fails. Drifter: “You’d be the third one this year.”
+### Hester Vann
+Dry, formal and unhurried. She says “child” and never swears.
+- **In her loft:** “You’re in my house, child. I don’t recall asking you to be.”
+- **Still there:** “I’ve asked. Now I’m going to sit here and look at you until you go.”
+- **Caught stealing:** “Your grandmother took something out of here when she was nine. She brought it back. I’ll wait.”
+- **Hand in her pocket:** “I’m old, child. I’m not asleep.”
+- **Talked round:** “Hm. I’ve decided to believe that. Don’t make me sorry.”
+- **Not talked round:** “The tide keeps the books, child. So do I.”
+- **Paid:** “Good. Now you don’t owe me, and you don’t owe the sea.”
+- **Given back:** “There. We’ll say you were only looking.”
+- **Saw you:** “I was watching, child. I’m telling you first, so you can think about what you’ll say.”
+- **Offered money:** “Who taught you that?” she says, and she waits for an answer.
+- **Threatened:** “Everybody I was ever afraid of has gone out with the tide.”
+- **Filthy:** “You’ve brought half the flats in with you. Stand over there.”
+- **Bloody:** “Come here to the light.” She looks for a while. “Wash. Then come back and tell me about it.”
+- **Drunk:** “I don’t talk to drink, child. Come back when it’s you.”
+- **Worn out:** “Nobody ever mended anything tired. Go home.”
+- **Bumped:** “I was standing here before you were born, child.”
+- **Hit:** “Well,” she says, very quietly. “Now we know.”
+- **If you keep hitting:** She doesn’t put her hands up, and she doesn’t step back. “Look at me while you do it.”
+- **Waking up:** “Help me up,” she says. “Then go away.”
+- **Bandaged:** “I’ve tied ten thousand of those,” she says. “That one’ll hold, child.”
+- **Out of the water:** “So that’s what it’s like,” she says, dripping.
+### Royce Delacroix
+Big, hearty and loud. He swears with relish.
+- **In his rooms:** “Kitchen’s downstairs, if you’re hungry. There’s nothing up here but me and my socks.”
+- **Still there:** “I’m going to start charging you rent.”
+- **Caught stealing:** “Ha! With me standing right here! Now I’ve got to be mad about it.”
+- **Hand in his pocket:** He holds the player’s wrist up in the air. “Whose is this? Anybody lose a hand?”
+- **Talked round:** “I believe every damn word. Get out of here.”
+- **Not talked round:** “No, no. Back up and take another run at it.”
+- **Paid:** “Look at that. Honest as hell, once you’re caught.”
+- **Given back:** “Good. Now come have a beer, so I know we’re fine.”
+- **Saw you:** “I saw that! Ha! Not a word. I won’t say a word.” He says it much too loud. (For the build: it’s only loud. Nobody else hears it, and nothing comes of it.)
+- **Offered money:** “Put that away. You owe me a beer.”
+- **Threatened:** He laughs until he has to wipe his eyes. “Oh, that’s good. Do it again.”
+- **Filthy:** “What the hell did you fall in? Is there any more of it?”
+- **Bloody:** “Shit. Sit down. Who do I need to go talk to?”
+- **Drunk:** “There’s the Marlowe! Somebody find the Marlowe a wall!”
+- **Worn out:** “You’re no good to anybody like that. Go lie down. That’s an order, and you don’t even work for me.”
+- **Bumped:** “Whoa! You hit like a boat!”
+- **Hit:** “*There* it is! I was wondering if you had one of those in you!”
+- **If you keep hitting:** “Now we’re talking! Come on!”
+- **Waking up:** “Ow. Ha. Ow. Don’t make me laugh. Who won?”
+- **Out of the water:** “Damn, that’s cold! Who’s next? You’re next!”
+### Wendell Price
+Smooth, short and exact. He never raises his voice.
+- **In his room:** “I think you’ve mistaken this for yours. It’s easily done.”
+- **Still there:** “I’d like to be able to forget this. Please help me.”
+- **Caught stealing:** “You’ll want to put that down. It’s itemized.”
+- **Hand in his pocket:** “I believe that’s my watch. I could tell you the minute you took it.”
+- **Talked round:** “A misunderstanding. I’m fond of those. They cost so little.”
+- **Not talked round:** “No. But it was nicely put.”
+- **Paid:** “Paid in full. I wish everything were.”
+- **Given back:** “Thank you. I’ll amend the record.”
+- **Saw you:** “I happened to see that. I wouldn’t worry. I’m very careful with what I know.”
+- **Offered money:** “There’s no charge.” He picks a bit of lint off his cuff. “There isn’t one yet.”
+- **Threatened:** “You’re upset. I’ll wait.” He does.
+- **Filthy:** He takes half a step back, politely. “I’m sure it was worth doing, whatever it was.”
+- **Bloody:** He holds out a folded handkerchief. “Please. Keep it.”
+- **Drunk:** “We’ll talk another time. I’d hate to have you agree to something.”
+- **Worn out:** “You’re working very hard. I don’t believe anybody’s paying you.”
+- **Bumped:** “After you.”
+- **Hit:** He straightens his tie before he does anything else. “That will be noted.”
+- **If you keep hitting:** “I’d like you to remember that I haven’t raised my hand.”
+- **Waking up:** “Thank you,” he says, brushing off his sleeve. “That’s everything I need.”
+- **Bandaged:** “The Company will replace the bandage,” he says.
+- **Out of the water:** He takes out his watch and holds it to his ear. “Ah,” he says, and he puts it away again.
+### Corwin Hale
+Tired, and hard on himself. The plant is “she.”
+- **In his office:** “Nobody comes in here. It’s not a rule. They just don’t.”
+- **Still there:** “You’re going to get hurt in here, and then that’ll be mine too.”
+- **Caught stealing:** “Take it. I’d only lose it.” He thinks about that. “No. Put it back. It’s not mine to give.”
+- **Hand in his pocket:** “If you’re after the bottle, it’s the other side.”
+- **Talked round:** “All right. It’s only you.”
+- **Not talked round:** “I’ve said that one myself. Nobody believed me either.”
+- **Paid:** “That’s fair. That’s more than fair.” He can’t seem to find a place to put it.
+- **Given back:** “Thanks.” He wipes it off, though it wasn’t dirty.
+- **Saw you:** “I saw you. I’m a fine one to talk.”
+- **Offered money:** “I know what I’d do with that,” he says, and takes it anyway.
+- **Threatened, and it works:** “You don’t have to push. I fall over fine on my own.”
+- **Threatened, and it doesn’t:** “No,” he says. “I’ve kept quiet about enough.”
+- **It came out, after money:** “It got away from me. I’m sorry. Things do.”
+- **It came out, after a threat:** “I got scared,” he says. “Then I got tired of it.”
+- **Filthy:** “Is that grease? Salt and lard. That’s what gets it off.”
+- **Bloody:** “Was it the wheel? Did she catch you?”
+- **Drunk:** “Get your back against something. Not that. That moves.”
+- **Worn out:** “You get used to it,” he says. “No, you don’t.”
+- **Bumped:** “Go on through. Everybody does.”
+- **Hit:** He doesn’t put his hands up. “Yeah,” he says. “All right.”
+- **If you keep hitting:** “Go on. I’ve had it coming from somebody.”
+- **Waking up:** “Is she running?” He’s listening for the plant. “Is she still running?”
+- **Bandaged:** “You ought to save those,” he says. “Somebody might need one.”
+- **Out of the water:** “I’ve been in there more nights than my own bed,” he says. “It never gets any warmer.”
+### Marguerite Fontaine
+Brisk. Counts, weights and days. She swears now and then.
+- **In the ice house:** “It’s cold, it’s dark, and it’s shut. Out.”
+- **Still there:** “That’s two. There’s no three.”
+- **Caught stealing:** “I counted that an hour ago. Don’t make me count it again.”
+- **Hand in her pocket:** “You’ve got about a second.”
+- **Talked round:** “Fine. I’ve got forty crates to do. Go.”
+- **Not talked round:** “No. Shorter, and try the truth.”
+- **Paid:** “Good. That’s square.”
+- **Given back:** “Good. Next time, wash your hands first.”
+- **Saw you:** “I saw you. You want to know what that costs, or do you want to guess?”
+- **Offered money:** It’s in her apron before the player’s hand is all the way out. “Saw what? I’m working.”
+- **Threatened:** “I’ve got a knife on me, Marlowe. What have you got?”
+- **It came out:** “Luc saw you pay me. You should’ve paid Luc.”
+- **Filthy:** “I smell like fish because I work. What’s your excuse?”
+- **Bloody:** “Rinse that off the end of the quay. Cold water. Hot sets it.”
+- **Drunk:** “Get off the scale. I’m not buying.” (Away from the market: “Stand up straight. You’re listing.”)
+- **Worn out:** “You’re at half speed. I’d pay you half.”
+- **Bumped:** “*Knife!*” (When she isn’t holding one: “Feet! Pick them up!”)
+- **Hit:** “Wrong damn day.”
+- **If you keep hitting:** “I’ve got fish *waiting!*”
+- **Waking up:** “How long? How *long?* The ice!”
+- **Out of the water:** “That’s an hour I’ve lost,” she says, getting out. “An hour and a good knife.”
+### Beau Landry
+Easy and warm. He jokes until it’s serious.
+- **In his house:** “You know my dad sleeps in there, right?”
+- **Still there:** “*I’m* not mad. He’s going to be mad as hell.”
+- **Caught stealing:** “Seriously? You could’ve had it. All you ever had to do was ask.”
+- **Hand in his pocket:** “I can feel that, you know. I’m *wearing* these pants.”
+- **Talked round:** “That’s a lie. I’m going to let you have it, because I’ve told you worse.”
+- **Not talked round:** “I’ve known you since we were four. Try that on somebody else.”
+- **Paid:** “I don’t want your money.” He takes it. “I’m spending this on you, at Lottie’s, and you’re going to feel terrible.”
+- **Given back:** “Thank you. Let’s not do that again. It was weird.”
+- **Saw you:** “I saw that. What the hell, (Name)?”
+- **Offered money:** He pushes it back at them. “I’m not going to tell anybody, you ass. I’m just going to be mad.”
+- **Threatened:** It takes him a second to see that they mean it. “Okay,” he says. “Wow. Okay.”
+- **Filthy:** “Remember when you fell in the tar? You looked better in the tar.”
+- **Bloody:** “Tell me that’s not yours.” He’s already checking.
+- **Drunk:** “Oh, good, you’re a happy one. Come on. Arm over.”
+- **Worn out:** “You look like shit. When’d you last sleep? If you have to think about it, that’s the answer.”
+- **Bumped:** “Damn. You used to be able to walk.”
+- **Hit:** “Ow! Damn it! Is this *about* something?”
+- **If you keep hitting:** “Quit making me hit you, damn it!”
+- **Waking up:** “I let you win.”
+- **Out of the water:** “Remember when I did that to you?” He’s grinning. “You’ve been waiting twenty years, haven’t you?”
+### Verna Doucet
+Polite, with the knife inside it. She never raises her voice.
+- **In her rooms:** “I don’t believe I left that door open for you, dear.”
+- **Still there:** “Your (mother) never knew when to leave, either.”
+- **Caught stealing:** “People told me you’d steal. I said, surely not from family.”
+- **Hand in her pocket:** “That’s only flour, dear. Take it. You’ve had everything else.”
+- **Talked round:** “If you say so.” She smiles. “I’ll tell people you said so.”
+- **Not talked round:** “Say it again, dear, a little louder. People are listening.”
+- **Paid:** “How generous.” She counts it, out loud.
+- **Given back:** “I’ll have to wash it.”
+- **Saw you:** “Oh, I did see that. It’s a terrible thing, seeing. People will ask me.”
+- **Offered money:** “Put it away, dear. This is worth so much more than that.”
+- **Threatened:** “Say that again in the morning, when there’s a line.”
+- **Filthy:** “And you came in where the bread is.” (Outdoors: “And you walked through town like that. Past everybody.”)
+- **Bloody:** “Red never did suit your side of the family.”
+- **Drunk:** “I won’t tell a soul. I don’t suppose I’ll have to.”
+- **Worn out:** “You look just awful, dear. I hope it isn’t the house.”
+- **Bumped:** “Don’t mind me. Nobody does.”
+- **Hit:** She puts a hand to her cheek and looks around to see who saw. “Thank you,” she says.
+- **If you keep hitting:** “Harder, dear. They can’t see it from over there.”
+- **Waking up:** “No, leave it,” she says. She means her eye. “I want everybody to see it.”
+- **Bandaged:** “Too tight, dear,” she says. “That’s how your (mother) did everything.”
+- **Out of the water:** “My (brother) went into that water,” she says. She doesn’t say anything else.
+### Gus Thibodeaux
+Decent, dry and always tired. Watch captain, and a father of five.
+- **In his house:** “There are five kids in this house. If you wake one up, it’s yours.”
+- **Still there:** “I do this all night for strangers. I’m not doing it in my own kitchen.”
+- **Caught stealing:** “Put it down. I’m off duty, and I’d like to stay that way.”
+- **Hand in his pocket:** “Marlowe. I’m the *watch.*”
+- **Talked round:** “All right. I’m too tired to find out you’re lying.”
+- **Not talked round:** “I heard that one last week, from a man with a goose in his coat.”
+- **Paid:** “Fine. That’s the end of it. Let’s both go home.”
+- **Given back:** “That’s all I ever want. Nobody ever does it.”
+- **Saw you:** “I saw you. Now I’ve got to do something about it, and I was almost home.”
+- **Offered money:** “Don’t. Don’t hold that out. Now it’s two things.”
+- **Threatened:** “I’ve got five kids. You think you’re the scariest thing I’ll see today?”
+- **Filthy:** “My middle one comes home like that. She cries about the bath, too.”
+- **Bloody:** “Tell me about the blood.” He’s got a hand on his club. “Take your time.”
+- **Drunk:** “I can walk you home or I can lock you up. It’s about the same walk.”
+- **Worn out:** “You look like me.”
+- **Bumped:** “Slow down. Nobody’s chasing you.” He looks past them. “Is somebody chasing you?”
+- **Hit:** “And I was having such a quiet day,” he says, and he reaches for the club.
+- **If you keep hitting:** “I’ve got to write this up, you know! Every one of these is a *page!*”
+- **Waking up:** “Was I asleep?” He thinks about it. “That was nice.”
+- **Out of the water:** “I’ve got to walk around in these boots all night.”
+
+
+
+### Caught, and keeping quiet
+
+- **In their room:** “This isn’t your room. Out.” (Built. Keep it.) / “You live here? No? Then go.” / “You’ve got till I find my shoes.”
+- **Still there:** “I asked you once.” (Built. Keep it.) / “I found my shoes.” (Only after the line about shoes.)
+- **Picking a lock (build 7):** “Lose your key?” / “That’s not your door.”
+- **Going through a chest or a drawer:** “What are you looking for in there?”
+- **Caught stealing:** “Hey! That’s mine!” / “Put it back. Put it back, and I didn’t see it.” / “I knew it. I told everybody, I said, watch that one.”
+- **Hand in their pocket:** “Hey! That’s my pocket!” / “Get your hand out of there!” / “There’s nothing in it. There hasn’t been since August.”
+- **Talked round:** “Well. All right. This time.” / “Fine. But I’m locking the door behind you.”
+- **Not talked round:** “Do I look stupid?” / “Uh-huh. Try again.”
+- **Paid:** “That’ll do.” / “All right. Go on.”
+- **Given back:** “All right. We’re square.” / “Thank you. Now get.”
+- **Saw you:** “I saw what you did.” / “You know people can see you, right?” / “I saw it. I wish I’d gone the other way.”
+- **Offered money, and they take it:** “See what?” / “That’ll do. Go on, before somebody sees this, too.”
+- **Offered money, and they don’t:** “Keep it. I’ve got to live here.” / “No. That was my neighbor’s.”
+- **Threatened, and it works:** “All right! All right. I didn’t see anything.” / “I never saw you. I never see anybody.”
+- **Threatened, and it doesn’t:** “You don’t scare me. My mother scares me.” / “Go ahead. There’s one of you.”
+- **It came out, after money:** “I couldn’t sit on it. Somebody asked, and out it came.”
+- **It came out, after a threat:** “You leaned on the wrong person. I told everybody.”
+
+### Yourself, about all of it
+
+- **Caught stealing, or with a hand in a pocket:** “I’m terrible at this.”
+- **The first time they pay somebody to keep quiet:** “So that’s how it starts.”
+- **The first time they scare somebody:** “I didn’t like that.”
+- **The fifth person they scare:** “That’s getting easier.”
+- **Somebody talked:** “Of course they told.”
+
+## Phase 4 words, part 8: the law and the watch (final, Dec 25)
+
+For build A. Matt read it aloud and marked it final on Dec 25. Sections 1 to 5 are only read on screen. Sections 6 to 15 are said out loud. Getting caught by an owner and keeping people quiet are already in parts 2, 3 and 4. They were marked for build 6, and they’re build A’s now.
+*Slanted text* is what somebody does, not something they say. **Anybody** means anybody on the watch, and it’s always the plainest line. Jokes rest for three game days, the same as in part 2.
+**Two different marks.** The thief’s mark is a small hook on the wrist, for a second proven theft. The big hook on the back of the right hand is for people who are thrown out of town (The Winter Thief). Nobody in these lines means the big one.
+
+### 1. The Standing page
+A new block under the three groups, called **The watch**.
+
+| When | What it says |
+| --- | --- |
+| They have nothing on you | The watch has nothing on you. |
+| Suspected | Suspected of stealing. / Suspected of a killing. / Suspected of breaking in. / Suspected of hurting somebody. |
+| Under any of those | Nobody can prove it. Stay out of trouble for a week, and it should pass. |
+| A fine owed | You owe a fine: {n} Betties. The watch will keep asking. |
+| Wanted | Wanted by the watch: stealing. / a killing. / breaking in. / hurting somebody. |
+| Marked | You have the thief’s mark. |
+
+Notice slips to go with it:
+
+| When | Plain line | Company small print |
+| --- | --- | --- |
+| People start to suspect you | People think it was you. | “Your name came up!” |
+| It fades | People have stopped asking about you. | “What’s forgotten is forgiven!” |
+| You’re fined | Fined: {n} Betties. | “Every lesson has a cost!” |
+| You pay it | Fine paid. | “Thank you for your generosity!” |
+| You’re wanted | The watch is looking for you. | “Someone would love to see you!” |
+
+
+### 2. The dark screen
+
+**A night in the lock-up**
+
+- (If they were knocked out) Somebody carried you here.
+
+- A night in the lock-up.
+
+- There’s a sign on the wall: LOST? STAY RIGHT WHERE YOU ARE!
+
+- (If they had stolen things) They took back what you stole.
+
+**Three days**
+
+- Three days in the lock-up. Somebody brings soup. They don’t stay.
+
+- There’s a sign on the wall: SOMEONE WILL BE RIGHT WITH YOU!
+
+- They kept your weapons.
+
+**Being marked**
+
+- They hold your arm down on the table.
+
+- It’s quick.
+
+- There’s a small hook on your wrist now.
+No Company joke on that one.
+
+### 3. Somebody finds something missing
+
+| When | What it says |
+| --- | --- |
+| Notice slip | {Name} noticed something’s gone. “Some items like to wander!” |
+| It gets around | Word is going around Goodhaven that somebody stole from {Name}. |
+| Breaking in | Word is going around Goodhaven that somebody broke in at {Name}’s. |
+| Somebody hurt | Word is going around Goodhaven that somebody hurt {Name}. |
+| Somebody killed | Word is going around Goodhaven that somebody killed {Name}. |
+| If they think it was you | Word is going around Goodhaven that it was you. |
+
+
+### 4. Working off a fine
+
+| Piece | Crates | Nets |
+| --- | --- | --- |
+| Title | ASSIGNMENT: MAKING IT RIGHT | The same |
+| Tagline | “Every mistake is a chance to lift something!” | “Every mistake is a chance to untangle something!” |
+| Name in the list | Working off your fine | The same |
+| Goal | Carry {n} crates at the docks. You won’t be paid for them. | Mend {n} nets at the net loft. You won’t be paid for them. |
+| Who it’s for | The pay goes to {Name}. | The same |
+| What’s left | {n} crates left. | {n} nets left. |
+| Done | “ASSIGNMENT COMPLETE! You have been improved.” You worked off your fine. | The same |
+| You quit | “ASSIGNMENT CLOSED. Some lessons take longer.” You stopped showing up. You owe the fine again. | The same |
+
+
+### 5. What you can say to the watch
+
+| When | Choices |
+| --- | --- |
+| No light | “I forgot it.” / [Speech] “It blew out.” / “That’s my business.” |
+| Creeping around | [Speech] “I dropped something.” / “I’m leaving.” |
+| Suspected | [Speech] “You’ve got the wrong person.” / “I don’t know anything about it.” / Say nothing. |
+| They ask for the pack | Let them look. “Go ahead.” / “No. It’s my pack.” / [Speech] “I was just on my way home.” |
+| A fine | (Betties) “I’ll pay it.” / “I don’t have it.” / “I’m not paying that.” |
+| Can’t or won’t pay | “I’ll work it off.” / “Then lock me up.” |
+| Caught with proof | “All right. I’ll come.” |
+
+
+### 6. Who’s on the watch
+**Gus Thibodeaux.** He runs it. Dry, decent, always tired.
+**Remy Fontaine.** Marguerite’s older son, 27. He’s already on watch in The Gull Stool and The Winter Thief, so he has to be one of them. Quiet and fair. He says as little as he can, and he hates asking.
+**Nola Breaux.** New. Dell’s little sister, about 21. She’s the fastest runner in town, and she’s always hoping you’ll run. When somebody’s dead, she doesn’t joke.
+
+### 7. They stop you
+
+**Out at night with no light**
+
+- **Anybody:** “Where’s your light?”
+
+- **Gus:** “No light. So you’re up to something, or you forgot it. Tell me you forgot it.”
+
+- **Remy:** “Evening. I’ve got a light. Where’s yours?”
+
+- **Nola:** “No light! Are you sneaking, or are you broke?”
+
+**Then they let you go**
+
+- **Anybody:** “Go home and get one.”
+
+- **Gus:** “All right. Go home. Walk loud, so I know where you are.”
+
+- **Remy:** “There’s a loose board by the pump. Walk around it.”
+
+- **Nola:** “All right. But I can see you from pretty much anywhere.”
+
+**Creeping around a shop or a stall**
+
+- **Anybody:** “What are you doing back there?”
+
+- **Gus:** “If you’re looking for the door, it’s on the front.”
+
+- **Remy:** “They’re closed.” *He gives them a second.* “You knew that.”
+
+- **Nola:** “What’s back there? Is it good?”
+
+**Suspected of stealing or breaking in**
+
+- **Anybody:** “I’ve got to ask you about something.”
+
+- **Gus:** “Something’s gone, and your name came up. I didn’t bring it up. I was eating.”
+
+- **Remy:** “People are saying it was you.” *He gives them time.* “Was it?”
+
+- **Nola:** “Everybody says it was you. I said no, you’d have run.”
+
+**Suspected of hurting or killing somebody**
+
+- **Anybody:** “Where were you when it happened?”
+
+- **Gus:** “I’ve got to ask everybody, so I’m asking you. Were you there?”
+
+- **Remy:** “People are saying it was you.” *He gives them time.* “Was it?”
+
+- **Nola:** “I don’t want to ask you this one,” *she says.* “Was it you?”
+
+**Caught, with proof**
+
+- **Anybody:** “That’s enough. You’re coming with me.”
+
+- **Gus:** “I had a whole list of people I’d rather it was.”
+
+- **Remy:** “So it was you.” *He nods for a while.* “All right. Come on.”
+
+- **Nola:** “You can run, if you want. I’d like it if you ran.”
+
+**Caught for a killing**
+
+- **Anybody:** “You killed somebody. Walk.”
+
+- **Gus:** “I knew you when you were little,” *he says.* “Walk in front of me. Keep your hands out.”
+
+- **Remy:** “Don’t talk. Walk.”
+
+- **Nola:** “Don’t run,” *she says.* “Not for this one.”
+
+### 8. Your pack
+
+**They ask**
+
+- **Anybody:** “Let’s see the pack.”
+
+- **Gus:** “Open the pack. Slow. The last one had an eel in it.”
+
+- **Remy:** “I’d like to look in your pack. You can say no.” *He waits.* “I’d have to tell Gus you did.”
+
+- **Nola:** “Pack! Open it up. I love this part.”
+
+**They have proof, so you can’t say no**
+
+- **Anybody:** “I’m not asking this time. Open it.”
+
+**You let them, and it’s clean**
+
+- **Anybody:** “All right. You can go.”
+
+- **Gus:** “Nothing. That’s the best thing that’s happened to me all week.”
+
+- **Remy:** “That’s all yours,” *he says. He closes it back up for them.* “I’m sorry about that.”
+
+- **Nola:** “Nothing? But you looked so *guilty!*”
+
+**You let them, and it isn’t**
+
+- **Anybody:** “This isn’t yours.”
+
+- **Gus:** “And this? No. Don’t tell me. You’ll only make it longer.”
+
+- **Remy:** “I know whose this is.”
+
+- **Nola:** “You let me *look!*” *she says.* “Why’d you let me look?”
+
+**You say no**
+
+- **Anybody:** “All right. I’ll remember you said that.”
+
+- **Gus:** “You can say no. Now I get to wonder about it all day.”
+
+- **Remy:** “That’s up to you.” *He looks at the pack one more time.*
+
+- **Nola:** “No? So there’s something *in* it!” *She couldn’t be happier.*
+
+### 9. The fine
+The number’s on the page. Nobody says it.
+
+**There’s a fine**
+
+- **Anybody:** “There’s a fine.”
+
+- **Gus:** “That’s the fine. I don’t pick the number. I just carry it around.”
+
+- **Remy:** “That’s what it comes to.”
+
+- **Nola:** “That’s the number. I’d cry, too.”
+
+**You pay it**
+
+- **Anybody:** “That’s settled.”
+
+- **Gus:** “Good. It goes to the winter stores. You just bought somebody supper.”
+
+- **Remy:** *He counts it twice.* “It’s all here. Thank you.”
+
+- **Nola:** “You just *had* that?”
+
+**You can’t**
+
+- **Anybody:** “Then you can work it off, or you can sit in the lock-up.”
+
+- **Gus:** “Nobody ever has it. Crates, nets, or a night in the lock-up. I’d take the crates. That bed was made for a lost child.”
+
+- **Remy:** “You can mend nets, or you can sleep in the lock-up.” *He thinks about it.* “My mother checks the nets.”
+
+- **Nola:** “Crates, nets, or the lock-up. The lock-up’s free!”
+
+**You won’t**
+
+- **Anybody:** “Then it’s the lock-up.”
+
+- **Gus:** “You can’t say no to a fine. I’d have tried it by now.”
+
+- **Remy:** “You’re sure?” *He waits.* “All right.”
+
+- **Nola:** “Ooh. Nobody ever says that.”
+
+**You still owe it, days later**
+
+- **Anybody:** “You still owe that fine.”
+
+- **Gus:** “Me again. You know what it’s about.”
+
+- **Remy:** “I don’t like asking,” *he says.* “I’m asking.”
+
+- **Nola:** “Hey! You owe us money!”
+
+**You’ll work it off**
+
+- **Anybody:** “Good. They’ll be expecting you.”
+
+- **Gus:** “Good. Nobody stays mad at somebody who’s carrying something.”
+
+- **Remy:** “Good,” *he says. He means it.*
+
+- **Nola:** “Really? Crates are *heavy.*”
+
+**Off to the lock-up**
+
+- **Anybody:** “All right. Let’s go.”
+
+- **Gus:** “Come on. It’s one night. I’ll leave the lamp on for you.”
+
+- **Remy:** “I’ll carry your pack.”
+
+- **Nola:** “Want to race there?”
+
+### 10. The chase
+
+**Telling you to stop**
+
+- **Anybody:** “Stop! Stop right there!”
+
+- **Gus:** “Don’t make me run! I know where you *live!*”
+
+- **Remy:** “Marlowe! *Don’t!*”
+
+- **Nola:** “*Yes!* Go! Go!” / “Is that as fast as you *go?*”
+
+- **Nola, after a killing:** “Stop! *Stop it!*”
+
+**Catching you**
+
+- **Anybody:** “Got you. Stay down.”
+
+- **Gus:** “There. Now we’ve both got to lie down.”
+
+- **Remy:** “Sorry. I’m sorry.” *He says it while he’s swinging.*
+
+- **Nola:** “Got you! *Got* you!” *A breath.* “Are you all right?”
+
+**You take out a gun or a blade**
+
+- **Anybody:** “Put it down! Put it *down!*”
+
+- **Gus:** “Put it on the ground, Marlowe.” *He doesn’t sound tired.* “I’m only going to say it once.”
+
+- **Remy:** “No. No, no. Put that away.”
+
+- **Nola:** “Gus! *Gus!* Get the shotgun!”
+
+### 11. Letting you out
+
+**After a night**
+
+- **Anybody:** “Morning. You can go.”
+
+- **Gus:** “Morning. My littlest wants to know if you cried.”
+
+- **Remy:** “It’s morning. Your pack’s by the door. I didn’t look in it again.”
+
+- **Nola:** “You *snore!*” *she says.* “Go home!”
+
+**After three days, for a killing**
+
+- **Anybody:** “That’s three days. Go.”
+
+- **Gus:** “That’s three days.” *He stays in the doorway.* “I kept thinking it ought to feel like more.”
+
+- **Remy:** *He opens the door, and he looks at the floor till they’re past him.* “Go on.”
+
+- **Nola:** “You can go,” *she says.* “I’m not walking with you.”
+
+### 12. The second theft
+Gus does this himself. He won’t give it to anybody else.
+
+- **Gus, before:** “That’s twice. You know what twice is.”
+
+- **Gus, while it happens:** “Don’t look at it. Look at me.” *A breath.* “There. That’s it. It’s done.”
+
+- **Gus, after:** “Keep it clean. Don’t pick at it.” *It’s how he’d say it to one of his own.*
+
+- **Anybody, if Gus is dead:** “That’s twice. Hold still.” *A breath.* “It’s done.”
+
+### 13. Looking at a body
+
+**When they get there**
+
+- **Anybody:** “Stand back. Let me see.”
+
+- **Anybody, to you:** “Were you here when it happened?”
+
+**Somebody did it**
+
+- **Anybody:** “Somebody did this. Go get the sisters.”
+
+- **Gus:** “Somebody did this,” *he says. He doesn’t get up right away.*
+
+- **Remy:** “This wasn’t an accident.”
+
+- **Nola:** “Who’d *do* this?” *She looks at everybody, one at a time.*
+
+**Nobody did**
+
+- **Anybody:** “Nobody did this. Let the sisters through.”
+
+- **Gus:** “It’s nobody’s fault. Go on home.”
+
+- **Remy:** “No. This just happened.”
+
+- **Nola:** “It wasn’t anybody,” *she says.* “That’s good, right?”
+
+### 14. Townsfolk
+
+**To somebody they suspect**
+
+- “People are talking about you.” (plainest)
+
+- “I’m not saying it was you. I’m not saying it wasn’t.”
+
+- “I’ve got nothing to say to you.”
+
+- “Where were you? I’m only asking. Everybody’s asking.”
+
+- “Could you stand over there? No. Farther.”
+
+- “I counted the spoons after you left.” (Stealing or breaking in, and only if the player’s been in their house.)
+
+- “I’m going to walk on the other side of the street.” (Somebody hurt or killed, and only outdoors.)
+
+**Finding something of theirs gone**
+
+- “It’s gone. Somebody took it.” (plainest)
+
+- “It was right here. It was *right here!*”
+
+- “Who’s been in here?” (Only indoors.)
+
+- “I’ve been robbed! In *Goodhaven!*”
+
+- “I just had it. Did I just have it?”
+
+**Seeing the hook on your wrist**
+
+- “That’s a thief’s hook.” (plainest)
+
+- “I saw your wrist. I’d get a longer sleeve.”
+
+- “I haven’t seen one of those since I was a kid.” (Only somebody over 40.)
+
+- “*Twice?* They caught you *twice?*”
+
+- “Keep that hand where I can see it.” (Only at a stall or a counter.)
+
+- “Did it hurt?” *A breath.* “Good.”
+
+**Keeping the door shut to somebody the town hates**
+
+- “Go away.” (plainest)
+
+- “I know it’s you. That’s why it’s shut.”
+
+- “Nobody’s home!”
+
+- “There’s a chair against it. Don’t bother.”
+
+- “Talk to the door. It likes you more than I do.”
+
+### 15. Jonah and Wren, to themself
+
+- **Waking up in the lock-up:** “Well. It’s got a roof.”
+
+- **Let out after a night:** “Nobody look at me.”
+
+- **Let out after three days:** *They don’t say anything.*
+
+- **After being marked:** “It’s smaller than I thought.”
+
+### 16. Lines the Build chat asked for (final, Dec 25)
+The Build chat read this part against the game and found four spots with no line. Nothing above this changes. The first three spots are only read on screen. The fourth is said out loud.
+
+| Goes with | When | What it says |
+| --- | --- | --- |
+| Section 4, the goal | Mending nets, until the net loft is in the game (phase 5). After that it’s the line in section 4 | Mend {n} nets at the drying rack. You won’t be paid for them. |
+| Section 3, the notice slip | Whoever it was doesn’t have a name | Somebody noticed something’s gone. “Some items like to wander!” |
+| Section 3 | Somebody with no name was robbed | Word is going around Goodhaven that there’s a thief. |
+| Section 3 | Somebody with no name was hurt | Word is going around Goodhaven that somebody got hurt, and it wasn’t an accident. |
+| Section 3 | Somebody with no name was killed | Word is going around Goodhaven that there’s been a killing. |
+| Section 4, who it’s for | It was done to somebody with no name | The pay goes to whoever you did it to. |
+| Section 4, who it’s for | It wasn’t done to anybody, like firing a gun in town | The pay goes to the winter stores. |
+
+**You talk your way out of it.** For creeping around, being suspected, and being asked for the pack, when the [Speech] reply works. They let you go, and they don’t ask for the pack.
+
+- **Anybody:** “If you say so. Go on.”
+
+- **Gus:** “That’s good enough,” *he says.* “I’d like it to be good enough.”
+
+- **Remy:** “Okay. I had to ask.”
+
+- **Nola:** “That’s it? That’s so *boring.* Go on.” (If somebody was hurt or killed, use the **Anybody** line.)
+
+### Who can’t use which shared lines
+These are the numbers of the lines each of the fifteen **can’t** use. If the lines somebody has left are all resting, they say nothing.
+
+| Who | Suspects you | Something’s gone | Sees the hook | Keeps the door shut |
+| --- | --- | --- | --- | --- |
+| Odessa | 2, 4, 5, 6, 7 | 2, 4, 5 | 3, 4, 5, 6 | 3, 4, 5 |
+| Eli | All | 4 | 1, 3, 4, 5, 6 | 2, 4, 5 |
+| Lottie | 3, 7 | 2, 3, 4, 5 | 1, 6 | 3, 4 |
+| Amos | 3, 5 | None | 4, 5, 6 | 1, 2, 5 |
+| Junie | 2, 5, 6, 7 | 2, 4 | 3 | 3, 4 |
+| Faye | 1, 2, 3, 4, 6 | 1, 3 | All | 1, 2, 5 |
+| The drifter | 1, 2, 4, 6, 7 | 3, 4 | 1, 3, 4, 5, 6 | All |
+| Hester | 2, 3, 4, 5, 6, 7 | 2, 4, 5 | All | 1, 3, 4, 5 |
+| Royce | All | 2, 4, 5 | 1, 3, 5, 6 | 1, 2, 4 |
+| Price | All | All | All | All |
+| Corwin | 2, 4, 5, 6, 7 | 4 | 4, 5, 6 | 3, 5 |
+| Marguerite | 2, 4, 5, 7 | 2, 4, 5 | 2, 5 | 3, 4 |
+| Beau | All | 4 | 1, 3, 5, 6 | 2, 4, 5 |
+| Verna | 4, 5, 7 | 5 | 2, 5 | 3 |
+| Gus | All | 2, 3, 4 | All | 3, 4, 5 |
+
+Three lines name somebody who could be dead by then: Remy’s “I’d have to tell Gus you did,” Remy’s “My mother checks the nets,” and Nola’s “Gus! *Gus!* Get the shotgun!” If they’re dead, use the **Anybody** line.
+Why some of them can’t use any:
+
+- **Eli, Royce and Beau** don’t go cold on you over a rumor. They talk the way they always do.
+
+- **Price** never says it. If something of his is gone, he writes it down.
+
+- **Faye** isn’t from here, so she doesn’t know what the hook means.
+
+- **Hester** would have known about it before anybody.
+
+- **Gus** has his own lines, and he’s the one who put the hook there.
+
+- **The drifter** doesn’t have a door.

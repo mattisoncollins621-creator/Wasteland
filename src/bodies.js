@@ -53,6 +53,7 @@ export const POCKETS = {
   amos: { money: 12, items: ['key_store', 'pencil_stub', 'sweets'] },
   junie: { money: 4, items: ['work_gloves', 'crate_hook', 'chalk', 'first_betty'] },
   faye: { money: 2, items: ['key_room', 'pamphlet', 'pen', 'associate_badge', 'tea_tin'] },
+  gus: { money: 9, items: [] }, remy: { money: 6, items: [] }, nola: { money: 3, items: [] },
   g: { money: 20, items: ['trade_goods', 'photograph', 'pry_bar'] },        // the drifter (his revolver and rounds fall where he does)
 };
 /** The two who collect the dead: stand-in looks from the bodies and heads there are (their own come with the town,
@@ -148,6 +149,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** You have taken from `n`'s pockets (once for each time their pockets are opened): theft, if anyone sees. */
     theft(n) {
       if (api.free(n)) return null;
+      const r = api.onTheft?.(n); if (r) { if (r.seen) witness.sawYou(); return r; }
       return witness.offence('theft', { group: groupOf(n) || 'town', owner: n.person && n.state !== 'dead' ? n.person.id : null });
     },
 

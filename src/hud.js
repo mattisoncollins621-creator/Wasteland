@@ -209,7 +209,10 @@ export const hud = {
     clearTimeout(this._tt); this._tt = setTimeout(() => (t.style.opacity = 0), ms);
   },
 
+  /** A line on a dark screen, one after another (the lock-up: src/lockup.js). */
+  dark(text) { $('loading').classList.remove('hidden'); $('loading').classList.add('dark'); const t = $('loadtext'); t.innerHTML = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/\*([^*]+)\*/g, '<i>$1</i>'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; $('loadsub').textContent = ''; },
   loading(on, text = '', sub = '') {
+    $('loading').classList.remove('dark');
     $('loading').classList.toggle('hidden', !on);
     $('loadtext').textContent = text; $('loadsub').textContent = sub;
   },

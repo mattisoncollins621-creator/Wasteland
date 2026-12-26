@@ -10,8 +10,13 @@
 // up or down, a crime seen, a skill rising, the game saving. The plain line is large; the company's line is small
 // print under it. Slips that fire often carry no company line.
 import DATA from './data/quests.json';
+import LAW from './data/law.json';
 import { seal, betty } from './handbook.js';
 
+// (The law's slips, and the two sheets for working off a fine, are the Story chat's part 8: src/data/law.json, D-140.)
+Object.assign(DATA.slips, LAW.slips);
+{ const end = (t) => { const m = /^“(.+?)” (.+)$/.exec(t); return { company: m[1], plain: m[2] }; };
+  for (const [k, places] of [['crates', ['docks', 'stalls']], ['nets', []]]) { const w = LAW.work[k]; DATA.sheets['amends-' + k] = { title: w.title, tagline: w.tagline, plain: w.plain, places, goal: w.goalNow || w.goal, facts: { who: w.who, whoAny: LAW.work.whoAny, whoNone: LAW.work.whoNone, left: w.left }, ends: { done: end(w.done), quit: end(w.quit) } }; } }
 export const QUESTS = DATA;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fill = (text, vars = {}) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
@@ -91,6 +96,8 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       if (api.open) api.render();
       return true;
     },
+    /** A number in a sheet's own goal: { goal: n }. */
+    vary(id, n) { const q = Q()[id]; if (q) { Object.assign(q.n, n); if (api.open) api.render(); } },
     /** The work is over, in the way `end` names. */
     end(id, end, n = null) {
       const sheet = DATA.sheets[id], q = Q()[id];
@@ -112,8 +119,8 @@ export function makeQuests({ memory, now, name, heard = null, $ }) {
       return Object.entries(Q()).map(([id, q]) => {
         const s = DATA.sheets[id]; if (!s) return null;
         const e = q.end ? s.ends[q.end] : null;
-        return { id, at: q.at, title: s.title, tagline: s.tagline, plain: s.plain, goal: s.goal, closed: q.state === 'closed',
-          facts: q.facts.map((f) => fill(s.facts[f], { n: q.n[f] ?? '' })), company: e ? e.company : '', end: e ? fill(e.plain, { n: q.endN ?? '' }) : '' };
+        return { id, at: q.at, title: s.title, tagline: s.tagline, plain: s.plain, goal: fill(s.goal, { n: q.n.goal ?? '' }), closed: q.state === 'closed',
+          facts: q.facts.map((f) => fill(s.facts[f], { n: q.n[f] ?? '', Name: q.n[f] ?? '' })), company: e ? e.company : '', end: e ? fill(e.plain, { n: q.endN ?? '' }) : '' };
       }).filter(Boolean).sort((a, b) => (a.closed - b.closed) || (b.at - a.at));
     },
     render() {

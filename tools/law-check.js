@@ -1,0 +1,117 @@
+// Phase 4, build A (D-140), played out in the page and judged in tools/smoke-test.mjs: the record of crimes, who saw and who tells (src/crimes.js); being caught
+// and keeping people quiet (src/caught.js); the watch: what they stop you for, the search, the fine, the chase, the shotgun (src/watch.js, src/gear.js); the
+// lock-up and the thief's mark (src/lockup.js); working off a fine (src/amends.js); what people say and the doors they keep shut (src/rumour.js).
+(async () => {
+  const wait = (ms) => (window.__wait ? window.__wait(ms) : new Promise((r) => setTimeout(r, ms)));
+  const W = __wl, P = W.player, hud = W.hud, T = W.THREE, B = W.bodies, D = W.director, C = W.crimes, { witness, clock, overboard, brawl, aid, watch, caught, amends, lockup, rumour, talk, quests, standing } = W, out = { stage: 'start' };
+  for (let t0 = performance.now(); P.gone && performance.now() - t0 < 20000;) await new Promise((r) => setTimeout(r, 200));
+  const r2 = (v) => Math.round(v * 100) / 100, menuWas = hud.menuOpen(), memoryWas = JSON.stringify(W.save.memory), packWas = JSON.stringify(P.sheet.toJSON()), wieldWas = P.wield, onWas = watch.on, tellsWas = W.LAW.tells;
+  const until = async (f, ms = 30000, step = 60) => { for (let t0 = performance.now(); performance.now() - t0 < ms;) { if (f()) return true; await new Promise((r) => setTimeout(r, step)); } return !!f(); };
+  const me = (x, z, yaw = 0, pitch = 0) => { const y = W.area.floorAt(x, 0.5, z) + 0.95; P.body.setTranslation({ x, y, z }, true); P.pos.set(x, y, z); P.yaw = yaw; P.pitch = pitch; P.vy = 0; P.syncCamera(); };
+  const face = (o) => { P.yaw = Math.atan2(P.pos.x - o.x, P.pos.z - o.z); P.syncCamera(); }, far = (n) => r2(Math.hypot(n.obj.position.x - P.pos.x, n.obj.position.z - P.pos.z));
+  const make = (i, x, z, o = {}) => { const a = W.area, n = new W.NPC(i, a, { at: [x, 0, z], ...o }); a.npcs.push(n); n.yaw = o.yaw || 0; n.obj.rotation.y = n.yaw; if (n.spot) n.spot.yaw = n.yaw; n.obj.visible = true; return n; };
+  const law = () => (W.save.memory.law = undefined, C.state), W0 = W.LAW_WORDS, toasts = [], toastWas = hud.toast; hud.toast = function (t, ...x) { toasts.push(String(t).replace(/<[^>]*>/g, '')); return toastWas.call(hud, t, ...x); };
+  /** An empty street, and one of the watch in it. */
+  const empty = async () => {
+    if (talk.open) talk.leave(); watch.reset(true); if (P.dragging) P.letGo(); if (W.book.open) W.book.hide(); if (P.held) P.putDown(); W.body.fists = false; P.fistsUp = false; if (P.armed) P.holster(); W.view(null); if (W.area.id !== 'town') { await W.go('town'); await wait(500); }
+    const a = W.area, m = W.save.memory; D.setEnabled(false); D.area = null; for (const q of D.people) { q.npc = null; q.errand = null; } B.leave(); for (const n of [...a.npcs]) a.removeNpc(n); m.lying = {}; m.out = []; m.dead = { named: [], fillers: [], byPlayer: [] }; m.knows = {}; m.said = {}; D.dead.clear(); D.out.clear?.(); standing.state.v = { council: 0, cult: 0, town: 0 }; law();
+    witness.sync(a); a.setFillers(0, true); a.fillerWant = 0; P.sheet.health = P.sheet.maxHealth; P.sheet.stamina = P.sheet.maxStamina; toasts.length = 0; return a;
+  };
+  // (Nobody else's day goes on: they are away until the check is over.)
+  const guard = (id, x, z, yaw) => { D.area = W.area; D.enabled = true; for (const q of D.people) if (q.id !== id && !q.npc) q.errand = 'away'; const p = D.byId[id]; p.errand = null; p.step = p.stepAt(clock.minutes); p.legs = []; p.leg = 0; p.blocked = null; const n = make(p.index, x, z, { person: p, yaw }); p.npc = n; n.onArrive = (s) => D.arrived(p, s); n.onFree = () => D.command(p); return n; };
+  const DT = 1 / 30; let slow = 0;
+  const step = (sec, each) => { for (let t = 0; t < sec; t += DT) { W.step(DT); if (!talk.open) { caught.tick(DT); watch.tick(DT); rumour.tick(DT); if ((slow += DT) > 2) { slow = 0; C.tick(); } } watch.gear(); if (each?.(t)) return r2(t); } return sec; };
+  const say = (words) => talk.choose(words), text = () => talk.read()?.text || '', replies = () => talk.read()?.replies || [], bye = () => { if (talk.open) talk.leave(); };
+  /** One of them put in front of you again, looking at you. */
+  const bring = (n, d = 4) => { const x = P.pos.x, z = P.pos.z - d, q = W.area.onNav(x, 0.1, z); n.agent.teleport(q); n.agent.resetMoveTarget(); n.obj.position.set(q.x, q.y, q.z); n.yaw = 0; n.obj.rotation.y = 0; if (n.spot && n.spot.temp) n.spot.yaw = 0; else { if (n.spot) n.spot.claimedBy = null; n.spot = n.constructor.point(q, 'stand', 0); } n.state = 'act'; n.play('Idle_Loop'); step(0.3); };
+  const theft = (o = {}) => C.record('steal', { whose: 'amos', what: ['mug'], worth: 6, place: 'town', at: [0, 0], seen: ['junie', 'lottie'], ...o }), proven = (o) => { const c = theft(o); C.hushed(() => { C.told(c, 'junie', { quiet: true }); C.told(c, 'lottie'); }); return c; };
+  const slips = (n0) => quests.since(n0).map((s) => s.plain), gone = async () => { await until(() => !P.gone && !lockup.dark && lockup.last?.to, 60000); await wait(400); };
+  try {
+    if (hud.menuOpen()) hud.menu(false); Object.defineProperty(P, 'locked', { value: true, configurable: true }); watch.on = false; lockup.quick = true; W.LAW.tells = [16, 30];
+    let a = await empty(); W.setTime(12);
+
+    // ---- 1. The record: who saw, who tells, what is proof ----
+    out.stage = 'record'; { const R = out.record = {}; let n0 = quests.count; const c = theft(); C.hold(c); R.held = Object.keys(c.wait).sort().join(); R.first = [C.suspected().join(), C.lines()[0].text];
+      C.told(c, 'junie'); R.one = [c.proof || false, C.suspected().join(), ...C.lines().map((l) => l.text)]; R.word = toasts.slice(-2); R.minds = [witness.attitudeOf('amos'), standing.value('town')]; C.told(c, 'lottie'); R.two = [!!c.proof, C.lines().map((l) => l.text).join('|')]; R.slips = slips(n0);
+      // Eli and the drifter never tell; Faye writes it down; and the watch need nobody to tell.
+      law(); const q = theft({ seen: ['eli', 'faye'] }); const cult = standing.value('cult'); C.hold(q); R.quiet = [Object.keys(q.wait).length, standing.value('cult') < cult]; const g = theft({ seen: ['gus'] }); C.hold(g); R.guard = !!g.proof;
+      // Nobody saw: the owner misses it later, and with nobody near it is only word of somebody.
+      law(); standing.state.v.town = 0; const r = caught.theft({ whose: 'junie', worth: 3, what: ['mug'], from: { items: [], kind: 'mug' }, seen: [] }), u = r.crime; toasts.length = 0; n0 = quests.count; R.miss = Math.round(u.noticeAt - clock.total); W.setTime(null); clock.skip(R.miss + 5); if (clock.hour < 7 || clock.hour > 21) clock.skip(((9 * 60 - clock.minutes) + 1440) % 1440); C.tick(); R.noticed = [u.known, slips(n0).join()]; clock.skip(75); C.tick(); R.around = toasts.slice(-1)[0]; R.free = C.suspected().length;
+      toasts.length = 0; const z = theft({ seen: [], whose: 'f9' }); z.noticeAt = clock.total - 1; n0 = quests.count; C.tick(); clock.skip(75); C.tick(); R.nameless = [slips(n0).join(), toasts.find((t) => /thief/.test(t))]; C.settle(z, 'x'); law();
+      // With somebody having seen you there it is you they think of; and a week later nobody asks.
+      const v = theft({ seen: [], whose: 'junie', at: [2, 3] }); C.sighted(['lottie', 'amos'], 'town', 4, 4); C.foundOut(v); clock.skip(75); C.tick(); R.near = [C.suspected().join(), toasts.slice(-1)[0]]; n0 = quests.count; clock.skip(7 * 1440 + 5); C.tick(); R.week = [C.suspected().length, slips(n0).join('|')]; }
+
+    // ---- 2. Keeping them quiet ----
+    out.stage = 'quiet'; { const R = out.quiet = {}; a = await empty(); W.setTime(12); me(3, -13); const yes = [], no = []; for (let i = 0; i < 40; i++) (caught.buys({ index: i }) === 'yes' ? yes : no).push(i); R.sixInTen = yes.length;
+      const meet = (i) => { for (const n of [...a.npcs]) a.removeNpc(n); const n = make(i, 3, -15); const c = theft({ seen: ['f' + i], worth: 4 }); C.hold(c); return [n, c]; }; P.sheet.money = 50;
+      let [n, c] = meet(yes[0]); R.knows = caught.knows(n); talk.start(n); R.opens = [text(), replies()]; const m0 = P.sheet.money; R.paid = say('“You didn’t see'); R.cost = m0 - P.sheet.money; R.waits = Object.keys(c.wait).length; bye(); R.secrets = C.state.secrets.length;
+      [n, c] = meet(no[0]); talk.start(n); R.wont = say('“You didn’t see'); R.kept = P.sheet.money === m0 - R.cost; talk.leave(); R.still = Object.keys(c.wait).length;
+      [n, c] = meet(yes[1]); talk.fixRoll = 0.01; talk.start(n); R.scared = say('“Think about'); bye(); R.hushed = Object.keys(c.wait).length; [n, c] = meet(yes[2]); talk.fixRoll = 0.99; talk.start(n); R.not = say('“You’re not going'); bye(); R.sooner = Object.values(c.wait)[0] - clock.total <= W.LAW.pressed; talk.fixRoll = null;
+      // It comes out: the one who talks says so when you next speak to them.
+      const q = C.state.secrets[0]; q.talk = { key: Object.keys(q.who)[0], at: clock.total - 1 }; const t0 = standing.value('town'); C.tick(); R.out = [C.state.secrets.length, standing.value('town') < t0, C.suspected().join()]; const o = make(+q.talk.key.slice(1), 5, -15); talk.start(o); R.says = text(); bye(); R.once = C.cameOut(q.talk.key); }
+
+    // ---- 3. Caught by whose it is ----
+    out.stage = 'caught'; { const R = out.caught = {}; a = await empty(); W.setTime(12); const amos = guard('amos', 3, -15, 0); me(3, -12.6, 0); face(amos.obj.position); P.sheet.money = 60; const take = () => { P.sheet.add('mug', 1, { s: 'goodhaven' }); return caught.theft({ whose: 'amos', worth: 6, what: ['mug'], from: { id: 'mug-99', kind: 'mug', lay: { x: 4, y: 0.1, z: -14 }, items: [{ key: 'mug|s=goodhaven', kind: 'mug', n: 1 }] }, seen: [amos] }); };
+      const stolen = () => P.sheet.stack('mug|s=goodhaven'), mine = () => P.sheet.stack('mug'); while (P.sheet.count('mug')) P.sheet.remove('mug|s=goodhaven') || P.sheet.remove('mug'); let r = take(); R.caught = r.caught; R.after = step(6, () => talk.open); R.says = text(); R.replies = replies(); R.back = say('Put it back'); R.gave = [stolen(), !!a.dynamics.find((d) => d.id === 'mug-99'), C.open.length]; bye(); step(1);
+      talk.fixRoll = 0.01; r = take(); step(6, () => talk.open); R.round = say('“It’s not what'); R.keeps = [stolen(), mine(), C.open.length]; bye(); C.state.tries = {}; step(1);
+      talk.fixRoll = 0.99; r = take(); step(6, () => talk.open); const m0 = P.sheet.money; R.fails = say('“It’s not what'); R.left = replies().length; R.pays = say('“What do I owe'); R.price = m0 - P.sheet.money; bye(); C.state.tries = {}; step(1);
+      r = take(); step(6, () => talk.open); talk.leave(); step(0.5); R.walk = [C.wanted().map((c) => c.kind).join(), witness.attitudeOf('amos')]; talk.fixRoll = null;
+      // Somebody who catches you and you simply go: the same.
+      law(); r = take(); step(0.3); me(3, 6); step(2); R.run = C.wanted().map((c) => c.kind).join(); while (P.sheet.count('mug')) P.sheet.remove('mug|s=goodhaven') || P.sheet.remove('mug'); }
+
+    // ---- 4. The watch stops you ----
+    out.stage = 'stops'; { const R = out.stops = {}; a = await empty(); W.setTime(23); watch.on = true; let g = guard('gus', 0, -4, 0); me(1, 2); face(g.obj.position); step(0.4); R.gear = [g.gear.lit, !!g.gear.slung, g.gear.club.visible]; R.night = step(14, () => talk.open); R.near = far(g); R.light = [text(), replies()]; R.lamp = r2(g.gear.lift); const hand = new T.Vector3(); g.reach.palm('l', hand); R.lampAt = r2(hand.distanceTo(g.gear.light.position)); R.shines = a.carriedLights.some((l) => l.y > 0);
+      R.go = say('“I forgot'); bye(); step(8); R.again = talk.open; R.back = !D.byId.gus.errand; bye();
+      // With a light in your hand nobody asks.
+      law(); const L = a.loose('lantern-law', 'lantern', [1, 0.4, 1.4]); P.pickUp(L); me(1, 2); face(g.obj.position); R.held = !!P.held; step(6); R.withLight = talk.open; bye(); if (P.held) P.putDown(); a.removeLoose(L);
+      // Creeping about by the store; nothing asked of you walking there.
+      a = await empty(); W.setTime(12); watch.on = true; g = guard('remy', 2, -10, 0.4); me(6.3, -10.6); face(g.obj.position); g.yaw = Math.atan2(P.pos.x - g.obj.position.x, P.pos.z - g.obj.position.z); g.spot.yaw = g.yaw; step(4); R.walking = talk.open; if (!P.crouched) P.crouch(); talk.fixRoll = 0.01; R.creep = step(16, () => talk.open); R.creepSays = [text(), replies()]; R.through = say('“I dropped'); R.after = replies().length; talk.fixRoll = null; bye(); if (P.crouched) P.crouch();
+      // Suspected: asked once, the pack looked in, and what is stolen in it is proof.
+      a = await empty(); W.setTime(12); watch.on = true; g = guard('nola', 0, -4, 0); me(0, 1); face(g.obj.position); const c = theft({ seen: [] }); C.hushed(() => C.suspect(c, false)); R.asks = step(14, () => talk.open); R.suspect = [text(), replies()]; R.pack = say('Say nothing'); R.packReplies = replies(); R.clean = say('Let them look'); bye(); bring(g); step(6); R.twice = talk.open; bye();
+      bring(g); C.state.asked = {}; P.sheet.add('mug', 1, { s: 'goodhaven' }); step(14, () => talk.open); say('Say nothing'); R.found = say('Let them look'); R.took = P.sheet.stack('mug|s=goodhaven'); R.proof = !!c.proof; P.sheet.money = 0; R.fine = say('“All right'); R.fineReplies = replies(); R.cant = say('“I don’t have'); R.or = replies(); talk.leave(); R.owes = C.lines().map((l) => l.text).join('|'); bring(g); step(4); R.notYet = talk.open; bye();
+      // Owed: asked again another day; with the money, paid.
+      C.state.fine.last -= 1300; P.sheet.money = 90; bring(g); step(14, () => talk.open); R.owe = text(); const m0 = P.sheet.money, f0 = C.state.fine.n; R.pay = say('“I’ll pay'); R.paid = [m0 - P.sheet.money === f0, C.state.fine]; bye();
+      // Saying no to a search is allowed, and it looks bad.
+      C.state.sus = { steal: clock.total - 5000 }; C.state.asked = {}; bring(g); step(14, () => talk.open); say('Say nothing'); const t0 = standing.value('town'); R.no = say('“No. It’s'); R.bad = [standing.value('town') < t0, clock.total - C.state.sus.steal < 5]; bye(); }
+
+    // ---- 5. The chase, the clubs and the gun ----
+    out.stage = 'chase'; { const R = out.chase = {}; a = await empty(); W.setTime(12); watch.on = true; let g = guard('remy', 0, -2, 0); me(0, 1.4); face(g.obj.position); proven(); R.comes = step(14, () => talk.open); R.says = [text(), replies()]; talk.leave(); R.on = !!watch.chase; R.stop = toasts.slice(-1)[0];
+      P.fistsUp = true; W.body.fists = true; R.fights = step(8, () => g.state === 'fight'); step(0.3); R.wields = g.wields; R.club = [g.bar?.visible, g.gear.club.visible]; const h0 = P.sheet.health; let hits = 0; const was = P.onStruck; const st = P.onStruck.bind(P); P.onStruck = (r, by) => { if (by === g && r?.hit) hits++; return st(r, by); }; step(14, () => { face(g.obj.position); return P.sheet.health < h0 - 25 || P.gone; }); delete P.onStruck; void was; R.hits = hits; R.hurt = Math.round(h0 - P.sheet.health); P.sheet.health = P.sheet.maxHealth; if (P.down) P.down = null;
+      // Hands down and standing still is giving up.
+      P.fistsUp = false; W.body.fists = false; R.gives = step(8, () => talk.open); R.give = text(); bye(); watch.reset(); g.settle(a); R.pace = {}; for (const [k, v] of Object.entries(W.WATCH.run)) R.pace[k] = v;
+      // They run at the pace the numbers say, and lose you when they have not seen you for a while.
+      a = await empty(); W.setTime(12); watch.on = true; g = guard('nola', 0, -20, 0); me(0, 16); proven(); watch.begin([g]); let best = 0, from = g.obj.position.clone(), t1 = 0; step(3, () => { const d = g.obj.position.distanceTo(from); t1 += DT; if (t1 > 1.2 && t1 < 2.6) best = Math.max(best, Math.hypot(g.agent.velocity().x, g.agent.velocity().z)); void d; return false; }); R.speed = r2(best); R.clip = g.currentName; me(-20, -50); P.pos.y -= 0; R.lost = step(40, () => { for (const n of a.npcs) n.seesHero = 0; me(60, 60); return !watch.chase; }); R.over = !watch.chase; }
+    out.stage = 'gun'; { const R = out.gun = {}; a = await empty(); W.setTime(12); watch.on = true; const g = guard('nola', 2, -8, 0); me(2, 4); face(g.obj.position); proven(); P.sheet.add('revolver', 1); P.gun.loaded = 6; P.draw(); step(14, () => watch.chase?.warned != null); R.says = toasts.slice(-1)[0]; R.gone = watch.chase?.call?.k; D.dead.delete('gus');
+      const gun = () => a.npcs.find((n) => n.person?.id === 'gus'); R.comes = step(20, () => !!gun()); R.from = gun() ? r2(Math.hypot(gun().obj.position.x - W.HALL_EXIT.pos[0], gun().obj.position.z - W.HALL_EXIT.pos[2])) : null; R.shots0 = watch.shots || 0; const hw = P.sheet.maxHealth; R.aims = step(25, () => { P.sheet.health = hw; const k = gun(); return k && k.gear.aiming > 0.97; });
+      const k = gun(); if (k) { const m = k.gear.muzzle(new T.Vector3()), dir = k.gear.dir.clone(), to = k.aimAt.clone().sub(m).normalize(); R.true = r2(dir.dot(to)); const off = k.reach.off(); R.hands = [r2(off.l), r2(off.r)]; R.range = far(k); R.other = far(g); } let floored = false; R.fires = step(8, () => { P.sheet.health = hw; if (P.down) floored = true; return (watch.shots || 0) > R.shots0; }); R.floored = floored;
+      P.holster(); if (P.down) P.down = null; R.lowers = step(6, () => k && !k.gear.out); P.sheet.health = hw; watch.finish(); P.sheet.remove('revolver'); step(0.5); R.slung = k ? [k.gear.slung.visible, k.gear.gun.visible] : null; }
+
+    // ---- 6. The lock-up ----
+    out.stage = 'lockup'; { const R = out.lockup = {}; a = await empty(); W.setTime(null); clock.skip(((15 * 60 - clock.minutes) + 1440) % 1440); let g = guard('remy', 0, -2, 0); me(0, 1.4); proven(); P.sheet.add('mug', 1, { s: 'goodhaven' }); const day = clock.day; P.sheet.health = 1; lockup.in(g, { carried: true }); await gone(); R.night = { shown: [...lockup.shown], day: clock.day - day, time: clock.time(), at: r2(Math.hypot(P.pos.x - W.HALL_EXIT.pos[0], P.pos.z - W.HALL_EXIT.pos[2])), mug: P.sheet.stack('mug|s=goodhaven'), lines: C.lines().map((l) => l.text).join('|'), thefts: C.state.thefts, health: P.sheet.health > 60 }; await until(() => toasts.some((t) => /Nobody look/.test(t)), 4000); R.out = toasts.slice(-2); R.who = !!W.area.npcs.find((n) => n.gear);
+      // The second time: the mark, on your wrist for good, and on the Standing page.
+      a = W.area; proven(); g = W.area.npcs.find((n) => n.gear) || guard('remy', 0, -2, 0); lockup.last = null; lockup.in(g, {}); await gone(); R.mark = { shown: [...lockup.shown], marked: C.state.marked, look: W.body.look?.law || null, line: C.lines().map((l) => l.text).join('|') };
+      // A killing: three days, your weapons, and a fine that follows you.
+      const k = C.record('kill', { whose: 'f3', place: 'town', at: [0, 0], seen: [] }); C.hushed(() => C.prove(k)); P.sheet.add('pry_bar', 1); const d2 = clock.day; lockup.last = null; lockup.in(W.area.npcs.find((n) => n.gear) || g, {}); await gone(); R.three = { shown: [...lockup.shown], days: clock.day - d2, time: clock.time(), bar: P.sheet.count('pry_bar'), fine: C.state.fine?.n }; }
+
+    // ---- 7. Working it off ----
+    out.stage = 'amends'; { const R = out.amends = {}; a = await empty(); W.setTime(12); const n0 = quests.count; C.addFine(21, 'amos', true); amends.start('crates'); const s = quests.sheets().find((x) => x.id === 'amends-crates'); R.sheet = [s.plain, s.goal, ...s.facts]; W.job.sync(a); R.pay = P.sheet.money; const [dx, , dz] = W.CRATE_JOB.drop; me(dx + 4, dz); R.junie = W.job.open; for (let i = 0; i < 14 && amends.open; i++) { const d = a.crate('crate-law' + i, [dx + (i % 3 - 1) * 0.6, 0.35, dz], 0.5, { color: 1 }); if (!d) break; d.job = true; W.job.update(0.4); W.job.update(0.4); a.removeLoose(d); } R.done = [amends.open, P.sheet.money - R.pay, C.state.fine]; const e = quests.sheets().find((x) => x.id === 'amends-crates'); R.end = [e.closed, e.company, e.end];
+      C.addFine(20, null, true); amends.start('nets'); const s2 = quests.sheets().find((x) => x.id === 'amends-nets'); R.nets = [...s2.facts]; const M = W.MEND_AT; me(M[0], M[2] + 0.8); amends.tick(DT); R.near = amends.near(); R.begun = amends.begin(); for (let t = 0; t < W.AMENDS.mend + 0.2; t += DT) amends.tick(DT); R.one = amends.state?.done; amends.stop(); if (P.crouched) P.crouch(); W.setTime(null); clock.skip(W.AMENDS.idle * 1440 + 10); amends.late(); R.late = [amends.open, C.state.fine?.n > 0]; R.slips = slips(n0); amends.tick(DT); }
+
+    // ---- 8. What people say, the doors, and a body ----
+    out.stage = 'town'; { const R = out.town = {}; a = await empty(); W.setTime(12); watch.on = true; const c = theft({ seen: [] }); C.hushed(() => C.suspect(c, false)); const n = make(4, 3, -15); me(3, -13); R.sus = rumour.about(n); R.only = rumour.about(n); C.state.marked = true; C.state.asked.said = {}; R.hook = rumour.about(n); C.state.marked = false;
+      const F = W0.folk, can = (set, id, now = {}) => { const got = new Set(); for (let i = 0; i < 200; i++) { const L = rumour.pick(set, id, now); if (L) got.add(F[set].indexOf(L) + 1); } return [...got].sort().join(); }; W.save.memory.said = {}; R.table = [can('suspects', 'odessa'), can('suspects', 'eli'), can('gone', 'faye'), can('door', 'amos'), can('hook', 'faye'), can('suspects', null, { outdoors: true, blood: true })];
+      D.setEnabled(true); D.resync(); standing.state.v.town = -90; R.where = D.byId.junie.place + D.byId.amos.place; const p = D.byId.amos; R.shut = [rumour.shut('store'), rumour.last?.text]; standing.state.v.town = 0; R.open = rumour.shut('store'); void p; D.setEnabled(false);
+      a = await empty(); W.setTime(12); watch.on = true; const g = guard('nola', 0, -4, 0), b = make(6, 1.5, 0); me(1.5, 3); face(b.obj.position); const k = C.record('kill', { whose: 'f6', place: 'town', at: [1.5, 0], seen: [] }); b.sheet.health = 0; b.die(null); toasts.length = 0; R.goes = step(20, () => watch.atBody?.at != null); R.kneels = g.currentName; R.beside = r2(Math.hypot(g.obj.position.x - b.fightPos(new T.Vector3()).x, g.obj.position.z - b.fightPos(new T.Vector3()).z)); step(14); R.said = [...toasts]; R.known = [k.known, k.blame]; const n1 = make(7, 4, -2); n1.sheet.health = 0; n1.die(null); toasts.length = 0; W.save.memory.said = {}; step(34, () => toasts.length >= 3); R.nobody = toasts.slice(-1)[0]; }
+    out.stage = 'done';
+  } catch (e) { out.error = String(e?.stack || e).slice(0, 900); }
+  // ---- everything put back ----
+  try {
+    if (talk.open) talk.leave(); watch.reset(true); watch.on = onWas; W.LAW.tells = tellsWas; lockup.quick = false; talk.fixRoll = null; hud.toast = toastWas; amends.stop(); if (P.held) P.putDown(); if (P.armed) P.holster(); W.body.fists = false; P.fistsUp = false; if (P.crouched) P.crouch(); if (P.dragging) P.letGo();
+    delete P.locked; P.keys.clear(); W.view(null); W.setTime(9); D.setEnabled(false); D.area = null; for (const q of D.people) { q.npc = null; q.errand = null; } B.forget();
+    await W.go('pub'); await W.go('town');
+    const m = JSON.parse(memoryWas); for (const k of Object.keys(witness.state)) delete witness.state[k]; Object.assign(witness.state, m); D.dead = new Set(witness.state.dead.named);
+    B.reload(); P.sheet = W.Character.fromJSON(JSON.parse(packWas)); P.wield = wieldWas; W.gore.clear(); W.job.sync(W.area); W.body.make?.(W.body.look?.law ? { ...W.body.look, law: undefined } : W.body.look);
+    W.setTime(9); D.setEnabled(true); D.resync(); W.area.populate(W.settings.characters); me(0.5, -21, Math.PI, 0); await wait(400); hud.menu(menuWas);
+  } catch (e) { out.cleanup = String(e?.stack || e).slice(0, 600); }
+  return out;
+})()

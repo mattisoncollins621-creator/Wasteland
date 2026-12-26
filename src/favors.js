@@ -193,6 +193,7 @@ export function makeFavors({ memory, player, area, witness, standing, dead, tabl
 
     /** You are looking at `n` close by: they greet you, if they have not within the last game hour. Returns the line. */
     greet(n) {
+      if (n.gear) return null;                                    // (the watch have no greetings of their own yet: phase 5)
       const key = keyOf(n), last = greeted.get(key);
       if (last != null && clock.total >= last && clock.total - last < FAVORS.greet) return null;
       if (!can(n) || player.armed) return null;
