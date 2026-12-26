@@ -4130,6 +4130,37 @@ Matt sent the go with the watch's words on Dec 25 at 17:53: "Read the whole file
 
 *Not tested:* the feel of the chase and of the talk checks, a real controller, the Chromebook's speed with two moving lights at night.
 
+**D-141. Build B: hand weapons, the weapon wheel, wear and repair, the Pack's sections (Dec 26).** Published as `0a6522b` (536 checks, none failed). Saves version 8, benchmark v15 (not raised).
+
+Matt said "Go" on Dec 25 at 22:56. His cards for it: **mending** "A kit a work bench, or a person who specializes" (the kit and the bench now; the person is the Comeaux in their workshop, phase 5: a stand-in now would be thrown away); **finding them** "Pier and town"; **townsfolk with weapons of their own** "Wait for phase 5"; **sounds** "Yes, make them". The words are "Phase 4 words", part 9, final on Dec 26. **They came after the build was finished (about 3 in the morning), so it waited on the branch `build-b` until then.** With them came new names for the build's own labels: "Repair kit", "Fix it", "fix your (weapon)", because "mend" sounds British for anything but nets and cloth (the keys in the code keep it). "Company" keeps its capital inside a sentence (`inWords`, `src/items.js`). Notes and keys stay under The rest; one that belongs to a quest goes under Quest things until the quest closes, and that is built with the first quest that has one.
+
+*What was done.*
+
+- **Eight new hand weapons and the torch, made in code from Matt's two sheets of pictures** at no cost (`tools/make_arms.py`, `src/arms.js`): gutting knife, boat hook, gaff, saltwheat sickle, shovel, belaying pin, length of pipe and the Company baton, with its mark on the disc. With the pry bar, the machete and the watch's club that is eleven to fight with. One table, `ARMS`, says how each is held, how long it is, how it is swung, what it sounds like and how fast it wears.
+- **Each fights its own way** (`src/combat.js`, `src/blows.js`): the knife is quick, close and stabs; the boat hook takes both hands and is thrust from out of reach, or swept round; the shovel takes both hands and floors people; the gaff's heavy blow from the side hauls them in and opens them; the sickle comes round a raised guard; the pin is quick, the pipe slow and hard, the baton staggers. Anybody can use any of them, on the old bodies and the new.
+- **The weapon wheel** (`src/wheel.js`): as planned in D-139. Eight places and your fists at the bottom. A place is kept for what you have put down, so nothing moves about. Something new takes the first empty place by itself, unless you took it off. The gun, the molotov, the lantern and the torch can be on it too: choosing a light you already carry puts it back in your pack.
+- **Wear** (`src/wear.js`): it goes with the weapon as a mark on its line of the pack (`w`), in steps of five hundredths. A light blow that lands takes 0.15 (baton) to 0.65 (sickle) of a hundredth, a heavy one twice that, one stopped by something hard more. From 35 it is worn, from 70 badly worn. Worn right through, it does 65% of its harm, and never breaks. Of two of a kind you use the better.
+- **Repair.** A repair kit, from the Pack, anywhere: it puts back 30 hundredths and 0.55 more for each point of Repair, and is used up. The workbench on the quay (`src/models/workbench.js`): hold E, and all you have is fixed, one after another, for nothing but the time (ten minutes each). Either way your own hands do it: the left holds it down, the right goes along it with a stone, or a rag for what has no edge.
+- **The torch** (`src/torch.js`): lights itself in your hand, is held up, burns five minutes in all, and how much is left is kept. In the left hand while the right fights; for a weapon that takes both hands it is set down, still lit. Thrown, it sets somebody alight half the time and starts a small fire where it comes to rest, three times in four. The sea puts it out. At night it lights the street round you, and now **so does your lantern**, which gave no light before. The watch count it as carrying a light.
+- **The Pack** (`src/pack.js`): five sections across the top, turned with LT and RT, or Q and E. Weapons have their pictures, how worn they are, and buttons to fix them and to put them on the wheel or take them off.
+- **Where they are:** one of each in a row at the head of the pier, free, with two torches and two kits, until things are sold (build 6). In town, where people use them, and somebody's: Odessa's knife on the workbench and her boat hook on the pier, Junie's gaff by the boats, the Pruitts' shovel by their house, Amos's sickle, torches and kit in the store, Lottie's belaying pin behind the bar. A pipe that is nobody's lies near the power plant.
+- **The watch's club can be taken off them** once they are down, or from where it falls. It is stolen goods. They have another in three days.
+- **Seven new sounds**, 7 credits in all (`knifeHit`, `woodHit`, `pipeHit`, `shovelHit`, `woodBlock`, `woodDrop`, `mend`).
+
+*A crash found by the full test, and put right.* **Somebody on fire who was taken out of a place (through a door, say) and then died of the burns stopped the physics for good**: `die` reached for a body that had been removed, and Rapier does not recover from that ("unreachable", then "recursive use of an object"). It was there since phase 2. The fire now goes with them, and nothing done to somebody who is `gone` touches a body (`die`, `onStruck`, `goDown`, `floor`, `fallHurt` in `src/npc.js`, and the same in `src/creature.js`). `tools/fire-check.js` does it on purpose.
+
+*Put right on the way.* A fighter's long step in could pull their hips down until they all but sat: a foot left behind is now drawn after them (`STANCE.leash`). Things settling as a place loads are no longer heard. Small things more than 24 m off are not drawn, so the row on the pier costs nothing from town. The wheel's pictures are drawn from the game's own models (`tools/make_arm_icons.py`).
+
+*Readings, for Matt to overrule.*
+
+- With no gun in your pack, a tap of the D-pad's right side raises whatever you last had up.
+- What you pick up in the middle of a fight goes on the wheel, and does not jump into your hand.
+- The watch bring out the shotgun for anything with an edge or a point, not only the machete.
+- The torch and the lantern are under "The rest" in the Pack, and the repair kit is under Weapons.
+- Guns do not wear yet: that comes with the other guns, in build C. Clothes wear in build D.
+
+*Not tested:* the seven sounds by ear, the wheel on a real controller, how the new swings feel, and the frame rate on the Chromebook with a torch lit at night.
+
 ## Open items
 
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.

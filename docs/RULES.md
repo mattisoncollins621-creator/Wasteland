@@ -244,6 +244,11 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **You can say no to a search**, and it looks bad; with proof you can't (Matt's card, Dec 25) | Build (`tools/law-check.js`) | Passing (D-140) |
 | **A second proven theft is the thief's mark**, on the wrist, over anything else there. The creator never offers it, and gloves will hide it (Matt; build D) | Build (`tools/law-check.js`) | Passing (D-140) |
 | **The law's words are the plan doc's**, every line, and nobody says a shared line the table keeps from them (Matt, Dec 25: "use the words exactly as written") | Build (`tools/lint.mjs`, `tools/law-check.js`) | Passing (D-140) |
+| **The weapon wheel is one press on the D-pad's right side and stays up** until it is pressed again or something is chosen; a tap brings back the last thing; the game goes slow, never stops (Matt, Dec 25, D-139) | Build (`tools/arms-check.js`) | Passing (D-141) |
+| **Weapons wear and never break.** Worn right through they do 65% of their harm (Matt's cards, Dec 25) | Build (`tools/arms-check.js`) | Passing (D-141) |
+| **A weapon is fixed with a repair kit anywhere, or at the workbench for nothing**, and a person who does it for you in phase 5: the Comeaux (Matt's card, Dec 25) | Build (`tools/arms-check.js`) | Kit and bench passing (D-141); the Comeaux wait for phase 5 |
+| **Townsfolk have no weapons of their own until phase 5** (Matt's card, Dec 25). They can use any they are given | Build (`tools/arms-check.js`) | Kept (D-141) |
+| **The hand weapons' words are the plan doc's**, "Phase 4 words", part 9; "mend" is only for nets and cloth, and "Company" keeps its capital inside a sentence (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-141) |
 | **Eli, Beau, Royce and the drifter never tell**; Faye and Price write it down (the Story chat) | Build (`tools/law-check.js`) | Passing (D-140) |
 | Nobody runs from a raised bar or raised fists (Matt, Dec 24: "It depends on your intent"); they look at it | Build | Kept (D-133) |
 | Sprinting, jumping and dragging cost stamina, about 20 seconds of running from full (Matt's card, Dec 24; `BREATH` in `src/player.js`) | Build (`tools/brawl-check.js`) | Passing (D-133) |

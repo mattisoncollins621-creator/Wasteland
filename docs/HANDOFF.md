@@ -98,15 +98,16 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Next: build B, hand weapons and the wheel: built and tested, waiting for its words
+## Next: build C, guns, when Matt says go
 
-**Build B is finished on the branch `build-b`** (Dec 26; the full test there passes, 534 checks). It is not published because its words, "Phase 4 words", part 9, are not in the plan doc yet, and the lint refuses to pass without them. When they are there and final: copy part 9 into `docs/STORY.md`, fill `src/data/arms.words.json` (and the company phrase for "Quest things" in `src/data/handbook.json`), bring the branch onto main as one commit, `npm run deploy`, push, then `python3 docs/drafts/after-publishing.py <build> <checks>` writes the records (D-141, this file, the rules). Delete `docs/drafts` and the branch after that. **Do not start build B again.**
+**The live build is `0a6522b`** (536 checks, none failed): build B, hand weapons, the wheel, wear and repair (D-141). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
-**The live build is `78b102f`** (518 checks, none failed): build A, the law and the watch (D-140). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
-
-**The order now:** B hand weapons, the wheel, wear, the Pack's sections; C guns; D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them. **Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names).
+**The order now:** C guns; D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking, 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them. **Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names).
 
 **The words of the law** are `src/data/law.json`, made from `docs/STORY.md` by `tools/law_words.py`: change a line there (from the plan doc) and run it again. `W.work.nets.goalNow` is the nets line until the net loft is built (phase 5): then it goes.
+
+**Build B's pieces:** `src/arms.js` (the table `ARMS`: how each hand weapon is held, swung, heard and worn), `src/data/arms.json` (their shapes, from `tools/make_arms.py`), `src/data/arms.words.json` (their words, from "Phase 4 words", part 9), `src/wear.js` (`WEAR`; the mark `w` on a pack line), `src/wheel.js` (`WHEEL`), `src/torch.js` (`TORCHES`), `src/models/workbench.js`. **A new hand weapon** is a cut in `make_arms.py`, a row in `ARMS`, a row in `WEAPONS` (`src/combat.js`), swings in `src/blows.js`, its words, and a picture from `tools/make_arm_icons.py`; the wheel, the Pack, wear and mending follow by themselves. **A thing's name inside a sentence** is `inWords(kind)` (`src/items.js`), which keeps "Company" its capital. **On the screen it is "fix" and "repair", never "mend"**, but for nets and cloth (Matt, Dec 26; the keys in the code keep `mend`). **A note or key that belongs to a quest** goes under Quest things until the quest closes, and then back under The rest: build that with the first quest that has one (part 9, section 7). **Guns go on the wheel already**; give them wear with `wears` in `src/wear.js` (build C). `tools/arms-check.js` tries all of it.
+**What each check in the page found** is kept as `/tmp/wl-<check>.json` by the full test: look there first when one fails. **"unreachable" or "recursive use of an object" in a run** means something touched a Rapier body that had been removed: look for a person or a thing used after `gone` (D-141). **Run nothing else beside the full test:** on Dec 26 five steps failed in a run that shared the machine, and none of them in the next two runs.
 
 **Build A's pieces:** `src/crimes.js` (the record, `LAW`), `src/caught.js` (owners and witnesses, `CAUGHT`), `src/watch.js` (`WATCH`), `src/gear.js` (club, shotgun, lantern, `CARRY`), `src/lockup.js`, `src/amends.js`, `src/rumour.js`. A crime of a new kind goes through `crimes.record` and `crimes.hold`; everything after that follows. A conversation node can be made on the spot (`src/talk.js`). `director.hold(id, at)` borrows one of the named for something, `release` gives them back to their day. `tools/law-check.js` tries all of it; on `?skipcreator` and `?hour=` pages the watch keep to themselves until `watch.on` is set.
 
@@ -122,7 +123,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 - **Never paint blood or a wound into a person's picture on the new bodies:** everybody who looks the same shares it (`shared` in `src/base.js`), so it would show on all of them. Lay it on as its own thing (as the wounds and burns are now), or give that one person a picture of their own.
 - **A part that comes off keeps the picture** with `samePaint` (D-133). Whatever else outlives its owner must do the same, or it goes black.
 
-**Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (7 now) whenever what is saved changes.
+**Older saves need not work until phase 6 begins** (D-132): a save from another build is listed, not played, and a new game starts; settings are kept. Raise `SAVE_VERSION` (8 now) whenever what is saved changes.
 
 **Build 3's pieces:** `src/blows.js` (the poses of every swing, yours and theirs), `src/bout.js` (how a townsperson fights; `plead`), `src/stance.js` (feet that plant), `src/brawl.js` (onlookers, joining in, bumps, what is said), `src/duck.js` (hanging things), `src/bar.js` (the pry bar), `closingHands` in `src/hands.js` (hands that close, for a fighter near by),
 `WEAPONS` and `finish` in `src/combat.js`, `PROTECT`, `TAKES`, `YIELDS`, `DRIFTER_BAR` in `src/npc.js`, `BREATH` and `BARHAND` in `src/player.js`, `KNOCKED`, `blackOut`, `wakeAt`, `mayDie` in `src/main.js`. `tools/brawl-check.js` tries all of it. In other checks the odds of joining in and of onlookers are held at none (`brawl.was` puts them back).
@@ -140,6 +141,11 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 - **The people** (all of them but the children, who come later in phase 5, and five visitors): the plan doc's Art tab, stage 5; the newest sections are "The first six and the Mouton sisters, redrawn" and "The ten who share a face, and five visitors". Each has a table of who wears what and a hand-off list.
   All 260 files are listed in `people-files.csv`, asset `d565014b9fd505bdb7dd445784e07868` of the plan doc. The six shared faces are among them.
+- **Nola Breaux, Dell's little sister on the watch, is drawn too, and Matt has approved her** (the Art chat, Dec 25). She is for when the town's people move to the new bodies; not before. The plan doc's Art tab, stage 5, "Nola Breaux", has the hand-off list.
+  - Pictures, with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569` (both tried on Dec 26, and they come through): `face-nola-front.jpg` is `e05e3f5647c42442b9fe4c2329ed11d2`, `face-nola-side.jpg` is `9908e69931d3dcc69005d71593aae442`. For the back, `wren-head-back.jpg`.
+  - Wren's body and head. Skin Tan, the same as Dell and Mae. Hair `hair-knot`, dyed the same brown as Dell's, with brown eyebrows (Luc and Nita have the same haircut in black, so there is no new hair shape). `outfit-watch` over `shirt-blue`, with `trousers-patched`: all drawn already.
+  - About 21, and the fastest runner in town. Her smile is small on purpose: she doesn't joke when somebody's dead.
+  - The eyebrow and eye check passes on her pictures, but nobody has tried her on the real head or seen her in the game. If a picture does not give what is needed, tell Matt: he takes it back to the Art chat.
 - **The eight creatures:** stage 7, "The eight creatures", with sizes, asset ids and a hand-off list. Each needs a model and a skeleton.
 - **The town itself is drawn too (the Art chat, Dec 24), all of it approved:** 63 pictures of Goodhaven and its surroundings, in the plan doc's Art tab, stage 6, and the 4 close-ups for The Winter Thief, in stage 8. Nothing of it is built before its turn, and nobody has tried any of it in 3D yet.
   - When a place's turn comes, read its part of stage 6 first: the pictures, their asset ids, the real sizes and a hand-off list ("Hand-off to the Build chat: the whole town" sums it up). Get the pictures with `read_asset`, slug `c3f33e2e-c2f5-4522-8690-2862ed290569`; tell Matt if that does not work.
@@ -258,9 +264,10 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-25, after build A)
+## Where things stand (2026-12-26, after build B)
 
-- **Phase 4, build A (the law and the watch) is published** (D-140): `78b102f`, 518 checks; benchmark v15, saves version 7.
+- **Phase 4, build B (hand weapons, the wheel, wear and repair) is published** (D-141): `0a6522b`, 536 checks; benchmark v15, saves version 8.
+- **Phase 4, build A (the law and the watch) was published** (D-140): `78b102f`, 518 checks.
 - **Phase 4, build 4 is published**, both halves: the badly hurt, bandages, the molotov, spreading fire, bullet holes, the dog's legs (D-138): `74c161e`, 499 checks; begging, blood and wounds, the machete, lost limbs (D-137): `9f974a1`, 477 checks. Benchmark v15, saves version 6.
 - **Phase 4, build 3 (the fight itself) is published** (D-133): `ebe0456`, 455 checks; benchmark v15, saves version 6.
 - **The new Jonah and Wren are published** (D-130): `638a005`, 434 checks; benchmark v14.
