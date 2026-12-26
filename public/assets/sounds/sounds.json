@@ -1060,5 +1060,205 @@
     "file": "ludo_mend_3.ogg"
    }
   ]
+ },
+ "shotgunShot": {
+  "gain": 1.58,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_shotgun_shot.ogg"
+   }
+  ]
+ },
+ "rifleShot": {
+  "gain": 1.37,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_rifle_shot.ogg"
+   }
+  ]
+ },
+ "homemadeShot": {
+  "gain": 1.46,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_homemade_shot.ogg"
+   }
+  ]
+ },
+ "companyShot": {
+  "gain": 1.09,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_company_shot.ogg"
+   }
+  ]
+ },
+ "spearShot": {
+  "gain": 0.83,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_spear_shot.ogg"
+   }
+  ]
+ },
+ "flareShot": {
+  "gain": 1.56,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_flare_shot.ogg"
+   }
+  ]
+ },
+ "gunOpen": {
+  "gain": 0.83,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_gun_open.ogg"
+   }
+  ]
+ },
+ "shellIn": {
+  "gain": 0.74,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_shell_in.ogg"
+   }
+  ]
+ },
+ "gunShut": {
+  "gain": 1.24,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_gun_shut.ogg"
+   }
+  ]
+ },
+ "boltOpen": {
+  "gain": 1.1,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_bolt_open.ogg"
+   }
+  ]
+ },
+ "boltShut": {
+  "gain": 1.14,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_bolt_shut.ogg"
+   }
+  ]
+ },
+ "loadRound": {
+  "gain": 1.12,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_load_round.ogg"
+   }
+  ]
+ },
+ "leverWork": {
+  "gain": 0.95,
+  "vary": 0.09,
+  "takes": [
+   {
+    "file": "ludo_lever.ogg"
+   }
+  ]
+ },
+ "doorBolt": {
+  "gain": 0.83,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_door_bolt.ogg"
+   }
+  ]
+ },
+ "doorShut": {
+  "gain": 1.33,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_door_shut.ogg"
+   }
+  ]
+ },
+ "plateOut": {
+  "gain": 1.39,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_plate_out.ogg"
+   }
+  ]
+ },
+ "plateIn": {
+  "gain": 1.13,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_plate_in.ogg"
+   }
+  ]
+ },
+ "knobPull": {
+  "gain": 1.15,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_knob.ogg"
+   }
+  ]
+ },
+ "spearIn": {
+  "gain": 1.05,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_spear_in.ogg"
+   }
+  ]
+ },
+ "bandsPull": {
+  "gain": 0.91,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_bands.ogg"
+   }
+  ]
+ },
+ "spearStick": {
+  "gain": 0.9,
+  "rate": 0.8,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_wood_block.ogg"
+   }
+  ]
+ },
+ "spearPull": {
+  "gain": 0.5,
+  "rate": 0.7,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_wood_block.ogg"
+   }
+  ]
  }
 }

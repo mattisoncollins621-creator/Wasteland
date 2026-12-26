@@ -1,0 +1,72 @@
+{
+ "about": "The words of build C (D-142): part 10 of the plan document's \"Phase 4 words\". Nothing here is a stand-in: tools/lint.mjs refuses to pass while a line is empty or is not the plan doc's.",
+ "names": {
+  "revolver": "Revolver",
+  "shotgun": "Shotgun",
+  "hunting_rifle": "Hunting rifle",
+  "lever_rifle": "Lever-action rifle",
+  "sawed_off": "Sawed-off shotgun",
+  "homemade_gun": "Homemade gun",
+  "speargun": "Speargun",
+  "flare_gun": "Flare gun",
+  "company_pistol": "Company pistol",
+  "rounds": ".38 round",
+  "shells": "Shotgun shell",
+  "rifle_rounds": "Rifle round",
+  "company_rounds": "Company round",
+  "flares": "Flare",
+  "spears": "Spear",
+  "ammo_box": "Box of .38 rounds",
+  "shell_bundle": "Bundle of shotgun shells",
+  "rifle_strip": "Strip of rifle rounds",
+  "company_tin": "Tin of Company rounds",
+  "flare_pair": "Pair of flares",
+  "spear_bundle": "Bundle of spears"
+ },
+ "items": {
+  "revolver": "A six-shot .38 revolver. Anyone you kill with a gun stays dead.",
+  "shotgun": "An old double-barrel with wire around the cracked stock. Up close it’ll stop anything, and far away it’s mostly noise.",
+  "hunting_rifle": "A bolt-action rifle with canvas wound around the grip. It’s slow, it takes both hands, and nothing hits harder or farther.",
+  "lever_rifle": "A fast eight-shot rifle with a tin patch on the stock. It takes the revolver’s .38 rounds, so it doesn’t hit as hard as a hunting rifle.",
+  "sawed_off": "Somebody cut this one down to fit under a coat. It takes one hand and two shells, and you have to be close.",
+  "homemade_gun": "Brass pipe, a door bolt and a piece of driftwood. It holds one shotgun shell, and about one time in four it only clicks.",
+  "speargun": "A diver’s speargun. It’s quiet, and you can pull the spear out and use it again.",
+  "flare_gun": "An old flare gun, faded orange. It lights up the whole street, and it’ll set a person on fire.",
+  "company_pistol": "An eight-shot Company pistol, two hundred years old and still clean. You may never see another one.",
+  "rounds": "One round for the revolver or the lever-action rifle.",
+  "shells": "One shell for the shotgun, the sawed-off or the homemade gun.",
+  "rifle_rounds": "One round for the hunting rifle.",
+  "company_rounds": "One round for the Company pistol. The tin says they’re good for ten years.",
+  "flares": "One flare for the flare gun. On the water, it means somebody needs help.",
+  "spears": "One spear for the speargun. Pull it out, and you can use it again."
+ },
+ "nowWorn": [
+  "Your {weapon} is getting beat up. It won’t shoot as straight now.",
+  "Your {weapon} is badly beat up. It won’t shoot straight, and sometimes it only clicks."
+ ],
+ "clicked": "It only clicked. Try it again.",
+ "empty": {
+  "more": "Empty. R to reload.",
+  "none": "Empty, and you have nothing to load it with."
+ },
+ "pull": "Pull your spear out",
+ "flare": {
+  "town": [
+   "“That’s a flare! Is somebody out there?”",
+   "“Whose boat is it?”",
+   "“Somebody’s in trouble.”"
+  ],
+  "going": {
+   "gus": "“A flare,” *he says.* “I was almost done, too.”",
+   "remy": "“Flare. I’m going.”",
+   "nola": "“Flare! That one’s *mine!*”",
+   "anybody": "“That’s a flare. I’d better go look.”"
+  },
+  "there": {
+   "gus": "“Nobody’s hurt, and nothing’s on fire,” *he says.* “I’ll take it.”",
+   "remy": "“Everybody’s all right?” *He looks at the water anyway.* “All right.”",
+   "nola": "“Nobody’s hurt? I ran the whole *way!*”",
+   "anybody": "“Nobody’s hurt? Then what was that for?”"
+  }
+ }
+}

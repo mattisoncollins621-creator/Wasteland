@@ -1,22 +1,30 @@
 // The revolver's shape (step 5b, D-080): Quaternius's low-poly revolver (CC0), converted by tools/convert-gun.mjs
 // into flat coloured triangles. Loaded once; every revolver in the world (yours, the gunman's, one lying on the
-// ground) is a copy that shares the same geometry. The barrel points along -z, the grip is at the origin.
+// ground) is a copy that shares the same geometry. The barrel points along -z, the grip is at the origin. Its paint is Matt's picture of it
+// (art/weapons/revolver-paint.jpg), laid on both sides by tools/make_guns.py (D-142); before that it was one flat colour to a triangle.
 import * as THREE from 'three';
+import MADE from './data/guns.json';
 
 let geo = null, mat = null, cylGeo = null, headGeo = null, brass = null, caseGeo = null, lead = null;
 // cylinder: where its axis is in the gun's own space, its radius and its length (m); null until the shape has loaded.
 export const gunInfo = { muzzle: new THREE.Vector3(0, 0.058, -0.213), loaded: false, cylinder: null, chambers: 6 };
+const paints = {};
+/** The paint of the guns, one material a picture: 'long' or 'short'. */
+export function gunPaint(sheet) {
+  if (paints[sheet]) return paints[sheet]; const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/props/guns_${sheet}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = (paints[sheet] = new THREE.MeshPhongMaterial({ map: t, specular: 0x4a4a4a, shininess: 32 })); m.name = `guns_${sheet}`; return m;
+}
 export async function loadGun(base) {
   if (geo) return;
   const d = await (await fetch(`${base}props/revolver.json`)).json();
-  const shape = (pos, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
-  geo = shape(d.pos, d.col);
+  const shape = (pos, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.map((x) => x / 4096), 2)); g.computeVertexNormals(); return g; };
+  geo = shape(d.pos, MADE.revolver.uv);
   // (Metal: it catches the light. Matt, Dec 17: "The revolver may need to have a slight glint to it since it's metal.")
-  mat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8f8f8f, shininess: 55 });
+  mat = gunPaint('short');
   if (d.cyl) {
     // The cylinder is a piece of its own (tools/convert-gun.mjs), so it can turn and swing out (D-090), with the
     // back of a round showing in each loaded chamber.
-    cylGeo = shape(d.cyl.pos, d.cyl.col);
+    cylGeo = shape(d.cyl.pos, MADE.revolver.cyl);
     gunInfo.cylinder = { at: new THREE.Vector3().fromArray(d.cyl.at), r: d.cyl.r, len: d.cyl.len };
     brass = new THREE.MeshPhongMaterial({ color: 0xc19a45, specular: 0xb9a070, shininess: 70 }); lead = new THREE.MeshPhongMaterial({ color: 0x55565a, specular: 0x666666, shininess: 30 });
     headGeo = new THREE.CylinderGeometry(d.cyl.r * 0.22, d.cyl.r * 0.22, 0.0016, 8).rotateX(Math.PI / 2);

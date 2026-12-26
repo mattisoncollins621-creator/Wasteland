@@ -17,6 +17,7 @@
 // `item(key)` answers for a key as for a kind.
 
 import WORDS from './data/arms.words.json';
+import GUN_WORDS from './data/guns.words.json';
 
 export const ITEMS = {
   mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true, worth: 1, about: 'A heavy mug. It breaks if you throw it, and people hear it.' },
@@ -55,10 +56,13 @@ export const ITEMS = {
   baton: { name: 'Company baton', lb: 2, kind: 'weapon', hold: true, worth: 90, about: '' },
   torch: { name: 'Torch', lb: 1.2, kind: 'light', hold: true, worth: 2, about: '' },
   mending_kit: { name: 'Repair kit', lb: 1.5, kind: 'mend', mends: true, worth: 10, about: '' },
-  // A gun and what it fires (step 5b, D-080). Having the revolver in your pack lets you draw it (2).
-  revolver: { name: 'Revolver', lb: 2.4, kind: 'weapon', worth: 120, about: 'A six-shot .38 revolver. Press 2 to draw it. Anyone you kill with a gun stays dead.' },
-  rounds: { name: '.38 round', lb: 0.03, kind: 'ammo', worth: 1, about: 'One round for the revolver.' },
-  ammo_box: { name: 'Box of .38 rounds', lb: 0.4, kind: 'ammo', gives: ['rounds', 12], worth: 12, about: 'Twelve rounds for the revolver. Taking the box puts the rounds in your pack.' },
+  // The guns and what they fire (step 5b, D-080; the rest of them in phase 4's build C, D-142: src/guns.js, GUNS in src/combat.js). Their names and what is said of
+  // each are the Story chat's (src/data/guns.words.json). How many rounds each find gives is Matt's card (Dec 23). big: it takes both hands.
+  revolver: { lb: 2.4, kind: 'weapon', worth: 120 }, shotgun: { lb: 7.2, kind: 'weapon', big: true, worth: 140 }, hunting_rifle: { lb: 8, kind: 'weapon', big: true, worth: 170 }, lever_rifle: { lb: 6.4, kind: 'weapon', big: true, worth: 160 },
+  sawed_off: { lb: 4.2, kind: 'weapon', worth: 90 }, homemade_gun: { lb: 3.4, kind: 'weapon', worth: 15 }, speargun: { lb: 4, kind: 'weapon', big: true, worth: 45 }, flare_gun: { lb: 1.8, kind: 'weapon', worth: 35 }, company_pistol: { lb: 2, kind: 'weapon', worth: 260 },
+  rounds: { lb: 0.03, kind: 'ammo', worth: 2 }, shells: { lb: 0.1, kind: 'ammo', worth: 3 }, rifle_rounds: { lb: 0.06, kind: 'ammo', worth: 4 }, company_rounds: { lb: 0.03, kind: 'ammo', worth: 5 }, flares: { lb: 0.15, kind: 'ammo', worth: 4 }, spears: { lb: 0.5, kind: 'ammo', big: true, worth: 5 },
+  ammo_box: { lb: 0.3, kind: 'ammo', gives: ['rounds', 6], worth: 12 }, shell_bundle: { lb: 0.4, kind: 'ammo', gives: ['shells', 4], worth: 12 }, rifle_strip: { lb: 0.3, kind: 'ammo', gives: ['rifle_rounds', 5], worth: 20 },
+  company_tin: { lb: 0.3, kind: 'ammo', gives: ['company_rounds', 8], worth: 40 }, flare_pair: { lb: 0.3, kind: 'ammo', gives: ['flares', 2], worth: 8 }, spear_bundle: { lb: 1.5, kind: 'ammo', big: true, gives: ['spears', 3], worth: 15 },
   // (Thrown, its rag is lit first: src/blaze.js, D-138. Its line for this page is the Story chat's to write.)
   molotov: { name: 'Molotov', lb: 1.6, kind: 'weapon', hold: true, worth: 9, about: 'A green beer bottle, half full of lamp oil, with a rag in the neck. Once it’s lit, don’t hang on to it.' },
   bandage: { name: 'Bandage', lb: 0.1, kind: 'aid', heals: 10, mendsLimbs: true, worth: 4, about: 'A clean bandage. Use it to get some health back and help a hurt arm or leg. It does more the better your Medicine.' },
@@ -126,4 +130,5 @@ export const kindOf = (id) => String(id).replace(/[-_]\d+$/, '').replace(/-.*$/,
 /** A thing's name inside a sentence: "pry bar", but "Company baton" (a name keeps its capital; the Story chat, "Phase 4 words", part 9). */
 export const inWords = (kind) => item(kind).name.toLowerCase().replace(/\b(company|cult|greater good)\b/g, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase()));
 export const item = (kind) => ITEMS[kindOfKey(kind)] || { name: kindOfKey(kind), lb: 1, kind: 'junk', worth: 0, about: '' };
+for (const [k, t] of Object.entries(GUN_WORDS.names)) ITEMS[k].name = t; for (const [k, t] of Object.entries(GUN_WORDS.items)) ITEMS[k].about = t;      // (and build C's: the guns and what they fire)
 for (const [k, t] of Object.entries(WORDS.items)) ITEMS[k].about = t;      // (what is said of build B's things is kept with the rest of its words)

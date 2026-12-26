@@ -40,7 +40,8 @@ export function blank() {
     clock: null,     // the time of day and the day count (src/clock.js); null until the first save
     job: null,       // the crate job: the day it counts, crates done, pay owed, whether it is on (src/job.js)
     memory: null,    // what people remember, standing, the favors, who is dead, the drifter (src/witness.js)
-    gun: null,       // rounds in the revolver
+    gun: null,       // your guns: { kind: which was out last, in: how many rounds are in each } (D-142; before it, { loaded }: the revolver's)
+    spears: null,    // where the spears stuck in things in this place are: they lie there when it is loaded (src/spears.js)
     hands: null,     // what you fight with: { wield: what F raises (null, your fists), wheel: what is on the weapon wheel, wear: what each has worn since its last mark } (D-133, D-141)
   };
 }

@@ -16,6 +16,8 @@ import * as G from './signs.js';
 import * as K from './market.js';
 import * as HM from './home.js';
 import { makeWorkbench, makeMendingKit } from './workbench.js';
+import { FOUND_KINDS, makeAmmo, makeRound, looseRound } from './ammo.js';
+import { GUN_KINDS, looseGun } from '../guns.js';
 import { loadProps, prop } from '../props.js';
 
 const wall = (obj, h = 1.6) => { const g = new THREE.Group(); obj.position.y = h; g.add(obj); return g; };
@@ -72,6 +74,10 @@ export const CATALOG = [
   ['Market', 'Mooring bollard', 'K.makeBollard()', K.makeBollard, 'On a timber plinth, rope wound round'],
   ['Market', 'Workbench', 'makeWorkbench()', makeWorkbench, 'src/models/workbench.js. Top at 0.88 m; you stand on its +z side (D-141)'],
   ['Market', 'Repair kit (loose)', 'makeMendingKit()', () => { const { mesh, half } = makeMendingKit(); mesh.position.y = half[1]; return mesh; }, 'Centred for a physics body, with its half size'],
+  ...GUN_KINDS.map((k) => ['Guns', `${k.replace(/_/g, ' ')} (loose)`, `looseGun('${k}')`, () => { const { mesh, half } = looseGun(k); mesh.position.y = half[1]; return mesh; }, 'src/guns.js: on its side, centred for a physics body (D-142)']),
+  ...FOUND_KINDS.map((k) => ['Guns', `${k.replace(/_/g, ' ')}`, `makeAmmo('${k}')`, () => { const { mesh, half } = makeAmmo(k); mesh.position.y = half[1]; return mesh; }, 'src/models/ammo.js: centred for a physics body (D-142)']),
+  ['Guns', 'One rifle round', "makeRound('rifle_rounds')", () => makeRound('rifle_rounds'), 'src/models/ammo.js: along -z, its back at the origin; spent: its empty case'],
+  ['Guns', 'One spear (loose)', "looseRound('spears')", () => looseRound('spears').mesh, 'src/models/ammo.js'],
   ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
   ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
   ['Street', 'Quay ladder', 'S.makeLadder(2.6)', () => S.makeLadder(2.6), 'Iron ladder down a quay wall into the water, for climbing out after a swim'],

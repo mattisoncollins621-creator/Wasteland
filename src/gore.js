@@ -340,7 +340,7 @@ export function makeGore(scene) {
         if (!m.visible || m.scale.x < 0.01) continue;
         const mats = Array.isArray(m.material) ? m.material : [m.material], was = mats.map((x) => x.side);
         for (const x of mats) x.side = THREE.DoubleSide;
-        if (m.isSkinnedMesh) { m.boundingBox = null; m.computeBoundingSphere(); }
+        if (m.isSkinnedMesh) { m.skeleton.update(); m.boundingBox = null; m.computeBoundingSphere(); }      // (as they stand now: with their bones as they were last drawn, they were left out of the picture until they moved)
         caster.intersectObject(m, false, hits);
         mats.forEach((x, i) => { x.side = was[i]; });
       }

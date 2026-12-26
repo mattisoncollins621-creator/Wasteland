@@ -403,7 +403,7 @@ planning any of them.
 | `weapons-1-work-tools.jpg` | Gutting knife, boat hook, gaff, saltwheat sickle, shovel | With gear |
 | `weapons-2-clubs-and-torch.jpg` | Belaying pin, watch club, pipe, machete, Company baton, torch (drawn unlit) | With gear |
 | `weapons-3-guns.jpg` | Break-action shotgun, bolt-action rifle, speargun, flare gun | With gear |
-| `weapons-4-more-guns.jpg` | Lever-action rifle, sawn-off shotgun, homemade one-shot gun | With gear |
+| `weapons-4-more-guns.jpg` | Lever-action rifle, sawed-off shotgun, homemade one-shot gun | With gear |
 | `company-pistol.jpg` | Company security pistol | With gear |
 | `revolver-paint.jpg` | New paint for the revolver in the game | With gear |
 | `rangers-rifle.jpg` | The Rangers' rifle | With quest 6 (phase 6) |
@@ -412,7 +412,7 @@ planning any of them.
 - The pry bar takes one hand, so a light fits in the other. The drifter carries one.
 - The machete is in the game (D-137), cut from sheet 2 by `tools/make_machete.py`: 65 cm, one hand.
 - Who carries each gun, and what it fires, is in the plan doc: Game needs, "Act one guns", and the Story lock, "Lore: law, fences and
-  gear". The sawn-off and the homemade gun fire the shotgun's shells, and the lever-action the revolver's .38 rounds.
+  gear". The sawed-off and the homemade gun fire the shotgun's shells, and the lever-action the revolver's .38 rounds.
 - Use these files, not Gemini's originals: some were cleaned up.
 - Everything on a sheet is drawn the same height or length, so go by the size list. Most handles and barrels are drawn too thick: the
   notes give the thickness to build (the pry bar 2.5 cm, tool shafts 3 cm, pipe, baton and club grip 3.5 cm).

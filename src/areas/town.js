@@ -515,6 +515,13 @@ export async function buildTown(settings) {
   a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
   a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);
 
+  // The other guns (build C, D-142): one of each across from the row of weapons, on the west side of the pier, with something to load each of them with. Free to
+  // take, as those are, until things are sold (build 6). The old ones people keep at home are in their homes (house.js, pub.js, store.js).
+  for (const [k, x, z, yaw] of [['shotgun', -1.25, 2.05, 1.5], ['hunting_rifle', -1.22, 2.4, 1.62], ['lever_rifle', -1.3, 2.74, 1.53], ['speargun', -1.24, 3.1, 1.6], ['sawed_off', -1.55, 3.48, 1.45], ['homemade_gun', -1.0, 3.46, 1.7], ['flare_gun', -1.68, 3.86, 1.5], ['company_pistol', -1.3, 3.88, 1.62],
+    ['shell_bundle', -0.5, 2.04, 0.3], ['shell_bundle', -0.62, 3.5, 1.1], ['rifle_strip', -0.44, 2.4, 0.4], ['ammo_box', -0.55, 2.72, 0.5], ['spear_bundle', -0.2, 3.12, 1.5], ['flare_pair', -0.92, 3.84, 0.9], ['company_tin', -0.66, 3.95, 0.6]]) {
+    const n = k === 'ammo_box' ? 2 : k === 'shell_bundle' && z > 3 ? 2 : 1, d = a.thing(`${k}-${n}`, k, [PIER_X + x, 0.1, QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
+  }
+
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });
   { const p = toWorld([STORE.doorX, STORE.d / 2 + 0.8], STORE_AT, STORE_ROT);

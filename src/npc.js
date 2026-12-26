@@ -131,7 +131,7 @@ export const GAIT = { turn: 6, start: 0.2, stop: 0.08, rate: [0.35, 1.9], blocke
  *  and over the ground [at the start, raised]. */
 export const POINT = { up: [0.25, 0.8], down: [3.4, 4.1], look: 1.9, arm: 0.85, out: 0.62, high: [1.15, 1.52] };
 const smoothly = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75, down: 0.8 };
+export const LOOK = { near: 4.5, close: 1.7, yaw: 1.05, pitch: 0.4, hold: [1.2, 3.2], away: [2.5, 7], ease: 5, neck: 0.4, front: 1.75, down: 0.8, up: 0.72 };
 /**
  * Giving way (D-122; Matt's video of Dec 22: two men walking on the spot against one another at the corner of the pub).
  * Two people who meet where there is room for one stop dead, each with somewhere to be, and tread on the spot. Now
@@ -941,6 +941,8 @@ export class NPC {
     else if (H && !yaw && !pitch && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll') && this.spot?.type !== 'sleep') {
       const want = Math.atan2(H.x - p.x, H.z - p.z), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
       yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel));
+      // (Up in the sky, a flare: they tip their heads back, and turn on their feet if they are only standing there. D-142.)
+      if (H.up) { if (Math.abs(rel) < 2.2) pitch = Math.min(LOOK.up, Math.atan2(H.y - p.y - 1.62 * this.scale, Math.max(1, Math.hypot(H.x - p.x, H.z - p.z)))); else yaw = 0; if (this.state === 'act' && this.spot?.type === 'stand' && this.spot.temp) this.spot.yaw = want; }
     }
     const k = Math.min(1, dt * LOOK.ease);
     this.lookYaw = (this.lookYaw || 0) + (yaw - (this.lookYaw || 0)) * k; this.lookPitch = (this.lookPitch || 0) + (pitch - (this.lookPitch || 0)) * k;

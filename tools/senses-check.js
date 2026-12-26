@@ -89,8 +89,8 @@
     const gunThing = a.dynamics.find((d) => /^revolver/.test(d.id)), boxThing = a.dynamics.find((d) => /^ammo_box/.test(d.id));
     const had = { gun: P.sheet.count('revolver'), rounds: P.sheet.count('rounds') };
     const found = { gun: !!gunThing, box: !!boxThing, tookGun: gunThing ? P.takeIntoPack(gunThing) : '', tookBox: boxThing ? P.takeIntoPack(boxThing) : '' };
-    if (!P.sheet.count('revolver')) P.sheet.add('revolver'); if (P.sheet.count('rounds') < 12) P.sheet.add('rounds', 12);
     found.gunNow = P.sheet.count('revolver') - had.gun; found.roundsNow = P.sheet.count('rounds') - had.rounds;
+    if (!P.sheet.count('revolver')) P.sheet.add('revolver'); if (P.sheet.count('rounds') < 12) P.sheet.add('rounds', 12);
     P.gun.loaded = 0; stand(n, X, Z, 0); far(); me(X, Z + 8); await raf();
     const noGunFire = P.fire() === false; const drew = P.draw(true); await raf();
     const g = { found, noGunFire, drew, armed: P.armed, fistsDown: !B.fists, reloading: P.gun.reloading > 0 };

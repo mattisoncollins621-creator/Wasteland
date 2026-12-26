@@ -3208,3 +3208,83 @@ Nothing you have needs fixing.
 | At the workbench, nothing to fix | nothing of yours to mend | nothing of yours to fix |
 
 **For the build:** “Company” keeps its capital inside a sentence, so it's “Your Company baton,” and not “Your company baton.”
+
+## Phase 4 words, part 10: guns (final, Dec 26)
+
+A copy of part 10 of the plan doc's "Phase 4 words" tab, taken 2026-12-26 (tab revision 101), for build C (D-142). Matt read it aloud. Sections 1 to 5 are plain working text, so they skip the outside review, as parts 1 and 9 did; section 6 is said out loud. The revolver's, the .38 round's and the twelve-round box's old lines (above, "Item descriptions for the Pack page") are out of date, and these take their place. The game reads it from `src/data/guns.words.json`, and the lint holds the two together.
+
+### 1. The guns
+
+| Name | Description |
+| --- | --- |
+| Revolver | A six-shot .38 revolver. Anyone you kill with a gun stays dead. |
+| Shotgun | An old double-barrel with wire around the cracked stock. Up close it’ll stop anything, and far away it’s mostly noise. |
+| Hunting rifle | A bolt-action rifle with canvas wound around the grip. It’s slow, it takes both hands, and nothing hits harder or farther. |
+| Lever-action rifle | A fast eight-shot rifle with a tin patch on the stock. It takes the revolver’s .38 rounds, so it doesn’t hit as hard as a hunting rifle. |
+| Sawed-off shotgun | Somebody cut this one down to fit under a coat. It takes one hand and two shells, and you have to be close. |
+| Homemade gun | Brass pipe, a door bolt and a piece of driftwood. It holds one shotgun shell, and about one time in four it only clicks. |
+| Speargun | A diver’s speargun. It’s quiet, and you can pull the spear out and use it again. |
+| Flare gun | An old flare gun, faded orange. It lights up the whole street, and it’ll set a person on fire. |
+| Company pistol | An eight-shot Company pistol, two hundred years old and still clean. You may never see another one. |
+
+### 2. Ammunition, one at a time
+
+| Name | Description |
+| --- | --- |
+| .38 round | One round for the revolver or the lever-action rifle. |
+| Shotgun shell | One shell for the shotgun, the sawed-off or the homemade gun. |
+| Rifle round | One round for the hunting rifle. |
+| Company round | One round for the Company pistol. The tin says they’re good for ten years. |
+| Flare | One flare for the flare gun. On the water, it means somebody needs help. |
+| Spear | One spear for the speargun. Pull it out, and you can use it again. |
+
+### 3. Ammunition, the way it’s found
+
+| What it is | Name |
+| --- | --- |
+| A red box of six .38 rounds | Box of .38 rounds |
+| Four shells tied with cord | Bundle of shotgun shells |
+| A canvas strip of five rifle rounds | Strip of rifle rounds |
+| A green Company tin of eight | Tin of Company rounds |
+| Two flares | Pair of flares |
+| Three spears tied together | Bundle of spears |
+
+### 4. When a gun gets worn
+
+| When | Words |
+| --- | --- |
+| It has just become beat up | Your {weapon} is getting beat up. It won’t shoot as straight now. |
+| It has just become badly beat up | Your {weapon} is badly beat up. It won’t shoot straight, and sometimes it only clicks. |
+
+### 5. On the screen
+
+| When | Words |
+| --- | --- |
+| It only clicks | It only clicked. Try it again. |
+| Empty, with more to load | Empty. R to reload. |
+| Empty, with nothing to load | Empty, and you have nothing to load it with. |
+| The prompt at a spear in a wall or a body | Pull your spear out |
+
+### 6. A flare over town
+
+On this coast, a flare means a boat’s in trouble. That’s why everybody looks up.
+
+**Townsfolk who see it**
+
+- “That’s a flare! Is somebody out there?”
+- “Whose boat is it?”
+- “Somebody’s in trouble.” (plainest)
+
+**The watch, setting off to look**
+
+- **Anybody:** “That’s a flare. I’d better go look.”
+- **Gus:** “A flare,” *he says.* “I was almost done, too.”
+- **Remy:** “Flare. I’m going.”
+- **Nola:** “Flare! That one’s *mine!*”
+
+**The watch, when they get there and nothing’s wrong**
+
+- **Anybody:** “Nobody’s hurt? Then what was that for?”
+- **Gus:** “Nobody’s hurt, and nothing’s on fire,” *he says.* “I’ll take it.”
+- **Remy:** “Everybody’s all right?” *He looks at the water anyway.* “All right.”
+- **Nola:** “Nobody’s hurt? I ran the whole *way!*”

@@ -169,6 +169,8 @@ export async function buildPub() {
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [5.2, 0.75, -0.25], 0.5);
   for (const [x, z] of [[-2.5, 1], [3.5, 0.5], [0, -1]]) a.crate(`crate-${c++}`, [x, H + 0.25, z], 0.5);
+  // (And the old shotgun on the chest at the foot of Lottie's bed, with the one shell she has for it: D-142.)
+  { const d = a.thing('shotgun-2', 'shotgun', [4.1, H + 0.55, -2.35]); d.marks = { w: 55 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); } a.thing('shells-1', 'shells', [4.32, H + 0.52, -2.2]);
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 32 });

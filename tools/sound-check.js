@@ -44,7 +44,7 @@
     out.verdicts = { shot: s.choices.shot?.verdict, reload: s.choices.reload?.verdict, note: s.choices.reload?.note, lit: !!$(`${row('shot')} [data-verdict="right"].yes`) && !!$(`${row('reload')} [data-verdict="wrong"].no`) };
     const stored = JSON.parse(localStorage.getItem(KEY) || '{}'); out.stored = { heavy: stored.heavy?.vol, shot: stored.shot?.verdict, keys: Object.keys(stored).sort().join(' ') };
     const text = R.summary(), last = JSON.parse(text.split('\n').pop());
-    out.summary = { right: /Right: .*Revolver shot/.test(text), wrong: /Not right: .*Reload \("too quiet"\)/.test(text), changed: /Heavy punch landing: volume 50%/.test(text), unjudged: /No opinion yet: .*Dodge/.test(text), readsBack: JSON.stringify(last.choices) === JSON.stringify(s.choices), lines: text.split('\n').length };
+    out.summary = { right: /Right: .*Revolver shot/.test(text), wrong: /Not right: .*[Rr]eload \("too quiet"\)/.test(text), changed: /Heavy punch landing: volume 50%/.test(text), unjudged: /No opinion yet: .*Dodge/.test(text), readsBack: JSON.stringify(last.choices) === JSON.stringify(s.choices), lines: text.split('\n').length };
     click(`${row('shot')} [data-verdict="right"]`); out.unmarked = !s.choices.shot;
     // ---- 6. The air of the place, at any hour ----
     __wl.setTime(12);
