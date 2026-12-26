@@ -4,5 +4,6 @@
  "nowWorn": ["", ""],
  "mended": { "kit": "", "bench": "" },
  "nothing": "",
+ "burnt": { "mark": "", "now": "" },
  "items": { "gutting_knife": "", "boat_hook": "", "gaff": "", "sickle": "", "shovel": "", "belaying_pin": "", "watch_club": "", "pipe": "", "baton": "", "torch": "", "mending_kit": "" }
 }

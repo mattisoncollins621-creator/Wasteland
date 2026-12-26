@@ -117,7 +117,7 @@ export const marksOf = (key) => { const out = {}, parts = String(key).split('|')
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
 export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : MARK_WORDS[k] || k)).filter(Boolean).join(', '); };
 /** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */
-const wearWord = (kind, w) => (kind === 'torch' ? (w >= 100 ? 'burnt out' : '') : w >= 70 ? WORDS.worn[1] : w >= 35 ? WORDS.worn[0] : '');
+const wearWord = (kind, w) => (kind === 'torch' ? (w >= 100 ? WORDS.burnt.mark : '') : w >= 70 ? WORDS.worn[1] : w >= 35 ? WORDS.worn[0] : '');
 
 export const SLOTS = ['outfit', 'head', 'face', 'pack'];
 

@@ -271,7 +271,7 @@ const fire = makeFire(scene);
 const wildfire = makeBlaze({ area: () => area, fire, gore, player, shards, law: { broke: (d, by) => law.broke(d, by) }, soundAt: (...a) => soundAt(...a), on: () => !bench.active });
 fire.leaves = (F) => wildfire.leaves(F);
 // A torch (D-141, src/torch.js). Whoever one lands on may catch, by the lantern's row of the table: there is less to burn, and none of it is splashed about.
-const torches = makeTorches({ player, area: () => area, fire, soundAt: (...a) => soundAt(...a), hush: () => bench.active, carries: () => carriesLight(), tell: () => hud.toast('The torch has burnt out.', 2600),
+const torches = makeTorches({ player, area: () => area, fire, soundAt: (...a) => soundAt(...a), hush: () => bench.active, carries: () => carriesLight(), tell: () => hud.toast(ARM_WORDS.burnt.now, 2600),
   setAlight: (who, part) => { if (fire.full || !who.ignite(player, part, { rules: fireRules.on ? burnRules('oil_lantern') : null, engulfed: false })) return false; fire.ignite(who); wronged(who, { hit: true }); return true; } });
 // The fire-damage table (D-093, src/fire.js) is off unless its flag is set in the code or Matt turns it on in the menu.
 fireRules.on = ENABLE_FIRE_DAMAGE_TABLE;
