@@ -1,0 +1,40 @@
+export default async ({ page2, check, fs, os, nodePath }) => {
+  // Phase 4, build A (D-140): the law, being caught, keeping people quiet, the watch, the lock-up, working off a fine. tools/law-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('../law-check.js', import.meta.url), 'utf8'));
+    if (r.error || r.cleanup) console.log('  law check error:', r.error || r.cleanup, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-law-check.json'), JSON.stringify(r, null, 1));
+    const J = (o) => JSON.stringify(o), Re = r.record || {}, Qu = r.quiet || {}, Ca = r.caught || {}, St = r.stops || {}, Ch = r.chase || {}, Gu = r.gun || {}, Lk = r.lockup || {}, Am = r.amends || {}, To = r.town || {};
+    check(!r.error && !r.cleanup && r.stage === 'done', `the law check ran to its end (${r.stage})`);
+    check(Re.held === 'junie,lottie' && Re.first?.[0] === '' && !Re.one?.[0] && Re.one[1] === 'steal' && /Nobody can prove it/.test(Re.one[3]) && /somebody stole from Amos/.test(Re.word?.[0]) && /it was you/.test(Re.word[1]) && Re.minds?.[0] === 'cold' && Re.minds[1] === -12 && Re.two?.[0] && Re.two[1] === 'Wanted by the watch: stealing.' && /People think it was you\./.test(Re.slips?.join()) && /The watch is looking for you\./.test(Re.slips.join()),
+      `one record of every crime: somebody who saw it keeps it a while; the first to tell makes you suspected and costs you, the second is proof (${J(Re.one)}; ${J(Re.two)})`);
+    check(Re.quiet?.[0] === 0 && Re.quiet[1] && Re.guard, `Eli never tells, Faye writes it down for the Cult, and one of the watch seeing it is proof enough`);
+    check(Re.miss >= 70 && Re.miss <= 260 && Re.noticed?.[0] && Re.noticed[1] === 'Junie noticed something’s gone.' && /somebody stole from Junie/.test(Re.around) && Re.free === 0 && Re.nameless?.[0] === 'Somebody noticed something’s gone.' && Re.nameless[1] === 'Word is going around Goodhaven that there’s a thief.' && Re.near?.[0] === 'steal' && Re.week?.[0] === 0 && Re.week[1] === 'People have stopped asking about you.',
+      `a theft nobody saw is missed ${Re.miss} minutes later and talked about; if two people saw you near it, it is you they mean; and a week on nobody asks (${J(Re.near)}, ${J(Re.week)})`);
+    check(Qu.sixInTen > 15 && Qu.sixInTen < 32 && Qu.knows && /Leave it\./.test(Qu.opens?.[1]?.join()) && Qu.cost > 0 && Qu.waits === 0 && Qu.secrets === 1 && Qu.kept && Qu.still === 1 && Qu.hushed === 0 && Qu.sooner && Qu.wont !== Qu.paid,
+      `somebody who saw can be paid (${Qu.cost} Betties; ${Qu.sixInTen} of 40 townsfolk take it) or frightened into silence, or not, and then they tell the sooner ("${Qu.paid}", "${Qu.wont}", "${Qu.scared}", "${Qu.not}")`);
+    check(Qu.out?.[0] === 0 && Qu.out[1] && Qu.out[2] === 'steal' && Qu.says && Qu.once === null, `a secret can come out: it costs you with the town, it is known, and the one who talked says so once ("${Qu.says}")`);
+    check(Ca.caught && Ca.after < 3 && Ca.replies?.length === 4 && /Put it back/.test(Ca.replies.join()) && Ca.gave?.join() === '0,true,0' && Ca.keeps?.join() === '0,1,0' && Ca.left === 3 && Ca.price > 0 && Ca.walk?.[0] === 'steal' && Ca.walk[1] === 'cold' && Ca.run === 'steal',
+      `whoever's it is catches you at it and says so: put it back and it lies where it lay, talk them round and it is yours, pay (${Ca.price}), or go, and then it is proved (${J(Ca.replies)})`);
+    check(St.gear?.every(Boolean) && St.night < 6 && St.near < 2.6 && /light/i.test(St.light?.[0]) && St.light[1].length === 4 && St.lamp > 0.9 && St.lampAt < 0.05 && St.shines && !St.again && St.back && St.held && !St.withLight,
+      `out at night with no light Gus comes over with his lantern up (in his hand to ${St.lampAt} m, and it lights the street), asks once a night, and not at all if you carry one ("${St.go}")`);
+    check(!St.walking && St.creep < 10 && St.creepSays?.[1]?.length === 2 && /good enough|had to ask|boring|If you say so/.test(St.through || '') && St.after === 1 && St.asks < 6 && St.suspect?.[1]?.length === 4 && St.packReplies?.length === 4 && St.clean && !St.twice, `creeping about by the store is asked about, walking there is not, and you can talk your way past them ("${St.through}"); suspected, you are asked once a day and your pack looked in ("${St.pack}" "${St.clean}")`);
+    check(St.found && St.took === 0 && St.proof && St.fineReplies?.length === 3 && St.or?.length === 4 && /You owe a fine: \d+ Betties/.test(St.owes) && !St.notYet && St.owe && St.paid?.[0] && St.paid[1] === null,
+      `stolen goods in it are taken and are proof; the fine can be paid, worked off or sat out, or owed, and they ask again another day (${St.owes})`);
+    check(St.no && St.bad?.every(Boolean), `saying no to a search is allowed, and looks bad ("${St.no}")`);
+    check(Ch.comes < 6 && Ch.says?.[1]?.[0] === '“All right. I’ll come.”' && Ch.on && /Remy: /.test(Ch.stop) && Ch.fights < 6 && Ch.wields === 'watch_club' && Ch.club?.[0] && !Ch.club[1] && Ch.hits > 0 && Ch.hurt >= 25 && Ch.gives < 2 && Ch.give,
+      `with proof they come for you; walk off and it is a chase ("${Ch.stop}") with the club off the belt and in the fist (${Ch.hits} blows, ${Ch.hurt} health); hands down and standing still is giving up`);
+    check(Ch.speed > 5.4 && Ch.speed < 6.2 && Ch.clip === 'Sprint_Loop' && Ch.lost > 13 && Ch.lost < 16 && Ch.over, `Nola runs at ${Ch.speed} m/s, faster than you; and they give up ${Ch.lost} s after losing sight of you`);
+    check(/Get the shotgun/.test(Gu.says) && Gu.gone === 'gus' && Gu.comes < 6 && Gu.from < 4 && Gu.aims < 20 && Gu.true > 0.995 && Gu.hands?.[0] < 0.03 && Gu.hands[1] < 0.03 && Gu.range < 14.5 && Gu.other > 5 && Gu.fires < 6 && Gu.lowers < 5 && Gu.slung?.[0] && !Gu.slung[1],
+      `a gun in your hand: Gus comes out of the visitor center with the shotgun, both hands on it (${Gu.hands?.join(' and ')} m), the barrels on you, and fires; put yours away and his goes on his back again (${J(Gu)})`);
+    const N = Lk.night || {}, Ma = Lk.mark || {}, Th = Lk.three || {};
+    check(N.shown?.[0] === 'Somebody carried you here.' && N.shown.at(-1) === 'They took back what you stole.' && N.day === 1 && N.time === '7:00' && N.at < 1.5 && N.mug === 0 && N.thefts === 1 && N.health && N.lines === 'The watch has nothing on you.' && /Nobody look at me/.test(Lk.out?.at(-1)) && Lk.who,
+      `knocked out you wake in the lock-up: a night of dark lines, what you stole is taken back, and at seven one of them lets you out by the visitor center (${J(N.shown)}; ${J(Lk.out)})`);
+    check(Ma.marked && Ma.look === 'thief' && Ma.shown?.filter((x) => /^Gus: /.test(x)).length === 3 && /thief’s mark/.test(Ma.line) && Th.days === 3 && Th.time === '7:00' && Th.bar === 0 && Th.fine === 150 && Th.shown?.length === 3,
+      `a second theft is the thief's mark, put on by Gus and drawn on your wrist; a killing is three days, your weapons, and ${Th.fine} Betties owed (${J(Th.shown)})`);
+    check(Am.sheet?.[0] === 'Working off your fine' && /Carry 11 crates/.test(Am.sheet[1]) && /The pay goes to Amos\./.test(Am.sheet[2]) && !Am.junie && !Am.done?.[0] && Am.done[1] === 0 && Am.done[2] === null && Am.end?.[0] && Am.nets?.[0] === 'The pay goes to the winter stores.' && Am.near && Am.begun && Am.one === 1 && !Am.late?.[0] && Am.late[1],
+      `a fine can be worked off with crates, for no pay, or by mending nets on the beach; leave it two days and it is owed again (${J(Am.sheet)}; ${J(Am.end)})`);
+    check(To.sus && To.only === null && To.hook && To.table?.join('|') === '1,3||2,4,5|3,4||1,2,3,4,5,7' && To.shut?.[0] && To.shut[1] && !To.open, `people who suspect you say so, once a day, and see the hook; nobody says a line the table keeps from them; and those who hate you keep the door shut ("${To.sus}" "${To.hook}" "${To.shut?.[1]}")`);
+    check(To.goes < 15 && To.kneels === 'Fixing_Kneeling' && To.beside < 2 && To.said?.length === 3 && To.known?.[0] && To.known[1] && /anybody|Nobody|accident|fault|just happened/.test(To.nobody || ''), `one of the watch goes to a body, kneels by it (${To.beside} m), and says whether somebody did it (${J(To.said)}; "${To.nobody}")`);
+  }
+};

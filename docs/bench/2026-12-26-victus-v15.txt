@@ -1,0 +1,180 @@
+WASTELAND BENCHMARK v15, build d7298ea
+People, all on screen:
+  25 people: avg 143.1 fps, 1% low 92.1, worst 14 ms, 294 calls, 345k tris, yardstick 8.8 ms
+    typical: 7.0 ms apart, work 5.3 (scene 0.1 crowd 0.2 people 0.2 anim 0.3 physics 0.2 sound 0.1 draw 4.3), gpu 2.1
+    slowest 1%: 10.9 ms apart, work 6.2 (scene 0.1 crowd 0.1 people 0.2 anim 0.3 physics 0.2 sound 0.1 draw 5.0), gpu 2.5
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 10 slowest (big 0), 12 in all (big 0)
+  50 people: avg 111.9 fps, 1% low 70.8, worst 14 ms, 400 calls, 440k tris, yardstick 8.5 ms
+    typical: 7.4 ms apart, work 8.2 (crowd 0.3 people 0.3 anim 0.4 physics 0.2 draw 6.9), gpu 5.7
+    slowest 1%: 14.1 ms apart, work 9.0 (scene 0.1 crowd 0.2 people 0.2 anim 0.6 physics 0.3 blood 0.1 draw 7.4), gpu 4.2
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 8 slowest (big 0), 16 in all (big 0)
+  75 people: avg 93.4 fps, 1% low 69.7, worst 16 ms, 498 calls, 526k tris, yardstick 8.0 ms
+    typical: 11.0 ms apart, work 10.3 (scene 0.1 crowd 0.4 people 0.3 anim 0.5 physics 0.2 draw 8.6 hud 0.1), gpu 6.9
+    slowest 1%: 14.3 ms apart, work 11.3 (crowd 0.3 people 0.3 anim 0.6 physics 0.3 draw 9.7 hud 0.1), gpu 6.0
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 7 slowest (big 0), 9 in all (big 0)
+  100 people: avg 73.5 fps, 1% low 39.5, worst 29 ms, 576 calls, 592k tris, yardstick 7.8 ms
+    typical: 13.9 ms apart, work 12.8 (crowd 0.3 people 0.3 anim 0.7 physics 0.2 draw 11.0 hud 0.1), gpu 8.3
+    slowest 1%: 25.3 ms apart, work 21.0 (crowd 0.4 people 0.5 anim 1.2 physics 0.4 blood 0.1 draw 18.3 hud 0.1), gpu 15.1
+    beats: 99% at 17 ms, 1% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 5 slowest (big 0), 2 in all (big 0)
+  50 people, low detail: avg 120.1 fps, 1% low 65.1, worst 21 ms, 391 calls, 417k tris, yardstick 8.7 ms
+    typical: 7.0 ms apart, work 7.6 (crowd 0.3 people 0.2 anim 0.3 physics 0.2 draw 6.5), gpu 4.9
+    slowest 1%: 15.4 ms apart, work 8.9 (crowd 0.3 people 0.3 senses 0.1 anim 0.4 physics 0.1 draw 7.6), gpu 5.0
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 8 slowest (big 0), 12 in all (big 0)
+  50 people, plain sea and sky: avg 110.8 fps, 1% low 45.9, worst 28 ms, 401 calls, 440k tris, yardstick 9.2 ms
+    typical: 7.4 ms apart, work 8.1 (crowd 0.3 people 0.2 anim 0.4 physics 0.2 draw 6.8), gpu 5.6
+    slowest 1%: 21.8 ms apart, work 18.6 (scene 0.1 crowd 0.5 people 0.6 anim 0.7 physics 0.5 sound 0.1 draw 15.8 hud 0.1), gpu 13.4
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 8 slowest (big 0), 13 in all (big 0)
+  50 people, steady 30: avg 28.8 fps, 1% low 28.3, worst 35 ms, 388 calls, 432k tris, yardstick 11.7 ms
+    typical: 34.8 ms apart, work 9.8 (input 0.1 scene 0.1 crowd 0.5 people 0.4 anim 0.5 physics 0.5 sound 0.1 draw 7.6 hud 0.1), gpu 7.4
+    slowest 1%: 35.3 ms apart, work 9.5 (input 0.1 crowd 0.5 people 0.3 anim 0.4 physics 0.5 sound 0.1 draw 7.4 hud 0.1), gpu 7.1
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 4 in all (big 2)
+  100 people, steady 30: avg 28.8 fps, 1% low 28.4, worst 35 ms, 583 calls, 599k tris, yardstick 11.4 ms
+    typical: 34.8 ms apart, work 14.8 (input 0.1 scene 0.1 crowd 0.5 people 0.5 senses 0.1 anim 0.7 physics 0.3 draw 12.3 hud 0.1), gpu 12.9
+    slowest 1%: 35.2 ms apart, work 16.0 (input 0.1 scene 0.2 crowd 0.4 people 0.4 senses 0.1 combat 0.1 anim 0.8 physics 0.3 draw 13.5), gpu 13.1
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 7 in all (big 0)
+  50 people at night with the lamps lit, steady 30: avg 28.8 fps, 1% low 28.2, worst 36 ms, 383 calls, 425k tris, yardstick 11.5 ms
+    typical: 34.8 ms apart, work 9.6 (input 0.1 scene 0.1 crowd 0.4 people 0.4 anim 0.4 physics 0.4 sound 0.1 draw 7.6 hud 0.1), gpu 7.7
+    slowest 1%: 35.4 ms apart, work 8.8 (scene 0.1 crowd 0.3 people 0.5 anim 0.4 physics 0.3 draw 7.1), gpu 7.0
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 4 in all (big 2)
+A gunfight (blood at its limits):
+  50 people in a gunfight, steady 30: avg 28.8 fps, 1% low 28.2, worst 36 ms, 438 calls, 679k tris, yardstick 11.1 ms
+    typical: 34.8 ms apart, work 14.6 (scene 0.1 crowd 0.4 people 0.4 combat 0.9 anim 0.5 physics 0.9 blood 0.1 draw 11.3 hud 0.1), gpu 9.5
+    slowest 1%: 35.5 ms apart, work 12.2 (scene 0.1 crowd 0.3 people 0.2 senses 0.1 combat 0.1 quests 0.1 anim 0.5 physics 1.2 draw 9.5), gpu 6.6
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 9 in all (big 0)
+A fire (flames and breakage at their limits):
+  50 people with fire and breakage, steady 30: avg 28.8 fps, 1% low 28.3, worst 35 ms, 343 calls, 629k tris, yardstick 11.3 ms
+    typical: 34.8 ms apart, work 11.7 (scene 0.1 crowd 0.4 people 0.4 anim 0.5 physics 0.8 fire 0.4 sound 0.1 draw 8.8 hud 0.1), gpu 8.9
+    slowest 1%: 35.3 ms apart, work 11.8 (scene 0.1 crowd 0.4 people 0.5 senses 0.2 anim 0.3 physics 0.3 fire 0.8 sound 0.1 draw 9.0 hud 0.2), gpu 9.9
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 6 in all (big 0)
+Limp bodies (as many moving as may):
+  50 people with limp bodies, steady 30: avg 28.8 fps, 1% low 27.5, worst 37 ms, 342 calls, 752k tris, yardstick 11.2 ms
+    typical: 34.8 ms apart, work 11.9 (scene 0.1 crowd 0.4 people 0.4 anim 0.5 physics 1.8 sound 0.1 draw 8.5 hud 0.1), gpu 9.6
+    slowest 1%: 36.3 ms apart, work 11.8 (input 0.1 crowd 0.4 people 0.4 anim 0.3 physics 2.4 fire 0.1 draw 7.9 hud 0.1), gpu 10.0
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 6 in all (big 0)
+People in the water (going over, swimming, climbing out):
+  50 people with some in the water, steady 30: avg 28.8 fps, 1% low 27.8, worst 37 ms, 413 calls, 566k tris, yardstick 11.1 ms
+    typical: 34.8 ms apart, work 11.2 (input 0.1 scene 0.1 crowd 0.5 people 0.6 anim 0.7 physics 0.7 sound 0.1 draw 8.3 hud 0.1), gpu 7.9
+    slowest 1%: 36.0 ms apart, work 10.5 (input 0.1 scene 0.1 crowd 0.3 people 0.5 combat 0.1 anim 0.7 physics 1.0 draw 7.7 hud 0.1), gpu 7.5
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 5 in all (big 2)
+A brawl (six pairs, half of them with pry bars):
+  50 people in a brawl, steady 30: avg 28.8 fps, 1% low 28.3, worst 35 ms, 351 calls, 664k tris, yardstick 11.0 ms
+    typical: 34.8 ms apart, work 12.8 (input 0.1 scene 0.1 crowd 0.4 people 0.7 anim 1.5 physics 0.4 sound 0.1 draw 9.3 hud 0.1), gpu 10.5
+    slowest 1%: 35.3 ms apart, work 12.1 (scene 0.1 crowd 0.3 people 0.6 senses 0.1 combat 0.1 anim 1.7 physics 0.2 draw 8.9), gpu 9.8
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 6 in all (big 0)
+The new Jonah and Wren, worn by the whole crowd:
+  50 people on the new bodies, steady 30: avg 28.8 fps, 1% low 28.3, worst 35 ms, 347 calls, 442k tris, yardstick 11.2 ms
+    typical: 34.8 ms apart, work 10.0 (input 0.1 scene 0.1 crowd 0.5 people 0.4 anim 0.5 physics 0.5 sound 0.1 draw 7.9 hud 0.1), gpu 7.2
+    slowest 1%: 35.3 ms apart, work 8.8 (crowd 0.3 people 0.4 senses 0.1 anim 0.5 physics 0.4 draw 7.0 hud 0.1), gpu 6.4
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 4 in all (big 2)
+Town size, whole town in view (50 people):
+  9 buildings: avg 133.0 fps, 1% low 35.9, worst 35 ms, 357 calls, 373k tris, yardstick 7.6 ms
+    typical: 7.0 ms apart, work 6.3 (scene 0.1 crowd 0.2 people 0.3 anim 0.4 physics 0.2 draw 5.0), gpu 3.4
+    slowest 1%: 26.3 ms apart, work 21.5 (crowd 0.3 people 0.4 anim 0.5 physics 0.5 sound 0.1 draw 19.6 hud 0.1), gpu 14.3
+    beats: 99% at 17 ms, 1% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 9 slowest (big 0), 11 in all (big 0)
+  23 buildings: avg 126.6 fps, 1% low 49.1, worst 63 ms, 468 calls, 409k tris, yardstick 8.3 ms
+    typical: 7.0 ms apart, work 7.2 (crowd 0.3 people 0.2 anim 0.3 physics 0.2 draw 6.1), gpu 4.8
+    slowest 1%: 20.4 ms apart, work 16.1 (crowd 0.3 people 0.4 senses 0.1 combat 0.1 anim 0.4 physics 0.2 draw 14.5 hud 0.1), gpu 11.6
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 2 of the 9 slowest (big 0), 10 in all (big 0)
+  37 buildings: avg 114.5 fps, 1% low 70.5, worst 15 ms, 580 calls, 442k tris, yardstick 8.7 ms
+    typical: 7.1 ms apart, work 8.0 (crowd 0.2 people 0.2 anim 0.3 physics 0.2 draw 6.9), gpu 5.8
+    slowest 1%: 14.2 ms apart, work 8.8 (crowd 0.3 people 0.3 anim 0.7 physics 0.2 sound 0.1 draw 7.1), gpu 5.1
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 8 slowest (big 0), 8 in all (big 0)
+  51 buildings: avg 111.3 fps, 1% low 70.6, worst 14 ms, 692 calls, 477k tris, yardstick 7.9 ms
+    typical: 7.6 ms apart, work 8.4 (crowd 0.3 people 0.2 anim 0.3 physics 0.2 draw 7.2), gpu 5.8
+    slowest 1%: 14.2 ms apart, work 9.1 (scene 0.1 crowd 0.2 people 0.2 anim 0.4 physics 0.1 draw 7.8 hud 0.1), gpu 6.5
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 1 of the 8 slowest (big 0), 4 in all (big 0)
+Drawn only as far as the fog (D-118):
+  50 people, steady 30, drawn to the fog’s end: avg 28.8 fps, 1% low 28.2, worst 36 ms, 380 calls, 422k tris, yardstick 11.4 ms
+    typical: 34.8 ms apart, work 10.0 (input 0.1 scene 0.1 crowd 0.5 people 0.4 anim 0.5 physics 0.4 sound 0.1 draw 7.8), gpu 7.2
+    slowest 1%: 35.4 ms apart, work 11.8 (input 0.1 scene 0.2 crowd 0.2 people 0.4 senses 0.1 anim 0.8 physics 0.3 draw 9.6), gpu 9.6
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 4 in all (big 2)
+  51 buildings, drawn to the fog’s end: avg 105.2 fps, 1% low 63.6, worst 21 ms, 692 calls, 477k tris, yardstick 7.4 ms
+    typical: 8.6 ms apart, work 8.8 (crowd 0.3 people 0.2 anim 0.3 physics 0.2 draw 7.6), gpu 6.2
+    slowest 1%: 15.7 ms apart, work 11.2 (scene 0.1 crowd 0.2 people 0.3 anim 0.3 physics 0.1 sound 0.1 draw 9.9 hud 0.1), gpu 7.2
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 7 slowest (big 0), 9 in all (big 0)
+Again, hot (the end of the run):
+  50 people, steady 30 (again, hot): avg 28.8 fps, 1% low 28.4, worst 35 ms, 396 calls, 439k tris, yardstick 11.4 ms
+    typical: 34.8 ms apart, work 10.1 (input 0.1 scene 0.1 crowd 0.5 people 0.4 anim 0.5 physics 0.4 sound 0.1 draw 8.0), gpu 7.4
+    slowest 1%: 35.3 ms apart, work 10.4 (scene 0.1 crowd 0.3 people 0.5 combat 0.1 anim 0.5 physics 0.4 draw 8.4), gpu 6.5
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 1 of the 2 slowest (big 0), 5 in all (big 0)
+  50 people in a gunfight, steady 30 (again, hot): avg 28.8 fps, 1% low 28.1, worst 36 ms, 440 calls, 672k tris, yardstick 11.2 ms
+    typical: 34.8 ms apart, work 15.2 (scene 0.1 crowd 0.4 people 0.4 combat 1.0 anim 0.5 physics 1.1 blood 0.1 sound 0.1 draw 11.5 hud 0.1), gpu 10.8
+    slowest 1%: 35.5 ms apart, work 13.9 (scene 0.1 crowd 0.4 people 0.3 combat 0.1 anim 0.4 physics 1.8 draw 10.5 hud 0.1), gpu 9.7
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 9 in all (big 0)
+  50 people with limp bodies, steady 30 (again, hot): avg 28.8 fps, 1% low 28.1, worst 36 ms, 337 calls, 746k tris, yardstick 12.2 ms
+    typical: 34.8 ms apart, work 10.7 (scene 0.1 crowd 0.4 people 0.4 anim 0.5 physics 1.0 sound 0.1 draw 8.1 hud 0.1), gpu 8.4
+    slowest 1%: 35.6 ms apart, work 9.8 (scene 0.1 crowd 0.3 people 0.4 senses 0.1 anim 0.6 physics 0.4 draw 7.8), gpu 6.7
+    beats: 0% at 17 ms, 100% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 2 slowest (big 0), 5 in all (big 2)
+Cluttered room (the pub):
+  30 loose objects: avg 143.6 fps, 1% low 123.6, worst 14 ms, 198 calls, 244k tris, 1 awake, yardstick 9.1 ms
+    typical: 7.0 ms apart, work 3.8 (scene 0.1 crowd 0.1 people 0.1 anim 0.4 physics 0.1 draw 2.8), gpu 1.6
+    slowest 1%: 8.1 ms apart, work 3.8 (crowd 0.1 people 0.2 anim 0.4 physics 0.1 draw 2.9), gpu 1.5
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 10 slowest (big 0), 10 in all (big 0)
+  55 loose objects: avg 143.6 fps, 1% low 117.8, worst 13 ms, 232 calls, 247k tris, 5 awake, yardstick 8.0 ms
+    typical: 7.0 ms apart, work 4.0 (crowd 0.1 people 0.1 anim 0.3 physics 0.1 sound 0.1 draw 3.0), gpu 1.5
+    slowest 1%: 8.5 ms apart, work 3.6 (crowd 0.1 people 0.1 anim 0.3 physics 0.2 sound 0.1 draw 2.7), gpu 1.7
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 10 slowest (big 0), 11 in all (big 0)
+  105 loose objects: avg 141.8 fps, 1% low 69.9, worst 18 ms, 305 calls, 249k tris, 18 awake, yardstick 7.5 ms
+    typical: 7.0 ms apart, work 4.6 (crowd 0.1 people 0.1 anim 0.4 physics 0.3 sound 0.1 draw 3.5), gpu 1.8
+    slowest 1%: 14.3 ms apart, work 10.1 (input 0.1 scene 0.1 crowd 0.2 people 0.2 anim 0.6 physics 0.4 sound 0.1 draw 8.5), gpu 5.2
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 10 slowest (big 0), 13 in all (big 0)
+  205 loose objects: avg 142.8 fps, 1% low 84.0, worst 14 ms, 449 calls, 264k tris, 45 awake, yardstick 7.7 ms
+    typical: 7.0 ms apart, work 5.4 (scene 0.1 crowd 0.1 people 0.1 anim 0.3 physics 0.4 sound 0.1 draw 4.2), gpu 2.4
+    slowest 1%: 11.9 ms apart, work 6.0 (scene 0.1 crowd 0.1 anim 0.3 physics 0.5 draw 4.8), gpu 2.9
+    beats: 100% at 17 ms, 0% at 33 ms, 0% at 50 ms or more; memory clear-outs before 0 of the 10 slowest (big 0), 17 in all (big 0)
+Held 30 FPS with: up to 100 people on screen; up to 51 buildings in view; up to 205 loose objects in a room.
+Steady 30: 50 people 100% on the beat, 0% late, worst 35 ms; 100 people 100% on the beat, 0% late, worst 35 ms; 50 people at night with the lamps lit 100% on the beat, 0% late, worst 36 ms; 50 people in a gunfight 100% on the beat, 0% late, worst 36 ms; 50 people with fire and breakage 100% on the beat, 0% late, worst 35 ms; 50 people with limp bodies 100% on the beat, 0% late, worst 37 ms; 50 people with some in the water 100% on the beat, 0% late, worst 37 ms; 50 people in a brawl 100% on the beat, 0% late, worst 35 ms; 50 people on the new bodies 100% on the beat, 0% late, worst 35 ms; 50 people, drawn to the fog’s end 100% on the beat, 0% late, worst 36 ms; 50 people (again, hot) 100% on the beat, 0% late, worst 35 ms; 50 people in a gunfight (again, hot) 100% on the beat, 0% late, worst 36 ms; 50 people with limp bodies (again, hot) 100% on the beat, 0% late, worst 36 ms.
+Processor speed: the yardstick (the same small sum, timed after every step) took 7.4 ms at its fastest (51 buildings, drawn to the fog’s end) and 12.2 ms at its slowest (50 people with limp bodies, steady 30 (again, hot)): 61% of full speed there. The processor slowed during the run: steps with a longer yardstick look worse than they are.
+Per system, 50 people, steady 30 (typical frame, slowest 1% in brackets, against the phase 1 budget):
+  Sending the picture to the graphics chip: 7.6 ms (7.4) of 11 - ok
+  Animation: 0.5 ms (0.4) of 1.5 - ok
+  Crowd steering: 0.5 ms (0.5) of 1 - ok
+  Physics and movement (the player and loose things): 0.5 ms (0.6) of 1.5 - ok
+  People's decisions (clock and schedules): 0.4 ms (0.3) of 1.5 - ok
+  Senses and memory: 0.0 ms (0.0) of 1.5 - ok
+  Combat basics: 0.0 ms (0.0) of 1 - ok
+  Characters, factions and reputation: 0.0 ms (0.0) of 0.5 - ok
+  Quests and dialogue: 0.0 ms (0.0) of 0.5 - ok
+  Interface and compass: 0.1 ms (0.1) of 0.7 - ok
+  Sound: 0.1 ms (0.1) of 0.5 - ok
+  Sea, sky, ground details, lights, blood, fire and the rest of the scene: 0.1 ms (0.1) of 0.3 - ok
+  The game's own work in all: 9.8 ms (9.5) of 24 - ok
+  Graphics chip: 7.4 ms (7.1) of 22 - ok
+  Only at work while you play, so judged by the play lines below: Characters, factions and reputation; Quests and dialogue; Interface and compass.
+  Not built yet: loading what is near (until the map reaches past what you can see, D-059).
+Per system in play, the 20 s you played before this run (Goodhaven, 52 people there at the end; 100% of frames on the beat, 0% late; the slowest 1% takes in loading at doors):
+  Sending the picture to the graphics chip: 4.4 ms (6.4) of 11 - ok
+  Animation: 0.5 ms (0.7) of 1.5 - ok
+  Crowd steering: 0.2 ms (0.3) of 1 - ok
+  Physics and movement (the player and loose things): 0.4 ms (0.4) of 1.5 - ok
+  People's decisions (clock and schedules): 0.5 ms (0.6) of 1.5 - ok
+  Senses and memory: 0.0 ms (0.0) of 1.5 - ok
+  Combat basics: 0.0 ms (0.0) of 1 - ok
+  Characters, factions and reputation: 0.0 ms (0.0) of 0.5 - ok
+  Quests and dialogue: 0.0 ms (0.0) of 0.5 - ok
+  Interface and compass: 0.2 ms (0.3) of 0.7 - ok
+  Sound: 0.0 ms (0.1) of 0.5 - ok
+  Sea, sky, ground details, lights, blood, fire and the rest of the scene: 0.1 ms (0.1) of 0.3 - ok
+  The game's own work in all: 6.4 ms (8.8) of 24 - ok
+  Graphics chip: timed only in the benchmark (its line is above)
+Phase 1 check (the design brief: "a Chromebook benchmark run holds a steady 30 with every part inside its time budget"):
+  A steady 30 with 50 people: held (100% of frames on the beat, 0% late; held means 98% or more).
+  Every part inside its budget: yes, in the benchmark and in play.
+In a gunfight (50 people, steady 30; 156 marks of blood, 12 parts lying about, 48 marks on bodies): work 14.6 ms (12.2) of 24, of it sending the picture 11.3 of 11, the shooting 0.9 and blood 0.1; graphics chip 9.5 ms of 22; 100% on the beat, 0% late
+In a fire (50 people, steady 30; 3 fires on the ground, 4 people alight, 282 pieces of fire (tongues of flame, lumps of smoke, sparks), 4 skins of fire, 84 patches of burned flesh, 150 broken pieces): work 11.7 ms (11.8) of 24, of it sending the picture 8.8 of 11 and fire 0.4; graphics chip 8.9 ms of 22; 100% on the beat, 0% late
+With limp bodies (50 people, steady 30; 14 lying limp, 4 of them moving, 12 knocked down while it was measured): work 11.9 ms (11.8) of 24, of it sending the picture 8.5 of 11 and the bodies with the rest of the physics 1.8 of 1.5; graphics chip 9.6 ms of 22; 100% on the beat, 0% late
+With people in the water (50 people, steady 30; 7 swimming, 1 on the ladders, 11 over the edge while it was measured): work 11.2 ms (10.5) of 24, of it sending the picture 8.3 of 11 and people's decisions with their swimming 0.6 of 1.5; graphics chip 7.9 ms of 22; 100% on the beat, 0% late
+In a brawl (50 people, steady 30; 12 people fighting, 6 of them with pry bars, 68 blows thrown while it was measured): work 12.8 ms (12.1) of 24, of it sending the picture 9.3 of 11, people's decisions 0.7 of 1.5 and animation 1.5 of 1.5; graphics chip 10.5 ms of 22; 100% of frames on the beat.
+Drawn to the fog’s end (167 m, not 200 m), 50 people, steady 30: 380 draw calls (388 before), 422k triangles (432k), sending the picture 7.8 ms (7.6), graphics chip 7.2 ms (7.4), 28.8 fps (28.8)
+Drawn to the fog’s end (167 m, not 200 m), 51 buildings: 692 draw calls (692 before), 477k triangles (477k), sending the picture 7.6 ms (7.2), graphics chip 6.2 ms (5.8), 105.2 fps (111.3)
+Hot, 50 people, steady 30: 100% on the beat (100% the first time), work 10.1 ms (9.8), sending the picture 8.0 (7.6), graphics chip 7.4 (7.4), yardstick 11.4 ms (11.7)
+Hot, 50 people in a gunfight, steady 30: 100% on the beat (100% the first time), work 15.2 ms (14.6), sending the picture 11.5 (11.3), graphics chip 10.8 (9.5), yardstick 11.2 ms (11.1)
+Hot, 50 people with limp bodies, steady 30: 100% on the beat (100% the first time), work 10.7 ms (11.9), sending the picture 8.1 (8.5), graphics chip 8.4 (9.6), yardstick 12.2 ms (11.2)
+In the pub with its lights (30 loose objects): work 3.8 ms (3.8), graphics chip 1.6 ms, 100% of frames at 17 ms (uncapped)
+loading: pub 2689 ms (OVER 1000), store 2447 ms (OVER 1000), house 40 ms, town 426 ms (town: building 312, merging 46, walking map 55, shaders 7)
+Through the doors 50 times (town and pub): memory in use 316 MB before, 233 after, 316 at most (0: 316, 10: 298, 20: 296, 30: 293, 40: 282, 50: 233); on the graphics card 391 shapes and 219 pictures before, 392 and 219 after; loading the pub 60 ms the first time, 74 the last, 137 at most; the town 436 ms the first time, 355 the last, 471 at most
+render 1536x864 (full screen), resolution 1, shadows on, anim LOD on, detail high, frame rate uncapped (steps uncapped unless marked), sound on, blood on
+screen 1536x864 dpr 1.25
+gpu: ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) (graphics timer available)
+cores 12, memory 8 GB
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36

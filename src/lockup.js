@@ -37,7 +37,7 @@ export function makeLockup({ player, crimes, watch, hud, dead, skip, go, exit, d
         s.marked = true; api.onMarked?.();
       }
       for (const L of kill ? W.dark.three : W.dark.night) if (!L.if || (L.if === 'carried' && how.carried) || (L.if === 'taken' && taken)) { await show(L.text); if (L.if === 'carried') await show(W.self.wake); }
-      let mins = (LOCKUP.out - clock.minutes + 1440) % 1440; if (mins < LOCKUP.least * 60) mins += 1440; if (kill) mins += 2880; skip(Math.round(mins));
+      let mins = (LOCKUP.out - clock.minutes + 1440) % 1440; if (mins < LOCKUP.least * 60) mins += 1440; if (kill) mins += 2880; skip(Math.ceil(mins));
       sheet.health = Math.max(sheet.health, Math.round(sheet.maxHealth * LOCKUP.health)); sheet.stamina = sheet.maxStamina; player.puffed = false; heard('door');
       const who = watch.letsOut(n); await go('town', exit); watch.reset(true);
       player.gone = false; const m = who ? director.hold(who, door) : null; if (m) { m.obj.position.set(...door); m.yaw = Math.atan2(exit.pos[0] - door[0], exit.pos[2] - door[2]); m.lampUp = false; if (m.spot) m.spot.yaw = m.yaw; }

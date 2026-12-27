@@ -47,12 +47,12 @@
       // Taken while it glows, from beside it, as a player takes it. (D-084: this froze the game for good. No test had
       // ever taken a thing from near enough for it to be glowing.)
       { let errors = 0; const onErr = () => { errors++; }; addEventListener('error', onErr);
-        me(gt.x, gt.z + 1.2); await frames(14); const had = P.sheet.count('rounds'), f0 = __wl.renderer.info.render.frame;
+        me(gt.x, gt.z + 1.2); await frames(14); const had = P.sheet.count('rounds'), drawsWas = window.__T?.draws; if (window.__T) __T.draws = 1; const f0 = __wl.renderer.info.render.frame;      // (every frame drawn here: the freeze it looks for was in the drawing)
         glow.take = { glowing: shown(boxThing) && shown(gunThing), took: P.takeIntoPack(boxThing) };
         await frames(12); glow.take.rounds = P.sheet.count('rounds') - had; if (glow.take.rounds > 0) P.sheet.remove('rounds', glow.take.rounds);
         // And a thing cleared away while it is in your hands (the oldest severed part is, when a seventh falls).
         glow.take.inHands = !!P.pickUp(gunThing); await frames(4); a.removeLoose(gunThing); await frames(12);
-        glow.take.handsEmpty = !P.held; glow.take.drawn = __wl.renderer.info.render.frame - f0; glow.take.errors = errors; glow.take.lightLeft = !!(boxThing.glow || gunThing.glow);
+        glow.take.handsEmpty = !P.held; glow.take.drawn = __wl.renderer.info.render.frame - f0; if (window.__T) __T.draws = drawsWas; glow.take.errors = errors; glow.take.lightLeft = !!(boxThing.glow || gunThing.glow);
         removeEventListener('error', onErr); }
       a.removeLoose(mug); glow.most = GLOW.most;
     }

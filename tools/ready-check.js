@@ -17,7 +17,7 @@
     // (And every one of them works: a paint whose program cannot be built draws nothing.)
     { const gl = W.renderer.getContext(); R.broken = D.filter((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).length; }
     // The freeze log: a stall is written down with what it was, a loaded place is not.
-    R.stage = 'freeze'; const F = W.freezes, k = F.list.length, top = Math.max(0, ...F.list.map((e) => e.ms)); let once = true; const s0 = performance.now(); P.update = function (...x) { if (once) { once = false; while (performance.now() - s0 < 1600 + top) { /* still */ } } return update.apply(P, x); }; for (let i = 0; i < 40 && !F.list.some((x) => x.ms > 1300 + top); i++) await wait(150); P.update = update; const e = F.list.filter((x) => x.ms > 1300 + top).pop(); R.freeze = e ? [Math.round(e.work) > 1200, e.parts[0]?.[0], F.log('x').includes(' ms  Goodhaven')] : null; void k;
+    R.stage = 'freeze'; const F = W.freezes, k = F.list.length, top = Math.max(0, ...F.list.map((e) => e.ms)); let once = true; P.update = function (...x) { if (once) { once = false; __T.jump(1600 + top); } return update.apply(P, x); }; for (let i = 0; i < 40 && !F.list.some((x) => x.ms > 1300 + top); i++) await wait(150); P.update = update; const e = F.list.filter((x) => x.ms > 1300 + top).pop(); R.freeze = e ? [Math.round(e.work) > 1200, e.parts[0]?.[0], F.log('x').includes(' ms  Goodhaven')] : null; void k;
     R.stage = 'done';
   } catch (e) { R.error = String(e.stack || e); }
   P.sheet.hurt = own; P.update = update; W.setTime(was / 60); W.clock.held = held; return R;

@@ -737,7 +737,7 @@ export class NPC {
   }
 
   arrive(instant = false) {
-    const s = this.spot; this.setHurry(false);
+    const s = this.spot; this.setHurry(false); this.stoodAt = this.obj.position.y;
     this.agent.resetMoveTarget();
     this.queued = null;
     if (s.type === 'exit') { this.left = true; this.state = 'act'; this.timer = 1e9; this.onArrive?.(s); return; }     // through the door: gone
@@ -751,7 +751,9 @@ export class NPC {
       // Rest the seat of the trousers on the seat (s.seatH above the floor); a smaller person sits a little higher.
       const f = sitForward * this.scale, up = (s.seatH ?? sitBottom) - sitBottom * this.scale;
       this.obj.position.set(s.seat.x + Math.sin(s.yaw) * f, s.seat.y + up, s.seat.z + Math.cos(s.yaw) * f);
-      this.keepSpace(this.obj.position);
+      this.keepSpace(this.obj.position); this.perch = null;
+      // (Onto a stool they go up as they sit: they were put at its height in one frame, 32 cm, before they had begun to. D-145.)
+      if (!instant && Math.abs(s.seat.y + up - this.stoodAt) > 0.02) { this.perch = { from: this.stoodAt, to: s.seat.y + up, t: 0, dur: clips.Sitting_Enter.duration }; this.obj.position.y = this.stoodAt; }
       const sat = this.actAnim || 'Sitting_Idle_Loop';
       if (instant) this.play(sat, { fade: 0 });
       else { this.play('Sitting_Enter', { once: true }); this.queued = { t: clips.Sitting_Enter.duration - 0.05, name: sat }; }
@@ -964,7 +966,7 @@ export class NPC {
   leave(area) {
     if (this.spot.type === 'sit') {
       this.play('Sitting_Exit', { once: true });
-      this.state = 'rise'; this.timer = clips.Sitting_Exit.duration;
+      this.state = 'rise'; this.timer = clips.Sitting_Exit.duration; const y = this.obj.position.y; this.perch = Math.abs(y - this.spot.approach.y) > 0.02 ? { from: y, to: this.spot.approach.y, t: 0, dur: this.timer } : null;      // (and down off it as they stand)
     } else this.next(area);
   }
 
@@ -2083,6 +2085,7 @@ export class NPC {
         this.glide(front, this.spot.approach, true);
       }
     } else if (this.state === 'glide') this.stepGlide(dt, area);
+    if (this.perch) { const P = this.perch; if (this.state !== 'act' && this.state !== 'rise') this.perch = null; else { P.t += dt / P.dur; o.position.y = P.from + (P.to - P.from) * THREE.MathUtils.smoothstep(P.t, 0.12, 0.8); if (P.t >= 1) this.perch = null; } }
     o.rotation.y = this.yaw;
     // (Alight and rolling: turned about the line the body lies along, kept at its own height above the ground.)
     // (The limp in animate() leans a body too, and eases any lean away: it leaves a burning body alone. The first

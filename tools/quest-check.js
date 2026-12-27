@@ -17,7 +17,7 @@
   const aim = (o) => { const c = __wl.camera.position, dx = o.x - c.x, dy = o.y - c.y, dz = o.z - c.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); P.syncCamera(); };
   const npc = (id) => D.byId[id].npc;
   const vals = () => ({ council: r2(ST.value('council')), cult: r2(ST.value('cult')), town: r2(ST.value('town')) });
-  const slipsFrom = (n) => Q.since(n).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
+  const slipsFrom = (n) => Q.since(n).filter((s) => !/^Found: /.test(s.plain)).map((s) => s.plain + (s.small ? ' / ' + s.small : ''));
   const sheet = () => Q.sheets().find((s) => s.id === 'pamphlets') || null;
   const say = (n, ...picks) => {
     if (!n || !T.start(n)) return null;
