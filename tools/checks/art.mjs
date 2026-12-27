@@ -111,7 +111,7 @@ export const measures = ({ page2, check, fs }) => {
       for (const gr of (g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }])) {
         const m = ms[gr.materialIndex] || ms[0]; if (!m) continue;
         const img = m.map?.image, custom = m.isShaderMaterial || (m.onBeforeCompile && String(m.onBeforeCompile).length > 40);
-        if (img && !custom && (img.width > 1024 || img.height > 1536)) big.push(`${img.src?.split('/').pop() || 'painted'} ${img.width}x${img.height}`);   // (the ground's paint map is data, not a picture)
+        if (img && !custom && (img.width > 1024 || img.height > 1536) && !(!img.src && img.height <= 512 && img.width <= 1536)) big.push(`${img.src?.split('/').pop() || 'painted'} ${img.width}x${img.height}`);   // (the ground's paint map is data, not a picture; a person painted small, in a jacket over a sweater, is three pages of 512 side by side: less than one picture of 1024)
         if (custom || m.isMeshBasicMaterial || m.userData.backdrop || m.transparent || m.alphaTest > 0 || o.isSkinnedMesh) continue;
         if (!mats.has(m.uuid)) mats.set(m.uuid, { name: img?.src?.split('/').pop() || (img ? `${o.name || o.parent?.name || 'painted'} (${img.width} px)` : '#' + m.color.getHexString()), m, img, d: [], area: 0 });
         const r = mats.get(m.uuid);

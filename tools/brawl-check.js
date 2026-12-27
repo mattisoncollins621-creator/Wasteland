@@ -55,7 +55,8 @@
     // ---- 3. Yours: found, raised, swung, held across ----
     out.stage = 'yours'; a = await empty();
     { const Y = out.yours = {}, d = a.dynamics.find((x) => /^pry_bar/.test(x.id)); Y.pier = d ? { on: a.surfaceAt(d.body.translation().x, d.body.translation().z, 0), kind: d.mesh.name } : null; P.sheet.remove('pry_bar', P.sheet.count('pry_bar') || 0); P.wield = null; await wait(500);
-      if (d) P.takeIntoPack(d); Y.has = P.hasBar; if (!P.hasBar) P.sheet.add('pry_bar', 1); await until(() => P.wield === 'pry_bar', 4000); Y.first = P.wield; Object.defineProperty(P, 'locked', { value: true, configurable: true });
+      // (Hands down first: taken with your fists up, it is only told of, and stays in the pack. Once in some eight runs they were still up from the part before.)
+      Y.fists = W.body.fists; W.body.fists = false; P.fistsUp = false; await wait(120); if (d) P.takeIntoPack(d); Y.has = P.hasBar; if (!P.hasBar) P.sheet.add('pry_bar', 1); await until(() => P.wield === 'pry_bar', 4000); Y.first = P.wield; Object.defineProperty(P, 'locked', { value: true, configurable: true });
       const key = (type) => dispatchEvent(new KeyboardEvent(type, { code: 'KeyF', bubbles: true })), tap = async () => { key('keydown'); await wait(60); key('keyup'); await wait(120); };
       me(3, -14); await tap(); Y.tap = P.wields; await tap(); Y.down = [W.body.fists, P.wields]; /* (held, F opens the wheel: D-141) */ const held = async () => { key('keydown'); const up = await until(() => W.wheel.open, 3000); key('keyup'); await wait(80); return up; }; Y.opens = await held(); W.wheel.point(0, 1); W.wheel.pick(); await wait(80); Y.held = [W.body.fists, P.wields]; await held(); Y.lit = W.wheel.lit; W.wheel.pick(); await wait(200); Y.again = P.wields;
       // Four swings at somebody: the bar's head is on them at the moment it is counted.
