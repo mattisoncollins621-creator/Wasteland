@@ -21,7 +21,7 @@
       { const line = `"${p.title}" ${p.by === 'ludo' ? 'made for this game by Matt with Ludo.ai' : 'Kevin MacLeod (incompetech.com)'}`; if (lines.includes(line) && credit.includes(line)) out.credited++; if (p.by !== 'ludo') out.macleod = (out.macleod || 0) + 1; }
       if (document.getElementById('mus_' + k)) out.rows++;
       // and it plays in this browser: its time moves (silently here)
-      { const a = new Audio(new URL(`assets/music/${p.file}`, document.baseURI)); a.muted = true; const ok = await a.play().then(() => true, () => false); if (ok) { await wait(450); if (a.currentTime > 0.1 && a.duration > 30) out.playable++; a.pause(); } a.removeAttribute('src'); }
+      { const a = new Audio(new URL(`assets/music/${p.file}`, document.baseURI)); a.muted = true; const ok = await a.play().then(() => true, () => false); if (ok) { for (let i = 0; i < 80 && !(a.currentTime > 0.1); i++) await new Promise((r) => (window.__T?.real.st || setTimeout)(r, 100)); if (a.currentTime > 0.1 && a.duration > 30) out.playable++; a.pause(); } a.removeAttribute('src'); }
     }
     out.licence = credit.includes('Licensed under Creative Commons: By Attribution 4.0') && credit.includes('https://creativecommons.org/licenses/by/4.0/');
     out.setting = [...document.getElementById('setMusic').options].map((o) => o.value).join(' ');

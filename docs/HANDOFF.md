@@ -35,8 +35,10 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 ## Publishing
 
 1. Commit the code first. Then `npm run deploy` (build, `node tools/lint.mjs`, `node tools/smoke-test.mjs`, then
-   `node tools/deploy.mjs`, which publishes to gh-pages and stamps the short commit). About 50 minutes for some 380
-   checks, so run it in the background, writing to a log, and poll the log for `^ok`, `^FAIL`, `Published`, `exit`.
+   `node tools/deploy.mjs`, which publishes to gh-pages and stamps the short commit). About 17 minutes for some 550
+   checks, so run it in the background, writing to a log, and poll the log for `^FAIL`, `^FLUKE`, `^FAILED`, `Published`, `^exit`.
+   A `FLUKE` (failed once, then passed twice by itself) does not stop a publish: name it in the report to Matt and fix it (his card, Dec 26).
+   Before a build is published, run everything once with other dice too (`node tools/smoke-test.mjs --seed 2`).
 2. Then `git push origin HEAD`. Hold docs commits until the run has finished, so the published commit is the code
    that was tested. Publish only from a full pass.
 3. While a test or a deploy runs in the repo folder: do not build there, do not run `tools/view-shots.mjs` or the
@@ -47,12 +49,14 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 5. **A side copy to build in while a pass runs:** `git worktree add /home/claude/ww -b <branch>`, with a link to the packages folder (`ln -s /home/claude/wasteland/node_modules`). Never commit that link: merged
    to main it takes the packages folder's place (D-130's night; `npm ci` puts it back; `.gitignore` now covers it). Build there with `npx vite build --outDir dist2` and look with `DIST=dist2 PORT=4196 node tools/dev/step.mjs ...`.
 
-## The test machine
+## The checks (D-145)
 
-About 7 frames a second in town, with the game's time capped at 0.1 s a frame. A new check counts its waits on
-the game's clock, not the wall's. `player.update` is not called while the handbook or a page is open. The test
-browser gives pointer lock without a click, and tells the page so more than a frame late (D-099). `__wl` on the
-page holds what the checks reach. Frame rates measured here mean nothing; only Matt's Chromebook says.
+- `node tools/smoke-test.mjs` runs all of `tools/checks/*.mjs`, two at a time, each in a browser of its own that starts from the same save. `node tools/smoke-test.mjs law gore` runs only those; `--not a,b`, `--seed 2`, `--once` (no second look), `--real` (the wall clock), `--shots`. Needs a fresh `npx vite build`.
+- **A new check** is a new file there: `export default async ({ page2, check, fs, ... }) => {...}`, with `export const opts = { place: 'pub', real: true, deaths: 1, menu: true }` if it needs them. The long ones that run inside the page stay in `tools/*-check.js`. It may count on nothing another check did, and need not tidy up after itself.
+- **Time in a check is the test's own** (`tools/checks/clock.js`): 30 frames a second of game time, moving only while an awaited check waits or steps the game by hand (`__wl.step(dt)`), and still while things load. Never wait in a loop on `performance.now()`: use `__T.jump(ms)`. One frame in 15 is drawn (`__T.draws = 1` for all of them).
+- **If you step `player.update` by hand,** step the solid world with it (`W.area.world.step()`), or your body is left behind and you sink.
+- When a check fails, first find out which it is: a fault in the game, or in the check.
+- `__wl` on the page holds what the checks reach. The test browser gives pointer lock without a click. Frame rates measured here mean nothing; only Matt's own computers say.
 
 ## Helper scripts (`tools/dev/`)
 
@@ -100,7 +104,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: build D, clothes and armor, when Matt says go
 
-**The live build is `d7298ea`** (557 checks, none failed): build C, nine guns, their ammunition, worn guns, spears and the flare (D-142), and no more stops on Windows, with a freeze log (D-144). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
+**The live build is `a45af19`** (554 checks in 61 parts): build C, nine guns, their ammunition, worn guns, spears and the flare (D-142); no more stops on Windows, with a freeze log (D-144); and better checks (D-145). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
 **Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names): clothes fitted to the old bodies would be fitted twice.
 
@@ -276,7 +280,7 @@ What it left that a later build will meet:
 - **A quick way to look at things:** step the game's clock by hand (take over `requestAnimationFrame` and
   `performance.now` before the page loads) and draw only the pictures wanted. Two hundred seconds of town take about ten.
 
-## Where things stand (2026-12-26, after build B)
+## Where things stood (2026-12-26, after build B)
 
 - **Phase 4, build B (hand weapons, the wheel, wear and repair) is published** (D-141): `0a6522b`, 536 checks; benchmark v15, saves version 8.
 - **Phase 4, build A (the law and the watch) was published** (D-140): `78b102f`, 518 checks.

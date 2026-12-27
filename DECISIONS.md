@@ -4218,6 +4218,32 @@ His words, on the Victus with the RTX 3050 on: "now the game plays at 140 fps or
 
 *Not tested:* on Windows at all. Only his laptop can say whether the stops are gone.
 
+**D-145. Better checks: each in a game of its own, on its own clock, with the same dice (Dec 26).** Published as `a45af19` (553 of 554 checks in 61 parts, and one fluke, `music`, fixed since). Saves version 8, benchmark v15 (not raised).
+
+Matt, Dec 26: "How can we make these checks work better? If they continue to fail, we should probably have a better system." On cards: it is done now, before build D; and a check that fails once and then passes twice by itself does not stop a publish, but he is told which it was, and it gets fixed. One that keeps failing still blocks.
+
+*What was wrong.* Eleven failures on Dec 26: one was a real fault in the game, five were things an earlier check had left behind (a crime, a revolver, a message on the screen), five were luck or timing. All the checks ran one after another in one game, by the wall clock, at about seven frames a second, with new dice every time. A full run took 38 to 50 minutes.
+
+*What it is now* (`tools/smoke-test.mjs`, `tools/checks/`):
+
+- **A clean start.** Sixty-one parts, each in a browser of its own that starts from the same save (made by the first part, through the character creator, as a player would). Nothing one does reaches another, and one can be run alone: `node tools/smoke-test.mjs law gore`.
+- **No luck.** The same dice each time (`--seed 2` for others), and a clock of its own (`tools/checks/clock.js`): 30 steady frames a second of the game's own time, however slow this machine is, which stands still while things load. It draws one frame in fifteen, which is most of the time saved. The benchmark and the old saves still go by the wall clock.
+- **Two at a time,** so a full run takes about 15 minutes.
+- **A second look.** What failed is run twice more by itself: `FLUKE` (passed both times, does not block) or `FAILED`.
+
+Every check of the old run is in the new one; two of them, no errors in the console and nobody dying who should not, are now asked of each part. It was run twice before publishing, once with other dice, and 554 passed both times. On the third run, the publish itself, 553 passed and one was the first `FLUKE`: `music` gave each piece half a second to start, and with the machine busy one had not. It now waits for the piece itself (eight seconds at most).
+
+*Real faults it found, on its first run:*
+
+- **Somebody sitting down on a stool at the bar went up 32 cm in one frame,** and came down the same way. Now it is eased over the sitting down and the getting up (`perch`, `src/npc.js`): 5 cm at most in a frame.
+- **Three days in the lock-up could let you out at 6:59** (`src/lockup.js` rounded the wait down).
+
+*What was wrong in the checks themselves:* a hand-stepped run that left your solid body behind, so that you sank through the street; a step by hand that did not tell the game a talk was over, so the watch held their blows; a wait that never ended on the new clock.
+
+*Dice that never change can hide what only happens now and then.* So before a build is published, everything is also run once with other dice, for information.
+
+*Matt's laptop again, with the RTX 3050 on and D-144 in* (`docs/bench/2026-12-26-victus-v15.txt`): 50 people 112 frames a second, 100 people 74, the whole town 111; all thirteen steps held at 30 kept every beat; the worst single frame 37 ms, against 146 before. "While shooting it didn't freeze and this time the game still seemed to play much better." The processor is the limit there too (12.8 ms of work with 100 people, 11 of it sending the picture). The pub and the store take about 2.5 s to load the first time, because their paints' programs are made then.
+
 ## Open items
 
 - **After D-144, for Matt's laptop:** whether it still freezes; if so, the freeze log. The benchmark again with the RTX 3050 on (the first run was on the other chip, D-143).
