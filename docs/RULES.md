@@ -253,6 +253,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **A shotgun takes off a limb only inside 3 metres, and only from somebody it has put down** (Matt's card, Dec 26). "Blood and gore" turns it off | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **A flare over the town lights the street and brings the watch**, and is no crime (Matt's card, Dec 26). With somebody hurt or dead there they never say that nobody is (Matt, Dec 26) | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
+| **The game never stops to make a drawing program in the middle of play** (Matt's laptop, Dec 26). What first appears in play is handed to `ready.stand` while the place loads | Build (`tools/ready-check.js`) | Passing (D-144) |
 | **Eli, Beau, Royce and the drifter never tell**; Faye and Price write it down (the Story chat) | Build (`tools/law-check.js`) | Passing (D-140) |
 | Nobody runs from a raised bar or raised fists (Matt, Dec 24: "It depends on your intent"); they look at it | Build | Kept (D-133) |
 | Sprinting, jumping and dragging cost stamina, about 20 seconds of running from full (Matt's card, Dec 24; `BREATH` in `src/player.js`) | Build (`tools/brawl-check.js`) | Passing (D-133) |

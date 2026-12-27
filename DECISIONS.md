@@ -4198,8 +4198,29 @@ Matt said "Go" on Dec 26 at 11:54. His cards for it: **worn guns** "Misses more,
 - *Single slow frames* (146 ms with limp bodies, 97% on the beat when done again; 76 ms with 23 buildings): once each, in different systems, so most likely Windows busy in the background. To be read again too.
 - **Steady 30 is 28.8 on his screen:** it refreshes 144 times a second, and 30 does not go into 144 (five refreshes are 34.7 ms). Nothing breaks. For phase 8, with the higher setting: count refreshes, and offer a rate that fits the screen (36, 48, 72).
 
+**D-144. The stops on Matt's laptop: every paint's drawing program made while a place loads, and kept; and a freeze log (Dec 26).** Published as `d7298ea` (557 checks, none failed). Saves version 8, benchmark v15 (not raised).
+
+His words, on the Victus with the RTX 3050 on: "now the game plays at 140 fps or more, however, for some reason the frame rate is dipping down to 20 during some scenes"; on cards: at dusk or night, and in fights, fire or blood; a few seconds, then fine; plugged in. Later: "this game freezes a lot on this laptop for some reason, it didn't do that on any other computer."
+
+*Why.* A paint's drawing program (a shader) is made the first time something wearing it is drawn. On Windows the browser builds each one again for Direct3D, and the game stands still for it; the Chromebook and the phone do not have that step. Counted with a trap in the page over the checks for fights, blood, law, guns and building 4: about 280 made in the middle of play.
+
+- **The lamps:** a paint has a program for each number of lights, so all of the town's were made again at the first dusk.
+- **The hurt:** the 3D library throws a program away with the last paint that uses it. Each person who bled and was then gone had theirs made again for the next, about 50 times in one check.
+- **What is only there once something has happened:** flesh, soaked clothes, heads and arms off, a glow, a muzzle flash, lit windows.
+
+*What was done* (`src/ready.js`). A program once made is kept. What is not in the scene yet has a stand-in of three points (`ready.stand`, `ready.like`). The first time a place loads, all of it is drawn once, one dot wide, with the lamps out and with them lit. In the middle of play: none now (`tools/ready-check.js`), but for two that paint a tattoo or a scar on, once. The town is the same to the last dot by day and by night. The first load of each place takes a little longer.
+
+*The freeze log* (`src/freezes.js`; "Copy freeze log" in the menu, by the benchmark): each time a frame takes a tenth of a second or more and two and a half times the usual, how long it was, where, which part of the game it was in, and what was made or sent to the graphics card in it. Kept in memory only, and sent nowhere. If anything still freezes there, this is what to ask him for.
+
+*For whoever adds a paint:* something that first appears in the middle of play (a wound, a burst, a new effect) is handed to `ready.stand` while the place loads, or it stops the game on Windows.
+
+*His laptop:* Ryzen 5 7535HS, RTX 3050 6 GB, 8 GB of memory (7.21 usable), a 144 Hz screen at 1920 x 1080. The memory is the tight part.
+
+*Not tested:* on Windows at all. Only his laptop can say whether the stops are gone.
+
 ## Open items
 
+- **After D-144, for Matt's laptop:** whether it still freezes; if so, the freeze log. The benchmark again with the RTX 3050 on (the first run was on the other chip, D-143).
 - **The watch (D-140), Matt, Dec 26:** "seems to be fine for now, I won't know for sure what I think until the other things are built for it." Ask again after stealth (build 5) and the fences (build 6). He now has an HP Victus with its own graphics card as well; the Chromebook stays the target, and a higher graphics setting is phase 8's.
 - **After D-142, for Matt's eyes, ears and hands:** the twelve gun sounds; how each gun feels and kicks; whether worn guns are too poor; limbs off close up; the flare at night and its frame rate; the watch coming to it.
 - **After D-138, for Matt's eyes and ears:** the eight new sounds; how the badly hurt look and how long they last; whether bandaging is worth it; the molotov's throw and its fire; bullet holes; the dog; the frame rate with fires and wounded people at once.

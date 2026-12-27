@@ -100,7 +100,7 @@ page holds what the checks reach. Frame rates measured here mean nothing; only M
 
 ## Next: build D, clothes and armor, when Matt says go
 
-**The live build is `eea4a9a`** (555 checks, none failed): build C, nine guns, their ammunition, worn guns, spears and the flare (D-142). **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
+**The live build is `d7298ea`** (557 checks, none failed): build C, nine guns, their ammunition, worn guns, spears and the flare (D-142), and no more stops on Windows, with a freeze log (D-144). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
 **Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names): clothes fitted to the old bodies would be fitted twice.
 
