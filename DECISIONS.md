@@ -4287,7 +4287,7 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Made from** the Art chat's pictures (apron, vest, helmet, diver's jacket: with the first clothes; gloves: `art/gloves/`, eight). No credits were spent.
 - Still two draws a person, whatever they wear.
 
-**Published** as `BUILD_ID` (Dec 27): CHECKS.
+**Published** as `6cd6116` (Dec 27): 568 of 568 checks.
 
 **Not tested:** how it runs and feels on the laptop and the Chromebook; the first time through a door there; a controller turning the figure; how the clothes look to Matt in motion.
 

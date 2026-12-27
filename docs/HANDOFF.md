@@ -105,7 +105,7 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 
 ## Next: build 5, stealth, when Matt says go
 
-**The live build is `BUILD_ID`** (CHECKS): clothes and armor (D-148), the eight named people on the new bodies (D-147), build C, nine guns, their ammunition, worn guns, spears and the flare (D-142); no more stops on Windows, with a freeze log (D-144); and better checks (D-145). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
+**The live build is `6cd6116`** (568 checks in 62 parts): clothes and armor (D-148), the eight named people on the new bodies (D-147), build C, nine guns, their ammunition, worn guns, spears and the flare (D-142); no more stops on Windows, with a freeze log (D-144); and better checks (D-145). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
 **Build D is done: clothes and armor (D-148) and the eight named people on the new bodies (D-147).** The eight's things are `TOWN` in `src/base.js`, made by `tools/people/town.py` (`WHO`, `SPEC`, `FACES`), `loose.py` (coats, aprons) and `worn.py` (cap, glasses); a look says `faceOf`, `hat`, `glasses`, `brow`, `beardHair`; `keepLook` holds their pictures for the whole game. The rest of the town follows the same way in phase 5.
 
