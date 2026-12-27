@@ -17,6 +17,15 @@ const clamp = (x) => Math.max(0, Math.min(1, x)), smooth = (a, b, x) => { const 
 const KNOB = [0.037, -0.052, 0.0084], DOOR = [0.012, -0.029, 0], LEVER = [0, 0.0018, -0.1053], GATE = [0.022, 0.02, -0.135], TOP = [0, 0.078, -0.14];
 /** wall: metres from your eyes at which a long barrel starts to come up out of the way of one; up: how far it does (radians); back: and how far it comes back first */
 const NONE = [0, 0, 0, 0], LOW = { up: 0.95, back: 0.1 };
+/**
+ * Looking down with a long gun at your hip (Matt, Dec 27: "the stock appears to bend upwards towards me"): it is held where your view points, and straight down that is in at your own
+ * stomach, with the stock up behind your shoulder. past: how far down (radians) it goes with your view; then: how much of the rest it follows. At your eye it goes all the way.
+ */
+export const DROOP = { past: 0.85, then: 0.22 };
+/** Your right elbow with a long gun at your hip: which way it points (right, up, forward), and how far it does. */
+const ELBOW = { way: [0.3, 0.6, -1], bent: 0.95 }, _f = new THREE.Vector3();
+/** How much further up than your view it points, looking `down` radians below level. */
+export const droop = (down, aimed = 0) => (down > DROOP.past ? (down - DROOP.past) * (1 - DROOP.then) * (1 - aimed) : 0);
 
 /** Where the back ends of its barrels are, beside the pin it turns on. */
 const endsOf = (kind) => (kind === 'flare_gun' ? [[0, 0.0303, 0.046]] : [[-0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055], [0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055]]);
@@ -105,12 +114,18 @@ const WAYS = {
   side: { f: [-0.3, 0.3, -0.9], n: [-0.9, -0.2, 0.25], pose: 'grip', off: [0.1, 0.035] },
 };
 
+const H0 = (kind) => !!holdOf(kind).two;
+/** The view's directions as a long gun goes by them. */
+function lifted(V, long, aimed) {
+  const e = long ? droop(Math.asin(Math.max(-1, Math.min(1, -V.F.y))), aimed) : 0; if (!e) return V;
+  const F = V.F.clone().multiplyScalar(Math.cos(e)).addScaledVector(V.U, Math.sin(e)).normalize(); return { ...V, F, U: new THREE.Vector3().crossVectors(V.R, F).normalize() };
+}
 /**
  * Where the gun and both hands are. B: the body (src/body.js); kept: the left hand's own business, if it has a lantern in it. Sets B.gunAt, and puts the hands
  * in `out`. frame, at, dirn, palmOn: the body's own, for the view's directions and for a palm on a place.
  */
 export function gunGoals(B, player, out, kept, { frame, at, dirn, palmOn, sway, dt }) {
-  const V = frame(1), G = player.gun, kind = G.kind, H = holdOf(kind), P = placesOn(kind), a = B.aimed, k = B.gunKick, o = (B.gunDoes = gunState(kind, G, B.reloadFor, B.loadN)), rl = o.pose, stock = H.stock;
+  const V = lifted(frame(1), H0(player.gun.kind), B.aimed), G = player.gun, kind = G.kind, H = holdOf(kind), P = placesOn(kind), a = B.aimed, k = B.gunKick, o = (B.gunDoes = gunState(kind, G, B.reloadFor, B.loadN)), rl = o.pose, stock = H.stock;
   // (A wall in front of it: a long barrel comes back, and then up out of its way. A shot brings it straight down again.)
   const reach = -P.muzzle.z + H.hip[2], tight = H.two || kind === 'sawed_off' ? clamp((reach + 0.12 - (player.wallAhead ?? 9)) / 0.5) * (1 - 0.6 * rl) : 0; B.low = (B.low || 0) + ((B.flashT > 0 || G.cool > 0.05 ? tight * 0.3 : tight) - (B.low || 0)) * Math.min(1, dt * 9);
   const eye = [0, -P.sight - 0.0005 - H.over, H.near], q = H.hip.map((h, i) => h + (eye[i] - h) * a), w = 1 - (1 - sway.aiming) * a, S = B.sway, bob = player.bob, st = bob?.on ? bob.amp : 0;
@@ -129,7 +144,9 @@ export function gunGoals(B, player, out, kept, { frame, at, dirn, palmOn, sway, 
     if (!stock) { const side = way([1, 0, 0.35]), n = side.clone().negate(), f = new THREE.Vector3().crossVectors(n, U).normalize(); return palmOn(1, p.clone().addScaledVector(side, 0.016).addScaledVector(U, -0.02), f, n, HAND_POSES.grip, 1, gripAlong(0.02)); }
     const c = about([0.013, -0.004, 0.03], LEVER, turnBy), s = 0.98 - turnBy, f = way([-0.1, -Math.cos(s), -Math.sin(s)]), n = way([-0.96, -0.12, -0.2]); return palmOn(1, on(c), f, n, HAND_POSES.grip, 1, gripAlong(0.022));
   };
-  out.r = grips(o.r?.way === 'lever' ? o.r.turn : 0); out.r.firm = B.gunHeld > 0.3; B.gunAt.byHand = !o.r || o.r.way === 'lever';
+  // (A long one at your hip: that elbow is back behind it. Left to hang out to the side it had the wrist folded past a right angle, just below what you see.)
+  const back = H.two ? (1 - a) * (1 - rl) : 0;
+  out.r = grips(o.r?.way === 'lever' ? o.r.turn : 0); out.r.firm = B.gunHeld > 0.3; if (back > 0.01) { out.r.bent = back * ELBOW.bent; out.r.elbow = V.R.clone().multiplyScalar(ELBOW.way[0]).addScaledVector(_f.set(V.F.x, 0, V.F.z).normalize(), ELBOW.way[2]); out.r.elbow.y += ELBOW.way[1]; } B.gunAt.byHand = !o.r || o.r.way === 'lever';
   const goes = (sg, h, from) => {
     const W = WAYS[h.way], f = way(W.f), n = way(W.n), c = on(h.at).addScaledVector(f, 0), to = palmOn(sg, c.addScaledVector(n, -W.off[1]), f, n, W.pose, 1, W.off[0]);
     // (Away for a round: down toward your pack, and back.)
