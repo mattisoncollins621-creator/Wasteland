@@ -64,6 +64,7 @@
       const stopped = { clock: r2(C.total - t0), walker: walker ? r2(Math.hypot(walker.obj.position.x - w0[0], walker.obj.position.z - w0[1])) : null };
       const hp = faye.obj.position, c = __wl.camera.position, want = Math.atan2(-(hp.x - c.x), -(hp.z - c.z));
       const turned = { off: r2(Math.abs(Math.atan2(Math.sin(want - P.yaw), Math.cos(want - P.yaw)))), from: r2(Math.abs(Math.atan2(Math.sin(want - yawOff), Math.cos(want - yawOff)))), fov: r2(__wl.camera.fov) };
+      for (let i = 0; i < 70 && mouth <= 0.3; i++) { await raf(); mouth = Math.max(mouth, faye.headMesh.morphTargetInfluences[__wl.MOUTH.index] || 0); }      // (some dice open with a pause)
       // by number, by the arrows and E, back with Q, and away with Q
       key('Digit1'); await raf(); const one = T.read();
       key('KeyQ'); await raf(); const back = T.read();
