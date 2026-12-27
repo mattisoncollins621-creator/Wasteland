@@ -525,7 +525,9 @@ export async function buildTown(settings) {
 
   // Armor to try out (build D, D-148), past the guns on the same side. The apron belongs on a hook in the smokehouse and the diver's jacket at the salvage yard (phase 5), and
   // in the finished game the Company's vest and helmet are only in main quest 6: here for now (Matt, Dec 27: "Putting them on the pier to try out is fine for now").
-  for (const [k, x, z, yaw] of [['company_vest', -1.42, 4.5, 1.45], ['company_helmet', -0.92, 4.46, 1.2], ['leather_apron', -0.5, 4.62, 1.5], ['diver_jacket', -1.36, 5.02, 1.62]]) { const d = a.thing(`${k}-1`, k, [PIER_X + x, 0.1 + FOLDED[k][1], QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); }
+  // (On a table: people walked through them on the planks, and took them along.)
+  { const [x0, z0] = [PIER_X - 1.5, QUAY + 4.45], top = 0.775; a.place(F.makeTable(), [x0, 0, z0], { collider: [0.95, 0.8, 0.95] });
+    for (const [k, x, z, yaw] of [['company_vest', -0.14, -0.2, Math.PI / 2], ['company_helmet', 0.29, -0.2, 1.3], ['diver_jacket', -0.18, 0.22, 0.05], ['leather_apron', 0.24, 0.24, -0.1]]) { const d = a.thing(`${k}-1`, k, [x0 + x, top + FOLDED[k][1] + 0.004, z0 + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); } }
 
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });

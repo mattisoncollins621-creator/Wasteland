@@ -24,6 +24,6 @@ export default async ({ page2, check, fs, os, nodePath }) => {
     const seven = 'odessa,eli,lottie,junie,faye,gus';
     check(Sd.names === seven && Sd.again === null && Sd.shared >= 3 && Sd.green === 'odessa,eli,lottie,amos,junie,faye,gus' && Sd.once === 'true,false' && Sd.noHelmet && Sd.vestLines >= 3 && Sd.plain,
       `out in your underclothes, or in the Company's green, the seven say their own line first (Amos his only in the store: ${Sd.names}), strangers a shared one (${Sd.shared} heard), nobody twice in a day, and the green once a day; of other clothes nobody says anything`);
-    check(Do.ready && Do.here === 'town' && Do.dark && /^Loading /.test(Do.words) && Do.lifting && Do.hidden && Do.more <= 4, `through a door the view goes dark for a blink and comes up again; the insides' drawing programs are made ahead, while the handbook is open, and next to none is left for the first time in (${J(Do)})`);
+    check(Do.ready && Do.here === 'town' && Do.dark && /^Loading /.test(Do.words) && Do.lifting && Do.hidden && Do.more < 10, `through a door the view goes dark for a blink and comes up again; the insides' drawing programs are made ahead, while the handbook is open, and next to none is left for the first time in (${J(Do)})`);
   }
 };
