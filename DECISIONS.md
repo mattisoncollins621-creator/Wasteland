@@ -4271,10 +4271,32 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 
 **Left as it is:** the far version of a coat (from 17 m) has a ragged hem, not to be seen from there. The sisters' white sash widens for a moment when one throws a punch.
 
+**D-148. Clothes and armor, the turning figure, and doors that are a blink (build D, Dec 27).** Matt's cards, Dec 27: the picture of the pages, "Yes, like the picture"; whether the figure tries on what is only picked, "No, only what I'm wearing". The Story chat's words are "Phase 4 words", part 11, final the same morning.
+
+- **Five places:** a top, pants and boots, one piece of armor over the top, a hat, gloves; and a bag, as before. Sixteen things to wear, each with the Story chat's name and words. **What you wear is what is seen on you**, on your own hands and legs, in the figure and to other people. With nothing on you are in an undershirt and long gray drawers (Matt's card, Dec 20).
+- **You start in what you chose on the page where Jonah or Wren is made.** It is "pants" there and everywhere (Matt). A save from before this puts those on, so it still plays.
+- **The Pack's Clothes section** is by place, with a dot for what is on, and each thing says what it stops beside what you have on there. **The figure** is you, drawn by the game's own renderer and copied to the page (`src/figure.js`): drag it, or the right stick, or the two arrows. The You page has it too, in place of the cartoon.
+- **What it stops** goes by where a blow lands, which is new: a top the body and the arms (the red shirt's sleeves are rolled), pants the legs, a hat the head. Of 100, the Company's vest lets 53 through to the body, its helmet 56 to the head, the diver's jacket 68 to the body and arms (58 of a club), the apron 76 and only from in front. The caps stop nothing, as their words say. Nothing helps in a fire. A townsperson's clothes stop what they did.
+- **Armor wears** by what lands on it (about 22 hard blows to beat up, for the vest), never falls apart, and worn right through still does half. It is fixed with the same kits and bench as weapons: it comes off, is worked on in your hands, and goes on again.
+- **Gloves** are painted from the Art chat's flat sheet onto your own jointed hands. They hide the thief's hook, the exile's, and any tattoo on a hand while they are on (Matt).
+- **Blood** stays on your hands through a change of clothes, unless gloves go on or come off.
+- **Where:** the four tops, four pairs of pants, the knit cap and the fingerless gloves are on tables under Amos's shop window, and his until he sells things (build 6). The vest, the helmet, the apron and the diver's jacket are on a table on the east side of the pier to try out: Matt, Dec 27, "Putting them on the pier to try out is fine for now". In the finished game the vest and helmet are only in main quest 6, the apron on a hook in the smokehouse, the diver's jacket at the salvage yard (phase 5). Dropped, a thing lies folded, pants over their boots, hats as they are.
+- **What people say** (part 11, sections 4 and 5): out with no pants, each of the seven has a line of their own the first time each day, strangers a shared one; in the Company's vest or helmet, their own once and a shared one once a day. Said as you go by, or in place of a greeting. Nobody thinks less of you for either.
+- **Doors are a quick fade** in place of the loading screen, which is left for starting the game and for a save. The words come up only if a place takes longer than a second. **The first time through each door** used to wait for the graphics card's programs (0.6 s of the 0.7 on the test machine, 2.5 s on Matt's laptop): they are made ahead now, in the background while the handbook is open (`ahead` in `src/main.js` and `src/ready.js`). On the test machine the pub's first load went from 713 ms to 58.
+- **Fixed on the way, for everybody on Jonah's body:** the neck was cut along the top of the shoulders, and its shading was broken there; collars had hidden it.
+- **Made from** the Art chat's pictures (apron, vest, helmet, diver's jacket: with the first clothes; gloves: `art/gloves/`, eight). No credits were spent.
+- Still two draws a person, whatever they wear.
+
+**Published** as `BUILD_ID` (Dec 27): CHECKS.
+
+**Not tested:** how it runs and feels on the laptop and the Chromebook; the first time through a door there; a controller turning the figure; how the clothes look to Matt in motion.
+
+**Left as it is:** other people's clothes cannot be taken, and disguises wait for phase 5. The crowd still wears its old outfits until then.
+
 ## Open items
 
 - **After D-147, for Matt's eyes:** the eight up close and in motion; the first load on the laptop; the frame rate with several of them near.
-- **Waiting on Matt for the rest of build D:** the picture of the new Pack and You pages (sent Dec 27), and the Story chat's words for clothes, armor, hats and gloves.
+- **After D-148, for Matt's eyes and hands:** the clothes and armor in motion, from his own eyes and on the figure; whether armor stops enough or too much; the fade at doors on the laptop, the first time and after; the right stick turning the figure; the "cloth" sound when something is put on (it is the bandage's).
 - **After D-144, for Matt's laptop:** whether it still freezes; if so, the freeze log. The benchmark again with the RTX 3050 on (the first run was on the other chip, D-143).
 - **The watch (D-140), Matt, Dec 26:** "seems to be fine for now, I won't know for sure what I think until the other things are built for it." Ask again after stealth (build 5) and the fences (build 6). He now has an HP Victus with its own graphics card as well; the Chromebook stays the target, and a higher graphics setting is phase 8's.
 - **After D-142, for Matt's eyes, ears and hands:** the twelve gun sounds; how each gun feels and kicks; whether worn guns are too poor; limbs off close up; the flare at night and its frame rate; the watch coming to it.

@@ -242,7 +242,7 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **Proof is one of three things:** caught in the act, the word of two people, or stolen goods in your pack. Anything less is suspicion, and passes in a week (Matt's cards, Dec 21 and 25) | Build (`tools/law-check.js`) | Passing (D-140) |
 | **The watch want you down, not dead.** Whatever they put you down with, you wake in the lock-up; the shotgun comes out only if you have a gun or a blade in your hand (Matt's card, Dec 25) | Build (`tools/law-check.js`) | Passing (D-140) |
 | **You can say no to a search**, and it looks bad; with proof you can't (Matt's card, Dec 25) | Build (`tools/law-check.js`) | Passing (D-140) |
-| **A second proven theft is the thief's mark**, on the wrist, over anything else there. The creator never offers it, and gloves will hide it (Matt; build D) | Build (`tools/law-check.js`) | Passing (D-140) |
+| **A second proven theft is the thief's mark**, on the wrist, over anything else there. The creator never offers it, and gloves hide it (Matt; D-148) | Build (`tools/law-check.js`) | Passing (D-140) |
 | **The law's words are the plan doc's**, every line, and nobody says a shared line the table keeps from them (Matt, Dec 25: "use the words exactly as written") | Build (`tools/lint.mjs`, `tools/law-check.js`) | Passing (D-140) |
 | **The weapon wheel is one press on the D-pad's right side and stays up** until it is pressed again or something is chosen; a tap brings back the last thing; the game goes slow, never stops (Matt, Dec 25, D-139) | Build (`tools/arms-check.js`) | Passing (D-141) |
 | **Weapons wear and never break.** Worn right through, a hand weapon does 65% of its harm (Matt's cards, Dec 25) | Build (`tools/arms-check.js`) | Passing (D-141) |
@@ -253,6 +253,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **A shotgun takes off a limb only inside 3 metres, and only from somebody it has put down** (Matt's card, Dec 26). "Blood and gore" turns it off | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **A flare over the town lights the street and brings the watch**, and is no crime (Matt's card, Dec 26). With somebody hurt or dead there they never say that nobody is (Matt, Dec 26) | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
+| **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
+| **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |
+| **The clothes' words are the plan doc's**, "Phase 4 words", part 11; it is "pants" everywhere, never "trousers" (Matt, Dec 27) | Build (`tools/lint.mjs`) | Passing (D-148) |
+| **Nobody thinks less of you for what you have on**; they only say something, about once a day (Matt, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
+| **In the finished game the Company's vest and helmet are only in main quest 6**; on the pier until then (Matt, Dec 27) | Build, at phase 6 | Waiting for phase 6 |
+| **A door is a quick fade**, not a loading screen (Matt's card, Dec 26) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **The game never stops to make a drawing program in the middle of play** (Matt's laptop, Dec 26). What first appears in play is handed to `ready.stand` while the place loads | Build (`tools/ready-check.js`) | Passing (D-144) |
 | **Eli, Beau, Royce and the drifter never tell**; Faye and Price write it down (the Story chat) | Build (`tools/law-check.js`) | Passing (D-140) |
 | Nobody runs from a raised bar or raised fists (Matt, Dec 24: "It depends on your intent"); they look at it | Build | Kept (D-133) |

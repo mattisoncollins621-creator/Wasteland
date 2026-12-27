@@ -400,6 +400,15 @@ The eight named people, from the Art tab, stage 5. Each file matches the plan do
 - **An open collar** (Eli) showed where the head's neck is let into the body's. It is drawn in round the neck, 2 cm. A shirt or a scarf at the throat needs nothing.
 - **A sash or anything that crosses the body** needs its right side drawn too (`-right.jpg`), as the sisters' is.
 
+#### Armor, hats and gloves (in the game since Dec 27, D-148; `tools/people/gear.py`)
+
+- **The vest and the diver's jacket** go 9 mm outside every top there is, so one shape fits over any of them and over the undershirt. The vest's side picture is not used: its arm hides the plates.
+- **The apron** is a panel from bib to hem that moves as whatever is behind it does, stretched between the two legs; its straps and belt are paint on each top. One picture from the front was enough for the panel.
+- **The helmet** is made from its three pictures' outlines. The strap in the picture must hang clear of the jaw, or the shell's edge cannot be told from it.
+- **The Company's mark** (`art/weapons/company-mark-new.png`) is laid on the brass discs of the vest and the helmet: the discs were drawn blank.
+- **Gloves** need the flat sheet, both sides of both, over the jointed hand's own outline; nothing else gives the fingers seams that meet. What is drawn runs on past the outline in the game's copy, or a white line shows down each finger.
+- **A cuff over a bare forearm** shows only with short sleeves; under a long one it is hidden.
+
 ## Weapons and lights (act one; pictures done, nothing built yet)
 
 **The eight pictures are done (Matt, Dec 23)** and are in `art/weapons/`, 2496 x 1664 on white: 21 weapons and lights, and new paint for

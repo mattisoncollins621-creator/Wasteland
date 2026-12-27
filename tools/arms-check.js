@@ -17,7 +17,7 @@
   const DT = 1 / 30, up = P.update.bind(P), cam = W.camera;
   /** Everything of yours a frame further: you, your body, the place, and whoever mends. */
   const step = (sec, each) => { for (let t = 0; t < sec; t += DT) { up(DT); W.step(DT); body.update(DT, P, cam, { view: 'own' }); wear.tick(DT); if (each?.(t)) return r2(t); } return r2(sec); };
-  const key = (code, type = 'keydown') => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })), S = () => P.sheet, clearPack = () => { for (const [k, n] of [...S().pack]) S().remove(k, n); S().add('bandage', 2); };
+  const key = (code, type = 'keydown') => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })), S = () => P.sheet, clearPack = () => { for (const [k, n] of [...S().pack]) if (!Object.values(S().gear).includes(k)) S().remove(k, n); S().add('bandage', 2); };
   const at = (o, v = new T.Vector3()) => o.getWorldPosition(v), onLine = (p, a, b) => { const d = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(d) / d.lengthSq())); return a.clone().addScaledVector(d, t).distanceTo(p); };
   try {
     if (hud.menuOpen()) hud.menu(false); Object.defineProperty(P, 'locked', { value: true, configurable: true }); W.watch.on = false; P.sway = 0; P.update = () => {}; let a = await empty(); W.setTime(12); clearPack(); wheel.load(null); wear.load(null);

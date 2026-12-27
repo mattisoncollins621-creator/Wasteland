@@ -3288,3 +3288,96 @@ On this coast, a flare means a boat’s in trouble. That’s why everybody looks
 - **Gus:** “Nobody’s hurt, and nothing’s on fire,” *he says.* “I’ll take it.”
 - **Remy:** “Everybody’s all right?” *He looks at the water anyway.* “All right.”
 - **Nola:** “Nobody’s hurt? I ran the whole *way!*”
+
+## Phase 4 words, part 11: clothes and armor (final, Dec 27)
+
+A copy of part 11 of the plan doc's "Phase 4 words" tab, taken 2026-12-27 (tab revision 107), for build D (D-148). Matt read it aloud. Sections 1 to 3 are plain working text, so they skip the outside review, as parts 1, 9 and 10 did; sections 4 and 5 are said out loud. It is “pants” everywhere, and never “trousers” (Matt). The game reads it from `src/data/clothes.words.json`, and the lint holds the two together.
+
+### 1. What the Pack says of each
+
+| Name | Description | Where it's found, or whose |
+| --- | --- | --- |
+| Navy sweater | A heavy wool sweater, knit by hand. The elbows have been redone twice. | One of the player’s first tops. Odile Broussard knits them, and Amos sells them |
+| Rust work coat | A canvas work coat the color of rust, so nobody can tell when it’s dirty. | One of the first tops. Amos’s store, and a hook in the Comeaux workshop |
+| Red work shirt | A red wool shirt with the sleeves rolled up. They’ve been rolled so long they won’t go down. | One of the first tops. Amos’s store. Marguerite wears one |
+| Oiled jacket | A stiff green jacket, rubbed with oil to keep the rain off. It creaks when you sit down. | One of the first tops. Amos’s store, and aboard the fishing boats |
+| Canvas pants | Brown canvas work pants and laced boots. They’ll just about stand up without you. | One of the player’s first pairs. Amos’s store. Nell and Ida wear them |
+| Wool pants and sea boots | Thick wool pants tucked into rubber boots. Your feet stay dry until the water’s over the tops. | One of the first pairs. Amos’s store, and the fish market. Gus and Marguerite wear them |
+| Cuffed denim pants | Blue denim pants with the cuffs rolled up, and plain leather boots. Whoever had them first was taller. | One of the first pairs. Amos’s store, and the salvage yard. Royce wears them |
+| Patched pants | Green work pants with a patch on each knee, and good boots. There’s a patch under one of the patches. | One of the first pairs. Amos’s store, and the Brooms’ drying shed. Tully, Beau and Nola wear them |
+| Leather apron | A heavy leather apron from the smokehouse. It covers your front, and your back’s your own problem. | A hook in the smokehouse. The Mouton sisters’, and Perrin wears one |
+| Diver’s padded jacket | A salvage diver’s jacket, padded thick against cold water and sharp metal. It helps with clubs, too. | The salvage yard. Royce’s crew |
+| Company security vest | Green Company armor with a cream stripe, made for their guards. You won’t find anything tougher. | Only on the back of Weir’s door (main quest 6). Nobody sells one, and Rourke asks for it back |
+| Company security helmet | A green Company helmet with a strap under the chin. It was made for a guard, and you’ll look like one. | Only in the last locker under the flooded room (main quest 6, optional). Rourke asks for it back |
+| Knit cap | A thick wool cap that comes down over your ears. It won’t stop anything but the wind. | Amos’s store. Junie wears one |
+| Fingerless gloves | Leather gloves with the fingers cut off, so you can still tie a knot. Your fingertips pay for it. | Amos’s store, and the net loft |
+
+The names change on the page where the player makes Jonah or Wren too: Canvas pants, Wool pants and sea boots, Cuffed denim pants, Patched pants. Until the finished game, the Company's vest and helmet may lie on the pier to try out (Matt, Dec 27).
+
+### 2. On the Pack page
+
+| When | Words |
+| --- | --- |
+| To put something on | Put it on |
+| To take it off | Take it off |
+| After its name, while it's on | wearing it |
+| Over the turning figure | What You’re Wearing |
+| The five places | Top, Pants and boots, Armor, Hat, Gloves |
+| A place with nothing in it | nothing |
+
+### 3. When armor gets worn
+
+The state after the name is part 9's, “beat up” and “badly beat up.”
+
+| When | Words |
+| --- | --- |
+| It has just become beat up | Your {armor} is getting beat up. It won’t stop as much now. |
+| It has just become badly beat up | Your {armor} is badly beat up. It still helps some, but it needs fixing. |
+
+### 4. Out in your underclothes
+
+Said in passing, or in place of a greeting.
+
+**Shared**
+
+- “Go home and get dressed, Marlowe.” (plainest)
+- “You forgot something. You forgot *most* of it.”
+- “Did the tide take your pants?”
+- “I’m looking at the sky. I’m just going to keep looking at the sky.” (Outdoors only.)
+- “It is not that warm out.”
+- A child: “Mama, that one’s not *dressed!*” (Children come in phase 5.)
+
+**One each, the first time that day**
+
+- **Odessa:** *She looks once.* “Go put something on,” *she says.*
+- **Eli:** “You’ll want a coat,” *he says.* “You can borrow mine.”
+- **Lottie:** “Pants,” *she says.* “Then beer.”
+- **Amos:** “Oh! Oh, no.” *He finds something to look at on the ceiling.* “I do sell those, you know. Clothes.” (In the store.)
+- **Junie:** “Stay right there. Don’t move. I’m getting *everybody.*”
+- **Faye:** “The handbook says business casual!” *She thinks about it.* “That’s neither one.”
+- **Gus:** “I’m not writing this one down,” *he says.* “Go home.”
+
+### 5. In the Company's vest or helmet
+
+Yes, people say something, and nobody thinks less of the player for it (Matt). In Goodhaven, that green belongs to the Company, and nobody’s seen a guard in it for two hundred years. Once each day is plenty.
+
+**Shared**
+
+- “That’s Company, isn’t it?” (plainest)
+- “You working for them now?”
+- “That’s the wrong color to wear around here.”
+- “Who are you guarding?”
+- “What’s going to fall on you?” (The helmet only.)
+
+**One each, the first time**
+
+- **Odessa:** “That’s theirs,” *she says.* “It comes off before you come in my house.”
+- **Eli:** “You look like one of the old pictures,” *he says.* “They never looked very happy.”
+- **Lottie:** “If this is an inspection, we’re closed.”
+- **Amos:** “Did somebody *sell* you that? I’d have given you a better price on a coat.”
+- **Junie:** “Where’d you *get* that? Are there more?”
+- **Faye:** “Oh, you look so *safe!*”
+- **Gus:** “I’ve already got a guard on this street,” *he says.* “It’s me.”
+- **Price:** “It suits you,” *he says.* “We’re always hiring.” (Phase 5.)
+
+Once the Rangers are in town, Rourke’s lines in main quest 6 come before any of these.
