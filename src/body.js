@@ -18,14 +18,15 @@
 // sits against an open palm. Fingers that close are for the art pass.
 import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
-import { handMark } from './base.js';
+import { gloveSheet, handMark } from './base.js';
 import { toolMesh } from './work.js';
-import { makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
+import { GLOVED, makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
 import { weaponMesh } from './bar.js';
-import { markThing, bindOf } from './blood.js';
+import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
+import { markThing, bindOf, takeMarks, bloodied } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
 import { WEAR } from './wear.js';
@@ -104,6 +105,8 @@ export class PlayerBody {
 
   /** Make (or remake) the body from a look. */
   make(look) {
+    // (Made again because you have put something on: the blood on your hands is on them yet, unless there are gloves on them now, or were; and what is on your sleeves, if they are the same ones. D-148.)
+    const was = this.look, hands = !!was && was.gloves === look.gloves && was.set === look.set, same = hands && was.top === look.top && was.armor === look.armor, red = { l: takeMarks(this.arm.l.jointed?.mesh), r: takeMarks(this.arm.r.jointed?.mesh), body: takeMarks(this.person?.body) };
     this.dispose();
     const p = this.person = makePerson(look), obj = p.obj;
     obj.rotation.order = 'YXZ';
@@ -150,7 +153,7 @@ export class PlayerBody {
       let fingers = A.c2, palm = new THREE.Vector3(-sg, 0, 0);
       if (fit) {
         fingers = new THREE.Vector3(...fit[s].y); palm = new THREE.Vector3(...fit[s].z);
-        const h = A.jointed = makeHand(s, { mode: fit.mode, skin: p.skinColour, glove: new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace) });
+        const h = A.jointed = makeHand(s, { mode: GLOVED[look.gloves] || fit.mode, sheet: gloveSheet(look.gloves), skin: p.skinColour, glove: new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace) });
         h.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fingers, palm), fingers, palm));
         h.root.scale.setScalar(fit.scale);
         // Its wrist end stays with the forearm: the anchor sits on the forearm bone where the wrist is at rest.
@@ -167,7 +170,7 @@ export class PlayerBody {
       A.rest = A.upper.position.clone();
       A.w = 0; A.set = false;
     }
-    this.look = look;
+    this.look = look; if (hands) for (const s of ['l', 'r']) bloodied(this.arm[s].jointed?.mesh, red[s]); if (same && red.body) { bloodied(p.body, red.body); p.body.userData.marks.u.bS.value = this.scale; }
   }
   dispose() {
     if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; this.gunKind = null; for (const c of this.empties?.list || []) c.obj.removeFromParent(); for (const m of Object.values(this.handRounds || {})) m.removeFromParent(); this.empties = this.handRounds = null; }
@@ -738,6 +741,7 @@ export class PlayerBody {
    * stone (an edge or a point) or an oily rag (the rest), pressing out toward its end and coming back lifted. A long one is held near its working end.
    */
   fixGoals(player, out, { frame, at, palmOn }) {
+    if (isClothes(player.fixing.kind)) return this.fixCloth(player, out, { frame, at, palmOn });
     const X = player.fixing, W = isGun(X.kind) ? acrossOf(X.kind) : armOf(X.kind), S = this.scale; let R, U, F, C;
     if (X.bench) { const s = Math.sin(X.bench.yaw), c = Math.cos(X.bench.yaw); R = new THREE.Vector3(c, 0, -s); U = UP.clone(); F = new THREE.Vector3(-s, 0, -c); C = X.bench.at.clone().addScaledVector(U, W.r + 0.004); }
     else { const V = frame(0.6); ({ R, U, F } = V); C = at(V, 0.03, -0.27 * S, 0.37 * S); }
@@ -750,10 +754,22 @@ export class PlayerBody {
     out.r = palmOn(1, c.clone().addScaledVector(lead, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);      // (flat on it: bent, the fingers went through the stone)
     this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
   }
+  /** Armor being fixed (D-148): off you and folded, on the flat of your left hand or on the workbench under it, and the right goes over it with the rag. */
+  fixCloth(player, out, { frame, at, palmOn }) {
+    const X = player.fixing, h = FOLDED[X.kind], S = this.scale; let R, U, F, C;
+    if (X.bench) { const s = Math.sin(X.bench.yaw), c = Math.cos(X.bench.yaw); R = new THREE.Vector3(c, 0, -s); U = UP.clone(); F = new THREE.Vector3(-s, 0, -c); C = X.bench.at.clone().addScaledVector(U, h[1] + 0.003).addScaledVector(F, -0.02); }
+    else { const V = frame(0.6), k = 0.36; R = V.R.clone(); U = V.U.clone().multiplyScalar(Math.cos(k)).addScaledVector(V.F, -Math.sin(k)).normalize(); F = new THREE.Vector3().crossVectors(U, R).normalize(); C = at(V, 0.0, -0.25 * S, (0.33 + h[2] * 0.45) * S); }
+    out.l = X.bench ? palmOn(-1, C.clone().addScaledVector(U, h[1]).addScaledVector(R, -h[0] * 0.55), F.clone().addScaledVector(R, 0.3).normalize(), U.clone().negate(), HAND_POSES.relaxed, 1, 0.09)
+      : palmOn(-1, C.clone().addScaledVector(U, -h[1]).addScaledVector(R, -h[0] * 0.2).addScaledVector(F, -h[2] * 0.25), F.clone().addScaledVector(R, 0.25).normalize(), U.clone(), HAND_POSES.tray, 1, 0.1);
+    const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI);
+    const c = C.clone().addScaledVector(U, h[1] + 0.008 + 0.03 * lift).addScaledVector(R, h[0] * (-0.12 + 0.72 * there)).addScaledVector(F, h[2] * (0.15 - 0.35 * there)), n = U.clone().negate(), f = F.clone().addScaledVector(R, -0.35).normalize();
+    out.r = palmOn(1, c.clone().addScaledVector(U, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);
+    this.fixAt = { p: C, n: R, d: U, out: F.clone().negate(), c, f, lead: U }; return out;
+  }
   /** The weapon in the left hand and what the right works it with, where the hands really are once the arms are solved. */
   fixShown(player, goals) {
     const X = player.fixing, g = X && this.fixAt; if (!g) { if (this.fixObj) { this.fixObj.visible = false; this.stone.visible = this.rag.visible = false; } return; }
-    if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = isGun(X.kind) ? gunAcross(X.kind) : weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
+    if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = isGun(X.kind) ? gunAcross(X.kind) : isClothes(X.kind) ? foldedClothes(X.kind).mesh : weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
     if (!this.stone) { const T = mendingTools(); this.stone = T.stone; this.rag = T.rag; this.scene.add(this.stone, this.rag); }
     const l = X.bench ? _b.set(0, 0, 0) : this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), tool = X.rag ? this.rag : this.stone;
     this.fixObj.matrix.makeBasis(g.n, g.d, g.out).setPosition(g.p.clone().add(l)); this.fixObj.matrixWorldNeedsUpdate = true; this.fixObj.visible = true;

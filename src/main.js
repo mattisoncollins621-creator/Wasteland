@@ -63,8 +63,11 @@ import { GLOW, glowReady } from './area.js';
 import { power, powerTick, applyPower, setPlant } from './power.js';
 import { applyFilter, gradePlace } from './grade.js';
 import { prof, summarise } from './prof.js';
-import { Character, newPlayer, fullName, nameFor } from './character.js';
-import { item, inWords, kindOf, TOWN_ID, stackKey, marksOf, markWords } from './items.js';
+import { Character, clothe, newPlayer, fullName, nameFor, onArmorHit } from './character.js';
+import { makeFigure } from './figure.js';
+import { FOLDED, foldedClothes } from './models/clothes.js';
+import CLOTHES_WORDS from './data/clothes.words.json';
+import { item, inWords, kindOf, kindOfKey, lookOf, PLACES as WORN_AT, TOWN_ID, stackKey, marksOf, markWords } from './items.js';
 import { makeBodies, BODIES, POCKETS, SISTERS, whoOf } from './bodies.js';
 import { WORK } from './sisters.js';
 import { TASKS, LOAD } from './work.js';
@@ -73,7 +76,7 @@ import { STANCE } from './stance.js';
 import { BAR, barMesh, barInHand, looseBar, weaponMesh, LOOSE_WEAPONS } from './bar.js';
 import { makeTorches, TORCHES } from './torch.js';
 import { makeWheel, WHEEL, WHEELED, iconAt } from './wheel.js';
-import { makeWear, WEAR, usedKey, wornOf, stateOf, keenOf } from './wear.js';
+import { makeWear, WEAR, isArmor, usedKey, wornOf, stateOf, keenOf } from './wear.js';
 import ARM_WORDS from './data/arms.words.json';
 import { ARMS, HAND_WEAPONS, TORCH, armOf, bothHands, landSound, stopSound } from './arms.js';
 import { makeCrimes, LAW, LAW_WORDS, ON_WATCH } from './crimes.js';
@@ -143,16 +146,25 @@ scene.add(hemi, sun, sun.target);
 
 const player = new Player(camera, canvas);
 // The player's character sheet (src/character.js, D-063): attributes, skills, health and limbs, pack and gear.
-player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer();
+/** Your sheet as it was saved, or a new one, dressed: what you were made in, where a save says nothing of clothes (D-148). */
+const sheetOf = () => { const s = save.character ? Character.fromJSON(save.character) : newPlayer('', {}, save.look); if (s.bare) { delete s.bare; clothe(s, save.look?.base ? save.look : null); } return s; };
+player.sheet = sheetOf();
 /** The player's name follows the body chosen (D-108: Jonah or Wren); a save from before this takes the one that fits. */
 const fixName = () => { if (save.look) player.sheet.name = nameFor(save.look.set); };
 fixName();
-const pack = makePack({ player, hud });
+const figure = makeFigure({ renderer, look: () => playerLook() });      // (you, turning, in the Pack and on the You page: D-148)
+const pack = makePack({ player, hud, figure });
 pack.onUse = (kind) => { if (kind !== 'bandage') return; aid.staunch(); playSound('bandage', 0.9); aid.toYourself(); };
 // The player's own body (src/body.js, D-066): made from the look once the people have loaded, and again whenever the
 // character creator changes it. The arms' short actions (reaching, throwing, shoving) start from what the player does.
 const body = new PlayerBody(scene); body.onCue = (kind) => playSound(kind);      // (what is heard of a gun being loaded or worked, as it happens: src/gunhold.js)
-const makeBody = () => { body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale, body.armLength); body.always = settings.arms === 'always'; };
+let undressed = false, dressedIn = '';      // (something was put on or taken off since your body was made: by you, or by whoever took it back, src/watch.js)
+const wearing = () => WORN_AT.map((k) => kindOfKey(player.sheet.gear[k] || '')).join();
+const makeBody = () => { undressed = false; dressedIn = wearing(); body.make(playerLook()); player.setEyeHeight(body.eyeHeight, body.scale, body.armLength); body.always = settings.arms === 'always'; };
+/** You have put something on, or taken it off: heard at once, and seen on you as soon as the book is shut. */
+pack.onWear = () => { undressed = true; playSound('bandage', 0.7); };
+// (What lands on armor wears it: src/wear.js. Only yours, so far.)
+onArmorHit((sheet, key, amount) => { if (sheet === player.sheet) wear.struck(key, amount); });
 const _spark = new THREE.Vector3();
 /** Steel off steel, an arm's length in front of you: to your right (1), your left (-1), or the middle. */
 function sparkAt(side) { const c = camera.position, sx = -Math.sin(player.yaw), sz = -Math.cos(player.yaw), rx = -sz, rz = sx; sparks.burst(_spark.set(c.x + sx * 0.6 + rx * side * 0.16, c.y - 0.02, c.z + sz * 0.6 + rz * side * 0.16), rx * side * 0.7 + sx * 0.3, rz * side * 0.7 + sz * 0.3); }
@@ -340,7 +352,7 @@ function fireTick(dt) {
     }
     for (const c of area.creatures) {
       if (!c.sheet.alive || Math.hypot(c.obj.position.x - F.at.x, c.obj.position.z - F.at.z) > F.r) continue;
-      const dmg = FIRE.hurt * step; c.sheet.hurt(dmg); c.onStruck?.({ hit: true, damage: dmg, lethal: true, down: !c.sheet.alive, attack: 'fire', push: 0, stagger: 0.2 }, F.by || player);
+      const dmg = FIRE.hurt * step; c.sheet.hurt(dmg, null, { fire: true }); c.onStruck?.({ hit: true, damage: dmg, lethal: true, down: !c.sheet.alive, attack: 'fire', push: 0, stagger: 0.2 }, F.by || player);
     }
   }
   for (const P of fire.people) {
@@ -351,7 +363,7 @@ function fireTick(dt) {
     if (!n.sheet?.alive) continue;
     // (What burning costs each second: more the further it has spread; by the table, D-093, more for a hotter fire
     // and for someone engulfed. src/burn.js has the sum.)
-    n.sheet.hurt(burnRate(B.spread, B.rules, B.engulfed) * step);
+    n.sheet.hurt(burnRate(B.spread, B.rules, B.engulfed) * step, null, { fire: true });
     if (!n.sheet.alive) { const dies = !n.spared; n.die(B.by); if (B.by === player) wronged(n, { hit: true, down: true, lethal: dies }); }
   }
 }
@@ -596,20 +608,21 @@ async function die(by, res) {
   hud.toast('There was no save to go back to. You come to outside the pub, sore all over.', 6000);
 }
 // The player's look (the character creator, D-065). Saves from before the creator have none: the creator opens.
-const playerLook = () => { const l = toBase(save.look || DEFAULT_PLAYER_LOOK); return save.memory?.law?.marked ? { ...l, law: 'thief' } : l; };       // once the people have loaded (a look from before Jonah and Wren is moved over: D-130)
+/** How you look: as you were made, in what you have on (src/items.js lookOf: nothing at all is an undershirt and drawers). */
+const playerLook = () => { const l = { ...toBase(save.look || DEFAULT_PLAYER_LOOK), ...lookOf(player.sheet.gear) }; return save.memory?.law?.marked ? { ...l, law: 'thief' } : l; };       // once the people have loaded (a look from before Jonah and Wren is moved over: D-130)
 player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK));
 // Tests and tools that load the game with an empty save add ?skipcreator to start with the default look instead.
 const SKIP_CREATOR = new URLSearchParams(location.search).has('skipcreator');
 const creator = makeCreator({ hud, canvas, onDone: (r) => {
   if (r) {
     save.look = r.look;
-    if (r.mode === 'new') player.sheet = newPlayer(r.name, r.attributes);
+    if (r.mode === 'new') player.sheet = newPlayer(r.name, r.attributes, r.look);
     else {
       // From the menu: the new name and attributes; skills keep what they have grown by since they started.
       const s = player.sheet, grown = Object.fromEntries(Object.keys(s.skills).map((k) => [k, s.skills[k] - s.startingSkill(k)]));
       s.name = r.name; Object.assign(s.attributes, r.attributes);
       for (const k of Object.keys(s.skills)) s.skills[k] = s.startingSkill(k) + Math.max(0, grown[k]);
-      s.health = Math.min(s.health, s.maxHealth);
+      s.health = Math.min(s.health, s.maxHealth); clothe(s, r.look);
     }
     player.setLook(lookHeight(r.look));
     makeBody();
@@ -900,7 +913,7 @@ const lockup = makeLockup({ player, crimes, watch, hud, director, dead: (id) => 
   skip: (mins) => { clock.skip(mins); timer.skipped(mins); overboard.passed(mins); director.resync(); crimes.passed(); player.sheet.rest(mins, REST.sleepHeals); }, go: async (id, spawn) => { if (save.memory.law?.marked && body.look?.law !== 'thief') makeBody(); await go(id, spawn); }, say: (n, t) => sceneLine(n, t, 7000), save: (why) => autosave(why) });
 const amends = makeAmends({ crimes, quests, player, area: () => area, at: MEND_AT, turn: 0, nameOf: firstOf, heard: (kind) => playSound(kind), pass: (mins) => { clock.skip(mins); timer.skipped(mins); } });
 // (What people say to you about it as you go by, and the doors they keep shut: src/rumour.js.)
-const rumour = makeRumour({ player, area: () => area, crimes, witness, director, dead: (id) => director.dead.has(id), barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, keyOf, say: (n, t) => sceneLine(n, t),
+const rumour = makeRumour({ worn: () => body.look, player, area: () => area, crimes, witness, director, dead: (id) => director.dead.has(id), barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, keyOf, say: (n, t) => sceneLine(n, t),
   sayAs: (name, t) => hud.toast(`${name}: ${t}`, 5200), visited: (place) => !!crimes.state.been?.[place], ready: () => !talk.open && !book.open && !player.down && !player.fistsUp && !watch.after_you && !watch.job && performance.now() - hud.toastAt > 2600 });
 crimes.onNoticed = (c) => { if (!bench.active) rumour.gone(c); };
 job.amends = () => (amends.kind === 'crates' ? amends : null);
@@ -934,8 +947,8 @@ bodies.onTheft = (n) => { if (bench.active) return null; const key = keyOf(n), r
 const brawl = makeBrawl({ save, player, area: () => area, barks: overboard.barks, soundAt, voiceOf, pitchOf, book: () => talk.open || book.open || reader.open, on: () => !bench.active });
 // The badly hurt, bandages, your own bleeding, and coming on a body (src/aid.js, D-138).
 // Wear and mending (D-141, src/wear.js). What is said of it is the Story chat's (src/data/arms.words.json).
-const wear = makeWear({ player, area: () => area, heard: (kind, vol) => playSound(kind, vol), pass: (mins) => { clock.skip(mins); timer.skipped(mins); }, onChange: () => { if (book?.is?.('pack')) pack.render(); } });
-wear.onState = (kind, state, name) => narrate((isGun(kind) ? GUN_WORDS : ARM_WORDS).nowWorn[state - 1].replace('{weapon}', name)); wear.onMended = (key, bench) => narrate(ARM_WORDS.mended[bench ? 'bench' : 'kit'].replace('{weapon}', inWords(key)));
+const wear = makeWear({ player, area: () => area, heard: (kind, vol) => playSound(kind, vol), pass: (mins) => { clock.skip(mins); timer.skipped(mins); }, onChange: () => { if (book?.is?.('pack')) pack.render(); }, onDress: () => { undressed = true; } });
+wear.onState = (kind, state, name) => narrate(isArmor(kind) ? CLOTHES_WORDS.worn[state - 1].replace('{armor}', name) : (isGun(kind) ? GUN_WORDS : ARM_WORDS).nowWorn[state - 1].replace('{weapon}', name)); wear.onMended = (key, bench) => narrate(ARM_WORDS.mended[bench ? 'bench' : 'kit'].replace('{weapon}', inWords(key)));
 const aid = makeAid({ save, player, area: () => area, bodies, barks: overboard.barks, witness, standing, soundAt, playSound, voiceOf, pitchOf, gore, tell: narrate, dead: (id) => director.dead.has(id), on: () => !bench.active });
 /** Who cannot be killed until their story is done with them (PROTECT in src/npc.js): a quest ends it for one of the six with `mayDie(id)`. */
 PROTECT.over = (id) => !!save.memory?.mayDie?.[id];
@@ -953,7 +966,7 @@ const pq = makePamphlets({ memory: save.memory, player, area: () => area, direct
   fx: (kind, t) => { if (kind === 'burn') { fire.burst?.(new THREE.Vector3(t.x, t.y, t.z)); soundAt('breakLanternFire', t, 0.7, 20); } else soundAt('splash', t, 0.5, 25); },
   vary: () => applyHabits(), line: sceneLine });
 pq.fireNear = (t) => fire.nearest(t);
-favors.own = (id, tone) => pq.greeting(id, tone);
+favors.own = (id, tone) => pq.greeting(id, tone); favors.dress = (n) => (bench.active ? null : rumour.dress(n)); favors.sayLine = (n, t) => sceneLine(n, t);
 const talkRules = makeTalkRules({ job, favors, pq, witness, director, player, quests, memory: save.memory });
 /** Take the mouse again for looking round (after a screen that needed the cursor). Asking twice, or being refused, is no error. */
 const lockMouse = () => { try { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser says not now */ } };
@@ -1005,7 +1018,7 @@ function drawMap() {
   note.innerHTML = inside ? `${betty('hush')}<small>${BOOK.plain.noMap}</small>` : '<small></small>';
 }
 const book = makeHandbook({ $: hud.$, nav, name: () => fullName(player.sheet.name), pad: () => input.pad,
-  pages: { cover: {}, pack: { render: () => pack.renderPack(), turn: (by) => pack.turn(by) }, you: { render: () => pack.renderYou() }, assignments: { render: () => quests.render() },
+  pages: { cover: {}, pack: { render: () => pack.renderPack(), turn: (by) => pack.turn(by), leave: () => figure.hide() }, you: { render: () => pack.renderYou(), leave: () => figure.hide() }, assignments: { render: () => quests.render() },
     standing: { render: () => pack.renderStanding() }, search: { render: () => search.render(), leave: () => search.left() }, map: { render: drawMap }, saves: { enter: () => saveScreen.enter(), render: () => saveScreen.render() }, settings: { render: fillMenu } },
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; guardUp(); attackHeld = 0; wheel.close(); wear.stop(); },
   onClose: () => {} });
@@ -1033,7 +1046,6 @@ function heldSounds(dt) {
 const search = makeSearch({ $: hud.$, player, bodies, book, name: bodyName, heard: (kind) => playSound(kind) });
 search.close = () => play();
 input.onChange = () => { if (book.open) book.foot(); };
-pack.lookSet = () => (save.look || DEFAULT_PLAYER_LOOK).set;     // the You page's picture: the man's or the woman's (D-106)
 // (The ring coming onto a line of the pack picks that thing, so what it is shows beside the list.)
 nav.onMove = (el) => { if (el?.classList?.contains('it') && el.dataset.kind) { if (el.closest('#searchbody')) search.pick(el.dataset.kind); else pack.pick(el.dataset.kind); } };
 const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness.attitude(n), regard: (n) => witness.regard(n),
@@ -1211,6 +1223,19 @@ function sunHere() {
     sun.position.set(camera.position.x + sunDir.x, sunDir.y, camera.position.z + sunDir.z);
   } else sun.position.copy(sunDir);
 }
+/**
+ * The insides of the town's places made ready while the handbook is open (D-148): what the first time through each door used to wait for. One at a time, and never while you play:
+ * each is built (a twentieth of a second), its paints' programs are asked for, and it is thrown away. A place you have been in, or a new kind of light, needs none of it.
+ */
+let aheadDone = false;
+async function ahead() {
+  const rest = (ms = 60) => new Promise((r) => { setTimeout(r, ms); }), clear = () => area && !busy && !restoring && !bench.active && !creator.isOpen && (book.open || ahead.now);
+  for (const id of Object.keys(builders)) {
+    if (id === 'town') continue; while (!clear()) await rest(250); if (area.id === id) continue;
+    let A = null; try { A = await builders[id](settings); while (!clear()) await rest(250); await ready.ahead(id, A, camera, () => area.group, rest); } catch (e) { console.warn('ahead', id, e); } finally { A?.dispose(); } await rest(200);
+  }
+  aheadDone = true;
+}
 async function go(id, spawn) {
   try { await goNow(id, spawn); } catch (e) {
     console.warn(e);
@@ -1221,7 +1246,8 @@ async function go(id, spawn) {
 async function goNow(id, spawn) {
   busy = true;
   hud.prompt('');
-  hud.loading(true, `Loading ${PLACE_NAMES[id] || (id.startsWith('house') ? 'the house' : 'the town')}…`);
+  // (Through a door it is dark for a blink, D-148; the loading screen is for starting the game and for a save.)
+  const words = `Loading ${PLACE_NAMES[id] || (id.startsWith('house') ? 'the house' : 'the town')}…`; if (area && !restoring) await hud.veil(true, words); else hud.loading(true, words);
   await nextFrame(); await nextFrame();
   const t0 = performance.now();
   if (area) {
@@ -1311,7 +1337,7 @@ async function goNow(id, spawn) {
   loadMs = Math.round(performance.now() - t0);
   // Where the load went (D-059): building (parts, merging, the walking map, people), shaders.
   area.loadParts = { total: loadMs, build: Math.round(tBuilt - tBuild - (area.bakeMs || 0) - (area.navMs || 0)), merge: Math.round(area.bakeMs || 0), nav: Math.round(area.navMs || 0), shaders: Math.round(performance.now() - tCompile) };
-  hud.loading(false);
+  if (restoring) hud.loading(false); else hud.veil(false);
   hud.reset(); freezes.pass(3);
   busy = false;
 }
@@ -1402,7 +1428,7 @@ async function restore(id, said = '') {
     const M = (d.memory ??= {}); M.word = null; M.knows ??= {}; M.dead ??= { named: [], fillers: [] }; M.drifter ??= { dead: false, health: null, loaded: 6 }; M.drifter.place ??= 'town';
     d.settings = save.settings; d.launches = save.launches; d.lastBench = save.lastBench;       // the device's own, untouched
     replaceInto(save, d);
-    player.sheet = save.character ? Character.fromJSON(save.character) : newPlayer(); fixName();
+    player.sheet = sheetOf(); fixName();
     player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK)); makeBody();
     if (player.armed) player.holster(); body.fists = false; if (player.crouched) player.crouch();
     gunsFrom(save.gun); player.wield = save.hands?.wield || null; hadBar = null; wheel.load(save.hands?.wheel); wear.load(save.hands?.wear);
@@ -1541,7 +1567,7 @@ const saveScreen = makeSaveScreen({ $: hud.$, list: listSaves, blocked: saveBloc
   remove: deleteSave, out: exportSave, read: importSave, keeps: () => keeps, room: roomUsed, onClose: () => play() });
 saveScreen.book = book;
 hud.$('btnSave').onclick = () => saveScreen.show();
-hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: save.look, name: player.sheet.name, attributes: player.sheet.attributes }); };
+hud.$('btnCreator').onclick = () => { hud.menu(false); creator.open('edit', { look: { ...save.look, ...(player.sheet.gear.top && player.sheet.gear.bottom ? { top: playerLook().top, bottom: playerLook().bottom } : {}) }, name: player.sheet.name, attributes: player.sheet.attributes }); };
 // A new game: the page starts again with no game loaded. Every save is kept. Asked twice.
 { let asked = 0; const b = hud.$('btnReset');
   b.onclick = () => {
@@ -1838,7 +1864,7 @@ addEventListener('keydown', (e) => {
     const hauled = player.dragging && !player.dragging.kindName ? bodies.carry(player.dragging) : null; player.letGo();
     setTimeout(() => { busyDoor = false; go(d.to, d.spawn).then(() => {
       if (hauled) { const n = bodies.bring(area, d.spawn || area.spawn); if (n) player.drag(n); }
-      playSound('doorClose'); autosave('at a door'); hud.toast(`Loaded ${area.label} in ${loadMs} ms.`); }); }, 230);
+      playSound('doorClose'); autosave('at a door'); }); }, 230);
     return;
   }
   if (e.code === 'KeyE') { const seat = player.seatNear(); if (seat && player.sit(seat)) return; }
@@ -2000,6 +2026,8 @@ function tick(now) {
 
   prof.mark('scene');
   if (bench.active) prof.gpuBegin();      // (the graphics chip is timed only in the benchmark: in play nothing extra is asked of it)
+  if ((undressed || dressedIn !== wearing()) && !book.open && !player.held && !player.dragging && !player.ladder) makeBody();
+  if (figure.shown) figure.draw(now, dt, padOn ? player.stick.lookX : 0);      // (first, in a corner of the canvas: the world is drawn over it)
   renderer.render(scene, camera);
   prof.gpuEnd(); if (!bench.active) ready.tick();
   prof.mark('draw');
@@ -2103,8 +2131,8 @@ function tick(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { ready, freezes, scene, spears, flares, wound, makeRound, spotsOn, item, kindOf, hemi, gunsFrom, gunWhole, gunParts, workGun, HELD, GUN_KINDS, makeHand, HAND_POSES, blowOf, LOOSE: LOOSE_WEAPONS, rumour, RUMOUR, crimes, caught, watch, lockup, amends, LAW, LAW_WORDS, CAUGHT, WATCH, LOCKUP, AMENDS, HALL_EXIT, MEND_AT, LAID, wildfire, BLAZE, aid, AID, Hurt, WOUNDED, gore, standing, begging: () => area.npcs.find((n) => n.begs && n.foe === player && player.facing(n, 2.6, 0.7)) || null, blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, weaponMesh, armOf, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, openWheel, takeUp, drawGun, torches, TORCHES, wheel, WHEEL, WHEELED, iconAt, wear, WEAR, usedKey, wornOf, stateOf, keenOf, ARM_WORDS, newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { PICTURES, toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
-    requestAnimationFrame(tick);
+    window.__wl = { FOLDED, foldedClothes, CLOTHES_WORDS, ahead: () => { ahead.now = true; return ahead(); }, get aheadDone() { return aheadDone; }, figure, playerLook, ready, freezes, scene, spears, flares, wound, makeRound, spotsOn, item, kindOf, hemi, gunsFrom, gunWhole, gunParts, workGun, HELD, GUN_KINDS, makeHand, HAND_POSES, blowOf, LOOSE: LOOSE_WEAPONS, rumour, RUMOUR, crimes, caught, watch, lockup, amends, LAW, LAW_WORDS, CAUGHT, WATCH, LOCKUP, AMENDS, HALL_EXIT, MEND_AT, LAID, wildfire, BLAZE, aid, AID, Hurt, WOUNDED, gore, standing, begging: () => area.npcs.find((n) => n.begs && n.foe === player && player.facing(n, 2.6, 0.7)) || null, blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, weaponMesh, armOf, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, openWheel, takeUp, drawGun, torches, TORCHES, wheel, WHEEL, WHEELED, iconAt, wear, WEAR, usedKey, wornOf, stateOf, keenOf, ARM_WORDS, newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { PICTURES, toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    requestAnimationFrame(tick); if (!SKIP_CREATOR) ahead();
   } catch (e) {
     console.error(e);
     hud.loading(true, 'The test scene failed to start.', String(e?.message || e));

@@ -14,6 +14,7 @@ import { makeStore, STORE } from '../models/store.js';
 import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
+import { FOLDED, loadFolded } from '../models/clothes.js';
 import { makeRowboat, makeWorkBoat, makeBuoy, ROWBOAT } from '../models/boats.js';
 import { makeParkBench } from '../models/furniture.js';
 import { makeWorkbench, WORKBENCH } from '../models/workbench.js';
@@ -163,7 +164,7 @@ export const TOWN_PLACES = {
 
 export async function buildTown(settings) {
   await Promise.all([
-    loadCharacters(),
+    loadCharacters(), loadFolded(),
     loadProps(PROPS),
   ]);
   const a = new Area('town', 'Goodhaven');
@@ -521,6 +522,10 @@ export async function buildTown(settings) {
     ['shell_bundle', -0.5, 2.04, 0.3], ['shell_bundle', -0.62, 3.5, 1.1], ['rifle_strip', -0.44, 2.4, 0.4], ['ammo_box', -0.55, 2.72, 0.5], ['spear_bundle', -0.2, 3.12, 1.5], ['flare_pair', -0.92, 3.84, 0.9], ['company_tin', -0.66, 3.95, 0.6]]) {
     const n = k === 'ammo_box' ? 2 : k === 'shell_bundle' && z > 3 ? 2 : 1, d = a.thing(`${k}-${n}`, k, [PIER_X + x, 0.1, QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
   }
+
+  // Armor to try out (build D, D-148), past the guns on the same side. The apron belongs on a hook in the smokehouse and the diver's jacket at the salvage yard (phase 5), and
+  // in the finished game the Company's vest and helmet are only in main quest 6: here for now (Matt, Dec 27: "Putting them on the pier to try out is fine for now").
+  for (const [k, x, z, yaw] of [['company_vest', -1.42, 4.5, 1.45], ['company_helmet', -0.92, 4.46, 1.2], ['leather_apron', -0.5, 4.62, 1.5], ['diver_jacket', -1.36, 5.02, 1.62]]) { const d = a.thing(`${k}-1`, k, [PIER_X + x, 0.1 + FOLDED[k][1], QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); }
 
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });

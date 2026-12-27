@@ -10,9 +10,11 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { HAIR_COLOURS } from './people.js';
 
 export const BASES = { m: 'jonah', f: 'wren' };
-/** What there is to wear, and to look like. Names as the creator shows them (the build chat's own words). */
+/** What there is to wear, and to look like. Names as the creator shows them (the Story chat's: "Phase 4 words", part 11). */
 export const TOPS = { sweater: 'Navy sweater', coat: 'Rust work coat', shirt: 'Red work shirt', jacket: 'Oiled jacket' };
-export const BOTTOMS = { canvas: 'Canvas trousers', wool: 'Wool trousers, sea boots', denim: 'Turned-up denim', patched: 'Patched trousers' };
+/** What goes over the top, and on the hands and the head (build D, D-148): one of each. `none` is a top or a bottom too: an undershirt, and long drawers. */
+export const ARMOR = ['vest', 'diver', 'apron'], GLOVES = ['work', 'fingerless'], HATS = ['beanie', 'cap', 'helmet'];
+export const BOTTOMS = { canvas: 'Canvas pants', wool: 'Wool pants and sea boots', denim: 'Cuffed denim pants', patched: 'Patched pants' };
 export const HAIR = { bald: 'Bald', shaved: 'Shaved', cropped: 'Short crop', combed: 'Combed over', slick: 'Slicked back', curls: 'Short curls', braids: 'Braided rows', shaggy: 'Shaggy', bob: 'Straight bob', tail: 'Short tail', bun: 'Low bun' };
 export const BEARDS = { none: 'None', stubble: 'Stubble', mustache: 'Mustache', short: 'Short beard', big: 'Big beard' };
 export const FACE_SCARS = { cheek: 'Cheek scar', jaw: 'Burned jaw', eyebrow: 'Eyebrow scar', lip: 'Lip scar' };
@@ -21,8 +23,8 @@ export const FACE_SCARS = { cheek: 'Cheek scar', jaw: 'Burned jaw', eyebrow: 'Ey
  * creator. A look says so with `top`, `bottom`, `hairStyle`, `beard`, `hat`, `glasses: true` and `faceOf`; `brow` and `beardHair` are colours of their own.
  */
 export const TOWN = {
-  m: { tops: ['amos', 'eli'], bottoms: [], hair: [], beards: ['whiskers'], hats: ['beanie', 'cap'], faces: ['amos', 'eli'] },
-  f: { tops: ['odessa', 'recruiter', 'lottie', 'junie', 'mouton'], bottoms: ['recruiter', 'pressed', 'harbor', 'tar'], hair: ['highbun'], beards: [], hats: ['beanie', 'headscarf'], faces: ['odessa', 'faye', 'lottie', 'junie', 'mouton-broad', 'mouton-thin'] },
+  m: { tops: ['amos', 'eli'], bottoms: [], hair: [], beards: ['whiskers'], hats: [...HATS], faces: ['amos', 'eli'] },
+  f: { tops: ['odessa', 'recruiter', 'lottie', 'junie', 'mouton'], bottoms: ['recruiter', 'pressed', 'harbor', 'tar'], hair: ['highbun'], beards: [], hats: [...HATS, 'headscarf'], faces: ['odessa', 'faye', 'lottie', 'junie', 'mouton-broad', 'mouton-thin'] },
 };
 /** Skin shades, light to dark (sRGB, a lit cheek). null: as they were painted. */
 export const SKINS = [['Pale', [246, 214, 192]], ['Fair', null], ['Light tan', [214, 160, 122]], ['Tan', [198, 142, 104]], ['Light brown', [172, 118, 82]], ['Brown', [146, 95, 64]], ['Dark brown', [116, 75, 52]], ['Dark', [92, 58, 40]], ['Deep', [66, 43, 33]]];
@@ -42,10 +44,10 @@ export const MARKS = {
 };
 /**
  * What the law puts on somebody, never offered in the creator (docs/ART.md): the thief's mark, a small hook burned on the right wrist for a
- * second proven theft (phase 4, build A, D-140). A look says so with `law: 'thief'`, and it shows over anything else there. (Gloves will hide it, build D.)
+ * second proven theft (phase 4, build A, D-140). A look says so with `law: 'thief'`, and it shows over anything else there. Gloves hide it, and the exile's hook, while they are on (D-148).
  */
 export const LAW_MARKS = { thief: ['Thief’s mark', 2.1, 2.6, 'scar'] };
-const kindIn = (look, place) => (place === 'wristR' ? look?.law : look?.marks?.[place]), infoOf = (kind) => MARKS[kind] || LAW_MARKS[kind];
+const kindIn = (look, place) => (look?.gloves && /^(hand|wrist)/.test(place) ? null : place === 'wristR' ? look?.law : look?.marks?.[place]), infoOf = (kind) => MARKS[kind] || LAW_MARKS[kind];
 /** Where they can go. arm: how far down the forearm its middle is (0 the elbow, 1 the wrist); turn: how far round (radians, 0 the outside). */
 export const PLACES = { armL: 'Left forearm', armR: 'Right forearm', handL: 'Left hand', handR: 'Right hand', neckL: 'Neck, left', neckR: 'Neck, right' };
 const PLACE_MOST = { armL: [99, 9.5], armR: [99, 9.5], handL: [5, 5], handR: [5, 5], neckL: [5, 4.6], neckR: [5, 4.6], wristR: [9, 9] };      // the most it can be there (centimetres)
@@ -95,15 +97,27 @@ function join(parts, names) {
   return out;
 }
 
-/** The dressed body of a base in these clothes: { template, mesh, lod } (made once for each set of clothes). `far` makes the simpler one for far off. */
-export function dressed(name, top, bottom, far) {
-  const B = bases[name], key = `${top}|${bottom}`; if (B.bodies.has(key)) return B.bodies.get(key);
-  const T = 'top-' + top, L = 'trousers-' + bottom, hB = B.hide.body, hT = hB[T], hL = hB[L], hLT = B.hide[L][T];
-  // (The top has a page of the picture to itself: its edge lies on the skin and the trousers, which would show its colour there.)
-  const left = (u, v) => [u / 2, v], right = (u, v) => [0.5 + u / 2, v];
-  const geo = join([[B.meshes.body.geometry, (t) => !hT(t) && !hL(t), left], [B.meshes[L].geometry, (t) => !hLT(t), left], [B.meshes[T].geometry, null, right]], ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
-  geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.topPage = true; geo.userData.plain = left(...B.plain);      // (a place that is plain skin, and the turned-in rims of the top: for src/body.js)
-  { const rim = unpack(B.meshes[T].userData.rim), map = geo.userData.maps[2]; geo.userData.rim = []; map.forEach((j, i) => { if (j >= 0 && rim(i)) geo.userData.rim.push(j); }); delete geo.userData.maps; }
+/**
+ * How a dressed body's picture is laid out: pages side by side, the first the body's own with what is on the legs and the hands, one for the top and
+ * one for the armor. (A top has a page to itself: its edge lies on the skin and the trousers, which would show its colour there.)
+ */
+const pagesOf = (look) => { const top = look.top !== 'none', armor = !!look.armor; return { n: 1 + top + armor, top: top ? 1 : 0, armor: armor ? 1 + top : 0 }; };
+/** What of a look the body's shape depends on. */
+const wornOn = (look) => [look.top, look.bottom, look.armor || '', look.gloves || ''].join('|');
+/** The dressed body of a base in a look's clothes: { template, geometry, lod } (made once for each set of clothes). `far` makes the simpler one for far off. */
+export function dressed(name, look, far) {
+  const B = bases[name], key = wornOn(look); if (B.bodies.has(key)) return B.bodies.get(key);
+  const pg = pagesOf(look), page = (i) => (u, v) => [(i + u) / pg.n, v], has = (k) => (B.meshes[k] ? k : null);
+  const T = look.top === 'none' ? null : has('top-' + look.top), L = look.bottom === 'none' ? null : has('trousers-' + look.bottom), A = look.armor ? has('armor-' + look.armor) : null, G = look.gloves ? has('gloves-' + look.gloves) : null;
+  // (What lies under what: not drawn. Each piece's file says which of its triangles are under each thing that can go over it.)
+  const under = (piece, over) => { const H = over.filter(Boolean).map((o) => B.hide[piece][o]).filter(Boolean); return H.length ? (t) => !H.some((h) => h(t)) : null; };
+  const parts = [[B.meshes.body.geometry, under('body', [T, L, A, G]), page(0)]], from = {};
+  const add = (k, over, i) => { if (!k) return; from[k] = parts.length; parts.push([B.meshes[k].geometry, under(k, over), page(i)]); };
+  add(L, [T, A], 0); add(G, [T, A], 0); add(T, [A], pg.top); add(A, [], pg.armor);
+  const geo = join(parts, ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']);
+  geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.sleeves = 1 / pg.n; geo.userData.plain = page(0)(...B.plain);      // (from where across the picture sleeves are, a place that is plain skin, and the turned-in rims of what has sleeves: for src/hands.js)
+  geo.userData.rim = []; for (const k of [T, A]) { const r = k && B.meshes[k].userData.rim; if (!r) continue; const rim = unpack(r), map = geo.userData.maps[from[k]]; map.forEach((j, i) => { if (j >= 0 && rim(i)) geo.userData.rim.push(j); }); }
+  delete geo.userData.maps;
   const template = SkeletonUtils.clone(B.root), src = B.meshes.body.skeleton, by = {}; template.traverse((o) => { by[o.name] = o; });
   const mesh = new THREE.SkinnedMesh(geo, PLAIN); mesh.name = 'body'; mesh.castShadow = true; template.add(mesh);
   mesh.bind(new THREE.Skeleton(src.bones.map((b) => by[b.name]), src.boneInverses.map((m) => m.clone())), new THREE.Matrix4());
@@ -154,6 +168,7 @@ const passes = () => (P ??= {
     gl_FragColor = vec4(c, 1.0);`),
   hair: pass({ tMap: null, dye: V3() }, 'float r = texture2D(tMap, vUv).r / 0.4314; gl_FragColor = vec4(dye * clamp(pow(r, 1.25), 0.34, 1.7), 1.0);'),
   cloth: pass({ tMap: null }, 'vec4 c = texture2D(tMap, vUv); gl_FragColor = vec4(c.rgb, smoothstep(0.4, 0.6, c.a));', true),
+  soft: pass({ tMap: null }, 'gl_FragColor = texture2D(tMap, vUv);', true),
   plain: pass({ tMap: null }, 'gl_FragColor = vec4(texture2D(tMap, vUv).rgb, 1.0);'),
   scar: Object.assign(pass({ tMap: null }, 'gl_FragColor = vec4(pow(texture2D(tMap, vUv).rgb * 1.99219, vec3(2.2)) * 0.5, 1.0);', true), { blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor }),
   // A mark on an arm or the neck: the shape itself is drawn into its own picture, and each place on it finds its place on the mark.
@@ -237,15 +252,17 @@ function drawMarks(B, look, tex, from, put, places, geo, box, wide) {
 }
 const marksOf = (look, places) => places.map((p) => kindIn(look, p)).filter((k) => infoOf(k)).map((k) => [`marks/${k}.webp`, false]);
 
-/** The body's picture: skin in its shade, what is on the skin, and the clothes over it. */
+/** The body's picture: skin in its shade, what is on the skin, and the clothes over it. (An apron's straps and belt are paint on whatever it is worn over.) */
 export function bodyMaterial(look, size = 1024) {
-  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR', 'handL', 'handR', 'wristR'], key = ['body', name, size, look.top, look.bottom, look.skin, ...arms.map((p) => kindIn(look, p) || '')].join('|'), dir = `base/${name}/`;
-  const list = [[dir + 'body.webp', true], [dir + 'body-skin.webp', false], [dir + `trousers-${look.bottom}.webp`, true], [dir + `top-${look.top}.webp`, true], ...marksOf(look, arms)];
-  return canvas(key, size * 2, size, list, ([body, skin, legs, top, ...marks], put) => {
-    const S = passes(), page = [0, 0, size, size];
-    put(S.body, { tMap: body, tSkin: skin, shade: shadeOf(name, look.skin) }, page);
-    drawMarks(B, look, marks, 0, put, arms, B.meshes.body.geometry, page, 1);
-    put(S.cloth, { tMap: legs }, page); put(S.plain, { tMap: top }, [size, 0, size, size]);
+  const name = BASES[look.set], B = bases[name], arms = ['armL', 'armR', 'handL', 'handR', 'wristR'], key = ['body', name, size, wornOn(look), look.skin, ...arms.map((p) => kindIn(look, p) || '')].join('|'), dir = `base/${name}/`, pg = pagesOf(look);
+  const file = (k, on = true) => (on ? [`${dir}${k}.webp`, true] : [null]), apron = look.armor === 'apron';
+  const list = [file('body'), [dir + 'body-skin.webp', false], file(`trousers-${look.bottom}`, look.bottom !== 'none'), file(`gloves-${look.gloves}`, !!look.gloves), file(`top-${look.top}`, look.top !== 'none'), file(`apron-on-${look.top}`, apron), file(`armor-${look.armor}`, !!look.armor), ...marksOf(look, arms)];
+  return canvas(key, size * pg.n, size, list, ([body, skin, legs, gloves, top, strap, armor, ...marks], put) => {
+    const S = passes(), page = (i) => [size * i, 0, size, size];
+    put(S.body, { tMap: body, tSkin: skin, shade: shadeOf(name, look.skin) }, page(0));
+    drawMarks(B, look, marks, 0, put, arms, B.meshes.body.geometry, page(0), 1);
+    for (const t of [legs, gloves]) if (t) put(S.cloth, { tMap: t }, page(0));
+    if (top) put(S.plain, { tMap: top }, page(pg.top)); if (strap) put(S.soft, { tMap: strap }, page(pg.top)); if (armor) put(S.plain, { tMap: armor }, page(pg.armor));
   });
 }
 /** The head's: the face in its shade, eyebrows, stubble and scars; the hair and the beard beside it, dyed. */
@@ -263,6 +280,14 @@ export function headPaint(look, size = 1024) {
     if (b) put(S.hair, { tMap: b, dye: look.beardHair ? dyeOf(look.beardHair) : dye }, [FACE_WIDE * k, PIECE * k, PIECE * k, PIECE * k]);
     if (cloth) put(S.plain, { tMap: cloth }, [strip, 0, PIECE * k, PIECE * k]); if (wire) put(S.plain, { tMap: wire }, [strip, PIECE * k, PIECE * k, PIECE * k]);
   });
+}
+const sheets = new Map();
+/** The flat sheet a glove is painted from, for the player's own jointed hands (src/hands.js): kept once it has been read. */
+export function gloveSheet(kind) {
+  if (!GLOVES.includes(kind)) return null; let t = sheets.get(kind); if (t) return t;
+  t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; sheets.set(kind, t);
+  t.loaded = fetch(`${bases.url}base/gloves-${kind}-flat.webp`).then((r) => { if (!r.ok) throw new Error(`gloves ${kind}: ${r.status}`); return r.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => { t.image = b; t.needsUpdate = true; }).catch((e) => { console.error('glove', e); sheets.delete(kind); });
+  return t;
 }
 /** The right hand with the law's mark at its wrist, and whatever else is on the back of it: one picture, 5.4 by 10.4 cm, its middle where a mark's is. */
 function lawHand(look, kind, law) {
@@ -283,6 +308,7 @@ function lawHand(look, kind, law) {
  * whose middle gray changes nothing, darker for ink, either way for a scar.
  */
 export function handMark(look, side) {
+  if (look?.gloves) return null;
   const p = side === 'l' ? 'handL' : 'handR', kind = look?.marks?.[p], law = side === 'r' && LAW_MARKS[look?.law] ? look.law : null; if (law) return lawHand(look, MARKS[kind] ? kind : null, law); if (!kind || !MARKS[kind]) return null;
   const [w, h] = markSize(kind, p), scar = /scar/.test(MARKS[kind][3] || '');
   return { kind, width: w, height: h, load: async () => {

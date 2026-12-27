@@ -4,8 +4,8 @@ from town import TOWN
 HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']; HAIR['highbun']='wren'; BEARD+=['whiskers']; HATS={'beanie':'wren','headscarf':'wren'}; NEWER=('highbun','beanie','headscarf')      # (the last of each, and the hats: build D)
 class Head:
     def __init__(s,who):
-        d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,side_of(s.p,CUT[who])+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
-        s.n=normals(s.p,s.t); s.vm,s.ti,s.uv,_=unwrap(s.p,s.t); s.cams=json.load(open(CAMF))[who]; s.HN=normals(s.H,s.HT); s.tree=cKDTree(s.H)
+        d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,neck_of(s.p,who)+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
+        s.n=normals(s.p,s.t); s.p=s.p-s.n*(.003*np.clip(-neck_of(s.p,who)/.007,0,1))[:,None]; s.vm,s.ti,s.uv,_=unwrap(s.p,s.t); s.cams=json.load(open(CAMF))[who]; s.HN=normals(s.H,s.HT); s.tree=cKDTree(s.H)
     def out(s,X):
         """How far off the skin a point is (metres; under 0 inside)."""
         d,i=s.tree.query(X,k=4); w=1/(d+1e-4); return ((X[:,None]-s.H[i])*s.HN[i]).sum(2)@np.ones(4)/4 if False else (((X[:,None]-s.H[i])*s.HN[i]).sum(2)*w).sum(1)/w.sum(1),i[:,0]

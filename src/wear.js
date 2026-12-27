@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { ARMS } from './arms.js';
 import { GUNS, WEAPONS } from './combat.js';
-import { inWords, kindOfKey, marksOf, stackKey } from './items.js';
+import { inWords, item, kindOfKey, marksOf, SLOTS, stackKey } from './items.js';
 
 /**
  * step    hundredths a mark goes up by; states: from how worn it is called worn, and badly worn; loss: the share of its harm a weapon worn right through has lost
@@ -30,14 +30,17 @@ export const usedKey = (sheet, kind) => { let best = null; for (const [k, n] of 
 /** Whether a kind of thing wears. */
 export const wears = (kind) => !!wearOf(kindOfKey(kind));
 /** What a light blow, or a shot, of it wears away: hundredths. (A worn gun hits as hard as it ever did: it shoots wide, and then it sometimes only clicks. src/player.js `fire`, D-142.) */
-const wearOf = (kind) => ARMS[kind]?.wear || GUNS[kind]?.wear || 0;
+const wearOf = (kind) => ARMS[kind]?.wear || GUNS[kind]?.wear || item(kind).wear || 0;
+/** Whether it is a piece of armor (build D, D-148): it wears by what lands on it, is fixed with the same kits and bench, and still helps some worn right through. */
+export const isArmor = (kind) => !!item(kind).wear;
 
 /** player; area(); tell(text, ms); heard(kind, vol); pass(minutes); onChange(): the pack has changed; busy(): whether nothing may be begun now. */
-export function makeWear({ player, area, tell, heard, pass, onChange = () => {} }) {
+/** onDress(): something you wear was taken off to be fixed, or put on again after. */
+export function makeWear({ player, area, tell, heard, pass, onChange = () => {}, onDress = () => {} }) {
   const part = {}; let job = null;                          // (part: what each kind has worn since its last mark, not yet a whole step)
   const sheet = () => player.sheet;
   /** One on the line `key` is as worn as `w` from now on. Returns its new line. */
-  const set = (key, w) => { const s = sheet(); if (!s.stack(key)) return key; w = Math.max(0, Math.min(WEAR.most, Math.round(w / WEAR.step) * WEAR.step)); const to = stackKey(key, { w: w || null }); if (to === key) return key; s.remove(key, 1); s.add(to, 1); onChange(key, to); return to; };
+  const set = (key, w) => { const s = sheet(); if (!s.stack(key)) return key; w = Math.max(0, Math.min(WEAR.most, Math.round(w / WEAR.step) * WEAR.step)); const to = stackKey(key, { w: w || null }); if (to === key) return key; const on = SLOTS.find((x) => s.gear[x] === key); s.remove(key, 1); s.add(to, 1); if (on) s.gear[on] = to; onChange(key, to); return to; };
   const api = {
     WEAR, get job() { return job; }, get part() { return part; }, set,
     get share() { return job ? Math.min(1, job.t / job.secs) : 0; },
@@ -45,6 +48,13 @@ export function makeWear({ player, area, tell, heard, pass, onChange = () => {} 
     used(times = 1, kind = player.wields) {
       const W = wearOf(kind); if (!W || kind === 'limb') return null; const key = usedKey(sheet(), kind); if (!key || wornOf(key) >= WEAR.most) return null;
       part[kind] = (part[kind] || 0) + W * times; if (part[kind] < WEAR.step) return key;
+      const n = Math.floor(part[kind] / WEAR.step), was = stateOf(key); part[kind] -= n * WEAR.step; const to = set(key, wornOf(key) + n * WEAR.step);
+      if (stateOf(to) > was) { api.last = { kind, state: stateOf(to) }; api.onState?.(kind, stateOf(to), inWords(to)); } return to;
+    },
+    /** A blow has landed on the armor on this line of your pack: `amount` of harm, before it stopped any. */
+    struck(key, amount) {
+      const kind = kindOfKey(key), W = wearOf(kind); if (!W || !sheet().stack(key) || wornOf(key) >= WEAR.most) return key;
+      part[kind] = (part[kind] || 0) + W * amount; if (part[kind] < WEAR.step) return key;
       const n = Math.floor(part[kind] / WEAR.step), was = stateOf(key); part[kind] -= n * WEAR.step; const to = set(key, wornOf(key) + n * WEAR.step);
       if (stateOf(to) > was) { api.last = { kind, state: stateOf(to) }; api.onState?.(kind, stateOf(to), inWords(to)); } return to;
     },
@@ -63,7 +73,10 @@ export function makeWear({ player, area, tell, heard, pass, onChange = () => {} 
     withKit(key) { if (job || !api.free) return 'busy'; if (!api.kits) return 'none'; if (!wears(key) || !sheet().stack(key) || !wornOf(key)) return 'fine'; begin(key, null); return true; },
     /** E held down at the bench, and let go. */
     atBench() { const B = api.bench; if (!B || job) return false; const key = api.worn()[0]; if (!key) return false; begin(key, B); return true; },
-    stop() { if (!job) return; job = null; player.fixing = null; },
+    stop() {
+      if (!job) return; const J = job; job = null; player.fixing = null;
+      if (J.off && !sheet().gear[J.off] && sheet().stack(J.key)) { sheet().equip(J.key); onDress(); }      // (what was taken off to be fixed goes on again)
+    },
     tick(dt) {
       if (!job) return; const J = job, X = player.fixing;
       if (!X || !api.free || player.blow || player.fistsUp || player.armed || !sheet().stack(J.key) || (J.bench ? !api.bench : Math.hypot(player.pos.x - J.at[0], player.pos.z - J.at[1]) > 1.2)) return api.stop();
@@ -71,16 +84,17 @@ export function makeWear({ player, area, tell, heard, pass, onChange = () => {} 
       // (Your eyes go to the work as you begin on it, and are your own after that.)
       if (J.t < 0.7) { const k = Math.min(1, dt * 7); player.pitch += ((J.bench ? -0.72 : -0.42) - player.pitch) * k; if (J.bench) { const want = J.bench.yaw, d = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)); player.yaw += d * k; } }
       if (J.t < J.secs) return;
-      if (J.bench) { set(J.key, 0); delete part[kindOfKey(J.key)]; player.sheet.use('repair', WEAR.bench.learn); pass(WEAR.bench.mins); api.last = { mended: kindOfKey(J.key), bench: true }; const next = api.worn()[0], B = J.bench; api.stop(); if (next) begin(next, B); else api.onMended?.(J.key, true); return; }
-      sheet().remove('mending_kit', 1); const to = set(J.key, wornOf(J.key) - api.kitMends); delete part[kindOfKey(J.key)]; player.sheet.use('repair', WEAR.kit.learn); api.last = { mended: kindOfKey(to), to: wornOf(to) }; api.stop(); api.onMended?.(to, false);
+      if (J.bench) { J.key = set(J.key, 0); delete part[kindOfKey(J.key)]; player.sheet.use('repair', WEAR.bench.learn); pass(WEAR.bench.mins); api.last = { mended: kindOfKey(J.key), bench: true }; const next = api.worn()[0], B = J.bench; api.stop(); if (next) begin(next, B); else api.onMended?.(J.key, true); return; }
+      sheet().remove('mending_kit', 1); const to = J.key = set(J.key, wornOf(J.key) - api.kitMends); delete part[kindOfKey(J.key)]; player.sheet.use('repair', WEAR.kit.learn); api.last = { mended: kindOfKey(to), to: wornOf(to) }; api.stop(); api.onMended?.(to, false);
     },
     save() { const o = {}; for (const k of Object.keys(part)) if (part[k] > 0.05) o[k] = Math.round(part[k] * 100) / 100; return o; },
     load(o) { for (const k of Object.keys(part)) delete part[k]; Object.assign(part, o || {}); api.stop(); },
   };
   function begin(key, B) {
-    const kind = kindOfKey(key); job = { key, bench: B, t: 0, secs: WEAR[B ? 'bench' : 'kit'].secs, at: [player.pos.x, player.pos.z] };
+    const kind = kindOfKey(key), off = SLOTS.find((x) => sheet().gear[x] === key) || null; if (off) { sheet().unequip(off); onDress(); }      // (armor comes off to be fixed)
+    job = { key, bench: B, t: 0, secs: WEAR[B ? 'bench' : 'kit'].secs, at: [player.pos.x, player.pos.z], off };
     // (A stone for what has an edge or a point; a rag and oil for the rest.)
-    player.fixing = { kind, t: 0, rag: !WEAPONS[kind]?.light.blade, bench: B ? { yaw: B.yaw, at: new THREE.Vector3(B.at[0], B.top, B.at[1]) } : null };
+    player.fixing = { kind, t: 0, rag: isArmor(kind) || !WEAPONS[kind]?.light.blade, bench: B ? { yaw: B.yaw, at: new THREE.Vector3(B.at[0], B.top, B.at[1]) } : null };
   }
   return api;
 }

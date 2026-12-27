@@ -200,6 +200,8 @@ export function makeFavors({ memory, player, area, witness, standing, dead, tabl
       const tone = witness.attitude(n); if (!tone) return null;
       const who = n.person || n;
       greeted.set(key, clock.total);
+      // (Something about what you have on comes in place of it: src/rumour.js, D-148.)
+      const worn = tone !== 'refuse' && api.dress?.(n); if (worn) { api.sayLine(n, worn); return (who.lastGreeting = { tone, line: worn }); }
       const set = LINES.greetings[n.person?.id] || LINES.greetings.townsfolk, own = n.person ? api.own?.(n.person.id, tone) : null;
       const lines = tone === 'refuse' ? [LINES.refusal] : set[tone], line = own ? spoken(own) : lines[(n.index ?? 0) % lines.length];
       speak(n, line); n.say?.(mouthFor(line));

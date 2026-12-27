@@ -26,7 +26,7 @@
     await __wl.go('town'); a = __wl.area; __wl.timeTo(10, 3); a.setFillers(3, true); await wait(400);
     for (const k of [...P.sheet.pack.keys()]) P.sheet.remove(k, P.sheet.count(k));
     P.sheet.money = 14; P.sheet.health = P.sheet.maxHealth;
-    for (const [k, n] of [['revolver', 1], ['rounds', 9], ['dock_coat', 1], ['bandage', 3], ['mug', 2], ['bottle', 1], ['pamphlet', 1]]) P.sheet.add(k, n);
+    for (const [k, n] of [['revolver', 1], ['rounds', 9], ['rust_coat', 1], ['bandage', 3], ['mug', 2], ['bottle', 1], ['pamphlet', 1]]) P.sheet.add(k, n);
 
     // ---- 1. One handbook: Tab opens it at Pack, the tabs turn its pages, it pauses the game, Tab shuts it ----
     out.stage = 'book';
@@ -62,21 +62,21 @@
       const band = { sel: __wl.pack.sel, about: $('packabout').textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
       P.sheet.health = P.sheet.maxHealth - 12; $('packabout').querySelector('[data-act="use"]').click(); await raf();
       const used = { left: P.sheet.count('bandage'), healed: P.sheet.health > P.sheet.maxHealth - 12, line: lines.length && [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'bandage')?.textContent.replace(/\s+/g, ' ').trim() };
-      await sect('clothes'); body.querySelector('.it[data-kind="dock_coat"]').click(); await raf(); $('packabout').querySelector('[data-act="wear"]').click(); await raf();
-      const worn = { gear: P.sheet.gear.outfit, line: [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'dock_coat')?.textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
+      await sect('clothes'); body.querySelector('.it[data-kind="rust_coat"]').click(); await raf(); $('packabout').querySelector('[data-act="wear"]').click(); await raf();
+      const worn = { gear: P.sheet.gear.top, line: [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'rust_coat')?.textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
       await sect('rest'); body.querySelector('.it[data-kind="pamphlet"]').click(); await raf(); $('packabout').querySelector('[data-act="read"]').click(); await raf();
       const read = { reader: __wl.reader.open, over: shown('readerbody'), bookStill: book.open }; key('KeyE'); await raf(); read.closed = !__wl.reader.open && book.open;
       const top = body.querySelector('.top').textContent.replace(/\s+/g, ' ').trim(), coin = body.querySelector('img.coin');
-      P.sheet.add('salvage_leathers', 30); __wl.pack.renderPack(); await raf();
+      P.sheet.add('diver_jacket', 30); __wl.pack.renderPack(); await raf();
       const heavy = { over: P.sheet.overloaded, text: /Please lift only what you were issued\./.test(text()) && /Too heavy to run or jump\./.test(text()) };
-      P.sheet.remove('salvage_leathers', 30); await sect('weapons');
+      P.sheet.remove('diver_jacket', 30); await sect('weapons');
       // The other two pages that were the old sheet.
       book.show('you'); await raf(); const you = $('youbody').textContent.replace(/\s+/g, ' ');
       // (a clean record for this page: what the watch have on you is judged in tools/law-check.js, and the checks before this one leave crimes behind)
       const lawWas = __wl.save.memory.law; __wl.save.memory.law = undefined;
       book.show('standing'); await raf(); const stand = $('standingbody').textContent.replace(/\s+/g, ' ').trim(); __wl.save.memory.law = lawWas;
       hud.menu(false);
-      out.pack = { groups, lines, first, band, used, worn, read, top, coin: !!coin, heavy, you: /Health \d+ of \d+/.test(you) && /Strength/.test(you) && /Speech/.test(you) && /Wearing/.test(you) && /Dock coat/.test(you), stand }; }
+      out.pack = { groups, lines, first, band, used, worn, read, top, coin: !!coin, heavy, you: /Health \d+ of \d+/.test(you) && /Strength/.test(you) && /Speech/.test(you) && /What You’re Wearing/.test(you) && /TopRust work coat/.test(you) && /Hatnothing/.test(you), stand }; }
 
     // ---- 3. A controller in the menus: the D-pad moves the ring, A presses, LB and RB turn pages, B goes back ----
     out.stage = 'controller';

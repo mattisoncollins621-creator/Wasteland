@@ -2,7 +2,8 @@
 //   Pack: what you carry, as a sorted list in groups (Weapons, Clothing, Food and medicine, Junk, Notes), each line
 //     with its weight and what it is worth, and beside the list the thing picked: what it is, and what you can do
 //     with it (wear, take off, use, read, hold, drop). Matt's choice of Dec 19.
-//   You: health and limbs, the five attributes, the ten skills, what you wear.
+//     Clothes have a page of their own (build D, D-148; Matt approved a picture of it, Dec 27): by the place they are worn in, beside you as you are dressed.
+//   You: health and limbs, the five attributes, the ten skills, what you wear, and you (src/figure.js).
 //   Standing: the Council, the Cult and the townsfolk, a plain word each and never a number (step 6, D-092).
 // The words are src/data/handbook.json; what things are worth and what is said of them is src/items.js.
 import { cash } from './job.js';
@@ -10,7 +11,9 @@ import BOOK from './data/handbook.json';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
-import { ITEMS, SLOTS, item, inWords, kindOfKey, markWords } from './items.js';
+import { ITEMS, PLACES, SLOTS, item, inWords, kindOfKey, markWords } from './items.js';
+import { armorOf } from './character.js';
+import CLOTHES from './data/clothes.words.json';
 import { seal, betty } from './handbook.js';
 /** The seal beside each line of the Standing page (D-106): the harbor's fish scales, the company's wheat, the town's star. */
 const STAND_SEAL = { council: 'fish', cult: 'wheat', town: 'star' };
@@ -20,8 +23,8 @@ const NAMES = {
   guns: 'Guns', melee: 'Melee', sneak: 'Sneak', lockpick: 'Lockpick', speech: 'Speech', barter: 'Barter',
   medicine: 'Medicine', repair: 'Repair', survival: 'Survival', athletics: 'Athletics',
   leftArm: 'Left arm', rightArm: 'Right arm', leftLeg: 'Left leg', rightLeg: 'Right leg',
-  outfit: 'Outfit', head: 'Head', face: 'Face', pack: 'Pack',
 };
+const WEAR_WORDS = CLOTHES.page, PLACE_NAMES = { ...WEAR_WORDS.places, pack: BOOK.plain.bag };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (n) => (n > 0 && n < 0.1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
 const lb = (n) => `${num(n)} lb`;
@@ -29,9 +32,11 @@ import { iconAt, WHEELED } from './wheel.js';
 import { wears, wornOf, stateOf } from './wear.js';
 const GROUP_OF = Object.fromEntries(BOOK.groups.flatMap((g) => g.kinds.map((k) => [k, g.id])));
 
-export function makePack({ player, hud }) {
+export function makePack({ player, hud, figure = null }) {
   const body = hud.$('packbody'), you = hud.$('youbody'), stand = hud.$('standingbody');
   const P = BOOK.plain;
+  /** How high the figure can be with `under` pixels left below it on the page, for what is written there. */
+  const tall = (slot, under, most) => { const page = hud.$('bookpages'), at = slot.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop; return Math.max(200, Math.min(most, Math.round(page.clientHeight - at - under))); };
   const pack = {
     book: null,                 // the handbook, once there is one (main.js)
     sel: null,                  // the kind of thing picked
@@ -59,7 +64,7 @@ export function makePack({ player, hud }) {
     acts(kind) {
       const s = player.sheet, it = item(kind), worn = Object.values(s.gear).includes(kind);
       const W = pack.wheel, M = pack.wear, wheels = W && WHEELED.includes(kindOfKey(kind)), mends = M && wears(kind) && wornOf(kind) > 0 && M.kits > 0;
-      return [it.slot && (worn ? ['off', 'Take off'] : ['wear', 'Wear']), mends && ['mend', `Fix it (${M.kits} kit${M.kits > 1 ? 's' : ''})`], it.mends && M?.worn().length && ['usekit', `Fix your ${inWords(M.worn()[0])}`],
+      return [it.slot && (worn ? ['off', WEAR_WORDS.off] : ['wear', WEAR_WORDS.wear]), mends && ['mend', `Fix it (${M.kits} kit${M.kits > 1 ? 's' : ''})`], it.mends && M?.worn().length && ['usekit', `Fix your ${inWords(M.worn()[0])}`],
         wheels && (W.on(kind) ? ['unwheel', 'Take off the wheel'] : W.full ? ['', 'The wheel is full'] : ['wheel', 'Put on the wheel']), it.heals && ['use', 'Use'], it.reads && ['read', 'Read'], it.hold && ['hold', 'Hold'], ['drop', 'Drop']].filter(Boolean);
     },
     /** All three pages (a test may read any of them; the book draws only the one that is open). */
@@ -72,17 +77,19 @@ export function makePack({ player, hud }) {
       const all = pack.groups(), S = BOOK.sections.find((x) => x.id === pack.section) || BOOK.sections[0], s = player.sheet, over = s.overloaded, groups = all.filter((g) => S.groups.includes(g.group)), kinds = groups.flatMap((g) => g.items.map((x) => x.kind));
       if (!kinds.includes(pack.sel)) pack.sel = kinds[0] || null;
       const pic = (k) => { const at = iconAt(k); return S.id === 'weapons' ? `<i class="armpic"${at ? ` style="background-position:${at}"` : ' style="background:none"'}></i>` : ''; }, onWheel = (k) => (pack.wheel?.on(k) ? '<i class="onwheel" title="On the wheel"></i>' : '');
-      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${pic(x.kind)}${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ' <small>(worn)</small>' : ''}${x.marks ? ` <small class="mark">(${esc(x.marks)})</small>` : ''}${onWheel(x.kind)}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
+      const dressing = S.id === 'clothes', dot = (x) => (dressing ? `<i class="dot${x.worn ? ' in' : ''}"></i>` : ''); if (!dressing) figure?.hide();
+      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${dot(x)}${pic(x.kind)}${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ` <small>(${esc(WEAR_WORDS.on)})</small>` : ''}${x.marks ? ` <small class="mark">(${esc(x.marks)})</small>` : ''}${onWheel(x.kind)}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
       body.innerHTML = `
         <div class="top"><span class="${over ? 'hurt' : ''}">${esc(P.carrying.replace('{lb}', num(s.weight)).replace('{limit}', s.carryLimit))}</span>
           <span><img class="coin" src="${COIN}" alt="">${cash(s.money)}</span></div>
         ${over ? `<p><span class="aside">${esc(BOOK.heavy.company)}</span> <b style="color:var(--red)">${esc(BOOK.heavy.plain)}</b></p>` : ''}
         <div class="sects" data-navrow><kbd class="pad padonly">LT</kbd><kbd class="keysonly">Q</kbd>${BOOK.sections.map((x) => { const n = all.filter((g) => x.groups.includes(g.group)).reduce((m, g) => m + g.items.length, 0); return `<button data-sect="${x.id}" class="${x === S ? 'on' : ''}">${esc(x.label)}${n ? ` <small>${n}</small>` : ''}</button>`; }).join('')}<kbd class="pad padonly">RT</kbd><kbd class="keysonly">E</kbd></div>
-        <div class="cols">
-          <div class="list">${groups.length ? `<div class="head"><span></span><span>${esc(P.weight)}</span><span>${esc(P.worth)}</span></div>` : `<div class="bettyline">${betty('wave')}<p>${esc(all.length ? P.none : P.empty)}</p></div>`}
-            ${groups.map((g) => `${S.groups.length > 1 || g.small ? `<h3>${esc(S.groups.length > 1 ? g.label : g.small)}${S.groups.length > 1 ? ` <small>${esc(g.small)}</small>` : ''}</h3>` : ''}${g.items.map(line).join('')}`).join('')}</div>
-          <div class="about" id="packabout"></div>
+        <div class="cols${dressing && kinds.length ? ' dressing' : ''}">
+          <div class="list">${dressing && kinds.length ? SLOTS.map((slot) => { const L = groups[0].items.filter((x) => item(x.kind).slot === slot); return L.length ? `<h3>${esc(PLACE_NAMES[slot])}</h3>${L.map(line).join('')}` : ''; }).join('') : `${groups.length ? `<div class="head"><span></span><span>${esc(P.weight)}</span><span>${esc(P.worth)}</span></div>` : `<div class="bettyline">${betty('wave')}<p>${esc(all.length ? P.none : P.empty)}</p></div>`}
+            ${groups.map((g) => `${S.groups.length > 1 || g.small ? `<h3>${esc(S.groups.length > 1 ? g.label : g.small)}${S.groups.length > 1 ? ` <small>${esc(g.small)}</small>` : ''}</h3>` : ''}${g.items.map(line).join('')}`).join('')}`}</div>
+          ${dressing && kinds.length ? '<div class="side"><div class="figure"></div><div class="about" id="packabout"></div></div>' : '<div class="about" id="packabout"></div>'}
         </div>`;
+      if (dressing) { if (kinds.length) figure?.show(body.querySelector('.figure'), tall(body.querySelector('.figure'), 262, 440), { title: WEAR_WORDS.over, hint: P.turn }); else figure?.hide(); }
       pack.renderAbout();
     },
     /** The thing picked, beside the list: what it is and what you can do with it. */
@@ -94,8 +101,13 @@ export function makePack({ player, hud }) {
       const at = iconAt(k), cond = wears(k) || kindOfKey(k) === 'torch', w = wornOf(k);
       box.innerHTML = `${at ? `<i class="armpic big" style="background-position:${at}"></i>` : ''}<h4>${esc(it.name)}${n > 1 ? ` × ${n}` : ''}</h4>
         <p>${esc(it.about || '')}${marks ? ` <b class="mark">${esc(marks[0].toUpperCase() + marks.slice(1))}.</b>` : ''}</p>
-        ${cond ? `<p class="cond"><small>${esc(P.worn)}</small><u><s class="st${stateOf(k)}" style="width:${100 - w}%"></s></u></p>` : ''}<p><small>${esc(P.weight)} ${lb(it.lb)}${n > 1 ? ` each, ${lb(it.lb * n)} in all` : ''} · ${esc(P.worth)} ${it.worth ? cash(it.worth) + (n > 1 ? ' each' : '') : 'nothing'}${it.armour ? ` · Armour ${it.armour}` : ''}${it.carry ? ` · Carries ${it.carry} lb more` : ''}</small></p>
+        ${cond ? `<p class="cond"><small>${esc(P.worn)}</small><u><s class="st${stateOf(k)}" style="width:${100 - w}%"></s></u></p>` : ''}<p><small>${esc(P.weight)} ${lb(it.lb)}${n > 1 ? ` each, ${lb(it.lb * n)} in all` : ''} · ${esc(P.worth)} ${it.worth ? cash(it.worth) + (n > 1 ? ' each' : '') : 'nothing'}${it.stops ? ` · Armor ${Math.round(armorOf(k))}${pack.beside(k)}` : ''}${it.carry ? ` · Carries ${it.carry} lb more` : ''}</small></p>
         <div class="acts">${pack.acts(k).map(([act, label]) => `<button class="${act === 'drop' || /wheel/.test(act) ? 'quiet' : ''}"${act ? '' : ' disabled'} data-act="${act}" data-kind="${k}">${label}</button>`).join('')}</div>`;
+    },
+    /** How much more or less a piece of clothing stops than what is worn where it goes. */
+    beside(k) {
+      const on = player.sheet.gear[item(k).slot]; if (!on || on === k) return ''; const d = Math.round(armorOf(k)) - Math.round(armorOf(on)); if (!d) return '';
+      return ` <b class="${d > 0 ? 'more' : 'less'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)} ${d > 0 ? 'more' : 'less'} than your ${esc(inWords(on))}</b>`;
     },
     /** Pick a kind of thing (the ring has come onto its line, or it was clicked). */
     pick(kind) {
@@ -109,17 +121,16 @@ export function makePack({ player, hud }) {
       const s = player.sheet, row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
       const hp = Math.round(s.health), max = s.maxHealth;
       const limbs = LIMBS.map((l) => `${NAMES[l]}: ${s.isHurt(l) ? '<b style="color:var(--red)">hurt</b>' : 'fine'}`).join(' · ');
+      const bars = (rows) => `<table>${rows.join('')}</table>`;
       you.innerHTML = `
-        <i class="youpic" style="--i:${pack.lookSet?.() === 'f' ? 1 : 0}"></i>
-        <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
-        <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;max-width:420px;background:#bba67c"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
-        <p>Health ${hp} of ${max} · Armour ${s.armour}<br><small>${limbs}</small></p>
-        <div class="cols">
-          <div><table><tr><th>Attribute</th><th></th></tr>${ATTRS.map((a) => row(NAMES[a], s.attributes[a])).join('')}</table>
-            <h3>Wearing</h3>
-            <table>${SLOTS.map((slot) => row(NAMES[slot], s.gear[slot] ? esc(item(s.gear[slot]).name) : '<small>nothing</small>')).join('')}</table></div>
-          <div><table><tr><th>Skill</th><th></th></tr>${SKILLS.map((k) => row(NAMES[k], Math.floor(s.skills[k]))).join('')}</table></div>
+        <div class="about-you"><div>
+          <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
+          <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;background:#bba67c"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
+          <p>Health ${hp} of ${max} · Armor ${s.armor}<br><small>${limbs}</small></p>
+          <div class="cols"><div>${bars(['<tr><th>Attribute</th><th></th></tr>', ...ATTRS.map((a) => row(NAMES[a], s.attributes[a]))])}</div><div>${bars(['<tr><th>Skill</th><th></th></tr>', ...SKILLS.map((k) => row(NAMES[k], Math.floor(s.skills[k])))])}</div></div></div>
+          <div class="me"><div class="figure"></div><table class="slots">${['hat', 'top', 'armor', 'gloves', 'bottom', 'pack'].map((slot) => row(esc(PLACE_NAMES[slot]), s.gear[slot] ? esc(item(s.gear[slot]).name) : `<small>${esc(WEAR_WORDS.none)}</small>`)).join('')}</table></div>
         </div>`;
+      figure?.show(you.querySelector('.figure'), tall(you.querySelector('.figure'), 212, 560), { title: WEAR_WORDS.over, hint: P.turn });
     },
     renderStanding() {
       if (!stand) return;
@@ -134,8 +145,8 @@ export function makePack({ player, hud }) {
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const s = player.sheet, k = b.dataset.kind;
-    if (b.dataset.act === 'wear') s.equip(k);
-    if (b.dataset.act === 'off') for (const slot of SLOTS) if (s.gear[slot] === k) s.unequip(slot);
+    if (b.dataset.act === 'wear' && s.equip(k)) pack.onWear?.(k, true);
+    if (b.dataset.act === 'off') { for (const slot of SLOTS) if (s.gear[slot] === k) s.unequip(slot); pack.onWear?.(k, false); }
     if (b.dataset.act === 'use') pack.use(k);
     if (b.dataset.act === 'wheel') pack.wheel.put(k);
     if (b.dataset.act === 'unwheel') pack.wheel.drop(k);
@@ -150,7 +161,7 @@ export function makePack({ player, hud }) {
       else if (r) { pack.toggle(false); return; }
     }
     if (b.dataset.act === 'drop') {
-      const r = player.dropFromPack(k);
+      const on = PLACES.some((slot) => s.gear[slot] === k), r = player.dropFromPack(k); if (r === true && on) pack.onWear?.(k, false);
       if (r === 'full') hud.toast('Too many loose things here already. Put it down somewhere else.');
       else if (r) hud.toast(`Dropped the ${inWords(k)}.`);
     }

@@ -13,10 +13,11 @@ import * as F from '../models/furniture.js';
 import * as H_ from '../models/home.js';
 import { shell, window, frontDoor, ceilingBulb } from './interior.js';
 import { box } from '../models/kit.js';
+import { FOLDED, loadFolded } from '../models/clothes.js';
 import { STORE_EXIT } from './town.js';
 
 export async function buildStore() {
-  await loadCharacters();
+  await Promise.all([loadCharacters(), loadFolded()]);
   const W = STORE.w, D = STORE.d, H = STORE.wall;
   const a = new Area('store', 'the store');
   a.env = { bg: 0x14110e, fogNear: 30, fogFar: 60, hemi: 0.9, sun: 0.35 };   // warm room light, the bulbs on top (D-058)
@@ -68,6 +69,7 @@ export async function buildStore() {
   a.place(F.makeShelves(2.0, 2.1, 5), [-W / 2 + 0.2, 0, 1.9], { collider: 'parts', rotY: Math.PI / 2, pad: -0.05 });
   a.place(F.makeShelves(2.0, 2.1, 3), [W / 2 - 0.2, 0, 1.9], { collider: 'parts', rotY: -Math.PI / 2, pad: -0.05 });
   for (const [x, z] of [[3.3, 3.95], [3.3, 3.35]]) a.place(F.makeBarrel(), [x, 0, z]);
+  const RACK = [[-2.42, 3.82], [-1.5, 3.82]]; for (const [x, z] of RACK) a.place(F.makeTable(), [x, 0, z], { pad: -0.05 });      // (under the shop window: the clothes he has, D-148)
   look(makeRug(1.5), [-0.3, 0, 2.3]);
   { const m = wearMark('water_ring', 1.0); m.rotation.x = -Math.PI / 2; m.position.set(0.9, 0.004, 3.0); look(m, [0, 0, 0]); }
 
@@ -79,6 +81,12 @@ export async function buildStore() {
   loose('mug', TX - 0.2, 0.76, TZ + 0.1); loose('candle', TX + 0.15, 0.76, TZ - 0.2);
   // (What he has to sell to work with and see by, his until things are sold: D-141.)
   a.thing('sickle-1', 'sickle', [-2.9, 1.06, 0.4]); a.thing('torch-1', 'torch', [0.42, TOP + 0.05, cz + 0.12]); a.thing('torch-2', 'torch', [0.4, TOP + 0.05, cz + 0.03]); a.thing('mending_kit-1', 'mending_kit', [1.22, TOP + 0.06, cz + 0.05]);
+  // Clothes (build D, D-148; the Story chat's places for them, part 11): pants along the window, tops in front of them, and a cap and gloves on the crate by the counter. His, until he
+  // sells things (build 6).
+  const lay = (kind, x, y, z, yaw) => { const d = a.thing(`${kind}-1`, kind, [x, y + FOLDED[kind][1] + 0.004, z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); };
+  ['canvas_pants', 'wool_pants', 'denim_pants', 'patched_pants'].forEach((k, i) => lay(k, RACK[i >> 1][0] + (i % 2 ? 0.21 : -0.21), 0.775, 4.03, Math.PI + [0.05, -0.04, 0.03, -0.06][i]));
+  ['navy_sweater', 'rust_coat', 'red_shirt', 'oiled_jacket'].forEach((k, i) => lay(k, RACK[i >> 1][0] + (i % 2 ? 0.21 : -0.21), 0.775, 3.6, Math.PI + [-0.04, 0.05, -0.05, 0.03][i]));
+  lay('knit_cap', -2.42, 0.5, 0.47, 2.6); lay('fingerless_gloves', -2.17, 0.5, 0.44, 2.9);
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
   // (Amos's own rifle, on the chest at the foot of his bed: D-142.)

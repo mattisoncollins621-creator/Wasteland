@@ -14,7 +14,7 @@ def sdf(mask,subj):
     other=cv2.morphologyEx((subj&~mask).astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0; a=ndi.distance_transform_edt(~mask); b=ndi.distance_transform_edt(~other); lab=a<b; return np.where(lab,ndi.distance_transform_edt(lab),-ndi.distance_transform_edt(~lab))
 class Piece:
     def __init__(s,name):
-        s.name=name; s.kind=name.split('-')[0]; s.spec=SPEC.get(name,{}); s.town=name[name.index('-')+1:] in NEW; s.off=outline_offsets(name); s.pics={v:pic(f'{name}-{v}') for v in YAW}; s.mask={v:lift(name,'jonah-body',v) for v in YAW}
+        s.name=name; s.kind=name.split('-')[0].replace('armor','top').replace('apron','top'); s.armor=name.startswith('armor'); s.spec=SPEC.get(name,{}); s.over=[]; s.town=name.split('-',1)[-1] in NEW; s.off=outline_offsets(name); s.pics={v:pic(f'{name}-{v}') for v in YAW}; s.mask={v:lift(name,'jonah-body',v) for v in YAW}
         if s.spec.get('right'): s.pics['right']=pic(name+'-right')[:,::-1].copy(); s.mask['right']=lift(name+'-right',None,None,a=s.pics['right'],b=pic('jonah-body-side'))
         s.sd={v:sdf(s.mask[v],subject(s.pics[v])|subject(pic(f'jonah-body-{v}'))).astype(np.float32) for v in ('front','back')}
         if s.spec.get('apron'):      # (what hangs below the hem is the apron, a piece of its own: loose.py)
@@ -72,6 +72,9 @@ def garment(base,piece,under=()):
     for u in under:                                 # a top goes over any trousers: half a centimetre outside them
         su=u.inside(base.b,base.n); du=even(base.A,base.D,u.thick(base.who,base.b,base.n),4); d=np.maximum(d,np.where(su>-.02,du+.005,0)*smoothstep(1.02,.96,base.b[:,1]) if False else np.where((su>-.02)&(base.b[:,1]<1.02),du+.005,0))
     if under: d=even(base.A,base.D,d,2)
+    # (armor goes over any top: a centimetre outside all of them)
+    for u in piece.over: su=u.inside(base.b,base.n); du=even(base.A,base.D,u.thick(base.who,base.b,base.n),4); d=np.maximum(d,np.where(su>-.01,du+.009,0))
+    if piece.over: d=even(base.A,base.D,d,2)
     # (pushed straight out from what it is on, never up or down: a hem, a waistband and a cuff stay level)
     n=base.gn.copy(); low=1-smoothstep(1.05,1.25,base.b[:,1]); _,a=armness(base.who,base.b); low=low*(1-a); n[:,1]*=1-low; ax=np.zeros_like(n); E,Wr=(np.array(JOINTS[base.who][q],float) for q in 'EW'); u=(Wr-E)/np.linalg.norm(Wr-E); ax=np.stack([np.sign(base.b[:,0])*u[0],np.full(len(n),u[1]),np.full(len(n),u[2])],1); n-=ax*((n*ax).sum(1)*a)[:,None]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
     if piece.kind=='trousers': fl=1-smoothstep(.05,.09,base.b[:,1]); n=n*(1-fl)[:,None]+base.gn*fl[:,None]

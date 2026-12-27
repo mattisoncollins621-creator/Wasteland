@@ -87,26 +87,56 @@ export function handReady(stand) {
   for (const [m, g] of stood) stand(m, g, true);
 }
 /**
+ * A glove on the jointed hand (build D, D-148), painted from its flat sheet, which was drawn over this very hand laid flat, both sides of it.
+ * px: the sheet's pixels to a metre of hand, and how large it is; wrist: the row the wrist joint is on; back, palm: the columns the middle of
+ * the hand is on, seen from each side; out: how far outside the skin the leather is; hem: how dark the edge of it is where the fingers come out.
+ */
+const GLOVE = { px: 5900, wide: 2496, high: 1664, wrist: 1190, back: 695, palm: 1801, out: 0.0025, hem: 0.3 };
+/** `geo` (a hand's own copy of its shape) with a glove on: a point is on the back of the sheet or on the palm of it, or is bare skin. */
+function gloved(geo, side, cut, colour) {
+  const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, idx = geo.index.array, m = side === 'l' ? -1 : 1;
+  const names = Object.keys(geo.attributes), out = Object.fromEntries(names.map((n) => [n, []])), uv = [], index = [], seen = new Map(), col = new THREE.Color();
+  const point = (v, how) => {                         // how: 0 skin, 1 the back, 2 the palm, 3 the glove's hem, outside; 4 the same, inside
+    const key = v * 5 + how; let j = seen.get(key); if (j !== undefined) return j; j = uv.length / 2; seen.set(key, j);
+    const k = how && how < 4 ? GLOVE.out : 0, part = Math.round(C.getX(v) * 8), shade = C.getY(v), x = P.getX(v) * m, front = how === 2 || (how > 2 && N.getZ(v) > 0);
+    for (const n of names) { const a = geo.attributes[n]; for (let q = 0; q < a.itemSize; q++) out[n].push(n === 'position' ? P.getComponent(v, q) + N.getComponent(v, q) * k : n === 'color' ? 0 : a.getComponent(v, q)); }
+    if (how === 0) colour(col, part, shade); else col.setScalar(shade * (how > 2 ? GLOVE.hem : 1)); out.color.splice(-3, 3, col.r, col.g, col.b);
+    if (how) uv.push(((front ? GLOVE.palm : GLOVE.back) + (front ? 1 : -1) * x * GLOVE.px) / GLOVE.wide, (GLOVE.wrist - P.getY(v) * GLOVE.px) / GLOVE.high); else uv.push(0.5, 0.25);      // (the sheet is white there)
+    return j;
+  };
+  const on = (t) => !cut || [0, 1, 2].every((k) => Math.round(C.getX(idx[t + k]) * 8) <= 1), bareEdge = new Set();
+  for (let t = 0; t < idx.length; t += 3) if (!on(t)) for (let k = 0; k < 3; k++) bareEdge.add(idx[t + k] + ',' + idx[t + (k + 1) % 3]);
+  for (let t = 0; t < idx.length; t += 3) {
+    const v = [idx[t], idx[t + 1], idx[t + 2]]; if (!on(t)) { index.push(...v.map((i) => point(i, 0))); continue; }
+    const how = v.reduce((z, i) => z + N.getZ(i), 0) > 0 ? 2 : 1; index.push(...v.map((i) => point(i, how)));
+    // (Where the fingers come out of it, the leather's thickness.)
+    for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; if (!bareEdge.has(b + ',' + a)) continue; const A = point(a, 3), B = point(b, 3), c = point(a, 4), d = point(b, 4); index.push(B, A, c, B, c, d); }
+  }
+  for (const n of names) { const a = geo.attributes[n]; geo.setAttribute(n, new THREE.BufferAttribute(n === 'color' ? new Float32Array(out[n]) : new a.array.constructor(out[n]), a.itemSize, a.normalized && n !== 'color')); }
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(index);
+}
+/**
  * One hand. side: 'l' or 'r'. mode: 'bare' (skin), 'glove', or 'fingerless' (a glove to the middle of the fingers).
- * skin, glove: THREE.Color. Returns { root, anchor, mesh, pose(p), dispose() }: add `root` (the wrist joint) to the
+ * skin, glove: THREE.Color. sheet: the glove's own picture (src/base.js gloveSheet) in place of a plain colour. Returns { root, anchor, mesh, pose(p), dispose() }: add `root` (the wrist joint) to the
  * bone the hand hangs from, `anchor` to the forearm bone at the wrist, turned and sized as `root` is (the hand's wrist
  * end follows it, so the wrist bends smoothly), and `mesh` anywhere in the same scene.
  */
-export function makeHand(side, { mode = 'bare', skin = new THREE.Color(0xc9906c), glove = new THREE.Color(0x5a4a3a) } = {}) {
+export function makeHand(side, { mode = 'bare', skin = new THREE.Color(0xc9906c), glove = new THREE.Color(0x5a4a3a), sheet = null } = {}) {
   const copy = SkeletonUtils.clone(asset.scene);
   const root = copy.getObjectByName('jhand_' + side), anchor = copy.getObjectByName('jforearm_' + side), mesh = copy.getObjectByName('handmesh_' + side);
   root.removeFromParent(); anchor.removeFromParent(); mesh.removeFromParent();
   // Colours: each point says which part of the hand it is on and how light it is drawn (tools/make_hand.py).
   const geo = mesh.geometry.clone(), c = geo.attributes.color, col = new THREE.Color();
   const nail = skin.clone().lerp(skin.clone().multiply(NAIL).multiplyScalar(1.22), 0.8);
-  for (let i = 0; i < c.count; i++) {
+  const bareOf = (out, part, shade) => out.copy(part === 4 ? nail : skin).multiplyScalar(shade);
+  if (sheet && mode !== 'bare') gloved(geo, side, mode === 'fingerless', bareOf);
+  else for (let i = 0; i < c.count; i++) {
     const part = Math.round(c.getX(i) * 8), shade = c.getY(i);
-    const gloved = mode === 'glove' || (mode === 'fingerless' && part <= 1);
-    col.copy(gloved ? glove : part === 4 ? nail : skin).multiplyScalar(shade);
+    if (mode === 'glove' || (mode === 'fingerless' && part <= 1)) col.copy(glove).multiplyScalar(shade); else bareOf(col, part, shade);
     c.setXYZ(i, col.r, col.g, col.b);
   }
   mesh.geometry = geo;
-  mesh.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mesh.material = new THREE.MeshLambertMaterial({ vertexColors: true, map: mode === 'bare' ? null : sheet });
   mesh.frustumCulled = false; mesh.castShadow = true;
   const bones = {}; root.traverse((o) => { bones[o.name.replace(/_[lr]$/, '')] = o; });
   const ax = Object.fromEntries(Object.entries(asset.info.hand.axes[side]).map(([k, v]) => [k, new THREE.Vector3(...v)]));
@@ -149,8 +179,8 @@ const WRIST = 0.045, PAST = 0.03;
 export function withoutHands(body, sides = ['l', 'r'], posed = false) {
   const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
-  // (Jonah's and Wren's sleeves are known for what they are: the top has the right half of the picture to itself, D-130.)
-  const uv = geo.attributes.uv, own = !!geo.userData.topPage, sleeve = (i) => uv.getX(i) > 0.5;
+  // (Jonah's and Wren's sleeves are known for what they are: what has sleeves is on a page of the picture past the first, D-130.)
+  const uv = geo.attributes.uv, own = !!geo.userData.sleeves, sleeve = (i) => uv.getX(i) > geo.userData.sleeves;
   // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
   const S = bones.map((b, i) => posed ? new THREE.Matrix4() : new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
   const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
@@ -219,11 +249,13 @@ export function withoutHands(body, sides = ['l', 'r'], posed = false) {
  * dispose() }, or null. The shape is made once for each outfit and build and shared by whoever wears it.
  */
 const bare = new WeakMap(); let handMat = null;
+/** Which way a hand is covered by the gloves a look has on, and their leather from a little way off. */
+export const GLOVED = { work: 'glove', fingerless: 'fingerless' }; const LEATHER = new THREE.Color(0x5b3d28);
 export function closingHands(body, B, look, skin) {
   const fit = asset?.info?.outfits?.[look?.outfit], own = body.userData.lods?.[0] || body.geometry; if (!fit?.l || !fit.r || !B.hand_l || !B.hand_r || !B.lowerarm_l || !B.lowerarm_r) return null;
-  const glove = new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace), H = {}, roots = {}, now = {};
+  const glove = look.gloves ? LEATHER : new THREE.Color().setRGB(...(fit.glove[look.colour] || fit.glove[0]), THREE.SRGBColorSpace), mode = GLOVED[look.gloves] || fit.mode, H = {}, roots = {}, now = {};
   for (const s of ['l', 'r']) {
-    const y = new THREE.Vector3(...fit[s].y), z = new THREE.Vector3(...fit[s].z), h = H[s] = makeHand(s, { mode: fit.mode, skin, glove }), hand = B['hand_' + s];
+    const y = new THREE.Vector3(...fit[s].y), z = new THREE.Vector3(...fit[s].z), h = H[s] = makeHand(s, { mode, skin, glove }), hand = B['hand_' + s];
     h.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z)); h.root.scale.setScalar(fit.scale);
     h.anchor.position.copy(hand.position); h.anchor.quaternion.copy(h.root.quaternion); h.anchor.scale.setScalar(fit.scale);
     hand.add(h.root); B['lowerarm_' + s].add(h.anchor); roots[s] = h.root;

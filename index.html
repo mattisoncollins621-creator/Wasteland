@@ -132,6 +132,8 @@
   #loading { background: #14110e; z-index: 6; font-size: 22px; flex-direction: column; gap: 10px; font-family: Georgia, serif; color: var(--cream); }
   #loading small { color: #a59d8c; font-size: 14px; }
   #loading.dark { background: #060504; }
+  /* Through a door (src/hud.js veil, D-148): dark in a blink, up again as quickly. The words come up only if the place takes longer than a moment, by themselves. */
+  #loading.veil { background: #060504; opacity: 0; transition: opacity .34s ease-in; pointer-events: none; } #loading.veil.down { opacity: 1; transition: opacity .18s ease-out; } #loading.veil #loadtext { opacity: 0; } #loading.veil.down #loadtext { animation: slowly .35s .9s ease-out forwards; } @keyframes slowly { to { opacity: 1; } }
   #loading.dark #loadtext { max-width: 30em; padding: 0 1.2em; text-align: center; line-height: 1.5; animation: darkline .7s ease-out; }
   @keyframes darkline { from { opacity: 0; } to { opacity: 1; } }
   #failbox { background: rgba(20,17,14,0.96); z-index: 7; }
@@ -172,7 +174,13 @@
   .seal { display: inline-block; width: 2.4em; height: 2.4em; background: var(--art-stamps) calc(var(--i) * 100% / 5) 0 / 600% 100% no-repeat; vertical-align: middle; }
   .betty { display: block; width: 150px; height: 185px; margin: 6px auto; background: var(--art-betty) calc(var(--i) * 100% / 3) 0 / 400% 100% no-repeat; }
   .bettyline { display: flex; align-items: center; gap: 12px; } .bettyline .betty { margin: 0; flex: 0 0 auto; width: 110px; height: 136px; }
-  .youpic { float: right; width: 112px; height: 112px; margin: 0 0 6px 14px; background: var(--art-you) calc(var(--i) * 100%) 0 / 200% 100% no-repeat; }
+/* You, as you are dressed, turning (src/figure.js, D-148), in the Pack's Clothes section and on the You page. */
+  .figure { position: relative; border: 2px solid var(--green); outline: 1px solid var(--brass); outline-offset: -6px; background: radial-gradient(ellipse at 50% 42%, #efe3c4 0, #dcc99e 62%, #c5ae7e 100%); overflow: hidden; cursor: grab; touch-action: none; user-select: none; } .figure:active { cursor: grabbing; }
+  .figure canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .figure h4 { position: absolute; left: 14px; top: 12px; margin: 0; max-width: 32%; font-size: .84em; line-height: 1.2; color: #4f5a3d; pointer-events: none; } .figure small { position: absolute; left: 14px; bottom: 12px; max-width: 30%; font-size: .7em; line-height: 1.25; color: #5d4c33; pointer-events: none; }
+  .figure .arr { position: absolute; top: 46%; left: 10px; font-size: 30px; line-height: 1; padding: 4px; color: var(--green); opacity: .75; cursor: pointer; } .figure .arr.r { left: auto; right: 10px; } .figure .arr:hover { opacity: 1; }
+  #packbody .dressing .list { flex: 1.12; } #packbody .dressing .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; position: sticky; top: 0; } #packbody .dressing .about { position: static; flex: none; } #packbody .dressing .it span:first-child:has(> .dot) { padding-left: 17px; text-indent: -17px; } #packbody .dressing .it span + span { flex: 0 0 3.2em; }
+  #packbody .dot { display: inline-block; box-sizing: border-box; width: 9px; height: 9px; border: 1px solid #8a7550; border-radius: 50%; margin-right: 8px; vertical-align: 1px; } #packbody .dot.in { background: var(--green); border-color: var(--green); } #packbody .about .more { color: var(--green); } #packbody .about .less { color: var(--red); }
+  #youbody .about-you { display: grid; grid-template-columns: 1.7fr 1fr; gap: 20px; align-items: start; } #youbody .slots { margin-top: 8px; } #youbody .slots td { padding: 2.5px 4px; font-size: .86em; } #youbody .slots td:first-child { color: #5f5237; white-space: nowrap; } #youbody .slots td:last-child, #youbody .cols td:last-child { text-align: right; }
   /* The pack: a sorted list in groups on the left, the thing picked on the right. */
   :is(#packbody, #searchbody) .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
   :is(#packbody, #searchbody) .cols { display: flex; gap: 18px; align-items: flex-start; }

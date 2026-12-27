@@ -11,6 +11,7 @@ def cover(pics,masks,cams,P,T,X,N,armpic=None,who=None,arm=None,front=1.25,sharp
     """The colour of each point X (its normal N) from the front, back and side pictures: which way it faces decides how much of each."""
     col=np.zeros((len(X),pics['front'].shape[2])); tot=np.zeros(len(X)); parts={}
     for v,e in zip(('front','back','side'),er):
+        if not masks[v].any(): continue                 # (a picture that is not asked)
         img=padded(pics[v],masks[v],e) if e else pics[v]; cam=cams[v]
         for flip in ((1,-1) if v=='side' and not onesided else (1,)):
             if flip==-1 and 'right' in pics: img=padded(pics['right'],masks['right'],e)      # (his two sides differ: a picture of the other one, turned to face as this one does)

@@ -56,6 +56,20 @@ export function makeReady(renderer, scene) {
         }
       } finally { lights.forEach((l, i) => { l.visible = was[i]; }); group.removeFromParent(); }
     },
+    /**
+     * The same for a place you are not in yet, before you first go there (D-148: a door is a blink, and the first time through one was mostly this). `built`: the place, made for
+     * this and thrown away after; its paints' programs stay. here(): the place you are in; all else in the scene goes with you (the sun, what fire and blood are drawn with). The browser makes them on its other cores; nothing waits for them here.
+     */
+    async ahead(id, built, camera, here, rest) {
+      const key = `${id}|${renderer.shadowMap.enabled}|${built.streetLights?.lights.length || 0}`; if (been.has(key)) return false;
+      const s = new THREE.Scene(), from = programs.length; s.fog = scene.fog; s.background = scene.background; s.add(built.group);
+      const with_ = (f) => { const mine = scene.children.filter((c) => c !== here()); s.add(...mine, group); try { f(); } finally { group.removeFromParent(); scene.add(...mine); } };
+      with_(() => renderer.compile(s, camera)); for (let i = 0; i < 400 && programs.slice(from).some((p) => !p.isReady()); i++) await rest();
+      // (And drawn, one dot of it, as when a place loads.)
+      const far = []; s.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; far.push(o); } }); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+      try { with_(() => renderer.render(s, camera)); } finally { renderer.setScissorTest(false); far.forEach((o) => { o.frustumCulled = true; }); s.remove(built.group); }
+      been.add(key); return true;
+    },
     /** In play: what is made but not drawn yet has its list of settings read, one a frame, so that is not left for the moment it is first seen either. */
     tick() { const p = programs[asked]; if (p && p.isReady()) { p.getUniforms(); p.getAttributes(); asked++; } },
     get waiting() { return programs.length - asked; },

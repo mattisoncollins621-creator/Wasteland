@@ -19,6 +19,8 @@ const DEG = 180 / Math.PI;
 export const bearing = (dx, dz) => { const [nx, nz] = COMPASS.north, ex = -nz, ez = nx; return (Math.atan2(dx * ex + dz * ez, dx * nx + dz * nz) * DEG + 360) % 360; };
 const frames = new Float32Array(2400);   // last 2400 frame times in ms (a benchmark step at up to 240 FPS)
 let fi = 0, fcount = 0, lastText = 0;
+/** Through a door: how long the view takes to go dark and to come up again (milliseconds; index.html #loading.veil has the same). */
+export const VEIL = { down: 190, up: 340 }; let veiling = null;
 
 const ARROWS = { head: '\u2191', left: '\u2190', right: '\u2192', body: '\u2193' };
 
@@ -212,9 +214,20 @@ export const hud = {
   /** A line on a dark screen, one after another (the lock-up: src/lockup.js). */
   dark(text) { $('loading').classList.remove('hidden'); $('loading').classList.add('dark'); const t = $('loadtext'); t.innerHTML = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/\*([^*]+)\*/g, '<i>$1</i>'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; $('loadsub').textContent = ''; },
   loading(on, text = '', sub = '') {
-    $('loading').classList.remove('dark');
+    clearTimeout(veiling); $('loading').classList.remove('dark', 'veil', 'down');
     $('loading').classList.toggle('hidden', !on);
     $('loadtext').textContent = text; $('loadsub').textContent = sub;
+  },
+
+  /**
+   * Through a door (build D, D-148): the view goes dark, the next place is made behind it, and it comes up again. `text` is only seen if that takes longer than a
+   * moment (the browser brings it up by itself, however busy the game is). Going dark: settles once it is.
+   */
+  veil(on, text = '') {
+    const el = $('loading'); clearTimeout(veiling);
+    if (on) { el.classList.remove('hidden', 'dark'); el.classList.add('veil'); $('loadtext').textContent = text; $('loadsub').textContent = ''; void el.offsetWidth; el.classList.add('down'); return new Promise((r) => { veiling = setTimeout(r, VEIL.down); }); }
+    if (!el.classList.contains('veil')) { hud.loading(false); return null; }
+    el.classList.remove('down'); veiling = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('veil'); }, VEIL.up); return null;
   },
 
   /** The error screen: what failed, the technical detail (to photograph), and a way out. retry: what Try again does. */

@@ -123,6 +123,9 @@ export function markThing(mesh, at, o, still = false) {
   const p = M.put({ kind: BLOOD, k: 0.95, soak: still ? 0 : 1, down: new THREE.Vector3(0, -1, 0), ...o, at }); if (still) { p.ran = p.run; M.send(); } else thing.add(M); return p;
 }
 const thing = new Set();
+/** What is on a thing of yours, before it is made again (you have put something on): taken off it, to be put on the new one with `bloodied`. */
+export function takeMarks(mesh) { const M = mesh?.userData.marks; if (!M) return null; thing.delete(M); return M.list.length ? M.toJSON() : null; }
+export function bloodied(mesh, list) { if (!mesh || !list?.length) return; if (!mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } const M = marksOn(mesh); M.load(list); M.send(); thing.add(M); }
 /** Everything of yours that has blood on it, clean again (the sea does it). True if there was any. */
 export function washed() { let was = false; for (const M of thing) if (M.list.length) { was = true; M.clear(); } return was; }
 /**

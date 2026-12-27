@@ -6,14 +6,15 @@ TOWN=ROOT+'art/people/'; MADE=WORK+'made/'; os.makedirs(MADE,exist_ok=True)
 ALIAS={'top-odessa':'coat-odessa','top-lottie':'vest-lottie','top-junie':'vest-junie','top-amos':'coat-amos','top-eli':'coat-eli','top-mouton':'outfit-mouton'}
 # skirt: it closes over both legs down to there; legs: it hangs straight over each leg; apron: a flat piece in front, from .. to, half as wide; most: how far off the body it may stand
 SPEC={
+ 'armor-vest':dict(most=(.045,.05,.05)), 'armor-diver':dict(most=(.045,.05,.05)),
  'top-odessa':dict(skirt=True), 'top-eli':dict(skirt=True,close=.028,most=(.04,.045,.045)), 'top-amos':dict(legs=True,most=(.045,.05,.045)), 'top-lottie':dict(notch=True,vest=120), 'top-junie':dict(vest=120), 'top-mouton':dict(sash=True,apron=True,right=True,hem=.815),
 }
 FACES={'jonah':['amos','eli'],'wren':['odessa','faye','lottie','junie','mouton-broad','mouton-thin']}
-WHO={'jonah':dict(tops=['amos','eli'],trousers=[],hats=['beanie'],more=['cap']),'wren':dict(hats=['beanie','headscarf'],more=[],tops=['odessa','recruiter','lottie','junie','mouton'],trousers=['recruiter','pressed','harbor','tar'])}
+WHO={'jonah':dict(tops=['amos','eli'],trousers=[],hats=['beanie']),'wren':dict(hats=['beanie','headscarf'],tops=['odessa','recruiter','lottie','junie','mouton'],trousers=['recruiter','pressed','harbor','tar'])}
 NEW=set(sum((w['tops']+w['trousers'] for w in WHO.values()),[]))
 def find(n):
     """The file a picture is in."""
-    for d in (PICS,TOWN):
+    for d in (PICS,TOWN,ROOT+'art/gloves/'):
         k,v=n.rsplit('-',1); 
         for m in (n,ALIAS.get(k,k)+'-'+v):
             if os.path.exists(d+m+'.jpg'): return d+m+'.jpg'

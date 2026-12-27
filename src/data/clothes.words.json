@@ -1,0 +1,175 @@
+{
+ "_about": "Clothes and armor (phase 4, build D, D-148). Every word here is the Story chat's: the plan doc, \"Phase 4 words\", part 11 (final, Matt, Dec 27). Use them exactly; change none of them here. (The flat cap's and the work gloves' are older: part 1 and step 8, src/items.js.) *word* is slanted: stressed, or what somebody does. In \"said\", `plain` is the plainest; outdoors, inStore, helmet: only then; most: only with no top on either.",
+ "items": {
+  "navy_sweater": [
+   "Navy sweater",
+   "A heavy wool sweater, knit by hand. The elbows have been redone twice."
+  ],
+  "rust_coat": [
+   "Rust work coat",
+   "A canvas work coat the color of rust, so nobody can tell when it’s dirty."
+  ],
+  "red_shirt": [
+   "Red work shirt",
+   "A red wool shirt with the sleeves rolled up. They’ve been rolled so long they won’t go down."
+  ],
+  "oiled_jacket": [
+   "Oiled jacket",
+   "A stiff green jacket, rubbed with oil to keep the rain off. It creaks when you sit down."
+  ],
+  "canvas_pants": [
+   "Canvas pants",
+   "Brown canvas work pants and laced boots. They’ll just about stand up without you."
+  ],
+  "wool_pants": [
+   "Wool pants and sea boots",
+   "Thick wool pants tucked into rubber boots. Your feet stay dry until the water’s over the tops."
+  ],
+  "denim_pants": [
+   "Cuffed denim pants",
+   "Blue denim pants with the cuffs rolled up, and plain leather boots. Whoever had them first was taller."
+  ],
+  "patched_pants": [
+   "Patched pants",
+   "Green work pants with a patch on each knee, and good boots. There’s a patch under one of the patches."
+  ],
+  "leather_apron": [
+   "Leather apron",
+   "A heavy leather apron from the smokehouse. It covers your front, and your back’s your own problem."
+  ],
+  "diver_jacket": [
+   "Diver’s padded jacket",
+   "A salvage diver’s jacket, padded thick against cold water and sharp metal. It helps with clubs, too."
+  ],
+  "company_vest": [
+   "Company security vest",
+   "Green Company armor with a cream stripe, made for their guards. You won’t find anything tougher."
+  ],
+  "company_helmet": [
+   "Company security helmet",
+   "A green Company helmet with a strap under the chin. It was made for a guard, and you’ll look like one."
+  ],
+  "knit_cap": [
+   "Knit cap",
+   "A thick wool cap that comes down over your ears. It won’t stop anything but the wind."
+  ],
+  "fingerless_gloves": [
+   "Fingerless gloves",
+   "Leather gloves with the fingers cut off, so you can still tie a knot. Your fingertips pay for it."
+  ]
+ },
+ "page": {
+  "wear": "Put it on",
+  "off": "Take it off",
+  "on": "wearing it",
+  "over": "What You’re Wearing",
+  "places": {
+   "top": "Top",
+   "bottom": "Pants and boots",
+   "armor": "Armor",
+   "hat": "Hat",
+   "gloves": "Gloves"
+  },
+  "none": "nothing"
+ },
+ "worn": [
+  "Your {armor} is getting beat up. It won’t stop as much now.",
+  "Your {armor} is badly beat up. It still helps some, but it needs fixing."
+ ],
+ "said": {
+  "bare": {
+   "shared": [
+    {
+     "text": "“Go home and get dressed, Marlowe.”",
+     "plain": true
+    },
+    {
+     "text": "“You forgot something. You forgot *most* of it.”",
+     "most": true
+    },
+    {
+     "text": "“Did the tide take your pants?”"
+    },
+    {
+     "text": "“I’m looking at the sky. I’m just going to keep looking at the sky.”",
+     "outdoors": true
+    },
+    {
+     "text": "“It is not that warm out.”"
+    }
+   ],
+   "own": {
+    "odessa": {
+     "text": "*She looks once.* “Go put something on,” *she says.*"
+    },
+    "eli": {
+     "text": "“You’ll want a coat,” *he says.* “You can borrow mine.”"
+    },
+    "lottie": {
+     "text": "“Pants,” *she says.* “Then beer.”"
+    },
+    "amos": {
+     "text": "“Oh! Oh, no.” *He finds something to look at on the ceiling.* “I do sell those, you know. Clothes.”",
+     "inStore": true
+    },
+    "junie": {
+     "text": "“Stay right there. Don’t move. I’m getting *everybody.*”"
+    },
+    "faye": {
+     "text": "“The handbook says business casual!” *She thinks about it.* “That’s neither one.”"
+    },
+    "gus": {
+     "text": "“I’m not writing this one down,” *he says.* “Go home.”"
+    }
+   }
+  },
+  "green": {
+   "shared": [
+    {
+     "text": "“That’s Company, isn’t it?”",
+     "plain": true
+    },
+    {
+     "text": "“You working for them now?”"
+    },
+    {
+     "text": "“That’s the wrong color to wear around here.”"
+    },
+    {
+     "text": "“Who are you guarding?”"
+    },
+    {
+     "text": "“What’s going to fall on you?”",
+     "helmet": true
+    }
+   ],
+   "own": {
+    "odessa": {
+     "text": "“That’s theirs,” *she says.* “It comes off before you come in my house.”"
+    },
+    "eli": {
+     "text": "“You look like one of the old pictures,” *he says.* “They never looked very happy.”"
+    },
+    "lottie": {
+     "text": "“If this is an inspection, we’re closed.”"
+    },
+    "amos": {
+     "text": "“Did somebody *sell* you that? I’d have given you a better price on a coat.”"
+    },
+    "junie": {
+     "text": "“Where’d you *get* that? Are there more?”"
+    },
+    "faye": {
+     "text": "“Oh, you look so *safe!*”"
+    },
+    "gus": {
+     "text": "“I’ve already got a guard on this street,” *he says.* “It’s me.”"
+    }
+   }
+  },
+  "_later": {
+   "bare": "A child: “Mama, that one’s not *dressed!*” (Children come in phase 5.)",
+   "green": "Price: “It suits you,” *he says.* “We’re always hiring.” (Phase 5.)"
+  }
+ }
+}

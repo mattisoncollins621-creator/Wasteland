@@ -215,7 +215,7 @@ export class NPC {
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false; this.skinColour = skinColour; this.look = worn || null;                  // (what they wear: which way its hands are drawn, src/reach.js)
-    this.sheet = townsperson(index + 1, ['work_clothes', 'dock_coat'][index % 2]);   // the same sheet as the player's (D-063)
+    this.sheet = townsperson(index + 1, [2, 4][index % 2]);   // the same sheet as the player's (D-063)
     if (person) { this.sheet.name = person.name; this.name = person.name; }
     this.mixer = new THREE.AnimationMixer(obj);
     this.actions = {}; this.current = null; this.currentName = '';

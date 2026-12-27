@@ -7,7 +7,7 @@ import { loadHands } from './hands.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
-import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, TOWN, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
+import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, TOWN, ARMOR, GLOVES, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
  *  don't flicker between the two at the edge). */
@@ -1055,7 +1055,7 @@ export function lookFor(index, opts = {}) {
 
 /** What makes two people look the same at a glance: the outfit and its colour, the head, the hair, and what they
  *  wear on top (step 6, D-092: each of the six has a combination nobody else is given). */
-export const lookKey = (l) => (l.base ? [l.set, l.faceOf || '', l.skin, l.top, l.bottom, l.hairStyle, l.hair || '', l.beard, l.hat || '', l.glasses ? 'glasses' : ''] : [l.outfit, l.colour, l.head, l.hair || '', (l.extras || []).map((e) => e.kind + ':' + (e.colour || '')).sort().join('+')]).join('|');
+export const lookKey = (l) => (l.base ? [l.set, l.faceOf || '', l.skin, l.top, l.bottom, l.hairStyle, l.hair || '', l.beard, l.hat || '', l.glasses ? 'glasses' : '', l.armor || '', l.gloves || ''] : [l.outfit, l.colour, l.head, l.hair || '', (l.extras || []).map((e) => e.kind + ':' + (e.colour || '')).sort().join('+')]).join('|');
 
 /** How many turns of a scarf fit between an outfit's collar and a head's chin (0, 1 or 2). */
 export function scarfRoom(head, bodyFit) {
@@ -1072,7 +1072,10 @@ function validBase(look) {
   const l = { ...DEFAULT_PLAYER_LOOK, ...look }, has = (o, k, d) => (k in o ? k : d);
   l.set = l.set === 'f' ? 'f' : 'm'; l.outfit = l.head = BASES[l.set]; l.colour = l.tint = 0;
   const own = TOWN[l.set], of = (list, k, or) => (list.includes(k) ? k : or);      // (the townsfolk's own things: build D)
-  l.top = of(own.tops, l.top, has(TOPS, l.top, 'sweater')); l.bottom = of(own.bottoms, l.bottom, has(BOTTOMS, l.bottom, 'canvas')); l.hairStyle = of(own.hair, l.hairStyle, has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped'));
+  l.top = l.top === 'none' ? 'none' : of(own.tops, l.top, has(TOPS, l.top, 'sweater')); l.bottom = l.bottom === 'none' ? 'none' : of(own.bottoms, l.bottom, has(BOTTOMS, l.bottom, 'canvas'));
+  // (Armor and gloves go over the clothes anybody can wear, not over the townsfolk's own: their files do not say what lies under what.)
+  const over = l.top === 'none' || l.top in TOPS; l.armor = over ? of(ARMOR, l.armor, null) : null; l.gloves = over ? of(GLOVES, l.gloves, null) : null;
+  l.hairStyle = of(own.hair, l.hairStyle, has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped'));
   l.beard = l.set === 'm' ? of(own.beards, l.beard, has(BEARDS, l.beard, 'none')) : 'none'; for (const k of ['hair', 'brow', 'beardHair']) if (l[k] != null && !(l[k] in HAIR_COLOURS)) l[k] = null;
   l.hat = of(own.hats, l.hat, null); l.faceOf = of(own.faces, l.faceOf, null); l.glasses = !!l.glasses;
   l.skin = Math.max(0, Math.min(SKINS.length - 1, Math.round(+l.skin || 0)));
@@ -1171,7 +1174,7 @@ export function validLook(look) {
 /** A person made from a look. */
 /** Somebody on Jonah's or Wren's body (src/base.js): two things to draw, whatever they wear. opts.size: how large their pictures are. */
 function makeBasePerson(look, opts) {
-  const name = BASES[look.set], D = dressed(name, look.top, look.bottom, lodGeometry), obj = SkeletonUtils.clone(D.template);
+  const name = BASES[look.set], D = dressed(name, look, lodGeometry), obj = SkeletonUtils.clone(D.template);
   const scale = SET_SCALE[look.set] * (1 + (look.height || 0) / 100 / (look.set === 'f' ? 1.68 : 1.80)); obj.scale.setScalar(scale);
   const build = combineBuilds(BUILD_VARIANTS[look.build] || {}); let body = null; obj.traverse((o) => { if (o.isSkinnedMesh) body = o; });
   body.material = bodyMaterial(look, opts.size); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); body.userData.lods = [body.geometry, D.lod];
@@ -1241,7 +1244,7 @@ export function warmPeople(renderer) {
   for (const c of Object.values(characters)) { c.template.traverse((o) => { if (o.isSkinnedMesh) add(o.geometry); }); add(c.lod); }
   for (const h of heads) { add(h.geometry); add(h.lod); }
   addonShapes.forEach(add);
-  for (const k of keptLooks) { const look = validLook(k), n = BASES[look.set], D = dressed(n, look.top, look.bottom, lodGeometry), H = headOf(n, look); [D.geometry, D.lod, H.geometry, H.lod].forEach(add); keptPaint.push(bodyMaterial(look, PICTURES.town), headPaint(look, PICTURES.town)); }
+  for (const k of keptLooks) { const look = validLook(k), n = BASES[look.set], D = dressed(n, look, lodGeometry), H = headOf(n, look); [D.geometry, D.lod, H.geometry, H.lod].forEach(add); keptPaint.push(bodyMaterial(look, PICTURES.town), headPaint(look, PICTURES.town)); }
   const rt = new THREE.WebGLRenderTarget(1, 1);
   renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
   rt.dispose(); mat.dispose();

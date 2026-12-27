@@ -13,11 +13,12 @@
 //   s  stolen, and where from (the town's id): hard to sell there (build 6), evidence later (crime and law)
 //   f  fresh: the game day it was caught or baked (food spoils in build 8; nothing sets or reads it yet)
 //   d  dirty: 1 to 3 (clothes, build 8; nothing sets or reads it yet)
-//   w  worn: hundredths of a weapon worn away, in fives (src/wear.js), or of a torch burnt (src/torch.js) (D-141)
+//   w  worn: hundredths of a weapon, or a piece of armor, worn away, in fives (src/wear.js), or of a torch burnt (src/torch.js) (D-141)
 // `item(key)` answers for a key as for a kind.
 
 import WORDS from './data/arms.words.json';
 import GUN_WORDS from './data/guns.words.json';
+import CLOTHES from './data/clothes.words.json';
 
 export const ITEMS = {
   mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true, worth: 1, about: 'A heavy mug. It breaks if you throw it, and people hear it.' },
@@ -66,14 +67,18 @@ export const ITEMS = {
   // (Thrown, its rag is lit first: src/blaze.js, D-138. Its line for this page is the Story chat's to write.)
   molotov: { name: 'Molotov', lb: 1.6, kind: 'weapon', hold: true, worth: 9, about: 'A green beer bottle, half full of lamp oil, with a rag in the neck. Once it’s lit, don’t hang on to it.' },
   bandage: { name: 'Bandage', lb: 0.1, kind: 'aid', heals: 10, mendsLimbs: true, worth: 4, about: 'A clean bandage. Use it to get some health back and help a hurt arm or leg. It does more the better your Medicine.' },
-  // Gear. Outfits are whole sets of clothes (some are armour); the rest go on top (people.js builds them).
-  work_clothes: { name: 'Work clothes', lb: 4, kind: 'gear', slot: 'outfit', armour: 2, worth: 10, about: 'Plain work clothes. A little protection.' },
-  dock_coat: { name: 'Dock coat', lb: 6, kind: 'gear', slot: 'outfit', armour: 4, worth: 25, about: 'The long coat the dock hands wear. Some protection.' },
-  salvage_leathers: { name: 'Salvage leathers', lb: 15, kind: 'gear', slot: 'outfit', armour: 12, worth: 60, about: 'Thick leathers from the wreck crews. The most protection, and the most weight.' },
-  flat_cap: { name: 'Flat cap', lb: 0.3, kind: 'gear', slot: 'head', armour: 0, worth: 4, about: 'A flat cap. No protection.' },
-  hard_hat: { name: 'Plant hard hat', lb: 1.5, kind: 'gear', slot: 'head', armour: 3, worth: 12, about: 'A hard hat from the power plant. Some protection for your head.' },
-  glasses: { name: 'Glasses', lb: 0.1, kind: 'gear', slot: 'face', armour: 0, worth: 8, about: 'A pair of glasses. No protection.' },
-  dust_mask: { name: 'Dust mask', lb: 0.3, kind: 'gear', slot: 'face', armour: 0, worth: 5, about: 'A cloth mask that keeps out dust. No protection.' },
+  // Clothes and armor (phase 4, build D, D-148): one thing in each of five places, and what you wear is what is seen on you (`look`: what src/base.js calls it).
+  // Their names and what is said of each are the Story chat's (src/data/clothes.words.json). stops: how much of a blow each stops, by where it lands (the sum is in
+  // src/character.js `stopped`); front: only from in front; clubs: how much better against something blunt; wear: hundredths it wears for each point of harm that
+  // lands on it (src/wear.js: armor only, and it never falls apart). warm: nothing uses it yet (food, sleep and weather: build 8).
+  navy_sweater: { lb: 2.5, kind: 'gear', slot: 'top', look: 'sweater', stops: { body: 3, arms: 3 }, worth: 12 }, rust_coat: { lb: 4, kind: 'gear', slot: 'top', look: 'coat', stops: { body: 5, arms: 5 }, worth: 20 },
+  red_shirt: { lb: 1.2, kind: 'gear', slot: 'top', look: 'shirt', stops: { body: 2 }, worth: 8 }, oiled_jacket: { lb: 4, kind: 'gear', slot: 'top', look: 'jacket', stops: { body: 6, arms: 6 }, worth: 24 },
+  canvas_pants: { lb: 5, kind: 'gear', slot: 'bottom', look: 'canvas', stops: { legs: 5 }, worth: 14 }, wool_pants: { lb: 6, kind: 'gear', slot: 'bottom', look: 'wool', stops: { legs: 5 }, worth: 18 },
+  denim_pants: { lb: 4.5, kind: 'gear', slot: 'bottom', look: 'denim', stops: { legs: 5 }, worth: 13 }, patched_pants: { lb: 4.5, kind: 'gear', slot: 'bottom', look: 'patched', stops: { legs: 4 }, worth: 10 },
+  leather_apron: { lb: 5, kind: 'gear', slot: 'armor', look: 'apron', stops: { body: 16 }, front: true, wear: 0.2, worth: 22 }, diver_jacket: { lb: 12, kind: 'gear', slot: 'armor', look: 'diver', stops: { body: 24, arms: 18 }, clubs: 1.5, wear: 0.14, worth: 60 },
+  company_vest: { lb: 11, kind: 'gear', slot: 'armor', look: 'vest', stops: { body: 45 }, wear: 0.08, worth: 220 }, company_helmet: { lb: 3, kind: 'gear', slot: 'hat', look: 'helmet', stops: { head: 40 }, wear: 0.1, worth: 120 },
+  knit_cap: { lb: 0.3, kind: 'gear', slot: 'hat', look: 'beanie', worth: 4 }, flat_cap: { name: 'Flat cap', lb: 0.3, kind: 'gear', slot: 'hat', look: 'cap', worth: 4, about: 'A flat cap. No protection.' },
+  work_gloves: { name: 'Work gloves', lb: 0.4, kind: 'gear', slot: 'gloves', look: 'work', stops: { arms: 3 }, worth: 3, about: 'Leather work gloves, stiff with salt. They’ve taken the shape of somebody else’s hands.' }, fingerless_gloves: { lb: 0.3, kind: 'gear', slot: 'gloves', look: 'fingerless', stops: { arms: 1 }, worth: 3 },
   satchel: { name: 'Satchel', lb: 1, kind: 'gear', slot: 'pack', carry: 15, worth: 15, about: 'A shoulder bag. Wear it to carry 15 lb more.' },
   rucksack: { name: 'Rucksack', lb: 3, kind: 'gear', slot: 'pack', carry: 40, worth: 30, about: 'A big canvas pack. Wear it to carry 40 lb more.' },
   // What people carry (phase 4, build 1, D-119; the Story lock's "Lore: the dead, and what people carry", Dec 21).
@@ -93,7 +98,6 @@ export const ITEMS = {
   wooden_die: { name: 'Wooden die', lb: 0.02, kind: 'keepsake', worth: 0, about: 'A wooden die, carved by hand. The corners are worn round, and there’s a G where the one should be.' },
   pencil_stub: { name: 'Pencil stub', lb: 0.01, kind: 'junk', worth: 0, about: 'The last inch of a pencil, sharpened at both ends.' },
   sweets: { name: 'Twist of hard candy', lb: 0.1, kind: 'keepsake', worth: 1, about: 'Hard candy in a twist of paper. You used to buy these on credit.' },
-  work_gloves: { name: 'Work gloves', lb: 0.4, kind: 'tool', worth: 3, about: 'Leather work gloves, stiff with salt. They’ve taken the shape of somebody else’s hands.' },
   crate_hook: { name: 'Crate hook', lb: 0.8, kind: 'tool', worth: 4, about: 'An iron hook with a wooden handle, for dragging crates.' },
   chalk: { name: 'Chalk', lb: 0.05, kind: 'junk', worth: 0, about: 'A stub of chalk, for marking crates.' },
   first_betty: { name: 'A kept Betty', lb: 0.02, kind: 'keepsake', worth: 1, about: 'One Betty, folded up in a scrap of flour sack. It says “First pay, Marlowe flats,” in a kid’s handwriting.' },
@@ -123,7 +127,13 @@ export const markWords = (key) => { const M = marksOf(key); return Object.keys(M
 /** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */
 const wearWord = (kind, w) => (kind === 'torch' ? (w >= 100 ? WORDS.burnt.mark : '') : w >= 70 ? WORDS.worn[1] : w >= 35 ? WORDS.worn[0] : '');
 
-export const SLOTS = ['outfit', 'head', 'face', 'pack'];
+/** Where things are worn: the five places for clothes, in the page's order (Matt's cards, Dec 27; D-148), and a bag. */
+export const PLACES = ['top', 'bottom', 'armor', 'hat', 'gloves'];
+export const SLOTS = [...PLACES, 'pack'];
+/** The thing that is worn to look like this: garment('top', 'coat') is the rust work coat (null: nothing is). */
+export const garment = (slot, look) => Object.keys(ITEMS).find((k) => ITEMS[k].slot === slot && ITEMS[k].look === look) || null;
+/** What somebody in this gear looks like, for src/base.js: an undershirt and long drawers where there is nothing. */
+export const lookOf = (gear) => { const at = (s) => (gear[s] && item(gear[s]).look) || null; return { top: at('top') || 'none', bottom: at('bottom') || 'none', armor: at('armor'), hat: at('hat'), gloves: at('gloves') }; };
 
 /** What a loose thing's id names: "mug-3" → mug, "crate-12" → crate, "thrown-2" → thrown. */
 export const kindOf = (id) => String(id).replace(/[-_]\d+$/, '').replace(/-.*$/, '');
@@ -131,4 +141,5 @@ export const kindOf = (id) => String(id).replace(/[-_]\d+$/, '').replace(/-.*$/,
 export const inWords = (kind) => item(kind).name.toLowerCase().replace(/\b(company|cult|greater good)\b/g, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase()));
 export const item = (kind) => ITEMS[kindOfKey(kind)] || { name: kindOfKey(kind), lb: 1, kind: 'junk', worth: 0, about: '' };
 for (const [k, t] of Object.entries(GUN_WORDS.names)) ITEMS[k].name = t; for (const [k, t] of Object.entries(GUN_WORDS.items)) ITEMS[k].about = t;      // (and build C's: the guns and what they fire)
+for (const [k, [name, about]] of Object.entries(CLOTHES.items)) Object.assign(ITEMS[k], { name, about });      // (and build D's: clothes and armor)
 for (const [k, t] of Object.entries(WORDS.items)) ITEMS[k].about = t;      // (what is said of build B's things is kept with the rest of its words)

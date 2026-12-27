@@ -54,6 +54,8 @@
     "standIn": true,
     "carrying": "Carrying {lb} of {limit} lb",
     "empty": "Nothing in your pack.", "none": "Nothing here.", "worn": "Condition",
+    "bag": "Bag",
+    "turn": "Drag, or the right stick, to turn",
     "pick": "Pick a thing to read about it.",
     "worth": "Worth",
     "weight": "Weight",

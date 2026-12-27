@@ -60,7 +60,7 @@
     out.stage = 'cost';
     const cost = (source, engulfed, secs = 2) => { clear(); put(n1, 0.5, -6); const R = source ? __wl.burnRules(source) : null; n1.ignite(null, 'body', R ? { rules: R, engulfed } : null); fire.ignite(n1); const h0 = n1.sheet.health, s0 = n1.burning.spread; steps(secs);
       // (the same two seconds by the sums alone: the rate at each step, with their clothes taking their share)
-      const a2 = n1.sheet.armour, share = 1 - a2 / (a2 + 50); let sum = 0, s = s0; for (let t = 0; t < secs - 1e-6; t += 0.05) { sum += __wl.burnRate(s, R, engulfed) * share * 0.05; s = Math.min(1, s + 0.05 * (R && engulfed ? R.engulfed.spread : 1) / __wl.FIRE.engulf); }
+      const a2 = n1.sheet.clothes, share = 1 - a2 / (a2 + 50); let sum = 0, s = s0; for (let t = 0; t < secs - 1e-6; t += 0.05) { sum += __wl.burnRate(s, R, engulfed) * share * 0.05; s = Math.min(1, s + 0.05 * (R && engulfed ? R.engulfed.spread : 1) / __wl.FIRE.engulf); }
       return { lost: r2(h0 - n1.sheet.health), sums: r2(sum), start: r2(s0), spread: r2(n1.burning?.spread ?? -1), alive: n1.sheet.alive }; };
     out.cost = { old: cost(null, false), lantern: cost('oil_lantern', false), lanternEngulfed: cost('oil_lantern', true), molotov: cost('molotov', false), molotovEngulfed: cost('molotov', true) };
 

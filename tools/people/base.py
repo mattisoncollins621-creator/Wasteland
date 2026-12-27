@@ -11,6 +11,9 @@ JOINTS={
 CUT={'jonah':((0,1.488,-.03),(0,1,.25)),'wren':((0,1.488,-.045),(0,1,.25))}      # the neck: a plane (a point of it, its normal)
 HIGH={'jonah':((0,1.535,-.03),(0,1,.42)),'wren':((0,1.535,-.045),(0,1,.42))}     # where the body's own shape stops: higher, for collars to stand on
 def side_of(X,cut): o,n=cut; n=np.array(n,float); return (X-np.array(o))@(n/np.linalg.norm(n))
+def neck_of(X,who):
+    """Which side of the cut between the head and the body a point is on: over 0, the head's. A plane through the neck that turns up at the sides, so that it never runs along the top of a shoulder."""
+    return side_of(X,CUT[who])-1.2*np.maximum(0,np.abs(X[:,0])-.062)
 def adj(P,T):
     e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]]); A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(P),len(P))).tocsr(); A.data[:]=1; return A
 def smooth(P,T,w,n=10,lam=.5,mu=-.53):

@@ -220,7 +220,7 @@ export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
   A.use?.('guns', 1);
   const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
   out.hit = true; out.limb = limb; out.part = part;
-  out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1), limb);
+  out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1), limb, { part, behind: target.behind?.(attacker) });
   // (A round in an arm or a leg puts that limb out of use at once: a limp, or a spoiled aim and slower fists.)
   if (limb) T.cripple?.(limb);
   out.down = !T.alive; out.stagger = gun.stagger; out.push = 0.25; out.gore = gun.gore || 0;
@@ -284,7 +284,8 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   out.clash = out.blocked && !!attack.weapon && !!target.wields && !attack.soft && target.wields !== 'limb';
   if (out.blocked) power *= Math.max((attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0], attack.round ? FIGHT.round : 0);
   if (attack.weapon) power *= attacker.keen ?? 1;                             // (worn: src/wear.js)
-  out.damage = attack.harmless ? 0 : T.hurt(power, out.limb);
+  // (What is worn where it lands: a hook goes to the head, as a straight does. D-148.)
+  out.damage = attack.harmless ? 0 : T.hurt(power, out.limb, { part: S && how.side !== 'body' ? 'head' : 'body', club: !attack.blade && !attack.chop && !attack.stab && attack.name !== 'bite', behind: target.behind?.(attacker) });
   if (S?.wind && T.spend) T.spend(S.wind * (out.blocked ? 0.5 : 1));           // a blow to the body takes their wind
   out.down = !T.alive;
   // (Beaten down with a weapon they are knocked out. The last of somebody's health taken while they are on the ground is their

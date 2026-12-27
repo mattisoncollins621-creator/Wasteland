@@ -76,7 +76,12 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
 // made for both of them, and the lot small enough to load on the Chromebook.
 {
   const dir = 'public/assets/characters/base/', src = fs.readFileSync('src/base.js', 'utf8'), list = (n) => [...(src.match(new RegExp(`export const ${n} = \\{([^;]*)\\};`))?.[1] || '').matchAll(/(?:^|[{,\s])(\w+):/g)].map((m) => m[1]);
-  const most = { body: 6400, top: 3700, trousers: 3100, hair: 1300, beard: 700, head: 2000, hat: 1350, worn: 350 }, pieces = { top: list('TOPS'), trousers: list('BOTTOMS') };
+  const most = { body: 6400, top: 3700, trousers: 3100, hair: 1300, beard: 700, head: 2000, hat: 1350, worn: 350, armor: 3700, gloves: 1900 }, pieces = { top: list('TOPS'), trousers: list('BOTTOMS') };
+  // (What anybody can have over them, D-148: each made for both, with its picture; an apron's straps are paint on each top, and on none.)
+  const row = (n) => [...(src.match(new RegExp(`${n} = \\[([^\\]]*)\\]`))?.[1] || '').matchAll(/'(\w+)'/g)].map((m) => m[1]); Object.assign(pieces, { armor: row('ARMOR'), gloves: row('GLOVES'), hat: row('HATS') });
+  if (pieces.armor.length < 3 || pieces.gloves.length < 2 || pieces.hat.length < 3) fail('src/base.js: the lint could not read ARMOR, GLOVES and HATS');
+  for (const who of ['jonah', 'wren']) for (const t of ['none', ...pieces.top]) if (!fs.existsSync(`${dir}${who}/apron-on-${t}.webp`)) fail(`${dir}${who}/apron-on-${t}.webp is missing`);
+  for (const g of pieces.gloves) if (!fs.existsSync(`${dir}gloves-${g}-flat.webp`)) fail(`${dir}gloves-${g}-flat.webp is missing`);
   if (pieces.top.length !== 4 || pieces.trousers.length !== 4) fail('src/base.js: the lint could not read TOPS and BOTTOMS');
   // (What only the townsfolk have, build D: a coat with a skirt to it may take more, and each piece is in the file and has its picture.)
   const town = Object.fromEntries([...(src.match(/export const TOWN = \{([\s\S]*?)\n\};/)?.[1] || '').matchAll(/^  ([mf]): \{(.*)\},$/gm)].map(([, s, l]) => [s === 'm' ? 'jonah' : 'wren', Object.fromEntries([...l.matchAll(/(\w+): \[([^\]]*)\]/g)].map(([, k, v]) => [k, [...v.matchAll(/'([^']+)'/g)].map((x) => x[1])]))]));
@@ -86,7 +91,7 @@ for (const f of fs.readdirSync('public/assets/characters/heads')) {
     for (const m of G.meshes) { const k = m.name.split('-')[0], t = G.accessors[m.primitives[0].indices].count / 3, own = k === 'top' && !pieces.top.includes(m.name.slice(4)), lim = own ? 5400 : most[k]; if (!(t <= lim)) fail(`${file}: ${t} triangles in ${m.name}; the limit is ${lim} (tools/people)`); }
     for (const [k, L] of Object.entries(pieces)) for (const n of L) { if (!has.has(`${k}-${n}`)) fail(`${file} has no ${k}-${n}`); if (!fs.existsSync(`${dir}${who}/${k}-${n}.webp`)) fail(`${dir}${who}/${k}-${n}.webp is missing`); }
     for (const [k, p] of [['tops', 'top'], ['bottoms', 'trousers'], ['hair', 'hair'], ['beards', 'beard'], ['hats', 'hat'], ['faces', 'face']]) for (const n of town[who][k]) { if (k !== 'faces' && !has.has(`${p}-${n}`)) fail(`${file} has no ${p}-${n}`); if (!fs.existsSync(`${dir}${who}/${p}-${n}.webp`)) fail(`${dir}${who}/${p}-${n}.webp is missing`); }
-    const kb = fs.readdirSync(dir + who).reduce((n, f) => n + fs.statSync(dir + who + '/' + f).size, d.length) / 1024; if (kb > 4000) fail(`${who} takes ${Math.round(kb)} KB; the limit is 4,000`);
+    const kb = fs.readdirSync(dir + who).reduce((n, f) => n + fs.statSync(dir + who + '/' + f).size, d.length) / 1024; if (kb > 4700) fail(`${who} takes ${Math.round(kb)} KB; the limit is 4,700`);
     if (!G.skins?.length || G.skins[0].joints.length < 23) fail(`${file}: no skeleton`);
   }
   for (const m of src.matchAll(/^  (\w+): \['[^']+', [\d.]+, [\d.]+/gm)) if (!fs.existsSync(`public/assets/characters/marks/${m[1]}.webp`)) fail(`public/assets/characters/marks/${m[1]}.webp is missing (src/base.js offers it)`);

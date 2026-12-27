@@ -1,7 +1,7 @@
 // One character sheet for everyone (phase 1 step 3, D-063): the player, the townsfolk and creatures all have the
 // same five attributes, ten skills that grow with use, one health bar plus four limbs that can be hurt, a pack
-// limited by weight (pounds), and gear in four slots. The numbers are a first pass, to be tuned in play.
-import { ITEMS, SLOTS, item, stackKey, kindOfKey } from './items.js';
+// limited by weight (pounds), and gear: clothes in five places and a bag (D-148). The numbers are a first pass, to be tuned in play.
+import { ITEMS, PLACES, SLOTS, garment, item, stackKey, kindOfKey, marksOf } from './items.js';
 
 /**
  * The player's family (the Story tab, "Lore: the Marlowes"; Matt, Dec 19): the surname is fixed, so that people can
@@ -39,9 +39,14 @@ export const RULES = {
   skill: { start: 5, perAttr: 2, max: 100 },                 // a skill starts at 5 + 2 x its attribute
   // Stamina (D-077): what blows, blocks and dodges are paid from. 5 Endurance: 100. It comes back `regen` a second
   // once `wait` seconds have passed since it was last spent, and `guarding` as fast behind a raised guard.
+  // What clothes and armor stop (D-148): with `a` of it where a blow lands, a / (a + half) of the blow is stopped. frayed: the share of it a piece worn right through has lost.
+  armor: { half: 50, frayed: 0.5 },
   stamina: { base: 60, perEndurance: 8, regen: 16, wait: 0.75, guarding: 0.35 },
 };
 
+let armorHit = null;
+/** What is told when a blow lands on something that wears (src/wear.js): (the sheet, the thing's line in the pack, how hard the blow was). */
+export const onArmorHit = (f) => { armorHit = f; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Character {
@@ -56,6 +61,7 @@ export class Character {
     this.pack = new Map(Object.entries(pack));          // item kind -> count
     this.gear = Object.fromEntries(SLOTS.map((s) => [s, gear[s] ?? null]));
     for (const id of Object.values(this.gear)) if (id && !this.pack.has(id)) this.pack.set(id, 1);   // worn things are in the pack too
+    this.clothes = 0;                                   // what a townsperson's own clothes stop, wherever it lands (they wear what they are drawn in)
   }
 
   startingSkill(s) { return RULES.skill.start + RULES.skill.perAttr * this.attributes[SKILL_ATTR[s]]; }
@@ -74,9 +80,13 @@ export class Character {
   }
 
   // --- Health and limbs ---
-  /** Take `amount` of damage, optionally to a limb (which also loses condition). Armour takes its share first. */
-  hurt(amount, limb = null) {
-    const a = this.armour, taken = amount * (1 - a / (a + 50));
+  /**
+   * Take `amount` of damage, optionally to a limb (which also loses condition). What is worn there stops its share first. how: { part: 'head' (the body if it is
+   * not said and there is no limb), club: something blunt, behind: it came from behind, fire: no armor helps }.
+   */
+  hurt(amount, limb = null, how = null) {
+    const part = limb ? (/Arm/.test(limb) ? 'arms' : 'legs') : how?.part === 'head' ? 'head' : 'body', a = how?.fire ? this.clothes : this.stopped(part, how), taken = amount * (1 - a / (a + RULES.armor.half));
+    if (armorHit && !how?.fire) for (const s of PLACES) { const k = this.gear[s]; if (k && item(k).wear && this.covers(k, part, how)) armorHit(this, k, amount); }
     this.health = Math.max(0, this.health - taken);
     if (limb && limb in this.limbs) this.limbs[limb] = Math.max(0, this.limbs[limb] - taken / 40);
     return taken;
@@ -109,7 +119,12 @@ export class Character {
   }
   get weight() { let w = 0; for (const [k, n] of this.pack) w += item(k).lb * n; return Math.round(w * 100) / 100; }
   get overloaded() { return this.weight > this.carryLimit; }
-  get armour() { let a = 0; for (const id of Object.values(this.gear)) if (id) a += item(id).armour || 0; return a; }
+  /** Whether the thing on this line of the pack is over the part a blow lands on. */
+  covers(key, part, how = null) { const it = item(key); return !!it.stops?.[part] && !(it.front && how?.behind); }
+  /** How much is stopped there by what they have on: over the part it lands on, less the more worn it is. */
+  stopped(part, how = null) { let a = this.clothes; for (const s of PLACES) { const k = this.gear[s]; if (k && this.covers(k, part, how)) a += armorOf(k, part) * (how?.club ? item(k).clubs || 1 : 1); } return a; }
+  /** All of it, for the page about you: each thing's best, added up. */
+  get armor() { let a = this.clothes; for (const s of PLACES) if (this.gear[s]) a += armorOf(this.gear[s]); return Math.round(a); }
   // (Since D-119 a line of the pack is a kind with its marks, src/items.js: "bottle", or "bottle|s=goodhaven".)
   /** How many of a kind there are, whatever their marks; of a key with marks, how many of exactly that. */
   count(kind) {
@@ -182,16 +197,24 @@ export class Character {
   }
   static fromJSON(o) {
     const c = new Character(o || {});
+    // (A save from before clothes were things of their own, D-148: what was worn then is not anything now. src/main.js puts on what they were made in.)
+    if (o?.gear && !('top' in o.gear)) { c.bare = true; for (const k of [...c.pack.keys()]) if (!(kindOfKey(k) in ITEMS)) c.pack.delete(k); }
     if (o?.health != null) c.health = Math.min(c.maxHealth, o.health);
     if (o?.limbs) for (const l of LIMBS) if (o.limbs[l] != null) c.limbs[l] = o.limbs[l];
     return c;
   }
 }
 
-/** A new player: base attributes, work clothes on, a satchel, two bandages. The creator replaces the attributes. */
-export function newPlayer(name = '', attributes = {}) {
-  const c = new Character({ name, attributes, gear: { outfit: 'work_clothes', pack: 'satchel' }, pack: { bandage: 2 } });
-  return c;
+/** What a thing stops where it stops the most, or on one part, as worn as it is. */
+export const armorOf = (key, part = null) => { const st = item(key).stops; if (!st) return 0; const v = part ? st[part] || 0 : Math.max(...Object.values(st)); return v * (1 - RULES.armor.frayed * (+marksOf(key).w || 0) / 100); };
+/** The top and the pants of a look (src/base.js), put on: out of the pack if they are in it, and new if they are not. */
+export function clothe(sheet, look) {
+  for (const s of ['top', 'bottom']) { const k = garment(s, look?.[s]) || garment(s, s === 'top' ? 'sweater' : 'canvas'); if (!sheet.stack(k)) sheet.add(k); sheet.equip(k); }
+  return sheet;
+}
+/** A new player: base attributes, the clothes chosen on the page where they are made, a satchel, two bandages. The creator replaces the attributes. */
+export function newPlayer(name = '', attributes = {}, look = null) {
+  return clothe(new Character({ name, attributes, gear: { pack: 'satchel' }, pack: { bandage: 2 } }), look);
 }
 
 /** Share out the creator's points: every attribute 1..10 and the total exactly the base fives plus the points. */
@@ -201,10 +224,10 @@ export function validAttributes(a) {
     total === ATTRS.length * RULES.attr.base + RULES.creatorPoints;
 }
 
-/** A townsperson's sheet: varied a little around the base from their seed, and what they wear as their outfit. */
-export function townsperson(seed, outfit = 'work_clothes') {
+/** A townsperson's sheet: varied a little around the base from their seed. clothes: how much what they are drawn in stops. */
+export function townsperson(seed, clothes = 2) {
   let s = (seed * 2654435761) >>> 0;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const attributes = Object.fromEntries(ATTRS.map((a) => [a, 3 + Math.floor(rnd() * 5)]));
-  return new Character({ attributes, gear: { outfit } });
+  const c = new Character({ attributes }); c.clothes = clothes; return c;
 }

@@ -674,6 +674,8 @@ export class Player {
     this.markLoose(this.area.drop(kindOfKey(kind), [p.x + _dir.x * 0.7, p.y - 0.4, p.z + _dir.z * 0.7]), kind);
     return true;
   }
+  /** Whether somebody is at your back (an apron is only down your front: D-148). */
+  behind(by) { const p = by?.pos || by?.obj?.position; if (!p) return false; const x = p.x - this.pos.x, z = p.z - this.pos.z; return x * -Math.sin(this.yaw) + z * -Math.cos(this.yaw) < -0.2 * Math.hypot(x, z); }
   /** A thing put down out of the pack keeps the marks its line had (stolen stays stolen, D-119). */
   markLoose(d, key) { const m = marksOf(key); if (d && Object.keys(m).length) d.marks = m; return d; }
 

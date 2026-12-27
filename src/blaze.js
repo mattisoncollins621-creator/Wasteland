@@ -12,7 +12,7 @@ import { kindOf } from './items.js';
  * molotov  r, life: how far its oil spreads (m) and burns (s); lit: seconds into the throw at which the rag is alight
  * wall     metres from the middle of a fire within which a wall is blackened, past its own edge; high: how far up it, for a fire of 1 m
  */
-export const BLAZE = { burns: { crate: 16, thrown: 16, bowl: 8, candle: 9, pamphlet_box: 10, pamphlet: 3, bandage: 3.5, bar_rag: 3.5, cult_banner: 6, work_gloves: 6, work_clothes: 9, dock_coat: 10, flat_cap: 5, satchel: 9, rucksack: 11 }, quick: new Set(['pamphlet', 'bandage', 'bar_rag', 'cult_banner']),
+export const BLAZE = { burns: { crate: 16, thrown: 16, bowl: 8, candle: 9, pamphlet_box: 10, pamphlet: 3, bandage: 3.5, bar_rag: 3.5, cult_banner: 6, work_gloves: 6, fingerless_gloves: 6, flat_cap: 5, knit_cap: 5, navy_sweater: 9, rust_coat: 10, red_shirt: 7, oiled_jacket: 11, canvas_pants: 11, wool_pants: 11, denim_pants: 10, patched_pants: 10, leather_apron: 12, diver_jacket: 14, company_vest: 13, satchel: 9, rucksack: 11 }, quick: new Set(['pamphlet', 'bandage', 'bar_rag', 'cult_banner']),
   heat: [1.7, 3.4], beside: 0.35, bursts: 2.2, steps: 3, most: 4, molotov: { r: 1.2, life: 13, lit: 0.42 }, wall: { near: 0.35, high: 1.7 } };
 const rand = (a, b) => a + Math.random() * (b - a), _v = new THREE.Vector3(), UP = { x: 0, y: 1, z: 0 };
 

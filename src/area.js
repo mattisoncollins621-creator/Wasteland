@@ -10,6 +10,7 @@ import { Swinger, updateSwingers } from './swing.js';
 import { duckTick } from './duck.js';
 import { looseBar, LOOSE_WEAPONS } from './bar.js';
 import { makeMendingKit } from './models/workbench.js';
+import { foldedClothes, isClothes } from './models/clothes.js';
 import { dropSound } from './arms.js';
 import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
@@ -612,6 +613,7 @@ export class Area {
     else if (ROUNDS.includes(kind)) ({ mesh, half } = looseRound(kind));
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
+    else if (isClothes(kind)) ({ mesh, half } = foldedClothes(kind));
     else if (kind === 'pamphlet_box') ({ mesh, half } = pamphletBox());
     else if (kind === 'pamphlet') ({ mesh, half } = pamphletPaper());
     else { half = [0.12, 0.07, 0.09]; mesh = new THREE.Mesh(new THREE.BoxGeometry(half[0] * 2, half[1] * 2, half[2] * 2), M.linen()); mesh.name = kind; }
@@ -626,6 +628,7 @@ export class Area {
     else if (isGun(kind)) { ({ mesh, half } = looseGun(kind)); mergeInPlace(mesh); }
     else if (LOOSE_WEAPONS.has(kind)) ({ mesh, half } = looseBar(kind));
     else if (kind === 'mending_kit') { ({ mesh, half } = makeMendingKit()); mergeInPlace(mesh); }
+    else if (isClothes(kind)) ({ mesh, half } = foldedClothes(kind));
     else ({ mesh, half } = ROUNDS.includes(kind) ? looseRound(kind) : makeAmmo(kind));
     return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) || isGun(kind) ? 2 : 0.8 });
   }

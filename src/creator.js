@@ -127,7 +127,7 @@ export function makeCreator({ hud, canvas, onDone }) {
       <section data-focus="body">
         <h3>Clothes</h3>
         ${row('Top', stepper('top', TOPS[L.top]))}
-        ${row('Bottoms', stepper('bottom', BOTTOMS[L.bottom]))}
+        ${row('Pants and boots', stepper('bottom', BOTTOMS[L.bottom]))}
       </section>
       <section data-focus="marks">
         <h3>Tattoos and scars</h3>
