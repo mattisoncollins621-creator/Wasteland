@@ -6,6 +6,7 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 
 ## Matt, and what he has asked for
 
+- **Laptop first (Matt's card, Dec 26, D-146).** The game is built for his HP Victus (RTX 3050, Ryzen 5 7535HS, 8 GB, a 144 Hz screen). The Chromebook below stays as a simpler setting (fewer people, a plainer picture, shorter views); if something great can't run on it, the laptop wins. Where older notes say the Chromebook is the target, this replaces them.
 - Matt builds Wasteland for an Acer Chromebook 315 (2 cores, 4 GB, Intel UHD); he also tests on a work PC. He
   plays with a mouse and an Xbox controller. He reads on his phone: keep replies short.
 - His standing instructions: "ask me open decisions as question cards in chat, not as lists in a doc. You can't
@@ -106,7 +107,7 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 
 **The live build is `a45af19`** (554 checks in 61 parts): build C, nine guns, their ammunition, worn guns, spears and the flare (D-142); no more stops on Windows, with a freeze log (D-144); and better checks (D-145). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 
-**Before D, ask Matt again** whether the town's people move to the new bodies first (about 80 credits for the 8 who have names): clothes fitted to the old bodies would be fitted twice.
+**D starts with the eight named people moving to the new bodies** (Matt's card, Dec 26, D-146): the first six and the Mouton sisters, Art tab, stage 5. Four new shapes (`hair-highbun`, `hat-beanie`, `hat-headscarf`, `beard-whiskers`), 20 Meshy credits each, 80 in all: **not spent until he says yes to the 80.** Also in D: a quick fade at doors in place of the loading screen.
 
 **The order now:** D clothes and armor; then 5 stealth, 6 trading and fences, 7 lockpicking (before it, remind Matt about a second builder), 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them.
 
