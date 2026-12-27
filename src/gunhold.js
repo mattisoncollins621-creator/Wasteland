@@ -22,8 +22,8 @@ const NONE = [0, 0, 0, 0], LOW = { up: 0.95, back: 0.1 };
  * stomach, with the stock up behind your shoulder. past: how far down (radians) it goes with your view; then: how much of the rest it follows. At your eye it goes all the way.
  */
 export const DROOP = { past: 0.85, then: 0.22 };
-/** Your right elbow with a long gun at your hip: which way it points (right, up, forward), and how far it does. */
-const ELBOW = { way: [0.3, 0.6, -1], bent: 0.95 }, _f = new THREE.Vector3();
+/** Your right elbow with a long gun at your hip: which way it points (right, up, forward), and how far it does; eye: with the gun at your eye, by the view's own directions. */
+const ELBOW = { way: [0.3, 0.6, -1], eye: [0.75, -0.35, -1], bent: 0.95 }, _f = new THREE.Vector3();
 /** How much further up than your view it points, looking `down` radians below level. */
 export const droop = (down, aimed = 0) => (down > DROOP.past ? (down - DROOP.past) * (1 - DROOP.then) * (1 - aimed) : 0);
 
@@ -146,7 +146,9 @@ export function gunGoals(B, player, out, kept, { frame, at, dirn, palmOn, sway, 
   };
   // (A long one at your hip: that elbow is back behind it. Left to hang out to the side it had the wrist folded past a right angle, just below what you see.)
   const back = H.two ? (1 - a) * (1 - rl) : 0;
-  out.r = grips(o.r?.way === 'lever' ? o.r.turn : 0); out.r.firm = B.gunHeld > 0.3; if (back > 0.01) { out.r.bent = back * ELBOW.bent; out.r.elbow = V.R.clone().multiplyScalar(ELBOW.way[0]).addScaledVector(_f.set(V.F.x, 0, V.F.z).normalize(), ELBOW.way[2]); out.r.elbow.y += ELBOW.way[1]; } B.gunAt.byHand = !o.r || o.r.way === 'lever';
+  // (At your eye, aimed down at the ground: the same elbow, by the view. Left to hang, that arm came up across the picture, so near your eye that it was cut to dark shards.)
+  const low = a * (1 - rl) * smooth(0.3, 0.75, Math.asin(Math.max(-1, Math.min(1, -V.F.y))));
+  out.r = grips(o.r?.way === 'lever' ? o.r.turn : 0); out.r.firm = B.gunHeld > 0.3; if (back > 0.01) { out.r.bent = back * ELBOW.bent; out.r.elbow = V.R.clone().multiplyScalar(ELBOW.way[0]).addScaledVector(_f.set(V.F.x, 0, V.F.z).normalize(), ELBOW.way[2]); out.r.elbow.y += ELBOW.way[1]; } if (low > 0.01) { const e = V.R.clone().multiplyScalar(ELBOW.eye[0]).addScaledVector(V.U, ELBOW.eye[1]).addScaledVector(V.F, ELBOW.eye[2]); if (out.r.bent) out.r.elbow.lerp(e, low); else out.r.elbow = e; out.r.bent = Math.max(out.r.bent || 0, low * ELBOW.bent); } B.gunAt.byHand = !o.r || o.r.way === 'lever';
   const goes = (sg, h, from) => {
     const W = WAYS[h.way], f = way(W.f), n = way(W.n), c = on(h.at).addScaledVector(f, 0), to = palmOn(sg, c.addScaledVector(n, -W.off[1]), f, n, W.pose, 1, W.off[0]);
     // (Away for a round: down toward your pack, and back.)
