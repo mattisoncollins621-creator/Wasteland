@@ -12,10 +12,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-let asset = null;       // { scene, info: hands.json }
+let asset = null;       // { scene, info: hands.json, ring: each hand's own wrist (wristRing) }
 export async function loadHands(base) {
   const [g, info] = await Promise.all([new GLTFLoader().loadAsync(`${base}characters/hand.glb`), fetch(`${base}characters/hands.json`).then((r) => r.json())]);
-  asset = { scene: g.scene, info };
+  asset = { scene: g.scene, info, ring: Object.fromEntries(['l', 'r'].map((k) => [k, wristRing(g.scene.getObjectByName('handmesh_' + k).geometry)])) };
   preparePoses(info);
   return asset;
 }
@@ -176,14 +176,32 @@ const CUT = 0.010;       // the outfit's drawn hand is taken off this far past t
  * sides: which hands; posed: the clips have moved the body already (a townsperson who takes up a bar): its drawn pose is taken.
  */
 const WRIST = 0.045, PAST = 0.03;
-export function withoutHands(body, sides = ['l', 'r'], posed = false) {
+const WRISTED = { from: -0.13, near: -0.058, past: -0.034, ring: 0.0012, in: 0.6 };      // (a bare arm: metres from the wrist joint, down the hand; the ring that far past the jointed hand's own end)
+/**
+ * The jointed hand's own wrist, where it ends inside the forearm (metres at size 1): each point of that ring by its angle, how far out it is, and which way it faces.
+ * Its end is closed with a flat lid, which had turned the ring's points back towards the elbow: they are faced straight out, as the arm that meets them is.
+ */
+function wristRing(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, out = []; let end = 0; for (let i = 0; i < P.count; i++) end = Math.min(end, P.getY(i));
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), z = P.getZ(i); if (P.getY(i) > end + 1e-4 || Math.hypot(x, z) < 0.01) continue; const n = Math.hypot(N.getX(i), N.getZ(i)) || 1; N.setXYZ(i, N.getX(i) / n, 0, N.getZ(i) / n);
+    out.push({ t: Math.atan2(z, x), x, z, nx: N.getX(i), nz: N.getZ(i) });
+  }
+  out.sort((a, b) => a.t - b.t); out.end = end; return out;
+}
+/** Where that ring is, and faces, straight out along (x, z). */
+function onRing(ring, x, z, out) {
+  const t = Math.atan2(z, x); let i = ring.findIndex((q) => q.t > t); if (i < 0) i = 0; const b = ring[i], a = ring[(i + ring.length - 1) % ring.length], ex = b.x - a.x, ez = b.z - a.z, d = x * ez - z * ex;
+  out.r = (a.x * ez - a.z * ex) / d; const k = Math.abs(ex) > Math.abs(ez) ? (x * out.r - a.x) / ex : (z * out.r - a.z) / ez; out.nx = a.nx + (b.nx - a.nx) * k; out.nz = a.nz + (b.nz - a.nz) * k; return out;
+}
+export function withoutHands(body, sides = ['l', 'r'], posed = false, fit = null) {
   const geo = body.geometry.clone(), pos = geo.attributes.position, nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   const bones = body.skeleton.bones, gone = new Uint8Array(pos.count), p = new THREE.Vector3(), m = new THREE.Matrix4();
   // (Jonah's and Wren's sleeves are known for what they are: what has sleeves is on a page of the picture past the first, D-130.)
   const uv = geo.attributes.uv, own = !!geo.userData.sleeves, sleeve = (i) => uv.getX(i) > geo.userData.sleeves;
   // Where each bone puts a point of the drawn shape when nothing is turned (the body is in that pose when it is made).
   const S = bones.map((b, i) => posed ? new THREE.Matrix4() : new THREE.Matrix4().multiplyMatrices(b.matrixWorld, body.skeleton.boneInverses[i]));
-  const was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
+  const _n = new THREE.Vector3(), was = new THREE.Matrix4(), now = new THREE.Matrix4(), add = (M, A, w) => { for (let e = 0; e < 16; e++) M.elements[e] += A.elements[e] * w; };
   for (const s of sides) {
     const hi = bones.findIndex((b) => b.name === 'hand_' + s), li = bones.findIndex((b) => b.name === 'lowerarm_' + s);
     if (hi < 0 || li < 0) continue;
@@ -193,8 +211,8 @@ export function withoutHands(body, sides = ['l', 'r'], posed = false) {
     const along = H.clone().sub(E).normalize();
     let long = false;
     if (own) {
-      // Inside a long sleeve the wrist is plain skin, as the jointed hand is: painted, the ball of the thumb's shadow showed as a dark notch at the cuff.
       const at = (i) => { p.fromBufferAttribute(pos, i).sub(H); const a = p.dot(along); return p.addScaledVector(along, -a).length() < 0.09 ? a : -1; };
+      // Inside a long sleeve the wrist is plain skin, as the jointed hand is: painted, the ball of the thumb's shadow showed as a dark notch at the cuff.
       for (let i = 0; i < pos.count && !long; i++) long = sleeve(i) && at(i) > -0.01;
       if (long) for (let i = 0; i < pos.count; i++) if (!sleeve(i) && at(i) > -0.09) uv.setXY(i, ...geo.userData.plain);
       // The cuff's edge is turned in by half a centimetre: its inner rim goes on in to the wrist, or with the hand bent back one saw past it out through the sleeve.
@@ -204,6 +222,21 @@ export function withoutHands(body, sides = ['l', 'r'], posed = false) {
           const t = Math.atan2(p.dot(up), p.dot(side)); p.copy(side).multiplyScalar(Math.cos(t) * 0.02).addScaledVector(up, Math.sin(t) * 0.016).addScaledVector(along, -0.02).add(H);
           pos.setXYZ(i, p.x, p.y, p.z); si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0);
         }
+      }
+    }
+    // A bare forearm narrows into the jointed hand's own wrist and ends there in a clean ring, short of the joint: drawn a centimetre wider all round and
+    // running on past it, its raw edge stood out in points whenever the hand was bent (Matt, Dec 27).
+    const neat = own && !long && fit?.[s] && asset?.ring?.[s];
+    if (neat) {
+      const G = WRISTED, k = fit.scale || 1, y = new THREE.Vector3(...fit[s].y), z = new THREE.Vector3(...fit[s].z), R = m.copy(body.skeleton.boneInverses[hi]).invert(), X = new THREE.Vector3().crossVectors(y, z).transformDirection(R), Z = z.clone().transformDirection(R), Q = {}, end = neat.end * k + G.ring;
+      for (let i = 0; i < pos.count; i++) {
+        // (Of the arm alone: at rest it hangs beside the trousers.)
+        let arm = 0; for (let q = 0; q < 4; q++) { const b = si.getComponent(i, q); if (b === hi || b === li) arm += sw.getComponent(i, q); } if (arm < 0.5 || sleeve(i)) continue;
+        p.fromBufferAttribute(pos, i).sub(H); const a = p.dot(along); if (a < G.from) continue; p.addScaledVector(along, -a); const r = p.length();
+        const x = p.dot(X) / (r || 1), q = p.dot(Z) / (r || 1), ring = onRing(neat, x, q, Q).r * k, f = THREE.MathUtils.smoothstep(a, G.from, G.near), tucked = a > G.past;
+        _n.fromBufferAttribute(nor, i); if (f > 0) _n.multiplyScalar(1 - f).addScaledVector(X, Q.nx * f).addScaledVector(Z, Q.nz * f).normalize(); nor.setXYZ(i, _n.x, _n.y, _n.z);
+        const far = tucked ? ring * G.in : r * (1 - f) + ring * f, on = tucked ? end + 0.008 : a > G.near ? end : a; p.copy(X).multiplyScalar(x * far).addScaledVector(Z, q * far).addScaledVector(along, on).add(H); pos.setXYZ(i, p.x, p.y, p.z);
+        if (a > G.near) { si.setXYZW(i, li, 0, 0, 0); sw.setXYZW(i, 1, 0, 0, 0); } if (tucked) gone[i] = 1;
       }
     }
     for (let i = 0; i < pos.count; i++) {
@@ -265,7 +298,7 @@ export function closingHands(body, B, look, skin) {
   const mesh = new THREE.SkinnedMesh(mergeGeometries(geos, false), handMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })); geos.forEach((g) => g.dispose());
   mesh.bind(new THREE.Skeleton(parts.flatMap((m) => m.skeleton.bones), parts.flatMap((m) => m.skeleton.boneInverses)), parts[0].bindMatrix); mesh.name = 'hands'; mesh.frustumCulled = false; body.parent.add(mesh);
   for (const m of parts) { m.geometry.dispose(); m.material.dispose(); m.skeleton.dispose(); }
-  let shape = bare.get(own); if (!shape) { const was = body.geometry; body.geometry = own; shape = withoutHands(body, ['l', 'r'], true); body.geometry = was; bare.set(own, shape); own.addEventListener('dispose', () => shape.dispose()); }
+  let shape = bare.get(own); if (!shape) { const was = body.geometry; body.geometry = own; shape = withoutHands(body, ['l', 'r'], true, fit); body.geometry = was; bare.set(own, shape); own.addEventListener('dispose', () => shape.dispose()); }
   return {
     mesh, shape, roots, k: fit.scale,
     set(s, name) { const N = now[s]; if (N.name !== name) { N.name = name; N.to = HAND_POSES[name]; N.left = 1; } },

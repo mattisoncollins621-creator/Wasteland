@@ -116,7 +116,7 @@ export class PlayerBody {
     obj.traverse((o) => { if (o.isBone) B[o.name] = o; });
     this.scale = p.scale;
     const fit = handsInfo()?.outfits?.[look.outfit] || null;
-    if (fit) { obj.updateMatrixWorld(true); this.ownShape = withoutHands(p.body); p.body.geometry = this.ownShape; }
+    if (fit) { obj.updateMatrixWorld(true); this.ownShape = withoutHands(p.body, ['l', 'r'], false, fit); p.body.geometry = this.ownShape; }
     // The head, and anything worn on it (a cap, glasses): drawn for a camera outside the body (tests, later a mirror);
     // for your own eyes a material that draws nothing but still casts its shadow.
     this.headParts = [];
