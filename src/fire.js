@@ -580,6 +580,7 @@ export function makeFire(scene) {
     r.addColorStop(0, 'rgba(255,150,50,0.55)'); r.addColorStop(0.5, 'rgba(255,110,30,0.2)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const GLOWS = FIRE.most + FIRE.people;
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false }), GLOWS);
+  glow.setColorAt(0, new THREE.Color(0, 0, 0));      // (its list of colours there from the start: another program without it, D-144)
   glow.frustumCulled = false; glow.visible = false; glow.count = 0; glow.renderOrder = 12; scene.add(glow);
   let scorched = 0;
   // ---- burned flesh ----

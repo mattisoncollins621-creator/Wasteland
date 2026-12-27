@@ -126,17 +126,17 @@ const thing = new Set();
 /** Everything of yours that has blood on it, clean again (the sea does it). True if there was any. */
 export function washed() { let was = false; for (const M of thing) if (M.list.length) { was = true; M.clear(); } return was; }
 /**
- * Every kind of paint somebody here can come to wear once they bleed, made ready while the place is loading: the first blow of a fight must not stop the game to do it.
- * Puts a stand-in for each into `scene` and returns what takes them out again (the paints are kept, and so what was made ready is).
+ * Every kind of paint somebody here can come to wear once they bleed, handed to `stand` (src/ready.js) while the place is loading: the first blow of a fight must not stop the game to make it.
+ * Each on a body and on a thing by itself (an arm that has come off), and on one cut from somebody who was bloody already.
  */
-const ready = new Set(), kept = [];
-export function readyBlood(scene, npcs, things = []) {
-  const put = []; const add = (o) => {
-    const m = [].concat(o.material)[0]; if (!m || m.userData.marks) return; const key = `${m.type}|${o.isSkinnedMesh ? 1 : 0}|${m.map ? 1 : 0}|${m.vertexColors ? 1 : 0}|${m.side}|${m.customProgramCacheKey?.call(m) || ''}`; if (ready.has(key)) return; ready.add(key);
-    const c = wearMarks(ownCopy(m), new Marks({ material: [] }).u), d = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, c) : new THREE.Mesh(o.geometry, c); d.castShadow = o.castShadow; d.receiveShadow = o.receiveShadow; if (o.isSkinnedMesh) d.bind(o.skeleton, o.bindMatrix); d.frustumCulled = false; scene.add(d); put.push(d); kept.push(c);
+const ready = new Set();
+export function readyBlood(stand, npcs, things = []) {
+  const add = (o) => {
+    const m = [].concat(o.material)[0]; if (!m || m.userData.marks) return; const key = `${m.type}|${o.isSkinnedMesh ? 1 : 0}|${m.map ? 1 : 0}|${m.vertexColors ? 1 : 0}|${m.side}|${m.customProgramCacheKey?.call(m) || ''}|${Object.values(o.geometry.morphAttributes)[0]?.length || 0}`; if (ready.has(key)) return; ready.add(key);
+    const u = new Marks({ material: [] }).u, c = wearMarks(ownCopy(m), u); stand(c, o.geometry, !!o.isSkinnedMesh);
+    if (o.isSkinnedMesh) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'uv', 'normal']) if (o.geometry.attributes[k]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3 * o.geometry.attributes[k].itemSize), o.geometry.attributes[k].itemSize)); stand(c, g); stand(ownCopy(m), g); }
   };
   for (const n of npcs) { const P = bodyParts(n); if (P.head) add(P.head); if (P.body) add(P.body); } things.forEach((o) => o && add(o));
-  return () => put.forEach((d) => d.removeFromParent());
 }
 /** Everybody whose blood is still spreading. */
 const running = new Set();

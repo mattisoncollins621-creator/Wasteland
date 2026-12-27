@@ -51,6 +51,8 @@ const glowKit = () => {
     spark: new THREE.SpriteMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }) };
   return glowParts;
 };
+/** The two paints of that glow, for `stand` (src/ready.js): made the first time a thing near you glows otherwise. */
+export const glowReady = (ready) => { const K = glowKit(); ready.stand(K.pool, K.flat, false, false); ready.sprite(K.spark); };
 /** Faye's pamphlet box (step 8, D-096; the Story tab: "a small wooden box that holds the rest"): boards, with the
  *  top of the stack showing, so what is in it can be seen. A stand-in made in code, as the plan asked. */
 // (Its boards are the town's own worn wood, not a flat colour: the art rule allows no flat brown that size.)

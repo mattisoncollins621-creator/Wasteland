@@ -246,6 +246,8 @@ export function makeGore(scene) {
     parent.add(m); return m;
   };
   const api = {
+    /** What is only there once somebody is hurt, handed to `stand` while a place loads (src/ready.js). */
+    ready(stand) { stand(capMat, capGeo); stand(stumpMat, stumpGeos[0]); stand(woundMat, woundBlot); },
     on: true,
     get flying() { return D.length; }, get marks() { return marks; }, get wallMarks() { return onWalls; }, get lying() { return pieces.length; }, get stains() { return S.slice(0, GORE.pools + GORE.stains); }, get others() { return S.slice(GORE.pools + GORE.stains).filter(Boolean); }, get pumping() { return E.length; }, get bits() { return B.filter(Boolean).length; }, get bitsFlying() { return B.filter((b) => b && !b.rest).length; }, get wounds() { return everyWound.filter(([m]) => m.parent).length; },
     /** How to find the ground under a point: (x, y, z) => its height. Set by the game for each place. */

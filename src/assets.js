@@ -1108,6 +1108,8 @@ export const headHairs = (name) => { const h = heads.find((x) => x.name === name
 /** A skin shade from -3 (darker) to +3 (lighter): the face's picture multiplied by it, and the hands matched. */
 const skinShade = (k) => (k < 0 ? 1 + 0.085 * k : 1 + 0.06 * k);
 const headMats = new Map();
+/** A head with its own hair and one with dyed hair, for the paints they bleed on (src/blood.js, `readyBlood`): from far off, as a place loads, nobody has a head of their own yet. */
+export function headKinds() { const h = heads.find((x) => x.hair) || heads[0]; return [h.materials[0], headMaterial(h, 0, 0, Object.keys(HAIR_COLOURS)[0])].map((material) => ({ material, geometry: h.geometry })); }
 function headMaterial(h, tint, skin, hair) {
   const base = h.materials[tint] || h.materials[0];
   let mat = base;

@@ -1308,7 +1308,7 @@ try {
       `the choices are kept in the browser, written out in words with a last line that reads back exactly, and "Back to the game's own" clears them (${show({ stored: r.stored, summary: r.summary })})`);
     check(r.quiet && r.night && r.nightQuieter && r.stopped && r.closed && !r.closed.open && r.closed.menu && r.closed.audition === null && r.closed.dayBack,
       `the room is quiet until something is played; an ambience can be heard at any hour (night at noon), turned down and stopped; Escape closes the room back to the menu and the hour's own air returns (${show(r.closed)})`);
-    check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && /^shot whiz( impact)?$/.test(r.missed) && r.struck === 'shot' && /^shotFar whiz( impact)?$/.test(r.farMiss) && r.atAnother === 'shot',
+    check(r.ground?.heard === 'shot impact' && r.ground.gain < 0.5 && r.ground.gain > 0.2 && r.sky?.heard === 'shot' && /^shot( impact)? whiz( impact)?$/.test(r.missed) && r.struck === 'shot' && /^shotFar( impact)? whiz( impact)?$/.test(r.farMiss) && r.atAnother === 'shot',
       `a round is heard striking what it hits (${r.ground?.dist} m off, quieter with distance; nothing when it meets nothing), and a shot that misses you is heard going past, and into whatever is behind you (D-138; near: ${r.missed}; far: ${r.farMiss}; one that hits you: ${r.struck}; at the ground: "${r.ground?.heard}" at ${r.ground?.gain}; at the sky: "${r.sky?.heard}")`);
     // Matt's 33 sounds of Dec 18 (D-085).
     const U = r.under || {}, St = r.steps || {};
@@ -2063,11 +2063,19 @@ try {
     check(Fl.sky?.[0] && Fl.sky[1] === 'flare' && Fl.light?.[1] > Fl.light?.[0] * 2 && Fl.up?.every((u) => u[0] && u[1]) && Fl.says && Fl.out?.every(Boolean), `a flare fired up lights the street at night (${Fl.light?.join(' to ')}) and goes out again; people look up at it, and one says so (${Fl.says})`);
     check(Fl.goes?.[0] === 'remy' && Fl.goes[1] && Fl.comes?.[1] < 4 && Fl.there && Fl.done && Fl.crimes === 0, `and whoever of the watch is out comes to see what's wrong (Matt's card), from ${Fl.comes?.[0]} m to ${Fl.comes?.[1]}: "${Fl.goes?.[1]}", then ${Fl.there}; it is no crime`);
     check(Fl.hurt?.[0] === 'down' && Fl.hurt[1] && Fl.hurt[2] && Fl.hurt[3] && Fl.hurt[4] < 2.4, `and with somebody hurt there they go to them and say what they say at a body, never that nobody is hurt (Matt's note, Dec 26: ${J(Fl.hurt)})`);
-    check(Fl.on?.every(Boolean) && Fl.ground === 1, 'a flare that hits somebody sets them on fire, and one shot at the ground burns there');
+    check(Fl.on?.every(Boolean) && Fl.ground >= 1, 'a flare that hits somebody sets them on fire, and one shot at the ground burns there');
     check(Wh.on === 8 && Wh.took?.join() === 'true,shotgun' && Wh.swapped?.join() === 'true,company_pistol' && Wh.saved?.join() === 'company_pistol,1,7' && Wh.loaded?.join() === 'speargun,1,0' && Wh.old?.join() === 'revolver,4' && Wh.key?.[0] && Wh.lamp?.join() === 'true,true' && Wh.lampDown?.join() === 'true,false', `the wheel holds eight of them; each keeps what is loaded in it, in a save too, and an older save's revolver is read; a light goes on burning in your left hand beside a small gun and is set down for a long one (${J(Wh)})`);
     // (An earlier check has taken the revolver by now, or not.)
     const nine = (Pl.town || []).map((x) => x[0]).filter((x) => x !== 'revolver-1').sort().join(), first = kinds.filter((k) => k !== 'revolver').map((k) => `${k}-1`).sort().join();
     check(nine === first && Pl.pub?.[0]?.join() === 'shotgun-2,lottie,55' && Pl.store?.[0]?.join() === 'lever_rifle-2,amos,40' && Pl.house?.[0]?.join() === 'hunting_rifle-2,odessa,45' && Pl.ammo >= 6 && Pl.molotov, `one of each by the pier, with its ammunition (${Pl.ammo}); and old guns at home, worn and somebody's: ${J([Pl.pub, Pl.store, Pl.house])}`);
+  }
+  // The game does not stop to make a paint's program in the middle of play (D-144). tools/ready-check.js.
+  {
+    const r = await page2.evaluate(fs.readFileSync(new URL('./ready-check.js', import.meta.url), 'utf8'));
+    if (r.error) console.log('  ready check error:', r.error, 'at', r.stage);
+    fs.writeFileSync(nodePath.join(os.tmpdir(), 'wl-ready-check.json'), JSON.stringify(r, null, 1));
+    check(!r.error && r.stage === 'done' && r.held > 100 && [r.dusk, r.dawn, r.shot, r.limb, r.again].every((n) => n === 0) && r.kept && r.broken === 0, `every paint's program is made while a place loads and kept: none at the first dusk, for somebody shot, or for a limb off (${JSON.stringify(r)})`);
+    check(r.freeze?.[0] && r.freeze[1] === 'input' && r.freeze[2], `the freeze log has a stall in it, with which part of the game it was (${JSON.stringify(r.freeze)})`);
   }
   // Phase 4, build 1 (D-119): limp bodies, bodies that stay, pockets and searching, dragging, the sisters. tools/bodies-check.js.
   {

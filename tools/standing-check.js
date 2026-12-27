@@ -21,6 +21,8 @@
   const words = () => Object.fromEntries(ST.rows().map((r) => [r.group, r.word]));
   const vals = () => ({ council: r2(ST.value('council')), cult: r2(ST.value('cult')), town: r2(ST.value('town')) });
   const sheet = () => { __wl.pack.render(); return document.getElementById('standingbody').textContent.replace(/\s+/g, ' '); };
+  // (Word of what an earlier check did can go round just now, over what somebody has said: not what is asked here. As in tools/talk-check.js.)
+  const T0 = __wl.hud, toast0 = T0.toast; T0.toast = function (t, ...x) { return /^Word is going around/.test(String(t)) ? undefined : toast0.call(this, t, ...x); };
   const said = () => document.getElementById('toast').textContent;
   const prompt = () => { const el = document.getElementById('prompt'); return !el || el.style.display === 'none' ? '' : el.textContent.trim(); };
   const notes = (from) => (hud.notes || []).slice(from);
@@ -315,6 +317,7 @@
   } catch (e) { out.error = String(e?.stack || e).slice(0, 700); }
   // ---- everything back as it was ----
   delete P.update; Math.random = dice; __wl.fireDice = null;
+  T0.toast = toast0;
   Object.assign(OWN, ownWas);
   // (The drifter's record is put back in place: the game holds on to that very object.)
   { const m = JSON.parse(memoryWas), S = W.state, dr = __wl.drifter; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, m); for (const k of Object.keys(dr)) delete dr[k]; Object.assign(dr, drifterWas); S.drifter = dr; }

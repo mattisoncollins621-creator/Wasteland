@@ -80,6 +80,6 @@ export function lightLamps(on) {
   if (lit === on) return;
   lit = on;
   M.paneGlass().emissive.setHex(on ? 0xffb45e : 0x000000); M.paneGlass().emissiveIntensity = 2.2;     // brighter than a lit wall, so it reads as the light's source
-  const w = M.window4(); w.emissive.setHex(on ? 0x8f6229 : 0x000000); w.emissiveMap = on ? w.map : null; w.needsUpdate = true;
+  const w = M.window4(); w.emissive.setHex(on ? 0x8f6229 : 0x000000); if (!w.emissiveMap) { w.emissiveMap = w.map; w.needsUpdate = true; }      // (the picture always on it, over black by day: to put it on at dusk was to make its program again, D-144)
   M.lampGlass().color.setHex(on ? 0xffd08a : 0xeedcae);
 }

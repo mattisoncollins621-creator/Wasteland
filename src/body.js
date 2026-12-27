@@ -42,6 +42,10 @@ const GUN_VIEW = { hip: [0.19, -0.2, 0.42], aim: [0, -0.098, 0.34], kick: 0.32, 
 const _gm = new THREE.Matrix4();
 /** The flash of a shot, painted once: seen from behind it (a ragged star), and from the side (a tongue of it). */
 let flashes = null;
+/** The muzzle flash's paint, and the same for `stand` (src/ready.js) while a place loads: the first shot must not stop the game. */
+const fm = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+let flashStood = null;
+export const flashReady = (stand) => { flashStood ??= [fm(flashPaint()[0]), new THREE.PlaneGeometry(1, 1)]; stand(...flashStood, false, false); };
 const flashPaint = () => (flashes ??= [(g) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 62); r.addColorStop(0, 'rgba(255,250,232,1)'); r.addColorStop(0.18, 'rgba(255,226,160,.9)'); r.addColorStop(0.45, 'rgba(255,150,60,.3)'); r.addColorStop(1, 'rgba(255,110,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 9; i++) { const a = i * 0.698 + Math.sin(i * 7) * 0.2, l = 34 + 24 * Math.abs(Math.sin(i * 3.1)), w = 0.13; g.fillStyle = 'rgba(255,214,140,.55)'; g.beginPath(); g.moveTo(64 + Math.cos(a - w) * 14, 64 + Math.sin(a - w) * 14); g.lineTo(64 + Math.cos(a) * l, 64 + Math.sin(a) * l); g.lineTo(64 + Math.cos(a + w) * 14, 64 + Math.sin(a + w) * 14); g.fill(); }
@@ -373,7 +377,7 @@ export class PlayerBody {
         this.cases = Array.from({ length: gunInfo.chambers }, () => { const c = roundMesh(); c.children[1] && (c.children[1].visible = false); c.visible = false; this.scene.add(c); return { obj: c, v: new THREE.Vector3(), t: 0 }; });
         // The flash: a small bright disc at the muzzle with a fainter, wider one round it, seen for a twentieth of a second.
         // (Soft-edged since D-142: as big as a shotgun's, the plain discs it was made of were plain discs.)
-        const fm = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), [star, tongue] = flashPaint();
+        const [star, tongue] = flashPaint();
         this.flash = new THREE.Group(); this.flash.add(new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), fm(star)));
         for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.15).rotateX(-Math.PI / 2).rotateZ(r), fm(tongue)); m.position.z = -0.07; this.flash.add(m); }
         this.gunObj.add(this.flash);

@@ -77,6 +77,15 @@ export function mixPose(a, b, t, out = { f: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0
 const RAD = Math.PI / 180, _q = new THREE.Quaternion();
 const NAIL = new THREE.Color(1.0, 0.86, 0.8);
 
+let stood = null;
+/** Your own hands' paint, for `stand` (src/ready.js): plain, and with a tattoo or a scar on it. (A place can have loaded before you have hands.) */
+export function handReady(stand) {
+  if (!stood) {
+    const h = makeHand('l'), g = h.mesh.geometry.clone(), t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    stood = [[h.mesh.material, h.mesh.geometry], [new THREE.MeshLambertMaterial({ vertexColors: true, map: t }), g]];
+  }
+  for (const [m, g] of stood) stand(m, g, true);
+}
 /**
  * One hand. side: 'l' or 'r'. mode: 'bare' (skin), 'glove', or 'fingerless' (a glove to the middle of the fingers).
  * skin, glove: THREE.Color. Returns { root, anchor, mesh, pose(p), dispose() }: add `root` (the wrist joint) to the
