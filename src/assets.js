@@ -7,7 +7,7 @@ import { loadHands } from './hands.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
-import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
+import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, TOWN, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
  *  don't flicker between the two at the edge). */
@@ -1005,7 +1005,14 @@ export const outfitInfo = (name) => characters[name] && { set: characters[name].
 const reservedLooks = new Set();
 /** One of the six named people's fixed look (step 6, D-092; src/routines.js): nobody whose look is worked out from a
  *  number is given the same outfit with the same head, so the six are told apart at a glance. */
-export function reserveLook(look) { reservedLooks.add(look.outfit + '|' + look.head); }
+export function reserveLook(look) { if (look.base) keepLook(look); else reservedLooks.add(look.outfit + '|' + look.head); }
+/**
+ * Somebody with a body, a face and clothes of their own (the six, the Mouton sisters; build D, D-147): their shapes are made and their pictures
+ * painted once, while the first place loads, and kept, so the game never stops for one of them coming through a door (warmPeople).
+ */
+const keptLooks = [], keptPaint = []; export function keepLook(look) { keptLooks.push(look); }
+/** How large the townsfolk's own pictures are (a face, across): half as large on the simpler settings. */
+export const PICTURES = { town: 1024 };
 export function lookFor(index, opts = {}) {
   const outfit = CHARACTER_NAMES[index % CHARACTER_NAMES.length];
   const { materials, set } = characters[outfit];
@@ -1048,7 +1055,7 @@ export function lookFor(index, opts = {}) {
 
 /** What makes two people look the same at a glance: the outfit and its colour, the head, the hair, and what they
  *  wear on top (step 6, D-092: each of the six has a combination nobody else is given). */
-export const lookKey = (l) => [l.outfit, l.colour, l.head, l.hair || '', (l.extras || []).map((e) => e.kind + ':' + (e.colour || '')).sort().join('+')].join('|');
+export const lookKey = (l) => (l.base ? [l.set, l.faceOf || '', l.skin, l.top, l.bottom, l.hairStyle, l.hair || '', l.beard, l.hat || '', l.glasses ? 'glasses' : ''] : [l.outfit, l.colour, l.head, l.hair || '', (l.extras || []).map((e) => e.kind + ':' + (e.colour || '')).sort().join('+')]).join('|');
 
 /** How many turns of a scarf fit between an outfit's collar and a head's chin (0, 1 or 2). */
 export function scarfRoom(head, bodyFit) {
@@ -1064,8 +1071,10 @@ export const onBase = (look) => !!look?.base;
 function validBase(look) {
   const l = { ...DEFAULT_PLAYER_LOOK, ...look }, has = (o, k, d) => (k in o ? k : d);
   l.set = l.set === 'f' ? 'f' : 'm'; l.outfit = l.head = BASES[l.set]; l.colour = l.tint = 0;
-  l.top = has(TOPS, l.top, 'sweater'); l.bottom = has(BOTTOMS, l.bottom, 'canvas'); l.hairStyle = has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped');
-  l.beard = l.set === 'm' ? has(BEARDS, l.beard, 'none') : 'none'; if (l.hair != null && !(l.hair in HAIR_COLOURS)) l.hair = null;
+  const own = TOWN[l.set], of = (list, k, or) => (list.includes(k) ? k : or);      // (the townsfolk's own things: build D)
+  l.top = of(own.tops, l.top, has(TOPS, l.top, 'sweater')); l.bottom = of(own.bottoms, l.bottom, has(BOTTOMS, l.bottom, 'canvas')); l.hairStyle = of(own.hair, l.hairStyle, has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped'));
+  l.beard = l.set === 'm' ? of(own.beards, l.beard, has(BEARDS, l.beard, 'none')) : 'none'; for (const k of ['hair', 'brow', 'beardHair']) if (l[k] != null && !(l[k] in HAIR_COLOURS)) l[k] = null;
+  l.hat = of(own.hats, l.hat, null); l.faceOf = of(own.faces, l.faceOf, null); l.glasses = !!l.glasses;
   l.skin = Math.max(0, Math.min(SKINS.length - 1, Math.round(+l.skin || 0)));
   l.scars = Object.fromEntries(Object.entries(l.scars || {}).filter(([k, v]) => k in FACE_SCARS && (v === 'l' || v === 'r')));
   l.marks = Object.fromEntries(Object.entries(l.marks || {}).filter(([k, v]) => k in PLACES && marksFor(k).includes(v)));
@@ -1167,12 +1176,12 @@ function makeBasePerson(look, opts) {
   const build = combineBuilds(BUILD_VARIANTS[look.build] || {}); let body = null; obj.traverse((o) => { if (o.isSkinnedMesh) body = o; });
   body.material = bodyMaterial(look, opts.size); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); body.userData.lods = [body.geometry, D.lod];
   applyBuild(obj, body, `${name}|${look.build}`, build);
-  const H = headOf(name, look.hairStyle, look.beard), head = new THREE.Mesh(H.geometry, headPaint(look, opts.size)); head.name = 'head'; head.castShadow = true;
+  const H = headOf(name, look), head = new THREE.Mesh(H.geometry, headPaint(look, opts.size)); head.name = 'head'; head.castShadow = true;
   head.userData.headName = name; head.userData.lods = [H.geometry, H.lod]; head.morphTargetInfluences = [...look.face, 0]; obj.getObjectByName('Head').add(head);
   return { obj, body, head: name, headMesh: head, scale, build: look.build, set: look.set, look, skinColour: baseSkin(name, look.skin) };
 }
-/** A base head with its hair and beard on, with the shapes a face is made of and the mouth's (addHeadMorphs). */
-const headOf = (name, hair, beard) => headed(name, hair, beard, (geometry, marks) => {
+/** A base head with its hair, beard, hat and glasses on, with the shapes a face is made of and the mouth's (addHeadMorphs). */
+const headOf = (name, look) => headed(name, look, (geometry, marks) => {
   geometry.computeBoundingBox(); geometry.computeBoundingSphere(); addHeadMorphs(geometry, marks);
   return { geometry, marks, lod: lodGeometry(geometry, 0.3, 0.04) };
 });
@@ -1232,6 +1241,7 @@ export function warmPeople(renderer) {
   for (const c of Object.values(characters)) { c.template.traverse((o) => { if (o.isSkinnedMesh) add(o.geometry); }); add(c.lod); }
   for (const h of heads) { add(h.geometry); add(h.lod); }
   addonShapes.forEach(add);
+  for (const k of keptLooks) { const look = validLook(k), n = BASES[look.set], D = dressed(n, look.top, look.bottom, lodGeometry), H = headOf(n, look); [D.geometry, D.lod, H.geometry, H.lod].forEach(add); keptPaint.push(bodyMaterial(look, PICTURES.town), headPaint(look, PICTURES.town)); }
   const rt = new THREE.WebGLRenderTarget(1, 1);
   renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
   rt.dispose(); mat.dispose();

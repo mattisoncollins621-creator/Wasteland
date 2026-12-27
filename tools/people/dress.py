@@ -1,6 +1,8 @@
 from where import *
 from clothes import *
 from rig import *
+from town import SPEC, NEW
+import loose
 TOPS=['sweater','coat']; TROUSERS=['canvas','wool']
 def armness(who,X):
     J=JOINTS[who]; pts=[np.array(J[q],float) for q in 'SEW']; Q=np.stack([np.abs(X[:,0]),X[:,1],X[:,2]],1); L_=[np.linalg.norm(pts[q+1]-pts[q]) for q in (0,1)]; D=[];Tt=[]
@@ -12,8 +14,11 @@ def sdf(mask,subj):
     other=cv2.morphologyEx((subj&~mask).astype(np.uint8),cv2.MORPH_OPEN,np.ones((9,9),np.uint8))>0; a=ndi.distance_transform_edt(~mask); b=ndi.distance_transform_edt(~other); lab=a<b; return np.where(lab,ndi.distance_transform_edt(lab),-ndi.distance_transform_edt(~lab))
 class Piece:
     def __init__(s,name):
-        s.name=name; s.kind=name.split('-')[0]; s.off=outline_offsets(name); s.pics={v:pic(f'{name}-{v}') for v in YAW}; s.mask={v:lift(name,'jonah-body',v) for v in YAW}
+        s.name=name; s.kind=name.split('-')[0]; s.spec=SPEC.get(name,{}); s.town=name[name.index('-')+1:] in NEW; s.off=outline_offsets(name); s.pics={v:pic(f'{name}-{v}') for v in YAW}; s.mask={v:lift(name,'jonah-body',v) for v in YAW}
+        if s.spec.get('right'): s.pics['right']=pic(name+'-right')[:,::-1].copy(); s.mask['right']=lift(name+'-right',None,None,a=s.pics['right'],b=pic('jonah-body-side'))
         s.sd={v:sdf(s.mask[v],subject(s.pics[v])|subject(pic(f'jonah-body-{v}'))).astype(np.float32) for v in ('front','back')}
+        if s.spec.get('apron'):      # (what hangs below the hem is the apron, a piece of its own: loose.py)
+            for v in s.sd: c=VIEW['jonah']['body-'+v]; y=(c[2]-np.arange(2304)-.5)/c[0]; s.sd[v]=np.minimum(s.sd[v],((y-s.spec['hem'])*c[0])[:,None]).astype(np.float32)
         # (from the side his hand hangs over the hem: the cloth around it is carried on over the gap)
         m=s.mask['side'].copy(); 
         if s.kind=='trousers': s.side=m
@@ -24,7 +29,7 @@ class Piece:
         return out/w
     def thick(s,who,X,N):
         o=s.off; y=X[:,1]; g=lambda q:np.interp(y,YS,o[q]); inner=(y<.80)&(N[:,0]*np.sign(X[:,0])<0)
-        side=np.minimum(np.where(inner,g('inn'),g('out')),.03); z=np.where(N[:,2]>0,np.minimum(g('fore'),.033),np.minimum(g('aft'),.024)); h=N[:,0]**2+N[:,2]**2+1e-9; d=(N[:,0]**2*side+N[:,2]**2*z)/h
+        m0,m1,m2=s.spec.get('most',(.03,.033,.024)); side=np.minimum(np.where(inner,g('inn'),g('out')),m0); z=np.where(N[:,2]>0,np.minimum(g('fore'),m1),np.minimum(g('aft'),m2)); h=N[:,0]**2+N[:,2]**2+1e-9; d=(N[:,0]**2*side+N[:,2]**2*z)/h
         t,a=armness(who,X); arm=np.interp(t,o['ts'],o['arm']); d=d*(1-a)+arm*a; up=np.clip(N[:,1],0,1)**2*(y>1.2); d=d*(1-up)+up*np.interp(.02,o['ts'],o['arm']); return np.maximum(d,.005)
 def even(A,D,d,n): 
     for _ in range(n): d=.5*d+.5*(D@A@d)
@@ -74,10 +79,16 @@ def garment(base,piece,under=()):
     if piece.kind=='trousers':
         Q=boots(base,piece,Q); k=(smoothstep(.040,.062,Q[:,1])*(1-smoothstep(.135,.175,Q[:,1])))[:,None]
         for _ in range(7): Q=Q+k*.5*(base.D@base.A@Q-Q)                        # (from the shaft over the instep without a step)
+    if piece.spec.get('legs'): Q=loose.straight(base,piece,Q)
+    y0=.862; skirt=piece.spec.get('skirt')
+    if piece.kind=='top' and piece.town and not skirt and not piece.spec.get('legs'): y0=piece.spec.get('hem') or loose.spans(piece.name)['hem']
+    if piece.kind=='top' and piece.town and not piece.spec.get('legs'): s=np.where((base.b[:,1]<y0+.12)&(np.abs(base.b[:,0])<.30),base.b[:,1]-y0,s)      # (cut level above the crotch: the skirt is made on from there)
     vm=base.vm
     q,t,(uv,nn,g,W,si,yy),e=clip(Q[vm],base.ti,s[vm],(base.uv,base.gn[vm],base.g[vm],base.W[vm],s[vm],base.b[vm]))
     # loose crumbs go; then every open edge is turned in to the body, so that a hem, a cuff and a collar have a thickness
     _,wi=np.unique(np.round(q/1e-6).astype(np.int64),axis=0,return_inverse=True); wi=wi.ravel(); nc,lab=connected_components(adj(np.zeros(wi.max()+1),wi[t]),directed=False); sz=np.bincount(lab[wi[t[:,0]]]); keep=sz[lab[wi[t[:,0]]]]>60; t=t[keep]
+    if skirt:
+        u,i=np.unique(t,return_inverse=True); t=i.reshape(-1,3); q=q[u]; q,t,uv,X,hem=loose.skirt(base,piece,q,t,dict(nn=nn[u],g=g[u],W=W[u],si=si[u],yy=yy[u]),y0); nn,g,W,si,yy=(X[k] for k in ('nn','g','W','si','yy')); _,wi=np.unique(np.round(q/1e-6).astype(np.int64),axis=0,return_inverse=True); wi=wi.ravel()
     N=normals_welded(q,t,wi); main=len(t); lowq=(yy[:,1]<1.05)&(np.abs(si)<.03) if piece.kind=='top' else (np.abs(si)<.03); q[lowq,1]=yy[lowq,1]*1.0
     ed=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); we=wi[ed]; have=set(map(tuple,we.tolist())); op=np.array([(y_,x_) not in have for x_,y_ in we.tolist()]); E=ed[op]; A_,B_=E[:,0],E[:,1]
     out=np.cross(q[B_]-q[A_],N[A_]+N[B_]); out/=np.linalg.norm(out,axis=1,keepdims=True)+1e-9
@@ -89,6 +100,7 @@ def garment(base,piece,under=()):
     for it in range(60):
         if it==8: two2=two2&~neckline[:,None]                 # (a collar keeps its opening; a hem, a cuff and a waistband are drawn quite level)
         mv=(pos[L_]+pos[R_])/2-pos[ids]; along=(mv*o0[ids]).sum(1,keepdims=True)*o0[ids]; pos[ids]+=np.where(two2,along*.5,0)
+    if piece.spec.get('close'): pos=loose.close(base,pos,ids[neckline],piece.spec['close'])
     # (a cuff and a rolled sleeve end in one flat ring round the arm)
     levels=[]
     if piece.kind=='top':
@@ -114,7 +126,7 @@ def garment(base,piece,under=()):
     m=len(E); base_i=len(q); P2=[q,q[A_],q[B_],inn(A_,oA),inn(B_,oB)]; N2=[N,oA,oB,oA,oB]; U2=[uv,uv[A_],uv[B_],uv[A_],uv[B_]]; W2=[W,W[A_],W[B_],W[A_],W[B_]]; S2=[si,si[A_],si[B_],si[A_],si[B_]]; r=base_i+np.arange(m); T2=[t,np.stack([r+m,r,r+2*m],1),np.stack([r+m,r+2*m,r+3*m],1)]
     q,N,uv,W,si=(np.concatenate(x) for x in (P2,N2,U2,W2,S2))
     if piece.kind=='top': hd,nk=ORDER.index('Head'),ORDER.index('neck_01'); W=W.copy(); pass      # (a collar moves just as the neck in it does, or the skin comes through)
-    t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); return dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d,rim=u>=base_i+2*m)      # (rim: the turned-in side of an edge)
+    t=np.concatenate(T2); u,i=np.unique(t,return_inverse=True); G=dict(main=main,P=q[u],N=N[u],uv=uv[u],W=W[u],s=si[u],T=i.reshape(-1,3),inside=s,d=d,rim=u>=base_i+2*m); return loose.lining(G,hem+.14) if skirt else loose.lining(G,piece.spans['hem']+.12) if piece.spec.get('legs') else G      # (rim: the turned-in side of an edge)
 def normals_welded(q,t,wi):
     f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]); n=np.zeros((wi.max()+1,3)); [np.add.at(n,wi[t[:,c]],f) for c in range(3)]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; return n[wi]
 def paint_garment(base,piece,G,R=1024):
@@ -124,7 +136,19 @@ def paint_garment(base,piece,G,R=1024):
     masks=dict(piece.mask); 
     if piece.kind=='trousers':
         y,x=np.mgrid[0:2304,0:1728]; masks['side']=piece.mask['side']&~under_arm('jonah',x.ravel().astype(float),y.ravel().astype(float),6).reshape(2304,1728)
-    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6)); c=fill(c,t,X)
+        if piece.town: hs=ndi.binary_dilation(is_skin(piece.pics['side'])&(y<int(cams['side'][2]-.6*cams['side'][0])),iterations=7); masks['side']&=~hs      # (his hand is not cloth)
+    if piece.spec.get('apron'):                     # (the jacket under the apron: nothing of the apron on it)
+        for v in masks: masks[v]=masks[v]&~loose.apron_paint(piece.pics[v])
+        ap=arm_picture('jonah',piece.pics['side'],masks['side'])
+    if piece.spec.get('sash'):                      # (the sash is painted from in front and behind, where it runs straight: from the side it lies elsewhere on every body)
+        for v in ('side','right'): hs=cv2.cvtColor(piece.pics[v],cv2.COLOR_BGR2HSV); masks[v]=masks[v]&~ndi.binary_dilation((hs[...,2]>120)&(hs[...,1]<70),iterations=9)
+        ap=arm_picture('jonah',piece.pics['side'],masks['side'])
+    if piece.spec.get('vest'):                      # (a sleeve has none of the vest's armhole on it)
+        lum=piece.pics['side'].max(2); ap=arm_picture('jonah',piece.pics['side'],masks['side']&~ndi.binary_dilation(lum<piece.spec['vest'],iterations=7))
+    if piece.spec.get('notch'): hs=cv2.cvtColor(piece.pics['front'],cv2.COLOR_BGR2HSV); gap=(hs[...,1]<45)&(hs[...,2]>85); gap[:int(cams['front'][2]-.90*cams['front'][0])]=False; masks['front']=masks['front']&~ndi.binary_dilation(gap,iterations=5)      # (a gap in the hem is cloth: hems are level here)
+    how=dict(sharp=3.4,sidebias=.75,grow=34,inner=True) if piece.town else {}
+    c,t,_=cover(piece.pics,masks,cams,base.B,base.TB,X,N,ap,who='jonah' if piece.kind=='top' else None,er=(4,4,6),**how); c=fill(c,t,X)
+    if piece.spec.get('vest'): aw=G['W'][:,[i for i,b in enumerate(ORDER) if 'arm' in b or b.startswith('hand')]].sum(1); c=loose.two_cloths(X,N,c,texels(G['P'],G['N'],G['uv'],G['T'][:G['main']],R,extra=aw[:,None])[0][m][:,6],piece.spec['vest'])
     if piece.kind=='trousers':                      # the sole: one dark band round the boot, and all of it below
         s_,sx,sy=VIEW['jonah']['body-side'][:3]; k=piece.pics['side'][int(sy-.016*s_):int(sy-.006*s_),int(sx-.10*s_):int(sx+.08*s_)].reshape(-1,3).astype(float); k=k[k.sum(1)<600]; sole=np.median(k,0); f=(1-smoothstep(.0195,.0225,X[:,1]))[:,None]; c=c*(1-f)+sole*f
     im=atlas_img(c,h,R); return im,m

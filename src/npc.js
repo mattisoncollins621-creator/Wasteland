@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { townsperson } from './character.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { makeCharacter, makePerson, validLook, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS, MOUTH } from './assets.js';
+import { makeCharacter, makePerson, validLook, PICTURES, clips, sitForward, sitBottom, lie, PEOPLE_LOD, RUN, PACE, STEPS, MOUTH } from './assets.js';
 import { NPC as CFG } from './config.js';
 import { FIGHT, PARRY, BEAT, GUNS, shoot, shotChance, inFront } from './combat.js';
 import { SENSES, sees } from './senses.js';
@@ -211,7 +211,7 @@ export class NPC {
     this.index = index; this.area = area; this.person = person; this.aware = 0; this.nerve = person ? NERVE.own[person.id] ?? 0.5 : gunman ? NERVE.drifter : nerveOf(index); this.slip = null; this.turns = null; this.fighter = !!(person?.fighter || script?.fighter);
     // (One of the six wears their own fixed look, D-092; anyone else's is worked out from their number.)
     // (`look`: someone who is not one of the six but has a look of their own: the Mouton sisters, src/bodies.js.)
-    const { obj, body, headMesh, scale, set, skinColour, look: worn } = person?.look ? makePerson(validLook(person.look)) : look ? makePerson(validLook(look)) : makeCharacter(index);
+    const { obj, body, headMesh, scale, set, skinColour, look: worn } = person?.look ? makePerson(validLook(person.look), { size: PICTURES.town }) : look ? makePerson(validLook(look), { size: PICTURES.town }) : makeCharacter(index);
     this.walk = set === 'f' ? 'Walk_F_Loop' : 'Walk_Loop';     // women have their own walk (assets.js womensWalk)
     this.obj = obj; this.mesh = body; this.headMesh = headMesh; this.scale = scale;     // women are shown smaller (assets.js, SET_SCALE)
     this.far = false; this.skinColour = skinColour; this.look = worn || null;                  // (what they wear: which way its hands are drawn, src/reach.js)

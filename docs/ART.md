@@ -390,6 +390,16 @@ messy dark hair), `scarred` (shaved head, grey stubble), `ponytail` (grey ponyta
 In the game, each person draws a head from the library and a random mix of six shape tweaks (wide, tall, jaw,
 chin, nose, brow), seeded by their number, so the same person always looks the same.
 
+#### The first of the townsfolk (59 pictures, `art/people/`; in the game since Dec 27, D-147)
+
+The eight named people, from the Art tab, stage 5. Each file matches the plan doc's byte for byte. What the pictures needed, for the next ones:
+
+- **A face is two pictures** (front and left side) over the body's own bald head. The end of an eyebrow lay in another place from the side than from in front and came out twice, so eyebrows are taken from the front picture alone.
+- **A vest over a shirt:** the armhole lies in another place in each view. The sleeve and the vest are now told apart by which bone moves them.
+- **A coat** is drawn standing. Its skirt is made as a closed shape down to the drawn hem and goes with both thighs; a long open coat (Amos) hangs down each leg.
+- **An open collar** (Eli) showed where the head's neck is let into the body's. It is drawn in round the neck, 2 cm. A shirt or a scarf at the throat needs nothing.
+- **A sash or anything that crosses the body** needs its right side drawn too (`-right.jpg`), as the sisters' is.
+
 ## Weapons and lights (act one; pictures done, nothing built yet)
 
 **The eight pictures are done (Matt, Dec 23)** and are in `art/weapons/`, 2496 x 1664 on white: 21 weapons and lights, and new paint for

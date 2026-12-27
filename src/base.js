@@ -16,6 +16,14 @@ export const BOTTOMS = { canvas: 'Canvas trousers', wool: 'Wool trousers, sea bo
 export const HAIR = { bald: 'Bald', shaved: 'Shaved', cropped: 'Short crop', combed: 'Combed over', slick: 'Slicked back', curls: 'Short curls', braids: 'Braided rows', shaggy: 'Shaggy', bob: 'Straight bob', tail: 'Short tail', bun: 'Low bun' };
 export const BEARDS = { none: 'None', stubble: 'Stubble', mustache: 'Mustache', short: 'Short beard', big: 'Big beard' };
 export const FACE_SCARS = { cheek: 'Cheek scar', jaw: 'Burned jaw', eyebrow: 'Eyebrow scar', lip: 'Lip scar' };
+/**
+ * What only the townsfolk have (build D, D-147), by the body it was made for: clothes, hair, hats and faces of their own. Never offered in the
+ * creator. A look says so with `top`, `bottom`, `hairStyle`, `beard`, `hat`, `glasses: true` and `faceOf`; `brow` and `beardHair` are colours of their own.
+ */
+export const TOWN = {
+  m: { tops: ['amos', 'eli'], bottoms: [], hair: [], beards: ['whiskers'], hats: ['beanie', 'cap'], faces: ['amos', 'eli'] },
+  f: { tops: ['odessa', 'recruiter', 'lottie', 'junie', 'mouton'], bottoms: ['recruiter', 'pressed', 'harbor', 'tar'], hair: ['highbun'], beards: [], hats: ['beanie', 'headscarf'], faces: ['odessa', 'faye', 'lottie', 'junie', 'mouton-broad', 'mouton-thin'] },
+};
 /** Skin shades, light to dark (sRGB, a lit cheek). null: as they were painted. */
 export const SKINS = [['Pale', [246, 214, 192]], ['Fair', null], ['Light tan', [214, 160, 122]], ['Tan', [198, 142, 104]], ['Light brown', [172, 118, 82]], ['Brown', [146, 95, 64]], ['Dark brown', [116, 75, 52]], ['Dark', [92, 58, 40]], ['Deep', [66, 43, 33]]];
 /** Hair as it was drawn. */
@@ -102,13 +110,18 @@ export function dressed(name, top, bottom, far) {
   const out = { template, geometry: geo, lod: far(geo, 0.25, 0.04) };
   B.bodies.set(key, out); return out;
 }
-/** The head of a base with this hair and beard on it: one shape, its picture laid out as the painter below fills it. */
-export function headed(name, hair, beard, finish) {
-  const B = bases[name], h = B.meshes['hair-' + hair] ? 'hair-' + hair : null, b = B.meshes['beard-' + beard] ? 'beard-' + beard : null, key = `${h}|${b}`;
+/** What of a look's hair, beard, hat and glasses there are shapes of. */
+const onHead = (B, look) => { const has = (k) => (B.meshes[k] ? k : null); return { h: has('hair-' + look.hairStyle), b: has('beard-' + look.beard), hat: look.hat ? has('hat-' + look.hat) : null, eyes: look.glasses ? has('worn-glasses') : null }; };
+/** The head of a base with a look's hair, beard, hat and glasses on it: one shape, its picture laid out as the painter below fills it. */
+export function headed(name, look, finish) {
+  const B = bases[name], { h, b, hat, eyes } = onHead(B, look), key = `${h}|${b}|${hat}|${eyes}`;
   if (B.heads.has(key)) return B.heads.get(key);
-  const W = FACE_WIDE + PIECE, H = B.hide.head, parts = [[B.meshes.head.geometry, (t) => !(h && H[h](t)) && !(b && H[b](t)), (u, v) => [u * FACE_WIDE / W, v]]];
-  if (h) parts.push([B.meshes[h].geometry, null, (u, v) => [(FACE_WIDE + u * PIECE) / W, v * PIECE / FACE_WIDE]]);
+  // (A hat and glasses have a second strip beside the hair's. Hair is not drawn where the hat is over it.)
+  const W = FACE_WIDE + PIECE * (hat || eyes ? 2 : 1), H = B.hide.head, parts = [[B.meshes.head.geometry, (t) => !(h && H[h](t)) && !(b && H[b](t)) && !(hat && H[hat](t)), (u, v) => [u * FACE_WIDE / W, v]]];
+  if (h) parts.push([B.meshes[h].geometry, hat && B.hide[h][hat] ? (t) => !B.hide[h][hat](t) : null, (u, v) => [(FACE_WIDE + u * PIECE) / W, v * PIECE / FACE_WIDE]]);
   if (b) parts.push([B.meshes[b].geometry, null, (u, v) => [(FACE_WIDE + u * PIECE) / W, (v + 1) * PIECE / FACE_WIDE]]);
+  if (hat) parts.push([B.meshes[hat].geometry, null, (u, v) => [(FACE_WIDE + PIECE + u * PIECE) / W, v * PIECE / FACE_WIDE]]);
+  if (eyes) parts.push([B.meshes[eyes].geometry, null, (u, v) => [(FACE_WIDE + PIECE + u * PIECE) / W, (v + 1) * PIECE / FACE_WIDE]]);
   const out = finish(join(parts, ['position', 'normal', 'uv']), B.marks); B.heads.set(key, out); return out;
 }
 
@@ -237,17 +250,18 @@ export function bodyMaterial(look, size = 1024) {
 }
 /** The head's: the face in its shade, eyebrows, stubble and scars; the hair and the beard beside it, dyed. */
 export function headPaint(look, size = 1024) {
-  const name = BASES[look.set], B = bases[name], k = size / FACE_WIDE, dir = `base/${name}/`, neck = ['neckL', 'neckR'], hair = B.meshes['hair-' + look.hairStyle] ? look.hairStyle : null, beard = B.meshes['beard-' + look.beard] ? look.beard : null;
+  const name = BASES[look.set], B = bases[name], k = size / FACE_WIDE, dir = `base/${name}/`, neck = ['neckL', 'neckR'], { h: hair, b: beard, hat, eyes } = onHead(B, look), face = look.faceOf ? `face-${look.faceOf}` : 'face';
   const scars = Object.entries(look.scars || {}).filter(([n, s]) => FACE_SCARS[n] && (s === 'l' || s === 'r')), stub = look.beard === 'stubble' && look.set === 'm', shaved = look.hairStyle === 'shaved';
-  const key = ['head', name, size, hair, beard, stub, shaved, look.hair, look.skin, scars.join('+'), ...neck.map((p) => look.marks?.[p] || '')].join('|');
-  const list = [[dir + 'face.webp', true], [dir + 'face-parts.webp', false], [stub ? dir + 'stubble.webp' : null], [shaved ? dir + 'shaved.webp' : null], [hair && dir + `hair-${hair}.webp`], [beard && dir + `beard-${beard}.webp`], ...scars.map(([n, s]) => [dir + `scar-${n}-${s}.webp`, false]), ...marksOf(look, neck)];
-  return canvas(key, (FACE_WIDE + PIECE) * k, FACE_WIDE * k, list, ([face, parts, stubble, shave, h, b, ...rest], put) => {
-    const S = passes(), dye = dyeOf(look.hair), whole = [0, 0, FACE_WIDE * k, FACE_WIDE * k];
-    put(S.face, { tMap: face, tParts: parts, tStubble: stubble || face, tShaved: shave || face, stubble: stubble ? 0.8 : 0, shaved: shave ? 1 : 0, shade: shadeOf(name, look.skin), dye }, whole);
+  const key = ['head', name, size, face, hair, beard, hat, eyes, stub, shaved, look.hair, look.brow, look.beardHair, look.skin, scars.join('+'), ...neck.map((p) => look.marks?.[p] || '')].join('|');
+  const list = [[`${dir}${face}.webp`, true], [`${dir}${face}-parts.webp`, false], [stub ? dir + 'stubble.webp' : null], [shaved ? dir + 'shaved.webp' : null], [hair && `${dir}${hair}.webp`], [beard && `${dir}${beard}.webp`], [hat && `${dir}${hat}.webp`, true], [eyes && `${dir}${eyes}.webp`, true], ...scars.map(([n, s]) => [dir + `scar-${n}-${s}.webp`, false]), ...marksOf(look, neck)];
+  return canvas(key, (FACE_WIDE + PIECE * (hat || eyes ? 2 : 1)) * k, FACE_WIDE * k, list, ([map, parts, stubble, shave, h, b, cloth, wire, ...rest], put) => {
+    const S = passes(), dye = dyeOf(look.hair), strip = (FACE_WIDE + PIECE) * k, whole = [0, 0, FACE_WIDE * k, FACE_WIDE * k];
+    put(S.face, { tMap: map, tParts: parts, tStubble: stubble || map, tShaved: shave || map, stubble: stubble ? 0.8 : 0, shaved: shave ? 1 : 0, shade: shadeOf(name, look.skin), dye: look.brow ? dyeOf(look.brow) : dye }, whole);
     scars.forEach((_, i) => put(S.scar, { tMap: rest[i] }, whole));
     drawMarks(B, look, rest, scars.length, put, neck, B.meshes.head.geometry, whole, 1);
     if (h) put(S.hair, { tMap: h, dye }, [FACE_WIDE * k, 0, PIECE * k, PIECE * k]);
-    if (b) put(S.hair, { tMap: b, dye }, [FACE_WIDE * k, PIECE * k, PIECE * k, PIECE * k]);
+    if (b) put(S.hair, { tMap: b, dye: look.beardHair ? dyeOf(look.beardHair) : dye }, [FACE_WIDE * k, PIECE * k, PIECE * k, PIECE * k]);
+    if (cloth) put(S.plain, { tMap: cloth }, [strip, 0, PIECE * k, PIECE * k]); if (wire) put(S.plain, { tMap: wire }, [strip, PIECE * k, PIECE * k, PIECE * k]);
   });
 }
 /** The right hand with the law's mark at its wrist, and whatever else is on the back of it: one picture, 5.4 by 10.4 cm, its middle where a mark's is. */

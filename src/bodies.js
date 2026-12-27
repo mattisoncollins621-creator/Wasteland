@@ -16,6 +16,7 @@
 //   memory.creatures[place] = [{ kind, health, dead, at, p, yaw, pose }]
 //   memory.pockets[who] = { gone: [kinds taken for good], robbed: the day their Betties were taken }
 //   memory.out = [numbers of ordinary townsfolk who lie knocked out somewhere: nobody else is put in their place]
+import { keepLook } from './assets.js';
 import { marksOf, putMarks } from './blood.js';
 import * as THREE from 'three';
 import { NPC, GUNMAN } from './npc.js';
@@ -56,9 +57,9 @@ export const POCKETS = {
   gus: { money: 9, items: ['watch_club'] }, remy: { money: 6, items: ['watch_club'] }, nola: { money: 3, items: ['watch_club'] },      // (the club off their belt: src/gear.js. They have another in a few days: D-141)
   g: { money: 20, items: ['trade_goods', 'photograph', 'pry_bar'] },        // the drifter (his revolver and rounds fall where he does)
 };
-/** The two who collect the dead: stand-in looks from the bodies and heads there are (their own come with the town,
- *  phase 5), and the numbers they go by. */
-export const SISTERS = [{ index: 9101, look: { outfit: 'pub_cook', head: 'grey_beanie', colour: 0, tint: 1, build: 'heavy' } }, { index: 9102, look: { outfit: 'market_seller', head: 'braids', colour: 1, tint: 0, build: 'slim' } }];
+/** The Mouton sisters, who collect the dead: their looks, and the numbers they go by. */
+export const SISTERS = [{ index: 9101, look: { base: true, set: 'f', faceOf: 'mouton-broad', skin: 1, hairStyle: 'bald', hair: 'darkbrown', hat: 'headscarf', top: 'mouton', bottom: 'tar', build: 'heavy' } }, { index: 9102, look: { base: true, set: 'f', faceOf: 'mouton-thin', skin: 0, hairStyle: 'bald', hair: 'grey', hat: 'headscarf', top: 'mouton', bottom: 'tar', build: 'slim' } }];
+for (const S of SISTERS) keepLook(S.look);
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3();

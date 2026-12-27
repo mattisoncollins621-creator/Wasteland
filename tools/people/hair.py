@@ -1,6 +1,7 @@
 from where import *
 from skin import *
-HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']
+from town import TOWN
+HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']; HAIR['highbun']='wren'; BEARD+=['whiskers']; HATS={'beanie':'wren','headscarf':'wren'}; NEWER=('highbun','beanie','headscarf')      # (the last of each, and the hats: build D)
 class Head:
     def __init__(s,who):
         d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,side_of(s.p,CUT[who])+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
@@ -20,9 +21,16 @@ def field(masks,pics,cams,X,N):
 field.c={}
 def shell(style,kind,hd,to=None,count=900):
     """One haircut (or beard) as a piece of its own: the drawn person's shape with everything that is not hair cut away."""
-    P,T=weld(*shape(SHAPES+f'{kind}-{style}.glb')); H0,_=weld(*shape(SHAPES+f'{hd.who}-head.glb')); f=np.load(DATA+f'{hd.who}-headfit.npz')
-    m=(P[:,1]<.30)&(P[:,2]>-.05) if kind=='hair' else (P[:,1]>-.05); s,R,t,d=icp(P[m],H0,60,.6 if kind=='hair' else .8); P=s*P@R.T+t; P=f['s']*P@f['R'].T+f['t']; P[:,1]+=SOLE; P,T=biggest(P,T); N=normals(P,T)
-    vs=('front','back','side') if kind=='hair' else ('front','side'); pics={v:pic(f'{kind}-{style}-{v}') for v in vs}; masks={v:lift(f'{kind}-{style}',f'{hd.who}-head',v,keep=300,holes=2500) for v in vs}
+    P,T=weld(*shape(next(d+f'{kind}-{style}.glb' for d in (SHAPES,TOWN+'shapes/') if os.path.exists(d+f'{kind}-{style}.glb')))); H0,_=weld(*shape(SHAPES+f'{hd.who}-head.glb')); f=np.load(DATA+f'{hd.who}-headfit.npz')
+    m=(P[:,1]<.30)&(P[:,2]>-.05) if kind!='beard' else (P[:,1]>-.05); s,R,t,d=icp(P[m],H0,60,.6 if kind!='beard' else .8);
+    if style in NEWER:                              # (with a bun or a hat on top the same head was made smaller: tried from several sizes, the best taken)
+        best=None
+        for k in (1.,1.05,1.1,1.15,1.2,1.25):
+            Q=P*k; Q[:,1]+=H0[:,1].min()-Q[:,1].min(); o0=Q[0]-P[0]*k; m=(Q[:,1]<-.05)&(Q[:,2]>-.05); s_,R_,t_,_=icp(Q[m],H0,60,.8); d_=np.sort(cKDTree(H0).query(s_*Q[m]@R_.T+t_)[0])[:int(.8*m.sum())].mean()
+            if best is None or d_<best[0]: best=(d_,s_*k,R_,s_*R_@o0+t_)
+        _,s,R,t=best; print('  ',kind,style,'laid on at',round(float(s),3),'off by',round(float(best[0]),4))
+    P=s*P@R.T+t; P=f['s']*P@f['R'].T+f['t']; P[:,1]+=SOLE; P,T=biggest(P,T); N=normals(P,T)
+    vs=('front','back','side') if kind!='beard' else ('front','side'); pics={v:pic(f'{kind}-{style}-{v}') for v in vs}; masks={v:lift(f'{kind}-{style}',f'{hd.who}-head',v,keep=300,holes=2500) for v in vs}
     q=field(masks,pics,hd.cams,P,N); off,_=hd.out(P); 
     # (what stands well off the skin and is by the hair is hair, whatever the outline says: the back of a tail, a bun's side)
     q=np.where((off>.012)&(q>-.012),np.maximum(q,.004),q); A=adj(P,T); D=diags(1/np.asarray(A.sum(1)).ravel()); q=even(A,D,q,3)
@@ -51,6 +59,12 @@ def covered(hd,P,T,margin=.008):
     ok=hit(o,n); t1=np.cross(n,[0,1,.01]); t1/=np.linalg.norm(t1,axis=1,keepdims=True)+1e-9; t2=np.cross(n,t1)
     for w in np.linspace(0,2*np.pi,6,endpoint=False): ok&=hit(o+(t1*np.cos(w)+t2*np.sin(w))*margin,n)
     return ok[hd.t].all(1)
+def under_hat(q,t,P,T,c=(0,1.63,-.03)):
+    """Which triangles of a haircut are inside a hat: a line out from the middle of the head through them meets it."""
+    o=np.array(c); d=q-o; d/=np.linalg.norm(d,axis=1,keepdims=True); a,b,e=P[T[:,0]],P[T[:,1]],P[T[:,2]]; e1,e2=b-a,e-a; r=np.zeros(len(q),bool)
+    for i in range(0,len(q),64):
+        dd=d[i:i+64,None]; h=np.cross(dd,e2[None]); det=(e1[None]*h).sum(2); inv=1/np.where(np.abs(det)<1e-14,1e9,det); s=(o-a)[None]; u=(s*h).sum(2)*inv; k=np.cross(s,e1[None]); v=(dd*k).sum(2)*inv; w=(e2[None]*k).sum(2)*inv; r[i:i+64]=((u>=0)&(v>=0)&(u+v<=1)&(w>0)).any(1)
+    return r[t].all(1)
 def paint_piece(hd_from,P,T,N,uv,ti,vm,pics,masks,R=512,back=None):
     o,h=texels(back[vm] if back is not None else P[vm],N[vm],uv,ti,R); m=h>=0; X=o[m][:,:3].astype(float); Nn=o[m][:,3:6].astype(float); Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9
     pp=dict(pics); mm=dict(masks)

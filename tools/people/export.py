@@ -1,5 +1,7 @@
 from where import *
 from hair import *
+from town import WHO, FACES, make_pictures
+import loose, worn
 import base64, os
 OUT=ROOT+'public/assets/characters/base/'
 TOPS=['sweater','coat','shirt','jacket']; TROUSERS=['canvas','wool','denim','patched']
@@ -37,11 +39,11 @@ def bones(J):
     tr={n:(R[PARENT[n]].T@(pos[n]-pos[PARENT[n]]) if n in PARENT else pos[n]).tolist() for n in ORDER}; return tr,np.array(ib)
 webp=lambda path,im,q=86: cv2.imwrite(path,np.clip(im,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
 soft=lambda m: cv2.GaussianBlur(m.astype(np.float32)*255,(0,0),1.6)
-def face_layers(who):
+def face_layers(who,face=None):
     """The head pictures with two more layers: where they are skin (to be shaded), and where eyebrow (to be dyed)."""
     out={}
     for v in YAW:
-        im=pic(f'{who}-head-{v}'); lum=im.astype(np.float32)@np.array([.114,.587,.299],np.float32); br=np.zeros(lum.shape,bool); a,b=MARK[who]['brow']
+        im=pic(f'{face}-{v}' if face and v!='back' else f'{who}-head-{v}'); lum=im.astype(np.float32)@np.array([.114,.587,.299],np.float32); br=np.zeros(lum.shape,bool); a,b=MARK[who]['brow']
         if v!='back': m=(lum<118)&(is_dark_brown(im)); m[:a]=m[b:]=False; m=cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; br=ndi.binary_fill_holes((s>900)[lab]&(lum<112))      # (its pale rim is skin: dyed as hair it drew a bright line round the eyebrow on dark skin)
         eye=np.zeros(lum.shape,bool); M=MARK[who]; yy,xx=np.mgrid[0:lum.shape[0],0:lum.shape[1]]
         if v=='front': eye=np.any([((xx-864-g_*M['eyex'])/125.)**2+((yy-M['eye'])/62.)**2<1 for g_ in (-1,1)],axis=0)
@@ -49,6 +51,8 @@ def face_layers(who):
             # (the side picture's eye is painted over with the skin round it: the eye comes from the front picture, and this one's white showed beside it)
             x0,x1=(436,592) if who=='jonah' else (450,640); k=(xx>x0)&(xx<x1)&(yy>M['eye']-82)&(yy<M['eye']+66); k&=cv2.dilate((~is_skin(im)|(lum<140)).astype(np.uint8)*k.astype(np.uint8),np.ones((15,15),np.uint8))>0
             im=im.copy(); im[M['eye']-110:M['eye']+95,x0-30:x1+30]=cv2.inpaint(im[M['eye']-110:M['eye']+95,x0-30:x1+30],k[M['eye']-110:M['eye']+95,x0-30:x1+30].astype(np.uint8),12,cv2.INPAINT_TELEA)
+        # (somebody else's eyebrow does not lie in the side picture where it does in the front one: its end came out double at the temple. The front one's alone.)
+        if v=='side' and face: k=cv2.dilate(br.astype(np.uint8),np.ones((25,25),np.uint8)); im=im.copy(); im[a-40:b+40]=cv2.inpaint(im[a-40:b+40],k[a-40:b+40],9,cv2.INPAINT_TELEA); br[:]=False
         # (everything of a head is skin but the eyes, the eyebrows and the lashes: a highlight is skin too)
         sk=~br&~(eye&~is_skin(im)); out[v]=np.dstack([im.astype(np.float32),soft(sk),soft(br)])
     return out
@@ -56,34 +60,54 @@ def is_dark_brown(im): hsv=cv2.cvtColor(im,cv2.COLOR_BGR2HSV); return (hsv[...,2
 def texel_points(p,n,uv,ti,R): o,h=texels(p,n,uv,ti,R); m=h>=0; X=o[m][:,:3].astype(float); N=o[m][:,3:6].astype(float); return X,N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9),h
 def main(who,HD):
     out=OUT+who+'/'; os.makedirs(out,exist_ok=True); B=Base(who); hd=HD[who]; G=Glb(); info={}
-    P={**{'top-'+n:PC['top-'+n] for n in TOPS},**{'trousers-'+n:PC['trousers-'+n] for n in TROUSERS}}; under=[P['trousers-'+n] for n in TROUSERS]
+    TS,LS=TOPS+WHO[who]['tops'],TROUSERS+WHO[who]['trousers']; P={**{'top-'+n:PC['top-'+n] for n in TOPS},**{'trousers-'+n:PC['trousers-'+n] for n in TROUSERS},**{'top-'+n:PC['top-'+n] for n in WHO[who]['tops']},**{'trousers-'+n:PC['trousers-'+n] for n in WHO[who]['trousers']}}; under=[P['trousers-'+n] for n in TROUSERS]
     # ---- the body in his underclothes ----
     im,m=paint_skin(B); i8=np.clip(im,0,255).astype(np.uint8); L8=cv2.cvtColor(i8,cv2.COLOR_BGR2LAB).astype(int); cl=(np.abs(L8[...,1]-126)<8)&(np.abs(L8[...,2]-131)<8); cl=cv2.morphologyEx(cl.astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); cl=cv2.morphologyEx(cl,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); lab=~(cl>0); webp(out+'body.webp',im); webp(out+'body-skin.webp',np.dstack([soft(lab)]*3),80)
     J4,W4=four(B.W); up=side_of(B.b,CUT[who]); vm=B.vm; ex=dict(q=B.n[vm]); bp,bt,(uv,nn,Wx,src),e=clip(B.b[vm],B.ti,-up[vm],(B.uv,B.n[vm],B.W[vm],np.arange(len(vm))[:,None].astype(float))); 
     # (at the cut its points lie on the head's own neck, and face as it does)
     o,i=hd.out(bp[e]); bp[e]+=hd.HN[i]*(-o+.0004)[:,None]; Wx[e]=0; Wx[e,ORDER.index('Head')]=1; nn[e]=hd.HN[i]; near=~e&(side_of(bp,CUT[who])>-.02); o,i=hd.out(bp[near]); nn[near]=nn[near]*.5+hd.HN[i]*.5; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
     hide={}; ins={n:p.inside(B.b,B.n) for n,p in P.items()}; body=dict(P=bp,N=nn,uv=uv,T=bt,W=Wx)
-    for n,p in P.items(): s=p.inside(bp,nn); hide[n]=bits((s[bt]>np.where((p.kind=='top')&(bp[bt][...,1]>1.36),.003,.012)).all(1))
+    for n,p in P.items():
+        s=p.inside(bp,nn)
+        if p.kind=='trousers': s=np.where((bp[:,1]<.88)&(np.abs(bp[:,0])<.29),1.,s)      # (nothing of the legs is seen in trousers and boots: a line of skin down each side came through as they bent)
+        hide[n]=bits((s[bt]>np.where((p.kind=='top')&(bp[bt][...,1]>1.36),.003,.012)).all(1))
     j,w=four(Wx); G.mesh('body',bp,nn,uv,bt,j,w,{'hide':hide}); body_i=0
     # (a place on the picture that is plain skin, as light as the player's own jointed hand: his wrist wears it inside a sleeve)
     Wj=np.array(JOINTS[who]['W'],float); k=np.where((np.linalg.norm(bp*[1,1,1]-Wj,axis=1)<.16))[0]; px=np.clip((uv[k]*1024).astype(int),6,1017); sm=cv2.blur(np.clip(im,0,255).astype(np.float32),(9,9)); lin_=lambda c:np.where(c<=10.3,c/12.92/255,((c/255+.055)/1.055)**2.4); ref=np.array(REFSKIN[who],float)[::-1]; want=lin_(ref)*.95; k_=k[np.abs(lin_(sm[px[:,1],px[:,0]])-want).sum(1).argmin()]; info['plain']=[float(v_) for v_ in np.clip((uv[k_]*1024).astype(int),6,1017)/1024.+.5/1024]; print(who,'plain skin',sm[int(info['plain'][1]*1024),int(info['plain'][0]*1024)][::-1].round(),'wanted',((want**(1/2.4)*1.055-.055)*255).round()[::-1])
     # ---- the clothes ----
-    GG={}
+    GG={}; bare=(texels(bp,nn,uv,bt,1024)[1]>=0).astype(np.uint8)
     for n,p in P.items():
-        g=garment(B,p,under if p.kind=='top' else ()); im,m=paint_garment(B,p,g); a=cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))*255; webp(out+n+'.webp',im if p.kind=='top' else np.dstack([im,a]),84); j,w=four(g['W']); h={}
+        g=garment(B,p,(under+[P['trousers-'+t] for t in WHO[who]['trousers']] if p.town else under) if p.kind=='top' else ())
+        if p.spec.get('apron'): g=loose.relay(g,loose.apron(B,p,g,[GG.get('trousers-'+t) or garment(B,P['trousers-'+t]) for t in LS]))
+        im,m=paint_garment(B,p,g)
+        if p.spec.get('apron'): im=loose.paint_apron(p,g,im)
+        # (the cloth runs on past its seams as far as no skin that shows is there: from a little way off a line of skin colour stood down the side of every boot)
+        a=(cv2.dilate(m.astype(np.uint8),np.ones((3,3),np.uint8))|(cv2.dilate(m.astype(np.uint8),np.ones((19,19),np.uint8))&~bare))*255; webp(out+n+'.webp',im if p.kind=='top' else np.dstack([im,a]),84); j,w=four(g['W']); h={}
         if p.kind=='trousers':
-            for t in TOPS: s=P['top-'+t].inside(g['P'],g['N']); h['top-'+t]=bits((s[g['T']]>.02).all(1))
+            for t in TS:                            # (a coat's skirt is open below: the trousers show for a hand's breadth inside it)
+                q=P['top-'+t]; s=q.inside(g['P'],g['N']); far=.03 if q.spec.get('skirt') else .10 if q.spec.get('legs') else .02;      # (a skirt goes where the thighs do: a knee lifted under it came through the front)
+                if q.spec.get('skirt'): s=np.where(g['P'][:,1]<.90,g['P'][:,1]-loose.outline(q,who)['hem'],s)
+                h['top-'+t]=bits((s[g['T']]>np.where(g['P'][g['T']][...,1]<.86,far,.02)).all(1))
         G.mesh(n,g['P'],g['N'],g['uv'],g['T'],j,w,{'hide':h,**({'rim':bits(g['rim'])} if p.kind=='top' else {})}); GG[n]=g; print(who,n,len(g['T']),flush=True)
     # ---- the head ----
     HJ=np.array(B.J['Head']); X,Nn,h=texel_points(hd.p[hd.vm],hd.n[hd.vm],hd.uv,hd.ti,1024); pics=face_layers(who); masks={v:subject(pic(f'{who}-head-{v}')) for v in YAW}; mth=lambda r:(hd.cams['front'][2]-r)/hd.cams['front'][0]; my=mth(MARK[who]['mouth']); e0,e1=mth(MARK[who]['eye']+95),mth(MARK[who]['brow'][0]-10); bst=lambda X_,N_:1+(9*np.exp(-((X_[:,1]-my)/.018)**2)*(np.abs(X_[:,0])<.055)+40*smoothstep(e0-.006,e0+.004,X_[:,1])*(1-smoothstep(e1-.002,e1+.008,X_[:,1]))*(1-smoothstep(.050,.064,np.abs(X_[:,0]))))*smoothstep(.02,.05,X_[:,2]);      # (the mouth, the eyes and the eyebrows from the front picture alone: from two they come out double)
     c,tt,_=cover(pics,masks,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+'face.webp',fa[...,:3],90); webp(out+'face-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); hd.im=np.clip(fa[...,:3],0,255).astype(np.uint8)
-    hh={}; pieces=[]
-    for kind,style in [('hair',s) for s in HAIR]+([('beard',s) for s in BEARD] if who=='jonah' else []):
-        src=HAIR.get(style,'jonah') if kind=='hair' else 'jonah'; S0=SHELL[(kind,style)]; Q,T,pcs,mks=S0; back=Q.copy()
+    for n in FACES[who]:                            # (somebody else's face on the same head: the same places of the same picture)
+        pf=face_layers(who,'face-'+n); mf={v:subject(pic(f'face-{n}-{v}' if v!='back' else f'{who}-head-back')) for v in YAW}; c,tt,_=cover(pf,mf,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+f'face-{n}.webp',fa[...,:3],90); webp(out+f'face-{n}-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); print(who,'face',n,'eyebrow',int((fa[...,4]>128).sum()),flush=True)
+    hh={}; pieces=[]; HX={}
+    for kind,style in [('hair',s) for s in HAIR if s!='highbun' or who=='wren']+([('beard',s) for s in BEARD] if who=='jonah' else [])+[('hat',s) for s in WHO[who]['hats']]:
+        src=HAIR.get(style,'jonah') if kind=='hair' else HATS[style] if kind=='hat' else 'jonah'; S0=SHELL[(kind,style)]; Q,T,pcs,mks=S0; back=Q.copy()
         if src!=who:
             a=HD[src]; k=a.H[:,1]>1.60; s,R,t,_=icp(a.H[k],hd.H,40,.9); Q=s*Q@R.T+t
         Q,ed=fit_on(Q,T,hd); N=normals(Q,T); hh[f'{kind}-{style}']=bits(covered(hd,Q,T)[ht_index(hd)] if False else covered(hd,Q,T)); n0=len(Q); Q,T2,N,sr=edge_in(Q,T,N,hd); bk=np.concatenate([back,back[sr[n0:]]]); v2,t2,u2,_=unwrap(Q,T2,512,6)
-        img,m=paint_piece(HD[src],Q,T2,N,u2,t2,v2,pcs,mks,512,bk); lum=(img@np.array([.114,.587,.299])); mean=float(np.median(lum[m])); webp(out+f'{kind}-{style}.webp',np.dstack([lum/mean*110]*3),84); G.mesh(f'{kind}-{style}',Q[v2]-HJ,N[v2],u2,t2); pieces.append(f'{kind}-{style}'); print(who,kind,style,len(t2),round(mean),flush=True)
+        img,m=paint_piece(HD[src],Q,T2,N,u2,t2,v2,pcs,mks,512,bk); lum=(img@np.array([.114,.587,.299])); mean=float(np.median(lum[m])); webp(out+f'{kind}-{style}.webp',img if kind=='hat' else np.dstack([lum/mean*110]*3),86 if kind=='hat' else 84); HX[f'{kind}-{style}']=(Q[v2],N[v2],u2,t2); pieces.append(f'{kind}-{style}'); print(who,kind,style,len(t2),round(mean),flush=True)
+    ey,ex=mth(MARK[who]['eye']),MARK[who]['eyex']/hd.cams['front'][0]
+    for k,made in [('worn-glasses',lambda:worn.glasses(hd,ey,ex))]+([('hat-cap',lambda:worn.cap(hd,ey)[:5])] if 'cap' in WHO[who]['more'] else []):
+        q,n,u,t,im_=made(); HX[k]=(q,n,u,t); webp(out+k+'.webp',im_,95)
+        if k.startswith('hat-'): hh[k]=bits(covered(hd,*weld(q,t)))
+    # (hair under a hat: what of it lies inside the hat, from the middle of the head, is not drawn)
+    hats=[k for k in HX if k.startswith('hat-')]
+    for k,(q,n,u,t) in HX.items(): G.mesh(k,q-HJ,n,u,t,extras={'hide':{a:bits(under_hat(q,t,HX[a][0],HX[a][3])) for a in hats}} if hats and k.startswith('hair-') else None)
     # stubble and scars: how much lighter or darker each makes the skin
     ones=np.ones((2304,1728,3),np.float32)
     def ratio(name,vs,mirror=False,only=None):
@@ -107,7 +131,7 @@ def main(who,HD):
 def atlas_img5(col,hit,R,grow=24):
     im=np.zeros((R,R,col.shape[1]),np.float32); m=hit>=0; im[m]=col; i=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True); return im[i[0],i[1]]
 if __name__=='__main__':
-    HD={w:Head(w) for w in ('jonah','wren')}; PC={**{'top-'+n:Piece('top-'+n) for n in TOPS},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS}}; SHELL={}
-    for k,st in [('hair',s) for s in HAIR]+[('beard',s) for s in BEARD]: SHELL[(k,st)]=shell(st,k,HD[HAIR.get(st,'jonah') if k=='hair' else 'jonah'],count=900 if k=='hair' else 460)
+    HD={w:Head(w) for w in ('jonah','wren')}; make_pictures(); PC={**{'top-'+n:Piece('top-'+n) for n in TOPS+[t for w in WHO.values() for t in w['tops']]},**{'trousers-'+n:Piece('trousers-'+n) for n in TROUSERS+[t for w in WHO.values() for t in w['trousers']]}}; SHELL={}
+    for k,st in [('hair',s) for s in HAIR]+[('beard',s) for s in BEARD]+[('hat',s) for s in HATS]: SHELL[(k,st)]=shell(st,k,HD[HAIR.get(st,'jonah') if k=='hair' else HATS[st] if k=='hat' else 'jonah'],count=(1100 if st in NEWER else 900) if k!='beard' else 460)
     a,b=HD['wren'],HD['jonah']; m=(a.H[:,1]>1.50)&(a.H[:,2]>-.02); s,R,t,_=icp(a.H[m],b.H,50,.9); FACE_WJ=(s,R,t)
     for w in ('jonah','wren'): main(w,HD)

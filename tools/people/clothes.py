@@ -1,8 +1,8 @@
 from where import *
 from paint import *
-def lift(piece,base,v,keep=400,holes=3000,t=12):
+def lift(piece,base,v,keep=400,holes=3000,t=12,a=None,b=None):
     """The part of a picture that is the new piece."""
-    a=pic(f'{piece}-{v}').astype(int); b=pic(f'{base}-{v}').astype(int); m=np.abs(a-b).max(2)>t; lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; m=(s>=keep)[lab]
+    a=(pic(f'{piece}-{v}') if a is None else a).astype(int); b=(pic(f'{base}-{v}') if b is None else b).astype(int); m=np.abs(a-b).max(2)>t; lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; m=(s>=keep)[lab]
     inv=~m; lab,n=ndi.label(inv); s=np.bincount(lab.ravel()); m|=(s<holes)[lab]&inv; return m
 def runs(row):
     d=np.diff(np.concatenate([[0],row.astype(np.int8),[0]])); return list(zip(np.where(d==1)[0],np.where(d==-1)[0]))

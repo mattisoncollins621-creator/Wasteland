@@ -67,7 +67,7 @@ export default async ({ page2, check, fs, shots }) => {
       && Rm.back && !Rm.back.warned && Rm.back.cost === -12,
       `caught in the house: ${Rm.warned?.by} tells you to leave first, at no cost ("${Rm.warned?.said}"); you stay, they say so to your face ("${Rm.stayed?.said}"), and walking off costs with their group (${Rm.stayed?.group} ${Rm.stayed?.cost}), once for the visit; come back and there is no second warning (${Rm.back?.cost} in all${Rm.back?.why ? '; nobody caught you the second time: ' + show(Rm.back.why) : ''})`);
     const Lk = r.looks || {};
-    check(Lk.fixed && Lk.distinct === 9 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'council_member,recruiter,barkeep,trader,harbor_hand,fisher,dockhand,salvager,watchwoman',
-      `the six have fixed looks of their own (${Lk.outfits}), and none of the first 200 townsfolk is given the same outfit with the same head`);
+    check(Lk.fixed && Lk.distinct === 9 && Lk.clashKey === 0 && Lk.clashPair === 0 && Lk.outfits === 'odessa,faye,lottie,amos,junie,eli,dockhand,salvager,watchwoman',
+      `the six have faces and clothes of their own, the watch looks of its own (${Lk.outfits}), and none of the first 200 townsfolk is given the same outfit with the same head`);
   }
 };

@@ -7,20 +7,22 @@ def rot_between(a,b):
 SIDEARM={'jonah':[(955,590),(972,885),(905,1125),(878,1330)],'wren':[(925,590),(952,885),(880,1125),(850,1330)]}
 def texels(P,N,UV,T,R,grow=1.5,extra=None):
     A=np.concatenate([P,N]+([extra] if extra is not None else []),1); o,h=spread(T,UV*R,A,R,R,grow); return o,h
-def cover(pics,masks,cams,P,T,X,N,armpic=None,who=None,arm=None,front=1.25,sharp=2.2,floor=.12,er=(5,5,8),hide=None,sidebias=1.,onesided=False,boost=None):
+def cover(pics,masks,cams,P,T,X,N,armpic=None,who=None,arm=None,front=1.25,sharp=2.2,floor=.12,er=(5,5,8),hide=None,sidebias=1.,onesided=False,boost=None,grow=10,inner=False):
     """The colour of each point X (its normal N) from the front, back and side pictures: which way it faces decides how much of each."""
     col=np.zeros((len(X),pics['front'].shape[2])); tot=np.zeros(len(X)); parts={}
     for v,e in zip(('front','back','side'),er):
         img=padded(pics[v],masks[v],e) if e else pics[v]; cam=cams[v]
         for flip in ((1,-1) if v=='side' and not onesided else (1,)):
+            if flip==-1 and 'right' in pics: img=padded(pics['right'],masks['right'],e)      # (his two sides differ: a picture of the other one, turned to face as this one does)
             a=np.radians(YAW[v]); d=np.array([np.sin(a)*flip,0,np.cos(a)]); f=np.clip((N@d-floor)/(1-floor),0,1)**sharp*(front if v=='front' else sidebias if v=='side' else 1.)
             Q=X*[flip,1,1]; PP=P*[flip,1,1]; TT=T if flip==1 else T[:,::-1]
             zb,q=depth(PP,TT,v,cam); x,y,c=look(img,cam,v,Q); xi=np.clip((x/q).astype(int),0,zb.shape[1]-1); yi=np.clip((y/q).astype(int),0,zb.shape[0]-1); near=zb[yi,xi]; vis=(Q@np.array([np.sin(a),0,np.cos(a)]))>near-.012
             if hide is not None: vis&=~hide(v,flip,X,x,y)
+            if inner and v=='side': vis|=(X[:,0]*N[:,0]<0)&(X[:,1]<.80)      # (the inside of a leg: as its outside, though the other one hides it)
             w=f*vis
             if boost is not None and v=='front': w=w*boost(X,N)
             if v=='side' and who is not None:
-                ax,ay,fc,am=hang(who,X,N,flip,cam); f2=np.clip((fc-floor)/(1-floor),0,1)**sharp*sidebias; c2=samp(img if armpic is None else armpic,ax,ay); body=(1-am)*w*~(under_arm(who,x,y)&(y>640))
+                ax,ay,fc,am=hang(who,X,N,flip,cam); f2=np.clip((fc-floor)/(1-floor),0,1)**sharp*sidebias; c2=samp(img if armpic is None else armpic,ax,ay); body=(1-am)*w*~(under_arm(who,x,y,grow)&(y>640-3*(grow-10)))
                 w=body+am*f2; c=(c*body[:,None]+c2*(am*f2)[:,None])/np.maximum(w,1e-9)[:,None]
             col+=c*w[:,None]; tot+=w; parts[(v,flip)]=(c,w)
     return col,tot,parts

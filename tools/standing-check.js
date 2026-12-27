@@ -310,8 +310,8 @@
     const PP = __wl.people, lk = {}, pair = (l) => l.outfit + '|' + l.head;
     const mine = D.people.map((p) => PP.validLook(p.look)), keys = new Set(mine.map(PP.lookKey)), pairs = new Set(mine.map(pair));
     let clashKey = 0, clashPair = 0; for (let i = 0; i < 200; i++) { const l = PP.lookFor(i); if (keys.has(PP.lookKey(l))) clashKey++; if (pairs.has(pair(l))) clashPair++; }
-    lk.fixed = D.people.every((p) => !!p.look) && mine.every((l, i) => l.outfit === D.people[i].look.outfit && l.head === D.people[i].look.head);
-    lk.distinct = keys.size; lk.clashKey = clashKey; lk.clashPair = clashPair; lk.outfits = mine.map((l) => l.outfit).join(',');
+    lk.fixed = D.people.every((p) => !!p.look) && mine.every((l, i) => { const k = D.people[i].look; return (k.base ? ['set', 'faceOf', 'skin', 'top', 'bottom', 'hairStyle', 'beard', 'hat', 'glasses', 'build'] : ['outfit', 'head']).every((q) => k[q] === undefined || l[q] === k[q]); });
+    lk.distinct = keys.size; lk.clashKey = clashKey; lk.clashPair = clashPair; lk.outfits = mine.map((l) => (l.base ? l.faceOf : l.outfit)).join(',');
     out.looks = lk;
     out.stage = 'done';
   } catch (e) { out.error = String(e?.stack || e).slice(0, 700); }

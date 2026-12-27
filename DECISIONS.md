@@ -4253,6 +4253,22 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Doors: "Yes, with build D (Recommended)".** A quick fade in place of the loading screen. The first time a place loads after the game is opened its paints' programs are made too (about 2.5 s for the pub and the store on the laptop): that one keeps something to look at, or is done ahead of time.
 - **The named people: "Yes, move them first (Recommended)".** Odessa, Faye, Lottie, Junie, Amos, Eli and the two Mouton sisters move to the new bodies at the start of build D (Art tab, stage 5, "The first six and the Mouton sisters, redrawn"). Four new shapes: a high bun, a beanie, a headscarf and side whiskers, 20 Meshy credits each, **80 in all**. The balance was 2,432 on Dec 26. He is asked for the 80 before they are spent.
 
+**D-147. The eight named people are on the new bodies (build D, first step, Dec 27).** Matt, Dec 26: "Go, I approve of your use of my 80 credits ahead of time as well as the people you build."
+
+- **Who:** Odessa, Faye, Lottie, Junie and the two Mouton sisters on Wren's body, Amos and Eli on Jonah's. Each has a face, skin, hair and clothes of their own from the Art chat's pictures (59 of them, `art/people/`; Art tab, stage 5). Nothing else about them changed: their days, words, health and what they carry are as they were.
+- **Made from:** four shapes from Meshy (the high bun, the knit cap, the headscarf, the whiskers: 80 credits, balance 2,352). Eli's cap and the wire glasses are made in code (`tools/people/worn.py`), so they cost nothing. A face is only a picture on the head there already was.
+- **Two draws each, as before** (D-128), hat and glasses and all. The most in one of them: 8,400 triangles in the body (Odessa's coat) and 3,450 in the head (Amos). The limits for the townsfolk's own things are 8,700 and 3,500; the player's own clothes keep theirs.
+- **Clothes that hang** are new (`tools/people/loose.py`): a coat closed over both legs (Odessa, Eli), a long one over each leg (Amos), a leather apron (the sisters). They go where the thighs go, so a knee does not come through.
+- **Kept for the whole game:** their shapes and pictures are made while the first place loads and stay, so the game never stops for one of them coming through a door (`keepLook`, `warmPeople` in `src/assets.js`). On a simpler setting (a picture below full size) their pictures are half as large.
+- **The crowd is the same.** What the six used to wear is still given to nobody else.
+- **The creator never offers their things** (`TOWN` in `src/base.js`).
+- **Found and fixed on the way, for the player too:** a line of bare skin down the sides of the legs came through trousers and boots as they bent, and the boots had a skin-coloured seam from a little way off.
+- Seen close up and from odd angles by the build chat: standing, walking, running, sitting, crouching, swimming, punching, at work through a day, an arm, a leg and a head off, on fire.
+
+**Not tested:** the Chromebook and the laptop themselves (memory: about 170 MB of pictures at full size, 45 at half); how they look to Matt in motion.
+
+**Left as it is:** the far version of a coat (from 17 m) has a ragged hem, not to be seen from there. The sisters' white sash widens for a moment when one throws a punch.
+
 ## Open items
 
 - **After D-144, for Matt's laptop:** whether it still freezes; if so, the freeze log. The benchmark again with the RTX 3050 on (the first run was on the other chip, D-143).
