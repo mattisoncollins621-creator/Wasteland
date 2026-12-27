@@ -5,7 +5,9 @@ export default async ({ page2, check }) => {
     const r = await page2.evaluate(async () => {
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
       await __wl.go('pub'); __wl.setTime(19); __wl.area.populate(50); await wait(1500);      // the evening: ordinary patrons are in
-      const A = __wl.area, s = A.spots.find((x) => x.type === 'sit' && !x.claimedBy && !x.reserved), n = A.npcs.find((x) => !x.person && (x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep')));
+      // (A chair with nobody beside it: somebody set down where another is standing is moved apart from them at once, and
+      // that is the test's own doing. D-149.)
+      const A = __wl.area, clear = (x) => A.npcs.every((o) => o.obj.position.distanceTo(x.approach) > 1.2), free = A.spots.filter((x) => x.type === 'sit' && !x.claimedBy && !x.reserved), s = free.find(clear) || free[0], n = A.npcs.find((x) => !x.person && (x.state === 'walk' || x.state === 'stroll' || (x.state === 'act' && x.spot?.type !== 'sit' && x.spot?.type !== 'sleep')));
       if (!s || !n) { __wl.setTime(9); return { none: true }; }
       if (n.spot) n.spot.claimedBy = null;
       // (Whatever they were doing where the test found them, at the bar or by the fire, is not what they do in the chair.)

@@ -66,5 +66,6 @@ export default async ({ page2, check }) => {
   check(Sh.hunts && Sh.from > 5 && Sh.close < 2 && Sh.fast > 3 && Sh.ends > 4 && Sh.ends < 41 && !Sh.wanted && !Sh.errand && !w.deaf?.[0] && !w.deaf?.[1], `a shot in town brings whoever is on duty at a run, from ${Sh.from} m; with nothing wrong they look about and go back to their round (${J(Sh)}; ${J(w.deaf)})`);
   check(Rd.sees != null && Rd.sees < 40 && Rd.got > 0 && !/gus/.test(Rd.before) && Rd.gus != null && /gus/.test(Rd.chase), `with a gun in your hand over somebody just shot, you are caught at it, and Gus comes with the shotgun though he was off duty (${J(Rd)})`);
   check(Lo.looks === 'kill' && Lo.there < 1 && Lo.who && Lo.told != null && Lo.told > 3 && Lo.at < 2, `get away from them and they look for you where they lost you; and with a killer about, whoever sees you sends them there (${J(Lo)})`);
-  check(!To.one && To.what === 'kill' && To.all != null && To.close < 2.5 && w.pub?.v && w.pub.comes > 6 && w.pub.comes < 16, `two people telling of a killing turns out all three of them, to where it was done; and into a building they come by the door (${J(To)}; ${J(w.pub)})`);
+  // (Eight to thirteen seconds, and up to four more while you stand in the doorway they come in by.)
+  check(!To.one && To.what === 'kill' && To.all != null && To.close < 2.5 && w.pub?.v && w.pub.comes > 6 && w.pub.comes < 18, `two people telling of a killing turns out all three of them, to where it was done; and into a building they come by the door (${J(To)}; ${J(w.pub)})`);
 };
