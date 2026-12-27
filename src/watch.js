@@ -306,9 +306,11 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     for (const n of able) {
       const e = flat(n.obj.position, P), g = n.gear;
       if (g?.slung && C.warned != null) {                                          // whoever has the gun
-        if (n.state === 'fight') { n.settle(area()); continue; } n.takeUp(null); g.draw(true); const los = area().lineOfSight([n.obj.position.x, n.obj.position.y + 1.5, n.obj.position.z], [P.x, P.y + 0.4, P.z]);
+        if (n.state === 'fight') { n.settle(area()); continue; }
+        // (Reeling from a hit, or down: no aiming until that is over. His place was read here all the same, and he had none: the whole frame failed, and every one after it, with him never over it. D-150.)
+        if (!n.canBeSent()) { n.aimAt = null; continue; } n.takeUp(null); g.draw(true); const los = area().lineOfSight([n.obj.position.x, n.obj.position.y + 1.5, n.obj.position.z], [P.x, P.y + 0.4, P.z]);
         if (!los || e > GUNS.watch_shotgun.range) { n.aimAt = null; C.lined = 0; step(n, dt, beside(n, 6), WATCH.run[id(n)]); continue; }
-        if (n.chasing) n.chaseEnd(); n.aimAt = (n._aim ??= new THREE.Vector3()).set(P.x, P.y + 0.12, P.z); n.spot.yaw = Math.atan2(P.x - n.obj.position.x, P.z - n.obj.position.z); if (n.state === 'walk') n.spot.approach.copy(n.obj.position);
+        if (n.chasing) n.chaseEnd(); n.aimAt = (n._aim ??= new THREE.Vector3()).set(P.x, P.y + 0.12, P.z); if (n.spot) { n.spot.yaw = Math.atan2(P.x - n.obj.position.x, P.z - n.obj.position.z); if (n.state === 'walk') n.spot.approach.copy(n.obj.position); }
         if (C.reload > 0) { C.reload -= dt; if (C.reload < GUNS.watch_shotgun.reload - 0.5) n.aimAt = null; if (C.reload <= 0) C.shots = GUNS.watch_shotgun.chamber; continue; }
         C.lined = armed ? (C.lined || 0) + dt : 0; if (C.lined > WATCH.grace[1]) { C.lined = WATCH.grace[1] - GUNS.watch_shotgun.every; fire(n, e); if (--C.shots <= 0) C.reload = GUNS.watch_shotgun.reload; }
         if (!out && C.away > 1.6) { C.warned = null; g.draw(false); n.aimAt = null; }

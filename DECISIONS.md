@@ -4307,8 +4307,21 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Published** as `aef4dfa` (Dec 27): 577 checks, two of them (the crates, above) on a second go.
 - **Not tested:** how it plays and runs on the laptop and the Chromebook, and whether the watch is now too hard. Looked at close up, in stills: the three from every side, running, kneeling, aiming, with a club and by lantern; every long gun from standing to straight down; both players' bare arms.
 
+**D-150. The picture that stood still in gunfights, and weapons left in the air (Dec 27).** Matt, playing D-149: "the game still freezes up during gun fights. The gun will still fire and the enemies health bar will go down but the game doesn't do anything, it will unfreeze eventually and I will be dead or the other guy will"; "after people die sometimes their weapon will float in the air still".
+
+*Why it froze.* Not the graphics card this time (D-144): a mistake in the program. Whoever of the watch has the shotgun turns to you as he aims, and that line read the place he stands at. Hit, he has none until he is over it. The line failed, the frame ended there before anything was drawn or anybody moved, and so did every frame after it, since getting over a hit takes frames. Only a click still worked, which is no part of a frame. It ended when he lost sight of you, or was dead. In the watch since build A (D-140); met much more since they come to every shot (D-149). Found with 14 random gunfights: 13 stops, the longest 257 frames, over eight seconds.
+
+- **He does not aim while he reels** (`run_` in `src/watch.js`).
+- **No mistake stops the picture any more** (`part`, `mistake`, `turn` in `src/main.js`; `wentWrong` in `src/area.js`). Each part of a frame runs by itself, and so does each person: one that fails is left out and the rest goes on. Somebody who fails for a second on end is put back on their feet with nothing on their mind. It is written to the console (so a check fails on it), and to the freeze log, under "MISTAKES", with what, where and how often; and Matt is told on the screen, once for each, that the log has it. **Something new in the frame goes in a `part` of its own.**
+- **What the watch had in their hands falls** (`fall` in `src/gear.js`): the gun on its side, the lantern on its foot and out. Both are drawn in the place, not on the person, and were only moved with their arms, which a limp body's are not. The same when they are out of your sight (`unseen`): a gun or a lantern was left where they had last been seen. Knocked out and up again, they take them back.
+- **Checks:** `tools/checks/gunfight.mjs`: Gus hit as he aims; the gun and the lantern on the ground; a mistake made on purpose; and 48 seconds of random gunfight, new dice for each seed. Put back, the old line fails it.
+- **Looked at besides:** 40 minutes of gunfights with 3,390 shots and no mistake; 40 fights with the picture drawn, and nothing made for the graphics card in the middle of any (D-144 holds).
+- **Not tested:** on Windows. If it still stops there, the freeze log says which kind it was.
+- **Open:** the shotgun lies there and cannot be taken: it is the watch's, and passes from Gus to Remy to Nola. Whether you can have it is Matt's to say; it belongs with stealth's second half (pockets, and what is taken from somebody knocked out).
+
 ## Open items
 
+- **After D-150, for Matt:** whether gunfights still stop anywhere, with the freeze log if they do; whether the watch's shotgun can be taken.
 - **After D-149, for Matt's eyes and hands:** whether the watch come often enough, or too hard, and whether Gus's shotgun is fair; their faces and jackets by day and by lantern; the rifle looking down; the red shirt's arms; the ladder with somebody in the water.
 - **After D-147, for Matt's eyes:** the eight up close and in motion; the first load on the laptop; the frame rate with several of them near.
 - **After D-148, for Matt's eyes and hands:** (Dec 27: the vest, the fade and the sounds are fine, he says.) the clothes and armor in motion, from his own eyes and on the figure; whether armor stops enough or too much; the fade at doors on the laptop, the first time and after; the right stick turning the figure; the "cloth" sound when something is put on (it is the bandage's).

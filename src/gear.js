@@ -163,8 +163,28 @@ export class WatchGear {
       n.handsOn(lamp ? H : null, null, 0, 'watch');
     } else if (n.handsFor === 'watch') n.handsOn(null);
   }
+  /** What was in their hands as they went down falls, and lies there: the gun on its side, the lantern on its foot, out (D-150: both hung in the air where the hands had been). */
+  fall(dt) {
+    const n = this.n, A = n.area, F = (this.fell ??= [this.gun?.visible && [this.gun, 0.03], this.light.visible && [this.light, 0.29]].filter(Boolean).map(([m, up]) => {
+      const q = m.quaternion.clone(), way = V(0, 0, 1).applyQuaternion(q).setY(0); if (way.lengthSq() < 0.01) way.set(Math.sin(n.yaw), 0, Math.cos(n.yaw)); way.normalize();
+      const to = new THREE.Quaternion().setFromRotationMatrix(m === this.gun ? new THREE.Matrix4().makeBasis(V(0, 1, 0), V().crossVectors(way, V(0, 1, 0)), way) : new THREE.Matrix4().makeRotationY(n.yaw)); if (m === this.light) m.userData.lit(false);
+      return { m, up, q, to, y0: m.position.y, v: 0, x: (Math.random() - 0.5) * 0.7, z: (Math.random() - 0.5) * 0.7 };
+    }));
+    for (const f of F) {
+      if (f.done) continue; const p = f.m.position; f.v += 9.8 * dt; p.y -= f.v * dt; p.x += f.x * dt; p.z += f.z * dt;
+      const L = A.landAt(p.x, Math.max(p.y, n.obj.position.y), p.z), land = L.y + f.up; f.m.quaternion.slerpQuaternions(f.q, f.to, Math.min(1, Math.max(0, (f.y0 - p.y) / Math.max(0.05, f.y0 - land))));
+      if (p.y <= land) { p.y = land; f.m.quaternion.copy(f.to); f.done = true; if (L.wet) f.m.visible = false; }      // (into the sea: gone)
+    }
+  }
+  /** Out of your sight they are not moved, and what they carry is not left behind in the air: the gun is not drawn, and the lantern's light goes with them. */
+  unseen() {
+    if (this.lying) return; if (this.gun) this.gun.visible = false; const M = this.light, n = this.n, o = n.obj.position; if (!M.visible) return;
+    const fx = Math.sin(n.yaw), fz = Math.cos(n.yaw), [l, u, f] = CARRY.lamp; M.position.set(o.x + fz * l + fx * f, o.y + u, o.z - fx * l + fz * f); this.was.copy(M.position);
+  }
   /** After: what they hold goes where the hands have gone, and what hangs, hangs. */
   hold(dt) {
+    if (this.lying && !this.n.swim) { this.club.visible = this.n.wields !== 'watch_club' && this.n.sheet.count('watch_club') > 0; this.fall(dt); if (this.slung) this.slung.visible = !this.fell.some((f) => f.m === this.gun); return; }
+    this.fell = null;
     const n = this.n, k = n.scale, drawn = (n.eyeD2 ?? 0) < CARRY.far ** 2 && n.obj.visible; this.club.visible = drawn && n.wields !== 'watch_club' && n.sheet.count('watch_club') > 0;
     if (this.slung) {
       const inHands = this.gunW > 0.35 && !this.lying; this.slung.visible = !inHands && drawn; this.gun.visible = inHands;

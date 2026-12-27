@@ -328,6 +328,11 @@ export class Area {
     if (this.hero && this.hero.held === d) this.hero.held = null;
   }
 
+  /** Something in the program went wrong over one person: noted, and if it goes on for a second they are put back on their feet with nothing on their mind. */
+  wentWrong(n, e) {
+    this.onWrong?.(`somebody (${n.person?.id || (n.gunman ? 'the drifter' : 'no name')}, ${n.state})`, e); if ((n.wrong = (n.wrong || 0) + 1) !== 30 || !n.agent || !n.sheet.alive || n.limpNow) return;
+    try { n.spot = null; n.foe = null; n.blow = null; n.lunge = null; n.floored = null; n.fightMode(false); n.state = 'act'; n.timer = 0; } catch { /* as they were */ }
+  }
   /** Take a loose thing away for good without any record of it (a job's crate, src/job.js). */
   removeLoose(d) {
     const i = this.dynamics.indexOf(d); if (i < 0) return;
@@ -1000,13 +1005,14 @@ export class Area {
     prof.mark('combat');
     this.senseTick(dt, frame);
     prof.mark('senses');
-    for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; n.update(dt, this); if (n.left) this.removeNpc(n); }
-    for (let i = 0; i < this.creatures.length; i++) this.creatures[i].update(dt, this, this.hero);
+    // (Each by themselves: a mistake over one of them is not everybody's. D-150.)
+    for (let i = this.npcs.length - 1; i >= 0; i--) { const n = this.npcs[i]; try { n.update(dt, this); n.wrong = 0; } catch (e) { this.wentWrong(n, e); } if (n.left) this.removeNpc(n); }
+    for (let i = 0; i < this.creatures.length; i++) try { this.creatures[i].update(dt, this, this.hero); } catch (e) { this.onWrong?.('a creature', e); }
     prof.mark('people');
     let animated = 0;
     for (let i = 0; i < this.npcs.length; i++) {
       const n = this.npcs[i];
-      if (n.animate(dt, camera, frustum, frame, lod)) animated++;
+      try { if (n.animate(dt, camera, frustum, frame, lod)) animated++; } catch (e) { this.onWrong?.('how somebody moves', e); }
       if (n.stepped) { n.stepped = false; this.onStep?.(n); }       // a foot of theirs has come down near you (npc.js stepTick)
       // (Nobody in the water or on a ladder has a shadow on the ground under them.)
       const under = n.hurt?.at || n.obj.position; _m.makeTranslation(under.x, (n.swim && n.swim.phase !== 'ashore') || (n.limpNow && n.rag?.inSea) ? -90 : n.obj.position.y + 0.04, under.z);

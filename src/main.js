@@ -1283,6 +1283,7 @@ async function goNow(id, spawn) {
     }
   };
   overboard.attach(area);                                   // (somebody in the water, or alight: src/overboard.js, D-125)
+  area.onWrong = mistake;
   area.onAlarm = (n, bar) => { hud.toast(bar ? 'The drifter is coming at you with a pry bar.' : 'The drifter has seen you. He is going for his gun.', bar ? 2600 : 3800); };
   area.onLimbBack = (d) => gore.adopt(d, area); area.onWound = wound; gore.ground = (x, y, z) => area.floorAt(x, y, z); gore.land = (x, y, z) => area.landAt(x, y, z);
   area.onBurnDeath = (n, by) => { if (by === player) wronged(n, { hit: true, down: true, lethal: true }); };
@@ -1919,8 +1920,21 @@ let fixedView = null;   // tests only (__wl.view): hold the camera at a position
 let pace = 1;     // tests only (`__wl.pace`): how fast the game's time runs against the clock, so a film can be made of a quick movement
 let airFor = null, airDt = 0, musicDt = 0;      // the place the air's mix was last worked out for, and the time since the loops and the music were last eased (D-101)
 let musicFight = false;
+/**
+ * One part of a frame, by itself (D-150): if the program makes a mistake in it, that is noted (the freeze log, and once on the screen) and the rest goes on.
+ * Before this a mistake anywhere ended the frame before it was drawn, and the next one, for as long as whatever set it off was there: the picture stood still
+ * and the gun still fired, since a click is not part of the frame (Matt, Dec 27: "the game still freezes up during gun fights").
+ */
+function mistake(what, e) {
+  if (!freezes.wrong(what, e)) return; console.error(`${what}:`, e);
+  if (freezes.wrongs.size <= 3) hud.toast('Something went wrong, and the game carried on. “Copy freeze log” in the menu has it, for Claude.', 6000);
+}
+const part = (what, f) => { try { return f(); } catch (e) { mistake(what, e); return undefined; } };
 function tick(now) {
   requestAnimationFrame(tick);
+  try { turn(now); } catch (e) { mistake('a frame', e); if (area && !busy && !creator.isOpen) part('the picture', () => { camera.updateMatrixWorld(); renderer.render(scene, camera); }); }
+}
+function turn(now) {
   // Steady 30 (Matt, Dec 16, D-048): the Chromebook's graphics chip needs about 24 ms for a town frame, more than one
   // 60 Hz refresh, so frames came 17, 33 or 50 ms apart. Drawing on every other refresh shows each for the same 33 ms.
   // The 4 ms margin lets a refresh that arrives a touch early count. The benchmark sets its own cap per step.
@@ -1956,11 +1970,11 @@ function tick(now) {
   // (With the handbook open, or something being read, the game is paused and you with it: nothing moves you, not
   // even your own weight. A place that has only just loaded has not had its first moment of physics yet.)
   else if (book.open || reader.open) { player.safe = true; player.enabled = false; }
-  else { player.safe = soundRoom.open || wait.open || talk.open || benchShown(); player.enabled = !player.safe && !player.gone; player.update(dt); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.safe = soundRoom.open || wait.open || talk.open || benchShown(); player.enabled = !player.safe && !player.gone; part('you', () => player.update(dt)); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   prof.mark(bench.active ? bench.doing : 'input');
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   // (Timed as animation, D-101: the brief's budget puts "the player's body" there.)
-  body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down });
+  part('your body', () => body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down }));
   prof.mark('anim');
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
   if (!((talk.open || book.open || reader.open) && !bench.active)) player.sheet.tick(dt);      // (paused: no rest is had, no wound mends)
@@ -1972,22 +1986,22 @@ function tick(now) {
   // (Timing, D-100: each row of the design brief's time budget is its own part. What a benchmark step sets going
   // itself, a gunfight or a fire, is counted as that.)
   prof.mark(bench.active ? bench.doing : 'input');
-  if (talk.open && still) talk.frame(dt);
-  quests.tick();
+  if (talk.open && still) part('talk', () => talk.frame(dt));
+  part('quests', () => quests.tick());
   prof.mark('quests');
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
   if (frame % 32 === 0) awakeScreen.tick();
   if (frame % 8 === 4 || frame % 8 === 2 || frame % 8 === 6) if (flares.light && !still) { applyLight(); flares.shine({ hemi, sun, fog: scene.fog, back: bgColor }); }      // (it gutters: oftener, while there is one up)
-  if (frame % 8 === 0 && !still) {
+  if (frame % 8 === 0 && !still) part('the day', () => {
     applyLight(); if (flares.light) flares.shine({ hemi, sun, fog: scene.fog, back: bgColor }); prof.mark('scene'); director.update();
     senseLight.now = area.id === 'town' ? lightAtHour(clock.minutes / 60) : SENSES.indoors;      // how far anyone can see (src/senses.js)
     prof.mark('people');
     if (frame % 64 === 0) { witness.tick(); favors.tick(); if (!bench.active) { const who = area.npcs.filter((n) => n.seesHero > 0 && n.senses && !n.gunman); if (who.length) { crimes.sighted(who.map(keyOf), area.id, player.pos.x, player.pos.z); watch.sighted(who); } crimes.tick(); amends.late(); } prof.mark('standing'); }
     if (frame % 16 === 0 && !bench.active) { gunTick(); skillTick(); barTick(); prof.mark('combat'); }
-  }
+  });
   prof.mark('people');
-  if (!still) { drifterTick(); prof.mark('combat'); if (player.crouched && !bench.active) { bumpTick(); prof.mark('senses'); } if (!bench.active) { pq.sceneTick(dt); prof.mark('quests'); } }      // (a knock lasts a moment: looked for every frame, and only while creeping)
+  if (!still) { part('the drifter', drifterTick); prof.mark('combat'); if (player.crouched && !bench.active) { part('a knock', bumpTick); prof.mark('senses'); } if (!bench.active) { part('a scene', () => pq.sceneTick(dt)); prof.mark('quests'); } }      // (a knock lasts a moment: looked for every frame, and only while creeping)
   if (puffT > 0) { puffT -= dt; puff.material.opacity = Math.max(0, puffT * 3); puff.scale.setScalar(1 + (0.25 - puffT) * 6); if (puffT <= 0) puff.visible = false; }
   { const fov = talk.open && still ? TALK.fov : player.armed && player.gun.aiming ? holdOf(player.gun.kind).fov : 70; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); } }
   prof.mark('input');
@@ -2011,17 +2025,23 @@ function tick(now) {
   if (frame % 3 === 0) { const md = musicDt; musicDt = 0; musicTick(md, { on: sound.on && settings.music !== 'off' && !bench.active && !soundRoom.open, level: settings.music === 'quiet' ? MUSIC.quiet : 1, fight: musicFight,
     hour: clock.minutes / 60, place: area.id, indoors: area.id !== 'town', menu: hud.menuOpen() }); }
   prof.mark('sound');
-  if (!still) { job.update(dt); prof.mark('quests'); if (!bench.active) { law.tick(dt); caught.tick(dt); wear.tick(dt); watch.tick(dt); if (watch.on) rumour.tick(dt); amends.tick(dt); prof.mark('standing'); pq.tick(dt); prof.mark('quests'); } }
+  if (!still) {
+    part('the crate job', () => job.update(dt)); prof.mark('quests');
+    if (!bench.active) {
+      part('the law', () => law.tick(dt)); part('being caught', () => caught.tick(dt)); part('wear', () => wear.tick(dt)); part('the watch', () => watch.tick(dt)); if (watch.on) part('talk going round', () => rumour.tick(dt)); part('amends', () => amends.tick(dt)); prof.mark('standing');
+      part('the pamphlets', () => pq.tick(dt)); prof.mark('quests');
+    }
+  }
 
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   power.dips = !bench.active && !fixedView;     // the plant's flickers stay out of the benchmark and test views
   if (!still) {
-    powerTick(dt); applyPower(area);
-    area.update(dt, camera, frustum, frame, settings.animLod);
-    gore.tick(dt); prof.mark('blood'); shards.tick(dt); fireTick(dt); prof.mark('fire'); area.glowTick(dt, frame, worth);
-    if (!bench.active) { bodies.tick(dt); watch.gear(); prof.mark('people'); }
-    heldSounds(dt);
+    part('the power', () => { powerTick(dt); applyPower(area); });
+    part('the place', () => area.update(dt, camera, frustum, frame, settings.animLod));
+    part('blood', () => gore.tick(dt)); prof.mark('blood'); part('shards', () => shards.tick(dt)); part('fire', () => fireTick(dt)); prof.mark('fire'); part('the glow', () => area.glowTick(dt, frame, worth));
+    if (!bench.active) { part('bodies', () => bodies.tick(dt)); part('what the watch carry', () => watch.gear()); prof.mark('people'); }
+    part('sounds held on', () => heldSounds(dt));
   }
 
   sunHere();

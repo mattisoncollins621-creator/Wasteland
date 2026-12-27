@@ -2141,7 +2141,7 @@ export class NPC {
       this.mesh.geometry = this.mesh.userData.lods[far ? 1 : 0]; if (this.fist) this.fist.mesh.visible = !!this.fist.was && !far;
       if (this.headMesh) this.headMesh.geometry = this.headMesh.userData.lods[far ? 1 : 0];
     }
-    let shown = true; this.near = dd < TASK.near ** 2; this.eyeD2 = dd;
+    let shown = true, seen = true; this.near = dd < TASK.near ** 2; this.eyeD2 = dd;
     if (lod) {
       _sphere.center.set(p.x, p.y + 0.9, p.z); _sphere.radius = this.hurt ? 2 : 1.3;
       const d2 = camera.position.distanceToSquared(p);
@@ -2150,12 +2150,13 @@ export class NPC {
       // GAIT.runNear metres and half beyond.
       const runs = this.currentName === 'Jog_Fwd_Loop' || this.currentName === 'Sprint_Loop';
       const every = runs ? (d2 > GAIT.runNear ** 2 ? 2 : 1) : d2 > 45 * 45 ? 4 : d2 > 22 * 22 ? 2 : 1;
-      shown = frustum.intersectsSphere(_sphere) && !((frame + this.index) % every);       // off screen: not animated at all
+      seen = frustum.intersectsSphere(_sphere); shown = seen && !((frame + this.index) % every);       // off screen: not animated at all
     }
     if (this.woken > 0) this.woken -= dt;
     // (Limp, the bones are the ragdoll's: no clip moves them and the head does not turn to look. Getting up from
     // limp, the pose they lay in is eased into the clip's.)
     if (this.blend) this.blend.t += dt;
+    if (this.gear && (this.limpNow || !seen)) { if (this.limpNow) this.gear.hold(dt); else this.gear.unseen(); }
     if (this.limpNow) { this.animAcc = 0; shown = false; this.workTick(0, false); }
     else if (shown) { if (this.speaking > 0 || this.headMesh?.morphTargetInfluences?.[MOUTH.index]) this.mouthTick(this.animAcc); this.playOn(this.animAcc); this.animAcc = 0; }
     this.stepTick(dt, dd, shown);
