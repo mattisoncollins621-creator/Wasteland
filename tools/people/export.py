@@ -114,7 +114,7 @@ def main(who,HD):
     for n in FACES[who]:                            # (somebody else's face on the same head: the same places of the same picture)
         pf=face_layers(who,'face-'+n); mf={v:subject(pic(f'face-{n}-{v}' if v!='back' else f'{who}-head-back')) for v in YAW}; c,tt,_=cover(pf,mf,hd.cams,hd.H,hd.HT,X,Nn,front=2.2,sharp=2.5,er=(8,8,10),boost=bst); c=fill(c,tt,X); fa=atlas_img5(c,h,1024); webp(out+f'face-{n}.webp',fa[...,:3],90); webp(out+f'face-{n}-parts.webp',np.dstack([fa[...,3]*0,fa[...,4],fa[...,3]]),85); print(who,'face',n,'eyebrow',int((fa[...,4]>128).sum()),flush=True)
     hh={}; pieces=[]; HX={}
-    for kind,style in [('hair',s) for s in HAIR if s!='highbun' or who=='wren']+([('beard',s) for s in BEARD] if who=='jonah' else [])+[('hat',s) for s in WHO[who]['hats']]:
+    for kind,style in [('hair',s) for s in HAIR if s not in HERS or who=='wren']+([('beard',s) for s in BEARD] if who=='jonah' else [])+[('hat',s) for s in WHO[who]['hats']]:
         src=HAIR.get(style,'jonah') if kind=='hair' else HATS[style] if kind=='hat' else 'jonah'; S0=SHELL[(kind,style)]; Q,T,pcs,mks=S0; back=Q.copy()
         if src!=who:
             a=HD[src]; k=a.H[:,1]>1.60; s,R,t,_=icp(a.H[k],hd.H,40,.9); Q=s*Q@R.T+t

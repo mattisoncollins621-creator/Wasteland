@@ -252,6 +252,10 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **Guns wear and never break.** Beat up they shoot wide, badly beat up about one shot in eight only clicks, and they always hit as hard (Matt's card, Dec 26) | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **A shotgun takes off a limb only inside 3 metres, and only from somebody it has put down** (Matt's card, Dec 26). "Blood and gore" turns it off | Build (`tools/guns-check.js`) | Passing (D-142) |
 | **A flare over the town lights the street and brings the watch**, and is no crime (Matt's card, Dec 26). With somebody hurt or dead there they never say that nobody is (Matt, Dec 26) | Build (`tools/guns-check.js`) | Passing (D-142) |
+| **The watch go to a gunshot, and look for a killer** where somebody who told of it last saw them, all three of them if anybody is dead (Matt, Dec 27: "the guard never showed up"). They know only what they saw, heard or were told | Build (`tools/checks/playtest-d.mjs`) | Passing (D-149) |
+| **Nobody goes through anybody on a ladder**: whoever is on it first has it, you or them (Matt, Dec 27) | Build (`tools/checks/playtest-d.mjs`) | Passing (D-149) |
+| **A gun at your hip stays out in front of you wherever you look**, with a wrist that could hold it; and a bare arm goes into the hand without an edge (Matt, Dec 27) | Build (`tools/checks/playtest-d.mjs`) | Passing (D-149) |
+| **You can tell the watch from everybody else**: the jacket with the tire tread is theirs alone (Matt, Dec 27) | Build (`tools/checks/playtest-d.mjs`) | Passing (D-149) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |

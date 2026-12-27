@@ -3,7 +3,7 @@ the tops), the leather apron, gloves, the Company's helmet, and the drawers a bo
 from where import *
 from skin import *
 import loose, worn
-ARMOR=['vest','diver']; GLOVES=['work','fingerless']; HAND='art/gloves/'
+ARMOR=['vest','diver','watch']; GLOVES=['work','fingerless']; HAND='art/gloves/'
 def brand(im,x,y,r):
     """The Company's mark cut into a brass disc (Matt's picture of it, as on the baton: tools/make_arms.py)."""
     m=cv2.imread(ROOT+'art/weapons/company-mark-new.png',cv2.IMREAD_UNCHANGED); k=int(r*1.72); m=cv2.resize(m,(k,k),interpolation=cv2.INTER_AREA); a=m[...,3:4].astype(float)/255*.8; x0,y0=int(x-k/2),int(y-k/2); out=im.copy(); q=out[y0:y0+k,x0:x0+k].astype(float); out[y0:y0+k,x0:x0+k]=(q*(1-a)+np.array([24,52,70])*a).astype(np.uint8); return out
@@ -11,7 +11,7 @@ def disc(im,box):
     """Where a brass disc is in a picture: its middle and radius."""
     x0,x1,y0,y1=box; h=cv2.cvtColor(im[y0:y1,x0:x1],cv2.COLOR_BGR2HSV).astype(int); m=(h[...,0]>12)&(h[...,0]<26)&(h[...,1]>120)&(h[...,2]>120); m=ndi.binary_opening(m,iterations=2); lab,n=ndi.label(m); s=np.bincount(lab.ravel()); s[0]=0; ys,xs=np.where(lab==s.argmax()); return x0+(xs.min()+xs.max())/2,y0+(ys.min()+ys.max())/2,(xs.max()-xs.min()+ys.max()-ys.min())/4
 def armor(name,tops):
-    p=Piece(name); p.over=tops
+    p=Piece(name); p.over=tops if name!='armor-watch' else [t for t in tops if t.name in ('top-sweater','top-shirt')]      # (the watch's quilted jacket goes over a shirt or a sweater, not over a coat)
     if name=='armor-vest': x,y,r=disc(p.pics['front'],(900,1400,350,900)); p.pics['front']=brand(p.pics['front'],x,y,r); p.mask['side']=np.zeros_like(p.mask['side']); print('   mark on the vest at',round(x),round(y),'r',round(r,1))
     return p
 # ---- drawers ----

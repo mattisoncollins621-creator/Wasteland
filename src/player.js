@@ -11,7 +11,7 @@ import { GUN_KINDS, HELD, isGun } from './guns.js';
 import { LOOSE_WEAPONS } from './bar.js';
 import { blowOf, beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS, WEAPONS, finish, strike, shoot, tire, comboFor, targetAlong, inReach, inFront } from './combat.js';
 import { SENSES } from './senses.js';
-import { CLIMB, ladderInfo } from './ladders.js';
+import { CLIMB, ladderInfo, onLadder } from './ladders.js';
 
 /** Standing still (D-101): the solid world is asked one frame in `ask`; settled means the last answer moved you by
  *  less than `moved` metres each way. */
@@ -723,7 +723,7 @@ export class Player {
     let took = false;
     if (!(this.ladderCool > 0) && !this.dragging) for (const L of this.area.water.ladders) {
       const d = Math.hypot(L.x - this.pos.x, L.z - this.pos.z);
-      if (d > SWIM.ladder) continue;
+      if (d > SWIM.ladder || onLadder(this.area, L)) continue;
       const toward = (L.x - this.pos.x) * fx + (L.z - this.pos.z) * fz > 0;
       if (pressed || toward) { this.grabLadder(L, 'up'); took = true; break; }
     }
@@ -743,6 +743,7 @@ export class Player {
     if (!list || this.ladder || this.vaulting || this.sitting || this.down || this.gone || this.ladderCool > 0 || !this.sheet?.alive) return null;
     const feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius;
     for (const L of list) {
+      if (Math.abs(this.pos.x - L.x) > 2 || Math.abs(this.pos.z - L.z) > 2 || onLadder(this.area, L)) continue;        // (somebody is on it: yours when they are off)
       const I = ladderInfo(L), dx = this.pos.x - L.x, dz = this.pos.z - L.z, d = Math.hypot(dx, dz), along = dx * I.nx + dz * I.nz;
       if (this.grounded && !this.swimming && Math.abs(feet - L.top) < 0.4 && d < CLIMB.near && along < 0.2) return { L, way: 'down' };
       if ((this.swimming || this.grounded) && feet < L.top - CLIMB.stand - 0.15 && feet > I.low - 1.6 && d < CLIMB.grab && along > -0.15) return { L, way: 'up' };
@@ -753,6 +754,7 @@ export class Player {
   /** Take hold of a ladder: from below (`up`: on to the rung your feet are level with) or from its top (`down`: you
    *  turn your back to the drop and step down onto it). What you carry is put down, a gun put away. */
   grabLadder(L, way = 'up') {
+    if (onLadder(this.area, L)) return false;
     const I = ladderInfo(L), feet = this.pos.y - PLAYER.halfHeight - PLAYER.radius, hi = L.top - CLIMB.stand;
     if (this.held) this.putDown();
     if (this.armed) this.holster();

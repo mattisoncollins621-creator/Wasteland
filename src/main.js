@@ -81,7 +81,7 @@ import ARM_WORDS from './data/arms.words.json';
 import { ARMS, HAND_WEAPONS, TORCH, armOf, bothHands, landSound, stopSound } from './arms.js';
 import { makeCrimes, LAW, LAW_WORDS, ON_WATCH } from './crimes.js';
 import { makeCaught, CAUGHT } from './caught.js';
-import { makeWatch, WATCH } from './watch.js';
+import { HUNT, makeWatch, WATCH } from './watch.js';
 import { makeLockup, LOCKUP } from './lockup.js';
 import { makeAmends, AMENDS } from './amends.js';
 import { makeRumour, RUMOUR } from './rumour.js';
@@ -924,8 +924,9 @@ witness.onCrime = (kind, victim, rec, seers) => {
   // (Killed after being beaten: one crime, and the worse of the two.)
   if (kill) for (const c of crimes.open) if (c.kind === 'hurt' && c.whose === key) crimes.settle(c, 'worse');
   const c = crimes.record(kill ? 'kill' : 'hurt', { whose: key, group: rec.group, place: area.id, at: [victim.obj.position.x, victim.obj.position.z], seen: seers.map(keyOf), weapon: !!(player.wields || player.armed) });
-  violent.set(c.id, rec); while (violent.size > 30) violent.delete(violent.keys().next().value); rec.law = c.id; crimes.hold(c); return c.id;
+  violent.set(c.id, rec); while (violent.size > 30) violent.delete(violent.keys().next().value); rec.law = c.id; crimes.hold(c); if (kill && seers.some((n) => !n.gear)) watch.heard(victim.obj.position, HUNT.cry, null, false); return c.id;       // (those who saw it cry out as they run)
 };
+crimes.onWanted = (c) => { if (!bench.active) watch.wanted(c); };
 witness.onTeller = (rec, key) => { const c = crimes.byId(rec.law); return !!c && !(c.wait[key] != null && clock.total >= c.wait[key] && (crimes.told(c, key), true)) || !!c; };
 witness.onSmall = (what, keys, owner) => { if (!bench.active) crimes.small(what, keys, owner); };
 crimes.onViolent = (c) => witness.broadcast(violent.get(c.id) || { kind: c.kind === 'kill' ? 'killing' : 'assault', group: c.group, told: false });
@@ -1298,6 +1299,7 @@ async function goNow(id, spawn) {
   brawl.attach(area); aid.attach(area); { const f = area.onFound; area.onFound = (n, who) => { f?.(n, who); if (!bench.active) watch.found(n, who); }; } (crimes.state.been ??= {})[id] = 1;                     // (last: they go on from what is above)
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
+  area.onBang = (pos, loud, by) => { if (!bench.active) watch.heard(pos, loud, by); };
   area.onShot = (by, foe, res) => {
     const d = Math.hypot(by.obj.position.x - player.pos.x, by.obj.position.z - player.pos.z);
     playSound(d < 30 ? (by.gear ? 'shotgunShot' : 'shot') : 'shotFar', d < 30 ? Math.max(0.5, 1 / (1 + d / 30)) : Math.max(0.4, 1 - (d - 30) / 120));
@@ -1981,7 +1983,7 @@ function tick(now) {
     applyLight(); if (flares.light) flares.shine({ hemi, sun, fog: scene.fog, back: bgColor }); prof.mark('scene'); director.update();
     senseLight.now = area.id === 'town' ? lightAtHour(clock.minutes / 60) : SENSES.indoors;      // how far anyone can see (src/senses.js)
     prof.mark('people');
-    if (frame % 64 === 0) { witness.tick(); favors.tick(); if (!bench.active) { const who = area.npcs.filter((n) => n.seesHero > 0 && n.senses && !n.gunman); if (who.length) crimes.sighted(who.map(keyOf), area.id, player.pos.x, player.pos.z); crimes.tick(); amends.late(); } prof.mark('standing'); }
+    if (frame % 64 === 0) { witness.tick(); favors.tick(); if (!bench.active) { const who = area.npcs.filter((n) => n.seesHero > 0 && n.senses && !n.gunman); if (who.length) { crimes.sighted(who.map(keyOf), area.id, player.pos.x, player.pos.z); watch.sighted(who); } crimes.tick(); amends.late(); } prof.mark('standing'); }
     if (frame % 16 === 0 && !bench.active) { gunTick(); skillTick(); barTick(); prof.mark('combat'); }
   }
   prof.mark('people');

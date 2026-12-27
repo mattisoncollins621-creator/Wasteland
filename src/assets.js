@@ -7,7 +7,7 @@ import { loadHands } from './hands.js';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { fillHoles, openLoops } from './meshfix.js';
 import { HAIR_COLOURS, CLOTH_COLOURS, hairMask, hairMaterial, makeAddon, makeAddonShapes } from './people.js';
-import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, TOWN, ARMOR, GLOVES, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
+import { loadBases, baseInfo, dressed, headed, bodyMaterial, headPaint, skinColour as baseSkin, BASES, TOPS, BOTTOMS, HAIR, BEARDS, TOWN, TOWN_HAIR, ARMOR, GLOVES, FACE_SCARS, SKINS, MARKS, PLACES, marksFor } from './base.js';
 
 /** People further than this are drawn with simpler meshes (metres; back to full detail a little closer, so they
  *  don't flicker between the two at the edge). */
@@ -1076,7 +1076,7 @@ function validBase(look) {
   // (Armor and gloves go over the clothes anybody can wear, not over the townsfolk's own: their files do not say what lies under what.)
   const over = l.top === 'none' || l.top in TOPS; l.armor = over ? of(ARMOR, l.armor, null) : null; l.gloves = over ? of(GLOVES, l.gloves, null) : null;
   l.hairStyle = of(own.hair, l.hairStyle, has(HAIR, l.hairStyle, l.set === 'f' ? 'tail' : 'cropped'));
-  l.beard = l.set === 'm' ? of(own.beards, l.beard, has(BEARDS, l.beard, 'none')) : 'none'; for (const k of ['hair', 'brow', 'beardHair']) if (l[k] != null && !(l[k] in HAIR_COLOURS)) l[k] = null;
+  l.beard = l.set === 'm' ? of(own.beards, l.beard, has(BEARDS, l.beard, 'none')) : 'none'; for (const k of ['hair', 'brow', 'beardHair']) if (l[k] != null && !(l[k] in HAIR_COLOURS) && !(l[k] in TOWN_HAIR)) l[k] = null;
   l.hat = of(own.hats, l.hat, null); l.faceOf = of(own.faces, l.faceOf, null); l.glasses = !!l.glasses;
   l.skin = Math.max(0, Math.min(SKINS.length - 1, Math.round(+l.skin || 0)));
   l.scars = Object.fromEntries(Object.entries(l.scars || {}).filter(([k, v]) => k in FACE_SCARS && (v === 'l' || v === 'r')));

@@ -24,8 +24,8 @@ export const ROUTINE = { walk: 1.25, bend: 1.3, inside: { pub: 5, store: 3, 'hou
 const SIT_TALK = 'Sitting_Talking_Loop', TALK = 'Idle_Talking_Loop';
 /**
  * Each person: who they are, how they look, and their day. `look` is fixed (step 6, D-092). The six are on Jonah's
- * and Wren's bodies, with faces and clothes of their own that nobody else has (build D, D-147; src/base.js TOWN); the watch still
- * wears an outfit with a head on it, which nobody else in town is given (src/assets.js reserveLook), until phase 5. `index` is the number their
+ * and Wren's bodies, with faces and clothes of their own that nobody else has (build D, D-147; src/base.js TOWN), and so is the watch,
+ * in the jacket only they wear (D-149, before stealth: you have to be able to tell them from the rest). `index` is the number their
  * character sheet is worked out from (and their look, before step 6).
  * A step is [time, 'place:spot', options]: from that time they go there and do it until the next step.
  * options: anim (what they do there), carry (a crate in their arms on the way), haul: 'place:spot' (they go back
@@ -110,25 +110,25 @@ export const PEOPLE = {
     ['22:00', 'house-0:bed-eli'],
   ] },
   // The watch (phase 4, build A, D-140): Gus Thibodeaux runs it, and Remy Fontaine and Nola Breaux take their turns, so there is always one of them
-  // about and two late at night. `watch`: they carry a club, and a lantern after dark (src/watch.js). Their looks are made from what there is until phase 5
-  // gives them their own faces and the watch's jacket. Off duty they are at the visitor center, where the lock-up is ('hall': it has no inside yet).
+  // about and two late at night. `watch`: they carry a club, and a lantern after dark (src/watch.js). They have their own
+  // faces and the watch's jacket (D-149; Remy's rust overalls and the shirts under the jackets wait for phase 5). Off duty they are at the visitor center, where the lock-up is ('hall': it has no inside yet).
   gus: { name: 'Gus Thibodeaux', index: 121, watch: true,
-    look: { outfit: 'dockhand', colour: 0, head: 'souwester', tint: 0, hair: null, build: 'heavy', extras: [], face: [0.35, 0.1, 0.3, 0.2, 0.25, 0.1] },
+    look: { base: true, set: 'm', faceOf: 'gus', skin: 1, hairStyle: 'cropped', hair: 'sandy', beard: 'mustache', hat: 'oilskin', armor: 'watch', top: 'sweater', bottom: 'wool', build: 'heavy' },
     steps: [['0:20', 'town:watch-quay'], ['1:00', 'town:watch-street'], ['1:40', 'town:watch-stalls'], ['2:20', 'town:watch-betty'], ['3:00', 'hall:desk'],
       ['19:30', 'town:watch-hall'], ['20:00', 'town:watch-betty'], ['20:40', 'town:watch-stalls'], ['21:15', 'town:watch-street'], ['21:55', 'town:watch-quay'], ['22:35', 'town:watch-lane'], ['23:05', 'town:watch-street'], ['23:40', 'town:watch-west']] },
   remy: { name: 'Remy Fontaine', index: 127, watch: true,
-    look: { outfit: 'salvager', colour: 0, head: 'curly', tint: 1, hair: 'black', build: 'average', extras: [], face: [-0.2, -0.3, 0.1, 0.1, 0, 0.2] },
+    look: { base: true, set: 'm', faceOf: 'remy', skin: 4, hairStyle: 'cropped', hair: 'black', beard: 'short', armor: 'watch', top: 'sweater', bottom: 'denim', build: 'average' },
     steps: [['0:00', 'town:watch-hall'], ['0:35', 'town:watch-west'], ['1:15', 'town:watch-hall'], ['2:00', 'town:watch-pier'], ['2:50', 'town:watch-lane'], ['3:30', 'town:watch-street'], ['4:15', 'town:watch-stalls'], ['5:00', 'town:watch-betty'], ['5:45', 'town:watch-quay'], ['6:30', 'hall:bench'],
       ['13:00', 'town:watch-quay'], ['14:00', 'town:watch-pier'], ['15:00', 'town:watch-lane'], ['16:00', 'town:watch-street'], ['17:00', 'town:watch-stalls'], ['18:00', 'town:watch-betty'], ['19:00', 'town:watch-street'], ['19:45', 'hall:bench']] },
   nola: { name: 'Nola Breaux', index: 133, watch: true,
-    look: { outfit: 'watchwoman', colour: 0, head: 'short_dark', tint: 1, hair: 'brown', build: 'slim', extras: [], face: [-0.3, 0.2, -0.2, -0.3, 0.2, 0.3] },
+    look: { base: true, set: 'f', faceOf: 'nola', skin: 3, hairStyle: 'knot', hair: 'brown', armor: 'watch', top: 'sweater', bottom: 'patched', build: 'slim' },
     steps: [['0:30', 'hall:cot'], ['6:30', 'town:watch-hall'], ['7:00', 'town:watch-street'], ['7:45', 'town:watch-quay'], ['8:30', 'town:watch-stalls'], ['9:30', 'town:watch-betty'], ['10:15', 'town:watch-street'], ['11:00', 'town:watch-pier'], ['11:45', 'town:watch-stalls'], ['12:30', 'town:watch-west'], ['13:10', 'hall:cot'],
       ['20:15', 'town:watch-west'], ['21:00', 'town:watch-pier'], ['21:40', 'town:watch-lane'], ['22:20', 'town:watch-street'], ['23:00', 'town:watch-betty'], ['23:40', 'town:watch-stalls']] },
 };
 
 for (const p of Object.values(PEOPLE)) if (p.look) reserveLook(p.look);
-/** What the six wore before they had bodies and faces of their own (build D, D-147): still nobody's in the crowd, so none of them is taken for one of the six, and nobody else's look changed. */
-for (const [outfit, head] of [['council_member', 'silver_bun'], ['recruiter', 'auburn'], ['barkeep', 'braids'], ['trader', 'curly'], ['harbor_hand', 'grey_beanie'], ['fisher', 'elder']]) reserveLook({ outfit, head });
+/** What the six, and the watch, wore before they had bodies and faces of their own (build D, D-147; the watch D-149): still nobody's in the crowd, so none of them is taken for one of the six, and nobody else's look changed. */
+for (const [outfit, head] of [['council_member', 'silver_bun'], ['recruiter', 'auburn'], ['barkeep', 'braids'], ['trader', 'curly'], ['harbor_hand', 'grey_beanie'], ['fisher', 'elder'], ['dockhand', 'souwester'], ['salvager', 'curly'], ['watchwoman', 'short_dark']]) reserveLook({ outfit, head });
 const ref = (r) => { const i = r.indexOf(':'); return { place: r.slice(0, i), spot: r.slice(i + 1) }; };
 const townPos = (name) => { const t = TOWN_SPOTS[name]; return t.approach || t.pos; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);

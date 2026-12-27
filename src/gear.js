@@ -82,17 +82,17 @@ export const watchShapes = () => [clubMesh(), shotgunMesh(), lanternMesh()];
  * belt: where on the hips the club hangs (metres out from their left side, up, ahead), and behind it the lantern when both hands are wanted; lean: how the club hangs, radians.
  * lamp: where the left hand carries the lantern (left, up, ahead), and, up: where it goes to look at somebody by; flat: what a lantern swings.
  * sling: where the gun's grip is on the back, and the way it points. aim: the shoulder the butt is at. port: the grip, and the way it points, on the move.
- * far: metres from which the small things are not drawn.
+ * far: metres from which the small things are not drawn. strap: metres the gun on the back comes in as they bend right over.
  */
 export const CARRY = {
   belt: [0.03, 0.97, 0.02], lean: [0.1, 0.1], hip: [0.055, 0.88, -0.13],
-  lamp: [0.27, 0.86, 0.13], up: [0.3, 1.42, 0.36], sling: [0.02, 0.98, -0.045], back: [0.42, 0.9, 0.02],
-  aim: [-0.145, 1.47, 0.03], port: [-0.12, 1.02, 0.22], way: [0.62, 0.66, 0.42], far: 32, ease: 7,
+  lamp: [0.27, 0.86, 0.13], up: [0.3, 1.42, 0.36], sling: [0.02, 0.98, -0.018], back: [0.42, 0.9, 0.02],
+  aim: [-0.145, 1.47, 0.03], port: [-0.12, 1.02, 0.22], way: [0.62, 0.66, 0.42], far: 32, ease: 7, strap: 0.11,
 };
 /** How far out the hips are to the side and the back is behind, clothes and all, on somebody as they were drawn: [metres, metres (negative)]. Measured once for each outfit and build. */
 const sizes = new Map();
 function sizeOf(n) {
-  const key = `${n.look?.outfit}|${n.look?.build}|${n.look?.top || ''}|${n.look?.bottom || ''}`; if (sizes.has(key)) return sizes.get(key);
+  const key = `${n.look?.outfit}|${n.look?.build}|${n.look?.top || ''}|${n.look?.bottom || ''}|${n.look?.armor || ''}`; if (sizes.has(key)) return sizes.get(key);
   const A = (n.mesh.userData.lods?.[0] || n.mesh.geometry).attributes, p = A.position, I = A.skinIndex, Wt = A.skinWeight, m = n.mesh.bindMatrix, arm = n.mesh.skeleton.bones.map((b) => /arm|hand|clav|thumb|index|middle|ring|pinky|finger/i.test(b.name)), v = V(); let hip = 0, back = 0;
   for (let i = 0; i < p.count; i++) { let on = 0; for (let j = 0; j < 4; j++) if (arm[I.getComponent(i, j)]) on += Wt.getComponent(i, j); if (on > 0.3) continue; v.fromBufferAttribute(p, i).applyMatrix4(m); if (v.y > 0.72 && v.y < 0.98 && Math.abs(v.z) < 0.14) hip = Math.max(hip, Math.abs(v.x)); if (v.y > 0.95 && v.y < 1.4 && Math.abs(v.x) < 0.12) back = Math.min(back, v.z); }
   const out = [Math.min(0.32, hip || 0.17), Math.max(-0.3, back || -0.14)]; sizes.set(key, out); return out;
@@ -122,7 +122,7 @@ export class WatchGear {
     this.slung = shotgunMesh(); this.gun = shotgunMesh(); this.gun.visible = false; n.area.group.add(this.gun);
     const sk = n.mesh.skeleton, i = sk.bones.indexOf(this.backBone); _z.set(...CARRY.back).normalize().negate(); _x.set(0, 0, -1); _y.crossVectors(_z, _x).normalize(); _x.crossVectors(_y, _z);
     _m.makeBasis(_x, _y, _z).setPosition(CARRY.sling[0], CARRY.sling[1], this.size[1] + CARRY.sling[2]);
-    if (i >= 0) { const rest = sk.boneInverses[i].clone().multiply(n.mesh.bindMatrix).multiply(_m); rest.decompose(this.slung.position, this.slung.quaternion, _s); this.backBone.add(this.slung); this.slung.scale.setScalar(1 / n.scale); } else n.obj.add(this.slung);
+    if (i >= 0) { const rest = sk.boneInverses[i].clone().multiply(n.mesh.bindMatrix).multiply(_m); rest.decompose(this.slung.position, this.slung.quaternion, _s); this.slungAt = this.slung.position.clone(); this.slungIn = V(0, 0, 1).transformDirection(_m.copy(sk.boneInverses[i]).multiply(n.mesh.bindMatrix)); this.backBone.add(this.slung); this.slung.scale.setScalar(1 / n.scale); } else n.obj.add(this.slung);
   }
   /** Standing on their round they look about them, this way and that (radians off the way the place faces). Not with somebody to see to. */
   about(dt) {
@@ -168,6 +168,8 @@ export class WatchGear {
     const n = this.n, k = n.scale, drawn = (n.eyeD2 ?? 0) < CARRY.far ** 2 && n.obj.visible; this.club.visible = drawn && n.wields !== 'watch_club' && n.sheet.count('watch_club') > 0;
     if (this.slung) {
       const inHands = this.gunW > 0.35 && !this.lying; this.slung.visible = !inHands && drawn; this.gun.visible = inHands;
+      // (Bent over, kneeling by somebody, it comes in with the strap: hung clear of a straight back, it stood a hand's breadth off a bent one.)
+      if (this.slungAt && this.slung.visible) { const e = this.backBone.matrixWorld.elements, up = e[5] / Math.hypot(e[4], e[5], e[6]), t = Math.max(0, Math.min(1, (0.93 - up) / 0.35)); this.slung.position.copy(this.slungAt).addScaledVector(this.slungIn, CARRY.strap * t * t * (3 - 2 * t)); }
       if (inHands) { _x.crossVectors(this.dir, this.up).normalize(); this.gun.quaternion.setFromRotationMatrix(_m.makeBasis(_x, this.up, _z.copy(this.dir).negate())); this.gun.position.copy(this.at); this.gun.scale.setScalar(1); }
     }
     const M = this.light; M.visible = this.lit && n.obj.visible && !(n.swim && n.swim.phase !== 'ashore'); if (!M.visible) return;

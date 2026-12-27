@@ -12,8 +12,8 @@ import { HAIR_COLOURS } from './people.js';
 export const BASES = { m: 'jonah', f: 'wren' };
 /** What there is to wear, and to look like. Names as the creator shows them (the Story chat's: "Phase 4 words", part 11). */
 export const TOPS = { sweater: 'Navy sweater', coat: 'Rust work coat', shirt: 'Red work shirt', jacket: 'Oiled jacket' };
-/** What goes over the top, and on the hands and the head (build D, D-148): one of each. `none` is a top or a bottom too: an undershirt, and long drawers. */
-export const ARMOR = ['vest', 'diver', 'apron'], GLOVES = ['work', 'fingerless'], HATS = ['beanie', 'cap', 'helmet'];
+/** What goes over the top, and on the hands and the head (build D, D-148): one of each. (`watch` is the night watch's quilted jacket, tire tread on its shoulders: theirs, and nobody can put it on. D-149.) `none` is a top or a bottom too: an undershirt, and long drawers. */
+export const ARMOR = ['vest', 'diver', 'apron', 'watch'], GLOVES = ['work', 'fingerless'], HATS = ['beanie', 'cap', 'helmet'];
 export const BOTTOMS = { canvas: 'Canvas pants', wool: 'Wool pants and sea boots', denim: 'Cuffed denim pants', patched: 'Patched pants' };
 export const HAIR = { bald: 'Bald', shaved: 'Shaved', cropped: 'Short crop', combed: 'Combed over', slick: 'Slicked back', curls: 'Short curls', braids: 'Braided rows', shaggy: 'Shaggy', bob: 'Straight bob', tail: 'Short tail', bun: 'Low bun' };
 export const BEARDS = { none: 'None', stubble: 'Stubble', mustache: 'Mustache', short: 'Short beard', big: 'Big beard' };
@@ -23,9 +23,11 @@ export const FACE_SCARS = { cheek: 'Cheek scar', jaw: 'Burned jaw', eyebrow: 'Ey
  * creator. A look says so with `top`, `bottom`, `hairStyle`, `beard`, `hat`, `glasses: true` and `faceOf`; `brow` and `beardHair` are colours of their own.
  */
 export const TOWN = {
-  m: { tops: ['amos', 'eli'], bottoms: [], hair: [], beards: ['whiskers'], hats: [...HATS], faces: ['amos', 'eli'] },
-  f: { tops: ['odessa', 'recruiter', 'lottie', 'junie', 'mouton'], bottoms: ['recruiter', 'pressed', 'harbor', 'tar'], hair: ['highbun'], beards: [], hats: [...HATS, 'headscarf'], faces: ['odessa', 'faye', 'lottie', 'junie', 'mouton-broad', 'mouton-thin'] },
+  m: { tops: ['amos', 'eli'], bottoms: [], hair: [], beards: ['whiskers'], hats: [...HATS, 'oilskin'], faces: ['amos', 'eli', 'gus', 'remy'] },
+  f: { tops: ['odessa', 'recruiter', 'lottie', 'junie', 'mouton'], bottoms: ['recruiter', 'pressed', 'harbor', 'tar'], hair: ['highbun', 'knot'], beards: [], hats: [...HATS, 'headscarf'], faces: ['odessa', 'faye', 'lottie', 'junie', 'mouton-broad', 'mouton-thin', 'nola'] },
 };
+/** Colours of hair that only somebody of the town has: Gus's, sandy going gray. */
+export const TOWN_HAIR = { sandy: 0x9b8a6e };
 /** Skin shades, light to dark (sRGB, a lit cheek). null: as they were painted. */
 export const SKINS = [['Pale', [246, 214, 192]], ['Fair', null], ['Light tan', [214, 160, 122]], ['Tan', [198, 142, 104]], ['Light brown', [172, 118, 82]], ['Brown', [146, 95, 64]], ['Dark brown', [116, 75, 52]], ['Dark', [92, 58, 40]], ['Deep', [66, 43, 33]]];
 /** Hair as it was drawn. */
@@ -229,7 +231,7 @@ export function samePaint(m) { const c = m?.userData?.canvas; if (!c || c.dead) 
 export const shadeOf = (name, skin) => { const t = SKINS[skin]?.[1], r = bases[name].skin; return new THREE.Vector3(...(t ? t.map((v, i) => lin(v) / lin(r[i])) : [1, 1, 1])); };
 /** The colour of bare skin in a shade: for the player's own jointed hands. */
 export const skinColour = (name, skin) => { const r = SKINS[skin]?.[1] || bases[name].skin; return new THREE.Color().setRGB(lin(r[0]), lin(r[1]), lin(r[2])).multiplyScalar(0.95); };
-const dyeOf = (c) => new THREE.Vector3().setFromColor(new THREE.Color(HAIR_COLOURS[c] ?? OWN_HAIR));
+const dyeOf = (c) => new THREE.Vector3().setFromColor(new THREE.Color(HAIR_COLOURS[c] ?? TOWN_HAIR[c] ?? OWN_HAIR));
 
 const _m = new THREE.Matrix4();
 /** Where a mark goes, in the shape's own numbers: the middle of it, the way up it, the way out from the skin. */

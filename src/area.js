@@ -732,7 +732,7 @@ export class Area {
   watchers() { const out = []; for (const n of this.npcs) if (n.senses) out.push(n); for (const c of this.creatures) if (c.sheet.alive && !c.hurt) out.push(c); return out; }
   /** A noise of `loud` metres at `pos`, made by `by`: whoever hears it is told (onHeard). kind: 'step', 'blow', 'shot'. */
   noise(pos, loud, by, kind) {
-    this.lastNoise = { kind, loud, t: this.time, by };
+    this.lastNoise = { kind, loud, t: this.time, by }; if (kind === 'shot') this.onBang?.(pos, loud, by);
     for (const f of this.watchers()) if (f !== by && f.onHeard && hears(f, pos, loud, this)) f.onHeard(pos, by, kind);
     // (A bump, a crash or a shot within hearing wakes a sleeper: step 8, D-096. Footsteps and blows do not.)
     if (kind === 'bump' || kind === 'crash' || kind === 'shot') for (const n of this.npcs) if (n.asleep && !(n.woken > 0) && hears(n, pos, loud, this) && n.wake(pos)) this.onWoke?.(n, by);

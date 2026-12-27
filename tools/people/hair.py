@@ -1,7 +1,8 @@
 from where import *
 from skin import *
 from town import TOWN
-HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']; HAIR['highbun']='wren'; BEARD+=['whiskers']; HATS={'beanie':'wren','headscarf':'wren'}; NEWER=('highbun','beanie','headscarf')      # (the last of each, and the hats: build D)
+HAIR={'cropped':'jonah','combed':'jonah','slick':'jonah','curls':'jonah','braids':'jonah','shaggy':'jonah','bob':'wren','tail':'wren','bun':'wren'}; BEARD=['short','big','mustache']; HAIR['highbun']='wren'; HAIR['knot']='jonah'; BEARD+=['whiskers']; HATS={'beanie':'wren','headscarf':'wren','oilskin':'jonah'}; NEWER=('highbun','knot','beanie','headscarf','oilskin')      # (the last of each, and the hats: build D; the knot and the oilskin hat are the watch's, D-149)
+HERS=('highbun','knot')      # (made for her body alone)
 class Head:
     def __init__(s,who):
         d=np.load(WORK+f'{who}-light.npz'); s.who=who; s.p,s.t=d['h'],d['ht']; s.p,s.t,_,_=clip(s.p,s.t,neck_of(s.p,who)+.007); s.H,s.HT=d['H'],d['HT'];      # (seven millimetres into the body's neck and no more: it turns with the head, and more of it came out through a collar)
@@ -33,7 +34,10 @@ def shell(style,kind,hd,to=None,count=900):
     vs=('front','back','side') if kind!='beard' else ('front','side'); pics={v:pic(f'{kind}-{style}-{v}') for v in vs}; masks={v:lift(f'{kind}-{style}',f'{hd.who}-head',v,keep=300,holes=2500) for v in vs}
     q=field(masks,pics,hd.cams,P,N); off,_=hd.out(P); 
     # (what stands well off the skin and is by the hair is hair, whatever the outline says: the back of a tail, a bun's side)
-    q=np.where((off>.012)&(q>-.012),np.maximum(q,.004),q); A=adj(P,T); D=diags(1/np.asarray(A.sum(1)).ravel()); q=even(A,D,q,3)
+    q=np.where((off>.012)&(q>-.012),np.maximum(q,.004),q); 
+    # (a brim stands out over the face, which is under it in the pictures: whatever is two centimetres clear of the head is hat)
+    if style=='oilskin': far=hd.tree.query(P)[0]; q=np.where((far>.011)&(P[:,1]>1.50),np.maximum(q,.003+(far-.011)),q); q=np.where((far<.0085)&(P[:,1]<1.665),np.minimum(q,far-.0095),q)      # (nor is the nape behind its flap)
+    A=adj(P,T); D=diags(1/np.asarray(A.sum(1)).ravel()); q=even(A,D,q,3)
     P,T,(q,),e=clip(P,T,q,(q,)); 
     nc,lab=connected_components(adj(P,T),directed=False); sz=np.bincount(lab[T[:,0]]); T=T[sz[lab[T[:,0]]]>max(60,.02*len(T))]; P,T=compact(P,T); P,T=simplify(P,T,count); return P,T,pics,masks
 def fit_on(P,T,hd,least=.0045):

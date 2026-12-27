@@ -14,3 +14,5 @@ export function ladderInfo(L) {
   const nx = dx / d, nz = dz / d, n = Math.floor((h - CLIMB.first - 0.001) / CLIMB.rung);
   return L.info = { nx, nz, face: Math.atan2(nx, nz), low: L.top - CLIMB.first - n * CLIMB.rung, rungs: n + 1 };
 }
+/** Whoever of the townsfolk is on this ladder now, from taking hold of it to standing at the top: one at a time, whoever is on it first (Matt, Dec 27: "people can climb right through me"). */
+export const onLadder = (area, L) => area?.npcs.find((n) => !n.gone && n.swim?.exit?.L === L && (n.swim.phase === 'mount' || n.swim.phase === 'climb' || n.swim.phase === 'over')) || null;

@@ -221,19 +221,21 @@ export class Swim {
    *  first to ask: with several in, that can be the one behind all the others, and nobody gets to it.) */
   first(E) {
     if (E.by && (E.by.gone || E.by.swim?.exit !== E)) E.by = null;
+    if (this.yours(E)) return false;
     if (E.by === this.n) return true;
-    if (this.area.hero?.ladder?.L === E.L) return false;
     const d = this.toGo(E), has = E.by?.swim;
     if (has && (has.phase !== 'swim' || has.toGo(E) < d + SWIMMER.nearer)) return false;
     for (const m of this.area.npcs) { const S = m.swim; if (S && S !== this && S !== has && (S.phase === 'swim' || S.phase === 'wait') && S.way?.exit === E && S.toGo(E) < d - 1e-6) return false; }
     return true;
   }
+  /** You are on it. (Got to first, it is yours: whoever was on their way to it waits.) */
+  yours(E) { return this.area.hero?.ladder?.L === E.L; }
   toGo(E) { const o = this.n.obj.position; return Math.hypot(E.x - o.x, E.z - o.z); }
   take(E) { const was = E.by?.swim; if (was && was !== this) was.exit = null; E.by = this.n; this.exit = E; }
   swim(dt) {
     const n = this.n, o = n.obj.position, w = this.look(); if (!w) return this.putOut();
     const E = w.exit, atLadder = E.kind === 'ladder' ? this.toGo(E) : Infinity;
-    if (this.exit && this.exit !== E) this.free();
+    if (this.exit && (this.exit !== E || this.yours(E))) this.free();
     if (atLadder < SWIMMER.wait + 0.6 && !this.myTurn) {
       if (this.first(E)) { this.take(E); this.t = 0; } else { this.speed = Math.max(0, this.speed - dt * 1.6); if (atLadder < SWIMMER.wait) { this.to('wait'); return; } }
     }
@@ -358,6 +360,8 @@ export class Swim {
     if (Math.floor(this.s) > was) this.area.onRung?.(n);
     n.drip(dt, 1);
     if (o.y > this.surface() + 0.15 && !this.poured) { this.poured = true; this.area.onOutOfWater?.(n); }
+    // (Somebody standing right where they would come up, you: they hang on at the top a few seconds for you to move.)
+    const h0 = this.area.hero; if (this.s >= end && h0 && !h0.gone && !h0.ladder && (this.topWait = (this.topWait || 0) + dt) < 4 && Math.hypot(h0.pos.x - (L.x - I.nx * LADDER.in), h0.pos.z - (L.z - I.nz * LADDER.in)) < 0.6 && Math.abs(h0.pos.y - L.top - 0.95) < 0.6) return;
     if (this.s >= end) { this.top = { p: o.clone(), h: { l: this.H.l.p.clone(), r: this.H.r.p.clone() }, f: { l: this.feet.leg.l.at.clone(), r: this.feet.leg.r.at.clone() }, low: ((end % 2) + 2) % 2 === 0 ? 'r' : 'l' }; this.to('over'); }
   }
   /** Over the edge between the rails: hands on their tops, one foot up onto it, up on that leg, and the other brought in. */
