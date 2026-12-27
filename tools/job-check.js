@@ -57,6 +57,8 @@
     {
       const Q = (out.quay = {}), A = __wl.area; J.start(); await wait(700); P.pos.set(C.drop[0] + 3.5, 0.95, C.drop[2] + 3.5); P.body.setTranslation(P.pos, true); P.vy = 0;
       const marks = () => __wl.questMarks().map((m) => (m.at ? m.at.map((v) => Math.round(v)).join() : '')), at = [C.drop[0], C.drop[2]].map((v) => Math.round(v)).join(); Q.toStack = !marks().includes(at);
+      // (Yesterday's three still stand in the square: they are taken in first. A crate set down inside another is thrown out by the physics, now and then clear of the square before it has counted. D-149.)
+      for (const d of A.dynamics.filter((x) => x.job && x.delivered)) A.removeLoose(d);
       const bring = async (id, i) => { const c = A.dynamics.find((d) => d.id === id); if (!c) return null; if (c.placed) A.looseOf(c.body, true); const was = J.state.done; c.body.setTranslation({ x: C.drop[0] + (i - 1) * 0.65, y: 0.45, z: C.drop[2] + (i > 2 ? 0.7 : -0.3) }, true); c.body.setLinvel({ x: 0, y: 0, z: 0 }, true); await wait(1300); return J.state.done - was; };
       Q.stack = await bring('crate-9', 0); Q.quayside = await bring('crate-13', 1); Q.errand = await bring('crate-e2', 2); Q.street = await bring('crate-12', 3); Q.said = document.getElementById('toast').textContent;
       Q.left = J.left; Q.sheet = __wl.quests.state.crates?.n?.left; Q.again = (() => { const c = A.dynamics.find((d) => d.id === 'crate-9'); return c?.delivered; })(); Q.kept = A.dynamicState().find((s) => s.id === 'crate-9')?.del;

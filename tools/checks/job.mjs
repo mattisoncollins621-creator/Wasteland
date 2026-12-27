@@ -14,7 +14,7 @@ export default async ({ page2, check, fs }) => {
       `when her shift ends the job stops with the pay still owed, she pays it at the end of the pier that evening, and the next day starts from none (a full shift pays ${r.daysPay}; ${show(r.afterShift)}, money ${r.money})`);
     const Q = r.quay || {};
     check(Q.stack === 1 && Q.quayside === 1 && Q.errand === 1 && Q.street === 0 && Q.left === 17 && Q.sheet === 17 && /Crate 3 of 20/.test(Q.said) && Q.again && Q.kept,
-      `any crate off the quay counts in the chalk square, and one from the street does not (Matt, Dec 23): ${Q.left} to go by Junie, ${Q.sheet} on the sheet, "${Q.said}", and a crate counted once stays counted in the save`);
+      `any crate off the quay counts in the chalk square, and one from the street does not (Matt, Dec 23): ${Q.left} to go by Junie, ${Q.sheet} on the sheet, "${Q.said}", and a crate counted once stays counted in the save (${[Q.stack, Q.quayside, Q.errand, Q.street].join()})`);
     check(Q.toStack && Q.pennant && Q.board && Q.point?.up > 1.2 && Q.point.off < 0.5 && Q.point.out > 0.4 && Q.pay === 6 && /finished \(paid\).*3 crates counted, 6 Betties paid/.test(Q.log),
       `whatever crate you hold the pennant points at the square, a board marks it from down the street, Junie's arm goes up the way to it (hand ${Q.point?.up} m up, ${Q.point?.off} radians off the way), and the playtest log has the count and the pay ("${Q.log}")`);
   }
