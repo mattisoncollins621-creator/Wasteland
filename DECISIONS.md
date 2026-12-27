@@ -4265,12 +4265,16 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Found and fixed on the way, for the player too:** a line of bare skin down the sides of the legs came through trousers and boots as they bent, and the boots had a skin-coloured seam from a little way off.
 - Seen close up and from odd angles by the build chat: standing, walking, running, sitting, crouching, swimming, punching, at work through a day, an arm, a leg and a head off, on fire.
 
+**Published** as `e0da90f` (Dec 27): 555 of 555 checks. The first load takes a little longer (1.4 s more on the slow test machine) and 3 MB more is fetched.
+
 **Not tested:** the Chromebook and the laptop themselves (memory: about 170 MB of pictures at full size, 45 at half); how they look to Matt in motion.
 
 **Left as it is:** the far version of a coat (from 17 m) has a ragged hem, not to be seen from there. The sisters' white sash widens for a moment when one throws a punch.
 
 ## Open items
 
+- **After D-147, for Matt's eyes:** the eight up close and in motion; the first load on the laptop; the frame rate with several of them near.
+- **Waiting on Matt for the rest of build D:** the picture of the new Pack and You pages (sent Dec 27), and the Story chat's words for clothes, armor, hats and gloves.
 - **After D-144, for Matt's laptop:** whether it still freezes; if so, the freeze log. The benchmark again with the RTX 3050 on (the first run was on the other chip, D-143).
 - **The watch (D-140), Matt, Dec 26:** "seems to be fine for now, I won't know for sure what I think until the other things are built for it." Ask again after stealth (build 5) and the fences (build 6). He now has an HP Victus with its own graphics card as well; the Chromebook stays the target, and a higher graphics setting is phase 8's.
 - **After D-142, for Matt's eyes, ears and hands:** the twelve gun sounds; how each gun feels and kicks; whether worn guns are too poor; limbs off close up; the flare at night and its frame rate; the watch coming to it.
