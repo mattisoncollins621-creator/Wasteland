@@ -12,10 +12,11 @@ let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 /** Pale lantern glass by day; the dusk test swaps in a lit material. */
-function lanternHead(w, h, metal) {
+function lanternHead(w, h, metal, pane = true) {
   const g = new THREE.Group();
   add(g, at(rod(w * 0.42, w * 0.6, 0.06, metal, 4), 0, 0.03, 0)).rotation.y = Math.PI / 4;
-  add(g, box(w, h, w, M.paneGlass(), { pos: [0, 0.06 + h / 2, 0] }));
+  // (Its glass by itself, named, so that this one lamp can go out or be broken: src/lamps.js, D-151.)
+  if (pane) { const p = add(g, new THREE.Group()); add(p, box(w, h, w, M.paneGlass(), { pos: [0, 0.06 + h / 2, 0] })); p.children[0].name = 'lamp_pane'; }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.025, h, 0.025, metal, { pos: [sx * w / 2, 0.06 + h / 2, sz * w / 2] }));
   const roof = add(g, at(new THREE.Mesh(new THREE.ConeGeometry(w * 0.85, h * 0.45, 4), metal), 0, 0.06 + h + h * 0.22, 0)); roof.rotation.y = Math.PI / 4;
   add(g, at(new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 6), metal), 0, 0.06 + h + h * 0.45 + 0.05, 0));
@@ -23,8 +24,10 @@ function lanternHead(w, h, metal) {
   return g;
 }
 
-/** Cast-iron street lamp, 3.2 m: octagonal foot, fluted column with collars, a four-sided lantern on top. */
-export function makeLampPost() {
+/** The size of an iron lamp post's glass, and its middle's height: the town draws all of theirs together (src/lamps.js). */
+export const POST_PANE = { w: 0.26, h: 0.36, y: 2.92 + 0.06 + 0.18 };
+/** Cast-iron street lamp, 3.2 m: octagonal foot, fluted column with collars, a four-sided lantern on top. pane: false leaves its glass out. */
+export function makeLampPost({ pane = true } = {}) {
   const g = new THREE.Group(); g.name = 'lamp_post';
   const s = M.steel();
   add(g, at(rod(0.2, 0.25, 0.14, s, 8), 0, 0.07, 0));
@@ -35,7 +38,7 @@ export function makeLampPost() {
   add(g, at(rod(0.055, 0.065, 1.2, s, 10), 0, 2.2, 0));
   for (const y of [2.0, 2.78]) add(g, at(rod(0.075, 0.075, 0.05, s, 10), 0, y, 0));
   add(g, at(rod(0.1, 0.06, 0.12, s, 10), 0, 2.86, 0));
-  add(g, at(lanternHead(0.26, 0.36, s), 0, 2.92, 0));
+  add(g, at(lanternHead(POST_PANE.w, POST_PANE.h, s, pane), 0, 2.92, 0));
   return g;
 }
 
@@ -139,5 +142,14 @@ export function makeLadder(h = 2.6) {
     for (const y of [-0.6, -h + 0.3]) add(g, box(0.05, 0.05, 0.12, r, { pos: [s * 0.24, y, 0.06] }));    // brackets into the wall
   }
   for (let y = -0.15; y > -h; y -= 0.3) add(g, box(0.5, 0.035, 0.035, r, { pos: [0, y, 0.12] }));        // rungs
+  return g;
+}
+
+/** One loose board among others, `long` by `wide` (m), its top at its own height 0: paler than the rest, a nail gone, with the gap it lies in (D-151). It rocks: src/hush.js. */
+export function looseBoard(long, wide) {
+  const g = new THREE.Group(); g.name = 'loose_board';
+  const gap = add(g, box(long + 0.03, 0.004, wide + 0.05, M.driftDark(), { pos: [0, 0.003, 0] })); gap.castShadow = false;
+  add(g, box(long, 0.026, wide, M.drift(), { pos: [0, 0.005, 0] }));
+  for (const [x, z] of [[-long / 2 + 0.07, -wide * 0.27], [-long / 2 + 0.07, wide * 0.27], [long / 2 - 0.07, wide * 0.27]]) add(g, box(0.014, 0.004, 0.014, M.iron(), { pos: [x, 0.02, z] }));
   return g;
 }

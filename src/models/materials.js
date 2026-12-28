@@ -102,6 +102,7 @@ export const M = {
   iron: () => tex('iron', 'steel_green_rust.jpg', [0.64, 0.54, 0.6], METAL),
   stoveIron: () => shinyTex('stoveIron', 'steel_green_rust.jpg', [0.36, 0.33, 0.32], METAL, { specular: 0x2c2a28, shininess: 16 }),   // blackened cast iron (stoves), a dull sheen
   paneGlass: () => flat('paneGlass', 0xcfd2c4),     // lantern panes by day (the dusk test lights them)
+  paneCold: () => flat('paneCold', 0x6f756c),       // and of a lamp that is out (D-151)
   greenPaint: () => tex('greenPaint', 'trim_sage.jpg', [1.07, 1.2, 1.25], PAINTED),
   greenPaintDark: () => tex('greenPaintDark', 'trim_sage.jpg', [0.78, 0.9, 0.92], PAINTED),   // battens, shadowed parts
   slab: () => tex('slab', 'concrete_panels.jpg', [1.09, 1.1, 1.13], CONCRETE),

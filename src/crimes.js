@@ -150,7 +150,7 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
     /** What a crime nobody saw becomes once it is known of (a body found, a thing missed): suspicion, if you were seen near it or have the name for it. */
     foundOut(c, { beside = false } = {}) {
       if (!c || c.known || c.done) return; c.known = true; const near = api.near(c);
-      c.wordAt = r1(now() + rand(...LAW.word)); c.blame = beside || near.length > 1 || (near.length > 0 && api.badName()) || (near.length === 0 && api.badName() && Math.random() < 0.35);
+      c.wordAt = r1(now() + rand(...LAW.word)); c.blame = beside || near.length > 1 || (near.length > 0 && api.badName()) || (near.length === 0 && api.badName() && Math.random() < 0.35) || !!api.sawCreeping?.(c.whose, c.t);      // (or it was their stall you were creeping round: src/stealth.js)
     },
 
     /** Now and then: those who saw tell, owners notice, word goes round, suspicion passes, secrets come out. */

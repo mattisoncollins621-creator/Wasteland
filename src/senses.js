@@ -30,7 +30,8 @@ export function lightAtHour(hour) { return hour >= 7 && hour < 18 ? 1 : hour >= 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 /** How far off `target` can be seen right now, in metres (by the light, how it moves, and its Sneak). */
 export function seenFrom(target) {
-  let r = SENSES.far * light.now;
+  // (By the light on them, where that is known, which it is for you: src/dark.js. `cover`: how much grass or a bush hides of them, crouched in it.)
+  let r = SENSES.far * (target.lit ?? light.now) * (target.crouched ? target.cover ?? 1 : 1);
   if (target.crouched) r *= SENSES.crouch * (1 - SENSES.sneakSkill * (target.sheet?.skills.sneak ?? 0) / 100);
   if (target.running) r *= SENSES.run; else if ((target.speed ?? 1) < 0.2) r *= SENSES.still;
   return r;
@@ -40,6 +41,7 @@ export function seenFrom(target) {
  * line of sight.
  */
 export function sees(watcher, target, area) {
+  if (watcher.blind) return 0;                 // (hears, and does not see: whoever has no eyes for you is made with `blind`, D-151)
   const w = watcher.fightPos(_a), t = target.fightPos(_b);
   const dx = t.x - w.x, dz = t.z - w.z, d = Math.hypot(dx, dz);
   if (Math.abs(t.y - w.y) > 4) return 0;
@@ -49,9 +51,11 @@ export function sees(watcher, target, area) {
     const want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - watcher.facing), Math.cos(want - watcher.facing)));
     if (off > SENSES.view) return 0;
   }
-  const up = (watcher.fightTall ?? 0.5) * 0.7;
-  if (!area.lineOfSight([w.x, w.y + up, w.z], [t.x, t.y + (target.crouched ? 0 : 0.55), t.z])) return 0;
-  return Math.max(0.12, 1 - d / range);
+  const up = (watcher.fightTall ?? 0.5) * 0.7, eye = [w.x, w.y + up, w.z], y = t.y + (target.crouched ? 0 : 0.55);
+  if (area.lineOfSight(eye, [t.x, y, t.z])) return Math.max(0.12, 1 - d / range);
+  // (Leaning out round a corner: your head and a shoulder are there to be seen, and not much else of you.)
+  const L = target.leanAt; if (L && d < range * 0.7 && area.lineOfSight(eye, [t.x + L.x, y, t.z + L.z])) return Math.max(0.08, (1 - d / range) * 0.5);
+  return 0;
 }
 /** One step of a watcher's noticing: `seen` from sees(), over `dt` seconds. Returns the new awareness (0..1). */
 export function notice(aware, seen, dt, target = null) {

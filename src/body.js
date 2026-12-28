@@ -22,7 +22,7 @@ import { gloveSheet, handMark } from './base.js';
 import { toolMesh } from './work.js';
 import { GLOVED, makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
-import { STROKE_REACH, twoHanded, CLIMB } from './player.js';
+import { STROKE_REACH, twoHanded, CLIMB, LEAN } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
 import { weaponMesh } from './bar.js';
 import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
@@ -189,7 +189,7 @@ export class PlayerBody {
    *  'punch' (side: 1 the right fist, -1 the left; at: the point on the other's body the fist goes to, or null for
    *  straight out; heavy: the big one; windup: seconds until it lands, which is when the fist is furthest out). */
   play(kind, at = null, side = 1, { heavy = false, windup = 0.18, swing = null, bar = false } = {}) {
-    let dur = { reach: 0.42, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4, parry: 0.42, turned: 0.6 }[kind]; if (!dur) return;
+    let dur = { reach: 0.42, lamp: 1.15, throw: 0.4, shove: 0.42, door: 0.5, punch: 0.4, parry: 0.42, turned: 0.6 }[kind]; if (!dur) return;
     if (kind === 'punch') dur = windup + (bar ? (heavy ? 0.66 : 0.54) : heavy ? 0.54 : 0.44);
     // (A throw: the wind of it, when the hand is on the thing, then the follow-through. swing: how it is thrown.)
     if (kind === 'throw') dur = windup + 0.34;
@@ -335,7 +335,7 @@ export class PlayerBody {
       // The shoulders turn into a blow (the hip turn: the side that punches comes forward), and wind back for a heavy one.
       const A = this.act?.kind === 'punch' ? this.act : null, wantTwist = A ? turnOf(A) : this.charge ? -0.3 * this.charge : 0;
       this.twist += (wantTwist - this.twist) * (A ? 1 : Math.min(1, dt * 14));
-      obj.rotation.set(this.lean, yaw + Math.PI + this.twist, 0);
+      obj.rotation.set(this.lean, yaw + Math.PI + this.twist, (player.leaning || 0) * 0.22);      // (over to the side you lean to, from the feet: D-151)
       obj.position.set(player.pos.x, feetY, player.pos.z);
       obj.updateMatrixWorld(true);
       const n = this.bones.Head.getWorldPosition(_a);
@@ -343,6 +343,7 @@ export class PlayerBody {
       obj.position.x += player.pos.x - lx * this.back - n.x; obj.position.z += player.pos.z - lz * this.back - n.z;
       // (Your shoulders go in with your head, as you lean into a blow: D-136. Left behind it, the arm came out from behind your eyes and fell short.)
       if (own && player.kick.fwd) { obj.position.x += fx * player.kick.fwd; obj.position.z += fz * player.kick.fwd; }
+      if (player.leaning) { const o = player.leaning * LEAN.out * 0.92; obj.position.x += rx * o; obj.position.z += rz * o; }
       if (this.lean > 0.01) obj.position.y += (feetY + this.headRest.y - n.y) * Math.min(1, this.lean * 4);
       // Crouched, the body is set so its own neck is under your eyes (the clip's crouch is not exactly as deep as
       // the view's): from your eyes you see your knees in front of you, not the inside of your chest.
@@ -660,6 +661,13 @@ export class PlayerBody {
         let to = at(V, 0.06, -0.12, 0.44), fd = V.F;
         if (act.at) { fd = act.at.clone().sub(cam); const far = fd.length(); fd.normalize(); to = cam.clone().addScaledVector(fd, Math.min(far, 0.46)).addScaledVector(V.R, 0.05).addScaledVector(V.U, -0.06); }
         out.r = { p: home.lerp(to, reach), f: fd.clone().addScaledVector(V.U, 0.25).addScaledVector(V.R, -0.1).normalize(), n: dirn(V, -0.35, -1, 0.1), w: u < 0.9 ? 1 : 0, hand: u < 0.3 ? 'cup' : 'grip' };
+      } else if (act.kind === 'lamp') {
+        // Up to a hanging lantern (D-151): one hand steadies it by its foot, the other goes to its little door; there until the flame is seen to, and down again.
+        const V = frame(1), reach = u < 0.32 ? ease(u / 0.32) : u < 0.72 ? 1 : 1 - ease((u - 0.72) / 0.28), up = new THREE.Vector3(0, 1, 0), way = act.at.clone().sub(cam); way.y = 0; const d = way.length() || 1; way.multiplyScalar(1 / d); const side = new THREE.Vector3(-way.z, 0, way.x);
+        const to = (r, y) => { const p = act.at.clone().addScaledVector(side, r).addScaledVector(up, y).addScaledVector(way, -0.1), v = p.clone().sub(cam), l = v.length(); return l > 0.72 ? cam.clone().addScaledVector(v, 0.72 / l) : p; };
+        const fiddle = u > 0.34 && u < 0.7 ? 0.012 * Math.sin(u * 60) : 0, w = u < 0.93 ? 1 : 0;
+        out.r = { p: at(V, 0.24, -0.4, 0.26).lerp(to(0.1, -0.03 + fiddle), reach), f: up.clone().addScaledVector(way, 0.55).addScaledVector(side, -0.35).normalize(), n: side.clone().multiplyScalar(-1).addScaledVector(way, 0.4).normalize(), w, hand: u > 0.28 && u < 0.72 ? 'grip' : 'cup' };
+        out.l = { p: at(V, -0.24, -0.4, 0.26).lerp(to(-0.07, -0.2), reach), f: up.clone().addScaledVector(way, 0.7).addScaledVector(side, 0.3).normalize(), n: up.clone().addScaledVector(side, 0.8).normalize(), w, hand: 'cup' };
       } else if (act.kind === 'punch') {
         // One fist to the point on the other's body it was thrown at (or straight out along your line of sight), on through, and
         // round below your view to where it waits (src/blows.js, `ownFist`); the other stays up. It is furthest out at the moment the blow lands.

@@ -42,6 +42,9 @@ export const PAD_LOOK = { turn: 3.8, tilt: 2.7 };
 //   which the mark goes back to the middle; the side you chose stays (D-135), until you flick to another.
 // Sneaking (step 5b, D-080): crouched you are lower (drop: metres your eyes come down), slower (pace: a share of a
 // walk), quieter and harder to see (src/senses.js). step: seconds between the noises your feet make.
+// Leaning (phase 4, build 5, D-151): hold V and a side to put your head round a corner. out: metres your head goes; roll: radians your view lies over; low: how
+// far your eyes come down with it; room: metres kept from a wall on that side; ease: how quickly.
+export const LEAN = { out: 0.42, roll: 0.17, low: 0.05, room: 0.2, ease: 9 };
 export const SNEAK = { drop: 0.55, pace: 0.5, step: 0.45 };
 // Your gun hand (D-080). aimPace: how much slower you walk while aiming; kick: how hard a shot knocks your view
 // (it springs back: your aim is not moved); moving: how much each metre a second of your own speed widens the spread.
@@ -242,7 +245,7 @@ export class Player {
     this.chain = []; this.chainT = 0;
     // Sneaking and the gun (D-080): crouched or not, how fast you are moving (for whoever is watching), the gun in
     // your hand (armed: drawn; loaded: rounds in it; cool: until the next shot; reloading: seconds left; aiming).
-    this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0;
+    this.crouched = false; this.speed = 0; this.stepT = 0; this.viewDrop = 0; this.leaning = 0; this.leanAt = null; this.earTo = 0; this.ear = 0;
     // Momentum and the walking view (D-083).
     this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, k: 1, lean: 0, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
     // What F raises (D-133): your fists (null) or 'pry_bar'; and whether what you carry is in your left hand, the right free.
@@ -281,7 +284,7 @@ export class Player {
   get locked() { return document.pointerLockElement === this.dom; }
 
   enter(area, pos, yaw = 0) {
-    this.area = area; this.swing = null; this.swimming = false; this.lastFeet = undefined; this.ladder = null; this.ladderCool = 0; this.haulAt = null;
+    this.area = area; this.swing = null; this.leaning = 0; this.leanAt = null; this.swimming = false; this.lastFeet = undefined; this.ladder = null; this.ladderCool = 0; this.haulAt = null;
     area.hero = this; this.blow = null;                     // creatures and townsfolk know who the player is (src/combat.js)
     this.guarding = false; this.guardT = 0; this.dodge = null; this.dodgeCool = 0; this.step = null; this.knockV.set(0, 0, 0); this.punchView = null; this.charging = false;
     this.body = area.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + PLAYER.halfHeight + PLAYER.radius + 0.05, pos[2]));
@@ -370,6 +373,8 @@ export class Player {
       if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
     if (this.down) fx = fz = 0;                                  // on the ground you go nowhere
+    // (V held, or LB: a side is not a step that way but your head round the corner. D-151.)
+    { const on = this.enabled && (k.has('KeyV') || pad.lean) && !this.sitting && !this.swimming && !this.ladder && !this.kneel && !this.lock && !this.dragging; const side = on ? Math.max(-1, Math.min(1, fx)) : 0; if (on) fx = 0; this.lean(side, dt); }
     // (Down on a knee over somebody: a step gets you up. Until a blow on its way has landed you stay.)
     if (this.kneel && (fx || fz)) { if (this.blow) fx = fz = 0; else this.getUp(); }
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
@@ -508,7 +513,7 @@ export class Player {
       if (stepping) { const was = Math.floor(B.t + 0.5); B.t += went / (BOB.step[0] + BOB.step[1] * this.speed); if (Math.floor(B.t + 0.5) > was) this.onAct?.('step', this.crouched ? 0.35 : this.running ? 1 : 0.7); } }
     if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
       this.stepT = SNEAK.step;
-      this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'], this, 'step');
+      this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'] * (this.tread?.() ?? 1), this, 'step');      // (tread: what is underfoot, and what else there is to hear: src/hush.js)
       if (this.crouched && sheet && this.area.watched?.().most > 0.05) sheet.use('sneak', 0.5);      // creeping past someone trains Sneak
     }
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
@@ -1078,12 +1083,21 @@ export class Player {
   setLook(height) { this.eyeOffset = (height - 1.80) * PLAYER.eyeShare; if (this.area) this.syncCamera(); }
   /** The eyes at a measured height above the feet (the made body's own: src/body.js). */
   setEyeHeight(h, scale = 1, armLen = null) { this.eyeOffset = h - PLAYER.halfHeight - PLAYER.radius - PLAYER.eye; this.bodyScale = scale; this.armLen = armLen; if (this.area) this.syncCamera(); }
+  /** Lean toward a side: -1 all the way left, 1 all the way right, 0 upright; as far as there is room for your head. */
+  lean(side, dt) {
+    let want = side; if (want && this.area) {
+      const sg = Math.sign(want), rx = Math.cos(this.yaw) * sg, rz = -Math.sin(this.yaw) * sg, hit = this.area.wallAt({ x: this.pos.x, y: this.pos.y + this.eye - this.viewDrop, z: this.pos.z }, { x: rx, y: 0, z: rz }, LEAN.out + LEAN.room);
+      if (hit) want = sg * Math.min(Math.abs(want), Math.max(0, hit.dist - LEAN.room) / LEAN.out);
+    }
+    this.leaning += (want - this.leaning) * Math.min(1, dt * LEAN.ease); if (Math.abs(this.leaning) < 0.004 && !want) this.leaning = 0;
+    if (Math.abs(this.leaning) > 0.2) { const o = this.leaning * LEAN.out; (this.leanAt ??= { x: 0, z: 0 }).x = Math.cos(this.yaw) * o; this.leanAt.z = -Math.sin(this.yaw) * o; } else this.leanAt = null;
+  }
   syncCamera() {
     const K = this.kick, B = this.bob;
     // (The walking view: down a little at each footfall, across from foot to foot; and the dip of a landing.)
     const less = B.k * (this.armed && this.gun.aiming ? BOB.aiming : 1), a = B.on && !this.sitting && !this.swimming ? B.amp * less : 0;
-    const swing = Math.sin(B.t * Math.PI), down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * swing, over = -a * BOB.roll * swing + (B.on ? B.lean * less : 0);
-    this.camera.position.set(this.pos.x - Math.sin(this.yaw) * K.fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down, this.pos.z - Math.cos(this.yaw) * K.fwd - Math.sin(this.yaw) * across);
+    const swing = Math.sin(B.t * Math.PI), down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * swing + this.leaning * LEAN.out, over = -a * BOB.roll * swing + (B.on ? B.lean * less : 0) - this.leaning * LEAN.roll + (this.ear || 0) * 0.24;
+    const fwd = K.fwd + (this.ear || 0) * 0.16; this.camera.position.set(this.pos.x - Math.sin(this.yaw) * fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down - Math.abs(this.leaning) * LEAN.low, this.pos.z - Math.cos(this.yaw) * fwd - Math.sin(this.yaw) * across);
     const S = this.swayAt; this.camera.rotation.set(this.pitch + K.pitch + S[1], this.yaw + K.yaw + S[0], K.roll + this.lieRoll + S[2] + over);
   }
 
@@ -1116,6 +1130,8 @@ export class Player {
     this.stoop = !!this.kneel && !D;
     const drop = lying ? FALL.drop : this.stoop ? GROUND.drop : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
+    // (Your ear to a door: src/listen.js.)
+    this.ear = (this.ear || 0) + ((this.earTo || 0) - (this.ear || 0)) * Math.min(1, dt * 7);
     this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
   }
   /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */

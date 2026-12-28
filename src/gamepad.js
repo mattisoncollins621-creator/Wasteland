@@ -5,6 +5,7 @@
 //   left stick: move (click it: run)     right stick: look
 //   RB: light attack    RT: heavy attack    LT: block (just as a blow lands: a counter)    B: dodge
 //   A: jump, and Play on the menu      X: use, take, talk (E)     Y: fists up or down
+//   LB held: lean, with the left stick (D-151)     D-pad up held: whistle
 //   D-pad up: wait     D-pad down: pack     Start: the menu     right stick click: lock on or let go
 // Locked on to someone (src/player.js), the right stick aims your blow instead of turning you.
 // (Written without a controller: Claude cannot hold one. Stick speed and dead zone are Matt's to judge.)
@@ -70,7 +71,7 @@ export function pollPad(stick, on) {
   const pads = navigator.getGamepads?.() || []; let p = null;
   for (const g of pads) if (g && g.connected && g.mapping === 'standard') { p = g; break; }
   pad = p;
-  if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = false; was.any = false; useController(false); } return false; }   // (unplugged: back to the keys)
+  if (!p) { if (was.any) { stick.x = stick.z = stick.lookX = stick.lookY = 0; stick.run = stick.jump = stick.lean = false; was.any = false; useController(false); } return false; }   // (unplugged: back to the keys)
   if (!was.any) useController(true);        // (a controller already plugged in when the page loads: no event says so)
   was.any = true;
   stick.x = axis(p.axes[0] || 0); stick.z = axis(p.axes[1] || 0);
@@ -78,7 +79,7 @@ export function pollPad(stick, on) {
   stick.lookX = Math.sign(lx) * Math.abs(lx) ** PAD.curve; stick.lookY = Math.sign(ly) * Math.abs(ly) ** PAD.curve;   // finer near the middle, quick at the edge
   const held = (i) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > PAD.trigger); };
   if (held(B.LS)) was.run = true; if (!stick.x && !stick.z) was.run = false;   // click the stick to run until you stop
-  stick.run = !!was.run; stick.jump = held(B.A);
+  stick.run = !!was.run; stick.jump = held(B.A); stick.lean = held(B.LB);
   if (!input.pad && Math.max(Math.abs(stick.x), Math.abs(stick.z), Math.abs(lx), Math.abs(ly)) > 0.5) useController(true);
   for (const [name, i] of Object.entries(B)) {
     const h = held(i);

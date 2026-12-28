@@ -8,6 +8,7 @@ import { NPC } from '../npc.js';
 import { loadCharacters } from '../assets.js';
 import { makeRug, wearMark } from '../models/signs.js';
 import { HOUSE, houseOpenings } from '../models/house.js';
+import { looseBoard } from '../models/street.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
@@ -69,6 +70,8 @@ export async function buildHouse(index = 0) {
   { const m = wearMark('water_ring', 0.8); m.rotation.x = -Math.PI / 2; m.position.set(-s * 0.3, H + 0.004, D / 2 - 1.15); look(m, [0, 0, 0]); }   // splashes in front of the tub
   ceilingBulb(a, look, [s * 1.2, 2 * H - 0.2, 0], 0.6);
   look(makeRug(1.2), [s * 1.6, H, 0.3]);
+  // (A loose board on the way from the stairs to her bed and her chest: whoever lives here steps over it. D-151, src/hush.js.)
+  { const b = looseBoard(1.15, 0.2); b.rotation.y = Math.PI / 2; const o = new THREE.Group(); o.add(b); o.position.set(s * 0.35, H, -0.75); a.group.add(o); a.creaks = [{ x: s * 0.35, z: -0.75, y: H, hx: 0.1, hz: 0.57, mesh: o, tilt: 0.05, up: 0.016 }]; }
   { const m = wearMark('water_ring', 0.7); m.rotation.x = -Math.PI / 2; m.position.set(s * 0.4, 0.004, 2.0); look(m, [0, 0, 0]); }
 
   // Small things to knock about.

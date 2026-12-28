@@ -16,6 +16,8 @@ import { box } from '../models/kit.js';
 import { FOLDED, loadFolded } from '../models/clothes.js';
 import { STORE_EXIT } from './town.js';
 
+/** Who shops here, and when. */
+export const STORE_CROWD = { list: (count) => Array.from({ length: count ? Math.min(3, Math.max(1, Math.round(count / 20))) : 0 }, (_, i) => i + 20), hours: (i) => [7.5 + (i % 3) * 1.5, 17.6 - (i % 2) * 2] };
 export async function buildStore() {
   await Promise.all([loadCharacters(), loadFolded()]);
   const W = STORE.w, D = STORE.d, H = STORE.wall;
@@ -119,8 +121,7 @@ export async function buildStore() {
 
   // Customers in shop hours (D-071); the back room is nobody's but the Teagues'.
   a.fillers = {
-    list: (count) => Array.from({ length: count ? Math.min(3, Math.max(1, Math.round(count / 20))) : 0 }, (_, i) => i + 20),
-    hours: (i) => [7.5 + (i % 3) * 1.5, 17.6 - (i % 2) * 2],
+    ...STORE_CROWD,
     door: () => [STORE.doorX, 0, D / 2 - 1.1],
   };
 

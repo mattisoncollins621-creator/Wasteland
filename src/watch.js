@@ -36,10 +36,12 @@ export const WATCH = {
  * shot: how much further than others they hear one; cry: metres off people crying out over a killing are heard; quick: seconds until they are off
  * most, looks: how long they are at it, and how many places each looks into: for a noise, for a beating, for a killing; round: metres from there they look; look: seconds at each; walk: how fast between them
  * out: seconds until the first who was off duty is out of the visitor center's door, and between them; red: game minutes, and metres from it, that a weapon in your hand by somebody just struck down is being caught at it
+ * camp: you by the visitor center's door with a gun, metres from it and in view of it (or one of them struck down there, seconds ago): they do not come out of it one by one, but wait for
+ *   each other (wait: seconds) and come round the side of the building together (apart: metres between them): D-151; Matt, Dec 28: "it's easy to kill all of the Guard if you're standing right outside"
  * hot: game minutes after a killing in which there is no talking first: it is the clubs at once (hands down and standing still is still giving up)
  * tip: seconds until word of where you were just seen gets to them, with a killer about; inside: seconds until they come in at the door of the building you are in
  */
-export const HUNT = { shot: 1.35, cry: 42, quick: 0.7, most: { noise: 40, hurt: 55, kill: 80 }, looks: { noise: 2, hurt: 4, kill: 6 }, round: [6, 19], look: 2.5, walk: 2.9, out: [3, 3.5], red: [14, 24], tip: 5, inside: [8, 13], hot: 24 };
+export const HUNT = { shot: 1.35, cry: 42, quick: 0.7, most: { noise: 40, hurt: 55, kill: 80 }, looks: { noise: 2, hurt: 4, kill: 6 }, round: [6, 19], look: 2.5, walk: 2.9, out: [3, 3.5], red: [14, 24], tip: 5, inside: [8, 13], hot: 24, camp: [27, 60], wait: [4.5, 6.5], apart: 1.3 };
 /** Bird shot has spread by here: it hurts less. */
 const FAR = { ...GUNS.watch_shotgun, damage: [22, 36] };
 const _v = new THREE.Vector3();
@@ -51,7 +53,7 @@ const IDS = ['gus', 'remy', 'nola'], flat = (a, b) => Math.hypot(a.x - b.x, a.z 
  * places(): [{ at: [x, z], r }] what there is to creep about; say(n, text): a line said out loud near you; lockUp(n, how): off to it;
  * workOff(kind, n): a sheet to work it off by; working(): whether one is open; heard(kind); shot(n, foe, res): a gun has gone off.
  */
-export function makeWatch({ player, area, director, crimes, standing, talk, barks, dead, ready, light, dark, places, say, lockUp, workOff, burns = () => false, working = () => false, heard = () => {}, shot = () => {} }) {
+export function makeWatch({ player, area, director, crimes, standing, talk, barks, dead, ready, light, dark, places, say, lockUp, workOff, visitor = () => null, burns = () => false, working = () => false, heard = () => {}, shot = () => {} }) {
   let hunt = null, tip = null;
   const S = () => crimes.state, A = () => S().asked, L = W.watch, Y = W.you, now = () => clock.total, id = (n) => n.person.id;
   let body = null, job = null, chase = null, follow = null, crept = 0, glance = 0, turn = 0, stillFor = 0, hush = 0;
@@ -233,7 +235,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   function hunting(dt) {
     const H = hunt, P = player.pos; H.t += dt; if (H.what !== 'noise' && !bad().length) return called();
     if (H.what === 'kill') for (const n of members()) if (up(n) && !H.who.has(n) && n.canBeSent()) { director.hold(id(n)); H.who.add(n); }
-    if (H.out?.ids.length && (H.out.t -= dt) <= 0) { const k = H.out.ids.shift(), n = director.hold(k, director.doorOf('hall')); H.out.t = HUNT.out[1]; if (n) { arm(n); H.who.add(n); } }
+    if (H.out?.ids.length && (H.out.t -= dt) <= 0) for (const n of outOf(H.out)) { arm(n); H.who.add(n); }
     if (H.wait > 0) { H.wait -= dt; return; }
     let i = 0;
     for (const n of [...H.who]) {
@@ -258,6 +260,25 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   }
   /** While one of them is coming over to you, the others close in behind. */
   function closing(dt) { for (const n of hunt.who) { if (n === job.n || !up(n) || !n.canBeSent()) continue; if (flat(n.obj.position, player.pos) > 5) step(n, dt, beside(n, 4), WATCH.come * 1.4); else { n.chaseEnd(); if (n.spot) n.spot.yaw = n.swim ? n.yaw : Math.atan2(player.pos.x - n.obj.position.x, player.pos.z - n.obj.position.z); } } }
+  /** Whether whoever comes out of the visitor center's door now would walk into your gun. */
+  let fell = -1e9;
+  function camped() {
+    const a = area(); if (a?.id !== 'town' || player.gone) return false; const d = director.doorOf('hall'), at = { x: d[0], z: d[2] }; if (performance.now() - fell < HUNT.camp[1] * 1000 && flat(player.pos, at) < HUNT.camp[0]) return true;
+    return player.armed && flat(player.pos, at) < HUNT.camp[0] && a.lineOfSight([player.pos.x, player.pos.y + 0.7, player.pos.z], [d[0], d[1] + 1.3, d[2] + 0.3]);
+  }
+  /** Beside the building, out of your sight: the place each of `n` of them comes from (the back way out of it). */
+  function sides(n) {
+    const B = visitor(), a = area(), P = player.pos, eye = [P.x, P.y + 0.7, P.z], out = []; if (!B) return Array(n).fill(director.doorOf('hall'));
+    for (const sg of [-1, 1]) for (const v of [0.42, 0.1, -0.25, -0.6]) { const x = B.x + sg * (B.w / 2 + 1.1), z = B.z + v * B.d, q = a.onNav(x, 0, z); if (Math.hypot(q.x - x, q.z - z) > 1.2 || a.lineOfSight(eye, [q.x, q.y + 1.3, q.z])) continue; out.push({ sg, q, d: flat(q, P) }); }
+    if (!out.length) return Array(n).fill(director.doorOf('hall')); out.sort((x, y) => x.d - y.d); const first = out[0], same = out.filter((o) => o.sg === first.sg);
+    return Array.from({ length: n }, (_, i) => { const o = same[i] || first, s = same[i] ? 0 : i * HUNT.apart, q = a.onNav(o.q.x, 0, o.q.z - s); return [q.x, q.y, q.z]; });
+  }
+  /** Whoever is next out of the visitor center (`O`: { t, ids }), as they come: one after another by its door, or all of them together from its side if you are waiting at the door for them. */
+  function outOf(O) {
+    if (!O.ids.length) return []; if (!camped()) { O.all = false; O.t = HUNT.out[1]; const n = director.hold(O.ids.shift(), director.doorOf('hall')); return n ? [n] : []; }
+    if (!O.all) { O.all = true; O.t = HUNT.wait[0] + Math.random() * (HUNT.wait[1] - HUNT.wait[0]); return []; }
+    const ids = O.ids.splice(0), at = sides(ids.length); O.all = false; O.t = HUNT.out[1]; api.together = { n: ids.length, at, t: performance.now() }; return ids.map((k, i) => director.hold(k, at[i])).filter(Boolean);
+  }
   /** Called off. */
   function called() { const H = hunt; hunt = null; for (const n of H?.who || []) if (!n.gone && job?.n !== n && body?.n !== n) let_(n); }
   /** Where whoever told of it last saw you, or else where it was done: on this map, or the door of the building it was in. */
@@ -332,9 +353,9 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   /** A killing turns out all three, and with one of them after you already as well: the others come from the visitor center, one after another. */
   function turnOut(dt) {
     const C = chase; if (!C?.kill || area().id !== 'town') return; const O = (C.out ??= { t: HUNT.out[0] }); if ((O.t -= dt) > 0) return; O.t = HUNT.out[1];
-    const k = IDS.filter((x) => !dead(x) && !director.out?.has(x) && C.call?.k !== x && !members().some((n) => id(n) === x)).sort((a, b) => (b === keeper()) - (a === keeper()))[0], n = k && director.hold(k, director.doorOf('hall')); if (n) { C.who.add(n); arm(n); }
+    O.ids = IDS.filter((x) => !dead(x) && !director.out?.has(x) && C.call?.k !== x && !members().some((n) => id(n) === x)).sort((a, b) => (b === keeper()) - (a === keeper())); for (const n of outOf(O)) { C.who.add(n); arm(n); }
   }
-  function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; chase.call = null; const a = area(), at = a.id === 'town' ? director.doorOf('hall') : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
+  function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; if (area().id === 'town' && !c.all && camped()) { c.all = true; c.t = HUNT.wait[0]; return; } chase.call = null; const a = area(), at = a.id === 'town' ? (camped() ? sides(1)[0] : director.doorOf('hall')) : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
   const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === keeper()); };      // (they want you down, not dead: src/combat.js)
   function fire(n, d) {
     const G = GUNS.watch_shotgun; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');
@@ -370,13 +391,17 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       director.hold(id(n)); signal = { n, at: { ...at }, t: 0, there: null, next: 0 }; const t = flareLine(FL.going, n); if (t && flat(n.obj.position, player.pos) < 30) say(n, t); signal.went = t; return n;
     },
     get signalled() { return signal; },
-    HUNT, get hunt() { return hunt; }, lookFor,
+    HUNT, get hunt() { return hunt; }, lookFor, camped, sides,
+    /** Whether they have something to do with somebody just now, and are not to be sent off to look at noises (src/stealth.js). */
+    occupied: (n) => !!chase || job?.n === n || body?.n === n || signal?.n === n || !!hunt?.who.has(n),
+    /** They have come on you hiding, had their say and can prove nothing: nobody asks about it, or about a light, again that night. */
+    met() { A().creep = now(); A().light = nightOf(); },
     /** A shot (`loud`: metres it carries to anybody), or people crying out over a killing: whoever of them hears it runs to see. Their own shots are not news to them. */
     heard(pos, loud, by = null, shot = true) {
       if (!api.on || by?.gear || !area() || chase) return null; const at = P3(pos), kind = bad().length ? (killer() ? 'kill' : 'hurt') : 'noise'; if (area().id !== 'town') { if (shot) comeIn(kind); if (!members().length) return null; }
       const far = shot ? loud * HUNT.shot : loud, who = members().filter((n) => up(n) && flat(n.obj.position, at) < far); if (who.length) return lookFor(at, kind, who);
       // (Nobody of them left on their feet out here: a shot brings the next of them out of the visitor center, whoever has the gun first.)
-      if (!shot || area().id !== 'town' || hunt || members().some(up)) return null; const k = keeper(), n = k && !members().some((m) => id(m) === k) && director.hold(k, director.doorOf('hall')); if (!n) return null; arm(n); return lookFor(at, kind, [n]);
+      if (!shot || area().id !== 'town' || hunt || members().some(up)) return null; const k = keeper(), n = k && !members().some((m) => id(m) === k) && director.hold(k, camped() ? sides(1)[0] : director.doorOf('hall')); if (!n) return null; arm(n); return lookFor(at, kind, [n]);
     },
     /** A crime has been proved (src/crimes.js): for a beating or a killing they do not wait to come across you. */
     wanted(c) { if (!api.on || !area() || (c.kind !== 'kill' && c.kind !== 'hurt')) return; if (chase) { chase.kill ||= c.kind === 'kill'; return; } if (area().id !== 'town') comeIn(c.kind); const at = lastSeen(c); if (at) lookFor(at, c.kind); },
@@ -393,6 +418,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     /** Each frame of play. */
     tick(dt) {
       if (player.gone || !area() || !api.on) return;
+      if (area().id === 'town') { const d = director.doorOf('hall'); for (const n of area().npcs) if (n.person?.watch && !n.fellSeen && (n.state === 'dead' || n.state === 'down') && Math.hypot(n.obj.position.x - d[0], n.obj.position.z - d[2]) < 14) { n.fellSeen = true; fell = performance.now(); } }
       if (follow && area().id === follow.to && (follow.eta -= dt) <= 0) {
         // (With you in the doorway they wait for you to move, a few seconds, and then come in beside you.)
         const F = follow; let at = (area().arrivedAt || area().spawn).pos; const yaw = (area().arrivedAt?.yaw || 0); if (Math.hypot(at[0] - player.pos.x, at[2] - player.pos.z) < 1.4) { if ((F.waited = (F.waited || 0) + 1) < 8) { F.eta = 0.5; return; } const q = area().onNav(at[0] + Math.cos(yaw) * 1.5, at[1], at[2] - Math.sin(yaw) * 1.5); at = [q.x, q.y, q.z]; }
@@ -408,7 +434,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       if (hunt) { if (!talk.open) hunting(dt); return; }
       if ((glance -= dt) > 0 || hush > 0) return; glance = 0.25; if (!body && !crimes.wanted().length && (turn = (turn + 1) % 4) === 0) bodies(); if (player.down || talk.open) return;
       for (const n of members()) {
-        if (!up(n) || ((body?.n === n || signal?.n === n) && !crimes.wanted().length)) continue; const d = flat(n.obj.position, p);
+        if (!up(n) || ((body?.n === n || signal?.n === n) && !crimes.wanted().length)) continue; if (api.wary?.(n) && !crimes.wanted().length) continue; const d = flat(n.obj.position, p);
         if ((n.state === 'fight' && n.foe === player) || (n.state === 'hit' && n.foe === player)) { begin([n]); return; }        // (somebody has swung at them)
         if (d > WATCH.sees || !(n.seesHero > 0) || !n.canBeSent()) continue; const why = reason(n); if (!why) continue;
         director.hold(id(n)); job = { n, why, t: 0 }; if (why === 'arrest' && (drawn() || hot())) { job = null; begin([n]); } return;

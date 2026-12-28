@@ -20,6 +20,8 @@ const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 const hash01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const toWorld = ([x, z], [px, pz], rot) => [px + x * Math.cos(rot) + z * Math.sin(rot), pz - x * Math.sin(rot) + z * Math.cos(rot)];
 
+/** Who drinks here, and when: how many for the number of people on the menu, and the hours each of them is in (src/listen.js hears them through the door). */
+export const PUB_CROWD = { list: (count) => Array.from({ length: count ? Math.min(12, Math.max(5, Math.round(count / 4))) : 0 }, (_, i) => i + 3), hours: (i) => { const u = hash01(i), v = hash01(i * 31 + 7); return [i % 4 === 0 ? 7.5 + u * 2 : 11 + u * 6.5, 20.5 + v * 2.6]; } };
 export async function buildPub() {
   await loadCharacters();
   const a = new Area('pub', 'the pub');
@@ -198,8 +200,7 @@ export async function buildPub() {
 
   // Patrons (D-071): a few through the day, most in the evening, nobody after closing.
   a.fillers = {
-    list: (count) => Array.from({ length: count ? Math.min(12, Math.max(5, Math.round(count / 4))) : 0 }, (_, i) => i + 3),
-    hours: (i) => { const u = hash01(i), v = hash01(i * 31 + 7); return [i % 4 === 0 ? 7.5 + u * 2 : 11 + u * 6.5, 20.5 + v * 2.6]; },
+    ...PUB_CROWD,
     door: () => [2, 0, D / 2 - 1.1],
   };
 

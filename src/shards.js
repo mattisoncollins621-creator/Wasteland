@@ -24,6 +24,8 @@ export const BREAKS = {
   plate: { lose: 3.2, pieces: 12, size: [0.03, 0.1], colours: [[0.82, 0.78, 0.66], [0.74, 0.7, 0.58], [0.6, 0.55, 0.45]], sound: 'breakPlate', loud: 14 },
   jug: { lose: 3.8, pieces: 16, size: [0.03, 0.11], colours: [[0.62, 0.34, 0.2], [0.52, 0.28, 0.17], [0.72, 0.45, 0.3]], sound: 'breakMug', loud: 14 },
   lantern: { lose: 3.0, pieces: 14, size: [0.026, 0.08], colours: [[0.75, 0.8, 0.74], [0.6, 0.68, 0.62], [0.33, 0.45, 0.38], [0.3, 0.2, 0.14]], sound: 'breakLantern', fire: true, fireSound: 'breakLanternFire', loud: 15 },
+  // (A street lamp's panes, or an electric bulb: src/snuff.js. Never a loose thing.)
+  lamp: { lose: 99, pieces: 18, size: [0.03, 0.12], colours: [[0.8, 0.82, 0.74], [0.66, 0.7, 0.62], [0.88, 0.86, 0.76]], sound: 'breakGlass', loud: 17 },
   molotov: { lose: 2.6, pieces: 16, size: [0.026, 0.085], colours: [[0.32, 0.55, 0.4], [0.22, 0.42, 0.3], [0.45, 0.68, 0.52]], sound: 'breakGlass', onBody: 'breakGlassBody', fire: true, fireSound: 'fireBomb', loud: 18 },
 };
 // (What is left of a thing that has burned: charcoal, or ash. Nothing breaks into these: src/blaze.js.)

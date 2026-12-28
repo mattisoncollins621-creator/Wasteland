@@ -5,6 +5,7 @@
 // its colours from the world's own worn brass, cream and sea green (index.html). The menus are the handbook
 // (src/handbook.js).
 import { input, padMarkup } from './gamepad.js';
+import STEALTH_WORDS from './data/stealth.json';
 const $ = (id) => document.getElementById(id);
 /**
  * The compass. north: the way north lies on the ground, [x, z]. It follows the game's own sun (src/daylight.js),
@@ -167,16 +168,23 @@ export const hud = {
    * is noticing you. Shut: nobody sees you. Opening: someone is starting to. Open: you are seen (and by how many).
    * Red: by someone hostile. The rounds: what is in the gun and what is in your pack, while it is in your hand.
    */
-  senses(w, crouched, gun) {
-    const show = crouched || w.hostile || (w.mostHostile || 0) > 0.05, eye = $('eye');
-    const lvl = !show ? -1 : Math.round(Math.min(1, w.most) * 10), key = `${lvl}|${w.hostile}|${w.count}`;
+  // more (D-151): lit: how much light there is on you (0 to 1); heard: somebody has just heard you, and not seen you; marks: who is noticing you, and which way
+  // they are from where you look: [{ a: radians, to your right; k: how much, 0 to 1; bad }].
+  senses(w, crouched, gun, { lit = 1, heard = false, marks = [] } = {}) {
+    const show = crouched || heard || w.hostile || (w.mostHostile || 0) > 0.05, eye = $('eye'), L = Math.round(Math.min(1, lit) * 12);
+    const lvl = !show ? -1 : Math.round(Math.min(1, w.most) * 10), key = `${lvl}|${w.hostile}|${w.count}|${L}|${heard}`;
+    for (let i = 0; i < 3; i++) {
+      const m = show ? marks[i] : null, el = this._marks?.[i] || (this._marks ??= [...document.querySelectorAll('#marks i')])[i], at = m ? `${Math.round(m.a * 57.3 / 3) * 3}|${Math.round(m.k * 8)}|${!!m.bad}` : '';
+      if (el && el._at !== at) { el._at = at; el.style.opacity = m ? (0.3 + 0.7 * m.k).toFixed(2) : 0; if (m) { el.style.transform = `rotate(${(m.a * 57.3).toFixed(0)}deg)`; el.className = m.bad ? 'bad' : m.k >= 1 ? 'full' : ''; } }
+    }
     if (key !== this._eye) {
       this._eye = key;
       eye.style.display = show ? 'block' : 'none';
       if (show) {
         eye.classList.toggle('hostile', !!w.hostile); eye.classList.toggle('seen', w.most >= 1);
         eye.style.setProperty('--open', (0.12 + 0.88 * Math.min(1, w.most)).toFixed(2));
-        $('eyeNote').textContent = w.most >= 1 ? (w.hostile ? 'Spotted' : `Seen${w.count > 1 ? ' by ' + w.count : ''}`) : w.most > 0.05 ? 'Noticing…' : 'Hidden';
+        eye.style.setProperty('--lit', (L / 12).toFixed(2));
+        $('eyeNote').textContent = heard && w.most < 1 ? STEALTH_WORDS.heard : w.most >= 1 ? (w.hostile ? 'Spotted' : `Seen${w.count > 1 ? ' by ' + w.count : ''}`) : w.most > 0.05 ? 'Noticing…' : 'Hidden';
       }
     }
     const a = gun ? `${gun.reloading ? 'Loading…' : gun.loaded + ' / ' + gun.of} · ${gun.spare} in pack` : '';

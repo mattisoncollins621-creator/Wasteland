@@ -535,9 +535,11 @@ export class Area {
     for (const d of this.dynamics) {
       const F = d.flying; if (!F) continue;
       F.t += dt;
-      const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z);
+      const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z), p = d.body.translation();
+      // (A lamp in its way is broken; and where it first comes down, it is heard: D-151.)
+      if (F.at) this.lampHit?.(F.at, p, Math.max(...d.half), F.by, F.v || v); if (F.v && !F.heard && F.t > 0.12 && Math.hypot(v.x - F.v.x, v.y - F.v.y + 9.8 * dt, v.z - F.v.z) > 2.6) { F.heard = true; this.onThud?.(d, p, F.by); } (F.at ??= {}).x = p.x; F.at.y = p.y; F.at.z = p.z; (F.v ??= {}).x = v.x; F.v.y = v.y; F.v.z = v.z;
       if (F.t > 2.5 || sp < 2.2) { d.flying = null; continue; }
-      const p = d.body.translation(), f = this.flyingOn(d, p);
+      const f = this.flyingOn(d, p);
       if (!f) { this.flyingOnBody(p, v, Math.max(...d.half)); continue; }
       this.thrownBlow(d, f, p, sp);
       if (this.breakOf(d)) (broke ??= []).push([d, { x: -v.x * 0.2, y: Math.abs(v.y) * 0.2, z: -v.z * 0.2 }, f]);
@@ -739,8 +741,8 @@ export class Area {
   noise(pos, loud, by, kind) {
     this.lastNoise = { kind, loud, t: this.time, by }; if (kind === 'shot') this.onBang?.(pos, loud, by);
     for (const f of this.watchers()) if (f !== by && f.onHeard && hears(f, pos, loud, this)) f.onHeard(pos, by, kind);
-    // (A bump, a crash or a shot within hearing wakes a sleeper: step 8, D-096. Footsteps and blows do not.)
-    if (kind === 'bump' || kind === 'crash' || kind === 'shot') for (const n of this.npcs) if (n.asleep && !(n.woken > 0) && hears(n, pos, loud, this) && n.wake(pos)) this.onWoke?.(n, by);
+    // (What each of them makes of it, and whoever is asleep: src/stealth.js, D-151.)
+    this.onNoise?.(pos, loud, by, kind);
   }
   /** A few of the watchers each frame (all of them about four times a second): how aware each is of the player. */
   senseTick(dt, frame) {
@@ -780,6 +782,8 @@ export class Area {
       reach = on ? (on.timeOfImpact ?? on.toi) : gun.range;
     }
     const lying = this.corpseAt(from, dir, reach);
+    // (A lamp or a bulb in the way: it breaks, and the round goes no further. src/snuff.js, D-151.)
+    const lamp = this.lampAlong?.(from, dir, Math.min(dist, lying ? lying.dist : Infinity)); if (lamp) { out.dist = lamp.dist; out.point.set(from.x + dir.x * lamp.dist, from.y + dir.y * lamp.dist, from.z + dir.z * lamp.dist); out.broke = out.lamp = true; this.onLamp(lamp.L, by, dir, 'shot'); return out; }
     if (lying && lying.dist > dist) { const f = gun.push * Math.min(4, first.mass()); first.applyImpulseAtPoint({ x: dir.x * f, y: dir.y * f + 0.3 * f, z: dir.z * f }, out.point, true); out.knocked = true; }
     if (lying) { out.who = lying.who; out.part = lying.part; out.corpse = true; out.dist = lying.dist; out.point.set(from.x + dir.x * lying.dist, from.y + dir.y * lying.dist, from.z + dir.z * lying.dist); return out; }
     // (A dog on its feet: its own shape, not the ball it is to the physics, so that its head and its legs can be hit. D-138.)

@@ -9,10 +9,18 @@
 import * as THREE from 'three';
 import { clock } from './clock.js';
 import { SUN } from './daylight.js';
+import { M } from './models/materials.js';
 
 /** real: how many lamps cast real light at once. reach: metres a lamp's real light carries. pool: the ground pool's
  *  width in metres. near..far: a lamp's real light is full within `near` metres of you and gone by `far`. */
 export const LAMPS = { real: 3, color: 0xffb968, intensity: 11, reach: 10.5, decay: 1.5, pool: 10, poolStrength: 0.5, glow: 1.5, near: 14, far: 24 };
+
+/**
+ * Put out and broken (phase 4, build 5, D-151; Matt, Dec 19: "I want hanging lanterns and light posts to be able to be shot out"). Each lamp is by itself lit,
+ * out or broken, and its glass, its glow, its pool and its light go with it. The ones on the iron posts are too high to reach: those are shot, or have something
+ * thrown at them. hit: metres from the middle of the glass that a round or a thrown thing breaks it at (iron post, lantern); days: until somebody has put up a new one.
+ */
+export const LAMP_OUT = { hit: [0.25, 0.2], days: 3 };
 
 /** How lit the lamps are at `hour`, 0 .. 1: they come up over 20 minutes at dusk and go down over 20 at dawn. */
 export function lampLevel(hour) {
@@ -30,6 +38,13 @@ function softSpot() {
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   soft = new THREE.CanvasTexture(c); soft.colorSpace = THREE.SRGBColorSpace;
   return soft;
+}
+
+/** What is left of a lamp's glass in its frame once it has been broken: jagged teeth round the edges of its four sides, in a box of one metre. */
+function shardsLeft() {
+  const v = [], T = [[-0.5, -0.5, -0.2, -0.5, -0.42, -0.1], [-0.2, -0.5, 0.12, -0.5, -0.06, -0.3], [0.2, -0.5, 0.5, -0.5, 0.46, -0.16], [-0.5, 0.5, -0.5, 0.1, -0.3, 0.5], [0.5, 0.5, 0.18, 0.5, 0.42, 0.2]];
+  for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2, c = Math.cos(a), n = Math.sin(a); T.forEach(([x1, y1, x2, y2, x3, y3], k) => { const f = (k + s) % 2 ? -1 : 1, P = [[x1 * f, y1], [x2 * f, y2], [x3 * f, y3]]; for (const [x, y] of [...P, P[0], P[2], P[1]]) v.push(x * c + 0.5 * n, y, -x * n + 0.5 * c); }); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(v.length / 3 * 2), 2)); g.computeVertexNormals(); return g;
 }
 
 /**
@@ -57,13 +72,34 @@ export function makeStreetLights(points) {
   const poolMat = new THREE.MeshBasicMaterial({ map: softSpot(), color: LAMPS.color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const pool = new THREE.Mesh(poolGeo, poolMat); pool.renderOrder = 2; pool.userData.backdrop = true;
   group.add(glow, pool);
+  // The glass of the iron posts' lamps, all in one draw: lit, or cold, or a few teeth of it left in the frame. (A hanging lantern keeps its own, since it swings.)
+  const fixed = points.map((p, i) => i).filter((i) => points[i].pane), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), at = new THREE.Matrix4();
+  const box = new THREE.BoxGeometry(1, 1, 1), teeth = shardsLeft(), panes = {};
+  for (const [k, geo, mat] of [['lit', box, M.paneGlass()], ['cold', box, M.paneCold()], ['teeth', teeth, M.paneCold()]]) { const m = panes[k] = new THREE.InstancedMesh(geo, mat, Math.max(1, fixed.length)); m.name = `lamp-${k}`; m.frustumCulled = false; for (let i = 0; i < m.count; i++) m.setMatrixAt(i, HIDE); group.add(m); }
+  const down = (p) => p.off || p.broken;
+  /** A lamp's glass, glow and pool as it is now. */
+  const show = (i) => {
+    const p = points[i], k = fixed.indexOf(i), g = down(p) ? { x: 0, y: -60, z: 0 } : p.glow || p;
+    glowGeo.attributes.position.setXYZ(i, g.x, g.y, g.z); poolGeo.attributes.position.array.set(square(down(p) ? { x: 0, z: 0, ground: -60 } : p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true;
+    if (k >= 0) { const [w, h] = p.pane; at.makeScale(w, h, w).setPosition(p.x, p.y, p.z); for (const [name, on] of [['lit', !down(p)], ['cold', p.off && !p.broken], ['teeth', !!p.broken]]) { panes[name].setMatrixAt(k, on ? at : HIDE); panes[name].instanceMatrix.needsUpdate = true; } }
+    else if (p.hang) {
+      let pane = p.glass; if (!pane) p.hang.traverse((o) => { if (o.name === 'lamp_pane') pane = p.glass = o; }); if (!pane) return;
+      pane.visible = !p.broken; pane.material = p.off ? M.paneCold() : M.paneGlass();
+      if (p.broken && !p.bits) { p.bits = new THREE.Mesh(teeth, M.paneCold()); p.bits.name = 'lamp_bits'; p.bits.position.copy(pane.position); p.bits.scale.set(0.16, 0.24, 0.16); pane.parent.add(p.bits); } if (p.bits) p.bits.visible = !!p.broken;
+    }
+  };
+  points.forEach((p, i) => { if (!p.moves) show(i); });
   // Real lights: a few, moved to the lamps nearest the camera. Not in the scene at all by day.
   const lights = [];
   for (let i = 0; i < Math.min(LAMPS.real, n); i++) { const l = new THREE.PointLight(LAMPS.color, 0, LAMPS.reach, LAMPS.decay); l.visible = false; l.userData.lamp = -1; group.add(l); lights.push(l); }
-  const order = points.map((_, i) => i), dist = new Float32Array(n), movers = points.map((p, i) => i).filter((i) => points[i].moves);
   let tick = 0;
+  const order = points.map((_, i) => i), dist = new Float32Array(n), movers = points.map((p, i) => i).filter((i) => points[i].moves);
   const out = {
-    group, points, lights, level: 0, lit: false,
+    group, points, lights, level: 0, lit: false, panes,
+    /** Whether lamp `i` gives light now (it is not out, nor broken, and it is dark enough for them to be lit). */
+    burns: (i) => out.level > 0 && !down(points[i]) && points[i].y > -50,
+    /** Lamp `i` is `how`: 'on', 'off' or 'broken'. */
+    set(i, how) { const p = points[i]; if (!p || p.moves) return false; p.off = how === 'off'; p.broken = how === 'broken'; show(i); for (const l of lights) if (l.userData.lamp === i && down(p)) l.intensity = 0; tick = 0; return true; },
     /** Follow the clock, and keep the real lights on the lamps nearest the camera. */
     update(camera) {
       const L = out.level = lampLevel(clock.hour), on = L > 0;
@@ -75,7 +111,7 @@ export function makeStreetLights(points) {
         poolGeo.attributes.position.array.set(square(p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true; const l = lights.find((x) => x.userData.lamp === i); if (l) l.position.set(p.x, p.y - 0.12, p.z); }
       if (tick++ % 6 === 0) {
         const c = camera.position;
-        for (let i = 0; i < n; i++) dist[i] = Math.hypot(points[i].x - c.x, points[i].z - c.z);
+        for (let i = 0; i < n; i++) dist[i] = down(points[i]) ? 1e6 : Math.hypot(points[i].x - c.x, points[i].z - c.z);
         order.sort((a, b) => dist[a] - dist[b]);
         // Each real light stays with its lamp while that lamp is still among the nearest; a freed light takes the
         // nearest lamp that has none. A light only moves while it is dark (its lamp was beyond `far`).
@@ -89,7 +125,7 @@ export function makeStreetLights(points) {
         l.intensity = LAMPS.intensity * L * k * k * (3 - 2 * k) * (i < 0 ? 1 : points[i].strength ?? 1);
       }
     },
-    dispose() { glowGeo.dispose(); glowMat.dispose(); poolGeo.dispose(); poolMat.dispose(); },
+    dispose() { for (const m of Object.values(panes)) m.dispose(); box.dispose(); teeth.dispose(); glowGeo.dispose(); glowMat.dispose(); poolGeo.dispose(); poolMat.dispose(); },
   };
   return out;
 }

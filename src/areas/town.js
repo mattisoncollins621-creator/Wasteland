@@ -29,6 +29,8 @@ import { Splashes } from '../splash.js';
 import { makeWater, makeSky, makeFarLand } from '../water.js';
 import { loadCreatures } from '../creature.js';
 import { makeStreetLights } from '../lamps.js';
+import { makeTallGrass } from '../grass.js';
+import { looseBoard } from '../models/street.js';
 import { Woodpile } from '../firewood.js';
 import { toolMesh } from '../work.js';
 
@@ -109,6 +111,8 @@ export const TOWN_SPOTS = {
 export const TOWN_DOORS = { pub: PUB_EXIT.pos, store: STORE_EXIT.pos, 'house-0': houseExit(0).pos, hall: [-1.5, 0, -44.6] };
 /** What there is to creep about in the street, for the watch (src/watch.js): the stalls, the store, the pub and the houses, and metres from the middle of each. */
 export const LAW_PLACES = [{ at: AMOS_STALL.pos, r: 4.2 }, { at: STORE_AT, r: 7 }, { at: PUB_AT, r: 9 }, ...HOUSES.map(([x, z]) => ({ at: [x, z], r: 6.4 }))];
+/** Tall grass to hide in (D-151, src/grass.js): ovals [x, z, half across, half along, turned], in the yards, behind the store and the pub, and either side of the visitor center. */
+export const TALL_GRASS = [[-9.6, 16.0, 1.9, 1.7, 0.2], [9.3, 6.6, 1.5, 2.4, -0.1], [-19.4, -8.9, 1.5, 2.1, 0.15], [15.8, -21.4, 1.5, 1.8, 0.1], [-9.6, -51.5, 1.9, 3.2, 0.05], [9.4, -51.2, 1.8, 3.4, -0.08], [-17.6, 11.6, 1.6, 2.4, 0.1], [17.2, 0.6, 1.6, 2.4, 0.3], [-17.4, -24.6, 1.6, 2.6, 0.1]];
 /** Where a net is spread for whoever works off a fine by mending them, near Eli's (src/amends.js). */
 export const MEND_AT = [-28.4, beachAt(QUAY + 2.6), QUAY + 2.6];
 /** Outside the visitor center, where the lock-up is (its inside comes in phase 5): where whoever is let out of it stands, and which way they look. */
@@ -280,7 +284,7 @@ export async function buildTown(settings) {
   tree('CommonTree_Dead_2', -21, 5, 2, 1.2); tree('BirchTree_Dead_1', 20, -8, 2); tree('CommonTree_1', 21, 3, 1.9, 4);
   for (const [x, z, r] of [[-7.4, -6.5, 0], [-7.6, 0.6, 1], [7.5, 0.4, 2], [-7.4, 5.8, 3], [-15.6, -30, 0], [15.6, -40, 1]]) {
     // Solid but for the outer 30 cm of leaves, which give way (a bush this size is not something you walk through).
-    a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'bounds', pad: -0.6, soft: true, touch: true });
+    a.place(prop('Bush_1').obj, [x, 0, z], { scale: 1.4, rotY: r, collider: 'bounds', pad: -0.6, soft: true, touch: true }); (a.bushes ??= []).push({ x, z, r: 1.0 });
     spotShade(x, z, 1.3, 0.7);
   }
   a.place(Object.assign(prop('TreeStump_Moss').obj, { name: 'TreeStump_Moss' }), [15, 0, 7], { scale: 1.6, collider: 'bounds' }); spotShade(15, 7, 0.9);
@@ -377,7 +381,7 @@ export async function buildTown(settings) {
     a.place(obj, [x, 0, z], { rotY, collider, touch }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
   };
   const lampAt = [];      // where each lantern's flame is, for the night's light (src/lamps.js)
-  for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) { street(S.makeLampPost(), x, z, 0, [0.45, 3.3, 0.45]); lampAt.push({ x, y: 3.16, z, ground: 0 }); }
+  for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) { street(S.makeLampPost({ pane: false }), x, z, 0, [0.45, 3.3, 0.45]); lampAt.push({ x, y: 3.16, z, ground: 0, pane: [S.POST_PANE.w, S.POST_PANE.h] }); }
   // The Cult has hung its banners on the lamp posts at the square's corners, out over the paving.
   for (const [x, z, rot] of [[-13, -25.2, -2.5], [13, -25.2, 2.5]]) {   // arm along the square's edge, so the cloth faces the square
     const b = makePostBanner('cult_banner', 1.25); b.position.y = 2.72; const o = new THREE.Group(); b.position.z = 0.03; o.add(b);
@@ -385,8 +389,9 @@ export async function buildTown(settings) {
   }
   // (a lantern post's lantern hangs 0.85 m out along its arm, 2.2 m up)
   for (const [x, z, rot] of [[pubDoor[0] + 2.6, pubDoor[1] - 2.6, -Math.PI / 2], [5.7, -19.4, -Math.PI / 2] /* clear of the store's awning */, [PX - 1.6, QUAY - 0.8, 0]]) {
-    street(S.makeLanternPost(), x, z, rot, [0.25, 3, 0.25]);
-    lampAt.push({ x: x + Math.cos(rot) * 0.85, y: 2.2, z: z - Math.sin(rot) * 0.85, ground: 0 });
+    // (Low enough to reach: these can be put out by hand, D-151.)
+    const post = S.makeLanternPost(); let hang = null; post.traverse((o) => { if (o.name === 'lantern_hang') hang = o; }); street(post, x, z, rot, [0.25, 3, 0.25]);
+    lampAt.push({ x: x + Math.cos(rot) * 0.85, y: 2.2, z: z - Math.sin(rot) * 0.85, ground: 0, low: true, hang });
   }
   for (const sx of [-1, 1]) {
     const fx = sx * 11.2, fz = 3.0;
@@ -448,6 +453,7 @@ export async function buildTown(settings) {
   for (let z = -46; z < -24; z += 0.9) for (const sx of [-1, 1]) if (rnd() < 0.5) gp.circle('paving', sx * (13.4 + rnd() * 0.6), z, 0.3 + rnd() * 0.3, 0);
   gp.blur('paving', 0.25);
   for (const [x, z, r] of [[-34, 18, 6], [-28, 20.5, 4], [-43, 16, 5], [-25, -4, 4.5], [-26, -12, 3.5], [-25, 4, 4], [27, 8, 4], [-10, 21.5, 2.2]]) gp.circle('wet', x, z, r, 0.85);
+  for (const [x, z, rx, rz] of TALL_GRASS) gp.circle('wet', x, z, Math.max(rx, rz) * 0.9, 0.7);
   gp.blur('wet', 1.6);
   gp.rect('beach', -60, QUAY, BEACH_X + 0.1, 42); gp.rect('beach', -60, QUAY - 1.4, BEACH_X - 1, QUAY, 0.55);
   gp.blur('beach', 0.8);
@@ -466,6 +472,9 @@ export async function buildTown(settings) {
     detail, shore: sea.wet,       // the beach's stones are wet where a wave has just been (D-069)
   });
   a.group.add(ground.mesh, ground.scatter.group);
+  a.tall = makeTallGrass(TALL_GRASS.map(([x, z, rx, rz, rot]) => ({ x, z, rx, rz, rot })), () => 0, gp.rand(151), detail === 'low'); a.group.add(a.tall.mesh); a.onDispose.push(() => a.tall.dispose());
+  // One of the pier's boards has worked loose: it gives, and it is heard (src/hush.js).
+  { const b = looseBoard(1.75, 0.24); b.position.set(PX - 0.75, 0, QUAY + 8.75); a.group.add(b); a.creaks = [{ x: PX - 0.75, z: QUAY + 8.75, y: 0, hx: 0.87, hz: 0.12, mesh: b, tilt: 0.055, up: 0.018 }]; }
   // What is underfoot, for the sound of a step (D-085). It follows the paint above: boards wherever you stand clear of
   // the ground (a pier, a porch, a step), stone on the cobbled street and the quay, shingle on the beach, earth elsewhere.
   a.surfaceAt = (x, z, feetY) => {

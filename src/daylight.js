@@ -75,11 +75,14 @@ export function lightAt(hour, out = {}) {
 }
 
 let lit = null;
+/** How much of the town still has a light in its windows at an hour: they go out toward midnight, and come on again before it is light. */
+export const lateWindows = (hour) => (hour > 12 ? 1 - smooth(22.4, 24.2, hour) : hour < 0.2 ? 1 - smooth(22.4, 24.2, hour + 24) : smooth(4.8, 5.6, hour));
 /** Lit lantern panes and windows: warm when lamps are lit, nothing by day (shared materials, so every one of them). */
-export function lightLamps(on) {
-  if (lit === on) return;
-  lit = on;
+/** rooms: how much light there is behind the windows, 0 (everybody has gone to bed) to 1: src/dark.js. */
+export function lightLamps(on, rooms = 1) {
+  const key = on ? 1 + Math.round(rooms * 8) : 0; if (lit === key) return;
+  lit = key;
   M.paneGlass().emissive.setHex(on ? 0xffb45e : 0x000000); M.paneGlass().emissiveIntensity = 2.2;     // brighter than a lit wall, so it reads as the light's source
-  const w = M.window4(); w.emissive.setHex(on ? 0x8f6229 : 0x000000); if (!w.emissiveMap) { w.emissiveMap = w.map; w.needsUpdate = true; }      // (the picture always on it, over black by day: to put it on at dusk was to make its program again, D-144)
+  const w = M.window4(); w.emissive.setHex(on ? 0x8f6229 : 0x000000); if (on && rooms < 1) w.emissive.lerp(_a.setHex(0x141b2a), 1 - rooms); if (!w.emissiveMap) { w.emissiveMap = w.map; w.needsUpdate = true; }      // (the picture always on it, over black by day: to put it on at dusk was to make its program again, D-144)
   M.lampGlass().color.setHex(on ? 0xffd08a : 0xeedcae);
 }

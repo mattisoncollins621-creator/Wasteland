@@ -5,6 +5,9 @@
 import { M } from './models/materials.js';
 
 export const power = { level: 1, dips: true };
+/** Whether the lights of the place you are in are on (1) or everybody in it has gone to bed (0): src/dark.js, D-151. */
+let room = 1;
+export function roomLight(on) { room = on ? 1 : 0; last = -1; }
 let plantOn = true, t = 0, nextDip = 40 + Math.random() * 50, dipEnd = -1, dipStart = -1, last = -1;
 
 /** The plant on or off (the story's blackout; off fades the lights over about a second). */
@@ -29,10 +32,10 @@ export function powerTick(dt) {
 
 /** Set a place's bulbs (area.lamps: { light, base }) and the shared bulb glass and glow to the power level. */
 export function applyPower(area) {
-  const L = power.level;
+  const L = power.level * (area?.env.daylight ? 1 : room);
   if (L === last && area?._powerApplied === L) return;
   last = L;
-  for (const l of area?.lamps || []) l.light.intensity = l.base * L;
+  for (const l of area?.lamps || []) if (!l.lent) l.light.intensity = l.broken ? 0 : l.base * L;      // (lent: it is the light in your hand just now, src/dark.js)
   if (area) area._powerApplied = L;
   M.bulbGlass().color.setRGB(1 * (0.18 + 0.82 * L), 0.945 * (0.16 + 0.84 * L), 0.82 * (0.14 + 0.86 * L));
   M.bulbHalo().opacity = 0.6 * L;

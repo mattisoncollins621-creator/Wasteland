@@ -92,17 +92,24 @@
   @keyframes parried { 0% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(2); } }
   #chain { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 12px; white-space: nowrap; font-size: 15px; color: #e8b46a; text-shadow: 0 0 3px #000; }
   /* The eye (D-080): shut when nobody sees you, opening as someone notices, open when you are seen, red when by someone hostile. */
-  #eye { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: calc(var(--ui) * .6); --open: 0.12; }
+  #eye { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); display: none; text-align: center; pointer-events: none; font-size: calc(var(--ui) * .6); --open: 0.12; --lit: 0; }
+  /* (Behind the lid is how much light there is on you: dark, or as bright as a lamp. D-151.) */
   #eye .lid { width: 46px; height: calc(24px * var(--open)); min-height: 3px; margin: 0 auto 3px; border: 2px solid var(--cream); border-radius: 50%; position: relative; background: rgba(12, 12, 10, .45); transition: height .15s; }
+  #eye .glow { position: absolute; left: 50%; top: 12px; width: 92px; height: 46px; margin: -23px -46px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 206, 120, .85), rgba(255, 190, 96, .32) 55%, transparent); opacity: var(--lit); transition: opacity .25s; }
+  /* Which way whoever is noticing you is from where you look: ahead at the top, behind at the bottom. */
+  #marks { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+  #marks i { position: absolute; left: -11px; top: -128px; width: 22px; height: 256px; transform-origin: 11px 128px; opacity: 0; transition: opacity .15s; }
+  #marks i::before { content: ''; position: absolute; left: 0; top: 0; width: 22px; height: 12px; background: var(--cream); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); filter: drop-shadow(0 0 2px rgba(0, 0, 0, .7)); }
+  #marks i.full::before { background: #e8b46a; } #marks i.bad::before { background: #d8553f; }
   #eye .lid::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--cream); transform: scale(var(--open)); }
   #eye.seen .lid { border-color: #e8b46a; } #eye.seen .lid::after { background: #e8b46a; } #eye.seen { color: #e8b46a; }
   #eye.hostile .lid { border-color: #d8553f; } #eye.hostile .lid::after { background: #d8553f; } #eye.hostile { color: #e8705a; }
   #ammo { position: fixed; right: 12px; bottom: 34px; display: none; pointer-events: none; font-size: calc(var(--ui) * .74); border-bottom: 1px solid rgba(176, 141, 74, .8); padding: 0 2px 1px; }
   /* Nothing of the play screen shows over a menu, a conversation or the creator. */
-  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #parry, body.creating #eye, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette,
+  body.creating #stats, body.creating #cross, body.creating #help, body.creating #vitals, body.creating #foe, body.creating #rose, body.creating #parry, body.creating #eye, body.creating #marks, body.creating #ammo, body.creating #hurt, body.creating #prompt, body.creating #vignette,
   body.creating #compass, body.creating #compassmid, body.creating #clock, body.creating #talk, body.creating #slips { display: none !important; }
   body.talking #cross, body.talking #rose, body.talking #help, body.talking #toast, body.talking #compass, body.talking #compassmid, body.talking #vitals { display: none !important; }
-  body.reading #cross, body.reading #rose, body.reading #help, body.reading #prompt, body.reading #compass, body.reading #compassmid, body.reading #clock, body.reading #vitals, body.reading #foe, body.reading #eye, body.reading #ammo { display: none !important; }
+  body.reading #cross, body.reading #rose, body.reading #help, body.reading #prompt, body.reading #compass, body.reading #compassmid, body.reading #clock, body.reading #vitals, body.reading #foe, body.reading #eye, body.reading #marks, body.reading #ammo { display: none !important; }
 
   /* ---------- the handbook's paper ---------- */
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(12, 11, 9, .8); z-index: 5; }
@@ -301,7 +308,8 @@
 <div id="help" class="hudtext"><span class="keysonly"><kbd>Tab</kbd> handbook · <kbd>M</kbd> pause</span><span class="padonly"><kbd class="pad">D-pad ↓</kbd> handbook · <kbd class="pad">Menu</kbd> pause</span></div>
 <div id="vitals" class="hudtext"></div>
 <div id="foe" class="hudtext"></div>
-<div id="eye" class="hudtext"><div class="lid"></div><span id="eyeNote"></span></div>
+<div id="marks"><i></i><i></i><i></i></div>
+<div id="eye" class="hudtext"><div class="glow"></div><div class="lid"></div><span id="eyeNote"></span></div>
 <div id="ammo" class="hudtext"></div>
 <div id="parry"><svg viewBox="0 0 34 40"><path d="M17 2 31 7v12c0 9-6 15-14 19C9 34 3 28 3 19V7z" fill="rgba(232,180,106,.28)" stroke="#f0c983" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
