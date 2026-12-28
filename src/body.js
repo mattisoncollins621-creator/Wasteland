@@ -26,6 +26,7 @@ import { STROKE_REACH, twoHanded, CLIMB, LEAN } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
 import { weaponMesh } from './bar.js';
 import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
+import { tableware } from './models/furniture.js';
 import { markThing, bindOf, takeMarks, bloodied } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
@@ -315,7 +316,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.picking || player.takedown;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -347,7 +348,7 @@ export class PlayerBody {
       if (this.lean > 0.01) obj.position.y += (feetY + this.headRest.y - n.y) * Math.min(1, this.lean * 4);
       // Crouched, the body is set so its own neck is under your eyes (the clip's crouch is not exactly as deep as
       // the view's): from your eyes you see your knees in front of you, not the inside of your chest.
-      const low = W.crouch + W.creep + W.kneel;
+      const low = player.takedown?.phase === 'hold' ? 1 : W.crouch + W.creep + W.kneel;
       if (own && low > 0.01) obj.position.y += (camera.position.y - this.eyeUp - n.y) * Math.min(1, low * (player.dragging ? 2 : 1));
     }
     obj.updateMatrixWorld(true);
@@ -404,7 +405,7 @@ export class PlayerBody {
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
-    this.fixShown(player, goals);
+    this.fixShown(player, goals); this.fillShown(player, goals);
     // (The roll of bandage in your fingers.)
     if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
     if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
@@ -503,6 +504,13 @@ export class PlayerBody {
       both((sg) => ({ p: at(V, sg * 0.23, -0.2 - 0.3 * press, 0.32 - 0.1 * press), f: dirn(V, -sg * 0.35, 0.05, 1), n: dirn(V, 0, -1, 0), w: u < 0.62 ? 1 : 0, hand: 'press' }));
       return out;
     }
+    if (player.takedown) return this.holdGoals(player, out, { frame, at, palmOn });
+    // Your hand in somebody's pocket (D-152, src/pocket.js): down past their hip and in at the top of it, feeling about; out again with whatever it is.
+    if (player.picking) {
+      const K = player.picking, C = K.at(), V = frame(0), up = K.out * 0.05, f = new THREE.Vector3(K.fx * 0.85, -0.5, K.fz * 0.85).normalize(), n = new THREE.Vector3(-K.sx, 0, -K.sz).multiplyScalar(0.3).addScaledVector(UP, -1).normalize();      // (palm down: turned flat to their side, the sleeve was wrung at the elbow)
+     
+      C.addScaledVector(UP, 0.01 + up + 0.005 * Math.sin(K.t * 7)).addScaledVector(f, -0.15 * K.out + 0.009 * Math.sin(K.t * 4.3)); out.r = palmOn(1, C, f, n, K.out > 0.45 ? 'grip' : 'flat', K.w > 0.02 ? 1 : 0, 0.06); out.r.bent = 1; out.r.elbow = dirn(V, 0.4, -1, 0); if (out.r && player.leftHeld) { /* (the lantern stays in the other) */ } else { if (this.always) out.l = this.restHand(-1, frame, at, dirn); return out; }
+    }
     // Bandaging somebody (D-138): the left hand flat on the wound, holding the end of it down; the right takes the roll over and round, from side to side.
     if (player.tending) {
       const T = player.tending, C = T.at().clone(), V = frame(0), th = T.u * TEND.turns * Math.PI * 2, x = Math.cos(th), y = Math.abs(Math.sin(th)), press = 0.006 * Math.sin(th * 2);
@@ -510,6 +518,7 @@ export class PlayerBody {
       const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
     }
+    if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
     // Mending a net (D-140, src/amends.js): a fold of it held up in the left hand, the needle through it and drawn tight with the right, as Eli does it.
     if (player.mending) {
@@ -761,6 +770,54 @@ export class PlayerBody {
     const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35); f.addScaledVector(lead, -f.dot(lead)).normalize();      // (the hand lies along the face of the stone, whichever way that is)
     out.r = palmOn(1, c.clone().addScaledVector(lead, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);      // (flat on it: bent, the fingers went through the stone)
     this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
+  }
+  /**
+   * Somebody held from behind (D-152, src/takedown.js): your right arm goes round their neck from its side, the crook of it under their chin, and your left hand is over their
+   * mouth. To kill them it takes them by the chin and the back of the head, or the blade comes round to their neck.
+   */
+  holdGoals(player, out, { frame, at, palmOn }) {
+    const T = player.takedown, n = T.n, H = n.headPoint?.(new THREE.Vector3()); if (!H) return out; const k = n.scale || 1, F = new THREE.Vector3(Math.sin(n.yaw), 0, Math.cos(n.yaw)), R = new THREE.Vector3(-F.z, 0, F.x), V = frame(0.6), w = T.phase === 'drop' ? T.w : 1;
+    const to = (r, u, f) => H.clone().addScaledVector(R, r * k).addScaledVector(UP, u * k).addScaledVector(F, f * k), dir = (r, u, f) => new THREE.Vector3().addScaledVector(R, r).addScaledVector(UP, u).addScaledVector(F, f).normalize();
+    // (They come up from below your view, and out to the side as you let go.)
+    const homeR = at(V, 0.3, -0.4, 0.3), homeL = at(V, -0.3, -0.42, 0.28), u = T.phase === 'drop' ? T.w : ease(Math.min(1, T.t / 0.34));
+    if (T.phase === 'drop') { if (T.last) { const L = T.last; out.r = palmOn(1, homeR.lerp(L.r, u), L.rf, L.rn, 'cup', w > 0.05 ? 1 : 0); out.l = palmOn(-1, homeL.lerp(L.l, u), L.lf, L.ln, 'cup', w > 0.05 ? 1 : 0); } return out; }
+    const G = {}; const kill = T.kill && T.t > 0.4, v = kill ? ease(Math.min(1, (T.t - 0.4) / 0.24)) : 0, blade = kill && T.blade, mix = (a, b, t) => a.clone().lerp(b, t);
+    // Round their neck: the palm at the far side of it, the elbow out in front of their throat.
+    G.r = to(-0.105, -0.125, 0.045); G.rf = dir(-1, 0.05, -0.25); G.rn = dir(-0.2, -0.35, -1);
+    G.l = to(-0.012, -0.045, 0.115); G.lf = dir(0.92, 0.18, 0.1); G.ln = dir(0.05, 0, -1);
+    let bent = 1, elbow = dir(0.55, -0.55, 0.75), hand = 'cup', left = 'cup';
+    if (kill && !blade) {
+      // The jaw in one hand and the back of the head in the other, and round.
+      const a = n.lookYaw || 0, c = Math.cos(a), sn = Math.sin(a), spin = (r, uu, f) => to(r * c - f * sn, uu, r * sn + f * c), sd = (r, uu, f) => dir(r * c - f * sn, uu, r * sn + f * c);
+      G.r = mix(G.r, spin(-0.045, -0.06, 0.08), v); G.rf = mix(G.rf, sd(-0.6, 0.72, 0.1), v).normalize(); G.rn = mix(G.rn, sd(0.35, 0.1, -1), v).normalize(); G.l = mix(G.l, spin(0.0, 0.03, -0.1), v); G.lf = mix(G.lf, sd(0.85, 0.5, 0.05), v).normalize(); G.ln = mix(G.ln, sd(0, 0, 1), v).normalize(); bent = 1 - 0.5 * v;
+    }
+    if (blade) {
+      // Their head drawn back by the mouth; the blade in at the side of the neck, and across.
+      const W = armOf(blade), cut = T.t < 0.72 ? 0 : ease(Math.min(1, (T.t - 0.72) / 0.26)), away = 1 - v, C = to(0.045 - 0.05 * cut, -0.13, 0.055), d = dir(-1, 0.12, -0.12 + 0.3 * cut), grip = C.clone().addScaledVector(d, -(Math.min(W.tip * 0.8, 0.2) + 0.03 + 0.12 * away + 0.1 * cut));
+      const h = gripOn(grip, d, this.arm.r.upper.getWorldPosition(_a).clone()); out.r = palmOn(1, grip.clone().addScaledVector(h.n, -W.r), h.f, h.n, HAND_POSES.grip, 1, gripAlong(W.r)); out.r.firm = T.t > 0.6; this.barAt = { p: grip, n: new THREE.Vector3().crossVectors(d, h.out), d, out: h.out };
+    } else { out.r = palmOn(1, homeR.lerp(G.r, u), G.rf, G.rn, hand, 1, 0.075); out.r.bent = bent * u; out.r.elbow = elbow; out.r.firm = u >= 1; }
+    out.l = palmOn(-1, homeL.lerp(G.l, u), G.lf, G.ln, left, 1, 0.085); out.l.firm = u >= 1; out.l.bent = 0.6 * u; out.l.elbow = dir(-1, -0.4, 0.15);
+    T.last = { r: G.r, l: G.l, rf: G.rf, rn: G.rn, lf: G.lf, ln: G.ln }; return out;
+  }
+  /** Filling a lantern (D-152, src/oil.js): it hangs from your left hand by its wire, and the can in your right is tipped over it, its spout at the top of the lamp. */
+  fillGoals(player, out, { frame, at, palmOn }) {
+    const X = player.filling, V = frame(0.55), S = this.scale, t = X.t, go = smooth(0, 0.5, t), tip = smooth(0.55, 1.05, t) * (1 - smooth(0.88, 1, X.u)), leave = smooth(0.94, 1, X.u), sway = 0.004 * Math.sin(t * 3.1);
+    // The lantern's own middle of the wire, under the fist.
+    const L = at(V, -0.1 + sway, -0.13 - 0.3 * (1 - go) - 0.25 * leave, 0.4 * S), U = UP.clone(), lamp = L.clone().addScaledVector(U, -0.29), mouth = lamp.clone().addScaledVector(U, 0.238).addScaledVector(V.R, 0.022);
+    out.l = palmOn(-1, L.clone().addScaledVector(U, 0.004), V.F.clone().addScaledVector(V.R, 0.45).normalize(), U.clone().negate(), 'hook', 1, 0.088);
+    // The can: turned over about the line ahead of you, so that the end of its spout stays at the mouth of the lamp.
+    const a = 1.18 * tip, c = Math.cos(a), s = Math.sin(a), X1 = V.R.clone().multiplyScalar(c).addScaledVector(U, s), Y1 = V.R.clone().multiplyScalar(-s).addScaledVector(U, c), Z1 = new THREE.Vector3().crossVectors(X1, Y1), spout = [-0.08, 0.19];
+    const far = at(V, 0.2, -0.16 - 0.3 * (1 - go) - 0.25 * leave, 0.42 * S), near = mouth.clone().addScaledVector(U, 0.012).addScaledVector(X1, -spout[0]).addScaledVector(Y1, -spout[1]), P = far.clone().addScaledVector(U, -0.1).lerp(near, smooth(0.3, 0.75, t) * (1 - leave));
+    // (Your right hand is under its far side and round it.)
+    const n = X1.clone().negate(), f = Z1.clone().negate().addScaledVector(Y1, -0.25).normalize(), G = P.clone().addScaledVector(X1, 0.08).addScaledVector(Y1, 0.045).addScaledVector(Z1, 0.02);
+    out.r = palmOn(1, G, f, n, 'cup', 1, 0.09); this.fillAt = { lamp, L, V, P, X1, Y1, Z1 }; return out;
+  }
+  /** The lantern and the can, where the hands really have them. */
+  fillShown(player, goals) {
+    const g = player.filling && this.fillAt; if (!g) { if (this.fillObj) for (const o of this.fillObj) o.visible = false; if (!player.filling) this.fillAt = null; return; }
+    if (!this.fillObj) { this.fillObj = ['lantern', 'lamp_oil'].map((k) => { const m = tableware(k).mesh, w = new THREE.Group(); m.children[0].position.set(0, 0, 0); w.add(m); w.matrixAutoUpdate = false; w.traverse((o) => { o.frustumCulled = false; }); this.scene.add(w); return w; }); }
+    const l = this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), [A, B] = this.fillObj;
+    A.matrix.makeBasis(g.V.R, UP, new THREE.Vector3().crossVectors(g.V.R, UP)).setPosition(g.lamp.clone().add(l)); B.matrix.makeBasis(g.X1, g.Y1, g.Z1).setPosition(g.P.clone().add(r)); for (const o of [A, B]) { o.matrixWorldNeedsUpdate = true; o.visible = true; }
   }
   /** Armor being fixed (D-148): off you and folded, on the flat of your left hand or on the workbench under it, and the right goes over it with the rag. */
   fixCloth(player, out, { frame, at, palmOn }) {

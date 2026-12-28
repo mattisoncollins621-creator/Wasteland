@@ -28,22 +28,22 @@ const hash = (n) => { let t = Math.imul((n + 3) * 7919, 0x9e3779b1) >>> 0; t = M
  * player; area(); crimes; witness; standing; talk (src/talk.js); barks (what has been said lately); ready(): whether a conversation can open now;
  * free(n): whether they can speak; unstall(kind): a thing taken from the stall is back on it; parent(): what you call the parent you lost; heard(kind): a sound; self(which).
  */
-export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, unstall = () => {}, parent = () => 'mother', heard = () => {}, self = () => {} }) {
+export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, parent = () => 'mother', heard = () => {}, self = () => {} }) {
   const S = () => crimes.state, C = W.caught, F = C.folk, Y = W.you, now = () => clock.total;
   const sheetOf = (n) => (n.gunman ? C.drifter : (n.person && C[n.person.id]) || null), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   let pending = null, refs = new Map(), shoes = new Set();
   /** One of the shared lines: one that has not been heard for three days, or the plain one. */
   const shared = (list) => { const up = list.filter((t) => !barks.resting(t)), t = up.length ? up[Math.floor(Math.random() * up.length)] : list[0]; barks.heard({ text: t }); return t; };
-  const line = (n, own, folk = own) => { const s = sheetOf(n)?.[own]; return s ? s.replaceAll('(mother)', parent()).replaceAll('(Name)', player.sheet.name.split(' ')[0]) : shared(F[folk]); };
+  const line = (n, own, folk = own) => { const s = sheetOf(n)?.[own]; return s ? s.replaceAll('the player’s', 'your').replaceAll('(mother)', parent()).replaceAll('(Name)', player.sheet.name.split(' ')[0]) : shared(F[folk]); };
   const own = (n) => n.person?.id || (n.gunman ? 'drifter' : null), last = (say, o = {}) => ({ say, last: true, ...o });
   const speechFor = (c) => (c.room ? CAUGHT.room : Math.min(CAUGHT.talk[2], CAUGHT.talk[0] + (c.worth || 0) * CAUGHT.talk[1]));
   const priceOf = (c) => (c.room ? CAUGHT.payRoom : Math.ceil((c.worth || 0) * CAUGHT.pay[0]) + CAUGHT.pay[1]);
 
   /** What was taken is yours now, and no longer stolen. */
-  const keep = (c) => { const r = refs.get(c.id); if (!r) return; if (r.held) { r.held.marks = r.held.marks ? Object.fromEntries(Object.entries(r.held.marks).filter(([k]) => k !== 's')) : null; return; } for (const x of r.items) if (player.sheet.stack(x.key) >= x.n) { player.sheet.remove(x.key, x.n); player.sheet.add(x.kind, x.n); } };
+  const keep = (c) => { const r = refs.get(c.id); if (!r) return; if (r.pocket) { for (const x of r.pocket.got) if (player.sheet.stack(x.key) >= x.n) { player.sheet.remove(x.key, x.n); player.sheet.add(x.kind, x.n); } return; } if (r.held) { r.held.marks = r.held.marks ? Object.fromEntries(Object.entries(r.held.marks).filter(([k]) => k !== 's')) : null; return; } for (const x of r.items) if (player.sheet.stack(x.key) >= x.n) { player.sheet.remove(x.key, x.n); player.sheet.add(x.kind, x.n); } };
   /** It goes back where it lay. */
   const giveBack = (c) => {
-    const r = refs.get(c.id), A = area(); if (!r) return false;
+    const r = refs.get(c.id), A = area(); if (!r) return false; if (r.pocket) { if (!r.pocket.n.gone) returned(r.pocket.n, r.pocket.got, r.pocket.money); heard('pickup'); return true; }
     if (r.held) { if (A.dynamics.includes(r.held)) { if (player.held === r.held) player.putDown?.(); A.removeLoose(r.held); } } else for (const x of r.items) player.sheet.remove(x.key, x.n);
     if (r.stall) unstall(r.kind); else if (r.lay && A.id === c.place) { A.taken?.delete(r.id); const d = A.loose(r.id, r.kind, [r.lay.x, r.lay.y + 0.01, r.lay.z]); if (d) { d.owner = c.whose; if (r.turn) d.body.setRotation(r.turn, true); } }
     heard('pickup'); return true;
@@ -112,10 +112,15 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
      * Something of `whose` is in your hands or your pack. from: { d, kind, items: [{ key, kind, n }], held } what it was and where it lay; seen: who saw (or whoever can see you now).
      * Returns { kind, seen, group, moved, crime }.
      */
-    theft({ whose = null, group = null, worth = 0, what = null, from = null, seen = null, owner = true } = {}) {
+    theft({ whose = null, group = null, worth = 0, what = null, from = null, seen = null, owner = true, pocket = null } = {}) {
       const A = area(), who = seen || A.witnesses(), keys = who.map(keyOf), p = player.pos;
       const c = crimes.record('steal', { whose, group: group || groupOfId(whose || ''), what, worth, place: A.id, at: [p.x, p.z], seen: keys });
       if (from) refs.set(c.id, from); while (refs.size > 12) refs.delete(refs.keys().next().value);
+      // (Your hand in their pocket, D-152: `pocket` { n, got, money, felt, say }. Felt, they have you by it, and say so to your face; the watch have no need to ask.)
+      if (pocket) {
+        if (pocket.got.length || pocket.money) refs.set(c.id, { pocket, items: [] });
+        if (pocket.felt) { const { n } = pocket, key = keyOf(n), say = pocket.say || shared(F.pocket); if (ON_WATCH.has(key)) { c.seen.push(key); crimes.hold(c); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true, said: say }); } if (keys.length) crimes.hold(c); api.confront(n, c, say); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true }); }
+      }
       const at = owner && whose ? who.find((n) => n.person && familyOf(whose).includes(n.person.id) && n.state !== 'flee' && !n.asleep) : null;
       if (at) api.confront(at, c);
       else if (who.length) { crimes.hold(c); for (const n of who) n.eyes = { who: player, t: 6 }; }

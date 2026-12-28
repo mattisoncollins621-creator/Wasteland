@@ -11,9 +11,13 @@ import BOOK from './data/handbook.json';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
-import { ITEMS, PLACES, SLOTS, item, inWords, kindOfKey, markWords } from './items.js';
+import { ITEMS, PLACES, SLOTS, item, inWords, kindOfKey, markWords, marksOf } from './items.js';
 import { armorOf } from './character.js';
 import CLOTHES from './data/clothes.words.json';
+import STEALTH_WORDS from './data/stealth.json';
+const OIL_WORDS = STEALTH_WORDS.fill, WORN = STEALTH_WORDS.worn;
+/** How much is left in a light, with nothing the matter: no red ink for that. */
+const plainMark = (key) => { const M = marksOf(key); return !!STEALTH_WORDS.left[kindOfKey(key)] && !(M.b >= 65) && !Object.keys(M).some((x) => x !== 'b'); };
 import { seal, betty } from './handbook.js';
 /** The seal beside each line of the Standing page (D-106): the harbor's fish scales, the company's wheat, the town's star. */
 const STAND_SEAL = { council: 'fish', cult: 'wheat', town: 'star' };
@@ -65,7 +69,7 @@ export function makePack({ player, hud, figure = null }) {
       const s = player.sheet, it = item(kind), worn = Object.values(s.gear).includes(kind);
       const W = pack.wheel, M = pack.wear, wheels = W && WHEELED.includes(kindOfKey(kind)), mends = M && wears(kind) && wornOf(kind) > 0 && M.kits > 0;
       return [it.slot && (worn ? ['off', WEAR_WORDS.off] : ['wear', WEAR_WORDS.wear]), mends && ['mend', `Fix it (${M.kits} kit${M.kits > 1 ? 's' : ''})`], it.mends && M?.worn().length && ['usekit', `Fix your ${inWords(M.worn()[0])}`],
-        wheels && (W.on(kind) ? ['unwheel', 'Take off the wheel'] : W.full ? ['', 'The wheel is full'] : ['wheel', 'Put on the wheel']), it.heals && ['use', 'Use'], it.reads && ['read', 'Read'], it.hold && ['hold', 'Hold'], ['drop', 'Drop']].filter(Boolean);
+        wheels && (W.on(kind) ? ['unwheel', 'Take off the wheel'] : W.full ? ['', 'The wheel is full'] : ['wheel', 'Put on the wheel']), it.heals && ['use', 'Use'], it.reads && ['read', 'Read'], kindOfKey(kind) === 'lantern' && ['oil', OIL_WORDS.lantern], kindOfKey(kind) === 'lamp_oil' && ['oil', OIL_WORDS.can], it.hold && ['hold', 'Hold'], ['drop', 'Drop']].filter(Boolean);
     },
     /** All three pages (a test may read any of them; the book draws only the one that is open). */
     render() { pack.renderPack(); pack.renderYou(); pack.renderStanding(); },
@@ -78,7 +82,7 @@ export function makePack({ player, hud, figure = null }) {
       if (!kinds.includes(pack.sel)) pack.sel = kinds[0] || null;
       const pic = (k) => { const at = iconAt(k); return S.id === 'weapons' ? `<i class="armpic"${at ? ` style="background-position:${at}"` : ' style="background:none"'}></i>` : ''; }, onWheel = (k) => (pack.wheel?.on(k) ? '<i class="onwheel" title="On the wheel"></i>' : '');
       const dressing = S.id === 'clothes', dot = (x) => (dressing ? `<i class="dot${x.worn ? ' in' : ''}"></i>` : ''); if (!dressing) figure?.hide();
-      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${dot(x)}${pic(x.kind)}${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ` <small>(${esc(WEAR_WORDS.on)})</small>` : ''}${x.marks ? ` <small class="mark">(${esc(x.marks)})</small>` : ''}${onWheel(x.kind)}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
+      const line = (x) => `<div class="it${x.kind === pack.sel ? ' on' : ''}" data-nav data-kind="${x.kind}"${x.kind === pack.sel ? ' data-first' : ''}><span>${dot(x)}${pic(x.kind)}${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.worn ? ` <small>(${esc(WEAR_WORDS.on)})</small>` : ''}${x.marks ? ` <small class="${plainMark(x.kind) ? 'left' : 'mark'}">(${esc(x.marks)})</small>` : ''}${onWheel(x.kind)}</span><span>${lb(x.lb)}</span><span>${x.worth || '–'}</span></div>`;
       body.innerHTML = `
         <div class="top"><span class="${over ? 'hurt' : ''}">${esc(P.carrying.replace('{lb}', num(s.weight)).replace('{limit}', s.carryLimit))}</span>
           <span><img class="coin" src="${COIN}" alt="">${cash(s.money)}</span></div>
@@ -100,8 +104,9 @@ export function makePack({ player, hud, figure = null }) {
       const it = item(k), n = s.stack(k), marks = markWords(k);
       const at = iconAt(k), cond = wears(k) || kindOfKey(k) === 'torch', w = wornOf(k);
       box.innerHTML = `${at ? `<i class="armpic big" style="background-position:${at}"></i>` : ''}<h4>${esc(it.name)}${n > 1 ? ` × ${n}` : ''}</h4>
-        <p>${esc(it.about || '')}${marks ? ` <b class="mark">${esc(marks[0].toUpperCase() + marks.slice(1))}.</b>` : ''}</p>
+        <p>${esc(it.about || '')}${marks ? ` <b class="${plainMark(k) ? 'left' : 'mark'}">${esc(marks[0].toUpperCase() + marks.slice(1))}.</b>` : ''}</p>
         ${cond ? `<p class="cond"><small>${esc(P.worn)}</small><u><s class="st${stateOf(k)}" style="width:${100 - w}%"></s></u></p>` : ''}<p><small>${esc(P.weight)} ${lb(it.lb)}${n > 1 ? ` each, ${lb(it.lb * n)} in all` : ''} · ${esc(P.worth)} ${it.worth ? cash(it.worth) + (n > 1 ? ' each' : '') : 'nothing'}${it.stops ? ` · Armor ${Math.round(armorOf(k))}${pack.beside(k)}` : ''}${it.carry ? ` · Carries ${it.carry} lb more` : ''}</small></p>
+        ${it.slot ? `<p><small>${['noise', 'dark'].map((w) => `${esc(WORN[w][0])}: ${esc(WORN[w][1 + (it[w] || 0)])}`).join(' · ')}</small></p>` : ''}
         <div class="acts">${pack.acts(k).map(([act, label]) => `<button class="${act === 'drop' || /wheel/.test(act) ? 'quiet' : ''}"${act ? '' : ' disabled'} data-act="${act}" data-kind="${k}">${label}</button>`).join('')}</div>`;
     },
     /** How much more or less a piece of clothing stops than what is worn where it goes. */
@@ -152,6 +157,8 @@ export function makePack({ player, hud, figure = null }) {
     if (b.dataset.act === 'unwheel') pack.wheel.drop(k);
     // (Your own hands do it, so the book shuts to let you see: src/wear.js.)
     if (b.dataset.act === 'mend' || b.dataset.act === 'usekit') { if (pack.mend?.(b.dataset.act === 'mend' ? k : pack.wear.worn()[0])) { pack.toggle(false); return; } }
+    // (Filling a lantern is done by your own hands too: src/oil.js.)
+    if (b.dataset.act === 'oil') { if (pack.oil?.(kindOfKey(k) === 'lantern' ? k : null)) { pack.toggle(false); return; } }
     if (b.dataset.act === 'read' && pack.read?.(item(k).reads)) return;
     if (b.dataset.act === 'hold') {
       // Into your hand, ready to throw (D-091): the book shuts so you can.

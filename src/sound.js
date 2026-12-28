@@ -139,6 +139,10 @@ export const SOUND_LIST = [
   { kind: 'snoreMan', group: 'Sneaking', name: 'A man asleep', when: 'A man is asleep near you, or behind the door you listen at' },
   { kind: 'snoreWoman', group: 'Sneaking', name: 'A woman asleep', when: 'A woman is asleep near you, or behind the door you listen at' },
   { kind: 'doorTalk', group: 'Sneaking', name: 'Talk through a door', when: 'You listen at a door with people talking behind it' },
+  // And its second half (D-152), three more. (A hand in a pocket is heard as a search is: `search`.)
+  { kind: 'grab', group: 'Sneaking', name: 'Taking hold of somebody', when: 'You get an arm round somebody’s neck from behind, and as they struggle' },
+  { kind: 'neck', group: 'Sneaking', name: 'A neck going', when: 'You kill somebody from behind with your hands' },
+  { kind: 'oil', group: 'Sneaking', name: 'Oil going into a lantern', when: 'You fill a lantern' },
 ];
 export const AMBIENCE_LIST = [
   { kind: 'wind', name: 'East coast wind', when: 'Outdoors from 5:00 to 21:00, and faintly through the walls' },

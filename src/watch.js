@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { clock } from './clock.js';
 import { cash } from './job.js';
-import { GUNS, WEAPONS, shoot, shotChance } from './combat.js';
+import { WATCH_GUN, WEAPONS, shoot, shotChance } from './combat.js';
 import { STANDING } from './standing.js';
 import { LAW_WORDS as W, ON_WATCH } from './crimes.js';
 import { keyOf } from './witness.js';
@@ -20,7 +20,7 @@ import GUN_WORDS from './data/guns.words.json';
  * talk    how hard each thing is to talk your way out of; kill: more, if somebody is dead
  * asks    how often a fine is asked for before there is no more asking; every: game days between
  * run     how fast each of them runs (you sprint at 5.6 m/s, for as long as your wind lasts); lost: seconds without sight of you, and metres, until they give up; engage: metres at which the club comes up
- * grace   seconds after "Put it down" until the shotgun is used, and between lining you up and firing; hang: metres the ones with clubs keep from a gun
+ * grace   seconds after "Put it down" until the shotgun is used, and between lining you up and firing; hang: metres the ones with clubs keep from a gun; bare: seconds they do, with no gun of their own to come
  * body    seconds until word of a body somebody found gets to them, metres they come from, and metres within which they ask you
  * give    seconds of standing still with empty hands that is giving up
  * flare   how fast each of them comes to one (Nola runs), metres off they stop, seconds they look about before they say anything and in all, metres within which something is wrong
@@ -28,7 +28,7 @@ import GUN_WORDS from './data/guns.words.json';
 export const WATCH = {
   near: 2.3, sees: 15, hail: 16, come: 2.5, night: [21, 5], creep: [2.2, 4.5], again: 90,
   talk: { light: 8, creep: 14, suspect: 24, pack: 18, kill: 12 }, asks: 3, every: 0.8,
-  run: { gus: 4.2, remy: 4.9, nola: 5.75 }, lost: [14, 11], engage: 3.1, grace: [3, 1.15], hang: 7.5, give: 0.9, second: 7, body: { word: 9, from: 70, you: 6.5 }, flare: { come: { gus: 2.4, remy: 2.8, nola: 4.6 }, near: 2.6, looks: [2.2, 7], wrong: 11, most: 75 },
+  run: { gus: 4.2, remy: 4.9, nola: 5.75 }, lost: [14, 11], engage: 3.1, grace: [3, 1.15], hang: 7.5, bare: 7, give: 0.9, second: 7, body: { word: 9, from: 70, you: 6.5 }, flare: { come: { gus: 2.4, remy: 2.8, nola: 4.6 }, near: 2.6, looks: [2.2, 7], wrong: 11, most: 75 },
 };
 /**
  * Going to see, and looking for you (D-149; Matt, Dec 27: "I went around the town slaughtering people and the guard never showed up"). They run to a shot, to people crying
@@ -43,7 +43,7 @@ export const WATCH = {
  */
 export const HUNT = { shot: 1.35, cry: 42, quick: 0.7, most: { noise: 40, hurt: 55, kill: 80 }, looks: { noise: 2, hurt: 4, kill: 6 }, round: [6, 19], look: 2.5, walk: 2.9, out: [3, 3.5], red: [14, 24], tip: 5, inside: [8, 13], hot: 24, camp: [27, 60], wait: [4.5, 6.5], apart: 1.3 };
 /** Bird shot has spread by here: it hurts less. */
-const FAR = { ...GUNS.watch_shotgun, damage: [22, 36] };
+const FAR = { ...WATCH_GUN, damage: [22, 36] };
 const _v = new THREE.Vector3();
 const IDS = ['gus', 'remy', 'nola'], flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), NOTHING = { then: null };
 
@@ -98,7 +98,8 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   const looks = (n, after) => {
     const goods = crimes.goods(player.sheet); if (!goods.length) { A().clean = now(); return after ? after() : last(line('clean', n)); }
     for (const g of goods) player.sheet.remove(g.key, g.n); if (player.held?.marks?.s) { const h = player.held; player.putDown?.(); area().removeLoose(h); } heard('pickup'); crimes.foundGoods(goods); S().took = true;
-    return { say: line('found', n), replies: [{ you: Y.come, goto: () => (after ? after() : judge(n)) }], leave: null, left: [() => run(n)] };
+    const theirs = goods.some((g) => g.kind === 'watch_shotgun') ? api.gun?.back(n) : null;      // (their own gun among it: D-152)
+    return { say: theirs || line('found', n), replies: [{ you: Y.come, goto: () => (after ? after() : judge(n)) }], leave: null, left: [() => run(n)] };
   };
   const stolen = () => crimes.goods(player.sheet).length > 0;
   /** With proof: you are coming with them. */
@@ -186,7 +187,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     for (const b of area().npcs) {
       if (b.state !== 'dead' || b.watched || b.gunman || b.sister || b.rag?.active || player.dragging === b) continue; if (S().looked?.includes(keyOf(b))) { b.watched = true; continue; }
       const told = b.foundAt != null && performance.now() - b.foundAt > WATCH.body.word * 1000, o = b.fightPos(_v);
-      const n = members().filter((m) => up(m) && m.canBeSent() && (told ? flat(m.obj.position, o) < WATCH.body.from : flat(m.obj.position, o) < WATCH.sees && area().lineOfSight([m.obj.position.x, m.obj.position.y + 1.5, m.obj.position.z], [o.x, o.y + 0.25, o.z]))).sort((x, y) => flat(x.obj.position, o) - flat(y.obj.position, o))[0];
+      const n = members().filter((m) => up(m) && m.canBeSent() && (told ? flat(m.obj.position, o) < WATCH.body.from : flat(m.obj.position, o) < WATCH.sees && (api.sees ? api.sees(m, b) : area().lineOfSight([m.obj.position.x, m.obj.position.y + 1.5, m.obj.position.z], [o.x, o.y + 0.25, o.z])))).sort((x, y) => flat(x.obj.position, o) - flat(y.obj.position, o))[0];
       if (n) { toBody(n, b); return; }
     }
   }
@@ -297,7 +298,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   function begin(from = []) {
     signal = null; if (hunt) { const H = hunt; hunt = null; for (const n of H.who) { n.lampUp = false; if (up(n) && !from.includes(n)) from = [...from, n]; } } body = body && from.includes(body.n) ? null : body;
     if (chase) { for (const n of from) chase.who.add(n); return; }
-    chase = { who: new Set(from), t: 0, unseen: 0, called: false, guns: 0, shots: GUNS.watch_shotgun.chamber, kill: crimes.wanted().some((c) => c.kind === 'kill') };
+    chase = { who: new Set(from), t: 0, unseen: 0, called: false, guns: 0, shots: WATCH_GUN.chamber, kill: crimes.wanted().some((c) => c.kind === 'kill') };
     for (const n of members()) if (up(n) && (from.includes(n) || flat(n.obj.position, player.pos) < 45)) chase.who.add(n);
     for (const n of chase.who) director.hold(id(n)); const n = near(); if (n && !drawn()) shout(n);
   }
@@ -317,7 +318,9 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     if (C.unseen > WATCH.lost[0] && d > WATCH.lost[1]) return finish(true); if (player.swimming && d < 14 && C.t > 25) return finish();
     if (!C.second && C.t - (C.said || 0) > WATCH.second && player.speed > 3 && close.seesHero > 0 && !drawn()) { C.second = true; if (id(close) === 'nola' && !C.kill) shout(close); }
     // A gun or a blade in your hand: they say it once, and then it is the shotgun.
-    const out = drawn(); if (out && !C.warned && (close.seesHero > 0 || d < 4)) { C.warned = C.t; say(close, line('drawn', close)); callGun(); }
+    const out = drawn(); if (out && !C.warned && (close.seesHero > 0 || d < 4)) { C.warned = C.t; say(close, api.gun?.drawn(close) || line('drawn', close)); callGun(); }
+    // (With no gun of their own to wait for, they stand off for a while, and then it is the clubs after all.)
+    C.bare = C.warned != null && !C.call && !able.some((n) => n.gear?.gun) ? (C.bare || 0) + dt : 0; const rush = C.bare > WATCH.bare;
     C.away = out ? 0 : (C.away || 0) + dt; const armed = C.warned != null && C.away < 1.6 && C.t - C.warned > WATCH.grace[0];
     // Giving up: standing still with nothing in your hands.
     const quiet = player.speed < 0.35 && !player.fistsUp && !player.armed && !player.gone && !player.swimming; stillFor = quiet ? stillFor + dt : 0;
@@ -331,16 +334,16 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
         if (n.state === 'fight') { n.settle(area()); continue; }
         // (Reeling from a hit, or down: no aiming until that is over. His place was read here all the same, and he had none: the whole frame failed, and every one after it, with him never over it. D-150.)
         if (!n.canBeSent()) { n.aimAt = null; continue; } n.takeUp(null); g.draw(true); const los = area().lineOfSight([n.obj.position.x, n.obj.position.y + 1.5, n.obj.position.z], [P.x, P.y + 0.4, P.z]);
-        if (!los || e > GUNS.watch_shotgun.range) { n.aimAt = null; C.lined = 0; step(n, dt, beside(n, 6), WATCH.run[id(n)]); continue; }
+        if (!los || e > WATCH_GUN.range) { n.aimAt = null; C.lined = 0; step(n, dt, beside(n, 6), WATCH.run[id(n)]); continue; }
         if (n.chasing) n.chaseEnd(); n.aimAt = (n._aim ??= new THREE.Vector3()).set(P.x, P.y + 0.12, P.z); if (n.spot) { n.spot.yaw = Math.atan2(P.x - n.obj.position.x, P.z - n.obj.position.z); if (n.state === 'walk') n.spot.approach.copy(n.obj.position); }
-        if (C.reload > 0) { C.reload -= dt; if (C.reload < GUNS.watch_shotgun.reload - 0.5) n.aimAt = null; if (C.reload <= 0) C.shots = GUNS.watch_shotgun.chamber; continue; }
-        C.lined = armed ? (C.lined || 0) + dt : 0; if (C.lined > WATCH.grace[1]) { C.lined = WATCH.grace[1] - GUNS.watch_shotgun.every; fire(n, e); if (--C.shots <= 0) C.reload = GUNS.watch_shotgun.reload; }
+        if (C.reload > 0) { C.reload -= dt; if (C.reload < WATCH_GUN.reload - 0.5) n.aimAt = null; if (C.reload <= 0) C.shots = WATCH_GUN.chamber; continue; }
+        C.lined = armed ? (C.lined || 0) + dt : 0; if (C.lined > WATCH.grace[1]) { C.lined = WATCH.grace[1] - WATCH_GUN.every; fire(n, e); if (--C.shots <= 0) C.reload = WATCH_GUN.reload; }
         if (!out && C.away > 1.6) { C.warned = null; g.draw(false); n.aimAt = null; }
         continue;
       }
-      if (n.state === 'fight' || n.state === 'hit') { if (n.state === 'fight') { if (n.wields !== 'watch_club') club(n); n.calm = 40; if (e > 6.5 || (e > 2.4 && player.speed > 3.2 && !player.fistsUp && !n.blow) || (C.warned != null && armed)) n.settle(area()); } continue; }
+      if (n.state === 'fight' || n.state === 'hit') { if (n.state === 'fight') { if (n.wields !== 'watch_club') club(n); n.calm = 40; if (e > 6.5 || (e > 2.4 && player.speed > 3.2 && !player.fistsUp && !n.blow) || (C.warned != null && armed && !rush)) n.settle(area()); } continue; }
       if (n.wields !== 'watch_club' && e < 12) club(n);
-      if (C.warned != null && out) { if (e < WATCH.hang) step(n, dt, away(n), 2.2); else step(n, dt, beside(n, WATCH.hang + 1), WATCH.run[id(n)]); continue; }
+      if (C.warned != null && out && !rush) { if (e < WATCH.hang) step(n, dt, away(n), 2.2); else step(n, dt, beside(n, WATCH.hang + 1), WATCH.run[id(n)]); continue; }
       if (e < (player.speed > 3.2 && !player.fistsUp ? WATCH.engage * 0.55 : WATCH.engage) && n.canBeSent() && Math.abs(n.obj.position.y - player.feet()[1]) < 1.3 && !player.down && !player.gone && !(quiet && stillFor > 0.12)) { n.chaseEnd(); n.startFight(player); n.calm = 40; continue; }
       step(n, dt, beside(n, 0.9), WATCH.run[id(n)]);
     }
@@ -349,7 +352,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   function step(n, dt, to, pace) { n.nextStep = (n.nextStep || 0) - dt; if (n.nextStep > 0) return; n.nextStep = 0.22; n.chase(to, pace); }
   /** The gun is Gus's while he is alive, then Remy's, then Nola's: whoever has it, and is not here, comes with it from the visitor center. */
   const keeper = () => IDS.find((k) => !dead(k) && !director.out?.has(k)) || null;
-  function callGun() { const k = keeper(), a = area(); if (!k || members().some((n) => id(n) === k && up(n))) return; chase.call = { k, t: a.id === 'town' ? 3.5 : 8 }; }
+  function callGun() { const k = holder() || IDS.find((x) => !dead(x) && !director.out?.has(x) && !members().some((n) => id(n) === x && up(n))), a = area(); if (!k || members().some((n) => id(n) === k && up(n))) return; chase.call = { k, t: a.id === 'town' ? 3.5 : 8 }; }
   /** A killing turns out all three, and with one of them after you already as well: the others come from the visitor center, one after another. */
   function turnOut(dt) {
     const C = chase; if (!C?.kill || area().id !== 'town') return; const O = (C.out ??= { t: HUNT.out[0] }); if ((O.t -= dt) > 0) return; O.t = HUNT.out[1];
@@ -357,9 +360,11 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   }
   // (With you waiting at the door after a killing, whoever has the gun comes round with the others: `turnOut`.)
   function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; if (area().id === 'town' && !c.all && camped()) { if (chase.kill) { chase.call = null; chase.out ??= { t: HUNT.out[0] }; return; } c.all = true; c.t = HUNT.wait[0]; return; } chase.call = null; const a = area(), at = a.id === 'town' ? (camped() ? sides(1)[0] : director.doorOf('hall')) : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
-  const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === keeper()); };      // (they want you down, not dead: src/combat.js)
+  /** Who has the gun: nobody, once it has been taken from them (src/watchgun.js, D-152). */
+  const holder = () => (api.gun ? api.gun.holder() : keeper());
+  const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === holder()); };      // (they want you down, not dead: src/combat.js)
   function fire(n, d) {
-    const G = GUNS.watch_shotgun; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');
+    const G = WATCH_GUN; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');
     const hit = Math.random() < Math.min(0.92, shotChance(n, player, d) + (d < 9 ? 0.3 : 0.08)), r = Math.random(), res = hit ? shoot(n, player, d < 8 ? G : FAR, r < 0.62 ? 'body' : r < 0.72 ? 'leftLeg' : r < 0.82 ? 'rightLeg' : r < 0.91 ? 'leftArm' : 'rightArm') : { hit: false, shot: true, damage: 0, attack: G.name };
     if (res.hit) { res.lethal = false; if (d < 9) res.floored = true; } api.shots = (api.shots || 0) + 1; shot(n, player, res); player.onStruck?.(res, n);
   }

@@ -30,11 +30,17 @@ export const SHOTGUN = { grip: [0.335, 0.066], fore: [0.55, -0.062], r: 0.0132, 
 // (The wood and the lock, out of the picture's outline without the barrels, the hammers and the guard under the triggers: those are made round.)
 const WOOD = [[0.0139, -0.1966], [0.0534, -0.1966], [0.2364, -0.1269], [0.2852, -0.1432], [0.2985, -0.1437], [0.3299, -0.1043], [0.3787, -0.0822], [0.4, -0.0735], [0.4908, -0.0624], [0.6429, -0.0613], [0.845, -0.0456], [0.8659, -0.0398], [0.881, -0.016], [0.5, -0.014], [0.497, 0.0165], [0.4791, 0.0183], [0.4623, 0.0078], [0.4298, 0.0026], [0.4054, -0.0035], [0.3903, -0.0142], [0.3694, -0.0258], [0.309, -0.0468], [0.2875, -0.0491], [0.2526, -0.0328], [0.0081, -0.0537], [0, -0.0764]];
 const wide = (x) => (x < 0.24 ? 0.021 - 0.004 * (x / 0.24) : x < 0.34 ? 0.0165 : x < 0.41 ? 0.0165 + 0.0075 * ((x - 0.34) / 0.07) : x < 0.6 ? 0.024 : 0.024 - 0.006 * ((x - 0.6) / 0.28));
-let gunGeo = null, gunMat = null;
-function gunShape() {
+// (And cut at the breech, for your own hands, D-152: the stock, and the barrels with the wood under them, which turn down on a pin to be loaded.)
+const FORE = [[0.5, -0.0622], [0.6429, -0.0613], [0.845, -0.0456], [0.8659, -0.0398], [0.881, -0.016], [0.5, -0.014]], STOCK = [...WOOD.slice(0, 9), [0.5, -0.0622], ...WOOD.slice(13)];
+/** The pin its barrels turn on, in the gun's own space. */
+export const SHOTGUN_PIN = [0, 0.021, -(0.56 - 0.335)];
+let gunGeo = null, gunMat = null; const cuts = {};
+/** which: 'all' of it, or its 'body', or its 'barrels', about their pin. */
+function gunShape(which = 'all') {
+  const OUT = which === 'body' ? STOCK : which === 'barrels' ? FORE : WOOD, some = which !== 'all';
   const pos = [], uv = [], [x0, y0, x1, y1] = G.gun.box, [gx, gy] = SHOTGUN.grip, put = (x, y, side, u = x, v = y) => { pos.push(side, y + gy, -(x - gx)); uv.push((u - x0) / (x1 - x0), (v - y0) / (y1 - y0)); };
   // (Two layers a side: the outline, drawn in, stands out furthest, so the edges are not square.)
-  const C = WOOD.map(([x, y]) => new THREE.Vector2(x, y)), n = C.length, inner = C.map((p, i) => { const a = C[(i + n - 1) % n], b = C[(i + 1) % n], d1 = p.clone().sub(a).normalize(), d2 = b.clone().sub(p).normalize(), nx = -(d1.y + d2.y), ny = d1.x + d2.x, l = Math.hypot(nx, ny) || 1; return new THREE.Vector2(p.x + (nx / l) * 0.0055, p.y + (ny / l) * 0.0055); });
+  const C = OUT.map(([x, y]) => new THREE.Vector2(x, y)), n = C.length, inner = C.map((p, i) => { const a = C[(i + n - 1) % n], b = C[(i + 1) % n], d1 = p.clone().sub(a).normalize(), d2 = b.clone().sub(p).normalize(), nx = -(d1.y + d2.y), ny = d1.x + d2.x, l = Math.hypot(nx, ny) || 1; return new THREE.Vector2(p.x + (nx / l) * 0.0055, p.y + (ny / l) * 0.0055); });
   const faces = THREE.ShapeUtils.triangulateShape(inner, []);
   for (const s of [1, -1]) {
     for (const f of faces) for (const k of s < 0 ? [f[0], f[2], f[1]] : f) put(inner[k].x, inner[k].y, s * wide(inner[k].x));
@@ -49,15 +55,21 @@ function gunShape() {
     for (let i = 0; i < N; i++) for (const [k, q] of [[0, 0], [1, 1], [0, 1], [0, 0], [1, 0], [1, 1]]) p(at(k ? B : A, k ? rb : ra, i + q), k ? u1 : u0, vv(i + q));
     if (cap) for (let i = 1; i + 1 < N; i++) for (const k of [0, i + 1, i]) p(at(B, rb, k), 0.36, -0.12);        // (dark: the hole down it)
   };
-  for (const s of [1, -1]) { tube([0.497, 0, s * SHOTGUN.r], [1.1, 0, s * SHOTGUN.r * 0.95], SHOTGUN.r * 1.18, SHOTGUN.r * 0.94, [0.53, -0.019, 1.085, 0.017], 9, true); tube([0.468, 0.004, s * 0.015], [0.449, 0.034, s * 0.015], 0.006, 0.0035, [0.42, -0.04, 0.44, -0.02], 5); tube([0.449, 0.034, s * 0.015], [0.438, 0.034, s * 0.015], 0.0035, 0.004, [0.42, -0.04, 0.44, -0.02], 5); }
-  tube([0.72, 0.0125, 0], [1.095, 0.0115, 0], 0.0032, 0.0032, [0.6, 0, 1, 0.01], 5); tube([1.088, 0.012, 0], [1.088, 0.021, 0], 0.0022, 0.0022, [0.42, -0.04, 0.44, -0.02], 5);
+  const brl = which !== 'body', own = which !== 'barrels';
+  for (const s of [1, -1]) { if (brl) tube([0.497, 0, s * SHOTGUN.r], [1.1, 0, s * SHOTGUN.r * 0.95], SHOTGUN.r * 1.18, SHOTGUN.r * 0.94, [0.53, -0.019, 1.085, 0.017], 9, true); if (!own) continue; tube([0.468, 0.004, s * 0.015], [0.449, 0.034, s * 0.015], 0.006, 0.0035, [0.42, -0.04, 0.44, -0.02], 5); tube([0.449, 0.034, s * 0.015], [0.438, 0.034, s * 0.015], 0.0035, 0.004, [0.42, -0.04, 0.44, -0.02], 5); }
+  if (brl) { tube([0.72, 0.0125, 0], [1.095, 0.0115, 0], 0.0032, 0.0032, [0.6, 0, 1, 0.01], 5); tube([1.088, 0.012, 0], [1.088, 0.021, 0], 0.0022, 0.0022, [0.42, -0.04, 0.44, -0.02], 5); }
+  if (own) {
   const guard = [[0.372, -0.079], [0.385, -0.1], [0.41, -0.112], [0.45, -0.113], [0.482, -0.1], [0.494, -0.078], [0.489, -0.062]]; for (let i = 0; i + 1 < guard.length; i++) tube([...guard[i], 0], [...guard[i + 1], 0], 0.0034, 0.0034, [0.42, -0.045, 0.45, -0.02], 5);
   for (const x of [0.41, 0.438]) tube([x, -0.068, 0], [x - 0.006, -0.099, 0], 0.0032, 0.0022, [0.42, -0.045, 0.45, -0.02], 5);
+  }
+  if (some && which === 'barrels') for (let i = 0; i < pos.length; i += 3) { pos[i + 1] -= SHOTGUN_PIN[1]; pos[i + 2] -= SHOTGUN_PIN[2]; }
   return made(pos, uv);
 }
+const gunPaint = () => { if (!gunMat) { gunMat = new THREE.MeshPhongMaterial({ map: load('shotgun.jpg'), specular: 0x3a3a3a, shininess: 24 }); gunMat.name = 'shotgun'; } return gunMat; };
+/** One of its two halves, for your own hands: 'body' or 'barrels' (src/guns.js). */
+export function shotgunPart(which) { const m = new THREE.Mesh((cuts[which] ??= gunShape(which)), gunPaint()); m.castShadow = true; return m; }
 export function shotgunMesh() {
-  if (!gunGeo) { gunGeo = gunShape(); gunMat = new THREE.MeshPhongMaterial({ map: load('shotgun.jpg'), specular: 0x3a3a3a, shininess: 24 }); gunMat.name = 'shotgun'; }
-  const m = new THREE.Mesh(gunGeo, gunMat); m.castShadow = true; m.name = 'shotgun'; return m;
+  gunGeo ??= gunShape(); const m = new THREE.Mesh(gunGeo, gunPaint()); m.castShadow = true; m.name = 'shotgun'; return m;
 }
 
 // ---- The lantern: it hangs from the origin, the middle of its handle ----

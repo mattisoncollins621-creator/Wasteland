@@ -326,7 +326,7 @@ function lanternMesh() {
   g.add(lathe([[0, 0], [0.07, 0], [0.07, 0.04], [0.045, 0.05], [0.055, 0.17], [0.03, 0.2], [0.03, 0.23], [0, 0.23]], M.greenPaint(), 8));
   // (D-090: `g.add(mesh).position.y = …` moved the whole lantern up and left its glass 10 cm low, out through its
   // base: add() gives back the group. The same slip had the candle standing through its dish.)
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), M.lampGlass()); glass.position.y = 0.1; g.add(glass);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), M.lampGlass()); glass.position.y = 0.1; glass.name = 'lampglass'; g.add(glass);
   // Its carrying handle: a wire bail over the top, wide enough for a hand (it was a ring two fingers wide).
   g.add(earHandle([[-0.052, 0.2], [-0.052, 0.268], [-0.036, 0.29], [0.036, 0.29], [0.052, 0.268], [0.052, 0.2]], 0.004, M.rust()));
   return g;
@@ -356,10 +356,18 @@ const KINDS = {
     return g;
   },
   lantern: lanternMesh,
+  // (Matt's picture, art/items/items-1-tools.jpg, D-152: the lantern's green, rusty rims, a bent spout, a cap, and a wire to carry it by. 22 cm with the wire up.)
+  lamp_oil: () => {
+    const g = new THREE.Group(), cyl = (r0, r1, h, n, mat, at, rot = null) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat); m.position.set(...at); if (rot) m.rotation.set(...rot); g.add(m); return m; };
+    g.add(lathe([[0, 0.002], [0.078, 0.002], [0.078, 0.108], [0, 0.112]], M.greenPaint(), 12)); g.add(lathe([[0.076, 0], [0.083, 0], [0.083, 0.012], [0.077, 0.013]], M.rust(), 12)); g.add(lathe([[0.076, 0.1], [0.083, 0.1], [0.083, 0.113], [0.072, 0.114], [0.071, 0.109]], M.rust(), 12));
+    cyl(0.015, 0.019, 0.022, 8, M.pewter(), [-0.043, 0.12, 0]); const spout = new THREE.CatmullRomCurve3([[-0.043, 0.126, 0], [-0.048, 0.152, 0], [-0.058, 0.172, 0], [-0.078, 0.187, 0]].map((p) => new THREE.Vector3(...p))); g.add(new THREE.Mesh(new THREE.TubeGeometry(spout, 7, 0.0075, 6), M.rust()));
+    cyl(0.021, 0.021, 0.024, 10, M.pewter(), [0.036, 0.121, 0]); for (const s of [1, -1]) cyl(0.004, 0.004, 0.008, 5, M.rust(), [0.022, 0.082, s * 0.081], [Math.PI / 2, 0, 0]);
+    const wire = earHandle([[-0.084, 0.082], [-0.078, 0.14], [-0.04, 0.206], [0.03, 0.213], [0.074, 0.15], [0.084, 0.082]], 0.0035, M.rust()); wire.rotation.y = Math.PI / 2; wire.position.x = 0.022; g.add(wire); return g;
+  },
   candle: () => {
     const g = new THREE.Group();
     g.add(lathe([[0, 0], [0.07, 0], [0.072, 0.018], [0.06, 0.02], [0, 0.02]], M.pewter(), 10));
-    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen()); wax.position.y = 0.075; g.add(wax);
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen()); wax.position.y = 0.075; wax.name = 'wax'; g.add(wax);
     return g;
   },
 };
@@ -382,7 +390,7 @@ const HOLDS = {
   mug: { bar: [0.079, 0.055], tube: 0.006, turn: -0.55 },
   jug: { bar: [0.124, 0.152], tube: 0.011, turn: -0.55 },
   bowl: { under: 'cup' }, plate: { under: 'tray' }, candle: { under: 'tray' },
-  lantern: { bail: [0, 0.29], tube: 0.004 },
+  lantern: { bail: [0, 0.29], tube: 0.004 }, lamp_oil: { bail: [0.022, 0.212], tube: 0.0035 },
 };
 /** A loose tableware item, centred on its middle, and its half size (for its physics box). */
 export const TABLEWARE = Object.keys(KINDS);

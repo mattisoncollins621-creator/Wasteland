@@ -26,6 +26,7 @@ import { barInHand } from './bar.js';
 import { bothHands } from './arms.js';
 import { kindOf } from './items.js';
 import { Kneel } from './kneel.js';
+import { TAKE, unaware } from './takedown.js';
 import { brinkAlong } from './watermap.js';
 import { soreHand } from './duck.js';
 import { Jar } from './jar.js';
@@ -203,7 +204,7 @@ const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);
 export const GUNMAN = { range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
-const _lv = new THREE.Vector3(), _lq = new THREE.Quaternion();
+const _ha = new THREE.Vector3(), _hb = new THREE.Vector3(), _lv = new THREE.Vector3(), _lq = new THREE.Quaternion();
 export class NPC {
   /** at: where to appear ([x, y, z], a door) instead of at a free spot. person: one of the six (src/routines.js);
    *  startSpot: the spot they are already at. */
@@ -258,7 +259,9 @@ export class NPC {
   /** The way they face, as src/senses.js wants it. */
   get facing() { return this.yaw; }
   /** Whether they can notice anything right now: alive, on their feet, awake, and not one of the two who spar for show. */
-  get senses() { return this.sheet.alive && !this.gone && !this.swim?.under && this.state !== 'down' && this.state !== 'dead' && this.state !== 'script' && !(this.asleep && !(this.woken > 0)); }
+  get senses() { return this.sheet.alive && !this.gone && !this.swim?.under && this.state !== 'down' && this.state !== 'dead' && this.state !== 'held' && this.state !== 'script' && !(this.asleep && !(this.woken > 0)); }
+  /** How much harder something of the player's hits them for never having seen it coming (src/takedown.js, TAKE.seen): 1, if they have. */
+  caughtOut(by) { return by && by === this.area?.hero && unaware(this) && CALM.has(this.state) ? TAKE.seen : 1; }
   /** In bed and asleep (someone woken by a noise lies awake a while: WOKEN). */
   get asleep() { return this.state === 'act' && this.spot?.type === 'sleep'; }
   /** A noise woke them: for a while they are awake where they lie, and see and hear as anyone does. */
@@ -917,6 +920,7 @@ export class NPC {
 
   /** Whether they are looking at you just now, and where their head should be turned (LOOK). */
   lookTick(dt) {
+    if (this.state === 'held') return;                            // (their head is where the arm round it has it)
     const hero = this.area?.hero, p = this.obj.position; let yaw = 0, pitch = 0;
     const can = hero && !hero.gone && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll' || this.swim?.phase === 'ashore') && this.spot?.type !== 'sleep';
     if (can) {
@@ -942,7 +946,7 @@ export class NPC {
     if (H && (H.t -= dt) <= 0) this.crashAt = null;
     else if (H && !yaw && !pitch && this.agent && !this.left && (this.state === 'act' || this.state === 'walk' || this.state === 'stroll') && this.spot?.type !== 'sleep') {
       const want = Math.atan2(H.x - p.x, H.z - p.z), rel = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
-      yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel));
+      yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); if (H.low) pitch = -0.62;      // (something on the ground)
       // (Up in the sky, a flare: they tip their heads back, and turn on their feet if they are only standing there. D-142.)
       if (H.up) { if (Math.abs(rel) < 2.2) pitch = Math.min(LOOK.up, Math.atan2(H.y - p.y - 1.62 * this.scale, Math.max(1, Math.hypot(H.x - p.x, H.z - p.z)))); else yaw = 0; if (this.state === 'act' && this.spot?.type === 'stand' && this.spot.temp) this.spot.yaw = want; }
     }
@@ -1263,13 +1267,14 @@ export class NPC {
    */
   limp(by = null, { push = by ? 'blow' : 'none', hit = null, still = false, over = null } = {}) {
     const R = (this.rag ??= new Ragdoll(this.area, this.obj, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
+    const sinks = !!this.sinks; this.sinks = false;              // (let go of by somebody at their back: they go down forward, src/takedown.js)
     R.alive = this.state !== 'dead';                             // (knocked out or knocked flat: kept on ground people walk on)
     const p = this.obj.position;
     let ux = 0, uz = 0, sp = 0; const E = over || (by && !still && !this.limpNow ? this.brinkFrom(by, SWIMMER.push[push] ?? 0) : null);
     // (An edge over water within the push: they go over it, whichever way there would be room to lie. D-125.)
     if (E) { ux = E.ux; uz = E.uz; sp = Math.max(SWIMMER.throw, (E.d + 0.55) / SWIMMER.clear); this.fellTo = { turned: 0, clear: true, lay: Math.atan2(ux, uz), over: true }; }
     else if (!still && !this.limpNow) {
-      const to = this.fallRoom(by ? this.fallWay(by) : { front: false, yaw: this.yaw }), lay = to.front ? to.yaw : to.yaw + Math.PI;
+      const to = this.fallRoom(by ? this.fallWay(by) : { front: sinks, yaw: this.yaw }), lay = to.front ? to.yaw : to.yaw + Math.PI;
       ux = Math.sin(lay); uz = Math.cos(lay); sp = RAG.push[push] * (to.clear ? 1 : LIMP_FALL.noRoom);
       this.fellTo = { turned: to.turned || 0, clear: to.clear, lay };
     }
@@ -1773,6 +1778,44 @@ export class NPC {
     } else this.die();
   }
 
+  // ---- Taken hold of from behind (src/takedown.js, D-152) ----
+  /** The middle of their head, in the world. */
+  headPoint(out) { this.headAt(out); return out.add(_lv.set(0, 0.085 * this.scale, 0).applyQuaternion(this._head.getWorldQuaternion(_pq))); }
+  /** `by` has an arm round their neck: they are held where they stand, or where they sit. */
+  seize(by, sit = false) {
+    if (this.load) this.endLoad(); if (this.carried) this.dropCarried(); this.handsOn(null); this.agent.resetMoveTarget(); this.saw = null; this.eyes = null; this.crashAt = null; this.talkWas = null; this.chasing = false; this.sprints = false; this.lampUp = false; this.aimAt = null;
+    const o = this.obj.position; this.held = { by, t: 0, u: 0, sit, kill: false, snap: false, x: o.x, y: o.y, z: o.z, back: 0 }; this.state = 'held'; this.untouchable = true; this.body.setEnabled(false);
+    if (!sit) { const s = this.spot; if (s) { s.claimedBy = null; this.spot = null; this.path = null; this.queued = null; } this.play('Idle_Loop', { fade: 0.18 }); }
+  }
+  /** Let go of. by: whoever had hold of them, if they got loose: they know who it was. */
+  letGo(by = null) {
+    const H = this.held; if (!H) return; this.held = null; this.handsOn(null); if (this.knees) this.knees.slow = 1;
+    if (!by) return; this.untouchable = false; this.body.setEnabled(true); if (H.sit) this.offSpot(); else { const o = this.obj.position; this.agent.teleport(this.area.onNav(o.x, o.y, o.z)); }
+    this.foe = by; this.calm = BRAWL.calm; this.aware = 1; this.onlyShoved = false; this.state = 'hit'; this.timer = 0.5;
+  }
+  /** Each frame of it: they are drawn back a step, pull at the arm with both hands, and their knees go as it takes. */
+  heldTick(dt) {
+    const H = this.held, o = this.obj.position, k = this.scale; if (!H) { this.state = 'act'; this.settle(this.area); return; } const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = -fz, rz = fx, wild = H.kill ? 0.5 : Math.max(0, 1 - H.u * 1.25), t = H.t, S = Math.sin;
+    if (!H.sit) {
+      H.back += ((H.kill ? 0.08 : 0.2) - H.back) * Math.min(1, dt * 3); const a = 0.035 * wild * S(t * 7.3) * Math.min(1, t * 2), b = 0.02 * wild * S(t * 5.1 + 1);
+      o.set(H.x - fx * (H.back + b) * k + rx * a * k, H.y, H.z - fz * (H.back + b) * k + rz * a * k);
+      // (Their knees go: slowly, held up by the arm that is round their neck.)
+      if (!H.kill && H.u > H.sagAt) { const K = (this.knees ??= new Kneel(this.obj, k)); K.want = 1; K.slow = 0.32; }
+    }
+    const A = H.arm; if (A && t > 0.16) {
+      // Their own hands on the arm: the left near its wrist, the right near its elbow, pulling down on it.
+      const w = A.hand.getWorldPosition(_ha), e = A.lower.getWorldPosition(_hb), G = (this._held ??= { l: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true }, r: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true } }), limp = Math.max(0, (H.u - 0.62) / 0.3), pull = 0.012 * wild * S(t * 9);
+      for (const [g, share, sg] of [[G.l, 0.2, -1], [G.r, 0.72, 1]]) {
+        g.p.copy(w).lerp(e, share); g.p.x += fx * 0.045 * k; g.p.z += fz * 0.045 * k; g.p.y += 0.012 + pull * sg;
+        g.f.set(rx * -sg * 0.35 - fx * 0.2, 0.85, rz * -sg * 0.35 - fz * 0.2).normalize(); g.n.set(-fx, -0.25, -fz).normalize();
+      }
+      if (limp < 1 && !H.snap) this.handsOn(G.l, G.r, -0.1 * (1 - H.u) + 0.05 * wild * S(t * 6.2), 'held', 0.09 * wild * S(t * 4.4)); else this.handsOn(null, null, 0.06, 'held');
+    }
+    // (Their head: back against your shoulder, and sinking as they go; wrenched round, or cut, if you mean to kill them.)
+    const y = H.snap ? (H.blade ? 0.1 : 1.25) : 0.16 * wild * S(t * 5.7), x = H.snap ? (H.blade ? -0.35 : 0.1) : 0.26 * Math.min(1, t * 3) * (1 - H.u) - 0.5 * Math.max(0, H.u - 0.7), q = Math.min(1, dt * (H.snap ? 26 : 9));
+    this.lookYaw = (this.lookYaw || 0) + (y - (this.lookYaw || 0)) * q; this.lookPitch = (this.lookPitch || 0) + (x - (this.lookPitch || 0)) * q;
+  }
+
   /** Knocked out: down on the ground for half a minute, then up again with a third of their health. */
   goDown(by = null) {
     if (this.gone) return;
@@ -2085,6 +2128,7 @@ export class NPC {
         this.glide(front, this.spot.approach, true);
       }
     } else if (this.state === 'glide') this.stepGlide(dt, area);
+    else if (this.state === 'held') this.heldTick(dt);
     if (this.perch) { const P = this.perch; if (this.state !== 'act' && this.state !== 'rise') this.perch = null; else { P.t += dt / P.dur; o.position.y = P.from + (P.to - P.from) * THREE.MathUtils.smoothstep(P.t, 0.12, 0.8); if (P.t >= 1) this.perch = null; } }
     o.rotation.y = this.yaw;
     // (Alight and rolling: turned about the line the body lies along, kept at its own height above the ground.)
@@ -2171,7 +2215,7 @@ export class NPC {
     if (this.sore) soreHand(this);                               // (a hand to the head they have just hit: D-133)
     this.workTick(dt, this.near); this.gear?.hands(dt);
     const R = this.reach && !this.reach.idle ? this.reach : null;
-    const N = this.knees && !this.knees.idle ? this.knees : null; if (N && !this.begs) N.want = 0;
+    const N = this.knees && !this.knees.idle ? this.knees : null; if (N && !this.begs && this.state !== 'held') N.want = 0;
     const S = this.stance && !this.stance.idle && !N ? this.stance : null;
     const J = this.jar && !this.jar.idle ? this.jar : null; this.jarWas?.before(); this.jarWas = J; this.kneesWas?.before(); this.kneesWas = N;
     this.reachWas?.before(); this.reachWas = R; this.stanceWas?.before(); this.stanceWas = S; this.swim?.before(); const U = this.hurt; U?.before();

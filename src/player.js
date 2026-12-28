@@ -377,6 +377,8 @@ export class Player {
     { const on = this.enabled && (k.has('KeyV') || pad.lean) && !this.sitting && !this.swimming && !this.ladder && !this.kneel && !this.lock && !this.dragging; const side = on ? Math.max(-1, Math.min(1, fx)) : 0; if (on) fx = 0; this.lean(side, dt); }
     // (Down on a knee over somebody: a step gets you up. Until a blow on its way has landed you stay.)
     if (this.kneel && (fx || fz)) { if (this.blow) fx = fz = 0; else this.getUp(); }
+    // (Somebody held from behind, src/takedown.js: you are where they are, and go nowhere.)
+    if (this.takedown) { this.vel.set(0, 0); this.running = false; this.takedownHold?.(dt); this.speed = 0; this.body.setNextKinematicTranslation(this.pos); this.posWas.copy(this.pos); this.syncCamera(); this.tellSwingers(dt); return; }
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
     if (this.sitting) {
       const jumpKey = this.unspent(k.has('Space') || pad.jump);
@@ -1122,13 +1124,14 @@ export class Player {
       for (let i = 0; i < 3; i++) { const sg = i === 1 ? 1 : P.sg, a = w[i] * sg * P.k * this.sway, b = h[i] * sg * P.k * this.sway; S[i] = q < c ? P.from[i] + (a - P.from[i]) * (1 - (1 - q / c) ** 2) : q < 1 ? a + (b - a) * v ** 1.4 : b * u; }
       if (late >= P.back) this.punchView = null;
     } else for (let i = 0; i < 3; i++) this.swayAt[i] *= Math.max(0, 1 - dt * 12);
-    K.fwd = P ? fwd : K.fwd * Math.max(0, 1 - dt * 16); K.down += (down - K.down) * Math.min(1, dt * 22);
+    K.fwd = P ? fwd : this.picking ? K.fwd + ((this.picking.leaving ? 0 : 0.19) - K.fwd) * Math.min(1, dt * 7) : K.fwd * Math.max(0, 1 - dt * 16);      // (picking: leaning in, for an arm to go down past somebody's hip)
+    K.down += (down - K.down) * Math.min(1, dt * 22);
     // (The dip of a landing: down quickly and back more slowly, the same at any frame rate.)
     { const B = this.bob; if (B.landD) { B.landT += dt; const u = B.landT / BOB.landIn; B.land = B.landD * u * Math.exp(1 - u); if (u > 9) { B.landD = 0; B.land = 0; } } }
     // (Down on the ground your eyes are near it and your view lies over; hitting somebody who is lying there, you are on a knee beside them.)
     const D = this.down, lying = D && !D.rising, L = this.lock;
     this.stoop = !!this.kneel && !D;
-    const drop = lying ? FALL.drop : this.stoop ? GROUND.drop : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    const drop = this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
     // (Your ear to a door: src/listen.js.)
     this.ear = (this.ear || 0) + ((this.earTo || 0) - (this.ear || 0)) * Math.min(1, dt * 7);
@@ -1319,7 +1322,7 @@ export class Player {
   onAimedAt(by, time) { this.onGun?.('aimedAt', { by, time }); }
 
   /** True when your hands and feet are free to fight. */
-  get canFight() { return !!this.area && !this.gone && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && (!this.held || this.leftHeld) && !this.dragging && !this.down && !!this.sheet?.alive; }
+  get canFight() { return !!this.area && !this.gone && !this.takedown && !this.sitting && !this.swimming && !this.vaulting && !this.ladder && (!this.held || this.leftHeld) && !this.dragging && !this.down && !!this.sheet?.alive; }
   /** Whether you have a pry bar with you. */
   /** What there is in your pack to fight with, by its name in WEAPONS. */
   get arms() { return HAND_WEAPONS.filter((k) => this.sheet?.count(WEAPONS[k].item)); }

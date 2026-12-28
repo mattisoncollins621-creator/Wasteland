@@ -23,7 +23,7 @@ import { NPC, GUNMAN } from './npc.js';
 import { clock, DAY_MINUTES } from './clock.js';
 import { SENSES, light } from './senses.js';
 import { groupOf, groupOfId } from './standing.js';
-import { TOWN_ID, kindOfKey, item } from './items.js';
+import { TOWN_ID, kindOfKey, item, stackKey } from './items.js';
 import { PEOPLE } from './routines.js';
 import { Collection } from './sisters.js';
 
@@ -31,6 +31,7 @@ import { Collection } from './sisters.js';
  * reach      metres from your eyes within which a body can be searched or taken hold of, and how far off the line
  *            you look along its hips, chest or head may be
  * seen       the share of the day's seeing distance at which someone lying on the ground is seen by a passer-by
+ * grass      times that, for one lying in tall grass; lamp: how well a lantern in their hand shows one right beside them, less the further off it is
  * call       game minutes between a body being found and the sisters setting out (Matt's reading: "within about
  *            two game hours", at any hour)
  * away       game minutes within which a body lying in plain view is found while you are somewhere else
@@ -42,7 +43,7 @@ import { Collection } from './sisters.js';
  * purse      game days before someone robbed has Betties again (what else was taken is gone for good)
  * few        an ordinary townsperson carries 0 to this many Betties ("Betties are scarce, so purses are small")
  */
-export const BODIES = { reach: [2.4, 0.55, 1.35], seen: 0.5, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, few: 4 };
+export const BODIES = { reach: [2.4, 0.55, 1.35], seen: 0.5, grass: 0.22, lamp: 0.8, call: [40, 110], away: 180, hidFrom: 14, clear: 3, unseen: 30, wild: 18, purse: 3, few: 4 };
 
 /** What the named people carry (the Story lock's table, Dec 21: Betties, keys, tools and goods, one personal thing).
  *  Only those who are in the test settlement have bodies to carry it; the rest are here for when they are built.
@@ -91,22 +92,24 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
   };
 
   /** Is a body at `p` seen by `n` (someone awake and on their feet)? Nearer than a standing person would have to be. */
-  const seenBy = (n, p, A) => {
+  // (By the light where it lies, not the hour's; a lantern in their own hand shows what is near it; and in tall grass it has to be all but stepped on. D-152.)
+  const shown = (p, A) => { const g = A.tall?.inside(p.x, p.z) || 0; return { L: api.lightAt?.(p) ?? light.now, g: g > 0.12 ? BODIES.grass : 1 }; };
+  const seenBy = (n, p, A, S = shown(p, A)) => {
     const w = n.fightPos(_a), dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
-    if (d > SENSES.far * light.now * BODIES.seen || Math.abs(p.y - w.y) > 3) return false;
+    if (d > SENSES.far * BODIES.seen * Math.max(S.L, n.gear?.lit ? BODIES.lamp * Math.max(0, 1 - d / 11) : 0) * S.g || Math.abs(p.y - w.y) > 3) return false;
     if (d > SENSES.beside) { const want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - n.facing), Math.cos(want - n.facing))); if (off > SENSES.view) return false; }
     return A.lineOfSight([w.x, w.y + 0.6, w.z], [p.x, p.y + 0.25, p.z]);
   };
   /** Who sees the body `n` this moment (never the sisters at their work, the hostile, the body itself). */
-  const seers = (n, A = area()) => { const p = n.fightPos(_b).clone(); return A.npcs.filter((m) => m !== n && m.senses && !m.gunman && !m.hostile && !m.sister && seenBy(m, p, A)); };
+  const seers = (n, A = area()) => { const p = n.fightPos(_b).clone(), S = shown(p, A); return A.npcs.filter((m) => m !== n && m.senses && !m.gunman && !m.hostile && !m.sister && seenBy(m, p, A, S)); };
   /** A body's place is outside town when nowhere people stand, sit or work is near it. */
   const wild = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.seat.x - p[0], s.seat.z - p[2]) < BODIES.wild);
   /** Hidden: no place people stand, sit or work has a line to it (so nobody finds it while you are elsewhere). */
-  const hidden = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
+  const hidden = (p, A) => (A.tall?.inside(p[0], p[2]) || 0) > 0.12 || !A.spots.some((s) => !s.temp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
   const found = (rec, quiet = false) => { if (rec.found != null) return; rec.found = Math.round(clock.total); rec.call = rec.found + Math.round(rand(...BODIES.call)); if (!quiet) slip?.(rec.who[0] === 'p' ? PEOPLE[rec.who.slice(2)]?.name : null); api.lastFound = rec; };
 
   const api = {
-    BODIES, lies, recOf, pockets, seers,
+    BODIES, lies, recOf, pockets, seers, lightAt: null, sees: (m, n) => seenBy(m, n.fightPos(_b).clone(), area()),
     get list() { return here(); },
     get all() { return L(); },
     get collecting() { return C; },
@@ -127,6 +130,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     loot(n) {
       const s = n.sheet, worn = new Set(Object.values(s.gear).filter(Boolean));
       const gun = n.gunman && !n.gunTaken && n.state === 'down' ? [{ key: 'revolver', count: 1 }, ...(n.gunman.loaded > 0 ? [{ key: 'rounds', count: n.gunman.loaded }] : [])].map((x) => ({ key: x.key, n: x.count })) : [];      // (out cold, his gun is there to be taken: D-133)
+      if (api.gun?.on(n)) gun.push({ key: 'watch_shotgun', n: 1 });      // (the watch's own, on whoever of them had it: src/watchgun.js, D-152)
       return { money: s.money || 0, items: gun.concat([...s.pack].filter(([k]) => !worn.has(k)).map(([key, count]) => ({ key, n: count }))) };
     },
     /** Free to take from: someone who was trying to kill you (the drifter; anyone hostile). Otherwise it is theirs,
@@ -141,11 +145,17 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
         if (key === 'revolver') { n.gunTaken = true; if (mem().drifter) mem().drifter.gunAt = clock.total; if (G.loaded > 0) mine.add('rounds', G.loaded); } G.loaded = key === 'revolver' ? 0 : G.loaded - c;
         return { key, n: c };
       }
+      if (key === 'watch_shotgun' && api.gun?.on(n)) { mine.add(key, 1, { s: TOWN_ID }); api.gun.taken(n); return { key, n: 1, mine: stackKey(key, { s: TOWN_ID }) }; }
       const have = s.stack(key); count = Math.min(count, have); if (!count) return null;
       s.remove(key, count);
-      mine.add(key, count, api.free(n) ? null : { s: TOWN_ID });
+      const marks = api.free(n) ? null : { s: TOWN_ID }; mine.add(key, count, marks);
       for (let i = 0; i < count; i++) P.gone.push(kindOfKey(key)); if (kindOfKey(key) === 'watch_club') P.club = clock.day;
-      return { key, n: count };
+      return { key, n: count, mine: stackKey(key, marks) };
+    },
+    /** What was taken out of their pocket goes back into it (src/caught.js): [{ key: as it is in your pack, kind, n }], and Betties. */
+    giveBack(n, got, money = 0) {
+      const P = (mem().pockets[whoOf(n)] ??= { gone: [] }), m = Math.min(money, player.sheet.money); if (m > 0) { player.sheet.money -= m; n.sheet.money = (n.sheet.money || 0) + m; delete P.robbed; }
+      for (const x of got) { if (!player.sheet.remove(x.key, x.n)) continue; n.sheet.add(x.kind, x.n); const i = P.gone.indexOf(x.kind); if (i >= 0) P.gone.splice(i, 1); }
     },
     /** You have taken from `n`'s pockets (once for each time their pockets are opened): theft, if anyone sees. */
     theft(n) {
@@ -160,7 +170,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       const A = area(), list = here(), p = n.obj.position;
       let rec = recOf(n, list);
       if (!rec) { rec = { who: whoOf(n), at: Math.round(clock.total), found: null }; list.push(rec); }
-      rec.dead = n.state === 'dead' ? 1 : 0;
+      rec.dead = n.state === 'dead' ? 1 : 0; if (n.choked) rec.choked = 1; else delete rec.choked;      // (they never saw who: src/takedown.js)
       rec.up = rec.dead ? null : r3(clock.total + Math.max(0, n.timer) / clock.secondsPerMinute);
       rec.p = [r3(p.x), r3(p.y), r3(p.z)]; rec.yaw = r3(n.yaw);
       rec.wild = wild(rec.p, A) ? 1 : 0;
@@ -294,7 +304,7 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
       else n = new NPC(+w.slice(2), A, { at });
       A.npcs.push(n);
       n.layAs({ ...rec, p: at }, rec.dead ? 0 : Math.max(0.5, (rec.up - clock.total) * clock.secondsPerMinute));
-      if (n.gunman) n.gunTaken = !rec.wound;
+      n.choked = !!rec.choked; if (n.gunman) n.gunTaken = !rec.wound;
       if (rec.hurt && gore?.on) { gore.lose(n, rec.hurt.cut || []); putMarks(n, rec.hurt.m); n.caved = !!rec.hurt.big; }
       if (rec.wound) n.hurtAs?.(rec.wound, player);
       // (The blood that pooled under them is there still.)

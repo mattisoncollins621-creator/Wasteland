@@ -28,7 +28,7 @@ const ELBOW = { way: [0.3, 0.6, -1], eye: [0.75, -0.35, -1], bent: 0.95 }, _f = 
 export const droop = (down, aimed = 0) => (down > DROOP.past ? (down - DROOP.past) * (1 - DROOP.then) * (1 - aimed) : 0);
 
 /** Where the back ends of its barrels are, beside the pin it turns on. */
-const endsOf = (kind) => (kind === 'flare_gun' ? [[0, 0.0303, 0.046]] : [[-0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055], [0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055]]);
+const endsOf = (kind) => (kind === 'flare_gun' ? [[0, 0.0303, 0.046]] : kind === 'watch_shotgun' ? [[-0.0132, 0.045, 0.063], [0.0132, 0.045, 0.063]] : [[-0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055], [0.0131, 0.0417, kind === 'shotgun' ? 0.078 : 0.055]]);
 const END = new THREE.CircleGeometry(0.0095, 12), HOLE = new THREE.MeshBasicMaterial({ color: 0x0c0a08 }), BRASS = new THREE.MeshPhongMaterial({ color: 0xa8823f, specular: 0x8a7440, shininess: 50 });
 
 /** Turned about x by `a`, about the point `o`: as the barrels, the lever are. */

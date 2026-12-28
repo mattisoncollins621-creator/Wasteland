@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 /**
  * view: half the angle a person sees, each side of where they face. beside: metres within which they notice you
- * whichever way they face. far: metres at which someone standing in the open is seen, by day; night and indoors
+ * whichever way they face; back: creeping that near, how far round from the way they face you go unseen. far: metres at which someone standing in the open is seen, by day; night and indoors
  * are shares of it. crouch, still, run: how much nearer or further you are seen sneaking, standing still, running.
  * notice: seconds to be fully noticed at point-blank in plain view (longer further off). sneakSlow: how much longer
  * that takes someone creeping with a Sneak of 100 (1.5: two and a half times as long; step 8, D-096). forget: seconds for a
@@ -18,7 +18,7 @@ import * as THREE from 'three';
  * noise: metres each sound carries. heard: how aware a noise alone makes someone (they look, they are not sure).
  */
 export const SENSES = {
-  view: 1.05, beside: 1.5, far: 32, night: 0.4, dusk: 0.7, indoors: 0.8,
+  view: 1.05, beside: 1.5, back: 1.75, far: 32, night: 0.4, dusk: 0.7, indoors: 0.8,
   crouch: 0.45, still: 0.85, run: 1.2, notice: 0.7, sneakSlow: 1.5, forget: 5, sneakSkill: 0.35,
   noise: { sneak: 1.2, step: 4, run: 9, blow: 11, shot: 70, shout: 18, bump: 7 }, heard: 0.5,
 };
@@ -50,6 +50,9 @@ export function sees(watcher, target, area) {
   if (d > SENSES.beside) {
     const want = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(want - watcher.facing), Math.cos(want - watcher.facing)));
     if (off > SENSES.view) return 0;
+  } else if (target.crouched) {
+    // (Right beside them you are noticed whichever way they face, unless you are creeping, and at their back: then it is only what they hear. D-152.)
+    const want = Math.atan2(dx, dz); if (Math.abs(Math.atan2(Math.sin(want - watcher.facing), Math.cos(want - watcher.facing))) > SENSES.back) return 0;
   }
   const up = (watcher.fightTall ?? 0.5) * 0.7, eye = [w.x, w.y + up, w.z], y = t.y + (target.crouched ? 0 : 0.55);
   if (area.lineOfSight(eye, [t.x, y, t.z])) return Math.max(0.12, 1 - d / range);

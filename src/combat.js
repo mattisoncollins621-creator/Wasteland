@@ -180,9 +180,11 @@ export const GUNS = {
   speargun: { name: 'speargun', item: 'speargun', rounds: 'spears', chamber: 1, every: 0.6, reload: 2.9, damage: [50, 64], head: 1.8, limb: 0.7, spread: [0.04, 0.007], range: 26, push: 5, stagger: 0.8, loud: 9, gore: 0.9, keeps: true, wear: 0.8, sound: 'spearShot' },
   flare_gun: { name: 'flare gun', item: 'flare_gun', rounds: 'flares', chamber: 1, every: 0.6, reload: 2.4, damage: [16, 24], head: 1.4, limb: 0.8, spread: [0.05, 0.02], range: 34, push: 3, stagger: 0.7, loud: 45, gore: 0.2, burns: true, wear: 0.8, sound: 'flareShot' },
   company_pistol: { name: 'Company pistol', item: 'company_pistol', rounds: 'company_rounds', chamber: 8, every: 0.24, reload: 2.1, damage: [22, 30], head: 1.9, limb: 0.7, spread: [0.036, 0.0055], range: 80, push: 3.5, stagger: 0.5, loud: 55, gore: 1, wear: 0.3, sound: 'companyShot' },
-  // (The watch's old break-action, D-140: two barrels, bird shot. It puts you on the ground; it is not meant to kill.)
-  watch_shotgun: { name: 'shotgun', item: null, rounds: null, chamber: 2, every: 0.9, reload: 3.6, damage: [40, 58], head: 1.15, limb: 0.8, spread: [0.09, 0.03], range: 14, push: 7, stagger: 1.0, loud: 85, gore: 1, floors: true },
+  // (The watch's old break-action, if you have taken it from them: D-152. An old gun, and it shoots a little wider than the other.)
+  watch_shotgun: { name: 'watch’s shotgun', item: 'watch_shotgun', rounds: 'shells', chamber: 2, every: 0.5, reload: 2.7, damage: [13, 17], pellets: 7, close: 3, head: 1.5, limb: 0.9, spread: [0.062, 0.048], range: 28, push: 2.2, stagger: 1.0, loud: 90, gore: 1.4, wear: 0.9, sound: 'shotgunShot' },
 };
+/** The same gun in the watch's own hands (D-140): two barrels, bird shot. It puts you on the ground; it is not meant to kill. */
+export const WATCH_GUN = { name: 'shotgun', chamber: 2, every: 0.9, reload: 3.6, damage: [40, 58], head: 1.15, limb: 0.8, spread: [0.09, 0.03], range: 14, push: 7, stagger: 1.0, loud: 85, gore: 1, floors: true };
 /**
  * Which part of a standing body a point is on: `height` above its feet (its whole height: `tall`) and `side`
  * metres to its own right of its middle (negative: its left). The head is the top seventh, the legs under the
@@ -220,7 +222,7 @@ export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
   A.use?.('guns', 1);
   const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
   out.hit = true; out.limb = limb; out.part = part;
-  out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1), limb, { part, behind: target.behind?.(attacker) });
+  out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1) * (target.caughtOut?.(attacker) || 1), limb, { part, behind: target.behind?.(attacker) });
   // (A round in an arm or a leg puts that limb out of use at once: a limp, or a spoiled aim and slower fists.)
   if (limb) T.cripple?.(limb);
   out.down = !T.alive; out.stagger = gun.stagger; out.push = 0.25; out.gore = gun.gore || 0;
@@ -279,7 +281,7 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
     : out.blocked ? (rnd() < 0.6 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : S ? (how.side !== 'body' && rnd() < 0.25 ? (rnd() < 0.5 ? 'leftArm' : 'rightArm') : null)
     : rnd() < FIGHT.limbChance ? LIMBS[Math.floor(rnd() * LIMBS.length) % LIMBS.length] : null;
-  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker) * (attacker.sure || open || target.helpless ? 1 : hitChance(attacker, target))) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1);
+  let power = (lo + (hi - lo) * rnd()) * (attack.certain ? 1 : hitPower(attacker) * (attacker.sure || open || target.helpless ? 1 : hitChance(attacker, target))) * (open ? FIGHT.openPower : 1) * (S?.damage ?? 1) * (how?.power ?? 1) * (attack.harmless ? 1 : target.caughtOut?.(attacker) || 1);
   // (Steel on steel: `clash`. A bare arm stops less of it.)
   out.clash = out.blocked && !!attack.weapon && !!target.wields && !attack.soft && target.wields !== 'limb';
   if (out.blocked) power *= Math.max((attack.weapon && !target.wields ? FIGHT.bare : FIGHT.block)[attack.heavy ? 1 : 0], attack.round ? FIGHT.round : 0);

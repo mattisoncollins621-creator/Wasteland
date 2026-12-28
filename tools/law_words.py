@@ -17,7 +17,7 @@ def alts(s):
     return [re.sub(r'\s*\([^()“]*\)$', '', x).strip() for x in re.split(r' / (?=[“*])', s)]
 IDS = {'Odessa Pruitt': 'odessa', 'Eli Pruitt': 'eli', 'Lottie Guidry': 'lottie', 'Amos Teague': 'amos', 'Junie Teague': 'junie', 'Faye Calloway': 'faye', 'The drifter': 'drifter', 'Hester Vann': 'hester',
        'Royce Delacroix': 'royce', 'Wendell Price': 'price', 'Corwin Hale': 'corwin', 'Marguerite Fontaine': 'marguerite', 'Beau Landry': 'beau', 'Verna Doucet': 'verna', 'Gus Thibodeaux': 'gus'}
-KEYS = {'Still there': 'still', 'Caught stealing': 'steal', 'Talked round': 'round', 'Not talked round': 'not', 'Paid': 'paid', 'Given back': 'back', 'Saw you': 'saw', 'Offered money': 'money', 'Threatened': 'scare',
+KEYS = {'Hand in his pocket': 'pocket', 'Hand in her pocket': 'pocket', 'Still there': 'still', 'Caught stealing': 'steal', 'Talked round': 'round', 'Not talked round': 'not', 'Paid': 'paid', 'Given back': 'back', 'Saw you': 'saw', 'Offered money': 'money', 'Threatened': 'scare',
         'Threatened, and it works': 'scareYes', 'Threatened, and it doesn’t': 'scareNo', 'It came out': 'out', 'It came out, after money': 'outMoney', 'It came out, after a threat': 'outScare'}
 out = {'about': 'The law and the watch, getting caught and keeping people quiet (phase 4, build A, D-140). Made by tools/law_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. *word* is slanted: stressed, or what somebody does.', 'rest': 3}
 # --- the fifteen, one at a time ---
@@ -40,7 +40,7 @@ C['royce']['saw'] = re.sub(r' \(For the build:.*\)$', '', C['royce']['saw'])
 F = C['folk'] = {}
 for b in bullets(part('### Caught, and keeping quiet\n')):
     k, v = lab(b)
-    m = {'In their room': 'room', 'Still there': 'still', 'Caught stealing': 'steal', 'Talked round': 'round', 'Not talked round': 'not', 'Paid': 'paid', 'Given back': 'back', 'Saw you': 'saw', 'Offered money, and they take it': 'moneyYes',
+    m = {'In their room': 'room', 'Hand in their pocket': 'pocket', 'Still there': 'still', 'Caught stealing': 'steal', 'Talked round': 'round', 'Not talked round': 'not', 'Paid': 'paid', 'Given back': 'back', 'Saw you': 'saw', 'Offered money, and they take it': 'moneyYes',
          'Offered money, and they don’t': 'moneyNo', 'Threatened, and it works': 'scareYes', 'Threatened, and it doesn’t': 'scareNo', 'It came out, after money': 'outMoney', 'It came out, after a threat': 'outScare'}.get(k)
     if m: F[m] = alts(re.sub(r' \((Built\. Keep it\.|Only after the line about shoes\.)\)', '', v))
 # --- what the player says back (part 2) ---

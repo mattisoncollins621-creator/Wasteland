@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import MADE from './data/guns.json';
 import { gunMesh, gunInfo, gunPaint } from './gun.js';
+import { SHOTGUN, SHOTGUN_PIN, shotgunMesh, shotgunPart } from './gear.js';
 
 /** In the order the wheel first puts them. */
-export const GUN_KINDS = ['revolver', 'shotgun', 'hunting_rifle', 'lever_rifle', 'sawed_off', 'homemade_gun', 'speargun', 'flare_gun', 'company_pistol'];
+export const GUN_KINDS = ['revolver', 'shotgun', 'hunting_rifle', 'lever_rifle', 'sawed_off', 'homemade_gun', 'speargun', 'flare_gun', 'company_pistol', 'watch_shotgun'];      // (the last: the one the watch have, if it is taken from them. Its shape and its paint are src/gear.js's, so that it is the same gun on Gus's back, lying by him and in your hands: D-152)
 export const isGun = (kind) => GUN_KINDS.includes(kind);
 
 /**
@@ -33,6 +34,7 @@ export const HELD = {
   homemade_gun: row({ jolt: 2.1, load: 'door', hip: [0.18, -0.2, 0.41], near: 0.36, over: 0.012, at: [0.08, -0.17, 0.34, 0.0, 0.85, 0.6], kick: [0.55, 0.08], flash: 2.6, half: [0.075, 0.028, 0.172] }),
   speargun: row({ hold: -0.24, jolt: 0.25, two: true, load: 'spear', hip: [0.155, -0.205, 0.25], near: 0.2, over: 0.034, at: [0.11, -0.52, 0.09, 1.17, 0.1, 0.3], kick: [0.05, 0.03], flash: 0, half: [0.083, 0.024, 0.473] }),
   flare_gun: row({ jolt: 0.9, hip: [0.185, -0.2, 0.42], near: 0.38, at: [0.09, -0.18, 0.38, -0.05, 0.25, 0.6], open: 0.75, kick: [0.34, 0.05], flash: 1.8, half: [0.068, 0.0225, 0.11] }),
+  watch_shotgun: row({ hold: -0.22, jolt: 1.8, two: true, stock: true, hip: [0.14, -0.205, 0.21], near: 0.125, over: 0.012, at: [0.12, -0.23, 0.27, -0.05, 0.1, 0.42], open: 0.6, kick: [0.25, 0.078], flash: 2.2, half: [0.1, 0.026, 0.55] }),
   company_pistol: row({ jolt: 0.65, load: 'mag', hip: [0.19, -0.2, 0.42], near: 0.36, at: [0.09, -0.15, 0.38, 0.35, 0.3, 0.6], kick: [0.2, 0.035], flash: 0.8, half: [0.069, 0.02, 0.1] }),
 };
 export const holdOf = (kind) => HELD[kind] || HELD.revolver;
@@ -40,7 +42,7 @@ export const holdOf = (kind) => HELD[kind] || HELD.revolver;
 export const longGun = (kind) => !!HELD[kind]?.two;
 
 const V = (a) => new THREE.Vector3(...a);
-const own = {};
+const own = { watch_shotgun: { muzzle: SHOTGUN.muzzle.clone(), sight: 0.0875, fore: V([0, 0.0055, -0.31]), butt: V([0, -0.06, SHOTGUN.butt - 0.004]), pin: V(SHOTGUN_PIN) } };
 /** Places on a gun, in its own space. muzzle: the end of its barrel; sight: how high its sights are; fore: where the left hand goes; butt: the end of its stock. */
 export function placesOn(kind) {
   if (own[kind]) return own[kind]; const M = MADE[kind];
@@ -59,12 +61,13 @@ const flat = (list) => {
 const partShape = (kind, name) => (shapes[`${kind}.${name}`] ??= flat([[MADE[kind].parts[name], [0, 0, 0]]]));
 /** One in one piece, as it is when nobody is working it: lying about, or in somebody else's hands. */
 export function gunWhole(kind) {
-  if (kind === 'revolver') return gunMesh();
+  if (kind === 'revolver') return gunMesh(); if (kind === 'watch_shotgun') { const m = shotgunMesh(); m.name = kind; return m; }
   const M = MADE[kind], g = (shapes[kind] ??= flat(Object.entries(M.parts).filter(([k]) => k !== 'slack').map(([, p]) => [p, p.at]))), m = new THREE.Mesh(g, gunPaint(M.sheet)); m.castShadow = true; m.name = kind; return m;
 }
 /** One whose parts move, for your own hands: a group; what moves is set by `workGun`. */
 export function gunParts(kind) {
   if (kind === 'revolver') return gunMesh();
+  if (kind === 'watch_shotgun') { const g = new THREE.Group(), body = shotgunPart('body'), barrels = shotgunPart('barrels'); g.name = kind; barrels.position.fromArray(SHOTGUN_PIN); for (const [k, m] of [['body', body], ['barrels', barrels]]) { m.frustumCulled = false; m.name = `${kind}.${k}`; g.add(m); } g.userData.parts = { body, barrels }; g.userData.at = { body: V([0, 0, 0]), barrels: V(SHOTGUN_PIN) }; return g; }
   const M = MADE[kind], g = new THREE.Group(), P = {}; g.name = kind;
   for (const [k, p] of Object.entries(M.parts)) { const m = new THREE.Mesh(partShape(kind, k), gunPaint(M.sheet)); m.position.fromArray(p.at); m.castShadow = true; m.frustumCulled = false; m.name = `${kind}.${k}`; g.add(m); P[k] = m; }
   g.userData.parts = P; g.userData.at = Object.fromEntries(Object.entries(M.parts).map(([k, p]) => [k, V(p.at)])); return g;

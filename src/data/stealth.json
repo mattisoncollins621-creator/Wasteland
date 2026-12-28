@@ -1,5 +1,5 @@
 {
- "about": "Stealth, the first half (phase 4, build 5, D-151). Made by tools/stealth_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here.",
+ "about": "Stealth (phase 4, build 5, D-151 and D-152). Made by tools/stealth_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here.",
  "lamp": {
   "lit": "The lamp: E put it out",
   "out": "The lamp: E light it"
@@ -179,5 +179,113 @@
    "“Gone. Damn it.”",
    "“Eyes open. They’re not far.”"
   ]
+ },
+ "oil": {
+  "name": "Can of lamp oil",
+  "about": "A small green can of lamp oil. It’ll fill a lantern, and some of it always ends up on your hands."
+ },
+ "left": {
+  "lantern": [
+   "full",
+   "half full",
+   "getting low",
+   "almost out",
+   "empty"
+  ],
+  "candle": [
+   "new",
+   "half gone",
+   "getting short",
+   "almost gone",
+   "burned out"
+  ]
+ },
+ "fill": {
+  "lantern": "Fill it",
+  "can": "Fill your lantern",
+  "full": "Your lantern is full.",
+  "last": "Your lantern is full, and the can is empty.",
+  "already": "Your lantern is already full.",
+  "none": "You don’t have any lamp oil.",
+  "low": "Your lantern is getting low.",
+  "out": "Your lantern just went out. It needs oil.",
+  "candle": "Your candle just burned out."
+ },
+ "worn": {
+  "noise": [
+   "Noise",
+   "hardly any",
+   "some",
+   "a lot"
+  ],
+  "dark": [
+   "In the dark",
+   "hard to see",
+   "shows a little",
+   "easy to see"
+  ]
+ },
+ "behind": {
+  "any": "(Name): click knock them out, hold to kill them",
+  "spared": "(Name): click knock them out",
+  "gun": "Put your gun away first."
+ },
+ "pocket": {
+  "prompt": "(Name): hold E pick their pocket",
+  "stop": "Let go of E to stop.",
+  "found": "Found: {thing}",
+  "money": "Found: {number} Betties",
+  "one": "Found: 1 Betty",
+  "got": "It’s all in your pack, and {name} didn’t notice.",
+  "soon": "You let go too soon.",
+  "empty": "Their pockets are empty.",
+  "seen": "Someone saw you take that."
+ },
+ "wake": {
+  "odessa": "“All right. Who was that?” *She looks around.* “I asked who that was.”",
+  "junie": "“Who did that? Who the *hell* did that?”",
+  "drifter": "“Didn’t hear a thing,” *he says.* “I’m getting old.”",
+  "hester": "“Somebody grabbed me,” *she says. She can’t believe it.*",
+  "royce": "“What the hell?” *He rubs his neck.* “Some son of a bitch got me from behind!”",
+  "price": "“Well,” *he says, and he fixes his tie.* “That was uncalled for.”",
+  "beau": "“Ow. What the hell was that?” *He looks around.* “Who was that?”",
+  "verna": "“Somebody put their hands on me,” *she says.* “I want to know who.”",
+  "any": "“What happened? Who did that?”"
+ },
+ "gun": {
+  "calls": {
+   "gone": "“Gus! *Gus!* Get over here!”",
+   "goneNoGus": "“Remy! *Remy!* Get over here!”",
+   "yours": "“Gus! *Gus!* Marlowe’s got the shotgun!”",
+   "yoursRemy": "“Remy! *Remy!*”",
+   "gusHasnt": "“I don’t *have* it!”"
+  },
+  "own": {
+   "any": "“The shotgun’s gone.”",
+   "gus": "*He reaches over his shoulder, and there’s nothing there.* “Oh, no,” *he says.* “Where’s the shotgun?”",
+   "remy": "“I had the shotgun.” *He looks all around him on the ground.* “It was on my back.”",
+   "nola": "“Where is it?” *She turns all the way around.* “I *had* it! I just had it!”"
+  },
+  "other": {
+   "any": "“The shotgun’s gone.”",
+   "gus": "“The shotgun’s not here,” *he says. He looks both ways up the street.* “Somebody’s walking around with it.”",
+   "remy": "“They took the shotgun.” *He looks around on the ground a little longer, to be sure.*",
+   "nola": "“Oh, that’s bad,” *she says.* “They got the shotgun.”"
+  },
+  "proof": {
+   "any": "“That’s the watch’s shotgun. Put it down.”",
+   "gus": "“That’s my shotgun.” *He holds out his hand.* “Come on, Marlowe. Give it here.”",
+   "remy": "“That’s ours.” *He stops where he is.* “Put it down. Please.”",
+   "nola": "“Is that the *shotgun?*” *She quits smiling.* “Put it down. I mean it.”"
+  },
+  "back": {
+   "any": "“All right. We’ve got it back.”",
+   "gus": "*He opens it up to see if it’s loaded.* “Okay,” *he says.* “Okay. I was sick about this.”",
+   "remy": "“Okay. It’s back.” *He puts it on, and he checks the strap twice.*",
+   "nola": "“I’ve got it! It’s okay, I’ve *got* it!” *She’s got both arms around it.*"
+  },
+  "name": "The watch’s shotgun",
+  "about": "An old double-barrel, and the only gun the watch has. They’ll know it if they see it.",
+  "word": "Word is going around Goodhaven that somebody’s got the watch’s shotgun."
  }
 }

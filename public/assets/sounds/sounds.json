@@ -1330,6 +1330,39 @@
    }
   ]
  },
+ "grab": {
+  "gain": 0.6,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_grab_1.ogg"
+   },
+   {
+    "file": "ludo_grab_2.ogg"
+   },
+   {
+    "file": "ludo_grab_3.ogg"
+   }
+  ]
+ },
+ "neck": {
+  "gain": 0.65,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_neck.ogg"
+   }
+  ]
+ },
+ "oil": {
+  "gain": 0.6,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_oil.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

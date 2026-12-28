@@ -4,6 +4,7 @@
 import { clock } from './clock.js';
 import { PLAYER } from './config.js';
 import { SNEAK } from './player.js';
+import { wornIs } from './items.js';
 
 /**
  * under: how far a step carries on each kind of ground, against stone; grass: in tall grass; slow: creeping as slowly as you can, a step carries this share of what it does at your full creep
@@ -36,7 +37,7 @@ export function makeHush({ player, area, underfoot, playSound, soundAt }) {
     tread() {
       const g = api.grass() > 0.08, full = PLAYER.walk * SNEAK.pace, k = player.crouched ? HUSH.slow + (1 - HUSH.slow) * Math.min(1, (player.speed || 0) / full) : 1;
       if (g && rustle <= 0 && player.speed > 0.25) { rustle = player.crouched ? 1.05 : 0.6; playSound('grass', player.crouched ? 0.4 : player.running ? 1 : 0.7); }
-      return (HUSH.under[underfoot()] || 1) * (g ? HUSH.grass : 1) * k * api.covered();
+      return (HUSH.under[underfoot()] || 1) * (g ? HUSH.grass : 1) * k * api.covered() * wornIs(player.sheet?.gear, 'noise');      // (and what you have on: D-152)
     },
     /** What there is to hide in or behind, as places to look into: [{ x, z }]. */
     hides: () => [...(area()?.tall?.patches || []), ...(area()?.bushes || [])],

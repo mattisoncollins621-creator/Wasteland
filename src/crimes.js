@@ -162,6 +162,8 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
           const id = c.whose; if (!alive(id)) { c.noticeAt = null; continue; } if (!awake(id)) continue;
           c.noticeAt = null; const n = nameOf(id); tell(n ? 'noticed' : 'noticedAny', { Name: n }); api.foundOut(c); api.onNoticed?.(c);
         }
+        // (Somebody put to sleep from behind, src/takedown.js: they have come round, and know that it was done.)
+        if (c.wakeAt != null && t >= c.wakeAt) { c.wakeAt = null; if (!c.known && alive(c.whose)) api.foundOut(c); }
         if (c.wordAt != null && t >= c.wordAt) { c.wordAt = null; word(c.kind, c.whose); if (c.blame) api.suspect(c); }
       }
       if (Object.keys(s.sus).length) {

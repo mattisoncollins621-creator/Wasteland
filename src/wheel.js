@@ -20,8 +20,9 @@ export const WHEELED = [...HAND_WEAPONS, ...GUN_KINDS, 'molotov', 'lantern', 'to
 /** Where each place is, degrees clockwise from the top, and the order they are filled in: the top ones first. */
 const AT = (i) => 180 + 40 * (i + 1), FILL = [3, 4, 2, 5, 1, 6, 0, 7];
 /** Each one's picture, by its number in public/assets/ui/arms.webp (tools/make_arm_icons.mjs), five to a row. */
-export const ICONS = [...WHEELED, 'fists', 'mending_kit'], ROWS = Math.ceil(ICONS.length / 5);
-export const iconAt = (kind) => { const i = ICONS.indexOf(kindOfKey(kind)); return i < 0 ? null : `${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / (ROWS - 1)}%`; };
+export const ICONS = [...WHEELED.filter((k) => k !== 'watch_shotgun'), 'fists', 'mending_kit'], ROWS = Math.ceil(ICONS.length / 5);
+export const iconAt = (kind) => { const i = ICONS.indexOf(kindOfKey(kind) === 'watch_shotgun' ? 'shotgun' : kindOfKey(kind));      // (the watch's has the other's picture: they are the same kind of gun)
+  return i < 0 ? null : `${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / (ROWS - 1)}%`; };
 
 /** player; hud; take(kind): have it in hand ('fists' too); held(): what is in hand now; gun(kind): what is in that gun, and to spare, in words; words: what worn things are called */
 export function makeWheel({ player, hud, take, held, gun = () => '', words = ['', ''], onOpen = () => {}, onStep = () => {} }) {

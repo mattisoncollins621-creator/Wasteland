@@ -3,6 +3,7 @@
 // neighbor who joins in, and people being walked into. The lines wait their turn with the water's and the fire's
 // (src/overboard.js has the same barks). Its rules: the seven who never hit back use none of the shared fight lines, and
 // after you have hurt one of them you say nothing to yourself.
+import STEALTH_WORDS from './data/stealth.json';
 import { NEVER_FIGHT } from './swim.js';
 import { clock } from './clock.js';
 import { targetAlong } from './combat.js';
@@ -135,7 +136,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
   };
 
   const api = {
-    BRAWLS, get lookers() { return lookers; }, get joiners() { return joiners; }, against,
+    gun: null, BRAWLS, get lookers() { return lookers; }, get joiners() { return joiners; }, against,
     /** Whether somebody who has just seen you hit `victim` stops to watch it, instead of running (src/witness.js). */
     stays(n, victim, res) { return !res?.weapon && !res?.down && !meek(victim) && (victim.brave || victim.state === 'fight') && !player.armed && random() < BRAWLS.watch.often; },
     attach(A) {
@@ -194,7 +195,9 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
         round?.(n); if (n.kindName || n.flat || !n.agent) return;
         soundAt(voiceOf(n, 'groan'), at(n), 0.7, 18, pitchOf(n)); const alive = () => n.sheet.alive && !n.gone && n.state !== 'down';
         if (n.swim) return;                                        // (come round in the water: they have other things to say)
-        const o = { after: 2.6, late: 8, alive }; if (n.gunman && n.gunTaken) { if (!barks.resting(W.sheets.drifter.wakeAlt.text)) barks.put(n, { text: W.sheets.drifter.wakeAlt.text }, o); } else if (sheet(n)) own(n, 'wake', o, 'wakeUp'); else say('wakeUp', n, o);
+        const o = { after: 2.6, late: 8, alive }; if (n.gunman && n.gunTaken) { if (!barks.resting(W.sheets.drifter.wakeAlt.text)) barks.put(n, { text: W.sheets.drifter.wakeAlt.text }, o); } else if (n.choked) { const w = STEALTH_WORDS.wake[idOf(n)], t = w && !barks.resting(w) ? w : sheet(n) && !w ? null : STEALTH_WORDS.wake.any; if (t) barks.put(n, { text: t }, o); else own(n, 'wake', o, 'wakeUp'); }      // (never saw who: part 12, section 11, D-152)
+        else if (sheet(n)) own(n, 'wake', o, 'wakeUp'); else say('wakeUp', n, o);
+        n.choked = false; if (n.person?.watch) api.gun?.wakes(n, 5.6);
       };
     },
     /** You have drawn the gun: in the middle of a fistfight they say so, and have had enough. */

@@ -1,7 +1,7 @@
 // Tunables for the phase 0 test scene. The defaults are the "Chromebook default settings".
 // The version every save carries. Until phase 6 begins a save of an older version is not played (D-132: src/save.js):
 // raise this whenever what is saved changes, or an old save would be taken for a new one. 8: phase 4, build B (D-141).
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export const DEFAULT_SETTINGS = {
   characters: 50,       // animated characters in the town

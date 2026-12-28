@@ -198,7 +198,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
     whistle() { if (now - whistled < STEALTH.whistle[1] || player.gone || player.down || player.swimming) return false; whistled = now; playSound('whistle', 0.9); area().noise(player.pos, STEALTH.whistle[0] * hush.covered(), player, 'whistle'); return true; },
     /** Who is noticing you, for the marks round the middle of the screen. */
     marks() {
-      const out = [], p = player.pos; for (const n of [...area().npcs, ...(area().creatures || [])]) { const s = wary.get(n)?.stage || 0, k = Math.max(n.sheet?.alive && n.senses !== false ? n.aware || 0 : 0, s === 1 ? 0.35 : s >= 2 ? 0.6 : 0); if (k < 0.12 || n.asleep || n.gone) continue; const o = n.obj.position, a = Math.atan2(o.x - p.x, o.z - p.z) - (player.yaw + Math.PI); out.push({ n, a: -Math.atan2(Math.sin(a), Math.cos(a)), k: Math.min(1, k), bad: !!n.hostile || n.foe === player, d: flat(o, p) }); }
+      const out = [], p = player.pos; for (const n of [...area().npcs, ...(area().creatures || [])]) { const s = wary.get(n)?.stage || 0, k = Math.max(n.sheet?.alive && n.senses !== false ? n.aware || 0 : 0, s === 1 ? 0.35 : s >= 2 ? 0.6 : 0, n.felt || 0); if (k < 0.12 || n.asleep || n.gone) continue; const o = n.obj.position, a = Math.atan2(o.x - p.x, o.z - p.z) - (player.yaw + Math.PI); out.push({ n, a: -Math.atan2(Math.sin(a), Math.cos(a)), k: Math.min(1, k), bad: !!n.hostile || n.foe === player, d: flat(o, p) }); }
       return out.sort((x, y) => y.k - x.k || x.d - y.d).slice(0, 3);
     },
     /** What somebody says to you the day after somebody was creeping about and nobody knows who (part 12, section 15): once each, until the next morning. */

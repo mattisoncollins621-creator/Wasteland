@@ -13,7 +13,7 @@ const isTorch = (d) => !!d && kindOf(d.id) === 'torch';
 export const burntOf = (d) => +(d?.marks?.w || 0);
 
 /** player; area(); fire: src/fire.js; soundAt; setAlight(who, part, by): sets somebody alight; carries(): whether what is in your hand gives light; hush(): not now (the benchmark) */
-export function makeTorches({ player, area, fire, soundAt, setAlight, carries, tell = () => {}, hush = () => false }) {
+export function makeTorches({ player, area, fire, soundAt, setAlight, carries, tell = () => {}, hush = () => false, oil = () => null }) {
   let lit = [], strike = 0;
   /** The middle of its rags, in the world. */
   const head = (d, out) => out.set(MID - TORCH.flame, 0, 0).applyQuaternion(d.mesh.quaternion).add(d.mesh.position);
@@ -42,9 +42,9 @@ export function makeTorches({ player, area, fire, soundAt, setAlight, carries, t
         d.flame = Math.min(1, (d.flame || 0) + dt * 1.6); const left = TORCHES.secs - d.burnt, k = d.flame * Math.min(1, 0.35 + left / 30);
         if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < TORCHES.near) show.push({ x: p.x, y: p.y, z: p.z, vx: d === player.held ? player.vel?.x || 0 : v.x, vz: d === player.held ? player.vel?.y || 0 : v.z, floor: A.floorAt(p.x, p.y, p.z), k, size: TORCHES.size });
       }
-      fire.torches = show.length ? show : null;
+      oil()?.flames(show); fire.torches = show.length ? show : null;
       // Your own light at night: it goes with you, as a watchman's does (src/lamps.js), and one lying about keeps its own. (In your own hand it is put a little ahead of it and over it, or your hand is burnt white by it.)
-      const S = A.carriedLights?.[2]; if (S) { const d = carries() ? player.held : lit.reduce((m, x) => (!m || x.mesh.position.distanceToSquared(player.pos) < m.mesh.position.distanceToSquared(player.pos) ? x : m), null); if (d) { const p = isTorch(d) ? head(d, _v) : _v.copy(d.mesh.position); const own = d === player.held ? 1 : 0; S.x = p.x - Math.sin(player.yaw) * 0.45 * own; S.y = p.y + 0.05 + 0.5 * own; S.z = p.z - Math.cos(player.yaw) * 0.45 * own; S.strength = own ? 0.62 : 0.8; (S.glow ??= {}).x = p.x; S.glow.y = p.y + 0.05; S.glow.z = p.z; S.ground = A.floorAt(p.x, p.y, p.z); } else { S.y = -60; S.glow = null; } }
+      const S = A.carriedLights?.[2]; if (S) { const d = carries() ? player.held : [...lit, oil()?.lying()].filter(Boolean).reduce((m, x) => (!m || x.mesh.position.distanceToSquared(player.pos) < m.mesh.position.distanceToSquared(player.pos) ? x : m), null); if (d) { const p = isTorch(d) ? head(d, _v) : _v.copy(d.mesh.position); const own = d === player.held ? 1 : 0; S.x = p.x - Math.sin(player.yaw) * 0.45 * own; S.y = p.y + 0.05 + 0.5 * own; S.z = p.z - Math.cos(player.yaw) * 0.45 * own; S.strength = (own ? 0.62 : 0.8) * (isTorch(d) ? 1 : oil()?.strength(d) ?? 1); (S.glow ??= {}).x = p.x; S.glow.y = p.y + 0.05; S.glow.z = p.z; S.ground = A.floorAt(p.x, p.y, p.z); } else { S.y = -60; S.glow = null; } }
     },
     clear() { for (const d of lit) d.lit = false; lit = []; fire.torches = null; },
   };

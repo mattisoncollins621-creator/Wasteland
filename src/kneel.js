@@ -8,13 +8,13 @@ export const KNEEL = { time: [0.42, 0.7], shin: 1.5, thigh: 0.1, foot: 1.0, on: 
 const NAMES = ['pelvis', 'spine_01', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _w = new THREE.Quaternion();
 export class Kneel {
-  constructor(obj, scale = 1) { this.b = {}; obj.traverse((o) => { if (o.isBone && NAMES.includes(o.name)) this.b[o.name] ??= o; }); this.obj = obj; this.k = scale; this.w = 0; this.want = 0; this.was = null; this.ok = NAMES.every((n) => this.b[n]); }
+  constructor(obj, scale = 1) { this.b = {}; obj.traverse((o) => { if (o.isBone && NAMES.includes(o.name)) this.b[o.name] ??= o; }); this.obj = obj; this.k = scale; this.w = 0; /* slow: a share of its pace, for somebody whose knees go little by little (src/takedown.js) */ this.slow = 1; this.want = 0; this.was = null; this.ok = NAMES.every((n) => this.b[n]); }
   get idle() { return !this.ok || (this.w <= 0 && !this.want); }
   /** Before the clips are played on: each bone back to where the clip left it. */
   before() { const S = this.was; if (!S) return; this.was = null; for (const n of NAMES) this.b[n].quaternion.copy(S[n]); this.b.pelvis.position.copy(S.at); }
   /** After them. yaw: the way they face. */
   after(dt, yaw) {
-    this.w = Math.max(0, Math.min(1, this.w + (this.want ? dt / KNEEL.time[0] : -dt / KNEEL.time[1]))); if (this.w <= 0) return;
+    this.w = Math.max(0, Math.min(1, this.w + (this.want ? dt / KNEEL.time[0] * (this.slow ?? 1) : -dt / KNEEL.time[1]))); if (this.w <= 0) return;
     const B = this.b, K = KNEEL, u = this.want ? this.w * this.w * (2.2 - 1.2 * this.w) : this.w * this.w * (3 - 2 * this.w), S = this.was = { at: B.pelvis.position.clone() }; for (const n of NAMES) S[n] = B[n].quaternion.clone();
     this.obj.updateWorldMatrix(true, true); const fx = Math.sin(yaw), fz = Math.cos(yaw); _r.set(-fz, 0, fx);
     // (How long their shins and thighs are, measured from the bones: the hips end the thigh's length above the knee.)
