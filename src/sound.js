@@ -131,6 +131,14 @@ export const SOUND_LIST = [
   { kind: 'spearPull', group: 'Guns', name: 'Spear pulled out', when: 'You pull one out of a wall' },
   { kind: 'splat', group: 'Gore', name: 'Wet splat', when: 'A round opens a wound' },
   { kind: 'splatCrunch', group: 'Gore', name: 'Wet splat with a crunch', when: 'A head or a limb comes off' },
+  // Phase 4's build 5, stealth (D-151), made with Ludo from the build chat's prompts (Dec 28): recordings only.
+  { kind: 'snuff', group: 'Sneaking', name: 'Putting out a lamp', when: 'You put out a hanging lantern by hand' },
+  { kind: 'whistle', group: 'Sneaking', name: 'Whistling', when: 'You whistle (H)' },
+  { kind: 'grass', group: 'Sneaking', name: 'Tall grass', when: 'You move through tall grass' },
+  { kind: 'board', group: 'Sneaking', name: 'A loose board', when: 'You step on the loose board on the pier, or the one upstairs in the Pruitt house' },
+  { kind: 'snoreMan', group: 'Sneaking', name: 'A man asleep', when: 'A man is asleep near you, or behind the door you listen at' },
+  { kind: 'snoreWoman', group: 'Sneaking', name: 'A woman asleep', when: 'A woman is asleep near you, or behind the door you listen at' },
+  { kind: 'doorTalk', group: 'Sneaking', name: 'Talk through a door', when: 'You listen at a door with people talking behind it' },
 ];
 export const AMBIENCE_LIST = [
   { kind: 'wind', name: 'East coast wind', when: 'Outdoors from 5:00 to 21:00, and faintly through the walls' },

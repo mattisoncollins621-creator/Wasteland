@@ -884,21 +884,6 @@
    }
   ]
  },
- "ambience": {
-  "wind": "ludo_amb_wind.ogg",
-  "windNight": "ludo_amb_wind_night.ogg",
-  "waves": "ludo_amb_waves.ogg",
-  "villageWalk": "ludo_amb_village_walk.ogg",
-  "villageVoices": "ludo_amb_village_voices.ogg",
-  "eveningVillage": "ludo_amb_evening_village.ogg",
-  "eveningHarbor": "ludo_amb_evening_harbor.ogg",
-  "pubOutside": "ludo_amb_pub_outside.ogg",
-  "pubCrowd1": "ludo_amb_pub_crowd_1.ogg",
-  "pubCrowd2": "ludo_amb_pub_crowd_2.ogg",
-  "pubMusic1": "ludo_music_pub_1.ogg",
-  "pubMusic2": "ludo_music_pub_2.ogg",
-  "fire": "ludo_amb_fire.ogg"
- },
  "moanMan": {
   "gain": 0.5,
   "vary": 0.05,
@@ -1260,5 +1245,104 @@
     "file": "ludo_wood_block.ogg"
    }
   ]
+ },
+ "snuff": {
+  "gain": 0.7,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_snuff.ogg"
+   }
+  ]
+ },
+ "whistle": {
+  "gain": 0.75,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_whistle_1.ogg"
+   },
+   {
+    "file": "ludo_whistle_2.ogg"
+   }
+  ]
+ },
+ "grass": {
+  "gain": 0.42,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_grass_1.ogg"
+   },
+   {
+    "file": "ludo_grass_2.ogg"
+   },
+   {
+    "file": "ludo_grass_3.ogg"
+   }
+  ]
+ },
+ "board": {
+  "gain": 0.6,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_board_1.ogg"
+   },
+   {
+    "file": "ludo_board_2.ogg"
+   },
+   {
+    "file": "ludo_board_3.ogg"
+   }
+  ]
+ },
+ "snoreMan": {
+  "gain": 0.4,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_snore_man_1.ogg"
+   },
+   {
+    "file": "ludo_snore_man_2.ogg"
+   }
+  ]
+ },
+ "snoreWoman": {
+  "gain": 0.32,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_snore_woman_1.ogg"
+   },
+   {
+    "file": "ludo_snore_woman_2.ogg"
+   }
+  ]
+ },
+ "doorTalk": {
+  "gain": 0.5,
+  "vary": 0.02,
+  "takes": [
+   {
+    "file": "ludo_door_talk.ogg"
+   }
+  ]
+ },
+ "ambience": {
+  "wind": "ludo_amb_wind.ogg",
+  "windNight": "ludo_amb_wind_night.ogg",
+  "waves": "ludo_amb_waves.ogg",
+  "villageWalk": "ludo_amb_village_walk.ogg",
+  "villageVoices": "ludo_amb_village_voices.ogg",
+  "eveningVillage": "ludo_amb_evening_village.ogg",
+  "eveningHarbor": "ludo_amb_evening_harbor.ogg",
+  "pubOutside": "ludo_amb_pub_outside.ogg",
+  "pubCrowd1": "ludo_amb_pub_crowd_1.ogg",
+  "pubCrowd2": "ludo_amb_pub_crowd_2.ogg",
+  "pubMusic1": "ludo_music_pub_1.ogg",
+  "pubMusic2": "ludo_music_pub_2.ogg",
+  "fire": "ludo_amb_fire.ogg"
  }
 }
