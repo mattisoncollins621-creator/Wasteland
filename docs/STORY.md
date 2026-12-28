@@ -3381,3 +3381,287 @@ Yes, people say something, and nobody thinks less of the player for it (Matt). I
 - **Price:** “It suits you,” *he says.* “We’re always hiring.” (Phase 5.)
 
 Once the Rangers are in town, Rourke’s lines in main quest 6 come before any of these.
+
+## Phase 4 words, part 12: stealth (final, Dec 27)
+
+For build 5. Final (Matt, Dec 27). He read it aloud. Sections 1 to 6, 9 and 10 are plain working text, so they skip the outside review, as parts 1, 9, 10 and 11 did. Sections 7, 8 and 11 are said out loud, and the first draft of them was all jokes. Matt: “They don’t feel like something someone would actually say.” So every one of them was rewritten as what a person would really say. The first half of build 5 needs sections 1 to 8 and 12 to 15, and the second half needs 9 to 11. Nothing final has changed.
+
+### 1. The can of oil
+
+| Name | Description |
+|---|---|
+| Can of lamp oil | A small green can of lamp oil. It’ll fill a lantern, and some of it always ends up on your hands. |
+
+### 2. How much is left, after its name
+
+| How much | Lantern | Candle |
+|---|---|---|
+| All of it | full | new |
+| About half | half full | half gone |
+| Not much | getting low | getting short |
+| Hardly any | almost out | almost gone |
+| None | empty | burned out |
+
+### 3. Filling the lantern, and running out
+
+| When | Words |
+|---|---|
+| The button on the lantern, in the Pack | Fill it |
+| The button on the can | Fill your lantern |
+| After filling it | Your lantern is full. |
+| After filling it, if that used up the can | Your lantern is full, and the can is empty. |
+| It doesn’t need any | Your lantern is already full. |
+| No oil | You don’t have any lamp oil. |
+| It’s running low in your hand | Your lantern is getting low. |
+| It goes out | Your lantern just went out. It needs oil. |
+| A candle burns all the way down | Your candle just burned out. |
+
+### 4. At a lamp
+
+| When | Words |
+|---|---|
+| It’s lit | The lamp: E put it out |
+| It’s out | The lamp: E light it |
+
+### 5. By the eye
+
+| When | Word |
+|---|---|
+| Somebody has heard you | Heard |
+
+### 6. In the Pack, on clothes
+
+| Label | A little | More | A lot |
+|---|---|---|---|
+| Noise | hardly any | some | a lot |
+| In the dark | hard to see | shows a little | easy to see |
+
+### 7. The watch, after dark
+
+**A lamp goes out near them**
+
+- **Anybody:** “Huh. That lamp just went out.”
+- **Gus:** “Oh, come on,” *he says.* “I just lit that.”
+- **Remy:** “Lamp’s out.” *He looks around.* “Somebody there?”
+- **Nola:** “Okay. Who’s doing that?”
+
+**A lamp gets broken**
+
+- **Anybody:** “Hey! Who broke that?”
+- **Gus:** “Hey! Quit breaking the lamps!”
+- **Remy:** “What was that?” *He sees the glass.* “Who’s over there?”
+- **Nola:** “Hey! I heard that!”
+
+**They find you hiding, and there’s nothing they can prove**
+
+- **Anybody:** “What are you doing down there?”
+- **Gus:** “Marlowe. What are you doing?” *He rubs his eyes.* “You know what, don’t tell me. Go home.”
+- **Remy:** “You all right?” *He waits.* “Then what are you doing down there?”
+- **Nola:** “Ha! I *knew* somebody was over here.”
+
+**They give up looking**
+
+- **Anybody:** “I guess it was nothing.”
+- **Gus:** “Now I’m hearing things,” *he says.* “I need to go to bed.”
+- **Remy:** “All right. Nobody’s here.”
+- **Nola:** “I *swear* I heard somebody.”
+
+### 8. Whoever puts up a new lamp
+
+- “Did you see who did this?” (plainest. Only if the player’s close by.)
+- “I just put this one up, too.”
+
+### 9. From behind somebody who hasn’t seen you
+
+| When | Words |
+|---|---|
+| Anybody | (Name): click knock them out, hold to kill them |
+| Somebody the story still needs | (Name): click knock them out |
+| There’s a gun in your hand | Put your gun away first. |
+
+### 10. Your hand in their pocket
+
+| When | Words |
+|---|---|
+| The prompt | (Name): hold E pick their pocket |
+| While your hand’s in there | Let go of E to stop. |
+| Each thing you find | Found: {thing} |
+| Money | Found: {number} Betties (or Found: 1 Betty) |
+| You let go with something | It’s all in your pack, and {name} didn’t notice. |
+| You let go before you found anything | You let go too soon. |
+| There was nothing | Their pockets are empty. (Part 1’s words.) |
+| Somebody else saw | Someone saw you take that. (Part 1’s words.) |
+
+### 11. Waking up, when they never saw who
+
+These eight have a second line, for when they were choked out from behind. Their first one, in part 3, stays for a fight. The other seven keep the one they have, because it fits either way. Anybody without a sheet uses “What happened? Who did that?”
+
+- **Odessa:** “All right. Who was that?” *She looks around.* “I asked who that was.”
+- **Junie:** “Who did that? Who the *hell* did that?”
+- **The drifter:** “Didn’t hear a thing,” *he says.* “I’m getting old.”
+- **Hester:** “Somebody grabbed me,” *she says. She can’t believe it.*
+- **Royce:** “What the hell?” *He rubs his neck.* “Some son of a bitch got me from behind!”
+- **Price:** “Well,” *he says, and he fixes his tie.* “That was uncalled for.”
+- **Beau:** “Ow. What the hell was that?” *He looks around.* “Who was that?”
+- **Verna:** “Somebody put their hands on me,” *she says.* “I want to know who.”
+
+### 12. Listening at a door (final, Dec 27)
+
+The Build chat asked for sections 12 to 15 after the rest of this part was final. Matt read them and okayed all four the same day, with no changes. This section is only read on screen.
+
+| When | Words |
+|---|---|
+| The prompt | E Enter the pub, hold E listen (The first half is what the door says now. Only “hold E listen” is new.) |
+| People talking | People are talking in there. |
+| Somebody up and about | Somebody’s up and moving around in there. |
+| Somebody asleep | Somebody’s asleep in there. |
+| More than one asleep | More than one person is asleep in there. |
+| Nothing | You don’t hear anything. |
+
+If more than one is true, use the one that’s highest in the table. “You don’t hear anything” never says it’s empty, because somebody could be sitting still.
+
+### 13. Talking in their sleep (final, Dec 27)
+
+A noise half wakes them, they mumble this, and they settle again.
+
+- **Anybody:** “Mm. What?”
+- **Odessa:** “Eli? Go to bed.”
+- **Eli:** “Is that you, Marta?”
+- **Lottie:** “We’re closed.”
+- **Faye:** “I’m up. I’m up.” *She isn’t.*
+- **Amos:** “Junie? Did you lock the door?”
+- **Junie:** “Dad. I’m *sleeping.*”
+
+Odessa, Amos and Junie each think it’s somebody they live with. If that person’s dead, or doesn’t sleep there anymore, use the **Anybody** line. Marta was Eli’s wife, and she’s been dead three years, so his always works.
+
+### 14. The watch, going around together (final, Dec 27)
+
+For the night after somebody was seen and got away. The two on duty stay together until morning. Any two of them can say the first one, and each pair has one of its own.
+
+**Any two**
+
+- **The first one:** “See anybody?”
+- **The other one:** “No. Let’s go around again.”
+
+**Gus and Remy**
+
+- **Gus:** “You all right to stay out till morning?”
+- **Remy:** “I’m all right. Are you?”
+- **Gus:** “No.”
+
+**Gus and Nola**
+
+- **Nola:** “I’d be faster by myself.”
+- **Gus:** “I know. We’re staying together tonight.”
+
+**Remy and Nola**
+
+- **Nola:** “You think they’re still out here?”
+- **Remy:** “I don’t know. Keep your light up.”
+
+### 15. The next day (final, Dec 27)
+
+For the day after somebody was creeping around and nobody knows who. Each person says theirs once, and it’s over by the next morning. Somebody who was robbed uses “Finding something of theirs gone” in part 8 instead, and somebody who already suspects the player uses the lines there for that. If anybody was hurt or killed that night, nobody says any of these.
+
+**Anybody**
+
+- “Somebody was sneaking around last night.” (plainest)
+- “The watch was out till morning. Did you hear them?” (Only if they were.)
+- “You didn’t see anybody last night, did you?”
+
+**The six**
+
+- **Odessa:** “Somebody was creeping around last night. If you know who it was, I want to hear it.”
+- **Eli:** “They say somebody was out there last night,” *he says.* “I hope they weren’t in trouble.”
+- **Lottie:** “Everybody’s sure they know who it was last night. Nobody saw a thing.”
+- **Faye:** “Did you hear? Somebody was outside last night, in the dark.” *She smiles.* “I’m sure it was nothing!”
+- **Amos:** “Somebody was out there last night. I, well. I kept getting up to check the lock.”
+- **Junie:** “Some bastard was sneaking around last night. I wish they’d tried *our* door.”
+
+**Where the oil comes from, once act one’s quests are in (phase 6).** Amos runs out of lamp oil in main quest 2, and the town burns the last of what it kept in main quest 5. So from quest 2 on he can’t sell a can, and after quest 5 nobody in town has one lying around. Until those quests are built, cans can be wherever build 5 needs them.
+
+### Looking for you in the dark (build 5)
+
+Townsfolk
+
+- **They hear something:** “Hello?” / “Is somebody there?” / “That’d better be a gull.”
+- **Coming to look:** “I’m coming over there. I’m coming over there slowly.”
+- **They half saw you:** “I saw you. I think I saw you.”
+- **Searching:** “Come on out. I won’t be mad.” A few steps. “I’ll be a little mad.” / “I know somebody’s in here.”
+- **A lamp goes out:** “Who put that out?” / “The wind did that. Sure. The wind.”
+- **A lamp gets shot:** “Somebody shot the *lamp!* Who shoots a lamp?”
+- **You throw something:** “What was that?”
+- **You whistle:** “Quit that whistling. You’ll call the wind.”
+- **They smell you:** “I can smell you, you know.”
+- **Giving up:** “Nobody. I’m talking to nobody.” / “Well, I’m going in. If you’re out here, it’s cold.”
+- **They find you:** “There you are! What the hell are you doing?” / “You about stopped my heart!”
+
+The watch (once it’s in the game; its other lines are written with crime and law)
+
+- **They hear something:** “Watch! Who’s there?”
+- **Searching:** “Come out where I can see you.” / “It’s only the watch. It’s only me. I’m cold, so come out.”
+- **Gus:** “Marlowe. I know it’s you. Nobody else is this bad at it.”
+
+People who want you dead
+
+- **They hear something:** “You hear that?” “Hear what?” “*That.*”
+- **Searching:** “Check behind there.” / “Come on out. I’ll make it quick.”
+- **They’ve lost you:** “Gone. Damn it.” / “Eyes open. They’re not far.”
+
+## Phase 4 words, part 13: the watch’s shotgun (final, Dec 27)
+
+For build 5’s second half. The Build chat asked for it (Dec 27), after Matt decided the player can take the shotgun when whoever has it goes down. It goes with part 8 and works the same way: *slanted text* is what somebody does, and **Anybody** is always the plainest line.
+
+**If whoever had it was killed,** all three of them use the **Anybody** line in sections 2, 3 and 4.
+
+### 1. Nola calls for help
+
+These go with “You take out a gun or a blade” in part 8, section 10. Remy’s and Gus’s lines there still work without the shotgun.
+
+- **She knows it’s gone:** “Gus! *Gus!* Get over here!”
+- **She knows it’s gone, and Gus is down or dead:** “Remy! *Remy!* Get over here!”
+- **It’s the watch’s shotgun you’ve got:** “Gus! *Gus!* Marlowe’s got the shotgun!” (Or “Remy! *Remy!*” if Gus is down or dead.)
+- **Neither of them can come:** the **Anybody** line in part 8, “Put it down! Put it *down!*”
+- **She doesn’t know yet:** the line she has now, “Gus! *Gus!* Get the shotgun!” If Gus is close enough to hear it and he knows, **Gus:** “I don’t *have* it!” After that, she knows too.
+
+### 2. They notice it’s gone
+
+**They were the one who had it.** They’ve just come to, so it plays after their waking-up line.
+
+- **Anybody:** “The shotgun’s gone.”
+- **Gus:** *He reaches over his shoulder, and there’s nothing there.* “Oh, no,” *he says.* “Where’s the shotgun?”
+- **Remy:** “I had the shotgun.” *He looks all around him on the ground.* “It was on my back.”
+- **Nola:** “Where is it?” *She turns all the way around.* “I *had* it! I just had it!”
+
+**Somebody else had it.** They’ve found whoever it was, and it isn’t there.
+
+- **Anybody:** “The shotgun’s gone.”
+- **Gus:** “The shotgun’s not here,” *he says. He looks both ways up the street.* “Somebody’s walking around with it.”
+- **Remy:** “They took the shotgun.” *He looks around on the ground a little longer, to be sure.*
+- **Nola:** “Oh, that’s bad,” *she says.* “They got the shotgun.”
+
+### 3. They see you with it
+
+This is proof, so it plays instead of “Caught, with proof.” If it’s in your hands, it also plays instead of “You take out a gun or a blade.” It works whether or not they knew it was gone.
+
+- **Anybody:** “That’s the watch’s shotgun. Put it down.”
+- **Gus:** “That’s my shotgun.” *He holds out his hand.* “Come on, Marlowe. Give it here.”
+- **Remy:** “That’s ours.” *He stops where he is.* “Put it down. Please.”
+- **Nola:** “Is that the *shotgun?*” *She quits smiling.* “Put it down. I mean it.”
+
+### 4. They get it back
+
+However it happens: you hand it over, it’s in your pack when they look, or they find it on the ground.
+
+- **Anybody:** “All right. We’ve got it back.”
+- **Gus:** *He opens it up to see if it’s loaded.* “Okay,” *he says.* “Okay. I was sick about this.”
+- **Remy:** “Okay. It’s back.” *He puts it on, and he checks the strap twice.*
+- **Nola:** “I’ve got it! It’s okay, I’ve *got* it!” *She’s got both arms around it.*
+
+### 5. On the screen
+
+| Where | What it says |
+|---|---|
+| Its name | The watch’s shotgun |
+| In the Pack | An old double-barrel, and the only gun the watch has. They’ll know it if they see it. |
+| It gets around | Word is going around Goodhaven that somebody’s got the watch’s shotgun. |

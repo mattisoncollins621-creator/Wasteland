@@ -1,0 +1,183 @@
+{
+ "about": "Stealth, the first half (phase 4, build 5, D-151). Made by tools/stealth_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here.",
+ "lamp": {
+  "lit": "The lamp: E put it out",
+  "out": "The lamp: E light it"
+ },
+ "heard": "Heard",
+ "watch": {
+  "lampOut": {
+   "any": "“Huh. That lamp just went out.”",
+   "gus": "“Oh, come on,” *he says.* “I just lit that.”",
+   "remy": "“Lamp’s out.” *He looks around.* “Somebody there?”",
+   "nola": "“Okay. Who’s doing that?”"
+  },
+  "broken": {
+   "any": "“Hey! Who broke that?”",
+   "gus": "“Hey! Quit breaking the lamps!”",
+   "remy": "“What was that?” *He sees the glass.* “Who’s over there?”",
+   "nola": "“Hey! I heard that!”"
+  },
+  "found": {
+   "any": "“What are you doing down there?”",
+   "gus": "“Marlowe. What are you doing?” *He rubs his eyes.* “You know what, don’t tell me. Go home.”",
+   "remy": "“You all right?” *He waits.* “Then what are you doing down there?”",
+   "nola": "“Ha! I *knew* somebody was over here.”"
+  },
+  "giveUp": {
+   "any": "“I guess it was nothing.”",
+   "gus": "“Now I’m hearing things,” *he says.* “I need to go to bed.”",
+   "remy": "“All right. Nobody’s here.”",
+   "nola": "“I *swear* I heard somebody.”"
+  },
+  "hear": [
+   "“Watch! Who’s there?”"
+  ],
+  "search": [
+   "“Come out where I can see you.”",
+   "“It’s only the watch. It’s only me. I’m cold, so come out.”"
+  ],
+  "gusSearch": [
+   "“Marlowe. I know it’s you. Nobody else is this bad at it.”"
+  ]
+ },
+ "newLamp": [
+  {
+   "text": "“Did you see who did this?”",
+   "plain": true,
+   "near": true
+  },
+  {
+   "text": "“I just put this one up, too.”"
+  }
+ ],
+ "listen": {
+  "hold": "hold E listen",
+  "talk": "People are talking in there.",
+  "up": "Somebody’s up and moving around in there.",
+  "asleep": "Somebody’s asleep in there.",
+  "more": "More than one person is asleep in there.",
+  "none": "You don’t hear anything."
+ },
+ "mumble": {
+  "any": "“Mm. What?”",
+  "odessa": "“Eli? Go to bed.”",
+  "eli": "“Is that you, Marta?”",
+  "lottie": "“We’re closed.”",
+  "faye": "“I’m up. I’m up.” *She isn’t.*",
+  "amos": "“Junie? Did you lock the door?”",
+  "junie": "“Dad. I’m *sleeping.*”"
+ },
+ "pair": {
+  "any": [
+   "“See anybody?”",
+   "“No. Let’s go around again.”"
+  ],
+  "gus+remy": [
+   [
+    "gus",
+    "“You all right to stay out till morning?”"
+   ],
+   [
+    "remy",
+    "“I’m all right. Are you?”"
+   ],
+   [
+    "gus",
+    "“No.”"
+   ]
+  ],
+  "gus+nola": [
+   [
+    "nola",
+    "“I’d be faster by myself.”"
+   ],
+   [
+    "gus",
+    "“I know. We’re staying together tonight.”"
+   ]
+  ],
+  "remy+nola": [
+   [
+    "nola",
+    "“You think they’re still out here?”"
+   ],
+   [
+    "remy",
+    "“I don’t know. Keep your light up.”"
+   ]
+  ]
+ },
+ "day": {
+  "any": [
+   {
+    "text": "“Somebody was sneaking around last night.”",
+    "plain": true
+   },
+   {
+    "text": "“The watch was out till morning. Did you hear them?”",
+    "watch": true
+   },
+   {
+    "text": "“You didn’t see anybody last night, did you?”"
+   }
+  ],
+  "odessa": "“Somebody was creeping around last night. If you know who it was, I want to hear it.”",
+  "eli": "“They say somebody was out there last night,” *he says.* “I hope they weren’t in trouble.”",
+  "lottie": "“Everybody’s sure they know who it was last night. Nobody saw a thing.”",
+  "faye": "“Did you hear? Somebody was outside last night, in the dark.” *She smiles.* “I’m sure it was nothing!”",
+  "amos": "“Somebody was out there last night. I, well. I kept getting up to check the lock.”",
+  "junie": "“Some bastard was sneaking around last night. I wish they’d tried *our* door.”"
+ },
+ "folk": {
+  "hear": [
+   "“Hello?”",
+   "“Is somebody there?”",
+   "“That’d better be a gull.”"
+  ],
+  "come": [
+   "“I’m coming over there. I’m coming over there slowly.”"
+  ],
+  "half": [
+   "“I saw you. I think I saw you.”"
+  ],
+  "search": [
+   "“Come on out. I won’t be mad.”",
+   "“I know somebody’s in here.”"
+  ],
+  "lampOut": [
+   "“Who put that out?”",
+   "“The wind did that. Sure. The wind.”"
+  ],
+  "lampShot": [
+   "“Somebody shot the *lamp!* Who shoots a lamp?”"
+  ],
+  "thrown": [
+   "“What was that?”"
+  ],
+  "whistle": [
+   "“Quit that whistling. You’ll call the wind.”"
+  ],
+  "giveUp": [
+   "“Nobody. I’m talking to nobody.”",
+   "“Well, I’m going in. If you’re out here, it’s cold.”"
+  ],
+  "found": [
+   "“There you are! What the hell are you doing?”",
+   "“You about stopped my heart!”"
+  ]
+ },
+ "folkThen": {
+  "“Come on out. I won’t be mad.”": "“I’ll be a little mad.”"
+ },
+ "foe": {
+  "search": [
+   "“Check behind there.”",
+   "“Come on out. I’ll make it quick.”"
+  ],
+  "lost": [
+   "“Gone. Damn it.”",
+   "“Eyes open. They’re not far.”"
+  ]
+ }
+}
