@@ -4322,8 +4322,31 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Not tested:** on Windows. If it still stops there, the freeze log says which kind it was.
 - **Matt's card (Dec 27):** the shotgun can be taken, "Yes, in stealth": with stealth's second half; it is theft, and the watch go without it until they get it back. Until then it lies there and passes from Gus to Remy to Nola.
 
+**D-151. Stealth, the first half (phase 4, build 5; Dec 28).** Matt's cards, Dec 28: "Go", with about 7 Ludo credits for its sounds, and "Come out together" for the visitor center's door. The plan is in the Phase 4 tab, "Build 5, stealth: the plan"; the words are part 12 of "Phase 4 words", copied into `docs/STORY.md` and held to it by the lint (`tools/stealth_words.py` makes `src/data/stealth.json`). He plays this half before the second is built.
+
+*What it is.* By night the street is dark between the lamps, and how far off you can be seen goes by the light on you. Lamps can be put out and broken. What you walk on and how fast decides who hears you. Whoever hears or half sees something climbs one ladder, a step at a time, with a way out at each.
+
+- **The light on you** (`src/dark.js`): the sky by the hour, the lamps, the lanterns the watch carry, one in your own hand, fires, a flare. In the dark you are seen from about 7 m, 3 crouched; under a lamp from 27, 11 crouched. For seeing only: the picture is not changed by it.
+- **Lights out indoors** (mine): once the last of them is in bed the bulbs go off and the room is moonlit, and whoever gets up to look puts them on again. A light in your hand then lights the room (it is the bulb's own light, moved: no more lights than before). In the street the windows go dark toward midnight. Before this, people slept with every light on (a leftover of D-072).
+- **Lamps** (`src/snuff.js`, `src/lamps.js`): the three hanging lanterns (the pub, the store, the pier) go out and are lit again by hand: you step in, one hand steadies it, the other sees to the flame. Any lamp or bulb breaks to a round or a thrown thing; the iron ones are too high for a hand. The watch light one again if they come by it, and the town lights them all at dusk; a broken one is new on the third day. Seen breaking one is a small offense.
+- **Your noise** (`src/hush.js`): boards and shingle carry further than stone, earth less, tall grass less still, and going slowly less again. The pub's din covers you by its door, and the waves do by the water. One board on the pier is loose, and one upstairs in the Pruitt house, between the stairs and the rifle: both can be seen, and walked round.
+- **Nine patches of tall grass** (`src/grass.js`) and the bushes hide you, crouched. The grass bends away from you.
+- **Leaning** (V with A or D; LB with the left stick), and **listening** (hold E at a door; tapped, you go in): `lean` in `src/player.js`, `src/listen.js`.
+- **The eye** shows how much light there is on you behind it, "Heard" when somebody has, and marks round the middle of the screen point to whoever is noticing you.
+- **The ladder** (`src/stealth.js`): they stop and listen; come and look; search the grass and the bushes and round about; and are sure, or give it up. The watch come from as far as they hear it, anybody else from 19 m, two at most. By day a noise only turns heads. What one of them knows stays with them. An owner who saw you bent low about their place suspects you when something is gone.
+- **Whistle** (H, or the D-pad's up held; tapped is still the wait), or throw something: they go where it was.
+- **A night on edge:** somebody half seen and lost, and the two on duty stay together till morning and look into the place again, and Gus stays out past three. The next day each person you meet speaks of it once.
+- **Asleep:** one noise and they talk in their sleep; another within 20 seconds and they get up to look. A crash or a shot has them up at once.
+- **The visitor center's door** (Matt, Dec 28: "it's easy to kill all of the Guard if you're standing right outside"): with you waiting there with a gun, or one of them just shot there, they wait for each other and come round the side of the building where you can't see (`camped`, `sides`, `outOf` in `src/watch.js`).
+- **Seven sounds** made with Ludo (7 credits): a lamp put out, a whistle, grass, a loose board, a man and a woman asleep, talk through a door.
+- **Saves** are version 9: older ones are not played (D-132).
+- **For quest 6's hounds:** anybody made `blind` hears and does not see.
+- **Left out until their build:** "I can smell you" (build 8), "You hear that?" (three voices: phase 5). The loose board by the pump (Remy's line) waits for the pump.
+- **Checks:** `tools/checks/stealth.mjs`, 24 of them. The sleepers in `tools/sneak-check.js` follow the new rule.
+
 ## Open items
 
+- **After D-151, for Matt's eyes, ears and hands:** whether it is fun; whether the dark is dark enough and never too dark to find your way, in the street and in a house with the lights out; whether they notice too soon or too late, and give up too soon or too late; the seven sounds; leaning and the whistle on the controller; how it runs by the grass.
 - **After D-150, for Matt:** whether gunfights still stop anywhere, with the freeze log if they do; whether three of them after a killing is too hard.
 - **After D-149, for Matt's eyes and hands:** whether the watch come often enough, or too hard, and whether Gus's shotgun is fair; their faces and jackets by day and by lantern; the rifle looking down; the red shirt's arms; the ladder with somebody in the water.
 - **After D-147, for Matt's eyes:** the eight up close and in motion; the first load on the laptop; the frame rate with several of them near.
@@ -4414,7 +4437,7 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
   when it is, each piece needs its credit on screen. Rain and the two street recordings wait. The ambience does not
   know where in town you are (the quay sounds like the square).
 - **Step 4 leftovers (D-072):** the job's amounts; the Betty is drawn only as the pack's icon (D-075); Junie's lines; Faye's window table;
-  no sound; people asleep at night keep their lamps on indoors; the six do not react when you take their seat
+  no sound; (lamps on in rooms where everybody sleeps: out since D-151); the six do not react when you take their seat
   beyond waiting; someone carrying a crate holds it in front with the carrying walk, but picking it up and putting
   it down are one short reach.
 

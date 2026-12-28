@@ -26,7 +26,7 @@ export default async ({ page2, check, fs, os, nodePath }) => {
     const Sy = r.stay || {}, Sv = r.saved || {}, La = r.later || {};
     check(Sy.kept === 2 && Sy.one && Sy.dead && Sy.out && Sy.where?.[0] < 0.35 && Sy.where[1] < 0.35 && Sy.out2,
       `bodies stay: through a door and back, the dead one and the one knocked out lie where they lay, as they lay (heads ${Sy.where?.join(' and ')} m from where they were), each there once (${J(Sy)})`);
-    check(Sv.ok && Sv.v === 8 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
+    check(Sv.ok && Sv.v === 9 && Sv.lying === 2 && Sv.dead && Sv.out && Sv.where?.[0] < 0.35 && Sv.where[1] < 0.35,
       `and in a save (version ${Sv.v}): loaded, both lie as they lay (${Sv.where?.join(' and ')} m)`);
     check(La.outUp && La.recGone && La.deadThere && La.notOut, `two game hours later the one knocked out is up and about, and the dead one lies there still (${J(La)})`);
     const Lo = r.loot || {};

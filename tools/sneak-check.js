@@ -55,9 +55,11 @@
         const e = eli.obj.position; me(e.x + 1.6, e.z + 0.4, 0, e.y + 0.95); P.crouch(true); await pass(300);
         P.crouch(false); const mug = a.drop('mug', [P.pos.x + 0.4, e.y + 0.15, P.pos.z]); await pass(900); P.crouch(true); await pass(200);      // (set down standing: no noise yet)
         const stillAsleep = eli.asleep && !(eli.woken > 0);
-        hud.toast(''); mug.bumpedAt = -1e9; a.lastNoise = null; mug.body.setLinvel({ x: 0.8, y: 0.2, z: 0.3 }, true);
+        // (Since D-151 the first noise only half wakes them, and they say something and settle: a second one soon after has them awake. src/stealth.js)
+        const S = __wl.stealth, knock = () => { mug.bumpedAt = -1e9; a.lastNoise = null; const t = mug.body.translation(); P.pos.set(t.x - 0.45, P.pos.y, t.z); P.body.setTranslation(P.pos, true); mug.body.setLinvel({ x: 0.8, y: 0.2, z: 0.3 }, true); };
+        S.on = true; hud.toast(''); knock(); await until(() => eli.halfT > 0, 3000); const half = { stirred: eli.halfT > 0, asleep: eli.asleep && !(eli.woken > 0), said: S.said.at(-1)?.join(': ') }; await pass(1500); hud.toast(''); knock();
         await until(() => eli.woken > 0, 3000);
-        out.wake = { was, stillAsleep, noise: a.lastNoise?.kind || null, woken: eli.woken > 0, senses: eli.senses, stillInBed: eli.asleep, said: document.getElementById('toast').textContent, awakeFor: __wl.WOKEN.awake };
+        S.on = false; out.wake = { half, was, stillAsleep, noise: a.lastNoise?.kind || null, woken: eli.woken > 0, senses: eli.senses, stillInBed: eli.asleep, said: document.getElementById('toast').textContent, awakeFor: __wl.WOKEN.awake };
         P.crouch(false);
       } else out.wake = { was: null };
     }

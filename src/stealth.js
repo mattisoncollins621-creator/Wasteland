@@ -94,8 +94,8 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
     w.stage = 4; w.t = 0; w.found = true; api.found = { n, at: now }; n.chaseEnd?.(); turnTo(n, player.pos); speak(n, isWatch(n) ? own(W.watch.found, n) : one(W.folk.found)); if (isWatch(n)) watch.met(); else (S().creeping ??= {})[keyOf(n)] = Math.round(clock.total);
   }
   function step(n, w, dt) {
-    w.t += dt; const o = n.obj.position; if (!n.sheet.alive || n.gone) { wary.delete(n); return; }
-    if (['fight', 'hit', 'flee', 'down', 'dead', 'burn', 'swim', 'yield'].includes(n.state) || heldBack(n) || n.limpNow) { wary.delete(n); n.lampUp = false; if (n.person && !heldBack(n) && n.canBeSent()) director.release(n.person.id); return; }
+    w.t += dt; const o = n.obj.position; if (!n.sheet.alive || n.gone) { wary.delete(n); if (n.person && !heldBack(n)) director.release(n.person.id); return; }
+    if (['fight', 'hit', 'flee', 'down', 'dead', 'burn', 'swim', 'yield'].includes(n.state) || heldBack(n) || n.limpNow) { wary.delete(n); n.lampUp = false; if (n.person && !heldBack(n)) director.release(n.person.id); return; }       // (back to their day from here: they go on with it when this is over)
     if (w.sayAt != null && w.t > w.sayAt) { w.sayAt = null; speak(n, w.said, { alive: () => !mine(n) || !(n.seesHero > 0) }); }
     // (Their own room, and you in it: that is said by src/owners.js the moment they set eyes on you, and nothing over it.)
     if (w.stage < 4 && !player.gone && n.seesHero > 0 && ((n.aware >= 1 && w.t > 0.3) || mine(n))) return sure(n, w);
@@ -188,7 +188,8 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
       if (!by0 || kind === 'shot') for (const n of a.npcs) if (n.asleep && n.sheet.alive && !(n.woken > 0)) { const far = loud * (kind === 'shot' || kind === 'crash' || kind === 'bump' ? 1 : feet ? STEALTH.sleep[1] : STEALTH.sleep[0]); if (feet && loud < 3.2) continue; if (hears(n, pos, far, a)) stir(n, pos, kind); }
       if (by0 || kind === 'shot') return; if (now - lampAt < STEALTH.after && kind === 'crash') return;
       let any = false; for (const n of a.npcs) { if (n.kindName || !n.senses || n.asleep || n.gunman || !hears(n, pos, loud, a)) continue; if (you && !(n.seesHero > 0)) any = true; if (kind === 'blow' || kind === 'flare') continue; clue(n, pos, kind); }
-      if (you && any) heardAt = now;
+      // (Told to you when it matters: you are keeping low, or it is dark and you carry no light, or you are where you should not be.)
+      if (you && any && (player.crouched || (dark_() && !carries()) || law.roomAt(a))) heardAt = now;
     },
     /** Whether somebody has heard you a moment ago and has not seen you. */
     get justHeard() { return now - heardAt < 1.5; },

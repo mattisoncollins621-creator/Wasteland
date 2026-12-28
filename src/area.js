@@ -536,8 +536,8 @@ export class Area {
       const F = d.flying; if (!F) continue;
       F.t += dt;
       const v = d.body.linvel(), sp = Math.hypot(v.x, v.y, v.z), p = d.body.translation();
-      // (A lamp in its way is broken; and where it first comes down, it is heard: D-151.)
-      if (F.at) this.lampHit?.(F.at, p, Math.max(...d.half), F.by, F.v || v); if (F.v && !F.heard && F.t > 0.12 && Math.hypot(v.x - F.v.x, v.y - F.v.y + 9.8 * dt, v.z - F.v.z) > 2.6) { F.heard = true; this.onThud?.(d, p, F.by); } (F.at ??= {}).x = p.x; F.at.y = p.y; F.at.z = p.z; (F.v ??= {}).x = v.x; F.v.y = v.y; F.v.z = v.z;
+      // (A lamp in its way is broken, looked for a frame ahead, since a mug that breaks on the post is gone by the next; and where it first comes down, it is heard: D-151.)
+      this.lampHit?.(F.at || p, { x: p.x + v.x * dt * 1.2, y: p.y + v.y * dt * 1.2, z: p.z + v.z * dt * 1.2 }, Math.max(...d.half), F.by, v); if (F.v && !F.heard && F.t > 0.12 && Math.hypot(v.x - F.v.x, v.y - F.v.y + 9.8 * dt, v.z - F.v.z) > 2.6) { F.heard = true; this.onThud?.(d, p, F.by); } (F.at ??= {}).x = p.x; F.at.y = p.y; F.at.z = p.z; (F.v ??= {}).x = v.x; F.v.y = v.y; F.v.z = v.z;
       if (F.t > 2.5 || sp < 2.2) { d.flying = null; continue; }
       const f = this.flyingOn(d, p);
       if (!f) { this.flyingOnBody(p, v, Math.max(...d.half)); continue; }

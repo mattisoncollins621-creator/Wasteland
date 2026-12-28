@@ -81,7 +81,8 @@ export function makeStreetLights(points) {
   const show = (i) => {
     const p = points[i], k = fixed.indexOf(i), g = down(p) ? { x: 0, y: -60, z: 0 } : p.glow || p;
     glowGeo.attributes.position.setXYZ(i, g.x, g.y, g.z); poolGeo.attributes.position.array.set(square(down(p) ? { x: 0, z: 0, ground: -60 } : p), i * 12); glowGeo.attributes.position.needsUpdate = poolGeo.attributes.position.needsUpdate = true;
-    if (k >= 0) { const [w, h] = p.pane; at.makeScale(w, h, w).setPosition(p.x, p.y, p.z); for (const [name, on] of [['lit', !down(p)], ['cold', p.off && !p.broken], ['teeth', !!p.broken]]) { panes[name].setMatrixAt(k, on ? at : HIDE); panes[name].instanceMatrix.needsUpdate = true; } }
+    if (k >= 0) { const [w, h] = p.pane; at.makeScale(w, h, w).setPosition(p.x, p.y, p.z); for (const [name, on] of [['lit', !down(p)], ['cold', p.off && !p.broken], ['teeth', !!p.broken]]) { panes[name].setMatrixAt(k, on ? at : HIDE); panes[name].instanceMatrix.needsUpdate = true; }
+      for (const [name, any] of [['cold', fixed.some((j) => points[j].off && !points[j].broken)], ['teeth', fixed.some((j) => points[j].broken)]]) panes[name].visible = any; }
     else if (p.hang) {
       let pane = p.glass; if (!pane) p.hang.traverse((o) => { if (o.name === 'lamp_pane') pane = p.glass = o; }); if (!pane) return;
       pane.visible = !p.broken; pane.material = p.off ? M.paneCold() : M.paneGlass();
