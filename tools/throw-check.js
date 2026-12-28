@@ -68,7 +68,7 @@
     if (n) {
       const yaw = p.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), to = a.onNav(p.pos.x + fx * 3, p.pos.y - 0.9, p.pos.z + fz * 3);
       // (Held still where they are put: their own frame is stopped for the moment, their solid body moved by hand.)
-      const frame = n.update; n.update = () => {};
+      const frame = n.update; n.update = () => {}; n.defence = () => null;      // (nor do they duck it or knock it aside, as some can: D-150)
       n.agent.teleport(to); n.obj.position.set(to.x, to.y, to.z); n.body.setNextKinematicTranslation({ x: to.x, y: to.y + 0.9, z: to.z });
       await raf(); await raf(); await raf();
       const hp = n.sheet.health, was = { broken: a.broken || 0, log: S.count || 0 };
@@ -77,7 +77,7 @@
       p.throwHeld();
       await until(() => (a.broken || 0) > was.broken, 5000); await raf();
       out.onBody = { broke: (a.broken || 0) > was.broken, hurt: +(hp - n.sheet.health).toFixed(1), sound: heard(was.log).find((k) => /^break/.test(k)) || null, part: a.lastThrown?.part || null, on: a.lastBreak?.on === n, far: +Math.hypot(n.obj.position.x - p.pos.x, n.obj.position.z - p.pos.z).toFixed(1) };
-      n.update = frame;
+      delete n.defence; n.update = frame;
     }
   }
   delete p.update;

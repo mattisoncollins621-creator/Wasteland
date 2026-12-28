@@ -289,7 +289,8 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   function run_(dt) {
     const C = chase, P = player.pos; C.t += dt;
     for (const n of C.who) if (n.gone || !n.sheet.alive) C.who.delete(n);
-    const able = [...C.who].filter(up); if (!able.length) { chase = null; return; }
+    // (Whoever was after you is down, or dead: that is not the end of it. With a killing or a beating on you the others come, whoever has the gun first. D-150.)
+    const able = [...C.who].filter(up); if (!able.length) { const at = C.at || P3(P); chase = null; if (killer() || C.call) { if (area().id === 'town') lookFor(at, 'kill', []); else { follow = null; comeIn('kill'); } } return; }
     // (Nothing on you but having swung at one of them: with nobody after you for it, it is over when it is over.)
     const seen = able.some((n) => n.seesHero > 0 || flat(n.obj.position, P) < 2.5); C.unseen = seen ? 0 : C.unseen + dt; if (seen) C.at = P3(P); const close = near(), d = flat(close.obj.position, P);
     if (C.unseen > WATCH.lost[0] && d > WATCH.lost[1]) return finish(true); if (player.swimming && d < 14 && C.t > 25) return finish();
@@ -328,6 +329,11 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   /** The gun is Gus's while he is alive, then Remy's, then Nola's: whoever has it, and is not here, comes with it from the visitor center. */
   const keeper = () => IDS.find((k) => !dead(k) && !director.out?.has(k)) || null;
   function callGun() { const k = keeper(), a = area(); if (!k || members().some((n) => id(n) === k && up(n))) return; chase.call = { k, t: a.id === 'town' ? 3.5 : 8 }; }
+  /** A killing turns out all three, and with one of them after you already as well: the others come from the visitor center, one after another. */
+  function turnOut(dt) {
+    const C = chase; if (!C?.kill || area().id !== 'town') return; const O = (C.out ??= { t: HUNT.out[0] }); if ((O.t -= dt) > 0) return; O.t = HUNT.out[1];
+    const k = IDS.filter((x) => !dead(x) && !director.out?.has(x) && C.call?.k !== x && !members().some((n) => id(n) === x)).sort((a, b) => (b === keeper()) - (a === keeper()))[0], n = k && director.hold(k, director.doorOf('hall')); if (n) { C.who.add(n); arm(n); }
+  }
   function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; chase.call = null; const a = area(), at = a.id === 'town' ? director.doorOf('hall') : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
   const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === keeper()); };      // (they want you down, not dead: src/combat.js)
   function fire(n, d) {
@@ -368,7 +374,9 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     /** A shot (`loud`: metres it carries to anybody), or people crying out over a killing: whoever of them hears it runs to see. Their own shots are not news to them. */
     heard(pos, loud, by = null, shot = true) {
       if (!api.on || by?.gear || !area() || chase) return null; const at = P3(pos), kind = bad().length ? (killer() ? 'kill' : 'hurt') : 'noise'; if (area().id !== 'town') { if (shot) comeIn(kind); if (!members().length) return null; }
-      const far = shot ? loud * HUNT.shot : loud, who = members().filter((n) => up(n) && flat(n.obj.position, at) < far); return who.length ? lookFor(at, kind, who) : null;
+      const far = shot ? loud * HUNT.shot : loud, who = members().filter((n) => up(n) && flat(n.obj.position, at) < far); if (who.length) return lookFor(at, kind, who);
+      // (Nobody of them left on their feet out here: a shot brings the next of them out of the visitor center, whoever has the gun first.)
+      if (!shot || area().id !== 'town' || hunt || members().some(up)) return null; const k = keeper(), n = k && !members().some((m) => id(m) === k) && director.hold(k, director.doorOf('hall')); if (!n) return null; arm(n); return lookFor(at, kind, [n]);
     },
     /** A crime has been proved (src/crimes.js): for a beating or a killing they do not wait to come across you. */
     wanted(c) { if (!api.on || !area() || (c.kind !== 'kill' && c.kind !== 'hurt')) return; if (chase) { chase.kill ||= c.kind === 'kill'; return; } if (area().id !== 'town') comeIn(c.kind); const at = lastSeen(c); if (at) lookFor(at, c.kind); },
@@ -391,7 +399,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
         follow = null; const got = F.ids.map((k) => director.hold(k, at)).filter(Boolean); for (const n of got) arm(n);
         if (got.length && F.look && !crimes.wanted().length) lookFor(P3(player.pos), 'noise', got); else if (got.length && crimes.wanted().length) { if (F.walk) job = { n: got[0], why: 'arrest', t: 0 }; else { begin(got); if (F.warned) callGun(); } } else for (const n of got) let_(n);
       }
-      if (chase) { comes(dt); if (chase) run_(dt); return; }
+      if (chase) { comes(dt); turnOut(dt); if (chase) run_(dt); return; }
       if (hush > 0) hush -= dt; if (tip && (tip.t -= dt) <= 0) { const T = tip; tip = null; if (killer()) lookFor(T.at, 'kill'); }
       // (Near a stall or a building that is not yours, bent low, with one of them looking on.)
       const p = player.pos, sly = player.crouched && area().id === 'town' && places().some((q) => Math.hypot(q.at[0] - p.x, q.at[1] - p.z) < q.r); crept = sly ? crept + dt : Math.max(0, crept - dt * 2);
