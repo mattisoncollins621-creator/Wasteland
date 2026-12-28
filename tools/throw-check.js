@@ -68,7 +68,9 @@
     if (n) {
       const yaw = p.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), to = a.onNav(p.pos.x + fx * 3, p.pos.y - 0.9, p.pos.z + fz * 3);
       // (Held still where they are put: their own frame is stopped for the moment, their solid body moved by hand.)
-      const frame = n.update; n.update = () => {}; n.defence = () => null;      // (nor do they duck it or knock it aside, as some can: D-150)
+      // (And nobody else near: now and then somebody running from the crockery came between, and the bottle broke on them, D-150.)
+      for (const o of a.npcs.filter((m) => m !== n && Math.hypot(m.obj.position.x - p.pos.x, m.obj.position.z - p.pos.z) < 14)) a.removeNpc(o);
+      const frame = n.update; n.update = () => {};
       n.agent.teleport(to); n.obj.position.set(to.x, to.y, to.z); n.body.setNextKinematicTranslation({ x: to.x, y: to.y + 0.9, z: to.z });
       await raf(); await raf(); await raf();
       const hp = n.sheet.health, was = { broken: a.broken || 0, log: S.count || 0 };
@@ -77,7 +79,7 @@
       p.throwHeld();
       await until(() => (a.broken || 0) > was.broken, 5000); await raf();
       out.onBody = { broke: (a.broken || 0) > was.broken, hurt: +(hp - n.sheet.health).toFixed(1), sound: heard(was.log).find((k) => /^break/.test(k)) || null, part: a.lastThrown?.part || null, on: a.lastBreak?.on === n, far: +Math.hypot(n.obj.position.x - p.pos.x, n.obj.position.z - p.pos.z).toFixed(1) };
-      delete n.defence; n.update = frame;
+      n.update = frame;
     }
   }
   delete p.update;
