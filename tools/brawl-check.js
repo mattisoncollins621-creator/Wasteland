@@ -78,7 +78,7 @@
         if (n.blow && n.blow !== last) { last = n.blow; R.sides[n.blow.side] = (R.sides[n.blow.side] || 0) + 1; if (n.blow.combo) R.combos++; if (n.bout?.plan.length) R.runs++; }
         if (inn && n.stance && n.bout?.feet && n.stance.w > 0.98) { const s = n.stance.state(); if (s) for (const k of ['l', 'r']) if (!s[k].up) R.foot = Math.max(R.foot, s[k].off); }
         const an = Math.atan2(o.x - 3, o.z + 14); if (inn && a0 != null) R.circled += Math.abs(Math.atan2(Math.sin(an - a0), Math.cos(an - a0))); a0 = an;
-        if (bar && n.blow?.done && !n.blow.counted && n.lastBlow?.hit) { n.blow.counted = true; n.obj.updateMatrixWorld(true); n.bar.localToWorld(tip.set(0, W.bar.BAR.head[0], W.bar.BAR.head[1])); R.tip = Math.min(R.tip, Math.hypot(tip.x - 3, tip.z + 14)); (R.tips ??= []).push(r2(Math.hypot(tip.x - 3, tip.z + 14))); }
+        if (bar && n.blow?.done && !n.blow.counted && n.lastBlow?.hit) { n.blow.counted = true; n.obj.updateMatrixWorld(true); n.bar.localToWorld(tip.set(0, W.bar.BAR.head[0], W.bar.BAR.head[1])); const off = r2(Math.hypot(tip.x - P.pos.x, tip.z - P.pos.z)); R.tip = Math.min(R.tip, off); (R.tips ??= []).push(off); if (off > 0.3) (R.wide ??= []).push([off, n.lastBlow.side, d, n.state, r2(P.pos.x - 3), r2(P.pos.z + 14)].join(' ')); }      // (from where you are, a step back from a blow and all; wide: one went by once in 29, D-150, and nobody knows why)
       });
       P.onStruck = strike0; for (const k of ['min', 'max', 'foot', 'circled', 'tip']) R[k] = r2(R[k]); out[bar ? 'withBar' : 'withFists'] = R; a.removeNpc(n);
     }

@@ -4317,6 +4317,8 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Gus comes whoever else goes down** (Matt the same evening: "After that he didn't come when I shot someone. Only Nola"). Two gaps. The word to Gus went with the chase of whoever called him, so with Nola shot nobody ever came: now the others come out (`run_`), and with none of them on their feet out there a shot brings whoever has the gun to look (`heard`). And caught at a killing by one of them, only that one was after you: a killing turns out all three, as D-149 says, chase or no chase (`turnOut`).
 - **Checks:** `tools/checks/gunfight.mjs`: Gus hit as he aims; the gun and the lantern on the ground; Gus and Remy coming with Nola down; a mistake made on purpose; and 48 seconds of random gunfight, new dice for each seed. Put back, the old line fails it.
 - **Looked at besides:** 40 minutes of gunfights with 3,390 shots and no mistake; 40 fights with the picture drawn, and nothing made for the graphics card in the middle of any (D-144 holds).
+- **Two checks put right:** the thrown bottle (somebody running past was hit instead of whoever it was thrown at: they are cleared away first), and the pry bar in a fight (one blow in 29 went 65 cm wide, once in two full runs and not again in five: not explained; it says more now if it comes back).
+- **Published** as `a2c9e89` (Dec 27): 583 checks, one of them (the pry bar, above) on a second go.
 - **Not tested:** on Windows. If it still stops there, the freeze log says which kind it was.
 - **Matt's card (Dec 27):** the shotgun can be taken, "Yes, in stealth": with stealth's second half; it is theft, and the watch go without it until they get it back. Until then it lies there and passes from Gus to Remy to Nola.
 
