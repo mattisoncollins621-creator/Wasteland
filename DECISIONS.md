@@ -4342,7 +4342,10 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Saves** are version 9: older ones are not played (D-132).
 - **For quest 6's hounds:** anybody made `blind` hears and does not see.
 - **Left out until their build:** "I can smell you" (build 8), "You hear that?" (three voices: phase 5). The loose board by the pump (Remy's line) waits for the pump.
-- **Checks:** `tools/checks/stealth.mjs`, 24 of them. The sleepers in `tools/sneak-check.js` follow the new rule.
+- **Checks:** `tools/checks/stealth.mjs`: 26 of them. The sleepers in `tools/sneak-check.js` follow the new rule.
+- **Looked at besides:** a random prowler for four nights, about half an hour of whistling, throwing, breaking lamps and going through doors: no mistake in the program, and one thing put right (somebody interrupted while they were looking was never let go back to their day). In stills, close up and from odd angles: your hands and Gus's at the lantern, the pair on their round by lantern, Odessa up in the night, the grass from inside, a dark house with and without a lantern, the watch round the side of the building.
+- **Published** as `a0d2ad5` (Dec 28): 609 checks, none of them on a second go.
+- **Not tested:** how it plays, sounds and runs on the laptop and the Chromebook, and the controller.
 
 ## Open items
 
