@@ -54,7 +54,7 @@ if (typeof addEventListener !== 'undefined') {
   addEventListener('mousemove', (e) => { if (e.isTrusted && input.pad && Math.abs(e.movementX) + Math.abs(e.movementY) > input.mouse) useController(false); }, true);
 }
 /** The Xbox names for the keys and clicks the game's prompts name (`<kbd>E</kbd>` and the like). */
-export const PAD_NAMES = { E: 'X', Space: 'A', Enter: 'A', Click: 'RB', 'Right click': 'LT', Tab: 'D-pad ↓', J: 'D-pad ↓', M: 'Menu', Esc: 'B', Q: 'B', T: 'D-pad ↑', P: 'View', C: 'D-pad ←', 2: 'D-pad →', F: 'Y', X: 'RS', R: 'RB', L: 'View' };
+export const PAD_NAMES = { E: 'X', Space: 'A', Enter: 'A', Click: 'RB', 'Right click': 'LT', Tab: 'D-pad ↓', J: 'D-pad ↓', M: 'Menu', Esc: 'B', Q: 'B', T: 'D-pad ↑', P: 'View', C: 'D-pad ←', 2: 'D-pad →', F: 'Y', X: 'RS', R: 'RB', L: 'View', V: 'LB', H: 'D-pad ↑' };
 /** Markup with its `<kbd>` keys given as controller buttons (A, B, X and Y in their own colours). */
 export const padMarkup = (html) => String(html).replace(/<kbd>([^<]+)<\/kbd>/g, (m, k) => {
   const b = PAD_NAMES[k]; if (!b) return m;

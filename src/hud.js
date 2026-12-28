@@ -174,8 +174,8 @@ export const hud = {
     const show = crouched || heard || w.hostile || (w.mostHostile || 0) > 0.05, eye = $('eye'), L = Math.round(Math.min(1, lit) * 12);
     const lvl = !show ? -1 : Math.round(Math.min(1, w.most) * 10), key = `${lvl}|${w.hostile}|${w.count}|${L}|${heard}`;
     for (let i = 0; i < 3; i++) {
-      const m = show ? marks[i] : null, el = this._marks?.[i] || (this._marks ??= [...document.querySelectorAll('#marks i')])[i], at = m ? `${Math.round(m.a * 57.3 / 3) * 3}|${Math.round(m.k * 8)}|${!!m.bad}` : '';
-      if (el && el._at !== at) { el._at = at; el.style.opacity = m ? (0.3 + 0.7 * m.k).toFixed(2) : 0; if (m) { el.style.transform = `rotate(${(m.a * 57.3).toFixed(0)}deg)`; el.className = m.bad ? 'bad' : m.k >= 1 ? 'full' : ''; } }
+      const m = show ? marks[i] : null, el = this._ways?.[i] || (this._ways ??= [...document.querySelectorAll('#marks i')])[i], at = m ? `${Math.round(m.a * 57.3 / 3) * 3}|${Math.round(m.k * 8)}|${!!m.bad}` : '';
+      if (el && el._at !== at) { el._at = at; el.style.opacity = m ? (0.5 + 0.5 * m.k).toFixed(2) : 0; if (m) { el.style.transform = `rotate(${(m.a * 57.3).toFixed(0)}deg)`; el.className = m.bad ? 'bad' : m.k >= 1 ? 'full' : ''; } }
     }
     if (key !== this._eye) {
       this._eye = key;

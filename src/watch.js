@@ -355,7 +355,8 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     const C = chase; if (!C?.kill || area().id !== 'town') return; const O = (C.out ??= { t: HUNT.out[0] }); if ((O.t -= dt) > 0) return; O.t = HUNT.out[1];
     O.ids = IDS.filter((x) => !dead(x) && !director.out?.has(x) && C.call?.k !== x && !members().some((n) => id(n) === x)).sort((a, b) => (b === keeper()) - (a === keeper())); for (const n of outOf(O)) { C.who.add(n); arm(n); }
   }
-  function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; if (area().id === 'town' && !c.all && camped()) { c.all = true; c.t = HUNT.wait[0]; return; } chase.call = null; const a = area(), at = a.id === 'town' ? (camped() ? sides(1)[0] : director.doorOf('hall')) : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
+  // (With you waiting at the door after a killing, whoever has the gun comes round with the others: `turnOut`.)
+  function comes(dt) { const c = chase?.call; if (!c || (c.t -= dt) > 0) return; if (area().id === 'town' && !c.all && camped()) { if (chase.kill) { chase.call = null; chase.out ??= { t: HUNT.out[0] }; return; } c.all = true; c.t = HUNT.wait[0]; return; } chase.call = null; const a = area(), at = a.id === 'town' ? (camped() ? sides(1)[0] : director.doorOf('hall')) : a.arrivedAt?.pos || a.spawn.pos, n = director.hold(c.k, at); if (n) { chase.who.add(n); arm(n); } }
   const arm = (n) => { n.gentle = true; n.gear?.haveGun(id(n) === keeper()); };      // (they want you down, not dead: src/combat.js)
   function fire(n, d) {
     const G = GUNS.watch_shotgun; n.gear.kick = 1; area().noise(n.obj.position, G.loud, n, 'shot');

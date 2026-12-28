@@ -31,9 +31,9 @@ const LOUD = new Set(['whistle', 'crash', 'thud', 'lamp', 'broken', 'bump']);
 
 /**
  * player; area(); director; watch: src/watch.js; crimes, witness; law: src/owners.js; snuff, hush, dark; barks: { resting(text), heard(line) };
- * say(n, text): a line said out loud near you; soundAt; playSound; ready(): whether somebody may speak just now; household(id, other): whether two of the named live together and both are alive;
+ * say(n, text, { late, alive }): a line said out loud near you when it is their turn (src/barks.js: nobody talks over anybody), or not at all if that comes `late` seconds too late; soundAt; playSound; ready(): whether somebody may speak just now; household(id, other): whether two of the named live together and both are alive;
  */
-export function makeStealth({ player, area, director, watch, crimes, witness, law, snuff, hush, dark, barks, say, soundAt, playSound, ready = () => true, household = () => true }) {
+export function makeStealth({ player, area, director, watch, crimes, witness, law, snuff, hush, dark, barks, say, carries = () => false, soundAt, playSound, ready = () => true, household = () => true }) {
   const S = () => crimes.state, wary = new Map(); let place = null, heardAt = -1e9, whistled = -1e9, lampAt = -1e9, thinks = 0, edgeT = 0, pair = null, relight = null, snores = 2, drifter = null, queue = [], now = 0;
   const id = (n) => n.person?.id || null, isWatch = (n) => !!n.person?.watch, dark_ = () => { const h = clock.hour; return h >= STEALTH.night[0] || h < STEALTH.night[1]; };
   const nightNo = () => (clock.hour < 12 ? clock.day - 1 : clock.day);
@@ -43,7 +43,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   const free = (n) => n.agent && n.senses && !n.gone && !n.kindName && !n.gunman && !n.sister && !n.hostile && !n.burning && !n.swim && !n.limpNow && n.canBeSent() && !n.script && !heldBack(n) && !(n.calm > 0);
 
   // ---- What they say ----
-  const speak = (n, text) => { if (!text || !n || n.gone || flat(n.obj.position, player.pos) > STEALTH.say || !ready()) return false; barks.heard({ text }); say(n, text); api.said.push([id(n) || 'f' + n.index, text]); if (api.said.length > 80) api.said.shift(); return true; };
+  const speak = (n, text, o = {}) => { if (!text || !n || n.gone || flat(n.obj.position, player.pos) > STEALTH.say || !ready()) return false; barks.heard({ text }); say(n, text, { late: 5, ...o }); api.said.push([id(n) || 'f' + n.index, text]); if (api.said.length > 80) api.said.shift(); return true; };
   /** One of these that has not been heard for three days, or the plainest, which is the first. */
   const one = (list) => { const up = list.filter((t) => !barks.resting(t)); return up.length ? up[Math.floor(Math.random() * up.length)] : list[0]; };
   /** The watch's own line for it, or the plain one while that rests. */
@@ -70,6 +70,8 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
     // (By day a noise in the street is a noise in the street.)
     if (!night && !room) { if (LOUD.has(kind) && kind !== 'bump' && !wary.has(n)) { n.crashAt = { x: at.x, y: at.y ?? 1, z: at.z, t: 3 }; if (!api.dayT || now - api.dayT > 6) { const t = kind === 'whistle' ? one(W.folk.whistle) : kind === 'thud' ? one(W.folk.thrown) : null; if (t && !isWatch(n) && speak(n, t)) api.dayT = now; } } return 0; }
     if (kind === 'step' && (n.seesHero > 0 || (home && !room))) return 0;            // (whom they can see is no mystery, and people walk about in a pub)
+    // (Somebody walking along upright with a light, or home of an evening, is only somebody walking along.)
+    if (kind === 'step' && !room && (carries() || (!isWatch(n) && !player.crouched && clock.hour > 12 && clock.hour < 22.5))) return 0;
     const w = wary.get(n); at = { x: at.x, y: at.y ?? n.obj.position.y, z: at.z };
     if (w) { w.at = at; w.last = now; if (kind === 'glimpse') w.half = true; if (w.stage === 1 && w.t > STEALTH.more) w.come = true; else if (w.stage === 2) { w.more = true; if (w.there == null && kind !== 'step') go(n, w, at); } else if (w.stage === 3) { w.left = [...places(at, n).slice(0, 1), ...w.left].slice(0, 4); } return w.stage; }
     const v = { n, stage: 1, t: 0, for: rand(...STEALTH.wonder), at, kind, half: kind === 'glimpse', come: LOUD.has(kind) && (isWatch(n) || room || kind !== 'bump'), more: false, said: null, last: now, night: nightNo(), home }; wary.set(n, v); hold(n); turnTo(n, at);
@@ -94,8 +96,9 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   function step(n, w, dt) {
     w.t += dt; const o = n.obj.position; if (!n.sheet.alive || n.gone) { wary.delete(n); return; }
     if (['fight', 'hit', 'flee', 'down', 'dead', 'burn', 'swim', 'yield'].includes(n.state) || heldBack(n) || n.limpNow) { wary.delete(n); n.lampUp = false; if (n.person && !heldBack(n) && n.canBeSent()) director.release(n.person.id); return; }
-    if (w.sayAt != null && w.t > w.sayAt) { w.sayAt = null; speak(n, w.said); }
-    if (w.stage < 4 && !player.gone && n.seesHero > 0 && n.aware >= 1 && w.t > 0.3) return sure(n, w);
+    if (w.sayAt != null && w.t > w.sayAt) { w.sayAt = null; speak(n, w.said, { alive: () => !mine(n) || !(n.seesHero > 0) }); }
+    // (Their own room, and you in it: that is said by src/owners.js the moment they set eyes on you, and nothing over it.)
+    if (w.stage < 4 && !player.gone && n.seesHero > 0 && ((n.aware >= 1 && w.t > 0.3) || mine(n))) return sure(n, w);
     if (w.stage === 1) { if (w.t < w.for) return; if (!w.come || !comes(n, w)) { if (w.kind === 'glimpse' && isWatch(n)) w.come = true; else return leave(n); } w.stage = 2; w.t = 0; if (!isWatch(n)) speak(n, w.half ? one(W.folk.half) : one(W.folk.come)); go(n, w, w.at); return; }
     if (w.stage === 4) { if (w.t > STEALTH.hold && !(mine(n) && !player.gone && n.seesHero > 0)) leave(n); else if (n.spot?.temp) n.spot.yaw = Math.atan2(player.pos.x - o.x, player.pos.z - o.z); return; }
     // On the way there, and looking about.
@@ -128,7 +131,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   /** What they say to each other: the pair's own, or while that rests what any two of them would. */
   function words(A, B) {
     const by = { [id(A)]: A, [id(B)]: B }, key = Object.keys(W.pair).find((k) => k.includes('+') && k.split('+').every((x) => by[x])), T = key && !barks.resting(W.pair[key][0][1]) ? W.pair[key] : [[id(A), W.pair.any[0]], [id(B), W.pair.any[1]]];
-    T.forEach(([who, text], i) => { if (i === 0) speak(by[who], text); else queue.push({ t: now + i * 3.1, n: by[who], text, near: i === 1 ? by[T[0][0]] : null }); });
+    T.forEach(([who, text], i) => { speak(by[who], text, { late: 16 }); });
   }
   function part() { if (!pair) return; const P = pair; pair = null; for (const n of [P.a, P.b]) if (!n.gone && !wary.has(n) && !heldBack(n)) { n.lampUp = false; n.chaseEnd?.(); director.release(id(n)); } }
 
@@ -150,9 +153,9 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   function light(dt) {
     const R = relight, { n, L } = R, o = n.obj.position; R.t += dt; if (n.gone || !n.canBeSent() || heldBack(n) || L.how !== 'off' || R.t > 40) { relight = null; n.handsOn?.(null); if (!wary.has(n) && !n.gone && !heldBack(n)) leave(n); return; }
     // (Under it, a little to one side, facing it.)
-    if (R.at == null) { const d = flat(o, L.at) || 1; R.to ??= area().onNav(L.at.x + (o.x - L.at.x) / d * 0.42, 0, L.at.z + (o.z - L.at.z) / d * 0.42); if (flat(o, R.to) > 0.4 && R.t < 30) { if ((R.next = (R.next || 0) - dt) <= 0) { R.next = 0.5; n.chase(R.to, STEALTH.walk[0]); } return; } n.chaseEnd(); R.at = 0; turnTo(n, L.at); }
+    if (R.at == null) { const d = flat(o, L.at) || 1; R.to ??= area().onNav(L.at.x + (o.x - L.at.x) / d * 0.36, 0, L.at.z + (o.z - L.at.z) / d * 0.36); if (flat(o, R.to) > 0.16 && R.t < 30 && (R.near = flat(o, R.to) < 0.6 ? (R.near || 0) + dt : 0) < 1.6) { if ((R.next = (R.next || 0) - dt) <= 0) { R.next = 0.5; n.chase(R.to, STEALTH.walk[0]); } return; } n.chaseEnd(); R.at = 0; turnTo(n, L.at); }
     R.at += dt; const yaw = Math.atan2(L.at.x - o.x, L.at.z - o.z); if (n.spot) n.spot.yaw = yaw;
-    H.p.set(L.at.x - Math.sin(yaw) * 0.1, Math.min(L.at.y - 0.12, o.y + 2.08 * n.scale), L.at.z - Math.cos(yaw) * 0.1); H.f.set(Math.sin(yaw) * 0.35, 1, Math.cos(yaw) * 0.35).normalize(); H.n.set(Math.sin(yaw), -0.2, Math.cos(yaw)).normalize();
+    H.p.set(L.at.x - Math.sin(yaw) * 0.1, Math.min(L.at.y - 0.06, o.y + 2.14 * n.scale), L.at.z - Math.cos(yaw) * 0.1); H.f.set(Math.sin(yaw) * 0.35, 1, Math.cos(yaw) * 0.35).normalize(); H.n.set(Math.sin(yaw), -0.2, Math.cos(yaw)).normalize();
     if (R.at > 0.35 && R.at < 1.9) n.handsOn(null, H, -0.04, 'lamp'); else if (R.at >= 1.9) n.handsOn(null);
     if (R.at > 1.35 && !R.lit) { R.lit = true; snuff.hand(L, n); L.how = 'on'; } if (R.at > 2.6) { relight = null; const w = wary.get(n); if (w) { w.there = STEALTH.look * 0.4; w.wait = false; } else leave(n); }
   }

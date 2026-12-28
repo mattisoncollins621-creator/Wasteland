@@ -211,12 +211,13 @@ const soundAt = (kind, pos, vol = 1, reach = 40, pitch = 1) => {
 // Other people's steps (D-088): heard near you, by what is under them, a run louder and from further off than a
 // walk. walk, run: how loud beside you, and from how many metres at all. most, within: no more than `most` of
 // them start in any `within` seconds (a crowd's feet are a patter, and each is a sound to start).
-const OTHERS_STEPS = { walk: [0.3, 9], run: [0.6, 15], most: 4, within: 0.25 };
+// (watch: the watch's boots in the quiet of the night, so that you hear them before they see you: D-151.)
+const OTHERS_STEPS = { walk: [0.3, 9], run: [0.6, 15], watch: [0.5, 15], most: 4, within: 0.25 };
 const stepsHeard = [];
 const stepOf = (who) => {
   const now = performance.now() / 1000; while (stepsHeard.length && now - stepsHeard[0] > OTHERS_STEPS.within) stepsHeard.shift();
   if (stepsHeard.length >= OTHERS_STEPS.most) return;
-  const p = who.obj.position, [vol, reach] = who.currentName === 'Jog_Fwd_Loop' || who.currentName === 'Sprint_Loop' ? OTHERS_STEPS.run : OTHERS_STEPS.walk;
+  const p = who.obj.position, [vol, reach] = who.currentName === 'Jog_Fwd_Loop' || who.currentName === 'Sprint_Loop' ? OTHERS_STEPS.run : who.gear && dayness(clock.hour) < 0.3 ? OTHERS_STEPS.watch : OTHERS_STEPS.walk;
   if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > reach) return;
   stepsHeard.push(now);
   soundAt(STEP_SOUND[area.surfaceAt ? area.surfaceAt(p.x, p.z, p.y) : 'wood'] || 'stepDirt', p, vol, reach);
@@ -915,7 +916,7 @@ const snuff = makeSnuff({ save, area: () => area, player, dark, shards, soundAt:
 const hush = makeHush({ player, area: () => area, underfoot, playSound: (...a) => playSound(...a), soundAt: (...a) => soundAt(...a) });
 const quiet_ = () => !talk.open && !busy && !passing && !player.down && !book.open && !reader.open && !wait.open && !bench.active;
 const stealth = makeStealth({ player, area: () => area, director, watch, crimes, witness, law: { roomAt: (A) => law.roomAt(A) }, snuff, hush, dark, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) },
-  say: (n, t) => sceneLine(n, t), soundAt: (...a) => soundAt(...a), playSound: (...a) => playSound(...a), ready: quiet_, household: (id, other) => !director.dead.has(other) && !director.out.has(other) });
+  carries: carriesLight, say: (n, t, o) => overboard.barks.put(n, { text: t }, o), soundAt: (...a) => soundAt(...a), playSound: (...a) => playSound(...a), ready: quiet_, household: (id, other) => !director.dead.has(other) && !director.out.has(other) });
 stealth.stall = AMOS_STALL.pos; stealth.onWoke = (n, by) => area.onWoke?.(n, by); watch.wary = (n) => stealth.of(n) > 0; crimes.sawCreeping = (key, t) => stealth.sawCreeping(key, t);
 const listen = makeListen({ player, area: () => area, director, playSound: (...a) => playSound(...a), tell: (t) => hud.toast(t, 3600), places: () => ({ people: settings.characters, dead: witness.state.dead.fillers }) });
 // A spear stays where it went in (src/spears.js), and a flare burns over the town, or where it comes down (src/flare.js): build C, D-142.
@@ -2140,6 +2141,7 @@ function turn(now) {
       : ladderAt ? LADDER_PROMPT[ladderAt.way]
       : player.swimming && player.haulAt ? LADDER_PROMPT.haul
       : benchAt ? (wear.worn().length ? `Workbench: hold <kbd>E</kbd> to fix your ${inWords(wear.worn()[0])}` : 'Workbench: nothing of yours to fix')
+      : nearDoor && listen.on ? ''
       : nearDoor ? `<kbd>E</kbd> ${nearDoor.label}${listen.can(nearDoor) ? `, ${kbd(listen.WORDS.hold)}` : ''}` : seat ? 'Seat: <kbd>E</kbd> sit' : player.bedNear() ? 'Bed: <kbd>E</kbd> sleep' : '');
     // The compass (D-097): places near and not yet found, and where the open assignments point. Places are found by going to them.
     if (frame % 2 === 0 && !still) {
