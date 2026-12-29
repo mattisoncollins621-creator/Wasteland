@@ -4365,8 +4365,24 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Published** as `28f305c` (Dec 28): 624 checks, none of them on a second go.
 - **Not tested:** how it plays, sounds and runs on the laptop and the Chromebook, and the controller.
 
+**D-153. Stealth after Matt's playtest (Dec 28 and 29).** On a desktop with the keyboard and mouse: "The game feels clunky"; letting go of E too soon "brings up a conversation"; "I have to run right into the person basically to do a takedown or a pickpocket which would cause someone to notice you normally. To many prompts show up on screen at the same time." The next morning on the laptop with the controller: "feels much better than the mouse and keyboard right now for sneak attacks"; still "a little to close"; and "the animation for grabbing people and snapping their neck needs cleaned up a little bit but otherwise it's pretty good". His cards: E only picks pockets; right click kills; go, fix them all. The laptop runs it smoothly, so the slow picture was the desktop's; the keyboard is fine outside of stealth.
+
+- **The neck snap is its own move** (`holdGoals` in `src/body.js`, `heldTick` in `src/npc.js`): one hand to the jaw and the other to the back of the head from the first moment, their hands at your arm, their head a little one way and then hard round to the other with both your hands on it, your view wrenched with it; then their knees go and you let them down. Before, it began as the choke and changed hands, their head hardly turned in view, your palms opened out in front of you, and they went over with a leg in the air. A broken neck stays turned as they fall (`neck` in `src/ragdoll.js`). Your hands are put to their head as it is really turned (`headTurn`), so it works on somebody in a chair too.
+- **Being put to sleep they fight it**, in heaves that get weaker, their feet looking for the ground; your eyes come after their head and not with it, or nothing in your view moved.
+- **A button for each**: click or RB puts to sleep, right click or RT kills, both from the moment they are pressed. Before, the mouse had to wait a third of a second to see whether the click was held. The Story chat's line is kept; only the names of the buttons in it are ours ("hold" is now "right click", RT on a controller).
+- **From 1.85 m (6 feet)**, for both, and you go the rest of the way by yourself; not over a counter or a table. What you can do doesn't flicker as they shift a little.
+- **E behind somebody who has no idea of you is a hand in their pocket and nothing else**, from the moment it is pressed. Let go at once: "You let go too soon." To talk, stand up. Nobody can be spoken to while you are crouched and they have no idea of you.
+- **One line** on screen for all of it, and nothing else beside it.
+- **Mouse speed** in Settings, 20% to 300%. There was none: another mouse or another computer could only feel wrong.
+- **Mine, his to overrule:** 6 feet; about a second and a half for the neck; talking needs you to stand, or them to know that you are there.
+- No credits spent.
+- **Checks:** five more in `tools/checks/stealth2.mjs`. Looked at from your own eyes and from both sides: a heavy man, a slim woman, two townsmen, Nola, Gus, Eli, two people sitting in the pub, and the knife. Two more random prowls, no mistake in the program.
+- **Published** as `cbfa6d2` (Dec 29): 629 checks, none of them on a second go.
+- **Not tested:** how it plays on the laptop, and the controller in the hand.
+
 ## Open items
 
+- **After D-153, for Matt's eyes and hands:** the neck snap and the struggle in motion; whether 6 feet is right; the mouse, with its new speed and its right button; pockets with E.
 - **After D-152, for Matt's eyes, ears and hands:** whether taking hold of somebody looks and feels right in motion, and whether it is too easy; whether pockets are tense or only slow; whether the watch without a gun are too weak; how long a lantern should last; the three sounds; RB and RT behind somebody on the controller.
 - **After D-151, for Matt's eyes, ears and hands:** whether it is fun; whether the dark is dark enough and never too dark to find your way, in the street and in a house with the lights out; whether they notice too soon or too late, and give up too soon or too late; the seven sounds; leaning and the whistle on the controller; how it runs by the grass.
 - **After D-150, for Matt:** whether gunfights still stop anywhere, with the freeze log if they do; whether three of them after a killing is too hard.
