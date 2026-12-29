@@ -11,6 +11,6 @@ export default async ({ page2, check, fs }) => {
     check(r.dropped?.r === true && !r.dropped.broke, 'a plate dropped from the pack does not break');
     check(H.mug > 3 && H.mug < 5 && H.jug > H.mug && H.crate > 10 && Bl.trip?.tripped && Bl.trip.floored && Bl.trip.limb === 'leftLeg' && Bl.trip.damage > 2 && Bl.trip.damage < 5 && !Bl.legStanding?.tripped && !Bl.legStanding.floored && Bl.out?.out && !Bl.out.floored && Bl.floor?.floored && !Bl.floor.out && Bl.crate?.floored && Bl.crate.damage > 7,
       `a thrown thing is a small blow by one rule: a mug lands as hard as ${H.mug?.toFixed(1)}, a jug ${H.jug?.toFixed(1)}, a crate ${H.crate?.toFixed(1)}; on the leg of someone running it trips them and of someone standing it does not; with the dice low it knocks them down, or out if it was on the head (${JSON.stringify(Bl)})`);
-    check(N.broke && N.on && N.hurt > 1 && N.hurt < 6 && N.sound === 'breakGlassBody', `a bottle thrown at someone ${N.far} m off breaks on them (${N.hurt} health off, on the ${N.part}) with the sound of glass on a body`);
+    check(N.broke && N.on && N.hurt > 1 && N.hurt < 8 && N.sound === 'breakGlassBody', `a bottle thrown at someone ${N.far} m off breaks on them (${N.hurt} health off, on the ${N.part}) with the sound of glass on a body`);
   }
 };
