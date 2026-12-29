@@ -522,6 +522,7 @@ export async function buildTown(settings) {
   // (And three molotovs beside them: until lamp oil comes in a can, build 5, they are found and not made. D-138.)
   for (const [i, x, z] of [[1, 0.72, 4.3], [2, 0.86, 4.52], [3, 0.7, 4.7]]) a.thing(`molotov-${i}`, 'molotov', [PIER_X + x, 0.2, QUAY + z]);
   // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
+  a.thing('lamp_oil-1', 'lamp_oil', [PIER_X - 0.3, 0.23, QUAY + 4.72]);      // (and a can of lamp oil by them, for the lanterns on the boats: anybody's. D-152)
   a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
   a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);
 

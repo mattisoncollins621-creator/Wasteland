@@ -185,7 +185,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   const looked = (b) => { b.watched = true; const s = S(); (s.looked ??= []).push(keyOf(b)); if (s.looked.length > 40) s.looked.shift(); };
   function bodies() {
     for (const b of area().npcs) {
-      if (b.state !== 'dead' || b.watched || b.gunman || b.sister || b.rag?.active || player.dragging === b) continue; if (S().looked?.includes(keyOf(b))) { b.watched = true; continue; }
+      if (b.state !== 'dead' || b.watched || b.gunman || b.sister || (b.rag?.active && b.rag.t < 1.8) || player.dragging === b) continue; if (S().looked?.includes(keyOf(b))) { b.watched = true; continue; }
       const told = b.foundAt != null && performance.now() - b.foundAt > WATCH.body.word * 1000, o = b.fightPos(_v);
       const n = members().filter((m) => up(m) && m.canBeSent() && (told ? flat(m.obj.position, o) < WATCH.body.from : flat(m.obj.position, o) < WATCH.sees && (api.sees ? api.sees(m, b) : area().lineOfSight([m.obj.position.x, m.obj.position.y + 1.5, m.obj.position.z], [o.x, o.y + 0.25, o.z])))).sort((x, y) => flat(x.obj.position, o) - flat(y.obj.position, o))[0];
       if (n) { toBody(n, b); return; }

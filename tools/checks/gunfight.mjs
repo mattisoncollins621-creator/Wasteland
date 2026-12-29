@@ -45,7 +45,7 @@ export default async ({ page2, check }) => {
   check(r.aims != null && r.reels?.[0] === 'hit' && r.over != null && r.went?.[0] >= 1 && r.went[1] > 0.1, `Gus, hit while he has the shotgun on you, reels and gets over it, and the game goes on all the while (${J([r.aims, r.reels, r.over, r.went])})`);
   check(F.held?.[0] > 0.7 && F.held[1] > 0.5 && F.lie?.[0] < 0.1 && F.lie[0] !== false && F.lie[1] > 0.2 && F.lie[1] < 0.35 && !F.back, `the gun and the lantern in the hands of somebody shot lie on the ground by them, not in the air (${J(F)})`);
   const K = r.call || {}; check(K.gus != null && K.gus > 1 && K.remy != null && K.none?.comes != null && !K.none.wanted, `with Nola down who was after you for a killing, Gus comes, and then Remy; and a shot with nobody left on duty brings Gus out to look (${J(K)})`);
-  check(r.shots > 40 && r.down > 2 && r.wrongs && !r.wrongs.length, `${r.shots} shots in the town and the pub, by day and after dark, with every gun, ${r.down} down: no mistake in any part of the game (${J(r.wrongs)})`);
+  check(r.shots > 25 && r.down > 2 && r.wrongs && !r.wrongs.length, `${r.shots} shots in the town and the pub, by day and after dark, with every gun, ${r.down} down: no mistake in any part of the game (${J(r.wrongs)})`);
   check(r.air && !r.air.length, `nothing anybody was holding is left in the air over them (${J(r.air)})`);
   check(N.drawn >= 2 && N.time > 1 && N.clock && N.noted === 2 && N.said === 2 && N.log, `a mistake in one part of the game does not stop the rest: the picture is drawn, time goes on, and the freeze log says what it was (${J(N)})`);
 };

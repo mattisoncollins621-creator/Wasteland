@@ -93,6 +93,8 @@ export async function buildStore() {
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
   // (Amos's own rifle, on the chest at the foot of his bed: D-142.)
   { const d = a.thing('lever_rifle-2', 'lever_rifle', [-3.05, 0.55, BED_Z + 1.45]); d.marks = { w: 40 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
+  // (Lamp oil, D-152: a can on the counter and one on the floor at its end. He has it until act one's quests are in: then he runs out, docs/STORY.md.)
+  a.thing('lamp_oil-1', 'lamp_oil', [0.68, TOP + 0.115, cz - 0.03]); a.thing('lamp_oil-2', 'lamp_oil', [1.72, 0.115, cz + 0.05]);
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 16 });

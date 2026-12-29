@@ -83,6 +83,7 @@ export async function buildHouse(index = 0) {
   a.crate(`crate-${c++}`, [s * (W / 2 - 0.5), 0.25, 1.4], 0.5);   // under the side window, clear of the sink
   // (An old rifle kept on the chest upstairs, as most households keep one, and nothing to load it with: rounds come by ship. D-142, the Story lock's "Guns in Goodhaven".)
   { const d = a.thing('hunting_rifle-2', 'hunting_rifle', [s * (W / 2 - 0.68), H + 0.55, 0.3]); d.marks = { w: 45 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
+  a.thing('lamp_oil-1', 'lamp_oil', [s * (W / 2 - 0.5), 0.5 + 0.115, 1.4]);      // (on the crate under the side window: D-152)
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 12 });

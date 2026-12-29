@@ -119,7 +119,7 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
       // (Your hand in their pocket, D-152: `pocket` { n, got, money, felt, say }. Felt, they have you by it, and say so to your face; the watch have no need to ask.)
       if (pocket) {
         if (pocket.got.length || pocket.money) refs.set(c.id, { pocket, items: [] });
-        if (pocket.felt) { const { n } = pocket, key = keyOf(n), say = pocket.say || shared(F.pocket); if (ON_WATCH.has(key)) { c.seen.push(key); crimes.hold(c); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true, said: say }); } if (keys.length) crimes.hold(c); api.confront(n, c, say); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true }); }
+        if (pocket.felt) { const { n } = pocket, key = keyOf(n), say = pocket.say || shared(pocket.got.length || pocket.money ? F.pocket.filter((x) => !/nothing in it/.test(x)) : F.pocket); if (ON_WATCH.has(key)) { c.seen.push(key); crimes.hold(c); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true, said: say }); } if (keys.length) crimes.hold(c); api.confront(n, c, say); return (witness.last = { kind: 'theft', seen: keys.length + 1, group: c.group, moved: 0, crime: c, caught: true }); }
       }
       const at = owner && whose ? who.find((n) => n.person && familyOf(whose).includes(n.person.id) && n.state !== 'flee' && !n.asleep) : null;
       if (at) api.confront(at, c);

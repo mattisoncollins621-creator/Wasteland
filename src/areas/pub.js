@@ -165,6 +165,7 @@ export async function buildPub() {
   }
   const BAR = 1.03;
   loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.18, BAR, -2.7); loose('mug', 2.5, BAR, -2.64); loose('bottle', 3.8, BAR, -2.95);
+  a.thing('lamp_oil-1', 'lamp_oil', [3.52, BAR + 0.115, -2.68]);      // (for the lanterns on her tables: D-152)
   a.thing('belaying_pin-1', 'belaying_pin', [3.25, BAR + 0.04, -3.05]);      // (Lottie's, on her own side of the bar, for whoever needs telling twice: D-141)
   loose('candle', 0.65, H + 0.58, -D / 2 + 0.3); loose('candle', 2.95, H + 0.58, -D / 2 + 0.3);
   loose('bowl', 1.2, H + TOP, 2.6); loose('mug', 1.45, H + TOP, 2.45);
