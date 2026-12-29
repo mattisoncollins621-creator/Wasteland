@@ -31,9 +31,10 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
     begin(n) {
       if (P || !n) return false; const o = n.obj.position, dx = player.pos.x - o.x, dz = player.pos.z - o.z, d = Math.hypot(dx, dz) || 1, rx = -Math.cos(n.yaw), rz = Math.sin(n.yaw), sd = dx * rx + dz * rz + 0.12 >= 0 ? 1 : -1;
       // (In close: near enough for an arm to go down past their hip.)
-      if (d > POCKET.in + 0.05) player.step = { x: -dx / d, z: -dz / d, len: d - POCKET.in, t: 0, dur: 0.34, wait: 0 };
+      if (d > POCKET.in + 0.05) player.step = { x: -dx / d, z: -dz / d, len: d - POCKET.in, t: 0, dur: 0.3 + 0.24 * (d - POCKET.in), wait: 0 };
+      const late = d > POCKET.in + 0.05 ? Math.max(0, player.step.dur - 0.34) : 0;      // (from a couple of steps off your hand goes out as you get there: D-153)
       const y = n.yaw, hand = { n, t: 0, out: 1, w: 1, fx: Math.sin(y), fz: Math.cos(y), sx: rx * sd, sz: rz * sd, at: () => where(n, sd, new THREE.Vector3()) };
-      P = { n, t: 0, felt: 0, left: inside(n), got: [], money: 0, saw: new Set(), next: POCKET.first, hand }; player.picking = hand; soundAt('search', o, 0.4, 5); return true;
+      P = { n, t: 0, late, felt: 0, left: inside(n), got: [], money: 0, saw: new Set(), next: POCKET.first + late, hand }; player.picking = hand; soundAt('search', o, 0.4, 5); return true;
     },
     /** E is up. */
     stop() { if (!P) return; const Q = P; end('let go'); if (Q.got.length || Q.money) found(W.got.replace('{name}', Q.name || 'them'), 3600); else found(Q.empty ? W.empty : W.soon, 2200); },
@@ -42,10 +43,10 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
     tick(dt) {
       // (The hand on its way out, whether or not there is anything in it.)
       const H = player.picking; if (H && !P) { H.leaving += dt; H.out = Math.min(1, H.leaving / POCKET.out * 1.4); if (H.leaving > POCKET.out || H.n.gone) { player.picking = null; if (player.leftHeld && !player.fistsUp && !player.armed) player.toLeft(false); } else if (H.leaving > POCKET.out * 0.8) H.w = 0; }
-      if (!P) return; const { n } = P, o = n.obj.position; P.t += dt; P.hand.t += dt; P.hand.out = Math.max(0, 1 - P.t / 0.45); const y = n.yaw; P.hand.fx = Math.sin(y); P.hand.fz = Math.cos(y);
+      if (!P) return; const { n } = P, o = n.obj.position; P.t += dt; P.hand.t += dt; P.hand.out = Math.max(0, Math.min(1, 1 - (P.t - P.late) / 0.45)); const y = n.yaw; P.hand.fx = Math.sin(y); P.hand.fz = Math.cos(y);
       if (n.gone || !n.sheet.alive || player.gone || player.down || !['act', 'walk', 'stroll', 'glide', 'rise'].includes(n.state) || player.fistsUp || player.armed) return end('lost');
       // (They see you: that is the end of it.)
-      if (n.seesHero > 0 && (n.aware || 0) >= 1) return felt(); const d = Math.hypot(player.pos.x - o.x, player.pos.z - o.z); if (d > POCKET.reach) return api.stop();
+      if (n.seesHero > 0 && (n.aware || 0) >= 1) return felt(); const d = Math.hypot(player.pos.x - o.x, player.pos.z - o.z); if (d > POCKET.reach && P.t > P.late + 0.5) return api.stop();
       const s = skill(), work = n.state === 'act' && n.spot?.type === 'work', moving = n.state !== 'act' || player.speed > 0.35;
       P.felt += dt * POCKET.rate * (1 - POCKET.sneak * s / 100) * (n.person?.watch ? POCKET.watch : 1) * (work ? POCKET.busy : 1) * (moving ? POCKET.moved : 1);
       if (P.felt >= 1 || (P.felt > POCKET.nerve[0] && Math.random() < (P.felt - POCKET.nerve[0]) * POCKET.nerve[1] * (1.2 - s / 140) * dt)) return felt(); n.felt = Math.min(1, P.felt);

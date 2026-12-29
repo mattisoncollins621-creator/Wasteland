@@ -226,7 +226,7 @@ export class Ragdoll {
       _q.set(a.x, a.y, a.z, a.w); if (p.center) _q.multiply(p.center);
       _q2.copy(_q).invert().multiply(_q3.set(b.x, b.y, b.z, b.w));          // how far the part is turned from the middle of its cone
       if (_q2.w < 0) { _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
-      const sn = Math.hypot(_q2.x, _q2.y, _q2.z), angle = 2 * Math.atan2(sn, _q2.w), over = angle - p.cone;
+      const sn = Math.hypot(_q2.x, _q2.y, _q2.z), angle = 2 * Math.atan2(sn, _q2.w), over = angle - (this.neck && p.P.bone === this.spec.head ? this.neck : p.cone);      // (neck: a broken one, src/takedown.js)
       if (over <= 0 || sn < 1e-6) continue;
       _n.set(_q2.x / sn, _q2.y / sn, _q2.z / sn).applyQuaternion(_q);        // the line it is turned about, in the world
       const wa = p.parent.body.angvel(), wb = p.body.angvel();

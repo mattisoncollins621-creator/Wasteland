@@ -24,10 +24,31 @@ export default async ({ page2, check }) => {
     const od = by('odessa') || D.hold('odessa', [-9, 0, 16]); stand(od, -9, 16); od.blind = false; await step(0.3); back(od); await step(0.3); out.sparedPrompt = text('prompt'); W.attackDown(true); await step(6, () => !W.takedown.on); W.attackUp(); await step(0.5); out.spared = od.state;
     const q = make(5, -15, 16); q.blind = false; await step(0.3); back(q); await step(0.3); W.attackDown(false); W.attackUp(); await step(0.7); const held = q.state; W.takedown.stop(); await step(0.5); out.loose = [held, q.state, !!W.takedown.on, P.takedown];`);
   if (a.error) console.log('  stealth2 check error:', a.error);
-  check(!a.front && !a.tall && a.near && /knock/i.test(a.prompt) && a.prompt.includes('kill') && a.gun === 'Put your gun away first.' && !a.withGun, `crouched behind somebody who hasn't seen you there is a choice (${a.prompt}); not from the front, not standing, and not with a gun out ("${a.gun}")`);
+  check(!a.front && !a.tall && a.near && /knock/i.test(a.prompt) && a.prompt.includes('right click to kill') && !/\n/.test(a.prompt) && (a.prompt.match(/Townsperson/g) || []).length === 1 && a.gun === 'Put your gun away first.' && !a.withGun, `crouched behind somebody who hasn't seen you there is a choice (${a.prompt}); not from the front, not standing, and not with a gun out ("${a.gun}")`);
   check(a.on?.join() === 'held,false,true' && a.took > 1.5 && a.took < 4 && a.down?.[0] === 'down' && a.down[2] && a.rec?.length === 1 && !a.rec[0][1] && a.rec[0][2] && a.heard >= 1, `a click takes hold of them and puts them to sleep in ${a.took} s; nobody knows until they come round (${J([a.down, a.rec, a.heard])})`);
-  check(a.kill?.[0] === 'dead' && a.kill[1] < 2.1 && a.kill[2] === 'kill', `held, it kills, in ${a.kill?.[1]} s (${J(a.kill)})`);
+  check(a.kill?.[0] === 'dead' && a.kill[1] < 2.5 && a.kill[2] === 'kill', `the other button kills, in ${a.kill?.[1]} s (${J(a.kill)})`);
   check(a.spared === 'down' && !/kill/.test(a.sparedPrompt) && a.loose?.[0] === 'held' && a.loose[1] !== 'held' && !a.loose[2] && !a.loose[3], `whoever the story still needs is only ever knocked out (${a.sparedPrompt}); and if you are hit they get loose (${J(a.loose)})`);
+
+  // ---- From a couple of steps off, with a button for each; E never a talk; the neck; the mouse's own speed (D-153; Matt, Dec 28 and 29) ----
+  const z = await run(`
+    await fresh(12); const n = make(11, -2, 20), m = make(2, 5, 21); await step(0.3); const far = async (d) => { back(n, d); await step(0.25); return [!!W.takedown.near(), !!W.pocket.near()]; };
+    out.at = [await far(1.8), await far(2.3)]; const c = document.querySelector('canvas'), mouse = (t, b) => c.dispatchEvent(new MouseEvent(t, { button: b, bubbles: true }));
+    n.sheet.money = 0; n.sheet.pack?.clear?.(); W.bodies.loot(n); await far(1.8); key('keydown', 'KeyE'); await step(0.1); key('keyup', 'KeyE'); await step(0.5); out.tap = [W.talk.open, text('toast'), !!W.talk.open]; await step(0.6);
+    // The right button, from there: it is a killing from the first, their head goes round with your hands on it, and it stays round.
+    if (!P.locked) { mouse('mousedown', 0); await step(0.4); }      // (the first click only takes the mouse)
+    await far(1.8); const d0 = Math.hypot(P.pos.x - n.obj.position.x, P.pos.z - n.obj.position.z); mouse('mousedown', 2); await step(0.05); mouse('mouseup', 2); out.right = [W.takedown.on?.kill, P.fistsUp]; let most = 0, off = 0, near = 9; const H = n.obj.getObjectByName('Head'), v = P.pos.clone(), w = v.clone(), hand = W.body.arm;
+    out.took = await step(4, () => !W.takedown.on || W.takedown.on.phase === 'drop', () => { const G = W.takedown.on; if (!G || G.phase === 'drop') return; most = Math.max(most, Math.abs(n.lookYaw || 0)); near = Math.min(near, Math.hypot(P.pos.x - n.obj.position.x, P.pos.z - n.obj.position.z)); if (G.t > G.g + 0.1) { n.headPoint(w); for (const s of ['l', 'r']) off = Math.max(off, hand[s].hand.getWorldPosition(v).distanceTo(w)); } });
+    out.neck = [r2(d0), r2(near), r2(most), r2(off)]; await step(3.5); const lay = n.obj.getObjectByName('foot_l').getWorldPosition(v).y, lay2 = n.obj.getObjectByName('foot_r').getWorldPosition(w).y; out.lies = [n.state, r2(Math.max(lay, lay2) - n.obj.position.y)]; C.state.crimes.length = 0; C.state.sus = {};
+    back(m, 1.5); await step(0.3); mouse('mousedown', 0); await step(0.05); mouse('mouseup', 0); out.left = [W.takedown.on?.n === m, W.takedown.on?.kill]; await step(6, () => !W.takedown.on); out.leftEnd = m.state;
+    // Nothing between you as low as a counter.
+    const q = make(5, 1, 21), A = W.area, los = A.lineOfSight.bind(A); back(q, 1.7); await step(0.2); const open = !!W.takedown.near(); A.lineOfSight = (a, b) => (b[1] < 0.8 ? false : los(a, b)); await step(0.1); out.counter = [open, !!W.takedown.near()]; delete A.lineOfSight; if (A.lineOfSight([0, 9, 0], [0, 9.1, 0]) === undefined) out.error = 'line of sight';
+    const s0 = document.getElementById('setMouse'), was = s0.value, k0 = P.mouseSpeed; s0.value = '200'; s0.dispatchEvent(new Event('input')); out.mouse = [k0, P.mouseSpeed, W.settings?.mouse ?? 2]; s0.value = was; s0.dispatchEvent(new Event('input')); out.mouse.push(P.mouseSpeed);`);
+  if (z.error) console.log('  stealth2 check error:', z.error);
+  check(z.at?.join() === 'true,true,false,false' && z.counter?.join() === 'true,false', `you can do either from 1.8 m off and go the rest of the way by yourself, but not over a counter (${J([z.at, z.counter])})`);
+  check(z.tap && !z.tap[0] && z.tap[1] === 'You let go too soon.', `E let go at once behind somebody is never a conversation ("${z.tap?.[1]}")`);
+  check(z.right?.[0] === true && !z.right[1] && z.left?.join() === 'true,false' && z.leftEnd === 'down', `right click kills and click knocks out, each from the moment it is pressed (${J([z.right, z.left, z.leftEnd])})`);
+  check(z.neck?.[1] < 0.75 && z.neck[2] > 1.1 && z.neck[3] < 0.3 && z.lies?.[0] === 'dead' && z.lies[1] < 0.45, `their head goes round ${z.neck?.[2]} radians with both hands on it the whole time, and they lie flat after (${J([z.neck, z.lies])})`);
+  check(z.mouse?.[1] === 2 && z.mouse[3] === z.mouse[0], `the mouse has a speed of its own in Settings (${J(z.mouse)})`);
 
   // ---- A hand in their pocket ----
   const b = await run(`

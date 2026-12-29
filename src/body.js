@@ -773,30 +773,35 @@ export class PlayerBody {
   }
   /**
    * Somebody held from behind (D-152, src/takedown.js): your right arm goes round their neck from its side, the crook of it under their chin, and your left hand is over their
-   * mouth. To kill them it takes them by the chin and the back of the head, or the blade comes round to their neck.
+   * mouth. To kill them your right hand goes round to their jaw and your left to the back of their head, from the first, and they stay there while it turns (D-153); or the blade
+   * comes round to their neck.
    */
   holdGoals(player, out, { frame, at, palmOn }) {
-    const T = player.takedown, n = T.n, H = n.headPoint?.(new THREE.Vector3()); if (!H) return out; const k = n.scale || 1, F = new THREE.Vector3(Math.sin(n.yaw), 0, Math.cos(n.yaw)), R = new THREE.Vector3(-F.z, 0, F.x), V = frame(0.6), w = T.phase === 'drop' ? T.w : 1;
+    const T = player.takedown, n = T.n, H = n.headPoint?.(new THREE.Vector3()); if (!H) return out; const k = n.scale || 1, F = new THREE.Vector3(Math.sin(n.yaw), 0, Math.cos(n.yaw)), R = new THREE.Vector3(-F.z, 0, F.x), V = frame(0.6);
     const to = (r, u, f) => H.clone().addScaledVector(R, r * k).addScaledVector(UP, u * k).addScaledVector(F, f * k), dir = (r, u, f) => new THREE.Vector3().addScaledVector(R, r).addScaledVector(UP, u).addScaledVector(F, f).normalize();
-    // (They come up from below your view, and out to the side as you let go.)
-    const homeR = at(V, 0.3, -0.4, 0.3), homeL = at(V, -0.3, -0.42, 0.28), u = T.phase === 'drop' ? T.w : ease(Math.min(1, T.t / 0.34));
-    if (T.phase === 'drop') { if (T.last) { const L = T.last; out.r = palmOn(1, homeR.lerp(L.r, u), L.rf, L.rn, 'cup', w > 0.05 ? 1 : 0); out.l = palmOn(-1, homeL.lerp(L.l, u), L.lf, L.ln, 'cup', w > 0.05 ? 1 : 0); } return out; }
-    const G = {}; const kill = T.kill && T.t > 0.4, v = kill ? ease(Math.min(1, (T.t - 0.4) / 0.24)) : 0, blade = kill && T.blade, mix = (a, b, t) => a.clone().lerp(b, t);
-    // Round their neck: the palm at the far side of it, the elbow out in front of their throat.
-    G.r = to(-0.105, -0.125, 0.045); G.rf = dir(-1, 0.05, -0.25); G.rn = dir(-0.2, -0.35, -1);
-    G.l = to(-0.012, -0.045, 0.115); G.lf = dir(0.92, 0.18, 0.1); G.ln = dir(0.05, 0, -1);
+    // (They come up from below your view, and go back down there as you let go, turned over as arms are that hang: held as they were, the palms opened out in front of you.)
+    const homeR = at(V, 0.3, -0.4, 0.3), homeL = at(V, -0.3, -0.42, 0.28);
+    if (T.phase === 'drop') {
+      const L = T.last, u = T.w, q = u ** 3, w = smooth(0, 0.5, u); if (!L) return out; const down = V.F.clone().addScaledVector(UP, -0.9).normalize(), g = (sg, home, p, f, m) => palmOn(sg, home.addScaledVector(UP, -0.12).lerp(p, q), down.clone().lerp(f, q).normalize(), V.R.clone().multiplyScalar(-sg).addScaledVector(UP, -0.5).addScaledVector(V.F, -0.3).lerp(m, q).normalize(), HAND_POSES.relaxed, w);
+      out.r = g(1, homeR, L.r, L.rf, L.rn); out.l = g(-1, homeL, L.l, L.lf, L.ln); return out;
+    }
+    const u = ease(Math.min(1, T.t / T.g)), kill = T.kill, blade = kill && T.blade, G = {}, Q = n.headTurn(new THREE.Quaternion()), hd = (r, uu, f) => new THREE.Vector3(-r, uu, f).applyQuaternion(Q), spin = (r, uu, f) => H.clone().addScaledVector(hd(r, uu, f), k), sd = (r, uu, f) => hd(r, uu, f).normalize();      // (spin: a place on their head, however it is turned or hangs)
     let bent = 1, elbow = dir(0.55, -0.55, 0.75), hand = 'cup', left = 'cup';
+    // Your left hand over their mouth; round their neck with the other: the palm at the far side of it, the elbow out in front of their throat.
+    const reachF = V.F.clone().addScaledVector(UP, 0.12).normalize(), turned = (sg, f, m) => [reachF.clone().lerp(f, u * u).normalize(), V.R.clone().multiplyScalar(-sg).addScaledVector(UP, -0.5).lerp(m, u * u).normalize()];      // (they go out edge on, half closed, and turn as they get there)
+    G.l = spin(-0.012, -0.045, 0.115); G.lf = sd(0.92, 0.18, 0.1); G.ln = sd(0.05, 0, -1);
+    G.r = to(-0.105, -0.125, 0.045); G.rf = dir(-1, 0.05, -0.25); G.rn = dir(-0.2, -0.35, -1);
     if (kill && !blade) {
-      // The jaw in one hand and the back of the head in the other, and round.
-      const a = n.lookYaw || 0, c = Math.cos(a), sn = Math.sin(a), spin = (r, uu, f) => to(r * c - f * sn, uu, r * sn + f * c), sd = (r, uu, f) => dir(r * c - f * sn, uu, r * sn + f * c);
-      G.r = mix(G.r, spin(-0.045, -0.06, 0.08), v); G.rf = mix(G.rf, sd(-0.6, 0.72, 0.1), v).normalize(); G.rn = mix(G.rn, sd(0.35, 0.1, -1), v).normalize(); G.l = mix(G.l, spin(0.0, 0.03, -0.1), v); G.lf = mix(G.lf, sd(0.85, 0.5, 0.05), v).normalize(); G.ln = mix(G.ln, sd(0, 0, 1), v).normalize(); bent = 1 - 0.5 * v;
+      // The jaw in one hand and the back of the head in the other.
+      G.r = spin(0.004, -0.072, 0.1); G.rf = sd(-0.93, 0.3, 0.06); G.rn = sd(-0.05, 0.3, -1); G.l = spin(-0.062, 0.0, -0.1); G.lf = sd(0.42, 0.88, 0.1); G.ln = sd(0.55, -0.05, 0.85);
+      bent = 0.8; elbow = dir(1, -0.35, 0.1); hand = left = this.holdPose ??= mixPose(HAND_POSES.cup, HAND_POSES.wide, 0.35);
     }
     if (blade) {
       // Their head drawn back by the mouth; the blade in at the side of the neck, and across.
-      const W = armOf(blade), cut = T.t < 0.72 ? 0 : ease(Math.min(1, (T.t - 0.72) / 0.26)), away = 1 - v, C = to(0.045 - 0.05 * cut, -0.13, 0.055), d = dir(-1, 0.12, -0.12 + 0.3 * cut), grip = C.clone().addScaledVector(d, -(Math.min(W.tip * 0.8, 0.2) + 0.03 + 0.12 * away + 0.1 * cut));
-      const h = gripOn(grip, d, this.arm.r.upper.getWorldPosition(_a).clone()); out.r = palmOn(1, grip.clone().addScaledVector(h.n, -W.r), h.f, h.n, HAND_POSES.grip, 1, gripAlong(W.r)); out.r.firm = T.t > 0.6; this.barAt = { p: grip, n: new THREE.Vector3().crossVectors(d, h.out), d, out: h.out };
-    } else { out.r = palmOn(1, homeR.lerp(G.r, u), G.rf, G.rn, hand, 1, 0.075); out.r.bent = bent * u; out.r.elbow = elbow; out.r.firm = u >= 1; }
-    out.l = palmOn(-1, homeL.lerp(G.l, u), G.lf, G.ln, left, 1, 0.085); out.l.firm = u >= 1; out.l.bent = 0.6 * u; out.l.elbow = dir(-1, -0.4, 0.15);
+      const W = armOf(blade), v = ease(Math.min(1, T.t / (T.g + 0.15))), cut = T.t < T.snapAt ? 0 : ease(Math.min(1, (T.t - T.snapAt) / 0.26)), away = 1 - v, C = to(0.045 - 0.05 * cut, -0.13, 0.055), d = dir(-1, 0.12, -0.12 + 0.3 * cut), grip = C.clone().addScaledVector(d, -(Math.min(W.tip * 0.8, 0.2) + 0.03 + 0.12 * away + 0.1 * cut));
+      const h = gripOn(grip, d, this.arm.r.upper.getWorldPosition(_a).clone()); out.r = palmOn(1, grip.clone().addScaledVector(h.n, -W.r), h.f, h.n, HAND_POSES.grip, 1, gripAlong(W.r)); out.r.firm = T.t > T.g; this.barAt = { p: grip, n: new THREE.Vector3().crossVectors(d, h.out), d, out: h.out };
+    } else { const [f, m] = turned(1, G.rf, G.rn); out.r = palmOn(1, homeR.lerp(G.r, u), f, m, hand, 1, 0.075); out.r.bent = bent * u; out.r.elbow = elbow; out.r.firm = u >= 1; }
+    const [lf, ln] = turned(-1, G.lf, G.ln); out.l = palmOn(-1, homeL.lerp(G.l, u), lf, ln, left, 1, 0.085); out.l.firm = u >= 1; out.l.bent = 0.6 * u; out.l.elbow = dir(-1, -0.4, 0.15);
     T.last = { r: G.r, l: G.l, rf: G.rf, rn: G.rn, lf: G.lf, ln: G.ln }; return out;
   }
   /** Filling a lantern (D-152, src/oil.js): it hangs from your left hand by its wire, and the can in your right is tipped over it, its spout at the top of the lamp. */

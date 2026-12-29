@@ -9,12 +9,12 @@ const NAMES = ['pelvis', 'spine_01', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', '
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _w = new THREE.Quaternion();
 export class Kneel {
   constructor(obj, scale = 1) { this.b = {}; obj.traverse((o) => { if (o.isBone && NAMES.includes(o.name)) this.b[o.name] ??= o; }); this.obj = obj; this.k = scale; this.w = 0; /* slow: a share of its pace, for somebody whose knees go little by little (src/takedown.js) */ this.slow = 1; this.want = 0; this.was = null; this.ok = NAMES.every((n) => this.b[n]); }
-  get idle() { return !this.ok || (this.w <= 0 && !this.want); }
+  get idle() { return !this.ok || (this.w <= 0 && !this.want && !this.kick); }
   /** Before the clips are played on: each bone back to where the clip left it. */
   before() { const S = this.was; if (!S) return; this.was = null; for (const n of NAMES) this.b[n].quaternion.copy(S[n]); this.b.pelvis.position.copy(S.at); }
   /** After them. yaw: the way they face. */
   after(dt, yaw) {
-    this.w = Math.max(0, Math.min(1, this.w + (this.want ? dt / KNEEL.time[0] * (this.slow ?? 1) : -dt / KNEEL.time[1]))); if (this.w <= 0) return;
+    this.w = Math.max(0, Math.min(1, this.w + (this.want ? dt / KNEEL.time[0] * (this.slow ?? 1) : -dt / KNEEL.time[1]))); if (this.w <= 0 && !this.kick) return;
     const B = this.b, K = KNEEL, u = this.want ? this.w * this.w * (2.2 - 1.2 * this.w) : this.w * this.w * (3 - 2 * this.w), S = this.was = { at: B.pelvis.position.clone() }; for (const n of NAMES) S[n] = B[n].quaternion.clone();
     this.obj.updateWorldMatrix(true, true); const fx = Math.sin(yaw), fz = Math.cos(yaw); _r.set(-fz, 0, fx);
     // (How long their shins and thighs are, measured from the bones: the hips end the thigh's length above the knee.)
@@ -26,6 +26,8 @@ export class Kneel {
     for (const s of ['l', 'r']) {
       const lean = (from, to) => { B[from].getWorldPosition(_a); B[to].getWorldPosition(_b); _b.sub(_a); return Math.atan2(_b.x * fx + _b.z * fz, -_b.y); };      // (radians it already points forward of straight down)
       turn(`thigh_${s}`, (K.thigh - lean(`thigh_${s}`, `calf_${s}`)) * u); turn(`calf_${s}`, (-K.shin - lean(`calf_${s}`, `foot_${s}`)) * u); turn(`foot_${s}`, -K.foot * u);
+      // (kick: how far each foot is up off the ground, as they struggle: src/npc.js heldTick.)
+      const up = (this.kick?.[s === 'l' ? 0 : 1] || 0) * (1 - u); if (up > 0.01) { turn(`thigh_${s}`, 0.6 * up); turn(`calf_${s}`, -1.0 * up); }
     }
     turn('spine_01', -K.lean * u);
   }

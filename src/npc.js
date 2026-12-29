@@ -1268,6 +1268,7 @@ export class NPC {
   limp(by = null, { push = by ? 'blow' : 'none', hit = null, still = false, over = null } = {}) {
     const R = (this.rag ??= new Ragdoll(this.area, this.obj, this.mesh.skeleton, HUMAN, { onRest: () => this.limpRest() }));
     const sinks = !!this.sinks; this.sinks = false;              // (let go of by somebody at their back: they go down forward, src/takedown.js)
+    R.neck = this.neckGone ? 1.4 : null; this.neckGone = false;      // (a broken neck: the head goes where it falls, src/takedown.js)
     R.alive = this.state !== 'dead';                             // (knocked out or knocked flat: kept on ground people walk on)
     const p = this.obj.position;
     let ux = 0, uz = 0, sp = 0; const E = over || (by && !still && !this.limpNow ? this.brinkFrom(by, SWIMMER.push[push] ?? 0) : null);
@@ -1781,6 +1782,12 @@ export class NPC {
   // ---- Taken hold of from behind (src/takedown.js, D-152) ----
   /** The middle of their head, in the world. */
   headPoint(out) { this.headAt(out); return out.add(_lv.set(0, 0.085 * this.scale, 0).applyQuaternion(this._head.getWorldQuaternion(_pq))); }
+  /** How their head is really turned in the world, whatever has turned it (the clip, the look, a hand at the jaw): from looking straight ahead along z. */
+  headTurn(out) {
+    this.headAt(_lv); const S = this.mesh.skeleton, i = S.bones.indexOf(this._head);
+    if (!this._headRest) { const q = new THREE.Quaternion(); if (i >= 0) S.boneInverses[i].decompose(new THREE.Vector3(), q, new THREE.Vector3()); this._headRest = q; }
+    return this._head.getWorldQuaternion(out).multiply(this._headRest);
+  }
   /** `by` has an arm round their neck: they are held where they stand, or where they sit. */
   seize(by, sit = false) {
     if (this.load) this.endLoad(); if (this.carried) this.dropCarried(); this.handsOn(null); this.agent.resetMoveTarget(); this.saw = null; this.eyes = null; this.crashAt = null; this.talkWas = null; this.chasing = false; this.sprints = false; this.lampUp = false; this.aimAt = null;
@@ -1789,30 +1796,36 @@ export class NPC {
   }
   /** Let go of. by: whoever had hold of them, if they got loose: they know who it was. */
   letGo(by = null) {
-    const H = this.held; if (!H) return; this.held = null; this.handsOn(null); if (this.knees) this.knees.slow = 1;
+    const H = this.held; if (!H) return; this.held = null; this.handsOn(null); if (this.knees) { this.knees.slow = 1; this.knees.kick = null; }
     if (!by) return; this.untouchable = false; this.body.setEnabled(true); if (H.sit) this.offSpot(); else { const o = this.obj.position; this.agent.teleport(this.area.onNav(o.x, o.y, o.z)); }
     this.foe = by; this.calm = BRAWL.calm; this.aware = 1; this.onlyShoved = false; this.state = 'hit'; this.timer = 0.5;
   }
-  /** Each frame of it: they are drawn back a step, pull at the arm with both hands, and their knees go as it takes. */
+  /** Each frame of it: they are drawn back a step, pull at the arm with both hands, throw themselves about in bursts, and their knees go as it takes. */
   heldTick(dt) {
-    const H = this.held, o = this.obj.position, k = this.scale; if (!H) { this.state = 'act'; this.settle(this.area); return; } const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = -fz, rz = fx, wild = H.kill ? 0.5 : Math.max(0, 1 - H.u * 1.25), t = H.t, S = Math.sin;
+    const H = this.held, o = this.obj.position, k = this.scale; if (!H) { this.state = 'act'; this.settle(this.area); return; } const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), rx = -fz, rz = fx, t = H.t, S = Math.sin, on = Math.min(1, Math.max(0, t - H.g * 0.7) * 5);
+    // (burst: they fight it in heaves, not evenly, and less each time.)
+    const wild = (H.snap ? 0 : H.kill ? 0.9 : Math.max(0, 1 - H.u * 1.2)) * on, burst = H.kill ? 1 : 0.3 + 0.7 * Math.max(0, S(t * 4.6 + 0.6)) ** 0.7, W = wild * burst, N = (this.knees ??= new Kneel(this.obj, k));
     if (!H.sit) {
-      H.back += ((H.kill ? 0.08 : 0.2) - H.back) * Math.min(1, dt * 3); const a = 0.035 * wild * S(t * 7.3) * Math.min(1, t * 2), b = 0.02 * wild * S(t * 5.1 + 1);
+      H.back += ((H.kill ? 0.1 : 0.2) + 0.05 * W * S(t * 8.3) - H.back) * Math.min(1, dt * (H.kill ? 5 : 4)); const a = 0.1 * W * S(t * 8.1), b = 0.05 * W * S(t * 5.7 + 1);
       o.set(H.x - fx * (H.back + b) * k + rx * a * k, H.y, H.z - fz * (H.back + b) * k + rz * a * k);
-      // (Their knees go: slowly, held up by the arm that is round their neck.)
-      if (!H.kill && H.u > H.sagAt) { const K = (this.knees ??= new Kneel(this.obj, k)); K.want = 1; K.slow = 0.32; }
+      // (Their feet look for the ground, first one and then the other.)
+      N.kick = W > 0.05 ? [Math.max(0, S(t * 8.7)) * W, Math.max(0, -S(t * 8.7)) * W] : null;
+      // (Their knees go: slowly, held up by the arm that is round their neck; all at once, if you have killed them, and you let them down.)
+      if (H.kill ? H.snap && t - H.snapT > 0.12 : H.u > H.sagAt) { N.want = 1; N.slow = H.kill ? 0.72 : 0.32; }
     }
-    const A = H.arm; if (A && t > 0.16) {
+    const A = H.arm, turn = H.snap && !H.blade ? -0.42 * Math.max(0, 1 - (t - H.snapT) * 1.6) : 0.32 * W * S(t * 6.4); if (A && t > H.g * 0.45) {
       // Their own hands on the arm: the left near its wrist, the right near its elbow, pulling down on it.
-      const w = A.hand.getWorldPosition(_ha), e = A.lower.getWorldPosition(_hb), G = (this._held ??= { l: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true }, r: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true } }), limp = Math.max(0, (H.u - 0.62) / 0.3), pull = 0.012 * wild * S(t * 9);
+      const w = A.hand.getWorldPosition(_ha), e = A.lower.getWorldPosition(_hb), G = (this._held ??= { l: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true }, r: { p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3(), firm: true } }), limp = Math.max(0, (H.u - 0.62) / 0.3), pull = 0.022 * W * S(t * 11);
       for (const [g, share, sg] of [[G.l, 0.2, -1], [G.r, 0.72, 1]]) {
         g.p.copy(w).lerp(e, share); g.p.x += fx * 0.045 * k; g.p.z += fz * 0.045 * k; g.p.y += 0.012 + pull * sg;
         g.f.set(rx * -sg * 0.35 - fx * 0.2, 0.85, rz * -sg * 0.35 - fz * 0.2).normalize(); g.n.set(-fx, -0.25, -fz).normalize();
       }
-      if (limp < 1 && !H.snap) this.handsOn(G.l, G.r, -0.1 * (1 - H.u) + 0.05 * wild * S(t * 6.2), 'held', 0.09 * wild * S(t * 4.4)); else this.handsOn(null, null, 0.06, 'held');
+      if (limp < 1 && !H.snap) this.handsOn(G.l, G.r, -0.1 * (1 - H.u) + 0.16 * W * S(t * 6.9), 'held', turn); else this.handsOn(null, null, H.snap ? 0.14 : 0.06, 'held', turn);
     }
-    // (Their head: back against your shoulder, and sinking as they go; wrenched round, or cut, if you mean to kill them.)
-    const y = H.snap ? (H.blade ? 0.1 : 1.25) : 0.16 * wild * S(t * 5.7), x = H.snap ? (H.blade ? -0.35 : 0.1) : 0.26 * Math.min(1, t * 3) * (1 - H.u) - 0.5 * Math.max(0, H.u - 0.7), q = Math.min(1, dt * (H.snap ? 26 : 9));
+    // (Their head: back against your shoulder, shaken from side to side, and sinking as they go; turned a little one way and then wrenched round to the other, or cut, if you mean to
+    // kill them, and hanging after it.)
+    const since = H.snap ? t - H.snapT : 0, y = H.snap ? (H.blade ? 0.1 : since < 0.16 ? -1.4 : -1.1) : H.kill && !H.blade ? 0.3 * Math.min(1, Math.max(0, t - H.g) * 4) + 0.1 * W * S(t * 13) : 0.3 * W * S(t * 7.7);
+    const x = H.snap ? (since < 0.16 && !H.blade ? 0.12 : H.blade ? -0.35 : -0.4) : 0.26 * Math.min(1, t * 3) * (1 - H.u) - 0.5 * Math.max(0, H.u - 0.7) * (H.kill ? 0 : 1), q = Math.min(1, dt * (H.snap && since < 0.16 ? 28 : 9));
     this.lookYaw = (this.lookYaw || 0) + (y - (this.lookYaw || 0)) * q; this.lookPitch = (this.lookPitch || 0) + (x - (this.lookPitch || 0)) * q;
   }
 

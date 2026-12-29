@@ -262,6 +262,7 @@ export class Player {
     // handbook: "the game will either spin around or my player will look down or up". So the first movement
     // after the mouse is taken is let go by, with anything in the moment after it; and one report of a movement
     // no hand makes (LOOK_GUARD.spike pixels at once) is never believed. D-099.
+    this.mouseSpeed = 1;                                // (Settings, "Mouse speed": D-153)
     this.mouseHeld = { at: -1e9, skip: 0, dropped: 0, free: true };
     // (The browser says that it has taken the mouse a little after it has: up to a frame later, and movement is
     // reported in between. So the taking is also known by the first report that comes with the mouse held after
@@ -275,9 +276,9 @@ export class Player {
       if (Math.abs(e.movementX) > LOOK_GUARD.spike || Math.abs(e.movementY) > LOOK_GUARD.spike) { H.dropped++; return; }
       if (!this.enabled) return;
       if (this.wheelUp) { this.onWheelMouse?.(e.movementX, e.movementY); return; }        // (it moves about the weapon wheel: src/wheel.js)
-      if (this.lock) { this.aimBy(e.movementX * LOCK.aim, e.movementY * LOCK.aim); return; }   // locked on: the mouse aims the blow
-      this.yaw -= e.movementX * 0.0022;
-      this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * 0.0022));
+      if (this.lock) { this.aimBy(e.movementX * LOCK.aim * this.mouseSpeed, e.movementY * LOCK.aim * this.mouseSpeed); return; }   // locked on: the mouse aims the blow
+      this.yaw -= e.movementX * 0.0022 * this.mouseSpeed;
+      this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - e.movementY * 0.0022 * this.mouseSpeed));
     });
   }
 
@@ -1139,6 +1140,8 @@ export class Player {
     this.ear = (this.ear || 0) + ((this.earTo || 0) - (this.ear || 0)) * Math.min(1, dt * 7);
     this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
   }
+  /** Your view goes with what your arms have just done to somebody's neck (src/takedown.js): round to the right a little, and over. */
+  wrench(power = 1) { const K = this.kick; K.vy -= 1.1 * power; K.vr -= 1.5 * power; K.vp -= 0.7 * power; }
   /** Knock the view: from the direction of whoever hit you (the world's x and z), as hard as `power` (0..1). */
   jolt(fromX, fromZ, power) {
     const K = this.kick, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);

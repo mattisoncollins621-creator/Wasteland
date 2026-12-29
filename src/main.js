@@ -1576,6 +1576,7 @@ function fillMenu() {
   hud.$('setGore').value = settings.gore === false ? 'off' : 'on'; gore.on = settings.gore !== false;
   // (How far your view goes with your steps: D-137. Whoever had it off keeps it off.)
   { const k = Math.round(100 * Math.max(0, Math.min(1.5, settings.steps ?? (settings.bob === false ? 0 : 1)))); hud.$('setBob').value = k; hud.$('bobNow').textContent = k + '%'; player.bob.k = k / 100; player.bob.on = k > 0; }
+  { const k = Math.round(100 * Math.max(0.2, Math.min(3, settings.mouse ?? 1))); hud.$('setMouse').value = k; hud.$('mouseNow').textContent = k + '%'; player.mouseSpeed = k / 100; }      // (D-153; Matt, Dec 28)
   hud.$('setParry').value = settings.parry === false ? 'off' : 'on';
   { const k = Math.round(100 * Math.max(0, Math.min(1, settings.sway ?? 1))); hud.$('setSway').value = k; hud.$('swayNow').textContent = k + '%'; player.sway = k / 100; }      // (how far your view goes with your own blows: D-136)
   hud.$('setPreset').value = presetName();
@@ -1638,6 +1639,7 @@ hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset();
 hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
 hud.$('setParry').onchange = (e) => { settings.parry = e.target.value === 'on'; };
 hud.$('setSway').oninput = (e) => { settings.sway = +e.target.value / 100; player.sway = settings.sway; hud.$('swayNow').textContent = e.target.value + '%'; };
+hud.$('setMouse').oninput = (e) => { settings.mouse = +e.target.value / 100; player.mouseSpeed = settings.mouse; hud.$('mouseNow').textContent = e.target.value + '%'; };
 hud.$('setBob').oninput = (e) => { settings.steps = +e.target.value / 100; settings.bob = settings.steps > 0; player.bob.k = settings.steps; player.bob.on = settings.bob; hud.$('bobNow').textContent = e.target.value + '%'; };
 hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) { gore.clear(); washed(); for (const n of area.npcs) n._marks?.forEach((M) => M.clear()); } };
 hud.$('setRumble').onchange = (e) => { settings.rumble = e.target.value === 'on'; rumbling.on = settings.rumble; if (rumbling.on) rumble('heavy'); };
@@ -1681,7 +1683,7 @@ let attackHeld = 0, wantHeavy = 0;
 // (D-101: the benchmark's results are a screen too. Left out, the game took the mouse straight back when they came up:
 // the view turned behind them and there was no cursor to scroll them with.)
 const playing = () => !(book.open || soundRoom.open || talk.open || reader.open || bench.active || benchShown() || creator.isOpen || wait.open || passing || busy);
-function attackDown(kill = null) {
+function attackDown(kill = false) {
   if (!playing() || player.takedown) return;
   // (Behind somebody who has not seen you: an arm round their neck, whatever is in your hands. src/takedown.js, D-152.)
   if (!player.armed) { const n = takedown.near(); if (n) { pocket.stop(); eHold = null; takedown.begin(n, kill); return; } }
@@ -1692,7 +1694,6 @@ function attackDown(kill = null) {
   player.attack('light'); attackHeld = performance.now();
 }
 function attackUp() {
-  takedown.up();
   if (!attackHeld) return;
   const held = (performance.now() - attackHeld) / 1000; attackHeld = 0; player.charging = false; body.charge = 0;
   if (held >= CHARGE.after && playing()) wantHeavy = performance.now();          // goes as soon as the arm is free (meleeTick)
@@ -1777,7 +1778,8 @@ canvas.addEventListener('mousedown', (e) => {
   if (hud.menuOpen() || soundRoom.open || bench.active || creator.isOpen || wait.open || passing) return;
   if (!player.locked) { lockMouse(); return; }
   if (wheel.open) { if (e.button === 0) wheel.pick(); e.preventDefault(); return; }
-  if (e.button === 2) guardDown(); else if (e.button === 0) attackDown(); else if (e.button === 1) { e.preventDefault(); lockKey(); }
+  // (Behind somebody who has not seen you the right button kills them, as RT does: D-153.)
+  if (e.button === 2) { if (playing() && !player.armed && !player.takedown && takedown.near()) attackDown(true); else guardDown(); } else if (e.button === 0) attackDown(); else if (e.button === 1) { e.preventDefault(); lockKey(); }
 });
 /** The lock key (X, a middle click, a click of the right stick): take hold of whoever you look at, or let go. */
 function lockKey() {
@@ -1832,10 +1834,15 @@ const takeNow = (d) => {
   hud.toast(theft ? `Stole the ${inWords(player.lastTaken)} (${it.lb} lb).${theft.seen ? '' : ' Nobody saw.'}`
     : `Took the ${inWords(player.lastTaken)} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`, theft ? 4200 : 2600);
 };
+/** What you can do behind somebody, in one line (D-153; Matt, Dec 28: "To many prompts show up on screen at the same time"). The words are the Story chat's: only the names of the buttons are put in, and theirs is said once. */
+const behindPrompt = (back, purse) => {
+  const does = back && takedown.prompt(back).replace('hold to', '<kbd>right click</kbd> to').replace('click knock', '<kbd>click</kbd> knock'), pick = purse && kbd(pocket.WORDS.prompt);
+  if (does && !does.startsWith('(Name)')) return does;
+  return [does?.replace('(Name)', beforeName(back)), pick && (does ? pick.replace('(Name): ', '') : pick.replace('(Name)', beforeName(purse)))].filter(Boolean).join(', ');
+};
 const eHeld = () => {
   if (!eHold) return;
-  const { d, n, p } = eHold; eHold = null;
-  if (p) { if (pocket.near() === p) { if (player.held) player.toLeft(); pocket.begin(p); pocket.called(inName(p)); } return; }      // (held: a hand in their pocket, src/pocket.js)
+  const { d, n } = eHold; eHold = null;
   // (Held on a body: you take hold of it, to drag. D-119.)
   if (n) { if (bodies.lies(n) || (n.kindName && n.limpNow)) { if (player.drag(n)) { playSound('pickup'); brawl.dragged(n); if (player.tow?.sea) { if (!towTold) { towTold = true; hud.toast(TOW_HINT, 5200); } } else if (!dragTold) { dragTold = true; hud.toast(DRAG_HINT, 4600); } } else hud.toast('You can’t get hold of them from here.', 1800); } return; }
   if (item(kindOf(d.id)).big) takeNow(d); else player.pickUp(d);
@@ -1860,7 +1867,7 @@ addEventListener('keyup', (e) => {
   if (e.code === 'KeyE' && wear.job?.bench) wear.stop();
   if (e.code === 'Digit2' && wHold) { clearTimeout(wHold); wHold = null; if (playing()) drawGun(); }
   if (e.code === 'KeyF' && fHold) { clearTimeout(fHold); fHold = null; }
-  if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const { d, n, p } = eHold; eHold = null; if (p) { if (talkTo === p) talk.start(p); } else if (n) { if (!n.kindName && bodies.lies(n) && playing()) { if (player.swimming) hud.toast('Not while you’re both in the water.', 1800); else { search.show(n); brawl.searched(n); aid.pockets(n); } } } else takeNow(d); }
+  if (e.code === 'KeyE' && eHold) { clearTimeout(eHold.timer); const { d, n } = eHold; eHold = null; if (n) { if (!n.kindName && bodies.lies(n) && playing()) { if (player.swimming) hud.toast('Not while you’re both in the water.', 1800); else { search.show(n); brawl.searched(n); aid.pockets(n); } } } else takeNow(d); }
 });
 addEventListener('keydown', (e) => {
   // The on-screen keyboard is up: a real key puts it away and types in the box itself (D-106).
@@ -1915,8 +1922,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && spearAt && playing()) { const at = spears.pull(spearAt); if (at) { body.play('reach', at); hud.toast('Took your spear.', 1400); } return; }      // (D-142)
   if (e.code === 'KeyE' && hurtAt && playing()) { aid.start(hurtAt); return; }      // (somebody badly hurt: a bandage, if you have one. D-138)
   if (e.code === 'KeyE' && begAt && playing() && begAt.spare()) return;      // (they are on their knees: you let them go, D-137)
-  // (Behind somebody: held, a hand in their pocket; tapped, you speak to them.)
-  if (e.code === 'KeyE' && purseAt && playing()) { eHold = { p: purseAt, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
+  // (Behind somebody who has not seen you E is a hand in their pocket and nothing else, from the moment it is pressed: to speak to them, stand up. Matt's card, Dec 28, D-153: let go too soon it
+  // used to begin a conversation.)
+  if (e.code === 'KeyE' && purseAt && playing()) { if (player.held) player.toLeft(); pocket.begin(purseAt); pocket.called(inName(purseAt)); return; }
   if (e.code === 'KeyE' && player.putDown()) return;
   // Dragging a body (D-119): E lets go of it; at a door, E takes it through with you.
   if (e.code === 'KeyE' && player.dragging && !nearDoor) { player.letGo(); return; }
@@ -2142,7 +2150,7 @@ function turn(now) {
     hurtAt = book.open || still || player.dragging || (player.lock && body.fists) ? null : aid.near();
     spearAt = !spears.list.length || book.open || still || player.dragging || player.sitting || player.down || (player.lock && body.fists) ? null : spears.near();
     const fighting = !!player.lock && body.fists;            // (nothing is asked or offered in the middle of a fight: D-135)
-    const who = fighting || player.held || player.dragging || book.open || player.sitting || paperAt || bodyAt ? null : player.personNear(), tone = who ? witness.attitude(who) : null;
+    const whom = fighting || player.held || player.dragging || book.open || player.sitting || paperAt || bodyAt ? null : player.personNear(), who = whom && player.crouched && unaware(whom) && !whom.lying ? null : whom, tone = who ? witness.attitude(who) : null;
     const talks = !!who && !!tone && (who.gear ? watch.business() : tone !== 'refuse' || caught.knows(who)) && favors.can(who) && !body.fists && !player.armed && !who.lying;
     talkTo = talks ? who : null;
     // (At somebody's back, and they have no idea: what the attack button does there, and E held. D-152.)
@@ -2163,7 +2171,7 @@ function turn(now) {
     if (player.down && !book.open) { const t = downPrompt(); if (t != null) hud.prompt(t); }
     else if (takedown.on) hud.prompt('');
     else if (pocket.on) hud.prompt(kbd(pocket.WORDS.stop));
-    else if ((backAt || purseAt) && !talk.open && !reader.open) hud.prompt([backAt && takedown.prompt(backAt).replace('(Name)', beforeName(backAt)).replace('click', '<kbd>click</kbd>').replace('hold', '<kbd>hold</kbd>'), purseAt && kbd(pocket.WORDS.prompt.replace('(Name)', beforeName(purseAt)))].filter(Boolean).join('<br>'));
+    else if ((backAt || purseAt) && !talk.open && !reader.open) hud.prompt(behindPrompt(backAt, purseAt));
     else if (aid.tending) hud.prompt(tendPrompt());
     else if (amends.near() && !talk.open && !book.open) hud.prompt(amends.mending ? sharePrompt(amends.share) : 'Net: hold <kbd>E</kbd> to mend it');
     else if (wear.job && !talk.open && !book.open) hud.prompt(sharePrompt(wear.share));
