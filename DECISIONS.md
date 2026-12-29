@@ -4347,8 +4347,27 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Published** as `a0d2ad5` (Dec 28): 609 checks, none of them on a second go.
 - **Not tested:** how it plays, sounds and runs on the laptop and the Chromebook, and the controller.
 
+**D-152. Stealth, the second half (phase 4, build 5; Dec 28).** Matt played the first half: "Everything seemed to work pretty well!"; the dark is "Just right", and the distances stay as they are. His card for this half: "Go". The words are parts 12 and 13 of "Phase 4 words", copied into `docs/STORY.md` and held to it by the lint.
+
+- **From behind** (`src/takedown.js`; Matt: "You pick each time"): crouched at the back of somebody who hasn't seen you, a click puts them to sleep (about 2.5 to 4 seconds, by their build and your Strength), held down it kills them in a little over one, by the neck or with the blade you have up. Whoever the story still needs is only ever put to sleep. With a gun out you are told to put it away. If you are hit they get loose. Put to sleep with nobody looking, they don't know who it was, only that somebody did it, from when they come round. Somebody in a chair can be taken too.
+- **More harm to whoever hasn't seen you:** 1.6 times, by any blow, throw or round (`caughtOut` in `src/npc.js`).
+- **A hand in their pocket** (`src/pocket.js`; Matt: "Hold E, longer finds more"): light things and money first, heavy things last. Their mark by the eye fills as they come to feel it; let go in time and nobody is the wiser until they miss it. Tapped, E still talks to them. Felt, each has their own line about the hand, and you can talk, put it back, or go. The watch don't ask.
+- **Bodies** are found by the light where they lie, not the hour: 16 m by day, 13 under a lamp, 3 to 4 between the lamps, less than one in tall grass at night. A lantern in the hand of the watch shows what is near it. They have to be looking that way.
+- **Clothes** (`noise` and `dark` on each in `src/items.js`, `WORN`): dark, soft things are quieter and harder to see at night; an oiled jacket is heard, a company vest shows. By day no clothes hide you. The Pack says both for each thing.
+- **Lamp oil** (`src/oil.js`): a lantern burns for three nights and a candle for five hours, only while you use them; those lying about are part used. A low one is dimmer and flickers, and then it goes out. A can fills one and a half lanterns, poured by hand. A lantern put down goes on burning and lights the street. Cans: two at the store (Amos's), one behind the pub's bar (Lottie's), one at the Pruitts' (Odessa's), one on the pier that is nobody's. Act one's quests stop Amos selling it: phase 6.
+- **The watch's shotgun** (`src/watchgun.js`; Matt: "Yes, in stealth"): taken from Gus's pockets once he is down, or from whoever has it. It is theft, and until they get it back nobody on the watch has a gun: facing yours they stand off for seven seconds and then come with their clubs. He misses it when he comes round, and so does whoever comes on him. Seen in your hands it is proof. They take it back out of your pack or off the ground.
+- **Mine, his to overrule:** you have to be crouched for both; the times above; 1.6; what each garment counts for; how long oil lasts; the seven seconds; nobody greets you, or looks round at you, while they have no idea that you are there.
+- **Three sounds** made with Ludo (3 credits): taking hold of somebody, a neck, oil being poured. No Meshy credits.
+- **Saves** are version 10: older ones are not played (D-132).
+- **Put right on the way:** the watch walked past somebody who had just died if the body was still settling (up to 7 seconds); and being near enough to a pocket moved your lantern to the other hand (found by the older checks).
+- **Checks:** `tools/checks/stealth2.mjs`, 15 of them. The random prowler of D-151 also takes hold of people, picks pockets, takes the shotgun and burns lanterns: twelve nights, no mistake in the program.
+- **Looked at,** close up and from both sides and from your own eyes: a heavy man, a slim woman, Odessa, Nola, Gus with the gun on his back, Eli, Faye, the drifter, and somebody at a table in the pub.
+- **Published** as `28f305c` (Dec 28): 624 checks, none of them on a second go.
+- **Not tested:** how it plays, sounds and runs on the laptop and the Chromebook, and the controller.
+
 ## Open items
 
+- **After D-152, for Matt's eyes, ears and hands:** whether taking hold of somebody looks and feels right in motion, and whether it is too easy; whether pockets are tense or only slow; whether the watch without a gun are too weak; how long a lantern should last; the three sounds; RB and RT behind somebody on the controller.
 - **After D-151, for Matt's eyes, ears and hands:** whether it is fun; whether the dark is dark enough and never too dark to find your way, in the street and in a house with the lights out; whether they notice too soon or too late, and give up too soon or too late; the seven sounds; leaning and the whistle on the controller; how it runs by the grass.
 - **After D-150, for Matt:** whether gunfights still stop anywhere, with the freeze log if they do; whether three of them after a killing is too hard.
 - **After D-149, for Matt's eyes and hands:** whether the watch come often enough, or too hard, and whether Gus's shotgun is fair; their faces and jackets by day and by lantern; the rifle looking down; the red shirt's arms; the ladder with somebody in the water.

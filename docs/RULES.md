@@ -263,7 +263,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **Any lamp or bulb can be broken, and only what a hand can reach is put out by hand**; it is lit again, or replaced on the third day, and never while you are looking at it (Matt, Dec 19) | Build (`tools/checks/stealth.mjs`) | Passing (D-151) |
 | **No light is added to a place for the dark**: a lantern in a dark room is a bulb's own light, moved to your hand | Build (`tools/checks/ready.mjs`: nothing new is made for the graphics card in play) | Passing (D-151) |
 | **You cannot shoot the watch one by one at their own door**: with you waiting there with a gun they come together, round the side (Matt, Dec 28) | Build (`tools/checks/stealth.mjs`) | Passing (D-151) |
-| **Stealth's words are the plan doc's**, "Phase 4 words", part 12 | Build (`tools/lint.mjs`) | Passing (D-151) |
+| **Stealth's words are the plan doc's**, "Phase 4 words", parts 12 and 13 | Build (`tools/lint.mjs`) | Passing (D-152) |
+| **From behind you pick each time**: a click puts them to sleep, held it kills; whoever the story still needs is only ever put to sleep; never from the front, standing, or with a gun out (Matt, Dec 27) | Build (`tools/checks/stealth2.mjs`) | Passing (D-152) |
+| **Nobody greets you or looks round at you while they have no idea that you are there** (`unaware` in `src/takedown.js` is the one rule for it) | Reading, when greetings or heads change | (D-152) |
+| **What is in a pocket comes out light things first**, and the longer your hand is in it the nearer they are to feeling it (Matt, Dec 27) | Build (`tools/checks/stealth2.mjs`) | Passing (D-152) |
+| **A body is found by the light where it lies**, not by the hour, and only by somebody looking that way | Build (`tools/checks/stealth2.mjs`) | Passing (D-152) |
+| **There is one watch shotgun**: taken, the watch go without it until they get it back; it never comes back by itself (Matt, Dec 27) | Build (`tools/checks/stealth2.mjs`) | Passing (D-152) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |
