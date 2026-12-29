@@ -35,10 +35,13 @@ export default async ({ page2, check }) => {
     const pick = async (v, secs, force) => { back(v); await step(0.4); out.prompt ??= text('prompt'); key('keydown', 'KeyE'); await wait(420); const heard = []; let last = ''; await step(secs, () => !W.pocket.on, () => { const t = text('toast'); if (t !== last) heard.push(last = t); if (force && W.pocket.on && W.pocket.on.got.length + (W.pocket.on.money ? 1 : 0)) W.pocket.on.felt = 1.2; }); key('keyup', 'KeyE'); await step(0.6); return heard; };
     const rnd = Math.random; Math.random = () => 0.999; P.sheet.skills.sneak = 60; const cash = P.sheet.money; out.all = await pick(n, 9); out.end = text('toast'); out.mine = [P.sheet.money - cash, P.sheet.count('sweets'), P.sheet.count('crate_hook')]; out.rec = C.state.crimes.map((c) => [c.kind, !!c.known, c.whose != null]); out.talk = W.talk.open; Math.random = rnd;
     await pick(m, 0.2); out.soon = text('toast'); await pick(m, 3); out.none = text('toast'); out.recs = C.state.crimes.length;
+    // With a lantern in your hand: it stays in your right until your hand goes in, and is back there after.
+    P.sheet.add('lantern', 1); P.holdFromPack('lantern'); await step(0.5); m.sheet.money = 0; back(m); await step(0.4); out.lamp = [P.leftHeld]; key('keydown', 'KeyE'); await wait(420); await step(0.3); out.lamp.push(P.leftHeld, !!W.pocket.on); key('keyup', 'KeyE'); await step(0.9); out.lamp.push(P.leftHeld, !!P.held); { const h = P.held; if (h) { P.putDown(); W.area.removeLoose(h); } }
     n.sheet.money = 5; n.blind = false; C.state.crimes.length = 0; const c1 = P.sheet.money; await pick(n, 5, true); out.felt = await step(3, () => W.talk.open); out.line = text('talk').slice(0, 160); out.kept = P.sheet.money - c1; W.talk.close?.();`);
   if (b.error) console.log('  stealth2 check error:', b.error);
   check(/pocket/i.test(b.prompt || '') && b.mine?.join() === '3,1,1' && b.all?.length >= 3 && b.rec?.length === 1 && b.rec[0][0] === 'steal' && !b.rec[0][1] && !b.talk, `E held, and what is in their pocket comes out one thing at a time, light things first (${J(b.all)}); nobody the wiser yet`);
   check(b.soon && b.none && b.soon !== b.none && b.recs === 1, `let go too soon, or nothing in it, is said, and is no crime ("${b.soon}" "${b.none}")`);
+  check(b.lamp?.join() === 'false,true,true,false,true', `a lantern in your hand goes into the other while one is in their pocket, and only then (${J(b.lamp)})`);
   check(b.felt != null && b.line?.length > 10 && !/nothing in it/.test(b.line) && b.kept === 5, `and felt, they have something to say about the hand ("${b.line}")`);
 
   // ---- The dead in the dark; what you wear ----

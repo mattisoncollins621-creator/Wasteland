@@ -27,7 +27,7 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
   const wait = (x) => POCKET.each + Math.min(POCKET.most, (x?.lb || 0) * POCKET.heavy);
   function end(how) { const Q = P; P = null; player.picking = Q.hand; Q.hand.leaving = 0; if (!Q.n.gone) Q.n.felt = 0; over(Q, how); }
   const api = {
-    POCKET, WORDS: W, get on() { return P; }, near: () => (P || player.armed || player.fistsUp || player.takedown || (player.held && !player.leftHeld && !player.toLeft()) ? null : take.near(true)),
+    POCKET, WORDS: W, get on() { return P; }, near: () => (P || player.armed || player.fistsUp || player.takedown || (player.held && !player.leftHeld && !player.canLeft) ? null : take.near(true)),
     begin(n) {
       if (P || !n) return false; const o = n.obj.position, dx = player.pos.x - o.x, dz = player.pos.z - o.z, d = Math.hypot(dx, dz) || 1, rx = -Math.cos(n.yaw), rz = Math.sin(n.yaw), sd = dx * rx + dz * rz + 0.12 >= 0 ? 1 : -1;
       // (In close: near enough for an arm to go down past their hip.)
@@ -41,7 +41,7 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
     called(name) { if (P) P.name = name; },
     tick(dt) {
       // (The hand on its way out, whether or not there is anything in it.)
-      const H = player.picking; if (H && !P) { H.leaving += dt; H.out = Math.min(1, H.leaving / POCKET.out * 1.4); if (H.leaving > POCKET.out || H.n.gone) player.picking = null; else if (H.leaving > POCKET.out * 0.8) H.w = 0; }
+      const H = player.picking; if (H && !P) { H.leaving += dt; H.out = Math.min(1, H.leaving / POCKET.out * 1.4); if (H.leaving > POCKET.out || H.n.gone) { player.picking = null; if (player.leftHeld && !player.fistsUp && !player.armed) player.toLeft(false); } else if (H.leaving > POCKET.out * 0.8) H.w = 0; }
       if (!P) return; const { n } = P, o = n.obj.position; P.t += dt; P.hand.t += dt; P.hand.out = Math.max(0, 1 - P.t / 0.45); const y = n.yaw; P.hand.fx = Math.sin(y); P.hand.fz = Math.cos(y);
       if (n.gone || !n.sheet.alive || player.gone || player.down || !['act', 'walk', 'stroll', 'glide', 'rise'].includes(n.state) || player.fistsUp || player.armed) return end('lost');
       // (They see you: that is the end of it.)

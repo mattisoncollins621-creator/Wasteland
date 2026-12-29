@@ -1038,11 +1038,13 @@ export class Player {
     this.held = null; this.leftHeld = false;
     return d;
   }
+  /** Whether what you carry would go into your left hand. */
+  get canLeft() { const d = this.held, H = d?.mesh?.userData.hold; return !!d && !this.throwing && !twoHanded(d) && (H?.pose === 'hook' || !!H?.lefty); }
   /** What you carry into your left hand, if it is carried in one (a lantern by its handle), so that the right is free to
    *  fight or shoot (D-133); or back. False if it will not go there. */
   toLeft(on = true) {
-    const d = this.held; if (!on) { this.leftHeld = false; return true; }
-    if (!d || this.throwing || twoHanded(d) || !(d.mesh?.userData.hold?.pose === 'hook' || d.mesh?.userData.hold?.lefty)) return false;
+    if (!on) { this.leftHeld = false; return true; }
+    if (!this.canLeft) return false;
     this.leftHeld = true; return true;
   }
 
