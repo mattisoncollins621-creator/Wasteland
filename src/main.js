@@ -2148,7 +2148,7 @@ function turn(now) {
     // (At somebody's back, and they have no idea: what the attack button does there, and E held. D-152.)
     const backAt = still || book.open || player.dragging || bodyAt || fighting ? null : takedown.near(); purseAt = still || book.open || player.dragging || bodyAt || fighting ? null : pocket.near();
     mindsMe = !talks && who && who.state !== 'down' && who.state !== 'dead' && tone === 'refuse' ? who : null;
-    if (who && !passing && !body.fists && !player.down && !still) favors.greet(who);     // the first look at someone close by: they say something (D-092)
+    if (who && !passing && !body.fists && !player.down && !still && !(player.crouched && unaware(who))) favors.greet(who);     // the first look at someone close by: they say something (D-092), if they know you are there
     const look = fighting || talks || paperAt || player.held || book.open || player.sitting || bodyAt || player.dragging ? null : player.lookAtLoose();
     const theirs = look && law.owned(look) ? 'steal' : 'take';
     lampNear = fighting || look || talks || paperAt || player.held || book.open || bodyAt || player.dragging || still || player.down ? null : snuff.near();

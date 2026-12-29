@@ -926,7 +926,7 @@ export class NPC {
     if (can) {
       const e = hero.camera.position, dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), headY = p.y + 1.62 * this.scale - (this.spot?.type === 'sit' && this.state === 'act' ? 0.45 : 0);
       const rel = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.yaw), Math.cos(Math.atan2(dx, dz) - this.yaw));
-      if (d < LOOK.near && Math.abs(e.y - headY) < 2 && Math.abs(rel) < LOOK.front) {
+      if (d < LOOK.near && Math.abs(e.y - headY) < 2 && Math.abs(rel) < LOOK.front && !(hero.crouched && unaware(this))) {      // (nobody looks round at somebody they have no idea of: D-152)
         if ((this.lookT = (this.lookT ?? rand(0.2, 1.2)) - dt) <= 0) { this.looking = !this.looking; this.lookT = rand(...(this.looking ? LOOK.hold : LOOK.away)); }
         if (this.looking || d < LOOK.close || hero.armed || hero.wields || (hero.crouched && this.aware >= 1)) {
           yaw = Math.max(-LOOK.yaw, Math.min(LOOK.yaw, rel)); pitch = Math.max(-LOOK.pitch, Math.min(LOOK.pitch, Math.atan2(e.y - headY, Math.max(0.4, d))));
