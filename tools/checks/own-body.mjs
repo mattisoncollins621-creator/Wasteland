@@ -133,7 +133,7 @@ export default async ({ page2, check, SLACK }) => {
     // Swimming: each stroke puts a ring in the water ahead of each hand, and the arms are in the stroke.
     await page2.evaluate(async () => {
       await __wl.go('town', { pos: [-40, 0, 24 + 20], yaw: Math.PI }); await new Promise((r) => setTimeout(r, 1800));
-      const s = __wl.area.splashes; s.made = []; const r0 = s.ring.bind(s); s.ring = (x, z, size) => { if (__wl.player.swimming && __wl.player.stroking) s.made.push([x, z, __wl.player.stroke, __wl.player.pos.x, __wl.player.pos.z]); r0(x, z, size); };
+      const s = __wl.area.splashes; s.made = []; const r0 = s.ring.bind(s); s.ring = (x, z, size) => { if (__wl.player.swimming && __wl.player.stroking && Math.hypot(x - __wl.player.pos.x, z - __wl.player.pos.z) < 3) /* (yours: somebody else in the water makes them too) */ s.made.push([x, z, __wl.player.stroke, __wl.player.pos.x, __wl.player.pos.z]); r0(x, z, size); };
     });
     await page2.keyboard.down('KeyW'); await until(() => __wl.area.splashes.made.length >= 4, 20000); const swimHands = await hands(); await page2.keyboard.up('KeyW');
     const swim = await page2.evaluate(() => {
