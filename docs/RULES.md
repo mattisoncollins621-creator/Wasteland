@@ -278,6 +278,11 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **The drifter shoots nobody who gives him no reason** (the Story chat, Dec 29) | Build (`tools/checks/trade.mjs`) | Passing (D-155) |
 | **No free weapons on the pier in the game people play**; `?pier` brings them back for testing (Matt's card, Dec 29) | Build (`tools/checks/trade.mjs`) | Passing (D-155) |
 | **Trading's words are the plan doc's**, "Phase 4 words", parts 5, 14 and 15 | Build (`tools/lint.mjs`) | Passing (D-155) |
+| **What is in a shut chest is neither seen nor to be had** | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
+| **The drifter never asks anybody to steal**: he is asked, one job at a time, and no quest needs one | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
+| **Given a reason, the drifter says so before he shoots**, once in a quarrel, and there are three ways past his gun | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
+| **Everybody takes being yelled at in one way, always the same**; the seven who never hit back never start a fight over it | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
+| **Yelling's words are the plan doc's**, "Phase 4 words", part 14, section 4 | Build (`tools/lint.mjs`) | Passing (D-156) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |

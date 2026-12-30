@@ -56,14 +56,14 @@ export class InHand {
   clear() { if (this.mesh) { this.mesh.removeFromParent(); this.mesh.traverse((o) => { if (o.isMesh && !/^guns_/.test(o.material?.name || '') && this.what !== 'lever_rifle') o.geometry.dispose(); }); } this.mesh = null; }
   end() { this.clear(); this.what = null; this.eyes = null; this.n.dipNeck = 0; if (this.n.handsFor === 'show') this.n.handsOn(null); if (this.n.show === this) this.n.show = null; }
   /** What their fingers do (src/npc.js fistTick). */
-  grip() { const g = this.what; if (!g || this.how === 'away' && this.howT > INHAND.away * 0.8) return null; return g === 'gun' ? { r: 'grip', l: this.k > 0.4 ? 'cup' : 'relaxed' } : g === 'lever_rifle' ? { r: 'grip', l: 'wide' } : g === 'bottle_opener' ? { r: 'cup', l: 'relaxed' } : { l: 'cup', r: this.pinch ? 'cup' : 'relaxed' }; }
+  grip() { const g = this.what; if (!g || this.how === 'away' && this.howT > INHAND.away * 0.8) return null; return g === 'gun' ? { r: 'grip', l: this.k > 0.4 ? 'wide' : 'relaxed' } : g === 'lever_rifle' ? { r: 'grip', l: 'wide' } : g === 'bottle_opener' ? { r: 'cup', l: 'relaxed' } : { l: 'cup', r: this.pinch ? 'cup' : 'relaxed' }; }
   hands(dt) {
     const n = this.n, o = n.obj.position, yaw = n.yaw, s = n.scale, fx = Math.sin(yaw), fz = Math.cos(yaw), lx = fz, lz = -fx, L = this.L, R = this.R, I = INHAND; if (!this.what) return; this.t += dt; this.howT += dt; if (this.then && (this.then[1] -= dt) <= 0) this.step(this.then[0]); const t = this.t, S = I.secs;
     const at = (out, [l, u, f]) => out.set(o.x + (lx * l + fx * f) * s, o.y + u * s, o.z + (lz * l + fz * f) * s), way = (out, l, u, f) => out.set(lx * l + fx * f, u, lz * l + fz * f).normalize(), P = this.at, D = this.d, U = this.u, a = _x, away = this.how === 'away' ? ease(0, I.away, this.howT) : 0; this.eyes = null; let lean = 0, twist = 0, l = null, r = null;
     if (this.what === 'gun') {
       // His gun in both hands, up at your face; let go of, it sinks to his side and the left hand leaves it.
-      const up = this.how === 'down' ? 1 - ease(0, 0.6, this.howT) : 1, e = n.area.hero?.camera?.position || a.set(o.x + fx * 3, o.y + 1.5, o.z + fz * 3); this.k = up;
-      const p0 = at(V(), I.gun[1]), p1 = at(P, I.gun[0]), aim = _y.copy(e).setY(e.y - 0.16).sub(p1).normalize(), low = way(V(), 0.1, -0.86, 0.5); P.lerpVectors(p0, p1, up); D.lerpVectors(low, aim, up).normalize(); this.square(D, U);
+      const up = this.how === 'down' ? 1 - ease(0, 0.6, this.howT) : 1, h = n.area.hero?.pos; this.k = up;
+      const p0 = at(V(), I.gun[1]), p1 = at(P, I.gun[0]), aim = (h ? _y.set(h.x, h.y + 0.5, h.z) : _y.set(o.x + fx * 3, o.y + 1.4, o.z + fz * 3)).sub(p1).normalize(), low = way(V(), 0.1, -0.86, 0.5); P.lerpVectors(p0, p1, up); D.lerpVectors(low, aim, up).normalize(); this.square(D, U);
       const side = _x.crossVectors(D, U).normalize(), hold = _z.copy(side).addScaledVector(D, -0.35).normalize();
       R.p.copy(P).addScaledVector(hold, 0.016 * s).addScaledVector(U, -0.02 * s); R.n.copy(hold).negate(); R.f.crossVectors(R.n, U).normalize(); r = R;
       if (up > 0.35) { const ls = _z.copy(side).negate().addScaledVector(U, -0.25).addScaledVector(D, -0.3).normalize(); L.p.copy(P).addScaledVector(ls, 0.034 * s).addScaledVector(U, -0.04 * s).addScaledVector(D, 0.008 * s); L.n.copy(ls).negate(); L.f.crossVectors(U, L.n).normalize(); l = L; } twist = 0.12 * up;

@@ -263,7 +263,7 @@ export function makeChest(parts = false) {
   // (Iron round it in two places, the hinges at the back of them, and the plate of its latch.)
   for (const x of [-W * 0.33, W * 0.33]) { for (const s of [-1, 1]) add(g, box(0.055, B, 0.008, M.iron(), { pos: [x, B / 2, s * (D / 2 + 0.004)] })); add(g, box(0.055, 0.008, D + 0.016, M.iron(), { pos: [x, 0.004, 0] })); const h = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 8), M.iron())); h.rotation.z = Math.PI / 2; h.position.set(x, B, -D / 2 - 0.008); }
   add(g, box(0.1, 0.1, 0.012, M.rust(), { pos: [0, B - 0.07, D / 2 + 0.006] }));
-  const cloth = (hex) => shared(`linen-${hex}`, () => lambert({ color: hex })); for (const [cw, cd, x, y, z, hex] of [[W - 0.09, D - 0.1, 0, 0.04, 0, 0xa2967b], [W - 0.12, D - 0.12, 0.006, 0.066, 0.004, 0xb3a78c]]) add(g, box(cw, 0.027, cd, cloth(hex), { pos: [x, y, z] }));
+  for (const [cw, cd, x, y, z] of [[W - 0.09, D - 0.1, 0, 0.04, 0], [W - 0.12, D - 0.12, 0.006, 0.066, 0.004]]) add(g, box(cw, 0.027, cd, M.blanket(), { tile: 0.8, pos: [x, y, z] }));
   // The lid: a shallow box upside down. Its origin is the line of the hinges.
   const L = H - B, y = L / 2, z = D / 2; add(lid, box(W + 0.02, w, D + 0.02, wood(), { tile: T, pos: [0, L - w / 2, z] })); for (const s of [-1, 1]) { add(lid, box(W, L - w, w, wood(), { tile: T, pos: [0, y - w / 2, z + s * (D - w) / 2] })); add(lid, box(w, L - w, D - 2 * w, wood(), { tile: T, pos: [s * (W - w) / 2, y - w / 2, z] })); }
   for (const x of [-W * 0.33, W * 0.33]) { add(lid, box(0.055, 0.008, D + 0.03, M.iron(), { pos: [x, L + 0.004, z] })); for (const s of [-1, 1]) add(lid, box(0.055, L + 0.008, 0.008, M.iron(), { pos: [x, y + 0.004, z + s * (D / 2 + 0.0135)] })); }

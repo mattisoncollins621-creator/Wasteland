@@ -36,7 +36,9 @@ export function makeYell({ player, area, barks, say, parent = () => 'mother', fr
   const backOff = (n) => {
     if (!n.canBeSent?.() || n.leaving) return false; const A = area(), o = at(n), way = Math.atan2(o.x - player.pos.x, o.z - player.pos.z); let best = null, far = 0;
     for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) { const r = rand(...YELL.off), q = A.onNav(o.x + Math.sin(way + a) * r, o.y, o.z + Math.cos(way + a) * r), d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z) - Math.abs(a) * 0.8; if (Math.abs(q.y - o.y) < 1 && d > far) { far = d; best = q; } }
-    if (!best || far < Math.hypot(o.x - player.pos.x, o.z - player.pos.z) + 1.5) return false; n.sendTo(n.constructor.point(best, 'stand', Math.atan2(player.pos.x - best.x, player.pos.z - best.z)), { run: true }); n.timer = YELL.back; done(n, YELL.back); return true;
+    // (Their back to a wall, or something in the way of all of those: anywhere further off that they can walk to.)
+    const was = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (!best || far < was + 1.5) { best = null; far = Infinity; for (let i = 0; i < 14; i++) { const q = n.randomPlace(A), d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (Math.abs(q.y - o.y) < 1.5 && d > was + 3 && d < far) { far = d; best = q; } } }
+    if (!best) return false; n.sendTo(n.constructor.point(best, 'stand', Math.atan2(player.pos.x - best.x, player.pos.z - best.z)), { run: true }); n.timer = YELL.back; done(n, YELL.back); return true;
   };
   const api = {
     YELL, WORDS, temper, last: null,

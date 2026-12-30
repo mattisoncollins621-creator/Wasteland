@@ -19,7 +19,7 @@ export function makeHoldup({ player, talk, ready, say, heard = () => {}, settle 
   let owed = 0, called = null;
   const shoots = (n) => { const G = n.gunman; G.hands = false; if (!n.holdsUp) return; G.phase = 'aim'; G.t = HOLDUP.shoots; G.fired = false; G.sure = true; player.onAimedAt?.(n, G.t); api.last = 'shoots'; };
   // (The gun goes down as he says it, and he goes back to what he was doing once you have done talking.)
-  const over = (n, how, text, then = () => {}) => { settle(n); owed = 0; api.last = how; n.gunman.phase = 'eased'; n.show?.step('down'); n.play('Pistol_Idle_Loop'); return { say: you(text), last: true, left: [() => { n.standDown(); then(); }] }; };
+  const over = (n, how, text, then = () => {}) => { settle(n); owed = 0; api.last = how; n.gunman.phase = 'eased'; n.show?.step('down'); n.play('Idle_Loop'); return { say: you(text), last: true, left: [() => { n.standDown(); then(); }] }; };
   const api = {
     HOLDUP, last: null, get price() { return HOLDUP.pay[0] + Math.round(owed * HOLDUP.pay[1]); },
     /** He has a reason. worth: of what you took, if it was that. */

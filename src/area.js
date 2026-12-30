@@ -265,7 +265,7 @@ export class Area {
 
   /** A chest that opens (D-156, src/chests.js), its front facing `yaw`: put what is in it at `top` above its floor. */
   chest(id, pos, { yaw = 0 } = {}) {
-    const C = CHEST_SIZE, { box, lid } = makeChest(true), s = Math.sin(yaw), k = Math.cos(yaw); this.place(box, pos, { rotY: yaw, collider: false });
+    const C = CHEST_SIZE, { box, lid } = makeChest(true), s = Math.sin(yaw), k = Math.cos(yaw); this.place(box, pos, { rotY: yaw, collider: false }); this.box([C.wide, C.high, C.deep], [pos[0], pos[1] + C.high / 2, pos[2]], { visible: false, collide: false, rotY: yaw });      // (nobody walks through it, open or shut)
     const at = (x, y, z) => [pos[0] + x * k + z * s, pos[1] + y, pos[2] - x * s + z * k]; mergeInPlace(lid); lid.position.set(...at(0, C.body, -C.deep / 2)); lid.rotation.set(0, yaw, 0, 'YXZ'); this.group.add(lid);
     const m = at(0, (C.high + C.body) / 2, 0), top = this.world.createCollider(RAPIER.ColliderDesc.cuboid(C.wide / 2, (C.high - C.body) / 2, C.deep / 2).setTranslation(...m).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }), this.fixed);
     const c = { id, pos, yaw, lid, top, u: 0, w: C.wide, d: C.deep, h: C.high, hb: C.body, floor: C.floor }; this.chests.push(c); return c;
@@ -933,7 +933,9 @@ export class Area {
   freeSpot(not, types) {
     // (A place one of the six is in or about to need is not free: src/routines.js. Beds are for their owners and
     // for you: nobody wanders into one, so the pub's spare bed is always there to sleep in.)
-    const free = this.spots.filter((s) => !s.claimedBy && !s.owner && !s.reserved && s !== not && (types ? types.includes(s.type) : s.type !== 'sleep'));
+    // (Nor is a place in a room that is somebody's own at every hour: customers sat down at Amos's table in his back room, and cooked on his stove. D-156. A head count fills everywhere.)
+    const own = this.allOut ? [] : (this.private || []).filter((z) => !z.open), theirs = (s) => own.some((z) => z.inside(s.approach.x, s.approach.y, s.approach.z));
+    const free = this.spots.filter((s) => !s.claimedBy && !s.owner && !s.reserved && s !== not && !theirs(s) && (types ? types.includes(s.type) : s.type !== 'sleep'));
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
 

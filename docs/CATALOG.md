@@ -52,7 +52,7 @@ Rules for new parts are in [RULES.md](RULES.md); how to build one is in [ART.md]
 | ![Double bed](catalog/23_double_bed.jpg) | Double bed | `F.makeDoubleBed()` | 1.5 x 1.0 x 2.0 | 168 | 1.42 m wide, two pillows. A sleep spot each side (x -0.35, +0.35) for a couple, or one for one person |
 | ![Chest of drawers](catalog/24_chest_of_drawers.jpg) | Chest of drawers | `F.makeDrawers()` | 0.9 x 0.9 x 0.5 | 120 |  |
 | ![Nightstand](catalog/25_nightstand.jpg) | Nightstand | `F.makeNightstand()` | 0.5 x 0.6 x 0.4 | 120 |  |
-| ![Chest](catalog/26_chest.jpg) | Chest | `F.makeChest()` | 0.9 x 0.5 x 0.5 | 48 |  |
+| ![Chest](catalog/26_chest.jpg) | Chest | `F.makeChest()` | 1.3 x 0.5 x 0.5 | 376 | Its lid opens in the game (src/chests.js): the store, the pub upstairs, the Pruitt house |
 | ![Folded linen](catalog/27_folded_linen.jpg) | Folded linen | `F.makeLinen()` | 0.4 x 0.0 x 0.3 | 36 | Lies on a chest of drawers, 0.94 up |
 | ![Washstand](catalog/28_washstand.jpg) | Washstand | `F.makeWashstand()` | 0.6 x 0.9 x 0.4 | 192 |  |
 | ![Barrel](catalog/29_barrel.jpg) | Barrel | `F.makeBarrel()` | 0.6 x 0.8 x 0.6 | 320 |  |

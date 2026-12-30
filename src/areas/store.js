@@ -48,14 +48,14 @@ export async function buildStore() {
   const BED_Z = -D / 2 + 1.0, beds = [[-3.05, BED_Z], [-1.35, BED_Z]];
   for (const [x, z] of beds) a.place(F.makeBed(), [x, 0, z]);
   a.place(F.makeNightstand(), [-2.2, 0, -D / 2 + 0.3]);
-  const CHEST_AT = [W / 2 - 0.5, 0, -2.72]; a.chest('amos', CHEST_AT, { yaw: -Math.PI / 2 });      // (by the side wall, where there is room to stand in front of it: D-156)
+  const CHEST_AT = [-0.17, 0, -D / 2 + 0.45]; a.chest('amos', CHEST_AT);      // (by the back wall, past Junie's bed, where there is room to stand in front of it: D-156)
   const [sx, sz] = STORE_OPENINGS.pipe;                                            // the stove, under the roof pipe
   a.place(H_.makeStove(H), [sx - H_.STOVE_PIPE[0], 0, sz - H_.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] });
   a.place(H_.makeDrySink(), [2.75, 0, PZ - 0.4], { rotY: Math.PI });                // against the new wall (clear of its rail), facing the room
   // Electric bulbs on the plant (D-058): one over the shop floor in front of the counter, one in the back room.
   ceilingBulb(a, look, [0.2, H, 1.7], 0.85);
   ceilingBulb(a, look, [-0.4, H, -2.7], 0.75);
-  const seats = [], TX = 1.2, TZ = -3.0;
+  const seats = [], TX = 1.35, TZ = -3.0;
   a.place(F.makeTable(), [TX, 0, TZ], { pad: -0.1 });
   for (const [dx, rot] of [[-0.85, Math.PI / 2], [0.85, -Math.PI / 2]]) {
     const p = [TX + dx, 0, TZ];
@@ -99,7 +99,7 @@ export async function buildStore() {
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
   // (Amos's own rifle, in his chest in the back room: D-142, D-156.)
-  { const d = a.thing('lever_rifle-2', 'lever_rifle', [CHEST_AT[0], 0.115, CHEST_AT[2]]); d.marks = { w: 40 }; }
+  { const d = a.thing('lever_rifle-2', 'lever_rifle', [CHEST_AT[0], 0.115, CHEST_AT[2]]); d.marks = { w: 40 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
   // (Lamp oil, D-152: a can on the counter and one on the floor at its end. He has it until act one's quests are in: then he runs out, docs/STORY.md.)
   for (const [n, x, y, z] of [[1, 0.68, TOP + 0.115, cz - 0.03], [2, 1.72, 0.115, cz + 0.05]]) a.sell(a.thing(`lamp_oil-${n}`, 'lamp_oil', [x, y, z]), 'amos');
   a.clutterCount = c;

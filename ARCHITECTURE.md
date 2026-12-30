@@ -101,6 +101,11 @@ src/
   trade.js            trading (D-155): each trader as one line, prices, what is for sale, what they pay, haggling; words in data/trade.json
   tradepage.js        the trading page: for sale, the deal, your pack; a handbook page with no tab
   eat.js              eating and drinking with your own hands, in three bites (D-155)
+  chests.js           chests that open (D-156): the lid, your two hands on it, what lies inside, how far the hinges are heard
+  orders.js           the drifter's three jobs (D-156): what is wanted, whose, the pay and the days; giving a thing back
+  holdup.js           his gun on you before he uses it, and the ways past it (D-156); the state is NPC.gunman.phase 'hold'
+  inhand.js           what somebody has in their hands while they talk to you: his gun, or the thing you brought him (npc.takeHold)
+  yell.js             warning somebody off and yelling at them (D-156): who takes it how; words in data/yell.json
   search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
