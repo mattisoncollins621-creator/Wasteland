@@ -151,7 +151,7 @@ export async function buildPub() {
   const beds = [[-0.5, -3.9], [1.8, -3.9], [4.1, -3.9]];
   for (const [x, z] of beds) a.place(F.makeBed(), [x, H, z]);
   for (const x of [0.65, 2.95]) a.place(F.makeNightstand(), [x, H, -D / 2 + 0.3]);
-  a.place(F.makeChest(), [4.1, H, -2.35]);
+  a.chest('lottie', [4.1, H, -2.35]);
   a.place(F.makeDrawers(), [W / 2 - 0.25, H, 0.2], { rotY: -Math.PI / 2 });
   a.place(F.makeWashstand(), [W / 2 - 0.3, H, 1.5], { rotY: -Math.PI / 2 });
   a.place(F.makeTable(), [1.2, H, 2.6], { pad: -0.1 });
@@ -181,8 +181,8 @@ export async function buildPub() {
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [5.2, 0.75, -0.25], 0.5);
   for (const [x, z] of [[-2.5, 1], [3.5, 0.5], [0, -1]]) a.crate(`crate-${c++}`, [x, H + 0.25, z], 0.5);
-  // (And the old shotgun on the chest at the foot of Lottie's bed, with the one shell she has for it: D-142.)
-  { const d = a.thing('shotgun-2', 'shotgun', [4.1, H + 0.55, -2.35]); d.marks = { w: 55 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); } a.thing('shells-1', 'shells', [4.32, H + 0.52, -2.2]);
+  // (And the old shotgun in the chest at the foot of Lottie's bed, with the one shell she has for it: D-142.)
+  { const d = a.thing('shotgun-2', 'shotgun', [4.1, H + 0.115, -2.4]); d.marks = { w: 55 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); } a.thing('shells-1', 'shells', [4.4, H + 0.11, -2.2]);
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 32 });

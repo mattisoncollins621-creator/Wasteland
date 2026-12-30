@@ -53,7 +53,7 @@ export const CATALOG = [
   ['Furniture', 'Double bed', 'F.makeDoubleBed()', F.makeDoubleBed, '1.42 m wide, two pillows. A sleep spot each side (x -0.35, +0.35) for a couple, or one for one person'],
   ['Furniture', 'Chest of drawers', 'F.makeDrawers()', F.makeDrawers, ''],
   ['Furniture', 'Nightstand', 'F.makeNightstand()', F.makeNightstand, ''],
-  ['Furniture', 'Chest', 'F.makeChest()', F.makeChest, ''],
+  ['Furniture', 'Chest', 'F.makeChest()', () => F.makeChest(), 'Its lid opens in the game (src/chests.js): the store, the pub upstairs, the Pruitt house'],
   ['Furniture', 'Folded linen', 'F.makeLinen()', F.makeLinen, 'Lies on a chest of drawers, 0.94 up'],
   ['Furniture', 'Washstand', 'F.makeWashstand()', F.makeWashstand, ''],
   ['Furniture', 'Barrel', 'F.makeBarrel()', F.makeBarrel, ''],

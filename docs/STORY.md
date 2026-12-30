@@ -3726,7 +3726,7 @@ The drifter’s lines are in part 14. Marguerite, Verna and anybody else who sel
 
 ## Phase 4 words, part 14: the drifter’s trade, his jobs, and yelling at people (final, Dec 29)
 
-For build 6. The Build chat asked for it (Dec 29). *Slanted text* is what somebody does, not something they say. The plainest line in each group is marked, for when the others are resting. The page shows every number, so nobody says a price out loud. (Sections 2 and 4, his jobs and yelling, are copied here with the second half of build 6.)
+For build 6. The Build chat asked for it (Dec 29). *Slanted text* is what somebody does, not something they say. The plainest line in each group is marked, for when the others are resting. The page shows every number, so nobody says a price out loud.
 
 ### 1. The drifter, trading
 
@@ -3737,12 +3737,76 @@ This is for before he hears about the coat. After that, use “Moss, trading” 
 - **The first time you trade (once):** “It’s one price,” *he says.* “I don’t go back and forth.”
 - **You start trading:** “That’s what I’ve got.” (plainest) / “Look all you want.”
 - **You’re selling him something:** “Set it down.” (plainest) / “Let me see it.”
-- **It’s stolen:** *If there’s a name scratched on it, he runs his thumb over it. He doesn’t say anything.*
+- **It’s stolen:** *He looks at it longer than he has to. Then it goes under the table, and he doesn’t say anything.*
 - **He doesn’t want it:** “No. I’d never get rid of it.” (plainest) / *He slides it back across the table.* “Not that.”
 - **He can’t afford it:** “I don’t have that much on me.” (plainest) / “That’s all I’ve got till somebody else comes by.”
 - **A deal:** “That works.” (plainest) / You’re buying: “All right. It’s yours.” / You’re selling: “All right. I’ll take it.”
 - **You walk away:** “All right.” (plainest) / “I’ll be here.”
 - **Sold out:** “I’m out.” (plainest) / “Somebody bought the last one.”
+
+### 2. The drifter’s jobs
+
+He never asks anybody to steal anything. He says what somebody would pay for, and he waits. He doesn’t know anybody’s name in town, either. The page fills in who it is. He has one job at a time, it comes up while you’re trading, and nothing here is needed by a quest.
+
+**For all three**
+
+- **You ask if anybody’s looking for something.** He has a job: he tells you. He doesn’t: “Not today.”
+- **You say no:** “Not me.” → “All right.”
+- **You come back without it:** “He’s still waiting on that.”
+- **You bring it late:** “He got tired of waiting,” *he says.* “I’ll give you what I’d give anybody.”
+- **You sold it to somebody else:** “I heard you found it,” *he says.* “I heard who got it, too.” *He goes back to his fire.* (No new job for a week. In build 6 there’s nobody else who buys stolen things, so this waits for phase 5.)
+- **You gave it back, or it got taken off you:** “That’s all right,” *he says.* “He’ll live.”
+
+**Job 1. Lottie’s bottle opener.** The easy one. It’s in her pocket.
+
+“There’s a bottle opener at the bar with writing on it,” *he says.* “She keeps it on her. I know a man who’d pay for that.”
+
+1. “What does it say?” → “I couldn’t tell you.”
+2. “I’ll get it.” → “He won’t wait long.”
+
+**You bring it.** *He turns it over to the side with the writing. He holds it out where they can see it, and he waits.* Jonah or Wren: “It says Good Neighbor Refreshment Lodge.” “Huh,” *he says.* “All that, on a bottle opener.”
+
+**Job 2. Amos’s rifle.** The hard one. It’s in a chest in the back room of the store, where he and Junie sleep.
+
+“The man at the store has a rifle in a chest, in the back room,” *he says.* “Somebody wants one like it. He’ll pay more than it’s worth.”
+
+1. “What does he want it for?” → “He said hogs.” “Is it for hogs?” → “I didn’t ask.”
+2. “I’ll get it.” → “Wait till they’re asleep.”
+
+**You bring it.** *He works the lever twice, and he looks down the barrel.* “That’s the one,” *he says.* “He’ll be happy.” (It turns up again in quest 7, so the game has to remember that it was sold; Matt.)
+
+**Job 3. Odessa’s catch tally.** The one that isn’t only stealing from her. It’s in her pocket.
+
+“The woman with the boats writes down what she catches,” *he says.* “There’s a man on his way up to Port Sable who’d pay to have that.”
+
+1. “Port Sable buys our fish. They’d know how bad it is.” → *It takes him a second.* “I guess they would.”
+2. “I’ll get it.” → “He’s leaving soon.”
+
+**You bring it.** *He goes through it a page at a time, like he’s looking for a picture.* “It’s all numbers,” *he says.*
+
+1. “They get smaller. Every page.” → *He quits turning pages.* “You didn’t have to tell me that,” *he says.* It goes in his pack.
+2. “I changed my mind.” → “That’s up to you,” *he says. He holds it out to them.*
+3. (Betties) Take the money. → “That works.”
+
+If they hang on to it, they can still give it back to her. She starts a new one either way, so nothing in the quests changes.
+
+**If he hears about the coat first** (phase 5). They’ve got the thing he wanted, and they bring it. He doesn’t buy it, whatever it is. *He looks at it, and he doesn’t pick it up.* “I asked you for that,” *he says.* “Take it back.”
+
+**On the page**
+
+| Piece | Words |
+|---|---|
+| Title | ASSIGNMENT: SPECIAL ORDER |
+| Tagline | “Don’t see it on the shelf? Just ask!” |
+| Name in the list | Something for the drifter |
+| Goal, job 1 | Get Lottie’s bottle opener. She keeps it on her. |
+| Goal, job 2 | Get Amos’s rifle. It’s in a chest in the back room of the store. |
+| Goal, job 3 | Get Odessa’s catch tally. She keeps it on her. |
+| Then | Bring it to the drifter. |
+| Time | {n} days left. (Or: 1 day left.) |
+| Done | “ASSIGNMENT COMPLETE! You have been improved.” The drifter paid you for it. |
+| Too late | “ASSIGNMENT CLOSED. Some customers can’t wait!” The buyer’s gone. The drifter will still take it, for what he’d pay anybody. |
+| You gave it back | “ASSIGNMENT CLOSED. Thank you for shopping honestly!” You gave it back. |
 
 ### 3. Trying to sell somebody the watch’s shotgun
 
@@ -3751,6 +3815,49 @@ Nobody buys it, and the drifter won’t either. The lines work whether or not so
 - **Amos:** “Oh dear. That’s the watch’s.” *He’s got both hands up off the counter.* “Put it away. Please. Before somebody comes in.”
 - **Lottie:** “That’s the watch’s gun.” *She looks at the door.* “Get it the hell out of my bar.”
 - **The drifter:** *He doesn’t touch it.* “Not that one,” *he says.* “They’d come out here looking for it.”
+
+### 4. Yelling at somebody, or warning them off
+
+**What the player says** (Jonah and Wren both)
+
+- **Warning them off:** “Back off.” (plainest) / “Get away from me.” / “Don’t come any closer.”
+- **Yelling at them:** “Hey! Get out of here!” (plainest) / “What are you looking at?” / “Leave me alone!”
+- **The same person again:** “I said, back off!” (plainest) / “I’m not going to tell you again.”
+- **With a weapon or a gun out:** “Stay back!” (plainest) / “Get back! I mean it!”
+
+**When they’re scared**
+
+- “All right! I’m going, I’m going.” (plainest)
+- “What did I *do?*”
+- “Okay. Okay. I don’t want any trouble.”
+- **Again:** they run, with “They run” from part 4.
+
+**When they’re angry**
+
+- “Don’t you yell at me!” (plainest)
+- “Who the hell do you think you’re talking to?”
+- “You don’t own the street, Marlowe.” (Only outdoors.)
+- “Your (mother) never talked to anybody like that.” (Only somebody over 40.)
+- **Again:** “Say it one more time. Go ahead.” After that it’s a fight, with “You start it” from part 4.
+
+**When they don’t care**
+
+- “Okay.” *They keep going.* (plainest)
+- “Are you done?”
+- “Good morning to you, too.” (Or “evening.”)
+- **Again:** “I heard you the first time.”
+
+**Somebody else nearby**
+
+- “What’s all the yelling about?” (plainest)
+- “Hey! Knock it off!”
+
+**Who does which.** Each neighbor always answers the same way. For the people with names:
+
+- **Scared:** Amos.
+- **Angry:** Odessa (not the one that swears), Junie, Marguerite and Verna.
+- **Don’t care:** Lottie, Royce, Beau, Corwin, the drifter, Gus, Remy and Nola.
+- **They only look at the player:** Eli, Faye, Hester and Price. Nothing here sounds like them.
 
 ## Phase 4 words, part 15: food, the trading page, and what’s left for build 6 (final, Dec 29)
 
@@ -3796,6 +3903,11 @@ At the bar, on the trading page only:
 
 **When you’re selling to Amos or Lottie,** “Pay the price” reads “Take the price.” **On the drifter’s page** there’s no offer and no patience, so the buttons are “Buy,” “Sell” and “Leave.”
 
+| Button | Words |
+|---|---|
+| Warning somebody off | Warn |
+| Yelling at them | Yell |
+
 ### 3. How trading starts
 
 - **Lottie:** “What have you got?” → “It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”
@@ -3807,3 +3919,26 @@ At the bar, on the trading page only:
 “Oh. That’s, that’s mine.” *He looks over at where it’s supposed to be, and it isn’t there.* “You’re selling me my own things.”
 
 Then you get the four replies for when an owner catches you (part 2), and his answers in part 3.
+
+### 5. The drifter dies with a job open
+
+“ASSIGNMENT CLOSED. This vendor is no longer with us.” *Plain:* The drifter is dead. There’s nobody to bring it to.
+
+### 6. The player can’t afford it (final, Matt, Dec 30)
+
+Once a visit, when they pick something they can’t pay for. “A little short” means haggling could still get it down to what they have. “Way short” means it couldn’t.
+
+- **Amos, a little short:** “You’re a little short. Go on, make me an offer.”
+- **Amos, way short:** “Oh. That’s, that’s more than you’ve got. I’m sorry.”
+- **Lottie, a little short:** “You’re short. So argue.”
+- **Lottie, way short:** “You’re short. Come back when you’ve got it.”
+- **The drifter:** “You don’t have enough for that.”
+
+### 7. The drifter, when they start talking to him (final, Matt, Dec 30)
+
+He doesn’t say hello.
+
+- **Before they’ve ever traded:** *He looks up, and then he goes back to what he was doing.*
+- **After they’ve traded:** “You’re back.” (plainest) / “Fire’s warm.”
+
+If they’re bloody, drunk, filthy or worn out, his line for that goes first (part 3). “If you’re selling, set it down” is still how he opens The Drifter’s Photograph.

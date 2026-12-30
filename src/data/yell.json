@@ -1,0 +1,81 @@
+{
+ "about": "Warning somebody off and yelling at them (phase 4, build 6, D-156). Made by tools/trade_words.py from docs/STORY.md, part 14, section 4: change a line there, never here.",
+ "buttons": {
+  "warn": "Warn",
+  "yell": "Yell"
+ },
+ "warn": [
+  "“Back off.”",
+  "“Get away from me.”",
+  "“Don’t come any closer.”"
+ ],
+ "yell": [
+  "“Hey! Get out of here!”",
+  "“What are you looking at?”",
+  "“Leave me alone!”"
+ ],
+ "again": [
+  "“I said, back off!”",
+  "“I’m not going to tell you again.”"
+ ],
+ "armed": [
+  "“Stay back!”",
+  "“Get back! I mean it!”"
+ ],
+ "scared": {
+  "say": [
+   "“All right! I’m going, I’m going.”",
+   "“What did I *do?*”",
+   "“Okay. Okay. I don’t want any trouble.”"
+  ],
+  "again": [
+   "“You’re out of your damn mind!”",
+   "“Help! Somebody!”"
+  ]
+ },
+ "angry": {
+  "say": [
+   "“Don’t you yell at me!”",
+   "“Who the hell do you think you’re talking to?”",
+   "“You don’t own the street, Marlowe.”",
+   "“Your (mother) never talked to anybody like that.”"
+  ],
+  "again": "“Say it one more time. Go ahead.”",
+  "fight": [
+   "“What the hell is wrong with you?”",
+   "“Oh, you want to do this? Let’s do this.”"
+  ]
+ },
+ "calm": {
+  "say": [
+   "“Okay.” *They keep going.*",
+   "“Are you done?”",
+   "“Good morning to you, too.”"
+  ],
+  "evening": "“Good evening to you, too.”",
+  "again": "“I heard you the first time.”"
+ },
+ "near": [
+  "“What’s all the yelling about?”",
+  "“Hey! Knock it off!”"
+ ],
+ "temper": {
+  "amos": "scared",
+  "odessa": "angry",
+  "junie": "angry",
+  "marguerite": "angry",
+  "verna": "angry",
+  "lottie": "calm",
+  "royce": "calm",
+  "beau": "calm",
+  "corwin": "calm",
+  "drifter": "calm",
+  "gus": "calm",
+  "remy": "calm",
+  "nola": "calm",
+  "eli": "look",
+  "faye": "look",
+  "hester": "look",
+  "price": "look"
+ }
+}

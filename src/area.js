@@ -14,7 +14,7 @@ import { foldedClothes, isClothes } from './models/clothes.js';
 import { dropSound } from './arms.js';
 import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
-import { tableware, TABLEWARE } from './models/furniture.js';
+import { tableware, TABLEWARE, makeChest, CHEST_SIZE } from './models/furniture.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC, CARRIED, crateMesh } from './npc.js';
@@ -154,6 +154,7 @@ export class Area {
     this.placed = [];         // every placed thing's name and outline, so a check can say whose a point is (src/solidcheck.js)
     this.softZones = [];      // outlines of placed things you pass through in real life (cloth, leaves): the solid rule skips them
     this.dynamics = []; this.doors = []; this.spots = []; this.npcs = []; this.creatures = []; this.hero = null; this.named = {}; this.fillerList = [];
+    this.chests = [];         // chests that open (src/chests.js)
     this.swingers = [];       // things that hang and swing (src/swing.js)
     this.lamps = [];          // electric lights { light, base } that follow the plant's power (src/power.js)
     this.signs = new Set();   // trade signs placed here (names in the sign atlas), for the smoke test's sign check
@@ -262,6 +263,13 @@ export class Area {
     return box;
   }
 
+  /** A chest that opens (D-156, src/chests.js), its front facing `yaw`: put what is in it at `top` above its floor. */
+  chest(id, pos, { yaw = 0 } = {}) {
+    const C = CHEST_SIZE, { box, lid } = makeChest(true), s = Math.sin(yaw), k = Math.cos(yaw); this.place(box, pos, { rotY: yaw, collider: false });
+    const at = (x, y, z) => [pos[0] + x * k + z * s, pos[1] + y, pos[2] - x * s + z * k]; mergeInPlace(lid); lid.position.set(...at(0, C.body, -C.deep / 2)); lid.rotation.set(0, yaw, 0, 'YXZ'); this.group.add(lid);
+    const m = at(0, (C.high + C.body) / 2, 0), top = this.world.createCollider(RAPIER.ColliderDesc.cuboid(C.wide / 2, (C.high - C.body) / 2, C.deep / 2).setTranslation(...m).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }), this.fixed);
+    const c = { id, pos, yaw, lid, top, u: 0, w: C.wide, d: C.deep, h: C.high, hb: C.body, floor: C.floor }; this.chests.push(c); return c;
+  }
   /** Pairs of solid placed things that overlap by more than `slack` metres (footprints as turned rectangles). */
   overlaps(slack = 0.05) {
     const out = [];
@@ -675,7 +683,7 @@ export class Area {
         const t = d.body.translation(), dist = Math.hypot(t.x - hero.pos.x, t.z - hero.pos.z);
         // (A small thing a long way off is a pixel or two, and costs as much to draw as one at your feet: D-141.)
         if (!d.gore && !d.stall && (d.half[0] < 0.95 && d.half[1] < 0.06 || Math.max(...d.half) < 0.16)) d.mesh.visible = dist < SMALL_FAR;
-        if (dist < GLOW.far && d !== hero.held && !d.gore && worth(d)) { d.glowDist = dist; near.push(d); } else if (d.glow) d.glow.visible = false;
+        if (dist < GLOW.far && d !== hero.held && !d.gore && worth(d) && !this.chests.some((c) => Math.abs(t.y - c.pos[1]) < c.h && Math.hypot(t.x - c.pos[0], t.z - c.pos[2]) < c.w / 2)) { d.glowDist = dist; near.push(d); } else if (d.glow) d.glow.visible = false;
       }
       near.sort((a, b) => a.glowDist - b.glowDist);
       for (const d of near.splice(GLOW.most)) if (d.glow) d.glow.visible = false;

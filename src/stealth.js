@@ -27,7 +27,7 @@ export const STEALTH = {
 };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rand = (a, b) => a + Math.random() * (b - a), P3 = (p) => ({ x: p.x, y: p.y, z: p.z });
 /** What is only something to turn a head by day, and what is always worth coming over for at night. */
-const LOUD = new Set(['whistle', 'crash', 'thud', 'lamp', 'broken', 'bump']);
+const LOUD = new Set(['whistle', 'crash', 'thud', 'lamp', 'broken', 'bump', 'yell']);
 
 /**
  * player; area(); director; watch: src/watch.js; crimes, witness; law: src/owners.js; snuff, hush, dark; barks: { resting(text), heard(line) };
@@ -187,7 +187,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
       if (kind === 'shot' && !you) return; const feet = kind === 'step';
       if (!by0 || kind === 'shot') for (const n of a.npcs) if (n.asleep && n.sheet.alive && !(n.woken > 0)) { const far = loud * (kind === 'shot' || kind === 'crash' || kind === 'bump' ? 1 : feet ? STEALTH.sleep[1] : STEALTH.sleep[0]); if (feet && loud < 3.2) continue; if (hears(n, pos, far, a)) stir(n, pos, kind); }
       if (by0 || kind === 'shot') return; if (now - lampAt < STEALTH.after && kind === 'crash') return;
-      let any = false; for (const n of a.npcs) { if (n.kindName || !n.senses || n.asleep || n.gunman || !hears(n, pos, loud, a)) continue; if (you && !(n.seesHero > 0)) any = true; if (kind === 'blow' || kind === 'flare') continue; clue(n, pos, kind); }
+      let any = false; for (const n of a.npcs) { if (n.kindName || !n.senses || n.asleep || n.gunman || !hears(n, pos, loud, a)) continue; if (you && !(n.seesHero > 0)) any = true; if (kind === 'blow' || kind === 'flare' || kind === 'talk' || (kind === 'yell' && n.seesHero > 0)) continue; clue(n, pos, kind); }
       // (Told to you when it matters: you are keeping low, or it is dark and you carry no light, or you are where you should not be.)
       if (you && any && (player.crouched || (dark_() && !carries()) || law.roomAt(a))) heardAt = now;
     },

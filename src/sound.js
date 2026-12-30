@@ -56,6 +56,8 @@ export const SOUND_LIST = [
   { kind: 'chew', group: 'The world', name: 'A spoonful of food', when: 'You eat a pie or a bowl of stew: once for each spoonful' },
   { kind: 'drink', group: 'The world', name: 'Drinking', when: 'You drink a beer: once for each time it is up to your mouth' },
   { kind: 'cork', group: 'The world', name: 'A cork coming out', when: 'You open a beer' },
+  { kind: 'chestOpen', group: 'The world', name: 'A chest opening', when: 'You put up the lid of a chest' },
+  { kind: 'chestShut', group: 'The world', name: 'A chest shutting', when: 'You let the lid of a chest down' },
   { kind: 'doorOpen', group: 'The world', name: 'Wooden door opening', when: 'You go through a door' },
   { kind: 'doorClose', group: 'The world', name: 'Wooden door closing', when: 'The door shuts behind you' },
   { kind: 'boxThud', group: 'The world', name: 'Small thud from a wooden box', when: 'A crate or box comes down lightly' },

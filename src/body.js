@@ -293,6 +293,7 @@ export class PlayerBody {
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, onLadder = player.ladder || null, climb = !!player.vaulting || !!onLadder;
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0, kneel: 0 };
     if (sit) want.sit = 1;
+    else if (player.opening?.open) want.kneel = 1;      // down to a chest, on a knee, to get your fingers under its lid (D-156)
     else if (player.stoop) want.kneel = 1;                        // on a knee over somebody lying there (D-136)
     else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (player.dragging && !player.tow?.sea) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
@@ -520,6 +521,7 @@ export class PlayerBody {
       const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
     }
+    if (player.opening) return this.lidGoals(player, out, { frame, at, palmOn, dirn });      // (a chest's lid: D-156)
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
     if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
@@ -806,6 +808,18 @@ export class PlayerBody {
     } else { const [f, m] = turned(1, G.rf, G.rn); out.r = palmOn(1, homeR.lerp(G.r, u), f, m, hand, 1, 0.075); out.r.bent = bent * u; out.r.elbow = elbow; out.r.firm = u >= 1; }
     const [lf, ln] = turned(-1, G.lf, G.ln); out.l = palmOn(-1, homeL.lerp(G.l, u), lf, ln, left, 1, 0.085); out.l.firm = u >= 1; out.l.bent = 0.6 * u; out.l.elbow = dir(-1, -0.4, 0.15);
     T.last = { r: G.r, l: G.l, rf: G.rf, rn: G.rn, lf: G.lf, ln: G.ln }; return out;
+  }
+  /** A chest's lid (D-156, src/chests.js). Up: the fingers of both hands under its front edge, and with it until it goes over by itself. Down: both hands on top of the edge, and off it before it drops. */
+  lidGoals(player, out, { frame, at, palmOn, dirn }) {
+    const G = player.chests.hold(), V = frame(0), s = Math.sin(G.yaw), k = Math.cos(G.yaw), Rt = new THREE.Vector3(k, 0, -s), back = new THREE.Vector3(-s, 0, -k), a = G.a, along = back.clone().multiplyScalar(-Math.cos(a)).addScaledVector(UP, Math.sin(a)), top = back.clone().multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a));      // (along: from its hinge to its front edge; top: out of the top of it)
+    for (const sg of [-1, 1]) {
+      const p = (sg < 0 ? G.l : G.r).clone(), rest = at(V, sg * 0.24, -0.62, 0.22);
+      // (Under the edge the palm is turned up and to the chest; on it, down and to the chest.)
+      const f = G.open ? along.clone().multiplyScalar(-1).addScaledVector(top, 0.12).normalize() : along.clone().multiplyScalar(-0.75).addScaledVector(back, 0.65).normalize(), n = G.open ? top.clone().addScaledVector(along, -0.2).normalize() : top.clone().multiplyScalar(-0.5).addScaledVector(along, -0.75).normalize();
+      if (G.open) p.addScaledVector(along, -0.005).addScaledVector(top, -0.024); else p.addScaledVector(along, 0.014).addScaledVector(top, 0.09);
+      p.addScaledVector(Rt, 0); out[sg < 0 ? 'l' : 'r'] = palmOn(sg, rest.lerp(p, G.w), f, n, 'cup', 1, G.open ? 0.1 : 0.085);
+    }
+    return out;
   }
   /** Filling a lantern (D-152, src/oil.js): it hangs from your left hand by its wire, and the can in your right is tipped over it, its spout at the top of the lamp. */
   fillGoals(player, out, { frame, at, palmOn }) {

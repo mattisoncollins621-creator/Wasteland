@@ -13,9 +13,9 @@ export const spokenHtml = (t) => esc(t).replace(/\*/g, '').replace(/(^|â€)([^â€
 
 /**
  * $: document.getElementById; player; book; trade (src/trade.js); nameOf(id): what a trader is called; heard(kind): a sound;
- * onStolen(n, line): they have seen that it is stolen; onOwn(n, line): it is their own; onEat(key): it is eaten here and now; onClose(n, line): the page is shut, and what they say to that.
+ * onStolen(n, line): they have seen that it is stolen; onOwn(n, line): it is their own; onEat(key): it is eaten here and now; onHis(n): you have put down the very thing the drifter asked for (src/orders.js); onClose(n, line): the page is shut, and what they say to that.
  */
-export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}, onStolen = () => {}, onOwn = () => {}, ownOf = () => false, onEat = () => {}, onSale = () => {}, onClose = () => {} }) {
+export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}, onStolen = () => {}, onOwn = () => {}, ownOf = () => false, onEat = () => {}, onSale = () => {}, onHis = () => {}, onClose = () => {} }) {
   const body = $('tradebody'), head = $('bookhead'), W = trade.WORDS.page, money = (t, n, who = '') => t.replace('(Name)', who).replace('{n} Betties', cash(n));
   let bye = null;
   const api = {
@@ -23,7 +23,7 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
     get open() { return book.is('trade'); },
     /** Open it on `n`, who has just said `line`. */
     show(n, line = '') {
-      const id = trade.who(n); if (!id) return false; Object.assign(api, { who: n, id, side: 'buy', sel: null, value: null, said: line, dealt: 0, started: false, sold: false, last: null }); bye = null; trade.settle(id);
+      const id = trade.who(n); if (!id) return false; Object.assign(api, { who: n, id, side: 'buy', sel: null, value: null, said: line, dealt: 0, started: false, sold: false, short: false, last: null }); bye = null; trade.settle(id);
       const L = trade.stock(id); api.sel = (L.find((x) => !x.gone) || L[0])?.key || null; const shown = book.show('trade'); heard('page'); return shown;
     },
     lines(side = api.side) { return side === 'buy' ? trade.stock(api.id) : trade.yours(api.id); },
@@ -61,7 +61,9 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
     /** A line is chosen: on to the deal. (What has gone, they say so.) */
     choose(side, key) {
       api.pick(side, key); const x = api.line; if (!x) return; if (x.gone) { api.tell(trade.line(api.id, 'gone')); return; }
-      if (side === 'sell' && !api.sold && api.id !== 'drifter' && x.wants && !x.stolen) { api.sold = true; api.tell(trade.line(api.id, 'sell'), false); } book.nav?.put($('tradedeal')?.querySelector('input:not([disabled]), button:not([disabled])'));
+      if (side === 'sell' && !api.sold && x.wants && (!x.stolen || api.id === 'drifter')) { api.sold = true; api.tell(trade.line(api.id, 'sell'), false); }
+      // (More than you have, once a visit: part 15, section 6. A little short: what they would take in the end is no more than what is in your pocket.)
+      if (side === 'buy' && !api.short && player.sheet.money < api.deal.ask) { api.short = true; const H = trade.TRADERS[api.id].haggles; api.tell(trade.WORDS[api.id][!H || (trade.hears(api.id) && api.deal.best <= player.sheet.money) ? 'short' : 'wayShort'], false); } book.nav?.put($('tradedeal')?.querySelector('input:not([disabled]), button:not([disabled])'));
     },
     tell(line, draw = true) { if (line) { api.said = line; const el = body.querySelector('.said'); if (el) el.innerHTML = spokenHtml(line); if (api.who) api.who.say?.(Math.min(5, 0.6 + line.length * 0.05)); } if (draw) api.render(); },
     /** The slider has been moved. */
@@ -71,7 +73,7 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
     },
     /** What nobody here will take off you, whatever the price; true if it was one of those. */
     refused(x) {
-      const id = api.id, key = x.key; if (/^watch_shotgun/.test(key)) { api.tell(trade.line(id, 'gun')); return (api.last = 'gun'); }
+      const id = api.id, key = x.key; if (x.his) { api.last = 'his'; bye = false; onHis(api.who); return api.last; } if (/^watch_shotgun/.test(key)) { api.tell(trade.line(id, 'gun')); return (api.last = 'gun'); }
       if (x.stolen && id !== 'drifter') { const n = api.who, own = ownOf(n, key), t = own ? trade.line(id, 'own') || trade.line(id, 'stolen') : trade.line(id, 'stolen'); api.last = own ? 'own' : 'stolen'; bye = false; (own ? onOwn : onStolen)(n, t, x); return api.last; }
       if (!x.wants) { api.tell(trade.line(id, 'no')); return (api.last = 'no'); }
       return null;

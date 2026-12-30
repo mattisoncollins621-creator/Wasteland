@@ -83,7 +83,7 @@ export function makeCreator({ hud, canvas, onDone }) {
     const pics = [p.body, p.headMesh].map((m) => m.material.userData.canvas), wait = (n) => { if (st.person !== p) return; if (pics.every((c) => c.ready) || n > 180) swap(); else requestAnimationFrame(() => wait(n + 1)); }; wait(0);
   }
   /** Face sliders change only the head's shape: no need to make the figure again. */
-  function reshapeFace() { if (st.person) st.person.headMesh.morphTargetInfluences = [...st.look.face, 0]; }
+  function reshapeFace() { if (st.person) st.person.headMesh.morphTargetInfluences = [...st.look.face, 0, 0, 0]; }
 
   // ---- the panel ----
   const pointsLeft = () => TOTAL - ATTRS.reduce((t, a) => t + st.attrs[a], 0);

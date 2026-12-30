@@ -45,9 +45,9 @@ export const wareOf = (key) => (key === 'stew' ? STEW : item(key));
 
 /**
  * player; area(); memory: save.memory; tone(n): how they are with you; barks: what has been said lately; owned(d): whose a loose thing is;
- * peaceful(n): whether the drifter has nothing against you.
+ * peaceful(n): whether the drifter has nothing against you; asked(key): what the drifter will pay for the thing he told you of (src/orders.js), or null.
  */
-export function makeTrade({ player, area, memory, tone, barks, owned, peaceful }) {
+export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, asked = () => null }) {
   const now = () => clock.total;
   /** What is remembered of a trader: { money, t, out, pat, patT, extra, lines, day, met }. */
   const S = (id) => { const all = (memory().trade ??= {}), T = TRADERS[id], s = (all[id] ??= { money: T.till, t: now(), out: null, pat: TRADE.patience, patT: now(), extra: {}, lines: {}, day: clock.day }); return s; };
@@ -95,8 +95,8 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful }
     yours(id) {
       const s = player.sheet, worn = new Set(Object.values(s.gear).filter(Boolean)), out = [];
       for (const [key, have] of s.pack) {
-        const n = have - (worn.has(key) ? 1 : 0), kind = kindOfKey(key), it = item(key); if (n <= 0 || it.handsOnly) continue; const lot = it.kind === 'ammo' && !it.gives ? Math.min(n, TRADE.lot) : 1, wants = kind !== 'watch_shotgun' && !!TRADERS[id].wants(kind, it);
-        out.push({ key, name: it.name, n, lot, wants, price: wants ? paysFor(id, key, lot) : 0, stolen: marksOf(key).s === TOWN_ID });
+        const n = have - (worn.has(key) ? 1 : 0), kind = kindOfKey(key), it = item(key); if (n <= 0 || it.handsOnly) continue; const lot = it.kind === 'ammo' && !it.gives ? Math.min(n, TRADE.lot) : 1, his = id === 'drifter' ? asked(key) : null, wants = his != null || kind !== 'watch_shotgun' && !!TRADERS[id].wants(kind, it);
+        out.push({ key, name: it.name, n, lot, wants, price: his ?? (wants ? paysFor(id, key, lot) : 0), his: his != null, stolen: marksOf(key).s === TOWN_ID });
       }
       return out.sort((a, b) => b.wants - a.wants || a.name.localeCompare(b.name));
     },

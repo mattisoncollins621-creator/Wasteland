@@ -185,9 +185,11 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
     // ---- Stolen goods ----
     /** What is in a pack that was stolen in Goodhaven: [{ key, kind, n, worth }]. */
     goods(sheet) { return [...sheet.pack].filter(([k]) => marksOf(k).s === TOWN_ID).map(([key, n]) => ({ key, kind: kindOfKey(key), n, worth: (item(key).worth || 0) * n })); },
+    /** Told of the kinds of stolen thing that have been taken off you (main.js: the drifter's jobs, D-156). */
+    onTaken: null,
     /** Stolen goods have been found on you: the thefts they came from are proved (or, if none is on the record, one is written down). */
     foundGoods(goods) {
-      const kinds = new Set(goods.map((g) => g.kind)), hit = open().filter((c) => c.kind === 'steal' && c.what?.some((k) => kinds.has(k)));
+      const kinds = new Set(goods.map((g) => g.kind)); api.onTaken?.([...kinds]); const hit = open().filter((c) => c.kind === 'steal' && c.what?.some((k) => kinds.has(k)));
       if (!hit.length) hit.push(api.record('steal', { what: [...kinds], worth: goods.reduce((n, g) => n + g.worth, 0) }));
       for (const c of hit) api.prove(c, true); return hit;
     },

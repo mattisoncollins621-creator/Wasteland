@@ -1411,6 +1411,24 @@
    }
   ]
  },
+ "chestOpen": {
+  "gain": 0.55,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_chest_open.ogg"
+   }
+  ]
+ },
+ "chestShut": {
+  "gain": 0.55,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_chest_shut.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

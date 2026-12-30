@@ -870,6 +870,9 @@ const MORPHS = ['wide', 'tall', 'jaw', 'chin', 'nose', 'brow'];
  *  of the mouth shapes real lip sync will need (the plan, "Talking mouths"), made the same way from the same marks:
  *  the jaw and lower lip drop from the mouth line down, and nothing above it moves. open: metres the chin drops. */
 export const MOUTH = { index: 6, open: 0.012, back: 0.003 };
+/** Afraid, and angry (phase 4, build 6, D-156): two more, after the mouth. Afraid: the inner ends of the eyebrows go up, the eyes come open, and the mouth pulls down at its
+ *  corners and will not quite shut. Angry: the eyebrows come down and together over the nose, the eyes narrow, the mouth is pressed shut and square. Metres each moves at its most. */
+export const MOODS = { fear: 7, anger: 8, up: 0.011, down: 0.0105, wide: 0.0044, narrow: 0.003, corner: 0.0072, part: 0.7 };
 function addHeadMorphs(g, m) {
   if (g.morphAttributes.position) return;
   const P = g.attributes.position, n = P.count, E = m.eye - m.chin;
@@ -878,8 +881,8 @@ function addHeadMorphs(g, m) {
   let noseZ = -Infinity;                                            // the front of the face: tip of the nose
   for (let i = 0; i < n; i++) if (Math.abs(P.getY(i) - m.nose) < 0.012 && Math.abs(P.getX(i)) < 0.02) noseZ = Math.max(noseZ, P.getZ(i));
   const vNose = vOf(m.nose);
-  const targets = [...MORPHS, 'open'].map(() => new Float32Array(n * 3));
-  const [wide, tall, jaw, chin, nose, brow, open] = targets, vMouth = vOf(m.mouth);
+  const targets = [...MORPHS, 'open', 'fear', 'anger'].map(() => new Float32Array(n * 3));
+  const [wide, tall, jaw, chin, nose, brow, open, fear, anger] = targets, vMouth = vOf(m.mouth);
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const v = vOf(y), front = ss(noseZ - 0.09, noseZ - 0.02, z);
@@ -896,6 +899,11 @@ function addHeadMorphs(g, m) {
     const drop = (1 - ss(vMouth - 0.07, vMouth + 0.005, v)) * front * keep * (1 - ss(0.035, 0.075, Math.abs(x)));
     open[i * 3 + 1] = -MOUTH.open * drop;
     open[i * 3 + 2] = -MOUTH.back * drop;
+    // (In a face: ax is how far off the middle, bump(v, at, by) how much of a thing at that height this point is part of.)
+    const ax = Math.abs(x), s = Math.sign(x), bump = (q, at, by) => Math.exp(-(((q - at) / by) ** 2)), F = front, D = MOODS;
+    const browAt = bump(v, 1.24, 0.17) * F, inner = 1 - ss(0.008, 0.036, ax), outer = ss(0.02, 0.04, ax) * (1 - ss(0.05, 0.07, ax)), lid = bump(v, 1.075, 0.05) * bump(ax, 0.031, 0.014) * F, under = bump(v, 0.93, 0.045) * bump(ax, 0.031, 0.014) * F, corner = bump(v, vMouth, 0.09) * bump(ax, 0.026, 0.011) * F, lips = bump(v, vMouth, 0.1) * (1 - ss(0.012, 0.03, ax)) * F;
+    fear[i * 3 + 1] = browAt * (D.up * inner + D.up * 0.3 * outer) + lid * D.wide - under * D.wide * 0.6 - corner * D.corner - MOUTH.open * D.part * drop; fear[i * 3] = corner * s * 0.0025; fear[i * 3 + 2] = -MOUTH.back * D.part * drop;
+    anger[i * 3 + 1] = browAt * (-D.down * inner + D.down * 0.25 * outer) - lid * D.narrow + under * D.narrow * 0.7 - corner * D.corner * 0.55 + lips * 0.0012; anger[i * 3] = -browAt * inner * s * 0.0028 * ss(0.004, 0.014, ax) + corner * s * 0.0022; anger[i * 3 + 2] = browAt * inner * 0.0028;
   }
   g.morphAttributes.position = targets.map((t) => new THREE.Float32BufferAttribute(t, 3));
   g.morphTargetsRelative = true;
@@ -1180,7 +1188,7 @@ function makeBasePerson(look, opts) {
   body.material = bodyMaterial(look, opts.size); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); body.userData.lods = [body.geometry, D.lod];
   applyBuild(obj, body, `${name}|${look.build}`, build);
   const H = headOf(name, look), head = new THREE.Mesh(H.geometry, headPaint(look, opts.size)); head.name = 'head'; head.castShadow = true;
-  head.userData.headName = name; head.userData.lods = [H.geometry, H.lod]; head.morphTargetInfluences = [...look.face, 0]; obj.getObjectByName('Head').add(head);
+  head.userData.headName = name; head.userData.lods = [H.geometry, H.lod]; head.morphTargetInfluences = [...look.face, 0, 0, 0]; obj.getObjectByName('Head').add(head);
   return { obj, body, head: name, headMesh: head, scale, build: look.build, set: look.set, look, skinColour: baseSkin(name, look.skin) };
 }
 /** A base head with its hair, beard, hat and glasses on, with the shapes a face is made of and the mouth's (addHeadMorphs). */
@@ -1211,7 +1219,7 @@ export function makePerson(look, opts = {}) {
   const head = new THREE.Mesh(pickHead.geometry, headMat);
   head.name = 'head'; head.userData.headName = pickHead.name;
   head.userData.lods = [pickHead.geometry, pickHead.lod];
-  head.morphTargetInfluences = [...look.face, 0];              // (the six of the face, and the mouth shut)
+  head.morphTargetInfluences = [...look.face, 0, 0, 0];        // (the six of the face, the mouth shut, and nothing wrong)
   head.castShadow = true;
   (oldHead ? oldHead.parent : obj.getObjectByName('Head')).add(head);     // headless outfits: straight onto the Head bone
   oldHead?.removeFromParent();

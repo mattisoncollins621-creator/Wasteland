@@ -24,7 +24,8 @@ out = {'about': 'The law and the watch, getting caught and keeping people quiet 
 C = out['caught'] = {}
 for name, pid in IDS.items():
     d = C[pid] = {}
-    for b in bullets(part(f'### {name}\n')):
+    # (The drifter's sheet goes on to what he says once he has heard about the coat, which is phase 5's: only the first of a kind is his now. D-156.)
+    for b in bullets(part(f'### {name}\n').split('**Once he’s heard about the coat**')[0]):
         k, v = lab(b)
         if k is None: continue
         if re.match(r'In (her|his|the) ', k): d['room'] = v

@@ -27,7 +27,7 @@ export function makeLockup({ player, crimes, watch, hud, dead, skip, go, exit, d
       player.gone = true; player.putAway?.();
       hud.dark('');
       // What was stolen goes back, and after a killing they keep your weapons.
-      const sheet = player.sheet, goods = crimes.goods(sheet); for (const g of goods) sheet.remove(g.key, g.n); if (goods.some((g) => g.kind === 'watch_shotgun')) watch.gun?.back(null, true); const taken = goods.length > 0 || !!s.took; s.took = false;
+      const sheet = player.sheet, goods = crimes.goods(sheet); for (const g of goods) sheet.remove(g.key, g.n); if (goods.length) crimes.onTaken?.(goods.map((g) => g.kind)); if (goods.some((g) => g.kind === 'watch_shotgun')) watch.gun?.back(null, true); const taken = goods.length > 0 || !!s.took; s.took = false;
       if (kill) for (const key of [...sheet.pack.keys()]) if (['weapon', 'ammo'].includes(item(key).kind)) sheet.remove(key, sheet.stack(key));
       const whose = list.find((c) => c.whose)?.whose || null; if (kill) crimes.addFine(crimes.fineFor(list.length ? list : [{ kind: 'kill' }]), whose, true); else crimes.dropFine();
       watch.served(list, 'served'); api.last = { by: id, kill, marked, taken, carried: !!how.carried, from: clock.total };

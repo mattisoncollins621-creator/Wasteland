@@ -59,7 +59,9 @@
   },
   "gun": "“Oh dear. That’s the watch’s.” *He’s got both hands up off the counter.* “Put it away. Please. Before somebody comes in.”",
   "ask": "What have you got?",
-  "own": "“Oh. That’s, that’s mine.” *He looks over at where it’s supposed to be, and it isn’t there.* “You’re selling me my own things.”"
+  "own": "“Oh. That’s, that’s mine.” *He looks over at where it’s supposed to be, and it isn’t there.* “You’re selling me my own things.”",
+  "short": "“You’re a little short. Go on, make me an offer.”",
+  "wayShort": "“Oh. That’s, that’s more than you’ve got. I’m sorry.”"
  },
  "lottie": {
   "start": [
@@ -123,7 +125,9 @@
   "cold": "“Not for you.”",
   "gun": "“That’s the watch’s gun.” *She looks at the door.* “Get it the hell out of my bar.”",
   "ask": "What have you got?",
-  "open": "“It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”"
+  "open": "“It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”",
+  "short": "“You’re short. So argue.”",
+  "wayShort": "“You’re short. Come back when you’ve got it.”"
  },
  "drifter": {
   "once": [
@@ -138,7 +142,7 @@
    "“Let me see it.”"
   ],
   "stolen": [
-   "*If there’s a name scratched on it, he runs his thumb over it. He doesn’t say anything.*"
+   "*He looks at it longer than he has to. Then it goes under the table, and he doesn’t say anything.*"
   ],
   "no": [
    "“No. I’d never get rid of it.”",
@@ -165,7 +169,128 @@
    "“All right. I’ll take it.”"
   ],
   "gun": "*He doesn’t touch it.* “Not that one,” *he says.* “They’d come out here looking for it.”",
-  "ask": "Can I see what you’ve got?"
+  "ask": "Can I see what you’ve got?",
+  "short": "“You don’t have enough for that.”",
+  "before": "*He looks up, and then he goes back to what he was doing.*",
+  "back": [
+   "“You’re back.”",
+   "“Fire’s warm.”"
+  ],
+  "jobs": {
+   "ask": "Is anybody looking for something?",
+   "none": "“Not today.”",
+   "no": [
+    "Not me.",
+    "“All right.”"
+   ],
+   "waiting": "“He’s still waiting on that.”",
+   "late": "“He got tired of waiting,” *he says.* “I’ll give you what I’d give anybody.”",
+   "gone": "“That’s all right,” *he says.* “He’ll live.”",
+   "bottle_opener": {
+    "say": "“There’s a bottle opener at the bar with writing on it,” *he says.* “She keeps it on her. I know a man who’d pay for that.”",
+    "ask": [
+     "What does it say?",
+     "“I couldn’t tell you.”"
+    ],
+    "yes": [
+     "I’ll get it.",
+     "“He won’t wait long.”"
+    ],
+    "bring": "*He turns it over to the side with the writing. He holds it out where they can see it, and he waits.*",
+    "you": "It says Good Neighbor Refreshment Lodge.",
+    "end": "“Huh,” *he says.* “All that, on a bottle opener.”"
+   },
+   "lever_rifle": {
+    "say": "“The man at the store has a rifle in a chest, in the back room,” *he says.* “Somebody wants one like it. He’ll pay more than it’s worth.”",
+    "ask": [
+     "What does he want it for?",
+     "“He said hogs.”"
+    ],
+    "then": [
+     "Is it for hogs?",
+     "“I didn’t ask.”"
+    ],
+    "yes": [
+     "I’ll get it.",
+     "“Wait till they’re asleep.”"
+    ],
+    "bring": "*He works the lever twice, and he looks down the barrel.* “That’s the one,” *he says.* “He’ll be happy.”"
+   },
+   "catch_tally": {
+    "say": "“The woman with the boats writes down what she catches,” *he says.* “There’s a man on his way up to Port Sable who’d pay to have that.”",
+    "ask": [
+     "Port Sable buys our fish. They’d know how bad it is.",
+     "*It takes him a second.* “I guess they would.”"
+    ],
+    "yes": [
+     "I’ll get it.",
+     "“He’s leaving soon.”"
+    ],
+    "bring": "*He goes through it a page at a time, like he’s looking for a picture.* “It’s all numbers,” *he says.*",
+    "tell": [
+     "They get smaller. Every page.",
+     "*He quits turning pages.* “You didn’t have to tell me that,” *he says.* It goes in his pack."
+    ],
+    "mind": [
+     "I changed my mind.",
+     "“That’s up to you,” *he says. He holds it out to them.*"
+    ],
+    "money": [
+     "Take the money.",
+     "“That works.”"
+    ]
+   },
+   "sheet": {
+    "title": "ASSIGNMENT: SPECIAL ORDER",
+    "tagline": "“Don’t see it on the shelf? Just ask!”",
+    "plain": "Something for the drifter",
+    "goals": {
+     "bottle_opener": "Get Lottie’s bottle opener. She keeps it on her.",
+     "lever_rifle": "Get Amos’s rifle. It’s in a chest in the back room of the store.",
+     "catch_tally": "Get Odessa’s catch tally. She keeps it on her."
+    },
+    "then": "Bring it to the drifter.",
+    "days": [
+     "{n} days left.",
+     "1 day left."
+    ],
+    "ends": {
+     "done": {
+      "company": "ASSIGNMENT COMPLETE! You have been improved.",
+      "plain": "The drifter paid you for it."
+     },
+     "late": {
+      "company": "ASSIGNMENT CLOSED. Some customers can’t wait!",
+      "plain": "The buyer’s gone. The drifter will still take it, for what he’d pay anybody."
+     },
+     "back": {
+      "company": "ASSIGNMENT CLOSED. Thank you for shopping honestly!",
+      "plain": "You gave it back."
+     },
+     "dead": {
+      "company": "ASSIGNMENT CLOSED. This vendor is no longer with us.",
+      "plain": "The drifter is dead. There’s nobody to bring it to."
+     }
+    }
+   }
+  },
+  "hands": {
+   "say": "“That’s far enough. Hands.”",
+   "speech": [
+    "I’m only passing through.",
+    "“Then pass.”",
+    "“Everybody’s passing through.”"
+   ],
+   "pay": [
+    "For your trouble.",
+    "“That’s a fair price for not getting shot.”"
+   ],
+   "strength": [
+    "Put it down, or I’ll take it from you.",
+    "*He looks at the player, and then at the road behind them.* “I’ve got somewhere to be.”",
+    "“You’d be the third one this year.”"
+   ]
+  }
  },
  "page": {
   "company": "Shop With A Smile!",

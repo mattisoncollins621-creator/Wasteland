@@ -42,9 +42,9 @@ export const mouthFor = (text) => Math.min(TALK.mouth[1], 0.6 + spoken(text).len
  * tone(npc): 'warm' | 'neutral' | 'cold' | 'refuse' | null; regard(npc): what they remember of you themselves
  * ('minds', 'likes' or null); canTalk(npc); onOpen(npc), onClose(npc); speak(npc, line): a line said in passing;
  * heard(kind): a sound. onSay(npc, text): each thing they say in the conversation, as they begin it. first(npc): a node this person opens with before
- * anything in the data (being caught, a fine, what they saw: src/caught.js, src/watch.js), or null.
+ * anything in the data (being caught, a fine, what they saw: src/caught.js, src/watch.js), or null. extra(npc): more you can say to them, before their everyday subjects.
  */
-export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null, first = null }) {
+export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null, first = null, extra = null }) {
   const box = $('talk'), elWho = $('talkwho'), elText = $('talktext'), elList = $('talkreplies');
   // (A node made on the spot, phase 4 build A: { say, replies, leave, left, last } as in the data, but what it does may be functions,
   // `goto`, `passGo` and `failGo` may be nodes or functions that give one, and `tag` is shown before a reply as a check is.)
@@ -77,7 +77,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   const hub = () => {
     const n = S.npc, P = DATA.people[S.id] || {}, cold = S.tone === 'cold';
     const open = (P.open || []).find((o) => holds(o.if));
-    const replies = [];
+    const replies = [...(extra?.(n) || [])];
     if (holds(['fav:p:give'])) replies.push({ you: DATA.offer.you, offer: true });
     // (Someone cold keeps to the work in hand: nothing said only to be friendly.)
     for (const r of P.replies || []) if (holds(r.if) && (!cold || r.goto || r.do || r.check)) replies.push(r);
@@ -102,11 +102,12 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   };
   const replies = () => {
     const own = S.isHub ? [] : (S.node.replies || []).filter((r) => holds(r.if));
-    const more = S.isHub || S.node.then === 'hub' ? hub().replies : [];
+    // (What you have of theirs can be handed back whatever it is that they open with.)
+    const more = S.isHub || S.node.then === 'hub' ? hub().replies : S.node === S.opened ? extra?.(S.npc) || [] : [];
     return [...own, ...more];
   };
   const leaveOf = () => S.node.leave || (S.isHub || S.node.then === 'hub' ? hub().leave : null) || { you: DATA.walkAway };
-  const talkFor = (text) => { if (!text) return; S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
+  const talkFor = (text) => { if (!text) return; if (spoken(text)) S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
 
   function render() {
     elWho.textContent = nameOf(S.npc);
@@ -145,7 +146,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
       if (own) { enter(own); return true; }
       const P = DATA.people[S.id] || {};
       const e = [...(DATA.everyone?.entries || []), ...(P.entries || [])].find((x) => holds(x.if));
-      if (e) enter(DATA.nodes[e.node]); else enter({}, true);
+      if (e) { S.opened = DATA.nodes[e.node]; enter(S.opened); } else enter({}, true);
       return true;
     },
     /** Pick what is on line `i` of the list (0 is the first). */

@@ -63,7 +63,7 @@ export async function buildHouse(index = 0) {
   const bx = s * 2.75, bz = -D / 2 + 1.1;
   a.place(F.makeDoubleBed(), [bx, H, bz]);
   a.place(F.makeNightstand(), [s * 1.65, H, -D / 2 + 0.3]);
-  a.place(F.makeChest(), [s * (W / 2 - 0.6), H, 0.3]);      // by the side wall, clear of the stove pipe coming up through the floor
+  a.chest('odessa', [s * (W / 2 - 0.78), H, 0.3]);      // by the side wall, clear of the stove pipe coming up through the floor
   a.place(F.makeDrawers(), [s * (W / 2 - 0.25), H, 2.6], { rotY: -s * Math.PI / 2 }); look(F.makeLinen(), [s * (W / 2 - 0.27), H + 0.94, 2.6], -s * Math.PI / 2);
   a.place(F.makeWashstand(), [s * 1.2, H, D / 2 - 0.3], { rotY: Math.PI });           // between two front windows
   a.place(HM.makeTinTub(), [-s * 0.25, H, D / 2 - 0.5], { rotY: s > 0 ? Math.PI : 0, collider: [1.4, 0.5, 0.8] });   // its bucket away from the washstand
@@ -81,8 +81,8 @@ export async function buildHouse(index = 0) {
   loose('bowl', tx - 0.2, TOP, tz); loose('mug', tx + 0.22, TOP, tz + 0.15); loose('candle', tx + 0.05, TOP, tz - 0.25);
   loose('candle', bx - s * 0.9, H + 0.58, -D / 2 + 0.3);
   a.crate(`crate-${c++}`, [s * (W / 2 - 0.5), 0.25, 1.4], 0.5);   // under the side window, clear of the sink
-  // (An old rifle kept on the chest upstairs, as most households keep one, and nothing to load it with: rounds come by ship. D-142, the Story lock's "Guns in Goodhaven".)
-  { const d = a.thing('hunting_rifle-2', 'hunting_rifle', [s * (W / 2 - 0.68), H + 0.55, 0.3]); d.marks = { w: 45 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
+  // (An old rifle kept in the chest upstairs, as most households keep one, and nothing to load it with: rounds come by ship. D-142, the Story lock's "Guns in Goodhaven".)
+  { const d = a.thing('hunting_rifle-2', 'hunting_rifle', [s * (W / 2 - 0.78), H + 0.115, 0.29]); d.marks = { w: 45 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
   a.thing('lamp_oil-1', 'lamp_oil', [s * (W / 2 - 0.5), 0.5 + 0.115, 1.4]);      // (on the crate under the side window: D-152)
   a.clutterCount = c;
 

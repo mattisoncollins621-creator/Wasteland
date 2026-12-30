@@ -28,7 +28,7 @@ const hash = (n) => { let t = Math.imul((n + 3) * 7919, 0x9e3779b1) >>> 0; t = M
  * player; area(); crimes; witness; standing; talk (src/talk.js); barks (what has been said lately); ready(): whether a conversation can open now;
  * free(n): whether they can speak; unstall(kind): a thing taken from the stall is back on it; parent(): what you call the parent you lost; heard(kind): a sound; self(which).
  */
-export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, parent = () => 'mother', heard = () => {}, self = () => {}, crossed = () => {} }) {
+export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, went = () => {}, parent = () => 'mother', heard = () => {}, self = () => {}, crossed = () => {} }) {
   const S = () => crimes.state, C = W.caught, F = C.folk, Y = W.you, now = () => clock.total;
   const sheetOf = (n) => (n.gunman ? C.drifter : (n.person && C[n.person.id]) || null), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   let pending = null, refs = new Map(), shoes = new Set(), his = 0;
@@ -58,12 +58,12 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
     if (can) replies.push({ you: Y.caught.talk, check: { skill: 'speech', hard: speechFor(c) }, do: [() => { S().tries[key] = clock.day; }], passGo: () => { keep(c); return end('talked', line(n, 'round')); }, failGo: () => caughtNode(n, c, line(n, 'not'), true) });
     if (player.sheet.money >= price) replies.push({ you: Y.caught.pay, tag: cash(price), goto: () => { player.sheet.money -= price; heard('coins'); keep(c); return end('paid', line(n, 'paid')); } });
     // (Once talking has failed, putting it back is a small thing they remember, and not nothing.)
-    if (!c.room && r) replies.push({ you: Y.caught.back, goto: () => { giveBack(c); if (after && !c.his) { witness.note(key, 'refused'); standing.move(c.group, STANDING.moves.jobFail); } return end('back', line(n, 'back')); } });
+    if (!c.room && r) replies.push({ you: Y.caught.back, goto: () => { giveBack(c); went(c.what || []); if (after && !c.his) { witness.note(key, 'refused'); standing.move(c.group, STANDING.moves.jobFail); } return end('back', line(n, 'back')); } });
     return { say, replies, leave: { you: Y.caught.go }, left: [() => leftIt(n, c)] };
   };
   /** You went, and said nothing: it counts, and they caught you at it, which is proof. */
   const leftIt = (n, c) => {
-    refs.delete(c.id); if (c.his) { if (!c.done) { c.done = true; crossed(n); } return; }      // (the drifter: he settles it himself)
+    refs.delete(c.id); if (c.his) { if (!c.done) { c.done = true; crossed(n, c); } return; }      // (the drifter: he settles it himself)
     const key = keyOf(n); witness.note(key, c.room ? 'trespass' : 'theft');
     if (c.room) { crimes.settle(c, 'room'); witness.offence('trespass', { group: groupOfId(key), owner: key, seen: [n] }); crimes.prove(crimes.small('trespass', [key], key)); return; }
     if (KEEPS_QUIET.has(key)) { crimes.settle(c, 'let go'); return; }                 // (Eli does nothing about it)
