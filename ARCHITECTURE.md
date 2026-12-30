@@ -18,7 +18,7 @@ What phase 1 should keep is listed at the end.
 | Mesh simplifier | meshoptimizer 1.3 (runs in the browser at load) | Makes the far-away versions of people and heads |
 | Build | Vite 8 | `base: './'` so the same build runs on GitHub Pages and inside a desktop wrapper |
 | Tests | A source lint, then Playwright driving headless Chrome | `tools/lint.mjs` and `tools/smoke-test.mjs`, run by `npm test` against the built site; `npm run audit` prints the cost report |
-| Hosting | GitHub Pages from the `gh-pages` branch | `npm run deploy` builds, tests and force-pushes `dist/` there |
+| Hosting | GitHub Pages from the `gh-pages` branch | `npm run deploy` asks the guard (D-154), builds, tests, asks it again and force-pushes `dist/` there |
 
 Target machine: Acer Chromebook 315. Target: at least 30 frames per second at default settings.
 
@@ -180,7 +180,7 @@ tools/
                       rules included; tools/flicker-known.json lists known flicker still to fix)
   audit.mjs           cost report: untextured surfaces, triangles, draw calls, texture memory, leaks, unused files
   catalog.mjs         renders every part and texture into docs/CATALOG.md (npm run catalog)
-  deploy.mjs          publishes dist/ to gh-pages
+  deploy.mjs          publishes dist/ to gh-pages, if its guard says the copy is up to date (D-154); deploy-check.mjs tries every refusal on a pretend GitHub
   street-shots.mjs game-shots.mjs render-preview.mjs    screenshots of the built game and of single models
   body-shots.mjs      the player's own body from its eyes and from outside (shot@side, @front, @high, @hands)
   make_hand.py        builds the jointed hand (hand.glb) and its joints' axes (hands.json); no input files

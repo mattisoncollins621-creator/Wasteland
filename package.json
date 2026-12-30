@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tools/lint.mjs && node tools/smoke-test.mjs",
-    "deploy": "npm run build && npm test && node tools/deploy.mjs",
+    "test": "node tools/lint.mjs && node tools/deploy-check.mjs && node tools/smoke-test.mjs",
+    "deploy": "node tools/deploy.mjs --check && npm run build && npm test && node tools/deploy.mjs",
     "audit": "node tools/audit.mjs",
     "catalog": "node tools/catalog.mjs"
   },

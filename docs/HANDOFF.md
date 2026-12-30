@@ -40,11 +40,15 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
    checks, so run it in the background, writing to a log, and poll the log for `^FAIL`, `^FLUKE`, `^FAILED`, `Published`, `^exit`.
    A `FLUKE` (failed once, then passed twice by itself) does not stop a publish: name it in the report to Matt and fix it (his card, Dec 26).
    Before a build is published, run everything once with other dice too (`node tools/smoke-test.mjs --seed 2`).
+   **The publish guard (D-154):** the publish is refused, before the tests and again right before the push, if anything is not committed, if the
+   commit is missing anything on `origin/main`, if GitHub cannot be asked, or if `SAVE_VERSION` is lower than the live game's. The refusal says
+   what is missing: bring it in, test again, publish. `node tools/deploy.mjs --check` only asks. There is no way round it, on purpose. **To go
+   back to an older game,** undo the work with new commits on top of main (`git revert`) and leave `SAVE_VERSION` as it is, or higher.
 2. Then `git push origin HEAD`. Hold docs commits until the run has finished, so the published commit is the code
    that was tested. Publish only from a full pass.
 3. While a test or a deploy runs in the repo folder: do not build there, do not run `tools/view-shots.mjs` or the
-   helper runners there, and do not edit the check files under `tools/` (editing `src/` is safe: the run uses the
-   `dist/` it built at its start). Look first: `pgrep -fa "view-shots|smoke-test|vite"`. Stop only programs you
+   helper runners there, and do not edit anything in that folder: the tests use the `dist/` made at the start, but since D-154 a
+   change that is not committed when they end has the publish refused. Work on in a side copy (point 5). Look first: `pgrep -fa "view-shots|smoke-test|vite"`. Stop only programs you
    started. A background job can be lost if the workspace restarts.
 4. There is no `npm run lint`: use `node tools/lint.mjs`.
 5. **A side copy to build in while a pass runs:** `git worktree add /home/claude/ww -b <branch>`, with a link to the packages folder (`ln -s /home/claude/wasteland/node_modules`). Never commit that link: merged
@@ -121,7 +125,7 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 
 **The watch's shotgun** can be taken (D-152). It is a thing of its own ("The watch's shotgun", `watch_shotgun`), beside the ordinary Shotgun; the one on Gus's back is drawn by `src/gear.js` and the one in your hands by `src/guns.js`, from the same shapes. Killed instead of knocked out, whoever had it, all three say the Anybody lines. **For phase 5:** the places that must stay shut or hidden for the quests are a table in the Phase 5 tab, "Where that clashes with the story". The Pruitt house in the test town is a stand-in: nothing on its shelves is to be picked up or read (the real Volume Six is on that house's shelf, quest 9). **The laptop's limits and the open coast** are written into the Story tab's act two plan and the Map lock (the Story chat, Dec 27).
 
-**The order now:** 6 trading and fences, 7 lockpicking (before it, remind Matt about a second builder), 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them.
+**The order now:** 6 trading and fences, 7 lockpicking (one builder: Matt, Dec 29), 8 the player's condition, 9 skills, perks and backgrounds. Builds 5 to 9 keep their old numbers because the Story tab's words are marked with them.
 
 **Build C's pieces:** `src/guns.js` (`HELD`: how each gun is held, aimed, kicks and is loaded; `spotsOn`: where attachments will go), `src/gunhold.js` (both hands on it, the loading step by step, its moving parts, its sounds), `src/data/guns.json` and the two sheets of paint (from `tools/make_guns.py`), `GUNS` in `src/combat.js` (what each does), `src/models/ammo.js`, `src/data/guns.words.json` ("Phase 4 words", part 10), `src/spears.js`, `src/flare.js`, `signal` in `src/watch.js`. **A new gun** is a cut in `make_guns.py`, a row in `HELD` and in `GUNS`, its words, and a picture from `tools/make_arm_icons.py`; the wheel, the Pack, wear and fixing follow. The watch's own shotgun is `watch_shotgun`: yours to fire is `GUNS.watch_shotgun`, theirs `WATCH_GUN`. `tools/guns-check.js` tries all of it. **A check that brings the watch out** starts by clearing `memory.law`: a crime left over from an earlier check has them arrest you instead (D-142's first full run).
 
@@ -252,8 +256,8 @@ send each perk's effect.
 
 - **Builds 3, 4 and 6:** the Phase 4 tab, "Three more from Matt's cards after the reviews": a good liar keeps what they took (6), secrets fade
   after about a week of game days (6), and seven people never hit back: Hester, Faye, Eli, Amos, Price, Verna and Corwin (3 and 4; build 2 too).
-- **Before build 7:** remind Matt about a second builder. The publish guard has to be built first (the Plan tab, "Two builders at once",
-  says what `tools/deploy.mjs` must refuse). It is not built.
+- **One builder for build 7 (Matt, Dec 29).** The publish guard is built (D-154), so rule 1 of the Plan tab's "Two builders at once" is met. **Remind Matt
+  about a second builder again before phase 5 is planned.**
 - **The stealth build:** the Game needs tab, under "Quest 6: Company Property". Four rows are marked for stealth: moving by sound, throwing
   something or whistling, somebody else's noise, and fighting from behind a gate. The watch hounds cannot see, so they
   test hearing on its own. (Quest 6 itself is final and is phase 6 work.)

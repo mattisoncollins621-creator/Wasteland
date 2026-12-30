@@ -4380,6 +4380,15 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Published** as `cbfa6d2` (Dec 29): 629 checks, none of them on a second go.
 - **Not tested:** how it plays on the laptop, and the controller in the hand.
 
+**D-154. The publish guard (Dec 29).** Matt, through the Story chat: one builder stays for build 7, the guard is built before it, and a second builder is looked at again before phase 5. The rule is the Plan tab's, "Two builders at once", rule 1.
+
+- **What it refuses** (`tools/deploy.mjs`): anything not committed (it was only a warning); a commit that is missing anything on `origin/main`, which it fetches first and lists; `SAVE_VERSION` lower than the published game's; and not being able to ask GitHub, for either.
+- **When:** before the long test run (`npm run deploy` begins with `node tools/deploy.mjs --check`), and again right before the push.
+- **The published game's save version** is now the second line of the site's `version.txt` ("save 10"). The one live today does not say it, so there it is read out of the built game.
+- **No way round it.** Going back to an older game is new commits on top of main that undo the work, with `SAVE_VERSION` left alone or raised.
+- **Tried** (`tools/deploy-check.mjs`, 14 checks, three seconds, part of `npm test`) on a pretend GitHub in a temporary folder; the real one is never asked. With any one of the rules taken out, its checks fail.
+- **What it changes for the build chat:** nothing may be edited in the folder while a publish runs, `src/` included.
+
 ## Open items
 
 - **After D-153, for Matt's eyes and hands:** the neck snap and the struggle in motion; whether 6 feet is right; the mouse, with its new speed and its right button; pockets with E.
