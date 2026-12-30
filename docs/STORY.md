@@ -3665,3 +3665,145 @@ However it happens: you hand it over, it’s in your pack when they look, or the
 | Its name | The watch’s shotgun |
 | In the Pack | An old double-barrel, and the only gun the watch has. They’ll know it if they see it. |
 | It gets around | Word is going around Goodhaven that somebody’s got the watch’s shotgun. |
+
+## Phase 4 words, part 5: haggling (final, Dec 23)
+
+The page shows every number, so nobody says a price out loud. That way each line only has to be recorded once. (The bath and the laundry are part 5’s too. They come with their own build.)
+
+### Amos, now that he’s selling (build 6)
+
+In the game today, his answer to “What have you got?” says he has nothing to sell. This replaces it.
+
+Amos: “Oh, bits and pieces, same as ever. What’s out is what there is. I’m holding some flour back till I see which way the winter goes. I hope you understand. You understand.”
+
+### Haggling with Amos
+
+He does it for fun. It’s the one time he isn’t worried.
+
+- **You start:** “Oh, good. I like this part. Go on. What’s it worth to you?”
+- **Too low:** “Ha! No. But that was a good one.” / “You’re teasing me.”
+- **Getting closer:** “Warmer. Junie eats, you know. She eats a lot.” / “Well, now. Now we’re somewhere.”
+- **His patience is going:** “I’ve got a winter to get through, same as you.”
+- **His last offer:** “This is the last one. I mean it. I think I mean it.”
+- **A deal:** “Done! Oh, I enjoyed that.”
+- **A deal that hurt:** “Done. Don’t tell Junie.”
+- **You pay his first price:** “Done. You could’ve pushed me a little.”
+- **An insult of an offer:** “Now, that’s not haggling. That’s just rude.”
+- **Out of patience:** “I think I’m done. I’m sorry. It’s the price on the shelf, today.”
+- **You walk away:** “No? Well. It’ll be here. Probably.”
+- **You’re selling:** “Let me see it. Hm. What do you want for it?”
+- **He doesn’t want it:** “I couldn’t sell that. I couldn’t give that away.”
+- **He can’t afford it:** “There isn’t that much in the till. I’d have to sell you the till.”
+- **He knows it’s stolen:** He pushes it back across the counter with one finger. “I know whose that is. I sold it to them.”
+- **Sold out:** “I had one. I had one this morning.”
+
+### Haggling with Lottie (build 6)
+
+She does it because there’s nobody else at the bar.
+
+- **You start:** “You want to haggle. Over beer.” She puts the rag down. “All right. What?” (For food: “Over *stew.*”)
+- **Too low:** “I’ll pretend you coughed.” / “No.”
+- **Getting closer:** “Closer. Keep going.” / “Huh. You’ve done this before.”
+- **Her patience is going:** “You see the line behind you? There isn’t one. I’m still getting tired of this.”
+- **Her last offer:** “That’s it. After that I go talk to somebody else.”
+- **A deal:** “Sold. Damn, you’re annoying.”
+- **A deal that hurt:** “Sold. Never tell anybody I did that.”
+- **You pay her first price:** “You know you were allowed to argue.”
+- **An insult of an offer:** “That’s what I pay for the water in it.”
+- **Out of patience:** “And I’m done. It’s what it says on the board, and you can say thank you.”
+- **You walk away:** “Suit yourself. It’s a dry walk home.”
+- **You’re selling:** “I buy food, drink, and things to put them in. What’s that?”
+- **She doesn’t want it:** “What would I do with that? Hang it?”
+- **She can’t afford it:** “The till’s empty. Come back Saturday, after they’ve all been paid.”
+- **She knows it’s stolen:** “That’s got somebody’s name all over it. Not in my bar.”
+- **Sold out:** “We’re out. Have the stew. We’re never out of the stew.”
+
+**Plain ones for both,** while the jokes are resting. Amos: “A little more.” “All right. Done.” “Not at that price, I’m sorry.” Lottie: “More.” “Sold.” “Nope.”
+
+**If she’s cold with the player:** for a bath, Lottie: “Harbor’s free.” For anything else, Lottie: “Not for you.”
+
+The drifter’s lines are in part 14. Marguerite, Verna and anybody else who sells things later gets a sheet like these when their trade is built.
+
+## Phase 4 words, part 14: the drifter’s trade, his jobs, and yelling at people (final, Dec 29)
+
+For build 6. The Build chat asked for it (Dec 29). *Slanted text* is what somebody does, not something they say. The plainest line in each group is marked, for when the others are resting. The page shows every number, so nobody says a price out loud. (Sections 2 and 4, his jobs and yelling, are copied here with the second half of build 6.)
+
+### 1. The drifter, trading
+
+This is for before he hears about the coat. After that, use “Moss, trading” in The Drifter’s Photograph.
+
+**He names one price, and he doesn’t haggle (Matt, Dec 29).** Amos likes it and Lottie puts up with it, but this is a man who asked one person about his son and took the first no. He also never asks a question until the letter, so none of his lines is a question.
+
+- **The first time you trade (once):** “It’s one price,” *he says.* “I don’t go back and forth.”
+- **You start trading:** “That’s what I’ve got.” (plainest) / “Look all you want.”
+- **You’re selling him something:** “Set it down.” (plainest) / “Let me see it.”
+- **It’s stolen:** *If there’s a name scratched on it, he runs his thumb over it. He doesn’t say anything.*
+- **He doesn’t want it:** “No. I’d never get rid of it.” (plainest) / *He slides it back across the table.* “Not that.”
+- **He can’t afford it:** “I don’t have that much on me.” (plainest) / “That’s all I’ve got till somebody else comes by.”
+- **A deal:** “That works.” (plainest) / You’re buying: “All right. It’s yours.” / You’re selling: “All right. I’ll take it.”
+- **You walk away:** “All right.” (plainest) / “I’ll be here.”
+- **Sold out:** “I’m out.” (plainest) / “Somebody bought the last one.”
+
+### 3. Trying to sell somebody the watch’s shotgun
+
+Nobody buys it, and the drifter won’t either. The lines work whether or not somebody was killed for it.
+
+- **Amos:** “Oh dear. That’s the watch’s.” *He’s got both hands up off the counter.* “Put it away. Please. Before somebody comes in.”
+- **Lottie:** “That’s the watch’s gun.” *She looks at the door.* “Get it the hell out of my bar.”
+- **The drifter:** *He doesn’t touch it.* “Not that one,” *he says.* “They’d come out here looking for it.”
+
+## Phase 4 words, part 15: food, the trading page, and what’s left for build 6 (final, Dec 29)
+
+For build 6. The Build chat asked for it (Dec 29). Sections 1 to 4 go in the first half, and section 5 in the second. Sections 1, 2 and 5 are only read on screen. Sections 3 and 4 are said out loud. *Slanted text* is what somebody does.
+
+### 1. Food and drink
+
+Food gives back a little health in build 6. None of these says anything about being hungry or drunk, so they’ll still be true in build 8.
+
+| Name | What the Pack says |
+|---|---|
+| Saltwheat loaf | A round loaf, wrapped in a cloth. It’s heavier than it looks, and a little salty. |
+| Fresh fish | A whole fish, cleaned and still cold. Most people cook it first. |
+| Salted fish | Fish packed in salt until it’s stiff as a board. It keeps all winter. |
+| Pair of smoked fish | Two fish tied together at the tail, from the Mouton sisters’ smokehouse. Now your whole pack smells like smoke. |
+| Eel pie | A small pie. The crust is saltwheat, and the rest is eel. |
+| Saltwheat beer | A green bottle of saltwheat beer. Every family in town says theirs is the best. |
+
+At the bar, on the trading page only:
+
+| Name | What the page says |
+|---|---|
+| Bowl of stew | Lottie only makes the one stew. You eat it at the bar. |
+
+### 2. The trading page
+
+| Where on the page | Words |
+|---|---|
+| Company heading | Shop With A Smile! |
+| Aside under it | “You’ll never find a better price than this one.” |
+| Plain heading | The trader’s name |
+| What they have | For sale |
+| What you have | Your pack |
+| The price | Price |
+| Your offer | Your offer |
+| Making the offer | Make the offer |
+| Paying the price as it is | Pay the price |
+| Selling | Sell |
+| Their patience | Patience |
+| The money they have left | (Name) has {n} Betties |
+| The money you have | You have {n} Betties |
+| Leaving | Leave |
+
+**When you’re selling to Amos or Lottie,** “Pay the price” reads “Take the price.” **On the drifter’s page** there’s no offer and no patience, so the buttons are “Buy,” “Sell” and “Leave.”
+
+### 3. How trading starts
+
+- **Lottie:** “What have you got?” → “It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”
+- **The drifter, to trade:** “Can I see what you’ve got?” → his lines in part 14, section 1.
+- **The drifter, about a job:** “Is anybody looking for something?” → his job, or “Not today.”
+
+### 4. Amos, when you try to sell him his own things
+
+“Oh. That’s, that’s mine.” *He looks over at where it’s supposed to be, and it isn’t there.* “You’re selling me my own things.”
+
+Then you get the four replies for when an owner catches you (part 2), and his answers in part 3.

@@ -26,7 +26,8 @@ for (const n of [...only, ...not]) if (!NAMES.includes(n)) { console.error(`Ther
 const PORT = +(process.env.PORT || 4173), server = await preview({ preview: { port: PORT, strictPort: true }, build: { outDir: process.env.DIST || 'dist' } });
 // The clock is held at 9:00 (?hour=9) so every check sees the same light and the same people; the checks of the
 // clock itself let it run.
-const url = `http://localhost:${PORT}/?hour=9`, parts = {};
+// (`pier`: with one of everything on the pier, as it was before things were sold, D-155: the older checks take what they need from there. What the game is without it is tools/checks/trade.mjs's.)
+const url = `http://localhost:${PORT}/?hour=9&pier`, parts = {};
 for (const n of NAMES) { const m = await import(new URL(`${n}.mjs`, DIR)); parts[n] = { name: n, run: m.default, opts: m.opts || {} }; }
 let times = {}; try { times = JSON.parse(fs.readFileSync(TIMES, 'utf8')); } catch { /* not run here before */ }
 const launch = () => chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

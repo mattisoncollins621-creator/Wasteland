@@ -21,6 +21,7 @@ import WORDS from './data/arms.words.json';
 import GUN_WORDS from './data/guns.words.json';
 import CLOTHES from './data/clothes.words.json';
 import STEALTH_WORDS from './data/stealth.json';
+import TRADE_WORDS from './data/trade.json';
 
 export const ITEMS = {
   mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true, worth: 1, about: 'A heavy mug. It breaks if you throw it, and people hear it.' },
@@ -72,6 +73,10 @@ export const ITEMS = {
   // (Thrown, its rag is lit first: src/blaze.js, D-138. Its line for this page is the Story chat's to write.)
   molotov: { name: 'Molotov', lb: 1.6, kind: 'weapon', hold: true, worth: 9, about: 'A green beer bottle, half full of lamp oil, with a rag in the neck. Once it’s lit, don’t hang on to it.' },
   bandage: { name: 'Bandage', lb: 0.1, kind: 'aid', heals: 10, mendsLimbs: true, worth: 4, about: 'A clean bandage. Use it to get some health back and help a hurt arm or leg. It does more the better your Medicine.' },
+  // Food and drink (phase 4, build 6, D-155; src/models/food.js, src/eat.js). Their names and what is said of each are the Story chat's (src/data/trade.json). eats: how much
+  // health the whole of it gives back, a third with each bite; leaves: what you are left holding. Hunger, and food going off (`f`), come in build 8.
+  loaf: { lb: 1.8, kind: 'food', hold: true, eats: 9, worth: 2 }, fresh_fish: { lb: 1.6, kind: 'food', hold: true, eats: 5, worth: 2 }, salted_fish: { lb: 0.9, kind: 'food', hold: true, eats: 7, worth: 3 },
+  smoked_fish: { lb: 0.5, kind: 'food', hold: true, eats: 8, worth: 3 }, eel_pie: { lb: 1.4, kind: 'food', hold: true, eats: 12, worth: 4 }, beer: { lb: 1.7, kind: 'food', hold: true, eats: 3, leaves: 'bottle', worth: 2 },
   // Clothes and armor (phase 4, build D, D-148): one thing in each of five places, and what you wear is what is seen on you (`look`: what src/base.js calls it).
   // Their names and what is said of each are the Story chat's (src/data/clothes.words.json). stops: how much of a blow each stops, by where it lands (the sum is in
   // src/character.js `stopped`); front: only from in front; clubs: how much better against something blunt; wear: hundredths it wears for each point of harm that
@@ -157,4 +162,5 @@ export const item = (kind) => ITEMS[kindOfKey(kind)] || { name: kindOfKey(kind),
 for (const [k, t] of Object.entries(GUN_WORDS.names)) ITEMS[k].name = t; for (const [k, t] of Object.entries(GUN_WORDS.items)) ITEMS[k].about = t;      // (and build C's: the guns and what they fire)
 Object.assign(ITEMS.lamp_oil, STEALTH_WORDS.oil); Object.assign(ITEMS.watch_shotgun, { name: STEALTH_WORDS.gun.name, about: STEALTH_WORDS.gun.about });      // (and stealth's: D-152)
 for (const [k, [name, about]] of Object.entries(CLOTHES.items)) Object.assign(ITEMS[k], { name, about });      // (and build D's: clothes and armor)
+for (const [k, w] of Object.entries(TRADE_WORDS.food)) if (ITEMS[k]) Object.assign(ITEMS[k], w);      // (and build 6's: food and drink; the stew is not a thing you carry)
 for (const [k, t] of Object.entries(WORDS.items)) ITEMS[k].about = t;      // (what is said of build B's things is kept with the rest of its words)

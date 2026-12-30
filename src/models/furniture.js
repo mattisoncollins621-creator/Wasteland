@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, shared, lambert } from './kit.js';
 import { M } from './materials.js';
+import { FOOD, FOOD_KINDS } from './food.js';
 
 const add = (g, m) => (g.add(m), m);
 const wood = () => M.woodTop(), sage = () => M.sage(), cream = () => M.siding();
@@ -370,6 +371,8 @@ const KINDS = {
     const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen()); wax.position.y = 0.075; wax.name = 'wax'; g.add(wax);
     return g;
   },
+  // (Food and drink, D-155: src/models/food.js.)
+  ...Object.fromEntries(FOOD_KINDS.map((k) => [k, () => FOOD[k]()])),
 };
 
 /**
@@ -391,6 +394,7 @@ const HOLDS = {
   jug: { bar: [0.124, 0.152], tube: 0.011, turn: -0.55 },
   bowl: { under: 'cup' }, plate: { under: 'tray' }, candle: { under: 'tray' },
   lantern: { bail: [0, 0.29], tube: 0.004 }, lamp_oil: { bail: [0.022, 0.212], tube: 0.0035 },
+  loaf: { under: 'cup' }, eel_pie: { under: 'cup' }, fresh_fish: { under: 'tray' }, salted_fish: { under: 'tray' }, smoked_fish: { under: 'tray' },
 };
 /** A loose tableware item, centred on its middle, and its half size (for its physics box). */
 export const TABLEWARE = Object.keys(KINDS);

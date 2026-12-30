@@ -640,6 +640,9 @@ export class Area {
     return this._addDynamic(id, mesh, half, pos, { density: LOOSE_WEAPONS.has(kind) || isGun(kind) ? 2 : 0.8 });
   }
 
+  /** `d` is `who`'s to sell (src/trade.js): bought or stolen, it is gone from here, and there is another in its place a few days on (`brokenAt`, as for a broken thing). */
+  sell(d, who) { if (!d) return d; d.sale = who; const L = ((this.forSale ??= {})[who] ??= []), k = kindOf(d.id); if (!L.includes(k)) L.push(k); return d; }
+
   /** The height of the ground (or the floor, or whatever fixed thing is there) under a point: looked for from a
    *  little above `y` down to 3 m under it. Returns `y` itself where there is nothing. */
   floorAt(x, y, z) {

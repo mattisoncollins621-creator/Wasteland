@@ -31,7 +31,7 @@ export default async ({ page2, check, fs, os, nodePath }) => {
     check(Fl.on?.every(Boolean) && Fl.ground >= 1, 'a flare that hits somebody sets them on fire, and one shot at the ground burns there');
     check(Wh.on === 8 && Wh.took?.join() === 'true,shotgun' && Wh.swapped?.join() === 'true,company_pistol' && Wh.saved?.join() === 'company_pistol,1,7' && Wh.loaded?.join() === 'speargun,1,0' && Wh.old?.join() === 'revolver,4' && Wh.key?.[0] && Wh.lamp?.join() === 'true,true' && Wh.lampDown?.join() === 'true,false', `the wheel holds eight of them; each keeps what is loaded in it, in a save too, and an older save's revolver is read; a light goes on burning in your left hand beside a small gun and is set down for a long one (${J(Wh)})`);
     // (An earlier check has taken the revolver by now, or not.)
-    const nine = (Pl.town || []).map((x) => x[0]).filter((x) => x !== 'revolver-1').sort().join(), first = kinds.filter((k) => k !== 'revolver' && k !== 'watch_shotgun').map((k) => `${k}-1`).sort().join();
+    const nine = (Pl.town || []).map((x) => x[0]).filter((x) => x !== 'revolver-1' && !x.endsWith('-4')).sort().join(), first = kinds.filter((k) => k !== 'revolver' && k !== 'watch_shotgun').map((k) => `${k}-1`).sort().join();
     check(nine === first && Pl.pub?.[0]?.join() === 'shotgun-2,lottie,55' && Pl.store?.[0]?.join() === 'lever_rifle-2,amos,40' && Pl.house?.[0]?.join() === 'hunting_rifle-2,odessa,45' && Pl.ammo >= 6 && Pl.molotov, `one of each by the pier, with its ammunition (${Pl.ammo}); and old guns at home, worn and somebody's: ${J([Pl.pub, Pl.store, Pl.house])}`);
   }
 };

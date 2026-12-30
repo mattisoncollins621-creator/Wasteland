@@ -17,7 +17,7 @@ const server = await preview({ root, build: { outDir: process.env.DIST || 'dist'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await (await browser.newContext({ viewport: { width: +w, height: +h } })).newPage();
 const seen = new Set(); page.on('pageerror', (e) => { const k = String(e.stack || e).slice(0, 700); if (!seen.has(k)) { seen.add(k); console.log('PAGE ERROR', k); } });
-page.on('console', (m) => { if (m.type() === 'log' && m.text().startsWith('>')) console.log(m.text()); });
+page.on('console', (m) => { if (m.type() === 'log' && m.text().startsWith('>') || m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log(m.text().slice(0, 900)); });
 await page.exposeFunction('__snap', (name) => page.screenshot({ path: `${out}/${name}.png` }).then(() => true));
 await page.addInitScript(() => {
   const raf = window.requestAnimationFrame.bind(window), real = performance.now.bind(performance); let own = false, now = 0, id = 0; const due = new Map();

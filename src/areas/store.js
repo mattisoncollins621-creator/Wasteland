@@ -72,6 +72,7 @@ export async function buildStore() {
   a.place(F.makeShelves(2.0, 2.1, 3), [W / 2 - 0.2, 0, 1.9], { collider: 'parts', rotY: -Math.PI / 2, pad: -0.05 });
   for (const [x, z] of [[3.3, 3.95], [3.3, 3.35]]) a.place(F.makeBarrel(), [x, 0, z]);
   const RACK = [[-2.42, 3.82], [-1.5, 3.82]]; for (const [x, z] of RACK) a.place(F.makeTable(), [x, 0, z], { pad: -0.05 });      // (under the shop window: the clothes he has, D-148)
+  const FOOD_AT = [-0.5, 3.82]; a.place(F.makeTable(), [FOOD_AT[0], 0, FOOD_AT[1]], { pad: -0.05 }); { const c = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.006, 0.8), M.linen()); c.position.set(FOOD_AT[0], 0.763, FOOD_AT[1]); c.receiveShadow = true; look(c, [0, 0, 0]); }      // (food: D-155)
   look(makeRug(1.5), [-0.3, 0, 2.3]);
   { const m = wearMark('water_ring', 1.0); m.rotation.x = -Math.PI / 2; m.position.set(0.9, 0.004, 3.0); look(m, [0, 0, 0]); }
 
@@ -85,16 +86,22 @@ export async function buildStore() {
   a.thing('sickle-1', 'sickle', [-2.9, 1.06, 0.4]); a.thing('torch-1', 'torch', [0.42, TOP + 0.05, cz + 0.12]); a.thing('torch-2', 'torch', [0.4, TOP + 0.05, cz + 0.03]); a.thing('mending_kit-1', 'mending_kit', [1.22, TOP + 0.06, cz + 0.05]);
   // Clothes (build D, D-148; the Story chat's places for them, part 11): pants along the window, tops in front of them, and a cap and gloves on the crate by the counter. His, until he
   // sells things (build 6).
-  const lay = (kind, x, y, z, yaw) => { const d = a.thing(`${kind}-1`, kind, [x, y + FOLDED[kind][1] + 0.004, z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); };
+  const lay = (kind, x, y, z, yaw) => { const d = a.sell(a.thing(`${kind}-1`, kind, [x, y + FOLDED[kind][1] + 0.004, z]), 'amos'); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); };
   ['canvas_pants', 'wool_pants', 'denim_pants', 'patched_pants'].forEach((k, i) => lay(k, RACK[i >> 1][0] + (i % 2 ? 0.21 : -0.21), 0.775, 4.03, Math.PI + [0.05, -0.04, 0.03, -0.06][i]));
   ['navy_sweater', 'rust_coat', 'red_shirt', 'oiled_jacket'].forEach((k, i) => lay(k, RACK[i >> 1][0] + (i % 2 ? 0.21 : -0.21), 0.775, 3.6, Math.PI + [-0.04, 0.05, -0.05, 0.03][i]));
   lay('knit_cap', -2.42, 0.5, 0.47, 2.6); lay('fingerless_gloves', -2.17, 0.5, 0.44, 2.9);
+  // Food, on a cloth on a table of its own by the door (D-155): bread, and what comes off the boats. And bandages, a few rounds, and two more tools to work with.
+  for (const [k, n, x, z, yaw] of [['loaf', 1, -0.295, 0.25, 0.06], ['loaf', 2, 0.0, 0.26, 1.6], ['loaf', 3, 0.295, 0.25, 3.1], ['salted_fish', 1, -0.24, -0.04, 0.12], ['salted_fish', 2, 0.12, -0.05, 0.2], ['fresh_fish', 1, -0.2, -0.28, -0.05], ['smoked_fish', 1, 0.3, -0.22, 1.35], ['smoked_fish', 2, 0.14, -0.27, 0.1]]) {
+    const d = a.sell(a.thing(`${k}-${n}`, k, [FOOD_AT[0] + x, 0.79, FOOD_AT[1] + z]), 'amos'); d.body.setTranslation({ x: FOOD_AT[0] + x, y: 0.768 + d.half[1], z: FOOD_AT[1] + z }, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); }
+  for (const [k, n, x, y, z, yaw] of [['bandage', 1, 0.14, TOP, cz + 0.2, 0.2], ['bandage', 2, 0.25, TOP, cz + 0.22, -0.3], ['ammo_box', 1, -1.86, TOP, cz + 0.1, 0.2], ['ammo_box', 2, -1.87, TOP, cz - 0.05, -0.15], ['gutting_knife', 1, -2.86, 1.0, 0.55, 1.5], ['pry_bar', 1, -2.36, 0.5, 0.29, 1.52]]) {
+    const d = a.sell(a.thing(`${k}-${n}`, k, [x, y + 0.05, z]), 'amos'); d.body.setTranslation({ x, y: y + d.half[1] + 0.004, z }, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); }
+  for (const id of ['sickle-1', 'torch-1', 'torch-2', 'mending_kit-1']) a.sell(a.dynamics.find((d) => d.id === id), 'amos'); a.sell(a.dynamics.find((d) => /^lantern-/.test(d.id)), 'amos');
   for (const [x, z] of [[-2.9, 0.4], [-2.3, 0.45]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);
   a.crate(`crate-${c++}`, [-2.9, 0.75, 0.4], 0.5);
   // (Amos's own rifle, on the chest at the foot of his bed: D-142.)
   { const d = a.thing('lever_rifle-2', 'lever_rifle', [-3.05, 0.55, BED_Z + 1.45]); d.marks = { w: 40 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
   // (Lamp oil, D-152: a can on the counter and one on the floor at its end. He has it until act one's quests are in: then he runs out, docs/STORY.md.)
-  a.thing('lamp_oil-1', 'lamp_oil', [0.68, TOP + 0.115, cz - 0.03]); a.thing('lamp_oil-2', 'lamp_oil', [1.72, 0.115, cz + 0.05]);
+  for (const [n, x, y, z] of [[1, 0.68, TOP + 0.115, cz - 0.03], [2, 1.72, 0.115, cz + 0.05]]) a.sell(a.thing(`lamp_oil-${n}`, 'lamp_oil', [x, y, z]), 'amos');
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 16 });

@@ -10,15 +10,15 @@ import { firstName } from './character.js';
 /** Every condition and action there is, for the lint: a name the data uses must begin with one of these. */
 export const TALK_NAMES = {
   cond: ['tone:', 'dead:', 'has:', 'at:table', 'first', 'job:minds', 'job:lastDown', 'job:owed', 'job:on', 'job:open',
-    'fav:p:offer', 'fav:p:give', 'fav:p:ready', 'fav:p:handed', 'fav:b:offer', 'fav:b:have', 'fav:b:done', 'fav:b:taken', 'fav:b:fayeSaw', 'pq:'],
-  act: ['met', 'job:start', 'job:pay', 'job:quit', 'fav:p:asked', 'fav:p:start', 'fav:p:offer', 'fav:p:done', 'fav:b:asked', 'fav:b:start', 'fav:b:done', 'fav:b:fayeSaid', 'fav:b:fact:pay', 'pq:'],
+    'fav:p:offer', 'fav:p:give', 'fav:p:ready', 'fav:p:handed', 'fav:b:offer', 'fav:b:have', 'fav:b:done', 'fav:b:taken', 'fav:b:fayeSaw', 'pq:', 'trade:here'],
+  act: ['met', 'job:start', 'job:pay', 'job:quit', 'fav:p:asked', 'fav:p:start', 'fav:p:offer', 'fav:p:done', 'fav:b:asked', 'fav:b:start', 'fav:b:done', 'fav:b:fayeSaid', 'fav:b:fact:pay', 'pq:', 'trade:open'],
 };
 
 /**
  * job, favors, pq: the three pieces of work; witness; director (who is dead); player; quests: the handbook's
  * sheets; memory: the saved memories (who you have met is kept there).
  */
-export function makeTalkRules({ job, favors, pq, witness, director, player, quests, memory }) {
+export function makeTalkRules({ job, favors, pq, witness, director, player, quests, memory, trade = null }) {
   const met = () => (memory.met ??= {});
   const key = (c) => c.id || 'f' + (c.npc?.index ?? 0);
   return {
@@ -26,6 +26,7 @@ export function makeTalkRules({ job, favors, pq, witness, director, player, ques
       const [a, b, d] = token.split(':'), n = c.npc, F = favors.state;
       if (a === 'pq') return pq.cond(token.slice(3), c);
       if (a === 'tone') return c.tone === b;
+      if (a === 'trade') return !!trade?.().open(n);                      // (at their counter, or behind their bar: src/trade.js)
       if (a === 'dead') return !!director.dead?.has(b);
       if (a === 'has') return player.sheet.count(b) > 0;
       if (a === 'at') return favors.atTable(n);
@@ -57,6 +58,7 @@ export function makeTalkRules({ job, favors, pq, witness, director, player, ques
       const [a, b, d] = token.split(':'), n = c.npc, F = favors.state;
       if (a === 'pq') return pq.act(token.slice(3), c);
       if (a === 'met') { met()[key(c)] = true; return; }
+      if (a === 'trade') { if (c.tone !== 'cold') trade().show(n, c.talk.state.text); return; }      // (somebody cold with you sells you nothing)
       if (a === 'job') {
         if (b === 'start') return job.start();
         if (b === 'pay') return job.pay();

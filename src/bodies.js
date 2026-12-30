@@ -103,9 +103,9 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
   /** Who sees the body `n` this moment (never the sisters at their work, the hostile, the body itself). */
   const seers = (n, A = area()) => { const p = n.fightPos(_b).clone(), S = shown(p, A); return A.npcs.filter((m) => m !== n && m.senses && !m.gunman && !m.hostile && !m.sister && seenBy(m, p, A, S)); };
   /** A body's place is outside town when nowhere people stand, sit or work is near it. */
-  const wild = (p, A) => !A.spots.some((s) => !s.temp && Math.hypot(s.seat.x - p[0], s.seat.z - p[2]) < BODIES.wild);
+  const wild = (p, A) => !A.spots.some((s) => !s.temp && !s.camp && Math.hypot(s.seat.x - p[0], s.seat.z - p[2]) < BODIES.wild);
   /** Hidden: no place people stand, sit or work has a line to it (so nobody finds it while you are elsewhere). */
-  const hidden = (p, A) => (A.tall?.inside(p[0], p[2]) || 0) > 0.12 || !A.spots.some((s) => !s.temp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
+  const hidden = (p, A) => (A.tall?.inside(p[0], p[2]) || 0) > 0.12 || !A.spots.some((s) => !s.temp && !s.camp && Math.hypot(s.approach.x - p[0], s.approach.z - p[2]) < BODIES.hidFrom && Math.abs(s.approach.y - p[1]) < 3 && A.lineOfSight([s.approach.x, s.approach.y + 1.5, s.approach.z], [p[0], p[1] + 0.25, p[2]]));
   const found = (rec, quiet = false) => { if (rec.found != null) return; rec.found = Math.round(clock.total); rec.call = rec.found + Math.round(rand(...BODIES.call)); if (!quiet) slip?.(rec.who[0] === 'p' ? PEOPLE[rec.who.slice(2)]?.name : null); api.lastFound = rec; };
 
   const api = {
@@ -136,6 +136,8 @@ export function makeBodies({ save, player, area, witness, director, gore, say, s
     /** Free to take from: someone who was trying to kill you (the drifter; anyone hostile). Otherwise it is theirs,
      *  or their family's once they are dead, and taking it is theft if it is seen (step 6's rule). */
     free(n) { return !!n.gunman || !!n.hostile; },
+    /** Whether they came after you first (the drifter does only if he is given a reason, D-155: his pockets are no crime to go through either way, but it is not said that he did). */
+    began(n) { return n.gunman ? !GUNMAN.peace || !!n.gunman.angry : !!n.hostile; },
     /** `count` of a line of `n`'s pack (or their Betties: key 'money') goes to you. Returns what was taken, or null. */
     take(n, key, count = 1) {
       const s = n.sheet, mine = player.sheet, who = whoOf(n), P = (mem().pockets[who] ??= { gone: [] });

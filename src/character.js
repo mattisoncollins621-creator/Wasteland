@@ -212,9 +212,11 @@ export function clothe(sheet, look) {
   for (const s of ['top', 'bottom']) { const k = garment(s, look?.[s]) || garment(s, s === 'top' ? 'sweater' : 'canvas'); if (!sheet.stack(k)) sheet.add(k); sheet.equip(k); }
   return sheet;
 }
+/** What a new player has to spend: enough for a few days' bread, and not for anything to shoot with (until build 9 makes it a choice at the start). D-155. */
+export const START_MONEY = 30;
 /** A new player: base attributes, the clothes chosen on the page where they are made, a satchel, two bandages. The creator replaces the attributes. */
 export function newPlayer(name = '', attributes = {}, look = null) {
-  return clothe(new Character({ name, attributes, gear: { pack: 'satchel' }, pack: { bandage: 2 } }), look);
+  return clothe(new Character({ name, attributes, gear: { pack: 'satchel' }, pack: { bandage: 2 }, money: START_MONEY }), look);
 }
 
 /** Share out the creator's points: every attribute 1..10 and the total exactly the base fives plus the points. */

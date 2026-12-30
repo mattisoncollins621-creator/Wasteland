@@ -1363,6 +1363,54 @@
    }
   ]
  },
+ "eat": {
+  "gain": 0.5,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_eat_1.ogg"
+   },
+   {
+    "file": "ludo_eat_2.ogg"
+   },
+   {
+    "file": "ludo_eat_3.ogg"
+   }
+  ]
+ },
+ "chew": {
+  "gain": 0.4,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_chew_1.ogg"
+   },
+   {
+    "file": "ludo_chew_2.ogg"
+   }
+  ]
+ },
+ "drink": {
+  "gain": 0.5,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_drink_1.ogg"
+   },
+   {
+    "file": "ludo_drink_2.ogg"
+   }
+  ]
+ },
+ "cork": {
+  "gain": 0.55,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_cork.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

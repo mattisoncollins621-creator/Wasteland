@@ -31,7 +31,7 @@ export function makeSnuff({ save, area, player, dark, shards, soundAt, done = ()
     /** On arriving: which lamps and bulbs there are, and how the save has them. */
     enter() {
       const A = area(); place = A; list = []; asked = null; const m = mem(); if (!A) return;
-      A.streetLights?.points.forEach((p, i) => { if (!p.moves) list.push({ key: `${A.id}:${i}`, i, at: new THREE.Vector3(p.x, p.y, p.z), r: LAMP_OUT.hit[p.pane ? 0 : 1], low: !!p.low, how: 'on' }); });
+      A.streetLights?.points.forEach((p, i) => { if (!p.moves && !p.fire) list.push({ key: `${A.id}:${i}`, i, at: new THREE.Vector3(p.x, p.y, p.z), r: LAMP_OUT.hit[p.pane ? 0 : 1], low: !!p.low, how: 'on' }); });
       (A.lamps || []).forEach((l, i) => { const g = l.light.parent; let glass = null, halo = null; g.traverse((o) => { if (o.material === M.bulbGlass()) glass = o; if (o.isSprite) halo = o; }); if (glass && halo) list.push({ key: `${A.id}:b${i}`, i, bulb: l, glass, halo, at: l.light.getWorldPosition(new THREE.Vector3()), r: SNUFF.bulb, how: 'on' }); });
       api.due(true); for (const L of list) if (m[L.key]) set(L, m[L.key][0]);
     },

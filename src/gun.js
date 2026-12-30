@@ -45,6 +45,21 @@ export function gunMesh() {
   }
   return m;
 }
+let hide = null;
+/** What a revolver hangs in at somebody's side (D-155), in the gun's own space: a leather sleeve round the barrel and under the cylinder, and the strap it hangs by, which goes up and in under the coat. */
+export function holsterMesh() {
+  if (!hide) {
+    // (Rings round the barrel, from under the cylinder down to past the muzzle: [along, middle, half as high, half as wide].)
+    const R = [[-0.052, 0.045, 0.034, 0.027], [-0.1, 0.05, 0.027, 0.023], [-0.17, 0.054, 0.021, 0.018], [-0.226, 0.057, 0.016, 0.014]], n = 10, P = [], at = ([z, y, h, w], k) => { const a = k / n * Math.PI * 2; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; };
+    const quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i + 1 < R.length; i++) for (let k = 0; k < n; k++) quad(at(R[i], k), at(R[i + 1], k), at(R[i + 1], k + 1), at(R[i], k + 1));
+    const E = R[R.length - 1]; for (let k = 1; k + 1 < n; k++) P.push(...at(E, 0), ...at(E, k + 1), ...at(E, k));
+    // (The strap, on the side the body is on.)
+    const strap = (z0, x0, z1, x1, w, t) => { const y = 0.044, c = (x, s, z) => [x, y + s * w / 2, z]; for (const [x, f] of [[0, 1], [-t, -1]]) { const q = [c(x0 + x, -1, z0), c(x0 + x, 1, z0), c(x1 + x, 1, z1), c(x1 + x, -1, z1)]; f > 0 ? quad(...q.reverse()) : quad(...q); } for (const s of [-1, 1]) { const q = [c(x0, s, z0), c(x0 - t, s, z0), c(x1 - t, s, z1), c(x1, s, z1)]; s > 0 ? quad(...q.reverse()) : quad(...q); } };
+    strap(-0.09, -0.017, 0.03, -0.021, 0.05, 0.004); strap(0.03, -0.021, 0.12, -0.075, 0.05, 0.004);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); hide = [g, new THREE.MeshLambertMaterial({ color: 0x6b4d33, side: THREE.DoubleSide })];
+  }
+  const m = new THREE.Mesh(...hide); m.castShadow = true; m.name = 'holster'; return m;
+}
 /** A whole round, nose along -z (the way it goes into a chamber from behind), for a hand to carry to the gun. */
 export function roundMesh() {
   const g = new THREE.Group(), C = gunInfo.cylinder; if (!C) return g;

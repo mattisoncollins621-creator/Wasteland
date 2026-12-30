@@ -44,7 +44,7 @@ export function makeFavors({ memory, player, area, witness, standing, dead, tabl
     s.favors.banner ??= { state: 'none', taken: null, seen: false };
     return s.favors;
   };
-  const can = (n) => !!n?.sheet?.alive && n.senses && !BUSY.has(n.state) && !n.gunman;
+  const can = (n) => !!n?.sheet?.alive && n.senses && !BUSY.has(n.state) && !(n.gunman && n.hostile);
   const atTable = (n) => Math.hypot(n.obj.position.x - table[0], n.obj.position.z - table[1]) < FAVORS.pamphlets.table;
   const banners = (A) => A.swingers.filter((s) => s.obj.name === 'banner_hang');
   const left = () => FAVORS.pamphlets.count - F().pamphlets.given.length;

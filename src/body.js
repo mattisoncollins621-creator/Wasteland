@@ -27,6 +27,8 @@ import { placeArm, SHRUG } from './reach.js';
 import { weaponMesh } from './bar.js';
 import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
 import { tableware } from './models/furniture.js';
+import { FOOD, spoon as foodSpoon } from './models/food.js';
+import { EAT } from './eat.js';
 import { markThing, bindOf, takeMarks, bloodied } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
@@ -316,7 +318,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.picking || player.takedown;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.takedown;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -405,7 +407,7 @@ export class PlayerBody {
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
-    this.fixShown(player, goals); this.fillShown(player, goals);
+    this.fixShown(player, goals); this.fillShown(player, goals); this.eatShown(player, goals);
     // (The roll of bandage in your fingers.)
     if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
     if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
@@ -519,6 +521,7 @@ export class PlayerBody {
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
     }
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
+    if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
     // Mending a net (D-140, src/amends.js): a fold of it held up in the left hand, the needle through it and drawn tight with the right, as Eli does it.
     if (player.mending) {
@@ -823,6 +826,56 @@ export class PlayerBody {
     if (!this.fillObj) { this.fillObj = ['lantern', 'lamp_oil'].map((k) => { const m = tableware(k).mesh, w = new THREE.Group(); m.children[0].position.set(0, 0, 0); w.add(m); w.matrixAutoUpdate = false; w.traverse((o) => { o.frustumCulled = false; }); this.scene.add(w); return w; }); }
     const l = this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), [A, B] = this.fillObj;
     A.matrix.makeBasis(g.V.R, UP, new THREE.Vector3().crossVectors(g.V.R, UP)).setPosition(g.lamp.clone().add(l)); B.matrix.makeBasis(g.X1, g.Y1, g.Z1).setPosition(g.P.clone().add(r)); for (const o of [A, B]) { o.matrixWorldNeedsUpdate = true; o.visible = true; }
+  }
+  /**
+   * Eating and drinking (D-155, src/eat.js). A loaf or a fish in both hands, brought up to your mouth and bitten; a pie or a bowl with a spoon in the right, from the food to
+   * your mouth and back; a bottle by its body, tipped up over you. Your mouth is just under the view, so what goes to it goes out at the foot of the picture.
+   */
+  eatGoals(player, out, { frame, at, palmOn, dirn }) {
+    const X = player.eating, V = frame(0.8), S = this.scale, H = X.how, u = X.u, low = -0.34 * (1 - smooth(0, 1, X.on)), chew = 0.004 * Math.sin(X.t * 13) * smooth(0.55, 0.7, u) * (1 - smooth(0.9, 1, u));
+    if (H === 'bite') {
+      // Up to the mouth, a tug at it, and down again while you chew.
+      const long = { loaf: 0.118, fresh_fish: 0.12, salted_fish: 0.105, smoked_fish: 0.07 }[X.kind], loaf = X.kind === 'loaf', up = smooth(0, 0.34, u) * (1 - smooth(0.5, 0.8, u)), tug = smooth(0.4, 0.46, u) * (1 - smooth(0.46, 0.62, u));
+      const C = at(V, 0.005, (loaf ? -0.27 + 0.085 * up : -0.215 + 0.085 * up) - 0.02 * tug + low + chew, (0.43 - 0.215 * up + 0.03 * tug) * S), tilt = loaf ? 0.25 + 0.75 * up : 0.95 - 0.15 * up, c = Math.cos(tilt), s = Math.sin(tilt);
+      // (A loaf with its top turned to you, bitten on the near side; a fish across you, its flank to your eyes and its back to your mouth, its head to the left.)
+      const X1 = loaf ? V.R.clone().negate() : V.R.clone(), Z1 = V.F.clone().multiplyScalar(c).addScaledVector(V.U, s), Y1 = new THREE.Vector3().crossVectors(Z1, X1);
+      const mid = loaf ? 0.035 : 0;
+      for (const sg of [-1, 1]) {
+        const side = V.R.clone().multiplyScalar(sg), g = C.clone().addScaledVector(side, long).addScaledVector(Y1, mid).addScaledVector(Z1, loaf ? 0.012 : 0.004), n = loaf ? side.clone().multiplyScalar(-0.86).addScaledVector(Y1, 0.5).normalize() : side.clone().multiplyScalar(-0.3).addScaledVector(Y1, -0.95).normalize(), f = loaf ? Z1.clone().addScaledVector(side, -0.12).normalize() : Z1.clone().multiplyScalar(0.6).addScaledVector(side, -0.72).normalize();
+        out[sg < 0 ? 'l' : 'r'] = palmOn(sg, loaf ? g : g.addScaledVector(Y1, 0.016), f, n, loaf ? 'cup' : 'grip', 1, loaf ? 0.09 : 0.08);
+      }
+      this.eatAt = { C, X1, Y1, Z1, base: loaf ? 0.05 : X.kind === 'fresh_fish' ? 0.03 : 0.012 }; return out;
+    }
+    if (H === 'spoon') {
+      // The tin in your left hand, or the bowl on the bar with your left hand to the side of it.
+      const bar = !!X.at, F0 = frame(0), B = bar ? new THREE.Vector3(X.at.x, X.at.y + (0.06 * (X.on < 1 && X.t < 1 ? 1 - smooth(0, 0.8, X.on) : 0)), X.at.z)  : at(V, -0.075, -0.255 + low, 0.4 * S), up = bar ? UP.clone() : V.U.clone(), fr = bar ? F0.F.clone() : new THREE.Vector3().crossVectors(up, V.R).normalize(), deep = bar ? 0.046 : 0.04;
+      out.l = bar ? palmOn(-1, B.clone().addScaledVector(F0.R, -0.074).addScaledVector(UP, 0.034), F0.F.clone().addScaledVector(F0.R, 0.25).normalize(), F0.R.clone().addScaledVector(UP, 0.25).normalize(), 'cup', 1, 0.09)
+        : palmOn(-1, B.clone().addScaledVector(up, 0.002).addScaledVector(V.R, -0.012), V.F.clone().addScaledVector(V.R, 0.35).normalize(), up.clone(), 'cup', 1, 0.095);
+      // The spoon: down into it, up to the mouth, a moment there, and back.
+      const lift = smooth(0.26, 0.5, u) * (1 - smooth(0.68, 0.95, u)), dig = smooth(0.02, 0.14, u) * (1 - smooth(0.18, 0.3, u)), D = B.clone().addScaledVector(up, deep + 0.03 - 0.034 * dig).addScaledVector(fr, 0.018 - 0.03 * dig).addScaledVector(bar ? F0.R : V.R, 0.012), M = at(V, 0.01, -0.105, 0.155 * S), P = D.lerp(M, lift).addScaledVector(V.U, 0.035 * Math.sin(lift * Math.PI) + (bar ? 0 : 0) + low * 0.4);
+      const h0 = dirn(V, 0.62, 0.7, -0.35), h1 = dirn(V, 0.72, -0.32, 0.62), Hd = h0.lerp(h1, smooth(0.15, 0.85, lift)).normalize(), G = P.clone().addScaledVector(Hd, 0.125);
+      // (Its bowl is level when there is something in it.)
+      const Zs = UP.clone().addScaledVector(Hd, -Hd.y).normalize(), Xs = new THREE.Vector3().crossVectors(Hd, Zs).normalize();
+      const fd = new THREE.Vector3().crossVectors(Hd, V.R).normalize(); if (fd.dot(V.F) < 0) fd.negate(); fd.addScaledVector(V.R, -0.55).normalize(); const nn = V.R.clone().multiplyScalar(-0.8).addScaledVector(UP, -0.4).normalize();
+      out.r = palmOn(1, G, fd, nn, 'grip', 1, 0.08); out.r.bent = 0.4; out.r.elbow = dirn(V, 0.8, -1, 0.1);
+      this.eatAt = { C: B, X1: bar ? F0.R.clone().negate() : V.R.clone().negate(), Y1: up, Z1: bar ? F0.F.clone() : fr, base: 0, bar, spoon: { P, Xs, Hd, Zs } }; return out;
+    }
+    // Drinking: the cork out first, with your left hand; then its neck to your mouth, and the bottle tipped up over it.
+    const up = smooth(0, 0.3, u) * (1 - smooth(0.68, 0.95, u)), gulp = up > 0.9 ? 0.006 * Math.sin(X.t * 11) : 0, far = at(V, 0.1, -0.36 + low, 0.42 * S), axis0 = UP.clone().addScaledVector(V.R, -0.12).normalize(), axis1 = dirn(V, -0.1, -0.42 + gulp * 6, -0.9), Yb = axis0.clone().lerp(axis1, up).normalize(), neck = at(V, 0.012, -0.085, 0.115 * S);
+    const foot = far.lerp(neck.clone().addScaledVector(Yb, -0.284), smooth(0, 1, up)).addScaledVector(V.F, 0.06 * Math.sin(up * Math.PI)), Rb = V.R.clone().addScaledVector(Yb, -V.R.dot(Yb)).normalize(), Fb = new THREE.Vector3().crossVectors(Rb, Yb);       // (Fb is toward you with the bottle upright)
+    const G = foot.clone().addScaledVector(Yb, 0.095); out.r = palmOn(1, G.clone().addScaledVector(Rb, 0.036), Fb.clone().negate().addScaledVector(Yb, 0.12).normalize(), Rb.clone().negate(), 'grip', 1, gripAlong(0.036));
+    const k = X.cork, cork = foot.clone().addScaledVector(Yb, 0.3 + 0.12 * smooth(0.86, 1, k)).addScaledVector(V.R, -0.1 * smooth(0.9, 1, k)); if (X.t < 1.25) { const w = smooth(0, 0.35, k), away = smooth(0.95, 1.25, X.t), p = at(V, -0.28, -0.4, 0.3).lerp(cork, w * (1 - away)); out.l = palmOn(-1, p.addScaledVector(UP, 0.012), dirn(V, 0.75, -0.05, 0.5), new THREE.Vector3(0, -1, 0).addScaledVector(V.R, 0.35).normalize(), 'grip', 1, 0.085); }
+    this.eatAt = { C: foot, X1: Rb, Y1: Yb, Z1: Fb, base: 0 }; return out;
+  }
+  /** What you are eating, where your hands really have it, with the bites that are gone out of it. */
+  eatShown(player, goals) {
+    const X = player.eating, g = X && this.eatAt; if (!g) { if (this.eatObj) for (const o of Object.values(this.eatObj)) o.visible = false; if (!X) this.eatAt = null; return; }
+    this.eatObj ??= {}; const n = X.kind === 'beer' ? (X.open ? 1 : 0) : X.bites, key = `${X.kind}${n}`, wrap = (m) => { m.matrixAutoUpdate = false; m.traverse((o) => { o.frustumCulled = false; o.castShadow = false; }); this.scene.add(m); return m; };
+    for (const [k, o] of Object.entries(this.eatObj)) o.visible = k === key; const m = (this.eatObj[key] ??= wrap(FOOD[X.kind](n))); m.visible = true;
+    // (Held: moved by as much as the hands fell short of where they were wanted.)
+    const l = goals.l && this.arm.l.set !== false ? this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p) : _b.set(0, 0, 0), r = goals.r ? this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p) : _a.set(0, 0, 0), off = g.bar ? new THREE.Vector3() : X.how === 'bite' ? l.clone().add(r).multiplyScalar(0.5) : X.how === 'spoon' ? l.clone() : r.clone();
+    m.matrix.makeBasis(g.X1, g.Y1, g.Z1).setPosition(g.C.clone().addScaledVector(g.Y1, -g.base).add(off)); m.matrixWorldNeedsUpdate = true;
+    if (g.spoon) { const s = (this.eatObj.spoon ??= wrap(foodSpoon())); s.visible = true; for (const c of s.children) if (c.name.startsWith('load_')) c.visible = c.name === `load_${X.kind}` && X.u > 0.16 && X.u < EAT.at.spoon; s.matrix.makeBasis(g.spoon.Xs, g.spoon.Hd, g.spoon.Zs).setPosition(g.spoon.P.clone().add(r)); s.matrixWorldNeedsUpdate = true; }
   }
   /** Armor being fixed (D-148): off you and folded, on the flat of your left hand or on the workbench under it, and the right goes over it with the rag. */
   fixCloth(player, out, { frame, at, palmOn }) {

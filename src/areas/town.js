@@ -3,6 +3,8 @@
 // beach and the tidal plant out on its concrete apron. Buildings are built in code from Matt's Gemini pictures
 // (src/models/), ground is Matt's Gemini textures. +z runs down the street toward the sea.
 import * as THREE from 'three';
+import { makeCampfire, makeCampFlames, makeCampTable, makeLeanTo, CAMP_TABLE } from '../models/camp.js';
+import { PIER_STOCKED } from '../config.js';
 import { Area } from '../area.js';
 import { NPC } from '../npc.js';
 import { loadCharacters } from '../assets.js';
@@ -21,6 +23,7 @@ import { makeWorkbench, WORKBENCH } from '../models/workbench.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
 import * as K from '../models/market.js';
+import { makeCrate } from '../models/crate.js';
 import * as S from '../models/street.js';
 import { makePostBanner, makePoster, wearMark } from '../models/signs.js';
 import { onWall } from '../models/kit.js';
@@ -48,6 +51,8 @@ const pubDoor = toWorld([PUB.doorX, PUB.d / 2], PUB_AT, PUB_ROT);
 export const DOG_HOME = [-48, 0, 15];
 // The gunman's camp (step 5b, D-080): out past the east end of town, on the far side from the dog.
 export const DRIFTER_CAMP = { pos: [46, 0, -8], yaw: -Math.PI / 2 };
+/** His table, his fire, the box he sits on by it and the canvas he sleeps under: x, z, and which way each is turned. (D-155) */
+export const CAMP = { table: [45.38, -8], fire: [45.1, -5.35], seat: [46.35, -5.0, -1.85], bed: [48.0, -8.6, -Math.PI / 2] };
 export const PUB_EXIT = { pos: [pubDoor[0] + 2.2, 0, pubDoor[1]], yaw: -Math.PI / 2 };
 // Doors into the store and the houses (phase 1, step 1). Out = in front of the door, facing away from the building.
 const STORE_AT = [7.5 + STORE.d / 2, -14.6], STORE_ROT = -Math.PI / 2;     // front on the street line (x = 7.5)
@@ -435,7 +440,13 @@ export async function buildTown(settings) {
     for (const [dx, dz, r, make] of [[1.6, 1.4, 0.5, K.makeCargoStack], [-2.6, -2.2, 2.2, K.makeCargoStack], [0.8, -3.4, -0.6, K.makeHandcart], [-5.5, 2.5, 1.1, K.makeCargoStack], [-8, -1.5, 0.2, K.makeCargoStack]])
       a.place(make(), [cx + dx, 0, cz + dz], { rotY: r, collider: make === K.makeHandcart ? [0.9, 0.8, 1.3] : [1.3, 1.1, 1.0] });
     a.place(S.makePlankFence(3.2, false), [cx + 3.4, 0, cz - 0.6], { rotY: Math.PI / 2, collider: [3.2, 1.6, 0.12] });
-    gp.circle('dirt', cx, cz, 3.2, 0.8); }
+    gp.circle('dirt', cx, cz, 3.2, 0.8);
+    // What he lives by, since he sells things (D-155): his table, between him and whoever comes out from town; a fire to one side of it, with a box to sit on; his bed.
+    const T = CAMP.table, F_ = CAMP.fire, yaw = DRIFTER_CAMP.yaw; a.place(makeCampTable(), [T[0], 0, T[1]], { rotY: yaw, collider: [CAMP_TABLE.wide, CAMP_TABLE.top, CAMP_TABLE.deep], nav: false }); a.box([0.3, 0.8, CAMP_TABLE.wide], [T[0] - 0.16, 0.4, T[1]], { visible: false });      // (as he sees it, it is only its far side: he stands right up to it)
+    spotShade(T[0], T[1], 0.6, 0.9);
+    a.place(makeCampfire(), [F_[0], 0, F_[1]], { collider: [1.0, 0.95, 1.0] }); gp.circle('dirt', F_[0], F_[1], 1.5, 0.7); a.place(makeCrate(0.45), [CAMP.seat[0], 0, CAMP.seat[1]], { rotY: CAMP.seat[2], collider: [0.45, 0.45, 0.45], nav: false, touch: true });      // (the fire is as tall as it is hot: at its real height people walked over it)
+    a.place(makeLeanTo(), [CAMP.bed[0], 0, CAMP.bed[1]], { rotY: CAMP.bed[2], collider: 'none' }); a.box([2.16, 1.5, 1.8], [CAMP.bed[0], 0.75, CAMP.bed[1]], { visible: false, rotY: CAMP.bed[2] }); for (const s of [-1, 1]) a.box([0.4, 1.3, 0.56], [CAMP.bed[0] - 1.12, 0.65, CAMP.bed[1] + s * 1.25], { visible: false, rotY: CAMP.bed[2] });
+    const flames = makeCampFlames(), at = new THREE.Group(); at.position.set(F_[0], 0, F_[1]); at.add(flames.object); a.group.add(at); a.tickers.push((dt, t) => flames.tick(t)); lampAt.push({ x: F_[0], y: 0.75, z: F_[1], ground: 0, fire: true, strength: 1.15 }); a.campfire = [F_[0], 0.3, F_[1]]; }
 
   // --- Painting the ground: where the street, the square, the paths, the wet ground and the beach are ---
   const rnd = gp.rand(99);
@@ -510,35 +521,17 @@ export async function buildTown(settings) {
   // The workbench on the quay (D-141, src/wear.js): between the stalls and Odessa's bench, its front to the street and the water.
   { const [x, z, r] = WORKBENCH_AT; a.place(makeWorkbench(), [x, 0, z], { rotY: r, collider: [WORKBENCH.w, WORKBENCH.top, WORKBENCH.d] }); spotShade(x, z, 0.9, 0.6); gp.circle('dirt', x + Math.sin(r) * 0.8, z + Math.cos(r) * 0.8, 1.0, 0.7); mark('workbench', x, 0, z, r);
     a.workbench = { x, z, yaw: r, top: WORKBENCH.top, at: toWorld([WORKBENCH.work[0], WORKBENCH.work[2]], [x, z], r), stand: toWorld([WORKBENCH.work[0], WORKBENCH.stand], [x, z], r) }; }
-  // The hand weapons (D-141). One of each in a row at the head of the pier, on its east side, free to take, until things are sold (build 6); with two torches and two kits.
-  for (const [k, x, z] of [['boat_hook', -5.35, 1.3], ['shovel', -4.95, 1.55], ['torch', -5.85, 1.52], ['gaff', -4.9, 1.82], ['torch', -5.75, 1.75], ['pipe', -4.8, 2.06], ['watch_club', -5.55, 2.03], ['baton', -4.75, 2.28], ['belaying_pin', -5.4, 2.25], ['sickle', -4.68, 2.55], ['gutting_knife', -5.2, 2.48], ['mending_kit', -4.6, 2.85], ['mending_kit', -4.92, 2.83]])
-    a.thing(`${k}-${k === 'torch' && x > -5.8 || k === 'mending_kit' && x < -4.7 ? 2 : 1}`, k, [x, 0.12, QUAY + z]);
+  // The pier's things to try out: one of each hand weapon, gun and piece of armor, free to take. Since things are sold (D-155) they are there only with `?pier` on the end of the
+  // address (Matt's card, Dec 29: "Gone, plus a test link").
+  if (PIER_STOCKED) stockPier(a);
+  // What the drifter has laid out on his table (D-155; src/trade.js): x along it, z toward whoever has come to look. There is another of each a few days after one goes.
+  for (const [k, x, z, yaw] of [['machete', -0.2, 0.18, 1.62], ['homemade_gun', -0.33, -0.04, 0.22], ['flare_gun', 0.31, 0.15, 0.4], ['flare_pair', 0.49, 0.12, 0.5], ['revolver', 0.16, -0.07, -0.35], ['ammo_box', 0.46, -0.09, 0.3]]) {
+    const d = a.thing(`${k}-4`, k, [CAMP.table[0] - z, CAMP_TABLE.top + 0.06, CAMP.table[1] + x]); d.body.setTranslation({ x: CAMP.table[0] - z, y: CAMP_TABLE.top + d.half[1] + 0.006, z: CAMP.table[1] + x }, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); d.owner = 'drifter'; a.sell(d, 'drifter');
+  }
   // And a few where people use them, which are somebody's: Odessa's knife on the workbench, the boat hook and the gaff out by the boats, the Pruitts' shovel by their house; and a pipe that is nobody's, by the plant.
   for (const [id, k, x, y, z, owner, yaw] of [['gutting_knife-3', 'gutting_knife', ...onWorkbench(-0.3, -0.04), 'odessa', -0.1], ['boat_hook-3', 'boat_hook', PIER_X + 1.45, 0.12, QUAY + 8.2, 'odessa', Math.PI / 2 - 0.05], ['gaff-3', 'gaff', PIER_X + 1.0, 0.12, QUAY + 11.6, 'junie', 0.5], ['shovel-3', 'shovel', -8.2, 0.12, 2.6, 'eli', 0.4], ['pipe-3', 'pipe', 13.4, 0.12, QUAY - 1.7, null, 1.1]]) {
     const d = a.thing(id, k, [x, y, z]); if (!d) continue; d.owner = owner; d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
   }
-  // A pry bar on the pier, by the cargo, to test with (D-133): the drifter carries the other one.
-  a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X + 0.45, 0.12, QUAY + 3.6]);
-  // (And three molotovs beside them: until lamp oil comes in a can, build 5, they are found and not made. D-138.)
-  for (const [i, x, z] of [[1, 0.72, 4.3], [2, 0.86, 4.52], [3, 0.7, 4.7]]) a.thing(`molotov-${i}`, 'molotov', [PIER_X + x, 0.2, QUAY + z]);
-  // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
-  a.thing('lamp_oil-1', 'lamp_oil', [PIER_X - 0.3, 0.23, QUAY + 4.72]);      // (and a can of lamp oil by them, for the lanterns on the boats: anybody's. D-152)
-  a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
-  a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);
-
-  // The other guns (build C, D-142): one of each across from the row of weapons, on the west side of the pier, with something to load each of them with. Free to
-  // take, as those are, until things are sold (build 6). The old ones people keep at home are in their homes (house.js, pub.js, store.js).
-  for (const [k, x, z, yaw] of [['shotgun', -1.25, 2.05, 1.5], ['hunting_rifle', -1.22, 2.4, 1.62], ['lever_rifle', -1.3, 2.74, 1.53], ['speargun', -1.24, 3.1, 1.6], ['sawed_off', -1.55, 3.48, 1.45], ['homemade_gun', -1.0, 3.46, 1.7], ['flare_gun', -1.68, 3.86, 1.5], ['company_pistol', -1.3, 3.88, 1.62],
-    ['shell_bundle', -0.5, 2.04, 0.3], ['shell_bundle', -0.62, 3.5, 1.1], ['rifle_strip', -0.44, 2.4, 0.4], ['ammo_box', -0.55, 2.72, 0.5], ['spear_bundle', -0.2, 3.12, 1.5], ['flare_pair', -0.92, 3.84, 0.9], ['company_tin', -0.66, 3.95, 0.6]]) {
-    const n = k === 'ammo_box' ? 2 : k === 'shell_bundle' && z > 3 ? 2 : 1, d = a.thing(`${k}-${n}`, k, [PIER_X + x, 0.1, QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
-  }
-
-  // Armor to try out (build D, D-148), past the hand weapons on the same side. The apron belongs on a hook in the smokehouse and the diver's jacket at the salvage yard (phase 5), and
-  // in the finished game the Company's vest and helmet are only in main quest 6: here for now (Matt, Dec 27: "Putting them on the pier to try out is fine for now").
-  // (On a table: people walked through them on the planks, and took them along. On the west side it stood where people go into the rowboat.)
-  { const [x0, z0] = [PIER_X + 1.48, QUAY + 3.72], top = 0.775; a.place(F.makeTable(), [x0, 0, z0], { collider: [0.95, 0.8, 0.95] });
-    for (const [k, x, z, yaw] of [['company_vest', 0.14, -0.2, -Math.PI / 2], ['company_helmet', -0.29, -0.2, -1.3], ['diver_jacket', 0.18, 0.22, Math.PI], ['leather_apron', -0.24, 0.24, 3.0]]) { const d = a.thing(`${k}-1`, k, [x0 + x, top + FOLDED[k][1] + 0.004, z0 + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); } }
-
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });
   { const p = toWorld([STORE.doorX, STORE.d / 2 + 0.8], STORE_AT, STORE_ROT);
@@ -549,6 +542,12 @@ export async function buildTown(settings) {
   }
 
   a.finalize({ cs: 0.3, ch: 0.15 });
+
+  // The drifter's three places in his camp (D-155): behind his table, at his fire, and sat on his box beside it. Nobody else's (`camp`: a body out here is still a long way out of town).
+  { const [tx, tz] = CAMP.table, [fx, fz] = CAMP.fire, [sx, sz, sr] = CAMP.seat, own = { owner: 'drifter', camp: true };
+    a.addSpot('work', [tx + 0.66, 0, tz], DRIFTER_CAMP.yaw, { ...own, name: 'camp-table', work: { do: 'rest', at: [tx + 0.25, CAMP_TABLE.top + 0.006, tz] } });
+    a.addSpot('work', [fx + 0.55, 0, fz - 1.0], Math.atan2(-0.55, 1.0), { ...own, name: 'camp-fire', work: { do: 'fire', at: [fx, 0.2, fz] } });
+    a.addSpot('sit', [sx, 0, sz], sr, { ...own, name: 'camp-seat', seatH: 0.42, approach: [sx + Math.sin(sr) * 0.75, 0, sz + Math.cos(sr) * 0.75] }); }
 
   // --- Spots ---
   benches.forEach(([x, z, rot], i) => {
@@ -635,4 +634,32 @@ export async function buildTown(settings) {
   await loadCreatures();
   a.addCreature('dog', DOG_HOME, { yaw: 1.2 });
   return a;
+}
+
+/** One of everything there is to fight with and wear, on the pier and outside the pub: for trying things out (`?pier`, src/config.js). */
+function stockPier(a) {
+  // The hand weapons (D-141). One of each in a row at the head of the pier, on its east side, free to take; with two torches and two kits.
+  for (const [k, x, z] of [['boat_hook', -5.35, 1.3], ['shovel', -4.95, 1.55], ['torch', -5.85, 1.52], ['gaff', -4.9, 1.82], ['torch', -5.75, 1.75], ['pipe', -4.8, 2.06], ['watch_club', -5.55, 2.03], ['baton', -4.75, 2.28], ['belaying_pin', -5.4, 2.25], ['sickle', -4.68, 2.55], ['gutting_knife', -5.2, 2.48], ['mending_kit', -4.6, 2.85], ['mending_kit', -4.92, 2.83]])
+    a.thing(`${k}-${k === 'torch' && x > -5.8 || k === 'mending_kit' && x < -4.7 ? 2 : 1}`, k, [x, 0.12, QUAY + z]);
+  // A pry bar on the pier, by the cargo, to test with (D-133): the drifter carries the other one.
+  a.thing('pry_bar-1', 'pry_bar', [PIER_X + 0.1, 0.12, QUAY + 4.2]); a.thing('machete-1', 'machete', [PIER_X + 0.45, 0.12, QUAY + 3.6]);
+  // (And three molotovs beside them: until lamp oil comes in a can, build 5, they are found and not made. D-138.)
+  for (const [i, x, z] of [[1, 0.72, 4.3], [2, 0.86, 4.52], [3, 0.7, 4.7]]) a.thing(`molotov-${i}`, 'molotov', [PIER_X + x, 0.2, QUAY + z]);
+  // A revolver and a box of rounds, lying outside the pub door for the test town (D-080): the first gun to find.
+  a.thing('lamp_oil-1', 'lamp_oil', [PIER_X - 0.3, 0.23, QUAY + 4.72]);      // (and a can of lamp oil by them, for the lanterns on the boats: anybody's. D-152)
+  a.thing('revolver-1', 'revolver', [PUB_EXIT.pos[0] + 1.1, 0.25, PUB_EXIT.pos[2] + 1.3]);
+  a.thing('ammo_box-1', 'ammo_box', [PUB_EXIT.pos[0] + 0.8, 0.25, PUB_EXIT.pos[2] + 1.6]);
+
+  // The other guns (build C, D-142): one of each across from the row of weapons, on the west side of the pier, with something to load each of them with. Free to
+  // take, as those are, until things are sold (build 6). The old ones people keep at home are in their homes (house.js, pub.js, store.js).
+  for (const [k, x, z, yaw] of [['shotgun', -1.25, 2.05, 1.5], ['hunting_rifle', -1.22, 2.4, 1.62], ['lever_rifle', -1.3, 2.74, 1.53], ['speargun', -1.24, 3.1, 1.6], ['sawed_off', -1.55, 3.48, 1.45], ['homemade_gun', -1.0, 3.46, 1.7], ['flare_gun', -1.68, 3.86, 1.5], ['company_pistol', -1.3, 3.88, 1.62],
+    ['shell_bundle', -0.5, 2.04, 0.3], ['shell_bundle', -0.62, 3.5, 1.1], ['rifle_strip', -0.44, 2.4, 0.4], ['ammo_box', -0.55, 2.72, 0.5], ['spear_bundle', -0.2, 3.12, 1.5], ['flare_pair', -0.92, 3.84, 0.9], ['company_tin', -0.66, 3.95, 0.6]]) {
+    const n = k === 'ammo_box' ? 2 : k === 'shell_bundle' && z > 3 ? 2 : 1, d = a.thing(`${k}-${n}`, k, [PIER_X + x, 0.1, QUAY + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
+  }
+
+  // Armor to try out (build D, D-148), past the hand weapons on the same side. The apron belongs on a hook in the smokehouse and the diver's jacket at the salvage yard (phase 5), and
+  // in the finished game the Company's vest and helmet are only in main quest 6: here for now (Matt, Dec 27: "Putting them on the pier to try out is fine for now").
+  // (On a table: people walked through them on the planks, and took them along. On the west side it stood where people go into the rowboat.)
+  { const [x0, z0] = [PIER_X + 1.48, QUAY + 3.72], top = 0.775; a.place(F.makeTable(), [x0, 0, z0], { collider: [0.95, 0.8, 0.95] });
+    for (const [k, x, z, yaw] of [['company_vest', 0.14, -0.2, -Math.PI / 2], ['company_helmet', -0.29, -0.2, -1.3], ['diver_jacket', 0.18, 0.22, Math.PI], ['leather_apron', -0.24, 0.24, 3.0]]) { const d = a.thing(`${k}-1`, k, [x0 + x, top + FOLDED[k][1] + 0.004, z0 + z]); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); } }
 }

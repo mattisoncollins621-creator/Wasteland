@@ -54,7 +54,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   const run = (list) => { for (const t of list || []) if (typeof t === 'function') t(S && ctx()); else rules.act(t, ctx()); };
   const nodeOf = (to) => (typeof to === 'function' ? to() : typeof to === 'string' ? DATA.nodes[to] : to);
   const fill = (text) => String(text).replace(/\{(\w+)\}/g, (m, k) => { const v = DATA.vars?.[k] ?? rules.vars(ctx())[k]; return v == null ? '' : fill(v); }).replace(/\s+$/, '');
-  const nameOf = (n) => (n.person ? n.person.name.split(' ')[0] : 'Townsperson');
+  const nameOf = (n) => (n.person ? n.person.name.split(' ')[0] : n.gunman ? 'The drifter' : 'Townsperson');
   const greeting = (n, t) => {
     const own = rules.greeting?.(n, t); if (own) return own;          // (a greeting something has changed: Odessa's by name, D-097)
     const set = DATA.greetings[n.person?.id] || DATA.greetings.townsfolk, lines = set[t] || set.neutral; return `“${lines[(n.index ?? 0) % lines.length]}”`;
@@ -106,11 +106,11 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     return [...own, ...more];
   };
   const leaveOf = () => S.node.leave || (S.isHub || S.node.then === 'hub' ? hub().leave : null) || { you: DATA.walkAway };
-  const talkFor = (text) => { S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
+  const talkFor = (text) => { if (!text) return; S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
 
   function render() {
     elWho.textContent = nameOf(S.npc);
-    elText.innerHTML = `<p>${shown(S.text)}</p>`;
+    elText.innerHTML = S.text ? `<p>${shown(S.text)}</p>` : '';      // (the drifter says nothing until he is asked something)
     let items;
     if (S.view === 'answer') items = [{ label: S.over ? leaveOf().you : DATA.back, act: S.over ? 'leave' : 'back' }];
     else {

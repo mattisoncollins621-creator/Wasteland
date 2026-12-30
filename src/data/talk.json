@@ -176,6 +176,7 @@
     },
     "lottie": {
       "topics": [
+        { "you": "What have you got?", "if": ["trade:here"], "say": "“It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”", "do": ["trade:open"], "cold": "“Not for you.”" },
         { "you": "How’s business?", "say": "“Up. People drink when the lights are on, and they drink more when they’re off.” *She shrugs.* “I’d still rather they were on.”", "cold": "“Better when you’re not in it.”" },
         { "you": "Heard anything lately?", "say": "“I hear everything. Half of it’s true and the other half’s better.” {gossip}" },
         { "you": "You rent a room to the Cult.", "say": "“I rent a room to a woman who pays on time, drinks tea and folds her own sheets. If the devil kept a room that tidy I’d take his money too.”" },
@@ -185,7 +186,8 @@
     },
     "amos": {
       "topics": [
-        { "you": "What have you got?", "say": "“Oh, bits and pieces, same as ever. Not much I can sell you right now, sorry to say. What Junie’s crew brings up goes on the stall and it’s gone by noon. And the rest, the flour, the lamp oil, the canned goods, well. I’m holding onto that till I see which way the winter goes. I hope you understand. You understand.”", "cold": "“Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” *He glances around to see who’s watching.*" },
+        { "you": "What have you got?", "if": ["trade:here"], "say": "“Oh, bits and pieces, same as ever. What’s out is what there is. I’m holding some flour back till I see which way the winter goes. I hope you understand. You understand.”", "do": ["trade:open"], "cold": "“Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” *He glances around to see who’s watching.*" },
+        { "you": "What have you got?", "if": ["!trade:here", "tone:cold"], "say": "“Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” *He glances around to see who’s watching.*", "cold": "“Oh. I’m closing up. Well, not closing. But I’m busy. Sorry.” *He glances around to see who’s watching.*" },
         { "you": "You’d take the Cult’s deal?", "say": "“I’d take the lights, yes. I don’t love the rest of it, I want to be clear about that. But, well. It’s one small office. One desk. And against that you’ve got a whole winter in the dark, the cold room gone, the fish spoiling on the dock. I’ve run the numbers. I run them every night, and I keep getting the same answer.”" },
         { "you": "Odessa thinks it won’t stop at an office.", "say": "“She’s probably right. She usually is.” *He sighs.* “And if they ask for more, we talk again. They’ve been reasonable so far.” *He doesn’t sound sure.* “I have to think that’ll hold. I don’t know what else to think.”" },
         { "you": "How’s Junie?", "if": ["!dead:junie"], "say": "“Stronger than me, louder than me, and she thinks I’m a coward.” *He straightens something on the counter.* “She might be right. But she’s never gone hungry, so.”" },

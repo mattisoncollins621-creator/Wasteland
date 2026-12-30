@@ -17,7 +17,7 @@
  *  row: things within this many pixels of the nearest count as being in the same row or column. */
 export const NAV = { repeat: [0.42, 0.16], push: 0.55, row: 14, scroll: 900 };     // scroll: pixels a second, the right stick pushed all the way
 /** The parts of a menu: the ring keeps to one when moving up and down. */
-const ZONES = 'nav, section.page, .cpanel, .card, #packabout, #readerbody';
+const ZONES = 'nav, section.page, .cpanel, .card, #packabout, #tradedeal, #readerbody';
 
 const CAN = 'button, select, input:not([type=file]), summary, [data-nav]';
 const shows = (el) => !el.disabled && el.getClientRects().length > 0;

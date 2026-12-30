@@ -9,7 +9,7 @@ import { makeCharacter, makePerson, validLook, PICTURES, clips, sitForward, sitB
 import { NPC as CFG } from './config.js';
 import { FIGHT, PARRY, BEAT, GUNS, shoot, shotChance, inFront } from './combat.js';
 import { SENSES, sees } from './senses.js';
-import { gunMesh, gunTurn, gunTick } from './gun.js';
+import { gunMesh, holsterMesh, gunTurn, gunTick } from './gun.js';
 import { WatchGear } from './gear.js';
 import { texture } from './models/kit.js';
 import { GORE } from './gore.js';
@@ -201,7 +201,9 @@ export const FISTS = { on: 9, off: 11 };      // metres from the eye within whic
 export const YIELDS = { stay: [5, 8], back: 0.9, near: 3.2, kneels: 0.85, beg: [16, 24], leave: 6, calm: 2.2, again: 0.6 };
 /** States in which their feet and arms are the fight's own (src/bout.js). */
 const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);
-export const GUNMAN = { range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
+// peace (D-155; the Story chat, Dec 29: he sells things, so he no longer shoots at whoever he sees): he has nothing against you until you give him a reason, which is a weapon
+// in your hand in his camp, taking what is his, or hitting him; off, he is what he was before that (tools/checks/page.mjs: what the older checks were written for).
+export const GUNMAN = { peace: true, range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, guns: 38, look: 1007, duck: 0.85 };
 const STAND_ANIMS = ['Idle_Loop', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_FoldArms_Loop'];
 
 const _ha = new THREE.Vector3(), _hb = new THREE.Vector3(), _lv = new THREE.Vector3(), _lq = new THREE.Quaternion();
@@ -316,12 +318,12 @@ export class NPC {
   }
   talkEnd() { if (this.pointing) { this.pointing = null; this.handsOn(null); } const w = this.talkWas; this.talkWas = null; if (this.work?.live) this.work.live.wait = false; if (w?.moving && w.name && (this.state === 'walk' || this.state === 'stroll')) this.play(w.name); }
   /** Whether they mean the player harm without being given a reason (the gunman). */
-  get hostile() { return !!this.gunman && this.sheet.alive; }
+  get hostile() { return !!this.gunman && this.sheet.alive && (!GUNMAN.peace || !!this.gunman.angry); }
   /** A noise reached them. The gunman turns to it and is on his guard; a shot sends anyone else running. */
   onHeard(pos, by, kind) {
     if (by === this.area.hero) this.aware = Math.max(this.aware, SENSES.heard);
     if (kind === 'crash' || kind === 'bump') { this.heardCrash(pos); return; }
-    if (this.gunman) { if (this.state !== 'gun') { this.heardAt = { x: pos.x, z: pos.z, t: 4 }; if (kind === 'shot' && by === this.area.hero) this.aware = 1; } }
+    if (this.gunman) { if (this.state !== 'gun') { this.heardAt = { x: pos.x, z: pos.z, t: 4 }; if (kind === 'shot' && by === this.area.hero && this.hostile) this.aware = 1; } }
     else if (kind === 'shot') this.scare(by, WITNESS.scare);
   }
   /** Something broke within hearing (DISTRACT): a townsperson looks that way for a moment; the drifter, if he is at
@@ -332,8 +334,10 @@ export class NPC {
     if (this.state !== 'act' || this.aware >= 1 || G.disarmed || this.curious || Math.hypot(pos.x - G.home.x, pos.z - G.home.z) > DISTRACT.far) { if (this.state !== 'gun') this.heardAt = { x: pos.x, z: pos.z, t: 4 }; return; }
     const to = this.area.onNav(pos.x, pos.y, pos.z), p = this.obj.position;
     this.curious = { t: DISTRACT.time, x: to.x, z: to.z };
-    this.sendTo(NPC.point(to, 'stand', Math.atan2(to.x - p.x, to.z - p.z)), { anim: 'Pistol_Idle_Loop' });
+    this.sendTo(NPC.point(to, 'stand', Math.atan2(to.x - p.x, to.z - p.z)), { anim: this.atEase });
   }
+  /** How he stands with nothing going on: his gun in his hand while he is on his guard (null: as anyone does, D-155). */
+  get atEase() { return this.hostile ? 'Pistol_Idle_Loop' : null; }
   /** Run from `by` for a while (they heard a shot, or saw something they want no part of). */
   scare(by, calm) {
     if (this.gear) return false;                                // (the watch do not run from it: they come and see. src/watch.js)
@@ -424,20 +428,20 @@ export class NPC {
   }
 
   // ---- The gunman (D-080) ----
-  makeGunman({ loaded = GUNS.revolver.chamber, health = null, armed = true } = {}) {
+  makeGunman({ loaded = GUNS.revolver.chamber, health = null, armed = true, angry = false } = {}) {
     const p = this.obj.position;
-    this.gunman = { loaded, phase: 'close', t: 0, shots: 0, burst: 2, sees: false, los: 0, lost: 0, last: new THREE.Vector3(), at: null, repath: 0, home: p.clone(), homeYaw: this.yaw };
+    this.gunman = { loaded, phase: 'close', t: 0, shots: 0, burst: 2, sees: false, los: 0, lost: 0, last: new THREE.Vector3(), at: null, repath: 0, home: p.clone(), homeYaw: this.yaw, angry };
     this.name = this.sheet.name = 'Drifter'; this.brave = true;
     this.sheet.skills.guns = GUNMAN.guns;
     if (health != null) this.sheet.health = Math.min(this.sheet.maxHealth, health);
     this.gunTaken = !armed;
-    this.gun = gunMesh(); this.area.group.add(this.gun);
+    this.gun = gunMesh(); this.sheath = holsterMesh(); this.area.group.add(this.gun, this.sheath);
     this.hand = null; this.obj.traverse((o) => { if (o.isBone && o.name === 'hand_r' && !this.hand) this.hand = o; });
     if (this.spot && !this.spot.temp) this.spot.claimedBy = null;
     // (He was made as someone arriving at a point, who is sent strolling: that order is taken back. It was not, until
     // D-083, and he slid off across the town in his standing pose to wherever the stroll was going.)
     this.agent.resetMoveTarget(); this.target = null; this.going = null;
-    this.spot = NPC.point(p, 'stand', this.yaw); this.state = 'act'; this.timer = 1e9; this.actAnim = 'Pistol_Idle_Loop'; this.play('Pistol_Idle_Loop', { fade: 0 });
+    this.spot = NPC.point(p, 'stand', this.yaw); this.state = 'act'; this.timer = 1e9; this.actAnim = this.atEase; this.play(this.atEase || 'Idle_Loop', { fade: 0 });
   }
   /** He has seen the player (or been hit): the gun comes up. */
   /** Whether he has his gun still, and a hand to fire it with; and a bar. */
@@ -454,6 +458,7 @@ export class NPC {
     if (this.gaveUp) { if (this.sheet.health > this.sheet.maxHealth * 0.8) this.gaveUp = false; else { if (this.state !== 'yield' && this.state !== 'flee' && this.state !== 'hit') { this.foe = foe; this.calm = Math.max(this.calm, 10); this.runFrom(this.area); } return; } }
     if (this.gunTaken && !G.disarmed) { if (this.hasBar) this.toBar(foe); else { this.foe = foe; this.calm = Math.max(this.calm, 12); this.runFrom(this.area); } return; }      // (no gun: his bar, or his legs)
     if (G.disarmed) { this.foe = foe; this.runFrom(this.area); return; }        // his gun arm is gone (D-086): he can only run
+    if (foe && foe === this.area.hero && !G.angry) G.angry = true;
     if (this.state !== 'gun') this.area.onAlarm?.(this);
     this.takeUp(null); this.foe = foe; this.state = 'gun'; this.spot = null; this.fightMode(true); this.agent.maxSpeed = BRAWL.jog * this.sheet.moveFactor;
     G.phase = phase; G.t = phase === 'close' ? 0 : rand(...GUNMAN.cover); G.at = null; G.lost = 0; G.shots = 0; G.burst = Math.round(rand(...GUNMAN.burst));
@@ -465,7 +470,7 @@ export class NPC {
     this.state = 'act'; this.spot = NPC.point(this.obj.position); this.timer = 1e9;
     // (Indoors he came in after you: with you lost, he goes back out the way he came, and to his camp.)
     if (G.exit) this.leaving = true;
-    this.sendTo(NPC.point(G.home, G.exit ? 'exit' : 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' });
+    this.sendTo(NPC.point(G.home, G.exit ? 'exit' : 'stand', G.homeYaw), { anim: this.atEase });
   }
   /** Somewhere near him to stand where the one he is fighting cannot see him: the nearest of a ring of places. */
   findCover(area, fp) {
@@ -1009,7 +1014,8 @@ export class NPC {
     if (this.fetch && this.sure && !this.carried) this.setCarry(true);         // (what the story has them carry, they carry)
     this.fetch = this.shed = false;
     const from = this.spot;
-    const to = this.dest || area.freeSpot(from) || from || NPC.point(this.randomPlace(area));
+    // (The drifter has a camp, and does not wander the town: with nowhere to be, he is where he lives. D-155.)
+    const to = this.dest || (this.gunman ? NPC.point(this.gunman.home, 'stand', this.gunman.homeYaw) : area.freeSpot(from)) || from || NPC.point(this.randomPlace(area));
     this.dest = null;
     if (from?.claimedBy === this) from.claimedBy = null;
     if (!to.temp) to.claimedBy = this;
@@ -2062,14 +2068,14 @@ export class NPC {
     if (this.curious) {
       const C = this.curious; C.t -= dt;
       if (this.state === 'gun' || this.state === 'hit' || this.state === 'down' || this.state === 'flee' || this.state === 'fight' || this.state === 'burn') this.curious = null;
-      else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: 'Pistol_Idle_Loop' }); }
+      else if (C.t <= 0) { this.curious = null; const G = this.gunman; this.sendTo(NPC.point(G.home, 'stand', G.homeYaw), { anim: this.atEase }); }
     }
     // A witness who is still on their feet tells someone before long; the gunman, at his camp, watches and listens.
     if (this.saw && this.senses && !this.swim && (this.saw.tell -= dt) <= 0) { const s = this.saw; this.saw = null; area.onTold?.(this, s.kind, s); }
     if (this.gunman && this.state !== 'gun' && this.state !== 'hit' && this.state !== 'down' && this.state !== 'burn' && this.state !== 'fight' && !(this.state === 'flee' && this.calm > 0)) {
       const hero = area.hero;
-      if (this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);
-      else if (this.heardAt && this.state === 'act' && this.spot) { this.spot.yaw = Math.atan2(this.heardAt.x - o.position.x, this.heardAt.z - o.position.z); if ((this.heardAt.t -= dt) <= 0) { this.heardAt = null; this.spot.yaw = this.gunman.homeYaw; } }
+      if (this.hostile && this.aware >= 1 && hero?.sheet?.alive && !hero.gone && !hero.safe) this.alarm(hero);
+      else if (this.heardAt && this.state === 'act' && this.spot?.temp) { this.spot.yaw = Math.atan2(this.heardAt.x - o.position.x, this.heardAt.z - o.position.z); if ((this.heardAt.t -= dt) <= 0) { this.heardAt = null; this.spot.yaw = this.gunman.homeYaw; } }
     }
     if (this.state === 'gun') { this.gunfight(dt, area); return; }
     if (this.state === 'swim') {
@@ -2132,7 +2138,7 @@ export class NPC {
       }
       if (this.quit && !this.finishing(area)) { this.next(area); return; }
       // One of the six stays until their day sends them on; anyone else moves on after a while.
-      if (!this.person && !this.left && (this.timer -= dt) <= 0) this.leave(area);
+      if (!this.person && !this.gunman && !this.left && (this.timer -= dt) <= 0) this.leave(area);
     } else if (this.state === 'rise') {
       if ((this.timer -= dt) <= 0) {
         // Stood up in front of the seat: step back round the chair to where you came from, then go on.
@@ -2167,6 +2173,25 @@ export class NPC {
     this.body.setNextKinematicTranslation(c); this.area.moving.add(this);
   }
 
+  /** His own gun, where it is this frame. */
+  gunHeld(dt) {
+    // The gunman's revolver is in his right hand, pointing where he faces while he aims and at the ground otherwise.
+    if (this.gun && this.hand) {
+      this.hand.getWorldPosition(this.gun.position);
+      const up = this.state === 'gun' && this.gunman.phase === 'aim' ? 0 : this.state === 'dead' || this.state === 'down' ? -1.5 : -0.9;
+      this.gunPitch = (this.gunPitch ?? up) + (up - (this.gunPitch ?? up)) * Math.min(1, dt * 10); let turn = 0;
+      // (With nothing against anybody it is in his belt, on his right side, its barrel down: D-155. It comes up from there.)
+      const drawn = this.hostile || this.state === 'gun' || this.state === 'dead' || this.state === 'down' ? 1 : 0, w = (this.drawn = this.drawn == null ? drawn : this.drawn + Math.max(-dt * 2.5, Math.min(dt * 4.5, drawn - this.drawn)));
+      // (The holster is there whether the gun is in it or not; lying down, it is under him.)
+      this.hips ??= this.obj.getObjectByName('pelvis'); const h = this.hips.getWorldPosition(_hb), s = Math.sin(this.yaw), c = Math.cos(this.yaw), low = this.state === 'dead' || this.state === 'down'; h.x += (-c * 0.243 + s * 0.02) * this.scale; h.z += (s * 0.243 + c * 0.02) * this.scale; h.y += 0.02 * this.scale;
+      if (this.sheath) { this.sheath.visible = !low; this.sheath.position.copy(h); this.sheath.rotation.set(-1.36, this.yaw + Math.PI, 0.1, 'YXZ'); }
+      if (w < 1) { this.gun.position.lerp(h, 1 - w); this.gunPitch += (-1.36 - this.gunPitch) * (1 - w); turn = 0.1 * (1 - w); }
+      this.gun.rotation.set(this.gunPitch, this.yaw + Math.PI, turn, 'YXZ');
+      gunTick(this.gun, dt);                                      // (its cylinder comes round after each shot)
+      this.gun.visible = !this.gunTaken && !this.wields && !(this.swim && this.swim.phase !== 'ashore');      // (put away in the water)
+    }
+  }
+
   /** Advances the skeleton. Returns true if the animation was actually updated this frame. */
   animate(dt, camera, frustum, frame, lod) {
     if (this.hitStop > 0) this.hitStop -= dt;                    // held for a beat as a blow lands (src/combat.js)
@@ -2181,15 +2206,7 @@ export class NPC {
       const want = sp > 0.25 ? Math.max(0, Math.sin(this.limpT)) * LIMP * (this.sheet.isHurt('rightLeg') ? -1 : 1) : 0;
       this.obj.rotation.z += (want - this.obj.rotation.z) * Math.min(1, dt * 12); if (Math.abs(this.obj.rotation.z) < 1e-4) this.obj.rotation.z = 0;
     }
-    // The gunman's revolver is in his right hand, pointing where he faces while he aims and at the ground otherwise.
-    if (this.gun && this.hand) {
-      this.hand.getWorldPosition(this.gun.position);
-      const up = this.state === 'gun' && this.gunman.phase === 'aim' ? 0 : this.state === 'dead' || this.state === 'down' ? -1.5 : -0.9;
-      this.gunPitch = (this.gunPitch ?? up) + (up - (this.gunPitch ?? up)) * Math.min(1, dt * 10);
-      this.gun.rotation.set(this.gunPitch, this.yaw + Math.PI, 0, 'YXZ');
-      gunTick(this.gun, dt);                                      // (its cylinder comes round after each shot)
-      this.gun.visible = !this.gunTaken && !this.wields && !(this.swim && this.swim.phase !== 'ashore');      // (put away in the water)
-    }
+    this.gunHeld(dt);
     // Far away: the simpler body and head (same skeleton and texture, about a quarter of the triangles).
     const dd = camera.position.distanceToSquared(p);
     const far = this.far ? dd > PEOPLE_LOD.near ** 2 : dd > PEOPLE_LOD.far ** 2;
@@ -2237,7 +2254,7 @@ export class NPC {
     if (this.blend) this.blendPose(ease(Math.min(1, this.blend.t / this.blend.dur))); else this.applyLook(dt);
     if (R) { this.holding?.(); R.after(dt, this.yaw); this.work?.hold(); }
     this.gear?.hold(dt);
-    J?.after(dt);
+    J?.after(dt); if (this.gun && this.drawn < 1) this.gunHeld(0);      // (at his belt it goes with his hips, as they are now)
   }
 
   /**
@@ -2265,7 +2282,7 @@ export class NPC {
     this.rag?.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.obj);
-    area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun);
+    area.group.remove(this.obj); if (this.gun) area.group.remove(this.gun, ...(this.sheath ? [this.sheath] : []));
     this.work?.end(); this.work = null; this.gear?.end();
     this.mesh?.skeleton.dispose(); this.fist?.dispose();
     // This person's own add-on shapes (people.js fuse) and skin-matched body material (assets.js skinMaterial).

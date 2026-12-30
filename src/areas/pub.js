@@ -12,6 +12,9 @@ import { PUB_EXIT } from './town.js';
 import { box, panel } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
+import { makeStewPot, makeChalkboard } from '../models/camp.js';
+import { shelfPrice } from '../trade.js';
+import TRADE_WORDS from '../data/trade.json';
 import { ceilingBulb, stairRail } from './interior.js';
 
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
@@ -122,6 +125,8 @@ export async function buildPub() {
     // [0, 0.1, 0.12], a spot in the middle of the floor, and the crackle was measured from there.)
     a.sounds = { fire: [W / 2 - 0.35 - F.FIRE_SPOT[2], F.FIRE_SPOT[1], -2.6] };         // the fire is heard from near it (src/sound.js airMix)
   }
+  look(makeStewPot(), [W / 2 - 0.92, 0.1, -1.78], 0.6);
+  look(makeChalkboard(['stew', 'eel_pie', 'beer'].map((k) => [TRADE_WORDS.food[k].name, shelfPrice('lottie', k)])), [3.12, 1.92, -D / 2 + 0.1]);
   a.place(F.makeDrawers(), [W / 2 - 0.25, 0, 2.5], { rotY: -Math.PI / 2 }); look(F.makeLinen(), [W / 2 - 0.27, 0.94, 2.5], -Math.PI / 2);
   for (const [x, z] of [[-1.4, -4.45], [-2.15, -4.5], [5.45, 4.4]]) a.place(F.makeBarrel(), [x, 0, z]);
   const tables = [[-1.9, 0.7], [2.5, 0.7]];
@@ -167,6 +172,10 @@ export async function buildPub() {
   loose('bottle', 0.0, BAR, -2.85); loose('jug', 0.9, BAR, -2.9); loose('mug', 2.18, BAR, -2.7); loose('mug', 2.5, BAR, -2.64); loose('bottle', 3.8, BAR, -2.95);
   a.thing('lamp_oil-1', 'lamp_oil', [3.52, BAR + 0.115, -2.68]);      // (for the lanterns on her tables: D-152)
   a.thing('belaying_pin-1', 'belaying_pin', [3.25, BAR + 0.04, -3.05]);      // (Lottie's, on her own side of the bar, for whoever needs telling twice: D-141)
+  // What Lottie has to sell (D-155), at her end of the bar: beer, corked, and pies. The stew is in its pot on the hearth, and never runs out; the board behind her says what it all is.
+  for (const [k, n, x, z, yaw] of [['beer', 1, 1.18, -3.06, 0.4], ['beer', 2, 1.3, -3.09, 2.1], ['beer', 3, 1.42, -3.05, 3.6], ['beer', 4, 1.54, -3.08, 5.0], ['beer', 5, 1.24, -2.95, 1.2], ['beer', 6, 1.48, -2.94, 4.4], ['eel_pie', 1, 0.3, -3.02, 0.5], ['eel_pie', 2, 0.51, -3.04, 2.2], ['eel_pie', 3, 0.4, -2.84, 3.9]]) {
+    const d = a.sell(a.thing(`${k}-${n}`, k, [x, BAR + 0.15, z]), 'lottie'); d.body.setTranslation({ x, y: BAR + d.half[1] + 0.003, z }, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); }
+  a.barFront = { x: [-0.45, 3.75], z: -2.72, top: BAR, stand: -2.02, clear: [1.95] };      // (where a bowl can be set down, and stood at: x from and to; z of the bowl; the taps: src/main.js)
   loose('candle', 0.65, H + 0.58, -D / 2 + 0.3); loose('candle', 2.95, H + 0.58, -D / 2 + 0.3);
   loose('bowl', 1.2, H + TOP, 2.6); loose('mug', 1.45, H + TOP, 2.45);
   for (const [x, z] of [[5.2, -0.6], [5.2, 0.1], [-3.6, 4.3], [4.6, 4.3]]) a.crate(`crate-${c++}`, [x, 0.25, z], 0.5);

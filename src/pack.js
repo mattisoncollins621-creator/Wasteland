@@ -51,6 +51,7 @@ export function makePack({ player, hud, figure = null }) {
     /** Use one of a kind: bandages heal and mend limbs, more with Medicine (which they train). */
     use(kind) {
       const s = player.sheet, it = item(kind);
+      if (it?.eats) return !!pack.eat?.(kind);      // (with your own hands: src/eat.js, D-155)
       if (!it?.heals || !s.count(kind)) return false;
       s.remove(kind);
       s.heal(it.heals * (1 + s.skills.medicine / 100));
@@ -69,7 +70,7 @@ export function makePack({ player, hud, figure = null }) {
       const s = player.sheet, it = item(kind), worn = Object.values(s.gear).includes(kind);
       const W = pack.wheel, M = pack.wear, wheels = W && WHEELED.includes(kindOfKey(kind)), mends = M && wears(kind) && wornOf(kind) > 0 && M.kits > 0;
       return [it.slot && (worn ? ['off', WEAR_WORDS.off] : ['wear', WEAR_WORDS.wear]), mends && ['mend', `Fix it (${M.kits} kit${M.kits > 1 ? 's' : ''})`], it.mends && M?.worn().length && ['usekit', `Fix your ${inWords(M.worn()[0])}`],
-        wheels && (W.on(kind) ? ['unwheel', 'Take off the wheel'] : W.full ? ['', 'The wheel is full'] : ['wheel', 'Put on the wheel']), it.heals && ['use', 'Use'], it.reads && ['read', 'Read'], kindOfKey(kind) === 'lantern' && ['oil', OIL_WORDS.lantern], kindOfKey(kind) === 'lamp_oil' && ['oil', OIL_WORDS.can], it.hold && ['hold', 'Hold'], ['drop', 'Drop']].filter(Boolean);
+        wheels && (W.on(kind) ? ['unwheel', 'Take off the wheel'] : W.full ? ['', 'The wheel is full'] : ['wheel', 'Put on the wheel']), (it.heals || it.eats) && ['use', 'Use'], it.reads && ['read', 'Read'], kindOfKey(kind) === 'lantern' && ['oil', OIL_WORDS.lantern], kindOfKey(kind) === 'lamp_oil' && ['oil', OIL_WORDS.can], it.hold && ['hold', 'Hold'], ['drop', 'Drop']].filter(Boolean);
     },
     /** All three pages (a test may read any of them; the book draws only the one that is open). */
     render() { pack.renderPack(); pack.renderYou(); pack.renderStanding(); },
@@ -152,7 +153,7 @@ export function makePack({ player, hud, figure = null }) {
     const s = player.sheet, k = b.dataset.kind;
     if (b.dataset.act === 'wear' && s.equip(k)) pack.onWear?.(k, true);
     if (b.dataset.act === 'off') { for (const slot of SLOTS) if (s.gear[slot] === k) s.unequip(slot); pack.onWear?.(k, false); }
-    if (b.dataset.act === 'use') pack.use(k);
+    if (b.dataset.act === 'use') { const ate = pack.use(k) && item(k).eats; if (ate) { pack.toggle(false); return; } }
     if (b.dataset.act === 'wheel') pack.wheel.put(k);
     if (b.dataset.act === 'unwheel') pack.wheel.drop(k);
     // (Your own hands do it, so the book shuts to let you see: src/wear.js.)

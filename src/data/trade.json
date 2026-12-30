@@ -1,0 +1,217 @@
+{
+ "about": "Trading (phase 4, build 6, D-155). Made by tools/trade_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here.",
+ "amos": {
+  "start": [
+   "“Oh, good. I like this part. Go on. What’s it worth to you?”"
+  ],
+  "low": [
+   "“Ha! No. But that was a good one.”",
+   "“You’re teasing me.”"
+  ],
+  "closer": [
+   "“Warmer. Junie eats, you know. She eats a lot.”",
+   "“Well, now. Now we’re somewhere.”"
+  ],
+  "going": [
+   "“I’ve got a winter to get through, same as you.”"
+  ],
+  "last": [
+   "“This is the last one. I mean it. I think I mean it.”"
+  ],
+  "deal": [
+   "“Done! Oh, I enjoyed that.”"
+  ],
+  "hurt": [
+   "“Done. Don’t tell Junie.”"
+  ],
+  "first": [
+   "“Done. You could’ve pushed me a little.”"
+  ],
+  "insult": [
+   "“Now, that’s not haggling. That’s just rude.”"
+  ],
+  "out": [
+   "“I think I’m done. I’m sorry. It’s the price on the shelf, today.”"
+  ],
+  "walk": [
+   "“No? Well. It’ll be here. Probably.”"
+  ],
+  "sell": [
+   "“Let me see it. Hm. What do you want for it?”"
+  ],
+  "no": [
+   "“I couldn’t sell that. I couldn’t give that away.”"
+  ],
+  "poor": [
+   "“There isn’t that much in the till. I’d have to sell you the till.”"
+  ],
+  "stolen": [
+   "He pushes it back across the counter with one finger. “I know whose that is. I sold it to them.”"
+  ],
+  "gone": [
+   "“I had one. I had one this morning.”"
+  ],
+  "open": "“Oh, bits and pieces, same as ever. What’s out is what there is. I’m holding some flour back till I see which way the winter goes. I hope you understand. You understand.”",
+  "plain": {
+   "more": "“A little more.”",
+   "deal": "“All right. Done.”",
+   "no": "“Not at that price, I’m sorry.”"
+  },
+  "gun": "“Oh dear. That’s the watch’s.” *He’s got both hands up off the counter.* “Put it away. Please. Before somebody comes in.”",
+  "ask": "What have you got?",
+  "own": "“Oh. That’s, that’s mine.” *He looks over at where it’s supposed to be, and it isn’t there.* “You’re selling me my own things.”"
+ },
+ "lottie": {
+  "start": [
+   "“You want to haggle. Over beer.” She puts the rag down. “All right. What?”"
+  ],
+  "low": [
+   "“I’ll pretend you coughed.”",
+   "“No.”"
+  ],
+  "closer": [
+   "“Closer. Keep going.”",
+   "“Huh. You’ve done this before.”"
+  ],
+  "going": [
+   "“You see the line behind you? There isn’t one. I’m still getting tired of this.”"
+  ],
+  "last": [
+   "“That’s it. After that I go talk to somebody else.”"
+  ],
+  "deal": [
+   "“Sold. Damn, you’re annoying.”"
+  ],
+  "hurt": [
+   "“Sold. Never tell anybody I did that.”"
+  ],
+  "first": [
+   "“You know you were allowed to argue.”"
+  ],
+  "insult": [
+   "“That’s what I pay for the water in it.”"
+  ],
+  "out": [
+   "“And I’m done. It’s what it says on the board, and you can say thank you.”"
+  ],
+  "walk": [
+   "“Suit yourself. It’s a dry walk home.”"
+  ],
+  "sell": [
+   "“I buy food, drink, and things to put them in. What’s that?”"
+  ],
+  "no": [
+   "“What would I do with that? Hang it?”"
+  ],
+  "poor": [
+   "“The till’s empty. Come back Saturday, after they’ve all been paid.”"
+  ],
+  "stolen": [
+   "“That’s got somebody’s name all over it. Not in my bar.”"
+  ],
+  "gone": [
+   "“We’re out. Have the stew. We’re never out of the stew.”"
+  ],
+  "startFood": [
+   "“You want to haggle. Over *stew.*” She puts the rag down. “All right. What?”"
+  ],
+  "plain": {
+   "more": "“More.”",
+   "deal": "“Sold.”",
+   "no": "“Nope.”"
+  },
+  "cold": "“Not for you.”",
+  "gun": "“That’s the watch’s gun.” *She looks at the door.* “Get it the hell out of my bar.”",
+  "ask": "What have you got?",
+  "open": "“It’s on the board,” *she says. She doesn’t look at it.* “There’s always stew.”"
+ },
+ "drifter": {
+  "once": [
+   "“It’s one price,” *he says.* “I don’t go back and forth.”"
+  ],
+  "open": [
+   "“That’s what I’ve got.”",
+   "“Look all you want.”"
+  ],
+  "sell": [
+   "“Set it down.”",
+   "“Let me see it.”"
+  ],
+  "stolen": [
+   "*If there’s a name scratched on it, he runs his thumb over it. He doesn’t say anything.*"
+  ],
+  "no": [
+   "“No. I’d never get rid of it.”",
+   "*He slides it back across the table.* “Not that.”"
+  ],
+  "poor": [
+   "“I don’t have that much on me.”",
+   "“That’s all I’ve got till somebody else comes by.”"
+  ],
+  "walk": [
+   "“All right.”",
+   "“I’ll be here.”"
+  ],
+  "gone": [
+   "“I’m out.”",
+   "“Somebody bought the last one.”"
+  ],
+  "bought": [
+   "“That works.”",
+   "“All right. It’s yours.”"
+  ],
+  "sold": [
+   "“That works.”",
+   "“All right. I’ll take it.”"
+  ],
+  "gun": "*He doesn’t touch it.* “Not that one,” *he says.* “They’d come out here looking for it.”",
+  "ask": "Can I see what you’ve got?"
+ },
+ "page": {
+  "company": "Shop With A Smile!",
+  "aside": "“You’ll never find a better price than this one.”",
+  "forSale": "For sale",
+  "yours": "Your pack",
+  "price": "Price",
+  "offer": "Your offer",
+  "make": "Make the offer",
+  "pay": "Pay the price",
+  "sell": "Sell",
+  "patience": "Patience",
+  "theirs": "(Name) has {n} Betties",
+  "money": "You have {n} Betties",
+  "leave": "Leave",
+  "take": "Take the price",
+  "buy": "Buy"
+ },
+ "food": {
+  "loaf": {
+   "name": "Saltwheat loaf",
+   "about": "A round loaf, wrapped in a cloth. It’s heavier than it looks, and a little salty."
+  },
+  "fresh_fish": {
+   "name": "Fresh fish",
+   "about": "A whole fish, cleaned and still cold. Most people cook it first."
+  },
+  "salted_fish": {
+   "name": "Salted fish",
+   "about": "Fish packed in salt until it’s stiff as a board. It keeps all winter."
+  },
+  "smoked_fish": {
+   "name": "Pair of smoked fish",
+   "about": "Two fish tied together at the tail, from the Mouton sisters’ smokehouse. Now your whole pack smells like smoke."
+  },
+  "eel_pie": {
+   "name": "Eel pie",
+   "about": "A small pie. The crust is saltwheat, and the rest is eel."
+  },
+  "beer": {
+   "name": "Saltwheat beer",
+   "about": "A green bottle of saltwheat beer. Every family in town says theirs is the best."
+  },
+  "stew": {
+   "name": "Bowl of stew",
+   "about": "Lottie only makes the one stew. You eat it at the bar."
+  }
+ }
+}

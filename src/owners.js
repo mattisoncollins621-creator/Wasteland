@@ -24,9 +24,9 @@ import { AMOS_STALL } from './areas/town.js';
  * forgotten (and you are warned afresh). crate: metres off the way from Junie's stack to the stall at which a
  * job's crate counts as walked off with. gun: seconds before another shot in town counts as a new offence.
  * drawn: metres within which someone who sees a gun in your hand backs away; calm: for how many seconds; complain:
- * seconds between one of them saying so.
+ * seconds between one of them saying so. beside: metres within which the drifter feels a hand on his table, whichever way he looks.
  */
-export const OWN = { carry: 4, warn: 10, forget: 3, crate: 14, gun: 20, drawn: 7, calm: 9, complain: 8 };
+export const OWN = { carry: 4, warn: 10, forget: 3, crate: 14, gun: 20, drawn: 7, calm: 9, complain: 8, beside: 1.6 };
 /** Amos's stall in the square: what is on it and when (he carries his goods up at 6:30 and fetches them at 18:00). */
 export const STALL = { owner: 'amos', place: 'town', hours: [7, 18], goods: ['bandage', 'ammo_box', 'lantern'] };
 
@@ -36,9 +36,9 @@ export const STALL = { owner: 'amos', place: 'town', hours: [7, 18], goods: ['ba
  * worth(d): whether a loose thing is more than junk; crateJob: where a job's crates are carried from and to;
  * hostile(): whether someone is shooting at you (a shot back is no offence).
  */
-export function makeLaw({ player, area, witness, memory, dead, say, speak, worth, crateJob, hostile, caught }) {
+export function makeLaw({ player, area, witness, memory, dead, drifter = () => ({ dead: true }), say, speak, worth, crateJob, hostile, caught }) {
   const S = () => { const s = (memory.standing ??= {}); s.warned ??= {}; s.stall ??= { day: 0, gone: [] }; return s; };
-  const alive = (id) => !dead().has(id);
+  const alive = (id) => (id === 'drifter' ? !drifter().dead : !dead().has(id));
   let visit = null, visitIn = null, shotAt = -1e9, acc = 0;
   const gone = (kind) => { const st = S().stall; if (!st.gone.includes(kind)) st.gone.push(kind); };
 
@@ -59,6 +59,10 @@ export function makeLaw({ player, area, witness, memory, dead, say, speak, worth
     steal(d, owner, lines = ['Someone saw you take that.', 'Nobody saw you take that.'], from = null) {
       const it = item(kindOf(d.id)), stall = !!d.stall;
       d.owner = null; d.free = true;
+      // (Something somebody had for sale: in time there is another where it was, as with what they sell. D-155.)
+      if (d.sale && !d.dropped) (area().brokenAt ??= new Map()).set(d.id, Math.round(clock.total));
+      // (The drifter's: he settles it himself, if he saw. src/caught.js.)
+      if (owner === 'drifter') { const n = area().npcs.find((m) => m.gunman && m.senses && (m.seesHero > 0 || Math.hypot(m.obj.position.x - player.pos.x, m.obj.position.z - player.pos.z) < OWN.beside)) || null, r = caught.robbed(n && !n.hostile ? n : null, { worth: it.worth || 0, what: [kindOf(d.id)], from: from || { held: d, id: d.id, kind: kindOf(d.id), lay: d.lay, sale: d.sale } }); if (!r.seen && lines) say(lines[1]); return r; }
       if (d.stall) {
         // (Carried off in the hands, it lies wherever you leave it, as a thing put down from a pack does; under a
         // name of its own, since tomorrow's goods take the stall's.)

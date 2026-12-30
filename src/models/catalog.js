@@ -2,6 +2,7 @@
 // `npm run catalog` renders each one and writes docs/CATALOG.md (pictures, sizes, triangles, how to call it).
 // Add a new part here when you add its builder; the catalog check in tools/lint.mjs fails if a builder is missing.
 import * as THREE from 'three';
+import { FOOD, spoon } from './food.js';
 import { makePub } from './pub.js';
 import { makeStore } from './store.js';
 import { makeHouse } from './house.js';
@@ -15,6 +16,7 @@ import * as B from './boats.js';
 import * as G from './signs.js';
 import * as K from './market.js';
 import * as HM from './home.js';
+import * as CP from './camp.js';
 import { makeWorkbench, makeMendingKit } from './workbench.js';
 import { FOUND_KINDS, makeAmmo, makeRound, looseRound } from './ammo.js';
 import { GUN_KINDS, looseGun } from '../guns.js';
@@ -62,6 +64,8 @@ export const CATALOG = [
     ['mug', 'bowl', 'plate', 'bottle', 'jug', 'lantern', 'candle'].forEach((k, i) => { const { mesh, half } = F.tableware(k); mesh.position.set(i * 0.2, half[1], 0); g.add(mesh); });
     return g;
   }, 'Each is centred for a physics body and returns its half size'],
+  ...['loaf', 'fresh_fish', 'salted_fish', 'smoked_fish', 'eel_pie', 'beer'].map((k) => ['Food', k.replace(/_/g, ' '), `FOOD.${k}()`, () => FOOD[k](), 'src/models/food.js: FOOD.loaf(n) has n bites out of it (0 to 3). F.tableware(k) is the loose one, centred']),
+  ['Food', 'Bowl of stew, and a spoon', 'FOOD.stew()', () => { const g = FOOD.stew(), s = spoon(); s.position.set(0.05, 0.055, 0.02); s.rotation.z = -1.1; g.add(s); return g; }, 'Set down on the bar, not carried'],
   ['Crates', 'Crate', 'makeCrate(0.8)', () => makeCrate(0.8), 'src/models/crate.js. Any size'],
   ['Market', 'Market stall', 'K.makeStall()', K.makeStall, 'src/models/market.js. 1.7 m wide, awning 2.15 m'],
   ['Market', 'Handcart', 'K.makeHandcart()', K.makeHandcart, 'Handles to -z'],
@@ -78,6 +82,11 @@ export const CATALOG = [
   ...FOUND_KINDS.map((k) => ['Guns', `${k.replace(/_/g, ' ')}`, `makeAmmo('${k}')`, () => { const { mesh, half } = makeAmmo(k); mesh.position.y = half[1]; return mesh; }, 'src/models/ammo.js: centred for a physics body (D-142)']),
   ['Guns', 'One rifle round', "makeRound('rifle_rounds')", () => makeRound('rifle_rounds'), 'src/models/ammo.js: along -z, its back at the origin; spent: its empty case'],
   ['Guns', 'One spear (loose)', "looseRound('spears')", () => looseRound('spears').mesh, 'src/models/ammo.js'],
+  ['Camp', 'Camp fire, and its flames (they move)', 'CP.makeCampfire()', () => { const g = CP.makeCampfire(), f = CP.makeCampFlames(); f.tick(1); g.add(f.object); return g; }, 'src/models/camp.js (D-155). makeCampFlames() has no light of its own'],
+  ['Camp', 'Plank table with a blanket', 'CP.makeCampTable()', CP.makeCampTable, 'CAMP_TABLE: 1.7 by 0.62 m, 0.8 up; its trader stands at -z'],
+  ['Camp', 'Lean-to and bedroll', 'CP.makeLeanTo()', CP.makeLeanTo, 'Open at +z'],
+  ['Camp', 'Stew pot', 'CP.makeStewPot()', CP.makeStewPot, 'Lottie\'s, on the hearth'],
+  ['Camp', 'Chalkboard', "CP.makeChalkboard([['Eel pie', 5]])", () => wall(CP.makeChalkboard([['Bowl of stew', 4], ['Eel pie', 5], ['Saltwheat beer', 2]]), 1.2), 'rows of [what, price]; its middle at the origin'],
   ['Street', 'Iron lamp post', 'S.makeLampPost()', S.makeLampPost, 'src/models/street.js. 3.2 m'],
   ['Street', 'Lantern post', 'S.makeLanternPost()', S.makeLanternPost, '3 m, lantern hangs at +x'],
   ['Street', 'Quay ladder', 'S.makeLadder(2.6)', () => S.makeLadder(2.6), 'Iron ladder down a quay wall into the water, for climbing out after a swim'],

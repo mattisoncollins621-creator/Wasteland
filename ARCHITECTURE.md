@@ -98,6 +98,9 @@ src/
                       (npc.stand); goes on top of any clip, before reach.js
   reach.js            hands put to things, on top of any clip (D-120): the arm solver the player's body and the townsfolk
                       share, and Reach, which holds a townsperson's two hands to two points (npc.handsOn) and leans them
+  trade.js            trading (D-155): each trader as one line, prices, what is for sale, what they pay, haggling; words in data/trade.json
+  tradepage.js        the trading page: for sale, the deal, your pack; a handbook page with no tab
+  eat.js              eating and drinking with your own hands, in three bites (D-155)
   search.js           the page for searching a body: a handbook page with no tab; taking, "Steal" and theft when seen
   gamepad.js          a controller: sticks into the player, buttons into the game's own actions, vibration when blows land
   creature.js         a creature (the wild dog at the edge of town): its sheet, its body (the animal's own file,
@@ -162,6 +165,8 @@ src/
   models/street.js    lamp posts, lantern posts, fences, signpost, rain barrel
   models/boats.js     rowboat, work boat, buoy
   models/crate.js     the crate
+  models/food.js      food and drink, whole and bitten (its paint from tools/make_food.py), and the spoon
+  models/camp.js      the drifter's camp: fire, table, lean-to; Lottie's stew pot and chalkboard
   models/signs.js     signs, posters, banners, rug, wear marks (pictures from atlas.json, made by tools/cutout.py)
   models/catalog.js   THE list of every part, with how to call it (docs/CATALOG.md is made from it)
 public/assets/        what ships: characters/ (bodies, heads, colour versions, animations.json), props/, textures/

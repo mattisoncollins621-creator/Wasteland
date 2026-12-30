@@ -40,6 +40,8 @@ export const odds = (page, real = false) => page.evaluate((real) => {
   // tools/standing-check.js turns it back on for its own part.)
   // (And in a fight nobody joins in or stays to watch unless a check asks for it, D-133: `was` is what the game has.)
   __wl.player.fallRnd = () => 1; __wl.OWN.drawn = 0; const b = __wl.brawl; b.was = { joins: b.BRAWLS.joins, often: b.BRAWLS.watch.often }; b.BRAWLS.joins = 0; b.BRAWLS.watch.often = 0;
+  // (And the drifter wants you dead as soon as he sees you, D-155: what he is since he sells things is tools/checks/trade.mjs.)
+  __wl.GUNMAN.peace = false; { const n = __wl.area?.npcs.find((m) => m.gunman); if (n) { n.actAnim = 'Pistol_Idle_Loop'; n.sendTo(__wl.NPC.point(n.gunman.home, 'stand', n.gunman.homeYaw), { anim: 'Pistol_Idle_Loop' }); } }
   // (Whoever is shot dead dies there and then, unless a check asks otherwise: D-138.)
   __wl.WOUNDED.odds.shot = __wl.WOUNDED.odds.blade = __wl.WOUNDED.drops = 0; __wl.LAID.odds = 0;
   // (And whoever saw something tells at once: tools/law-check.js has them wait as they do in play, D-140.)

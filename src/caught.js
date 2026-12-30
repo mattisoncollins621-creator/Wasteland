@@ -6,7 +6,7 @@
 // them in that time and they can be paid or frightened into silence, some of them. It can come out later all the same.
 import { clock } from './clock.js';
 import { cash } from './job.js';
-import { item, kindOf } from './items.js';
+import { item, kindOf, kindOfKey } from './items.js';
 import { keyOf } from './witness.js';
 import { groupOfId, STANDING } from './standing.js';
 import { LAW_WORDS as W, KEEPS_QUIET, WRITES_DOWN, ON_WATCH, familyOf } from './crimes.js';
@@ -28,10 +28,10 @@ const hash = (n) => { let t = Math.imul((n + 3) * 7919, 0x9e3779b1) >>> 0; t = M
  * player; area(); crimes; witness; standing; talk (src/talk.js); barks (what has been said lately); ready(): whether a conversation can open now;
  * free(n): whether they can speak; unstall(kind): a thing taken from the stall is back on it; parent(): what you call the parent you lost; heard(kind): a sound; self(which).
  */
-export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, parent = () => 'mother', heard = () => {}, self = () => {} }) {
+export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, parent = () => 'mother', heard = () => {}, self = () => {}, crossed = () => {} }) {
   const S = () => crimes.state, C = W.caught, F = C.folk, Y = W.you, now = () => clock.total;
   const sheetOf = (n) => (n.gunman ? C.drifter : (n.person && C[n.person.id]) || null), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  let pending = null, refs = new Map(), shoes = new Set();
+  let pending = null, refs = new Map(), shoes = new Set(), his = 0;
   /** One of the shared lines: one that has not been heard for three days, or the plain one. */
   const shared = (list) => { const up = list.filter((t) => !barks.resting(t)), t = up.length ? up[Math.floor(Math.random() * up.length)] : list[0]; barks.heard({ text: t }); return t; };
   const line = (n, own, folk = own) => { const s = sheetOf(n)?.[own]; return s ? s.replaceAll('the player’s', 'your').replaceAll('(mother)', parent()).replaceAll('(Name)', player.sheet.name.split(' ')[0]) : shared(F[folk]); };
@@ -45,7 +45,7 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
   const giveBack = (c) => {
     const r = refs.get(c.id), A = area(); if (!r) return false; if (r.pocket) { if (!r.pocket.n.gone) returned(r.pocket.n, r.pocket.got, r.pocket.money); heard('pickup'); return true; }
     if (r.held) { if (A.dynamics.includes(r.held)) { if (player.held === r.held) player.putDown?.(); A.removeLoose(r.held); } } else for (const x of r.items) player.sheet.remove(x.key, x.n);
-    if (r.stall) unstall(r.kind); else if (r.lay && A.id === c.place) { A.taken?.delete(r.id); const d = A.loose(r.id, r.kind, [r.lay.x, r.lay.y + 0.01, r.lay.z]); if (d) { d.owner = c.whose; if (r.turn) d.body.setRotation(r.turn, true); } }
+    if (r.stall) unstall(r.kind); else if (r.lay && A.id === c.place) { A.taken?.delete(r.id); A.brokenAt?.delete(r.id); const d = A.loose(r.id, r.kind, [r.lay.x, r.lay.y + 0.01, r.lay.z]); if (d) { d.owner = c.whose; if (r.sale) d.sale = r.sale; if (r.turn) d.body.setRotation(r.turn, true); } }
     heard('pickup'); return true;
   };
 
@@ -53,17 +53,18 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
   const caughtNode = (n, c, say = null, after = false) => {
     const key = keyOf(n), s = sheetOf(n), price = priceOf(c), tried = S().tries[key], can = !after && !(tried != null && clock.day - tried < CAUGHT.again), r = refs.get(c.id);
     say ??= c.room ? line(n, 'still') : s?.stealElse && r?.kind !== 'mug' ? s.stealElse : line(n, 'steal');
-    const end = (how, text) => { crimes.settle(c, how); refs.delete(c.id); return last(text); };
+    const end = (how, text) => { if (c.his) c.done = true; else crimes.settle(c, how); refs.delete(c.id); return last(text); };
     const replies = [];
     if (can) replies.push({ you: Y.caught.talk, check: { skill: 'speech', hard: speechFor(c) }, do: [() => { S().tries[key] = clock.day; }], passGo: () => { keep(c); return end('talked', line(n, 'round')); }, failGo: () => caughtNode(n, c, line(n, 'not'), true) });
     if (player.sheet.money >= price) replies.push({ you: Y.caught.pay, tag: cash(price), goto: () => { player.sheet.money -= price; heard('coins'); keep(c); return end('paid', line(n, 'paid')); } });
     // (Once talking has failed, putting it back is a small thing they remember, and not nothing.)
-    if (!c.room && r) replies.push({ you: Y.caught.back, goto: () => { giveBack(c); if (after) { witness.note(key, 'refused'); standing.move(c.group, STANDING.moves.jobFail); } return end('back', line(n, 'back')); } });
+    if (!c.room && r) replies.push({ you: Y.caught.back, goto: () => { giveBack(c); if (after && !c.his) { witness.note(key, 'refused'); standing.move(c.group, STANDING.moves.jobFail); } return end('back', line(n, 'back')); } });
     return { say, replies, leave: { you: Y.caught.go }, left: [() => leftIt(n, c)] };
   };
   /** You went, and said nothing: it counts, and they caught you at it, which is proof. */
   const leftIt = (n, c) => {
-    refs.delete(c.id); const key = keyOf(n); witness.note(key, c.room ? 'trespass' : 'theft');
+    refs.delete(c.id); if (c.his) { if (!c.done) { c.done = true; crossed(n); } return; }      // (the drifter: he settles it himself)
+    const key = keyOf(n); witness.note(key, c.room ? 'trespass' : 'theft');
     if (c.room) { crimes.settle(c, 'room'); witness.offence('trespass', { group: groupOfId(key), owner: key, seen: [n] }); crimes.prove(crimes.small('trespass', [key], key)); return; }
     if (KEEPS_QUIET.has(key)) { crimes.settle(c, 'let go'); return; }                 // (Eli does nothing about it)
     if (WRITES_DOWN.has(key)) { standing.move('cult', STANDING.moves.theft); crimes.settle(c, 'filed'); return; }
@@ -127,7 +128,24 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
       else if (whose && from) c.noticeAt = Math.round(now() + crimes.LAW.notice[0] + Math.random() * (crimes.LAW.notice[1] - crimes.LAW.notice[0]));
       return (witness.last = { kind: 'theft', seen: who.length, group: c.group, moved: 0, crime: c, caught: !!at });
     },
-    confront(n, c, say = null) { if (pending) { if (pending.c !== c) leftIt(pending.n, pending.c); } pending = { n, c, say, t: 0, sent: false }; },
+    /**
+     * You have taken something of the drifter's, and he saw (D-155). It is nobody's business but his: nothing goes on the record, and he has you the way an owner does
+     * (part 3's words). Go without an answer, and he goes for his gun (`crossed`). n: him, or null if he did not see.
+     */
+    robbed(n, { worth = 0, what = null, from = null } = {}) { if (!n) return { kind: 'theft', seen: 0, his: true }; const c = { id: `his${(his += 1)}`, his: true, kind: 'steal', whose: 'drifter', worth, what, place: area().id, seen: ['drifter'], told: [], wait: {} }; if (from) refs.set(c.id, from); api.confront(n, c); return { kind: 'theft', seen: 1, his: true, caught: true }; },
+    /** Whether a stolen thing (a line of your pack) was taken from `n`, or from their family. */
+    theirs(n, key) { const kind = kindOfKey(key), id = n.person?.id; return !!id && crimes.open.some((c) => c.kind === 'steal' && c.whose && familyOf(c.whose).includes(id) && c.what?.includes(kind)); },
+    /**
+     * You have held something stolen out to somebody who buys things (D-155; Matt, Dec 29). Their own: they have you, as an owner does. Somebody else's: they know what
+     * they have seen, and will tell of it unless they are paid or talked out of it. One of them telling is suspicion, not proof. x: { key, kind, n } what it was; say: their line.
+     */
+    offered(n, x, say) {
+      const key = keyOf(n), kind = kindOfKey(x.key), own = api.theirs(n, x.key), L = crimes.open.filter((c) => c.kind === 'steal' && c.what?.includes(kind)), p = player.pos, worth = (item(x.key).worth || 0) * x.n;
+      if (own) { const c = L.find((k) => k.whose && familyOf(k.whose).includes(n.person.id)); if (!refs.get(c.id)) refs.set(c.id, { kind, items: [{ key: x.key, kind, n: x.n }] }); if (!c.seen.includes(key)) c.seen.push(key); c.noticeAt = null; api.confront(n, c, say); return c; }
+      const c = L.find((k) => !k.told.includes(key)) || crimes.record('steal', { what: [kind], worth, place: area().id, at: [p.x, p.z] }), seen = c.seen; c.seen = [key]; crimes.hold(c); c.seen = [...new Set([...seen, key])]; if (c.spoke) c.spoke = c.spoke.filter((k) => k !== key);
+      if (pending) { if (pending.c !== c && !pending.node) leftIt(pending.n, pending.c); } pending = { n, c, say, node: () => sawNode(n, say) || last(say), t: 0, sent: false }; return c;
+    },
+    confront(n, c, say = null) { if (pending) { if (pending.c !== c && !pending.node) leftIt(pending.n, pending.c); } pending = { n, c, say, t: 0, sent: false }; },
     /** What somebody opens with when you speak to them (src/talk.js, `first`). */
     first(n) {
       const key = keyOf(n), how = crimes.cameOut(key);
@@ -138,18 +156,18 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
     knows(n) { return !!n && !ON_WATCH.has(keyOf(n)) && crimes.open.some((c) => c.wait[keyOf(n)] != null); },
     /** Each frame of play. */
     tick(dt) {
-      if (!pending) return; const P = pending, { n, c } = P; P.t += dt;
-      if (n.gone || !n.sheet.alive || ['down', 'dead', 'fight', 'hit', 'flee', 'swim', 'burn'].includes(n.state) || area().npcs.indexOf(n) < 0) { pending = null; leftIt(n, c); return; }
+      if (!pending) return; const P = pending, { n, c } = P, gone = P.node ? () => {} : leftIt; P.t += dt;
+      if (n.gone || !n.sheet.alive || ['down', 'dead', 'fight', 'hit', 'flee', 'swim', 'burn'].includes(n.state) || area().npcs.indexOf(n) < 0) { pending = null; gone(n, c); return; }
       if (P.t < CAUGHT.wait) return; const d = flat(n.obj.position, player.pos);
-      if (d > CAUGHT.near * 2.6) { pending = null; leftIt(n, c); if (P.sent) n.onFree?.(); return; }          // (well away already)
+      if (d > CAUGHT.near * 2.6) { pending = null; gone(n, c); if (P.sent) n.onFree?.(); return; }          // (well away already)
       if (d > CAUGHT.near && P.t < CAUGHT.come) { if (n.canBeSent?.() && (P.next = (P.next || 0) - dt) <= 0) { P.next = 0.6; P.sent = true; const o = n.obj.position, k = 1.5 / (d || 1), to = area().onNav(player.pos.x + (o.x - player.pos.x) * k, player.feet()[1], player.pos.z + (o.z - player.pos.z) * k); n.timer = 30; n.sendTo(n.constructor.point(to, 'stand', Math.atan2(player.pos.x - to.x, player.pos.z - to.z)), { run: true }); } return; }
       // (You have got away from them, out of the door or down the street: that is going, and saying nothing.)
-      if (d > CAUGHT.near * 2) { pending = null; leftIt(n, c); if (P.sent) n.onFree?.(); return; }
-      if (!ready() || !free(n)) { if (P.t > CAUGHT.come + 12) { pending = null; leftIt(n, c); } return; }
-      pending = null; const after = P.sent ? () => n.onFree?.() : null; if (talk.start(n, caughtNode(n, c, P.say))) { api.done = after; if (!S().ever) { S().ever = true; self('caught'); } } else { leftIt(n, c); after?.(); }
+      if (d > CAUGHT.near * 2) { pending = null; gone(n, c); if (P.sent) n.onFree?.(); return; }
+      if (!ready() || !free(n)) { if (P.t > CAUGHT.come + 12) { pending = null; gone(n, c); } return; }
+      pending = null; const after = P.sent ? () => n.onFree?.() : null; if (talk.start(n, P.node ? P.node() : caughtNode(n, c, P.say))) { api.done = after; if (!S().ever) { S().ever = true; self('caught'); } } else { gone(n, c); after?.(); }
     },
     /** The place is about to be left: whoever was coming to speak to you has seen you go. */
-    left() { if (pending) { const { n, c } = pending; pending = null; leftIt(n, c); } refs = new Map(); },
+    left() { if (pending) { const { n, c, node } = pending; pending = null; if (!node) leftIt(n, c); } refs = new Map(); },
     /** A conversation has ended: somebody who came over to have it goes back to what they were doing. */
     closed() { const f = api.done; api.done = null; f?.(); },
     item, kindOf,

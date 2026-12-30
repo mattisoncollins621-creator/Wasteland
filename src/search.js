@@ -42,7 +42,7 @@ export function makeSearch({ $, player, bodies, book, name, heard = null }) {
       const line = (x) => `<div class="it${x.key === api.sel ? ' on' : ''}" data-nav data-kind="${esc(x.key)}"${x.key === api.sel ? ' data-first' : ''}><span>${esc(x.name)}${x.n > 1 ? ` × ${x.n}` : ''}${x.marks ? ` <small>(${esc(x.marks)})</small>` : ''}</span><span>${x.key === 'money' ? '' : `${num(x.lb)} lb`}</span><span>${x.worth || '–'}</span></div>`;
       body.innerHTML = `
         <div class="top"><span class="${over ? 'hurt' : ''}">Carrying ${num(s.weight)} of ${s.carryLimit} lb</span><span>${cash(s.money)}</span></div>
-        <p><small>${esc(free ? W.free : dead ? W.theirsDead : W.theirsOut)}</small>${api.told ? ` <b>${esc(api.told)}</b>` : ''}</p>
+        <p><small>${esc(free ? (bodies.began?.(n) === false ? '' : W.free) : dead ? W.theirsDead : W.theirsOut)}</small>${api.told ? ` <b>${esc(api.told)}</b>` : ''}</p>
         <div class="cols">
           <div class="list">${lines.length ? `<div class="head"><span></span><span>Weight</span><span>Worth</span></div>${lines.map(line).join('')}` : `<div class="bettyline">${betty('wave')}<p>${esc(W.empty)}</p></div>`}</div>
           <div class="about" id="searchabout"></div>
