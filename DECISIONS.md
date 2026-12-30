@@ -4419,6 +4419,7 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Mine, for Matt to overrule:** the pay and the days; 25 Betties to put his gun away, and how hard he is to talk down or scare (24 and 45); four hours gone; three game hours until a yell is forgotten; how far it carries.
 - **Not in it:** "You sold it to somebody else" and "If he hears about the coat first" (phase 5); his Bloody, Drunk, Filthy and Worn out openings, which go before the others (build 8 makes those states).
 - **1 Ludo credit** (the chest's lid, opened and shut: `tools/cut_chest_sounds.py`). No Meshy. Saves from the first half load.
+- **Published** as `b00c8b4` (Dec 30): 679 checks, one of them on a second go (the person being yelled at walked off, so a held left crouched, which is what it should do with nobody there).
 
 ## Open items
 
