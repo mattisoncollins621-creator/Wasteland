@@ -4403,6 +4403,7 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **Mine, his to overrule:** every price and purse; 30 Betties; what counts as an insult (under half the price); three seconds with the drifter; how long he holds a grudge.
 - **2 Ludo credits** (eating, drinking: his yes on the card). No Meshy.
 - **The second half, once he has played this one:** the drifter's three jobs; chests that open, with their sound; talking, paying or scaring your way past his gun; calling out and warning (G); fear and anger in faces; part 15, section 5; "Is anybody looking for something?".
+- **Published** as `3c900f7` (Dec 30): 656 checks, one of them on a second go (the hunting rifle missed at 20 m once).
 - **Not tested:** the sounds, how haggling feels, the controller in the hand, the frame rate on either computer.
 
 ## Open items
