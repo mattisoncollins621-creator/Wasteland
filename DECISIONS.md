@@ -4404,7 +4404,7 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **2 Ludo credits** (eating, drinking: his yes on the card). No Meshy.
 - **The second half, once he has played this one:** the drifter's three jobs; chests that open, with their sound; talking, paying or scaring your way past his gun; calling out and warning (G); fear and anger in faces; part 15, section 5; "Is anybody looking for something?".
 - **Published** as `3c900f7` (Dec 30): 656 checks, one of them on a second go (the hunting rifle missed at 20 m once).
-- **Not tested:** the sounds, how haggling feels, the controller in the hand, the frame rate on either computer.
+- **Matt's playtest (Dec 30):** "Everything feels fine, game ran smoothly bartering seemed fine as well, I'll give you more notes as time goes on but I didn't notice anything wrong." Prices, haggling and the drifter's three seconds stay as they are. The Chromebook was not mentioned.
 
 ## Open items
 
