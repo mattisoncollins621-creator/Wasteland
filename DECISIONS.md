@@ -4421,6 +4421,8 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **1 Ludo credit** (the chest's lid, opened and shut: `tools/cut_chest_sounds.py`). No Meshy. Saves from the first half load.
 - **Published** as `b00c8b4` (Dec 30): 679 checks, one of them on a second go (the person being yelled at walked off, so a held left crouched, which is what it should do with nobody there).
 
+**D-157. Three small words of trading, settled (the Story chat and Matt, Dec 30).** Giving a thing back of your own accord is now "Give it back."; being caught with it still says "Put it back." (`drifter.jobs.give` in `src/data/trade.json`). "Take the money." and "That works." stay for Amos's rifle, and "Chest: E open" and "Chest: E close" stay. In the code, for the next publish.
+
 ## Open items
 
 - **After D-156, for Matt's eyes, ears and hands:** the chest's two sounds and the feel of opening one; whether the jobs pay right and give enough days; whether the drifter's gun is fair, and how it looks close up; yelling on the keyboard and on the controller (is a held left easy to tell from a crouch); faces; whether people answer often enough or too much.

@@ -3756,6 +3756,7 @@ He never asks anybody to steal anything. He says what somebody would pay for, an
 - **You bring it late:** “He got tired of waiting,” *he says.* “I’ll give you what I’d give anybody.”
 - **You sold it to somebody else:** “I heard you found it,” *he says.* “I heard who got it, too.” *He goes back to his fire.* (No new job for a week. In build 6 there’s nobody else who buys stolen things, so this waits for phase 5.)
 - **You gave it back, or it got taken off you:** “That’s all right,” *he says.* “He’ll live.”
+- **You hand it back to whoever owns it:** Give it back. → their “Given back” line (part 3). Getting caught still says “Put it back” (part 2). Final (Matt, Dec 30).
 
 **Job 1. Lottie’s bottle opener.** The easy one. It’s in her pocket.
 
@@ -3773,7 +3774,7 @@ He never asks anybody to steal anything. He says what somebody would pay for, an
 1. “What does he want it for?” → “He said hogs.” “Is it for hogs?” → “I didn’t ask.”
 2. “I’ll get it.” → “Wait till they’re asleep.”
 
-**You bring it.** *He works the lever twice, and he looks down the barrel.* “That’s the one,” *he says.* “He’ll be happy.” (It turns up again in quest 7, so the game has to remember that it was sold; Matt.)
+**You bring it.** *He works the lever twice, and he looks down the barrel.* “That’s the one,” *he says.* “He’ll be happy.” Then: (Betties) Take the money. → “That works.” (It turns up again in quest 7, so the game has to remember that it was sold; Matt.)
 
 **Job 3. Odessa’s catch tally.** The one that isn’t only stealing from her. It’s in her pocket.
 
@@ -3807,6 +3808,7 @@ If they hang on to it, they can still give it back to her. She starts a new one 
 | Done | “ASSIGNMENT COMPLETE! You have been improved.” The drifter paid you for it. |
 | Too late | “ASSIGNMENT CLOSED. Some customers can’t wait!” The buyer’s gone. The drifter will still take it, for what he’d pay anybody. |
 | You gave it back | “ASSIGNMENT CLOSED. Thank you for shopping honestly!” You gave it back. |
+| At any chest | Chest: E open. When it’s open, Chest: E close. (The Build chat’s, Dec 30) |
 
 ### 3. Trying to sell somebody the watch’s shotgun
 

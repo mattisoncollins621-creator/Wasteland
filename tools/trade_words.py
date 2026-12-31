@@ -43,7 +43,8 @@ J = sec(fourteen, '### 2. The drifter’s jobs'); A = bullets(J.replace('somethi
 arrow = lambda s: [x.strip() for x in s.split(' → ')]; q = lambda s: s.strip().strip('“”')
 def said(label): return re.search(r'^- \*\*' + label + r':\*\* (.*)$', J, re.M).group(1)
 jobs = {'ask': q(re.match(r'“.*?”', S['The drifter, about a job']).group(0)), 'none': re.search(r'He doesn’t: (“.*?”)$', J, re.M).group(1), 'no': [q(arrow(said('You say no'))[0]), arrow(said('You say no'))[1]], 'waiting': said('You come back without it'),
-        'late': said('You bring it late'), 'gone': said('You gave it back, or it got taken off you')}
+        'late': said('You bring it late'), 'gone': said('You gave it back, or it got taken off you'),
+        'give': re.search(r'^- \*\*You hand it back to whoever owns it:\*\* (.+?) →', fourteen, re.M).group(1)}
 def job(n, m): i = J.index(f'**Job {n}.'); return J[i:J.index(m, i)]
 def numbered(s): return [m.group(1).strip() for m in re.finditer(r'^\d\. (.*)$', s, re.M)]
 def say(s): return re.search(r'^(“.*)$', s, re.M).group(1)
@@ -53,7 +54,7 @@ def two(s): a, b = numbered(s)[:2]; return arrow(a), arrow(b)
 (a1, b1), (a2, b2), (a3, b3) = two(j1), two(j2), two(j3)
 m = re.match(r'(\*.*?\*) Jonah or Wren: “(.*?)” (“Huh,”.*)$', brings(j1)); jobs['bottle_opener'] = {'say': say(j1), 'ask': [q(a1[0]), a1[1]], 'yes': [q(b1[0]), b1[1]], 'bring': m.group(1), 'you': m.group(2), 'end': m.group(3)}
 # (“What does he want it for?” → “He said hogs.” “Is it for hogs?” → “I didn’t ask.”: two questions, one after the other.)
-m = re.match(r'“(.*?)” → (“.*?”) “(.*?)” → (“.*?”)$', numbered(j2)[0]); jobs['lever_rifle'] = {'say': say(j2), 'ask': [m.group(1), m.group(2)], 'then': [m.group(3), m.group(4)], 'yes': [q(b2[0]), b2[1]], 'bring': re.sub(r' \(It turns up.*\)$', '', brings(j2))}
+m = re.match(r'“(.*?)” → (“.*?”) “(.*?)” → (“.*?”)$', numbered(j2)[0]); jobs['lever_rifle'] = {'say': say(j2), 'ask': [m.group(1), m.group(2)], 'then': [m.group(3), m.group(4)], 'yes': [q(b2[0]), b2[1]], 'bring': re.sub(r' (Then: \(Betties\).*|\(It turns up.*\))$', '', brings(j2))}
 n3 = [arrow(x) for x in numbered(j3)[2:]]; jobs['catch_tally'] = {'say': say(j3), 'ask': [q(a3[0]), a3[1]], 'yes': [q(b3[0]), b3[1]], 'bring': brings(j3), 'tell': [q(n3[0][0]), n3[0][1]], 'mind': [q(n3[1][0]), n3[1][1]], 'money': [n3[2][0].replace('(Betties) ', ''), n3[2][1]]}
 T = dict(r for r in rows(J) if len(r) == 2); closed = sec(fifteen, '### 5. The drifter dies with a job open').strip().splitlines()[0]; end = lambda s: re.match(r'“(.+?)” (.+)$', s).groups(); mk = lambda s: dict(zip(('company', 'plain'), end(s)))
 days = re.match(r'(.*?) \(Or: (.*?)\)$', T['Time']).groups()

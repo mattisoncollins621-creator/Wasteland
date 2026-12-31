@@ -20,7 +20,7 @@ for (const { kind } of ORDERS.list) QUESTS.sheets[sheetOf(kind)] = { title: S.ti
  * player; memory: save.memory; quests: the handbook's sheets; heard(kind): a sound; dead(): whether the drifter is; anybody(key): what he gives anybody for a thing;
  * lost(id): whether whoever has it is dead. hub(n, say): what he says and the rest of what you can say to him; paid(n): money has come of it; settled(whose, kind): a theft is made good; back(n, job): the thing is where it was; line(id): what its owner says to that.
  */
-export function makeOrders({ player, memory, quests, heard = () => {}, dead = () => false, lost = () => false, anybody = () => 1, hub = (n, say) => ({ say }), paid = () => {}, settled = () => {}, back = () => {}, line = () => '', put = '' }) {
+export function makeOrders({ player, memory, quests, heard = () => {}, dead = () => false, lost = () => false, anybody = () => 1, hub = (n, say) => ({ say }), paid = () => {}, settled = () => {}, back = () => {}, line = () => '' }) {
   const O = () => (memory().orders ??= { i: 0, on: null, over: null, told: null, next: 0, no: null }), now = () => clock.total;
   const keyFor = (kind) => [...player.sheet.pack.keys()].find((k) => kindOfKey(k) === kind && player.sheet.stack(k) > 0) || null, jobOf = (kind) => ORDERS.list.find((j) => j.kind === kind);
   const daysLeft = (on) => { const n = Math.max(1, Math.ceil((on.due - now()) / 1440 - 0.002)); return n === 1 ? S.days[1] : S.days[0].replace('{n}', n); };
@@ -65,7 +65,7 @@ export function makeOrders({ player, memory, quests, heard = () => {}, dead = ()
     /** What you can say to somebody whose thing it is, when you have it on you: there it is. */
     giveBack(n) {
       const id = n.person?.id, out = []; if (!id) return out;
-      for (const j of ORDERS.list) { const key = keyFor(j.kind); if (!key || !familyOf(j.whose).includes(id) || marksOf(key).s !== TOWN_ID) continue; out.push({ you: put, tag: item(key).name, goto: () => { player.sheet.remove(key, 1); heard('pickup'); settled(j.whose, j.kind); back(j); api.gaveBack([j.kind]); return { say: line(id), last: true }; } }); }
+      for (const j of ORDERS.list) { const key = keyFor(j.kind); if (!key || !familyOf(j.whose).includes(id) || marksOf(key).s !== TOWN_ID) continue; out.push({ you: W.give, tag: item(key).name, goto: () => { player.sheet.remove(key, 1); heard('pickup'); settled(j.whose, j.kind); back(j); api.gaveBack([j.kind]); return { say: line(id), last: true }; } }); }
       return out;
     },
     tick() {

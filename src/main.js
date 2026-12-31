@@ -1117,7 +1117,7 @@ const thingBack = (j) => {
 };
 const orders = makeOrders({ player, memory: () => save.memory, quests, heard: (kind) => playSound(kind), dead: () => !!drifter.dead, lost: (id) => director.dead.has(id), anybody: (key) => trade.paysFor('drifter', key), hub: (n, say) => drifterNode(n, say),
   paid: () => { const s = trade.S('drifter'); s.deals = (s.deals || 0) + 1; s.met = true; }, settled: (whose, kind) => { for (const c of crimes.open) if (c.kind === 'steal' && !c.proof && c.what?.includes(kind) && c.whose && familyOf(c.whose).includes(whose)) crimes.settle(c, 'back'); },
-  back: thingBack, line: (id) => LAW_WORDS.caught[id].back, put: LAW_WORDS.you.caught.back });
+  back: thingBack, line: (id) => LAW_WORDS.caught[id].back });
 /** What was on you has been taken off you, or put back: whether it was one of those. */
 const goodsBack = (kinds) => { for (const j of ORDERS.list) if (kinds.includes(j.kind)) thingBack(j); orders.gaveBack(kinds); };
 crimes.onTaken = goodsBack;
