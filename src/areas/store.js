@@ -14,7 +14,7 @@ import * as H_ from '../models/home.js';
 import { shell, window, frontDoor, ceilingBulb } from './interior.js';
 import { box } from '../models/kit.js';
 import { FOLDED, loadFolded } from '../models/clothes.js';
-import { STORE_EXIT } from './town.js';
+import { STORE_EXIT, layPicks } from './town.js';
 
 /** Who shops here, and when. */
 export const STORE_CROWD = { list: (count) => Array.from({ length: count ? Math.min(3, Math.max(1, Math.round(count / 20))) : 0 }, (_, i) => i + 20), hours: (i) => [7.5 + (i % 3) * 1.5, 17.6 - (i % 2) * 2] };
@@ -48,7 +48,7 @@ export async function buildStore() {
   const BED_Z = -D / 2 + 1.0, beds = [[-3.05, BED_Z], [-1.35, BED_Z]];
   for (const [x, z] of beds) a.place(F.makeBed(), [x, 0, z]);
   a.place(F.makeNightstand(), [-2.2, 0, -D / 2 + 0.3]);
-  const CHEST_AT = [-0.17, 0, -D / 2 + 0.45]; a.chest('amos', CHEST_AT);      // (by the back wall, past Junie's bed, where there is room to stand in front of it: D-156)
+  const CHEST_AT = [-0.17, 0, -D / 2 + 0.45]; a.chest('amos', CHEST_AT, { padlock: true });      // (by the back wall, past Junie's bed, where there is room to stand in front of it: D-156)
   const [sx, sz] = STORE_OPENINGS.pipe;                                            // the stove, under the roof pipe
   a.place(H_.makeStove(H), [sx - H_.STOVE_PIPE[0], 0, sz - H_.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] });
   a.place(H_.makeDrySink(), [2.75, 0, PZ - 0.4], { rotY: Math.PI });                // against the new wall (clear of its rail), facing the room
@@ -102,6 +102,8 @@ export async function buildStore() {
   { const d = a.thing('lever_rifle-2', 'lever_rifle', [CHEST_AT[0], 0.115, CHEST_AT[2]]); d.marks = { w: 40 }; d.body.setRotation({ x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, false); }
   // (Lamp oil, D-152: a can on the counter and one on the floor at its end. He has it until act one's quests are in: then he runs out, docs/STORY.md.)
   for (const [n, x, y, z] of [[1, 0.68, TOP + 0.115, cz - 0.03], [2, 1.72, 0.115, cz + 0.05]]) a.sell(a.thing(`lamp_oil-${n}`, 'lamp_oil', [x, y, z]), 'amos');
+  // (Three lockpicks in a leather roll on the counter, by the lamp oil: D-158.)
+  layPicks(a, 3, [0.71, TOP, cz + 0.2], 0.12, 'amos');
   a.clutterCount = c;
 
   a.finalize({ cs: 0.1, ch: 0.1, agentRadius: 0.25, maxAgents: 16 });
@@ -125,7 +127,7 @@ export async function buildStore() {
   a.keeper = 'amos';
   a.private = [
     { id: 'store-back', owners: ['amos', 'junie'], inside: (x, y, z) => z < PZ },
-    { id: 'store-front', owners: ['amos', 'junie'], open: [7, 18], inside: (x, y, z) => z >= PZ },
+    { id: 'store-front', owners: ['amos', 'junie'], open: [7, 18], door: 'door:store', inside: (x, y, z) => z >= PZ },
   ];
 
   // Customers in shop hours (D-071); the back room is nobody's but the Teagues'.

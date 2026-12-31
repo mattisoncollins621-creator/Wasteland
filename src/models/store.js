@@ -4,10 +4,13 @@
 import * as THREE from 'three';
 import { box, gable, onWall, panel } from './kit.js';
 import { M } from './materials.js';
+import { makeLockPlate, LOCK_FACE } from './locks.js';
 import { wallGrime, makePoster, makeBracketSign } from './signs.js';
 
 // 7.6 x 8.8 m since Dec 16 (Matt: the shop felt tight; it was 6.4 x 7.2 before the back room went in).
 export const STORE = { w: 7.6, d: 8.8, wall: 3.3, rise: 2.1, doorX: 1.9 };
+/** Where the middle of its door's keyhole is, from the middle of the door at the ground (D-158). */
+export const STORE_LOCK = [0.34, 0.88, 0.07 + LOCK_FACE];
 /** The store's openings and its stove pipe, used for its outside and its inside (src/areas/store.js), so the two
  *  always match. The pipe rises from the back-room stove through the roof. */
 export const STORE_OPENINGS = {
@@ -47,6 +50,7 @@ export function makeStore() {
   door.add(box(0.92, 2.15, 0.06, M.cream(), { pos: [0, 1.075, 0.04] }));
   door.add(box(0.62, 0.85, 0.04, M.glass(), { pos: [0, 1.55, 0.075] }));
   door.add(box(0.07, 0.07, 0.07, M.iron(), { pos: [0.34, 1.05, 0.1] }));
+  { const l = makeLockPlate(); l.position.set(STORE_LOCK[0], STORE_LOCK[1], 0.07); door.add(l); }
   add(onWall(door, 'front', STORE.doorX, 0, w, d));
   add(box(1.5, 0.14, 0.6, M.slab(), { pos: [STORE.doorX, 0.07, d / 2 + 0.3] }));
 

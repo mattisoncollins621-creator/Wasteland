@@ -16,9 +16,10 @@ import { LAW_WORDS as W, KEEPS_QUIET, WRITES_DOWN, ON_WATCH, familyOf } from './
  * pay      Betties an owner takes: so much for each Betty the thing is worth, and so much more; room: for walking about their room
  * hush     Betties a witness wants, by what they saw; folk: how many in ten of the townsfolk take it
  * scare    how hard they are to frighten with words, and with a fist; nerve: harder for one with a cool head
+ * lock     and with a pick in their lock: how hard to talk round, and what it takes to pay them (D-158)
  * near     metres from which an owner speaks to you where they stand; come: seconds they will spend coming up to you first; wait: seconds after your hand has closed on it
  */
-export const CAUGHT = { talk: [12, 0.6, 45], room: 10, again: 3, pay: [2, 4], payRoom: 8, hush: { steal: 8, small: 6, break: 12, hurt: 20, kill: 60 }, folk: 6, scare: [24, 34], nerve: 12, near: 5, come: 9, wait: 0.55 };
+export const CAUGHT = { talk: [12, 0.6, 45], room: 10, again: 3, pay: [2, 4], payRoom: 8, hush: { steal: 8, small: 6, break: 12, hurt: 20, kill: 60 }, folk: 6, scare: [24, 34], nerve: 12, near: 5, come: 9, wait: 0.55, lock: [24, 10] };
 /** Who can be bought (part 2): yes; no; bad: and holding it out is a second offense; none: they were not going to tell. */
 const BUY = { amos: 'yes', corwin: 'yes', lottie: 'yes', marguerite: 'yes', odessa: 'bad', hester: 'bad', gus: 'bad', junie: 'no', verna: 'no', remy: 'bad', nola: 'bad', eli: 'none', beau: 'none', royce: 'none', drifter: 'none', faye: 'file', price: 'file' };
 const FEARS = new Set(['amos', 'corwin']);
@@ -36,8 +37,8 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
   const shared = (list) => { const up = list.filter((t) => !barks.resting(t)), t = up.length ? up[Math.floor(Math.random() * up.length)] : list[0]; barks.heard({ text: t }); return t; };
   const line = (n, own, folk = own) => { const s = sheetOf(n)?.[own]; return s ? s.replaceAll('the player’s', 'your').replaceAll('(mother)', parent()).replaceAll('(Name)', player.sheet.name.split(' ')[0]) : shared(F[folk]); };
   const own = (n) => n.person?.id || (n.gunman ? 'drifter' : null), last = (say, o = {}) => ({ say, last: true, ...o });
-  const speechFor = (c) => (c.room ? CAUGHT.room : Math.min(CAUGHT.talk[2], CAUGHT.talk[0] + (c.worth || 0) * CAUGHT.talk[1]));
-  const priceOf = (c) => (c.room ? CAUGHT.payRoom : Math.ceil((c.worth || 0) * CAUGHT.pay[0]) + CAUGHT.pay[1]);
+  const speechFor = (c) => (c.room ? CAUGHT.room : c.kind === 'break' ? CAUGHT.lock[0] : Math.min(CAUGHT.talk[2], CAUGHT.talk[0] + (c.worth || 0) * CAUGHT.talk[1]));
+  const priceOf = (c) => (c.room ? CAUGHT.payRoom : c.kind === 'break' ? CAUGHT.lock[1] : Math.ceil((c.worth || 0) * CAUGHT.pay[0]) + CAUGHT.pay[1]);
 
   /** What was taken is yours now, and no longer stolen. */
   const keep = (c) => { const r = refs.get(c.id); if (!r) return; if (r.pocket) { for (const x of r.pocket.got) if (player.sheet.stack(x.key) >= x.n) { player.sheet.remove(x.key, x.n); player.sheet.add(x.kind, x.n); } return; } if (r.held) { r.held.marks = r.held.marks ? Object.fromEntries(Object.entries(r.held.marks).filter(([k]) => k !== 's')) : null; return; } for (const x of r.items) if (player.sheet.stack(x.key) >= x.n) { player.sheet.remove(x.key, x.n); player.sheet.add(x.kind, x.n); } };
@@ -64,10 +65,10 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
   /** You went, and said nothing: it counts, and they caught you at it, which is proof. */
   const leftIt = (n, c) => {
     refs.delete(c.id); if (c.his) { if (!c.done) { c.done = true; crossed(n, c); } return; }      // (the drifter: he settles it himself)
-    const key = keyOf(n); witness.note(key, c.room ? 'trespass' : 'theft');
+    const key = keyOf(n); witness.note(key, c.room || c.kind === 'break' ? 'trespass' : 'theft');
     if (c.room) { crimes.settle(c, 'room'); witness.offence('trespass', { group: groupOfId(key), owner: key, seen: [n] }); crimes.prove(crimes.small('trespass', [key], key)); return; }
     if (KEEPS_QUIET.has(key)) { crimes.settle(c, 'let go'); return; }                 // (Eli does nothing about it)
-    if (WRITES_DOWN.has(key)) { standing.move('cult', STANDING.moves.theft); crimes.settle(c, 'filed'); return; }
+    if (WRITES_DOWN.has(key)) { standing.move('cult', c.kind === 'break' ? STANDING.moves.trespass : STANDING.moves.theft); crimes.settle(c, 'filed'); return; }
     crimes.told(c, key); crimes.prove(c);
   };
 
@@ -145,6 +146,17 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
       const c = L.find((k) => !k.told.includes(key)) || crimes.record('steal', { what: [kind], worth, place: area().id, at: [p.x, p.z] }), seen = c.seen; c.seen = [key]; crimes.hold(c); c.seen = [...new Set([...seen, key])]; if (c.spoke) c.spoke = c.spoke.filter((k) => k !== key);
       if (pending) { if (pending.c !== c && !pending.node) leftIt(pending.n, pending.c); } pending = { n, c, say, node: () => sawNode(n, say) || last(say), t: 0, sent: false }; return c;
     },
+    /**
+     * `n` has seen you with a pick in a lock of `whose` (D-158). crime: the record of it, if somebody has seen it already. say: they have the lock themselves, and this is what they say to your
+     * face; anybody else keeps it for a while, and then tells. Returns the record.
+     */
+    atLock(n, { whose, crime = null, say = null }) {
+      const key = keyOf(n), p = player.pos, c = crime && !crime.done ? crime : crimes.record('break', { whose, place: area().id, at: [p.x, p.z] }); c.noticeAt = null;
+      if (say) { if (!c.seen.includes(key)) c.seen.push(key); api.confront(n, c, say); return c; }
+      if (!c.seen.includes(key)) { const was = c.seen; c.seen = [key]; crimes.hold(c); c.seen = [...was, key]; n.eyes = { who: player, t: 6 }; } return c;
+    },
+    /** You have got into a lock of `whose` and nobody has seen it: the record of it, or the one of a few hours ago, if that was theirs too. It is known once they find it (src/locks.js). */
+    brokeIn(whose) { const p = player.pos; return crimes.open.find((c) => c.kind === 'break' && !c.known && !c.seen.length && c.whose && familyOf(c.whose).includes(whose) && now() - c.t < 720) || crimes.record('break', { whose, place: area().id, at: [p.x, p.z] }); },
     confront(n, c, say = null) { if (pending) { if (pending.c !== c && !pending.node) leftIt(pending.n, pending.c); } pending = { n, c, say, t: 0, sent: false }; },
     /** What somebody opens with when you speak to them (src/talk.js, `first`). */
     first(n) {

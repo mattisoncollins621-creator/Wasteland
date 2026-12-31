@@ -28,6 +28,7 @@
   #prompt { position: fixed; left: 50%; top: 54%; transform: translateX(-50%); display: none; white-space: nowrap; text-align: center; pointer-events: none; font-size: calc(var(--ui) * .84); }
   #prompt kbd, #help kbd { display: inline-block; min-width: 1.1em; text-align: center; border: 1px solid var(--brass); border-radius: 3px; padding: 0 .28em; margin: 0 .1em; font: inherit; font-size: .86em; font-weight: 700; background: rgba(18, 16, 12, .55); color: var(--cream); text-shadow: none; }
   #prompt .steal { color: #ff7a5c; font-weight: 700; }
+  body.atlock #prompt { top: auto; bottom: 15%; line-height: 1.75; } body.atlock #cross { visibility: hidden; }
   #searchbody .steal, .paper .mark { color: var(--red); } #searchbody .it { cursor: pointer; } #searchbody .acts button { margin-right: 6px; }
   /* With a controller in use (D-106: body.pad) the keys are its buttons: A, B, X and Y round and in their colours. */
   kbd.pad { white-space: nowrap; } kbd.pA, kbd.pB, kbd.pX, kbd.pY { border-radius: 50% !important; min-width: 1.15em; padding: 0 !important; color: #fff !important; border-color: rgba(0, 0, 0, .35) !important; }

@@ -10,6 +10,7 @@ import { makeVisitorCenter } from './visitor.js';
 import { makeTidalPlant } from './tidal.js';
 import { makeCrate } from './crate.js';
 import { makeDoor, makeRailing } from './door.js';
+import { makePadlock, makePick, makePickRoll, makeLockPlate, makePlug, makeStaple, makeTurner, rollPlaces } from './locks.js';
 import * as F from './furniture.js';
 import * as S from './street.js';
 import * as B from './boats.js';
@@ -54,6 +55,10 @@ export const CATALOG = [
   ['Furniture', 'Chest of drawers', 'F.makeDrawers()', F.makeDrawers, ''],
   ['Furniture', 'Nightstand', 'F.makeNightstand()', F.makeNightstand, ''],
   ['Furniture', 'Chest', 'F.makeChest()', () => F.makeChest(), 'Its lid opens in the game (src/chests.js): the store, the pub upstairs, the Pruitt house'],
+  ['Furniture', 'Padlock, shut and open', 'makePadlock({ open })', () => { const g = new THREE.Group(); [0, 1].forEach((o, i) => { const p = makePadlock({ open: o }); p.position.set(i * 0.1, 0.1, 0); g.add(p); }); return g; }, 'src/models/locks.js. 9 cm. Its loop is a piece of its own: `userData.set(0..1)` lets it go'],
+  ['Furniture', 'Lockpicks in their roll', 'makePickRoll(4), makePick(0..3)', () => { const g = new THREE.Group(); g.add(makePickRoll(4)); rollPlaces(4).forEach(([x, y], i) => { const p = makePick(i); p.rotation.x = -Math.PI / 2; p.position.set(x, y, 0.052); g.add(p); }); return g; }, 'src/models/locks.js. Each pick is a piece of its own, 8 cm, and breaks in two'],
+  ['Furniture', 'Lock plate', 'makeLockPlate()', () => { const g = new THREE.Group(), p = makeLockPlate(); p.position.y = 0.06; g.add(p); return g; }, 'src/models/locks.js. On every door and chest that locks; the round piece turns (src/locks.js)'],
+  ['Furniture', 'What a lock is picked with', 'makeTurner(), makePlug(), makeStaple()', () => { const g = new THREE.Group(); [makeTurner(), makePlug(), makeStaple()].forEach((m, i) => { m.position.set(i * 0.05 - 0.05, i ? 0.05 : 0.02, 0); g.add(m); }); return g; }, 'src/models/locks.js. The bent bar for the left hand; the round piece that turns; the loop a padlock hangs in'],
   ['Furniture', 'Folded linen', 'F.makeLinen()', F.makeLinen, 'Lies on a chest of drawers, 0.94 up'],
   ['Furniture', 'Washstand', 'F.makeWashstand()', F.makeWashstand, ''],
   ['Furniture', 'Barrel', 'F.makeBarrel()', F.makeBarrel, ''],

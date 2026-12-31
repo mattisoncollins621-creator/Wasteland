@@ -24,7 +24,7 @@ const THINGS_TO_PUT_IT_IN = new Set(['mug', 'bottle', 'jug', 'bowl', 'plate']);
 export const TRADERS = {
   amos: { at: ['store', 'counter'], adds: 1.17, dear: { lamp_oil: 10, torch: 3, ammo_box: 18 }, pays: 0.5, till: 120, haggles: true, wants: (k, it) => it.worth > 0 && !isGun(k) && !/^company_|^baton$/.test(k) },
   lottie: { at: ['pub', 'bar'], adds: 1.17, dear: { stew: 4 }, pays: 0.5, till: 60, haggles: true, always: ['stew'], wants: (k, it) => it.kind === 'food' || THINGS_TO_PUT_IT_IN.has(k) },
-  drifter: { at: ['town', null], adds: 1.26, dear: { homemade_gun: 20, machete: 30, flare_gun: 45, revolver: 150, ammo_box: 18, flare_pair: 12 }, pays: 1 / 3, till: 80, haggles: false, wants: (k, it) => it.worth >= 2 && !['food', 'key', 'note', 'quest', 'keepsake'].includes(it.kind) },
+  drifter: { at: ['town', null], adds: 1.26, dear: { homemade_gun: 20, machete: 30, flare_gun: 45, revolver: 150, ammo_box: 18, flare_pair: 12, lockpick: 8 }, pays: 1 / 3, till: 80, haggles: false, wants: (k, it) => it.worth >= 2 && !['food', 'key', 'note', 'quest', 'keepsake'].includes(it.kind) },
 };
 /**
  * days      game days until what was bought is on the shelf again, and the money back to what it was

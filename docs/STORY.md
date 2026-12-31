@@ -2618,6 +2618,7 @@ Decent, dry and always tired. Watch captain, and a father of five.
 ### Yourself, about all of it
 
 - **Caught stealing, or with a hand in a pocket:** “I’m terrible at this.”
+- **A lockpick breaks:** “Come on. Come *on.*”
 - **The first time they pay somebody to keep quiet:** “So that’s how it starts.”
 - **The first time they scare somebody:** “I didn’t like that.”
 - **The fifth person they scare:** “That’s getting easier.”
@@ -3944,3 +3945,90 @@ He doesn’t say hello.
 - **After they’ve traded:** “You’re back.” (plainest) / “Fire’s warm.”
 
 If they’re bloody, drunk, filthy or worn out, his line for that goes first (part 3). “If you’re selling, set it down” is still how he opens The Drifter’s Photograph.
+
+## Phase 4 words, part 16: lockpicking (final, Dec 30)
+
+For build 7. The Build chat asked for it (Dec 30). Sections 1 to 4 are only read on screen. Sections 5 to 7 are said out loud. *Slanted text* is what somebody does.
+
+### 1. In the Pack
+
+| Name | What the Pack says |
+|---|---|
+| Lockpick | A thin steel pick for opening locks. Force it and it breaks. |
+| Padlock | A padlock, hanging open. There’s no key to it. |
+
+### 2. At a door or a chest
+
+At a door, “hold E listen” still goes on the end, the way it does now. If they have a key and a lockpick, it’s the key.
+
+| When | Words |
+|---|---|
+| Locked door, with a lockpick | Locked: E pick the lock |
+| Locked door, with its key | Locked: E use the key |
+| Locked door, with neither | Locked: you need a key or a lockpick |
+| Locked chest, with a lockpick | Locked chest: E pick the lock |
+| Locked chest, without one | Locked chest: you need a lockpick |
+| The padlock, with a lockpick | Padlock: E pick the lock |
+| The padlock, without one | Padlock: you need a lockpick |
+
+### 3. While they’re picking it
+
+| When | Words |
+|---|---|
+| Turning the pick | Move the pick |
+| Turning the lock | Turn the lock |
+| Stopping | Stop |
+| How many are left | Lockpicks left: {n} |
+| How hard it is | Lock: easy / Lock: medium / Lock: hard |
+| It opens | It’s unlocked. |
+| The pick breaks | Your lockpick broke. |
+| The last one breaks (instead of the line above) | Your last lockpick broke. |
+
+### 4. Right after
+
+| When | Words |
+|---|---|
+| Somebody saw | Someone saw you pick that lock. |
+| Nobody saw | Nobody saw you pick that lock. |
+
+### 5. The owner catches them at it
+
+At their own door or their own chest. Each one fits either. The player’s replies and what the owner says to them are already final (parts 2 and 3).
+
+- **Odessa:** “That’s locked.” *She waits until they look at her.* “I’m the one who locked it.”
+- **Eli:** “What are you looking for?” *he says.* “You could’ve just asked me.”
+- **Lottie:** “Hey! That’s locked.” *She looks at the lock, and not at them.* “You’d better not have broken it.”
+- **Amos:** “Oh. That’s, that’s locked.” *He’s looking at the lockpick.* “Please don’t do that.”
+- **Amos, if they’ve ever bought a lockpick from him:** “Oh, no.” *He’s looking at the lockpick.* “I sold you that.”
+- **Junie:** “Hey! What the hell do you think you’re doing?”
+
+Faye’s waits for phase 5, when her room gets its lock.
+
+### 6. The watch
+
+**They see somebody picking a lock**
+
+- **Anybody:** “Get away from that lock.”
+- **Gus:** “I’m standing right here,” *he says.* “Put it away.”
+- **Remy:** “That’s not yours to open.” *He waits for them to move.*
+- **Nola:** “Are you picking that lock?” *She’s already running.* “You are! Hey!”
+
+**Suspected of breaking in, and nothing’s missing**
+
+- **Gus:** “Somebody broke in, and they didn’t take a thing,” *he says.* “I’ve been trying to figure out why. Was it you?”
+
+The others keep the lines they have in part 8, because those fit.
+
+### 7. Amos, the first time they buy a lockpick
+
+- “Did you lock yourself out?” *he says.* “I’ve, I’ve done that. Junie had to let me in.”
+- **If Junie’s dead:** “Did you lock yourself out? I’ve, I’ve done that.”
+
+**The drifter sells them too (Matt).** He doesn’t say anything about it. A lockpick they bought from him doesn’t count for Amos’s “I sold you that.”
+
+### 8. When the store can’t be locked
+
+Act one’s quests need the store open after six on two nights, so a quest has to be able to keep a door unlocked (phase 6).
+
+- **Main quest 1, the first evening:** the sheet says “Amos is keeping the store open for you” (final). It stays open until they’ve bought the food and the lamp oil.
+- **Main quest 3, the night of the dark:** Amos is in the store with a candle, for Marguerite’s salt (final).

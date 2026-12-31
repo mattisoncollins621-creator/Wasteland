@@ -452,7 +452,7 @@ for are in the plan doc's Art tab, "Stage 4: Weapons and gear" and "Notes for th
 | Rolled bandage | `items-1-tools.jpg` | 7 cm | Builds 3 and 4 |
 | Lamp oil can | `items-1-tools.jpg` | 22 cm | Build 5 |
 | Saltwheat loaf, fresh fish, salted fish, smoked fish, eel pie, saltwheat beer | `items-2-food-and-drink.jpg` | 22 cm across, 35, 30, 20 (a pair), 16 across, 28 | Build 6, for Amos and Lottie |
-| Lockpicks in a leather roll, padlock | `items-1-tools.jpg` | 16 cm (each pick 8), 9 cm | Build 7 |
+| Lockpicks in a leather roll, padlock | `items-1-tools.jpg` | 16 cm (each pick 8), 9 cm | Build 7, done in code (D-158; each pick 10 cm, so that the hands clear the lock) |
 | Jar of Bile | `items-1-tools.jpg` | 12 cm | Build 8, with the rest of the player's condition |
 | .38 box, shotgun shells, rifle rounds, Company tin, flares, spears | `items-3-ammunition.jpg` | 13 cm wide, 7 each, 8 each, 10 wide, 9 each, 80 | With the guns, when gear is built |
 

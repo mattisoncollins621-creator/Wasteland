@@ -24,7 +24,7 @@ export default async ({ page2, check }) => {
     const b0 = await feet();
     await page2.keyboard.down('KeyW'); await page2.waitForTimeout(1200); await page2.keyboard.up('KeyW'); await page2.waitForTimeout(300);
     const b1 = await feet(), moved = Math.hypot(b1.feet[0] - b0.feet[0], b1.feet[2] - b0.feet[2]);
-    check(Math.abs(up.feet[1] - po.deck) < 0.06 && /Enter the house/.test(up.prompt) && b1.feet[1] < 0.1 && moved > 0.2 && moved < 0.75,
+    check(Math.abs(up.feet[1] - po.deck) < 0.06 && /Enter the house|^Locked/.test(up.prompt) && b1.feet[1] < 0.1 && moved > 0.2 && moved < 0.75,
       `a porch is solid: walking at its step takes you up onto the deck by the door, and walking at its side stops at the deck (${JSON.stringify({ onDeck: up.feet[1], prompt: up.prompt.slice(0, 30), besideY: b1.feet[1], moved: +moved.toFixed(2) })})`);
   }
 };

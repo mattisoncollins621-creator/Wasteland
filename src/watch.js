@@ -13,6 +13,7 @@ import { STANDING } from './standing.js';
 import { LAW_WORDS as W, ON_WATCH } from './crimes.js';
 import { keyOf } from './witness.js';
 import GUN_WORDS from './data/guns.words.json';
+import LOCKED from './data/locks.json';
 
 /**
  * near    metres at which they speak; sees: how far off they start over; hail: seconds they will follow you for a question; come: how fast they walk over
@@ -81,7 +82,9 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     { you: Y.creep.talk, check: { skill: 'speech', hard: WATCH.talk.creep }, passGo: () => last(through(n)), failGo: () => packNode(n) }], leave: { you: Y.creep.leave } });
   const suspectNode = (n) => {
     const kinds = crimes.suspected(), blood = kinds.includes('kill') || kinds.includes('hurt');
-    return { say: line(blood ? 'suspectHurt' : 'suspectSteal', n), do: [() => { A().suspect = now(); }], replies: [
+    // (Broken in, and nothing taken that anybody knows of: Gus has a line of his own for that. Part 16, D-158.)
+    const odd = !blood && kinds.includes('break') && !kinds.includes('steal') && LOCKED.nothing[id(n)], own = odd && !barks.resting(odd) ? odd : null; if (own) barks.heard({ text: own });
+    return { say: own || line(blood ? 'suspectHurt' : 'suspectSteal', n), do: [() => { A().suspect = now(); }], replies: [
       { you: Y.suspect.talk, check: { skill: 'speech', hard: WATCH.talk.suspect + (kinds.includes('kill') ? WATCH.talk.kill : 0) }, passGo: () => { const t = through(n); crimes.clear(kinds); return last(t); }, failGo: () => packNode(n) },
       { you: Y.suspect.nothing, goto: () => packNode(n) }, { you: Y.suspect.silent, goto: () => packNode(n) }], left: [() => badly(n)] };
   };

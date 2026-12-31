@@ -150,7 +150,7 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
     /** What a crime nobody saw becomes once it is known of (a body found, a thing missed): suspicion, if you were seen near it or have the name for it. */
     foundOut(c, { beside = false } = {}) {
       if (!c || c.known || c.done) return; c.known = true; const near = api.near(c);
-      c.wordAt = r1(now() + rand(...LAW.word)); c.blame = beside || near.length > 1 || (near.length > 0 && api.badName()) || (near.length === 0 && api.badName() && Math.random() < 0.35) || !!api.sawCreeping?.(c.whose, c.t);      // (or it was their stall you were creeping round: src/stealth.js)
+      c.wordAt = r1(now() + rand(...LAW.word)); c.blame = beside || near.length > 1 || (near.length > 0 && api.badName()) || (near.length === 0 && c.kind !== 'break' && api.badName() && Math.random() < 0.35) || !!api.sawCreeping?.(c.whose, c.t);      // (or it was their stall you were creeping round: src/stealth.js)
     },
 
     /** Now and then: those who saw tell, owners notice, word goes round, suspicion passes, secrets come out. */
@@ -160,7 +160,7 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
         for (const [k, at] of Object.entries(c.wait)) { if (!alive(k)) { delete c.wait[k]; continue; } if (t >= at && awake(k)) api.told(c, k); }
         if (c.noticeAt != null && !c.known && t >= c.noticeAt && h >= LAW.awake[0] && h < LAW.awake[1]) {
           const id = c.whose; if (!alive(id)) { c.noticeAt = null; continue; } if (!awake(id)) continue;
-          c.noticeAt = null; const n = nameOf(id); tell(n ? 'noticed' : 'noticedAny', { Name: n }); api.foundOut(c); api.onNoticed?.(c);
+          c.noticeAt = null; const n = nameOf(id); if (c.kind !== 'break') tell(n ? 'noticed' : 'noticedAny', { Name: n }); api.foundOut(c); if (c.kind !== 'break') api.onNoticed?.(c);      // (a lock found open: nothing need be missing. D-158)
         }
         // (Somebody put to sleep from behind, src/takedown.js: they have come round, and know that it was done.)
         if (c.wakeAt != null && t >= c.wakeAt) { c.wakeAt = null; if (!c.known && alive(c.whose)) api.foundOut(c); }

@@ -68,6 +68,8 @@ export const M = {
   pewter: () => shared('pewter', () => phong({ color: 0x9c9b93, specular: 0x6a6862, shininess: 30 })),   // mugs, basins, candle holders (small; rusted sheet tin is M.tin)
   tinShine: () => shinyTex('tinShine', 'tin_rusted.jpg', null, [0.8, 0.8], { specular: 0x4a4640, shininess: 22 }),   // the tub, bucket, basin, kettle and pots (roofs keep M.tin)
   bowlWood: () => flat('bowlWood', 0x8d6a44),
+  leather: () => tex('leather', 'cloth.jpg', [0.46, 0.27, 0.17], CLOTH),          // the roll the lockpicks come in (D-158)
+  brass: () => shared('brass', () => phong({ color: 0xa88743, specular: 0x6a5a30, shininess: 28 })), keyhole: () => flat('keyhole', 0x0d0b0a),      // the leaf over a padlock's keyhole, and the dark in any keyhole
   enamel: () => flat('enamel', 0xd8d3c1),
   clay: () => flat('clay', 0xa65f3c),
   // Pottery (D-091: mugs and plates are pottery so that they break; they were tin and enamelled metal)

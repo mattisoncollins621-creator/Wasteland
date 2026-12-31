@@ -12,7 +12,9 @@ import { loadProps, prop } from '../props.js';
 import { box, bake } from '../models/kit.js';
 import { M } from '../models/materials.js';
 import { makePub, PUB } from '../models/pub.js';
-import { makeStore, STORE } from '../models/store.js';
+import { makeStore, STORE, STORE_LOCK } from '../models/store.js';
+import { doorLock } from '../models/door.js';
+import { makePickRoll, rollPlaces } from '../models/locks.js';
 import { makeHouse, HOUSE, houseOpenings } from '../models/house.js';
 import { makeVisitorCenter, VISITOR } from '../models/visitor.js';
 import { makeTidalPlant, TIDAL } from '../models/tidal.js';
@@ -61,6 +63,13 @@ const exitFrom = (doorX, d, out, at, rot) => { const p = toWorld([doorX, d / 2 +
 export const STORE_EXIT = exitFrom(STORE.doorX, STORE.d, 1.3, STORE_AT, STORE_ROT);
 // Out of a house you step onto its porch, which is solid now (0.42 m up: src/models/house.js).
 export const houseExit = (i) => { const e = exitFrom(houseOpenings(i).doorX, HOUSE.d, 0.9, [HOUSES[i][0], HOUSES[i][1]], HOUSES[i][2]); e.pos[1] = 0.42; return e; };
+/** A roll of `n` lockpicks laid open at `at`, turned by `yaw`, each of them `who`'s to sell (D-158). */
+export function layPicks(a, n, at, yaw, who) {
+  a.place(makePickRoll(n), at, { rotY: yaw, collider: false }); const s = Math.sin(yaw), k = Math.cos(yaw);
+  rollPlaces(n).forEach(([x], i) => { const d = a.thing(`lockpick-${i + 1}`, 'lockpick', at), p = { x: at[0] + x * k + 0.01 * s, y: at[1] + d.half[1] + 0.0005, z: at[2] - x * s + 0.01 * k }; d.body.setTranslation(p, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); d.body.sleep(); d.owner = who; a.sell(d, who); });
+}
+/** Where the keyhole of a front door is, and the way it faces (D-158): `l` where it is on the door, the door's middle at `doorX` and its foot at `y` on the front of a building `d` deep. */
+const keyhole = (l, doorX, y, d, at, rot) => { const p = toWorld([doorX + l[0], d / 2 + 0.03 + l[2]], at, rot); return { at: [p[0], y + l[1], p[1]], out: [Math.sin(rot), 0, Math.cos(rot)] }; };
 /** The houses that can be entered (phase 1 test settlement: the one by the pub). */
 export const HOUSES_WITH_INSIDES = [0];
 
@@ -528,6 +537,8 @@ export async function buildTown(settings) {
   for (const [k, x, z, yaw] of [['machete', -0.2, 0.18, 1.62], ['homemade_gun', -0.33, -0.04, 0.22], ['flare_gun', 0.31, 0.15, 0.4], ['flare_pair', 0.49, 0.12, 0.5], ['revolver', 0.16, -0.07, -0.35], ['ammo_box', 0.46, -0.09, 0.3]]) {
     const d = a.thing(`${k}-4`, k, [CAMP.table[0] - z, CAMP_TABLE.top + 0.06, CAMP.table[1] + x]); d.body.setTranslation({ x: CAMP.table[0] - z, y: CAMP_TABLE.top + d.half[1] + 0.006, z: CAMP.table[1] + x }, false); d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false); d.owner = 'drifter'; a.sell(d, 'drifter');
   }
+  // (And five lockpicks in a leather roll: D-158.)
+  { const at = [CAMP.table[0] - 0.13, CAMP_TABLE.top, CAMP.table[1] - 0.6]; layPicks(a, 5, at, -Math.PI / 2 + 0.12, 'drifter'); }
   // And a few where people use them, which are somebody's: Odessa's knife on the workbench, the boat hook and the gaff out by the boats, the Pruitts' shovel by their house; and a pipe that is nobody's, by the plant.
   for (const [id, k, x, y, z, owner, yaw] of [['gutting_knife-3', 'gutting_knife', ...onWorkbench(-0.3, -0.04), 'odessa', -0.1], ['boat_hook-3', 'boat_hook', PIER_X + 1.45, 0.12, QUAY + 8.2, 'odessa', Math.PI / 2 - 0.05], ['gaff-3', 'gaff', PIER_X + 1.0, 0.12, QUAY + 11.6, 'junie', 0.5], ['shovel-3', 'shovel', -8.2, 0.12, 2.6, 'eli', 0.4], ['pipe-3', 'pipe', 13.4, 0.12, QUAY - 1.7, null, 1.1]]) {
     const d = a.thing(id, k, [x, y, z]); if (!d) continue; d.owner = owner; d.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, false);
@@ -535,10 +546,10 @@ export async function buildTown(settings) {
   // The pub door: interiors load here.
   a.doors.push({ pos: new THREE.Vector3(pubDoor[0] + 1, 0, pubDoor[1]), radius: 2.2, to: 'pub', label: 'Enter the pub', spawn: { pos: [2, 0, 3.9], yaw: 0 } });
   { const p = toWorld([STORE.doorX, STORE.d / 2 + 0.8], STORE_AT, STORE_ROT);
-    a.doors.push({ pos: new THREE.Vector3(p[0], 0, p[1]), radius: 1.5, to: 'store', label: 'Enter the store', spawn: { pos: [STORE.doorX, 0, STORE.d / 2 - 1.0], yaw: 0 } }); }
+    a.doors.push({ pos: new THREE.Vector3(p[0], 0, p[1]), radius: 1.5, to: 'store', label: 'Enter the store', lock: keyhole(STORE_LOCK, STORE.doorX, 0, STORE.d, STORE_AT, STORE_ROT), spawn: { pos: [STORE.doorX, 0, STORE.d / 2 - 1.0], yaw: 0 } }); }
   for (const i of HOUSES_WITH_INSIDES) {
     const [hx, hz, hr] = HOUSES[i], dx = houseOpenings(i).doorX, p = toWorld([dx, HOUSE.d / 2 + 0.9], [hx, hz], hr);
-    a.doors.push({ pos: new THREE.Vector3(p[0], 0.4, p[1]), radius: 1.5, to: `house-${i}`, label: 'Enter the house', spawn: { pos: [dx, 0, HOUSE.d / 2 - 1.0], yaw: 0 } });
+    a.doors.push({ pos: new THREE.Vector3(p[0], 0.4, p[1]), radius: 1.5, to: `house-${i}`, label: 'Enter the house', lock: keyhole(doorLock(0.92), dx, 0.4, HOUSE.d, [hx, hz], hr), spawn: { pos: [dx, 0, HOUSE.d / 2 - 1.0], yaw: 0 } });
   }
 
   a.finalize({ cs: 0.3, ch: 0.15 });

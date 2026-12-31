@@ -48,9 +48,13 @@
     // 2. A lantern that breaks: its oil catches (the dice say so) and there is a small fire; with the dice against, none.
     FIRE.life = 5;
     {
+      // (Nobody in the way of the throw here either: on Dec 31 a passer-by took this lantern three times running, with dice 2.)
+      const aside = () => a.npcs.filter((o) => o.agent && o.sheet.alive && !o.burning).forEach((o, i) => { if (Math.hypot(o.obj.position.x - home.x, o.obj.position.z - home.z) < 14 || folk.includes(o)) put(o, home.x - 9 - (i % 4) * 1.2, home.z - 9 - Math.floor(i / 4) * 1.2, 0); });
+      aside();
       __wl.fireDice = () => 1; let m = S.count || 0, b = a.broken || 0; __wl.sound.on = true;
       await give('lantern'); P.throwHeld(); await until(() => (a.broken || 0) > b, 5000); await raf();
       out.noFire = { fires: fire.fires.length, sound: heard(m).find((k) => /^break/.test(k)) || null };
+      aside();
       __wl.fireDice = () => 0; m = S.count || 0; b = a.broken || 0;
       await give('lantern'); P.throwHeld(); await until(() => (a.broken || 0) > b, 5000); await raf(); await raf();
       out.fire = { fires: fire.fires.length, sound: heard(m).find((k) => /^break/.test(k)) || null, far: fire.fires[0] ? r2(Math.hypot(fire.fires[0].at.x - P.pos.x, fire.fires[0].at.z - P.pos.z)) : 0, cards: fire.cards, parts: fire.parts };

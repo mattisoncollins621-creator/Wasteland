@@ -14,7 +14,8 @@ import { foldedClothes, isClothes } from './models/clothes.js';
 import { dropSound } from './arms.js';
 import { NPC as NPC_CFG, LIMITS, REPLACED } from './config.js';
 import { prof } from './prof.js';
-import { tableware, TABLEWARE, makeChest, CHEST_SIZE } from './models/furniture.js';
+import { tableware, TABLEWARE, makeChest, CHEST_SIZE, CHEST_LOCK } from './models/furniture.js';
+import { makePadlock, PADLOCK, STAPLE } from './models/locks.js';
 import { M } from './models/materials.js';
 import { Creature } from './creature.js';
 import { NPC, CARRIED, crateMesh } from './npc.js';
@@ -264,11 +265,15 @@ export class Area {
   }
 
   /** A chest that opens (D-156, src/chests.js), its front facing `yaw`: put what is in it at `top` above its floor. */
-  chest(id, pos, { yaw = 0 } = {}) {
-    const C = CHEST_SIZE, { box, lid } = makeChest(true), s = Math.sin(yaw), k = Math.cos(yaw); this.place(box, pos, { rotY: yaw, collider: false }); this.box([C.wide, C.high, C.deep], [pos[0], pos[1] + C.high / 2, pos[2]], { visible: false, collide: false, rotY: yaw });      // (nobody walks through it, open or shut)
+  chest(id, pos, { yaw = 0, padlock = false } = {}) {
+    const C = CHEST_SIZE, { box, lid } = makeChest(true, { padlock }), s = Math.sin(yaw), k = Math.cos(yaw); this.place(box, pos, { rotY: yaw, collider: false }); this.box([C.wide, C.high, C.deep], [pos[0], pos[1] + C.high / 2, pos[2]], { visible: false, collide: false, rotY: yaw });      // (nobody walks through it, open or shut)
     const at = (x, y, z) => [pos[0] + x * k + z * s, pos[1] + y, pos[2] - x * s + z * k]; mergeInPlace(lid); lid.position.set(...at(0, C.body, -C.deep / 2)); lid.rotation.set(0, yaw, 0, 'YXZ'); this.group.add(lid);
     const m = at(0, (C.high + C.body) / 2, 0), top = this.world.createCollider(RAPIER.ColliderDesc.cuboid(C.wide / 2, (C.high - C.body) / 2, C.deep / 2).setTranslation(...m).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }), this.fixed);
-    const c = { id, pos, yaw, lid, top, u: 0, w: C.wide, d: C.deep, h: C.high, hb: C.body, floor: C.floor }; this.chests.push(c); return c;
+    const c = { id, pos, yaw, lid, top, u: 0, w: C.wide, d: C.deep, h: C.high, hb: C.body, floor: C.floor };
+    // (Its lock, D-158: where the keyhole is and which way it faces; or the padlock that hangs in its staple, src/locks.js.)
+    const S = CHEST_LOCK.staple, G = STAPLE.hang, H = [S[0] + G[0], S[1] + G[1], S[2] + G[2]]; c.lock = { at: at(...(padlock ? [H[0] + PADLOCK.plug[0], H[1] + PADLOCK.plug[1], H[2] + PADLOCK.plug[2]] : CHEST_LOCK.plug)), out: [s, 0, k] };
+    if (padlock) { const p = makePadlock(); mergeInPlace(p); p.position.set(...at(...H)); p.rotation.y = yaw; this.group.add(p); c.padlock = { mesh: p, hang: at(...H), yaw }; }
+    this.chests.push(c); return c;
   }
   /** Pairs of solid placed things that overlap by more than `slack` metres (footprints as turned rectangles). */
   overlaps(slack = 0.05) {

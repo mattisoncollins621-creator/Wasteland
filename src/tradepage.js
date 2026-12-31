@@ -92,9 +92,10 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
       return api.done(x, D.ask, D.argued ? 'yes' : 'first', D.argued);
     },
     done(x, price, how, argued) {
-      const id = api.id, side = api.side, got = trade.close(id, side, x, price, argued); if (!got) return null; api.dealt++; heard('coins'); api.last = how; onSale(id, side, got, price);
+      const id = api.id, side = api.side, got = trade.close(id, side, x, price, argued); if (!got) return null; api.dealt++; heard('coins'); api.last = how; const special = onSale(id, side, got, price);
       if (id === 'drifter') api.said = (side === 'sell' && x.stolen && trade.line(id, 'stolen', null, false)) || trade.line(id, side === 'buy' ? 'bought' : 'sold');
       else api.said = how === 'first' && side === 'buy' ? trade.line(id, 'first', 'deal') : trade.answer(id, how === 'hurt' ? 'hurt' : 'yes');
+      if (typeof special === 'string') api.said = special;      // (Amos, the first time you buy a lockpick: D-158)
       api.value = null; if (got.key === 'stew') { bye = api.said; onEat('stew', api.who); return how; }
       const was = side === 'buy' ? null : api.sel; api.render(); if (was && api.sel !== was) api.renderDeal(); api.who.say?.(1.4); api.back(); return how;
     },

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { box, shared, lambert } from './kit.js';
 import { M } from './materials.js';
 import { FOOD, FOOD_KINDS } from './food.js';
+import { makePick, makePadlock, makePlug, makeStaple } from './locks.js';
 
 const add = (g, m) => (g.add(m), m);
 const wood = () => M.woodTop(), sage = () => M.sage(), cream = () => M.siding();
@@ -256,13 +257,16 @@ export function makeNightstand() {
 
 /** A chest (D-156: it opens). Long enough for the longest gun there is. wide; high: all of it, and up to the lid; deep; wall. */
 export const CHEST_SIZE = { wide: 1.24, high: 0.48, body: 0.35, deep: 0.5, wall: 0.026, floor: 0.08 };
+/** Where a chest's keyhole is, and the staple of one that is padlocked instead, through the leaf that comes down from its lid (from the middle of its foot, its front at +z). */
+export const CHEST_LOCK = { plug: [0, 0.271, 0.2628], staple: [0, 0.347, 0.2735] };
 /** The box of it, with its folded blanket in the bottom; `parts`: also its lid by itself, its hinge at its own origin, for one that opens. */
-export function makeChest(parts = false) {
+export function makeChest(parts = false, { padlock = false } = {}) {
   const { wide: W, high: H, body: B, deep: D, wall: w } = CHEST_SIZE, g = new THREE.Group(), lid = new THREE.Group(); g.name = 'chest'; lid.name = 'chest_lid';
   add(g, box(W, w, D, wood(), { tile: T, pos: [0, w / 2, 0] })); for (const s of [-1, 1]) { add(g, box(W, B, w, wood(), { tile: T, pos: [0, B / 2, s * (D - w) / 2] })); add(g, box(w, B, D - 2 * w, wood(), { tile: T, pos: [s * (W - w) / 2, B / 2, 0] })); }
   // (Iron round it in two places, the hinges at the back of them, and the plate of its latch.)
   for (const x of [-W * 0.33, W * 0.33]) { for (const s of [-1, 1]) add(g, box(0.055, B, 0.008, M.iron(), { pos: [x, B / 2, s * (D / 2 + 0.004)] })); add(g, box(0.055, 0.008, D + 0.016, M.iron(), { pos: [x, 0.004, 0] })); const h = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 8), M.iron())); h.rotation.z = Math.PI / 2; h.position.set(x, B, -D / 2 - 0.008); }
   add(g, box(0.1, 0.1, 0.012, M.rust(), { pos: [0, B - 0.07, D / 2 + 0.006] }));
+  if (padlock) { const s = add(g, makeStaple()); s.position.set(...CHEST_LOCK.staple); } else { const p = add(g, makePlug()); p.position.set(...CHEST_LOCK.plug); }      // (its keyhole, or what a padlock hangs in: D-158)
   for (const [cw, cd, x, y, z] of [[W - 0.09, D - 0.1, 0, 0.04, 0], [W - 0.12, D - 0.12, 0.006, 0.066, 0.004]]) add(g, box(cw, 0.027, cd, M.blanket(), { tile: 0.8, pos: [x, y, z] }));
   // The lid: a shallow box upside down. Its origin is the line of the hinges.
   const L = H - B, y = L / 2, z = D / 2; add(lid, box(W + 0.02, w, D + 0.02, wood(), { tile: T, pos: [0, L - w / 2, z] })); for (const s of [-1, 1]) { add(lid, box(W, L - w, w, wood(), { tile: T, pos: [0, y - w / 2, z + s * (D - w) / 2] })); add(lid, box(w, L - w, D - 2 * w, wood(), { tile: T, pos: [s * (W - w) / 2, y - w / 2, z] })); }
@@ -342,6 +346,7 @@ function lanternMesh() {
   g.add(earHandle([[-0.052, 0.2], [-0.052, 0.268], [-0.036, 0.29], [0.036, 0.29], [0.052, 0.268], [0.052, 0.2]], 0.004, M.rust()));
   return g;
 }
+let picked = 0;
 let oilMat = null; const oilPaint = () => (oilMat ??= new THREE.MeshLambertMaterial({ color: 0x7a4a16 }));
 const KINDS = {
   mug: mugMesh,
@@ -381,6 +386,9 @@ const KINDS = {
     const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.11, 8), M.linen()); wax.position.y = 0.075; wax.name = 'wax'; g.add(wax);
     return g;
   },
+  // (A lockpick, lying flat, one of four; and a padlock somebody has got open. D-158: src/models/locks.js.)
+  lockpick: () => { const g = new THREE.Group(), p = makePick(picked++ % 4); p.rotation.x = -Math.PI / 2; g.add(p); return g; },
+  padlock: () => makePadlock({ open: 1 }),
   // (Food and drink, D-155: src/models/food.js.)
   ...Object.fromEntries(FOOD_KINDS.map((k) => [k, () => FOOD[k]()])),
 };
@@ -405,19 +413,22 @@ const HOLDS = {
   bowl: { under: 'cup' }, plate: { under: 'tray' }, candle: { under: 'tray' },
   lantern: { bail: [0, 0.29], tube: 0.004 }, lamp_oil: { bail: [0.022, 0.212], tube: 0.0035 },
   loaf: { under: 'cup' }, eel_pie: { under: 'cup' }, fresh_fish: { under: 'tray' }, salted_fish: { under: 'tray' }, smoked_fish: { under: 'tray' },
+  lockpick: { under: 'tray' }, padlock: { under: 'cup' },
 };
+/** Things too thin for the least a physics box can be: its half size, and how high over what it lies on the middle of the thing is drawn (D-158). */
+const THIN = { lockpick: [[0.0085, 0.006, 0.042], 0.0042] };
 /** A loose tableware item, centred on its middle, and its half size (for its physics box). */
 export const TABLEWARE = Object.keys(KINDS);
 export function tableware(kind) {
   const inner = KINDS[kind]();
   const b = new THREE.Box3().setFromObject(inner), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   inner.position.sub(c);
-  const g = new THREE.Group(); g.name = kind; g.add(inner);
+  const g = new THREE.Group(); g.name = kind; g.add(inner); if (THIN[kind]) inner.position.y -= THIN[kind][0][1] - THIN[kind][1];
   const H = HOLDS[kind];
   if (H?.bar) g.userData.hold = { at: [H.bar[0] - c.x, H.bar[1] - c.y, -c.z], palm: [1, 0, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'handle', off: 0.017, along: 0.088, turn: H.turn };
   else if (H?.bail) g.userData.hold = { at: [H.bail[0] - c.x, H.bail[1] - c.y, -c.z], palm: [0, 1, 0], fingers: [0, 0, -1], tube: H.tube, pose: 'hook', off: 0, along: 0.088, turn: 0.64, lift: 0.05 };
   else if (H?.under) g.userData.hold = { at: [0.014, -s.y / 2, 0.004], palm: [0, -1, 0], fingers: [-0.42, 0, -0.91], tube: 0.012, pose: H.under, off: 0, along: 0.075, turn: 0 };
-  return { mesh: g, half: [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
+  return { mesh: g, half: THIN[kind] ? [...THIN[kind][0]] : [Math.max(s.x / 2, 0.02), Math.max(s.y / 2, 0.01), Math.max(s.z / 2, 0.02)] };
 }
 
 /** Outdoor bench from Matt's picture (art/buildings/bench.jpg): heavy weathered timbers, four seat slats, three

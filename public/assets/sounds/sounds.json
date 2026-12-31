@@ -1429,6 +1429,72 @@
    }
   ]
  },
+ "pickTurn": {
+  "gain": 0.3,
+  "vary": 0.08,
+  "takes": [
+   {
+    "file": "ludo_pick_turn_1.ogg"
+   },
+   {
+    "file": "ludo_pick_turn_2.ogg"
+   },
+   {
+    "file": "ludo_pick_turn_3.ogg"
+   },
+   {
+    "file": "ludo_pick_turn_4.ogg"
+   }
+  ]
+ },
+ "pickSnap": {
+  "gain": 0.55,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_pick_snap_1.ogg"
+   },
+   {
+    "file": "ludo_pick_snap_2.ogg"
+   }
+  ]
+ },
+ "lockOpen": {
+  "gain": 0.55,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_lock_open.ogg"
+   }
+  ]
+ },
+ "padlockOpen": {
+  "gain": 0.5,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_padlock_open.ogg"
+   }
+  ]
+ },
+ "doorLocked": {
+  "gain": 0.5,
+  "vary": 0.04,
+  "takes": [
+   {
+    "file": "ludo_door_locked.ogg"
+   }
+  ]
+ },
+ "keyTurn": {
+  "gain": 0.5,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_key_turn.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

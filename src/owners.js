@@ -36,7 +36,7 @@ export const STALL = { owner: 'amos', place: 'town', hours: [7, 18], goods: ['ba
  * worth(d): whether a loose thing is more than junk; crateJob: where a job's crates are carried from and to;
  * hostile(): whether someone is shooting at you (a shot back is no offence).
  */
-export function makeLaw({ player, area, witness, memory, dead, drifter = () => ({ dead: true }), say, speak, worth, crateJob, hostile, caught }) {
+export function makeLaw({ player, area, witness, memory, dead, drifter = () => ({ dead: true }), kept = () => false, say, speak, worth, crateJob, hostile, caught }) {
   const S = () => { const s = (memory.standing ??= {}); s.warned ??= {}; s.stall ??= { day: 0, gone: [] }; return s; };
   const alive = (id) => (id === 'drifter' ? !drifter().dead : !dead().has(id));
   let visit = null, visitIn = null, shotAt = -1e9, acc = 0;
@@ -99,7 +99,7 @@ export function makeLaw({ player, area, witness, memory, dead, drifter = () => (
     roomAt(A = area()) {
       if (!A?.private || !player.pos) return null;
       const f = player.feet(), hour = clock.hour;
-      return A.private.find((z) => z.inside(f[0], f[1], f[2]) && !(z.open && hour >= z.open[0] && hour < z.open[1])) || null;
+      return A.private.find((z) => z.inside(f[0], f[1], f[2]) && !(z.open && hour >= z.open[0] && hour < z.open[1]) && !(z.door && kept(z.door))) || null;      // (or a quest keeps its door open: src/locks.js, D-158)
     },
     /** A few times a second: an owner who sees you in their room tells you to go; if you stay, or have been told
      *  before and are caught there again, it costs you with their group, once for each time you go in. */

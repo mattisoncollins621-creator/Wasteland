@@ -93,7 +93,10 @@ export const ITEMS = {
   rucksack: { name: 'Rucksack', lb: 3, kind: 'gear', noise: 1, dark: 1, slot: 'pack', carry: 40, worth: 30, about: 'A big canvas pack. Wear it to carry 40 lb more.' },
   // What people carry (phase 4, build 1, D-119; the Story lock's "Lore: the dead, and what people carry", Dec 21).
   // The names are the lore's, and what is said of each is the "Phase 4 words" tab's part 1 (final, Matt, Dec 22; D-123).
-  // Keys open nothing until there are locks (build 7).
+  // Two of the keys open a door now (build 7, D-158: src/locks.js); Lottie's and Faye's wait for the real Lottie's, in phase 5.
+  // (The words of these two are part 16's. A lockpick breaks if it is forced; nothing opens a padlock's keyhole but one of them. D-158.)
+  lockpick: { name: 'Lockpick', lb: 0.05, kind: 'tool', worth: 5, about: 'A thin steel pick for opening locks. Force it and it breaks.' },
+  padlock: { name: 'Padlock', lb: 1.1, kind: 'tool', hold: true, worth: 2, about: 'A padlock, hanging open. There’s no key to it.' },
   key_seabreeze: { name: 'Key to the Seabreeze', lb: 0.05, kind: 'key', worth: 0, about: 'The key to the Seabreeze, Odessa and Eli’s house.' },
   key_pub: { name: 'Keys to the pub and its cellar', lb: 0.1, kind: 'key', worth: 0, about: 'Two keys tied to a cork, for Lottie’s front door and her cellar.' },
   key_store: { name: 'Key to the store', lb: 0.05, kind: 'key', worth: 0, about: 'The key to Amos’s store, on a loop of string.' },

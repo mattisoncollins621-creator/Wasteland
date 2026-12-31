@@ -10,7 +10,7 @@ def sec(T, h): i = T.index(h); j = T.find('\n### ', i + len(h)); return T[i + le
 def bullets(s): return {m.group(1): m.group(2).strip() for m in re.finditer(r'^- \*\*(.+?):\*\* (.*)$', s, re.M)}
 def rows(s): return [[c.strip() for c in l.strip().strip('|').split('|')] for l in s.splitlines() if l.startswith('|') and not re.match(r'\|[-| ]+\|$', l)]
 alts = lambda s: [x.strip() for x in s.split(' / ')]
-five, fourteen, fifteen = part('## Phase 4 words, part 5: haggling', '## Phase 4 words, part 14'), part('## Phase 4 words, part 14', '## Phase 4 words, part 15'), part('## Phase 4 words, part 15')
+five, fourteen, fifteen = part('## Phase 4 words, part 5: haggling', '## Phase 4 words, part 14'), part('## Phase 4 words, part 14', '## Phase 4 words, part 15'), part('## Phase 4 words, part 15', '## Phase 4 words, part 16')
 KEYS = {'You start': 'start', 'Too low': 'low', 'Getting closer': 'closer', 'patience is going': 'going', 'last offer': 'last', 'A deal': 'deal', 'A deal that hurt': 'hurt', 'first price': 'first', 'An insult of an offer': 'insult',
         'Out of patience': 'out', 'You walk away': 'walk', 'You’re selling': 'sell', 'doesn’t want it': 'no', 'can’t afford it': 'poor', 'knows it’s stolen': 'stolen', 'Sold out': 'gone'}
 def key(label): return KEYS.get(label) or next(v for k, v in KEYS.items() if label.endswith(k))

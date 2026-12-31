@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { box } from './kit.js';
 import { M } from './materials.js';
+import { makeLockPlate, LOCK_FACE } from './locks.js';
+
+/** Where the middle of a plank door's keyhole is, in the door's own space (D-158): `w` how wide its leaf is. */
+export const doorLock = (w = 1.0) => [w / 2 - 0.13, 0.85, 0.025 + LOCK_FACE];
 
 /**
  * A plank door in its frame, origin at the bottom middle, the face the player sees at +z.
@@ -29,6 +33,7 @@ export function makeDoor(w = 1.0, h = 2.2, { braced = false, frame = M.drift() }
   add(box(0.09, 0.16, 0.01, M.iron(), { pos: [w / 2 - 0.13, 1.05, z] }));
   const ring = add(new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.009, 4, 10), M.iron()));
   ring.position.set(w / 2 - 0.13, 0.99, z + 0.012);
+  const lock = add(makeLockPlate()), [lx, ly] = doorLock(w); lock.position.set(lx, ly, braced ? 0.054 : 0.025); if (braced) add(box(0.1, 0.13, 0.03, M.greenPaintDark(), { pos: [lx, ly, 0.04] }));      // (inside, on a block of its own: D-158)
   return g;
 }
 

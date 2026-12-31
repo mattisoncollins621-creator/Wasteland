@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { makePerson, clips, headInfo, RUN, PACE } from './assets.js';
 import { gloveSheet, handMark } from './base.js';
 import { toolMesh } from './work.js';
-import { GLOVED, makeHand, handsInfo, withoutHands, HAND_POSES, mixPose, gripAlong } from './hands.js';
+import { GLOVED, makeHand, handsInfo, withoutHands, HAND_POSES, PINCH, mixPose, gripAlong } from './hands.js';
 import { PLAYER } from './config.js';
 import { STROKE_REACH, twoHanded, CLIMB, LEAN } from './player.js';
 import { placeArm, SHRUG } from './reach.js';
@@ -95,6 +95,8 @@ function turnOf(A) {
 /** Bandaging somebody: how many times the roll goes over, how far to each side (m), and how high over the wound. */
 const rollMesh = (scene) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.066, 12), new THREE.MeshLambertMaterial({ color: 0xc4b592 })); m.name = 'bandage'; scene.add(m); return m; };
 const TEND = { turns: 4.5, wide: 0.13, high: 0.075 };
+/** How far each bone of the back is brought up out of the kneel, in radians, for the lock of a door (D-158); the head comes down to it a little. */
+const UPRIGHT = [['spine_01', 0.34], ['spine_02', 0.3], ['spine_03', 0.24], ['neck_01', -0.16], ['Head', -0.3]], _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export class PlayerBody {
   constructor(scene) {
     this.scene = scene; this.person = null; this.fists = false; this.always = false;
@@ -293,6 +295,7 @@ export class PlayerBody {
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, onLadder = player.ladder || null, climb = !!player.vaulting || !!onLadder;
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0, kneel: 0 };
     if (sit) want.sit = 1;
+    else if (player.atLock && player.atLock.phase !== 'out') want.kneel = 1;      // down on a knee to a lock (D-158)
     else if (player.opening?.open) want.kneel = 1;      // down to a chest, on a knee, to get your fingers under its lid (D-156)
     else if (player.stoop) want.kneel = 1;                        // on a knee over somebody lying there (D-136)
     else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
@@ -313,13 +316,15 @@ export class PlayerBody {
     this.actions.jog?.setEffectiveTimeScale(way * Math.max(0.6, Math.min(1.5, sp / (NAT.jog * big))));
     this.actions.sprint?.setEffectiveTimeScale(Math.max(0.7, Math.min(1.4, sp / (NAT.sprint * big))));
     this.actions.creep?.setEffectiveTimeScale(way * Math.max(0.5, Math.min(2.2, sp / (NAT.creep * big))));
+    // (What was done to the back by hand last frame is undone first: a clip only sets a bone when its own turn of it has changed.)
+    if (this.raised) { for (const [b, q] of this.raised) b.quaternion.copy(q); this.raised = null; }
     this.mixer.update(dt);
     this.phase += dt * (2.2 + Math.min(sp, 6) * 1.5);
 
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.takedown;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.atLock || player.takedown;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -342,6 +347,9 @@ export class PlayerBody {
       obj.rotation.set(this.lean, yaw + Math.PI + this.twist, (player.leaning || 0) * 0.22);      // (over to the side you lean to, from the feet: D-151)
       obj.position.set(player.pos.x, feetY, player.pos.z);
       obj.updateMatrixWorld(true);
+      // (On a knee at the lock of a door your back is up straight, with the keyhole before your chest: the clip's kneel is bent down over something on the ground. D-158.)
+      this.straight = (this.straight || 0) + ((player.atLock?.kind === 'door' && player.atLock.phase !== 'out' ? 1 : 0) - (this.straight || 0)) * Math.min(1, dt * 7);
+      if (this.straight > 0.01) { this.raised = []; _c.set(rx, 0, rz); for (const [k, a] of UPRIGHT) { const b = this.bones[k], p = b?.parent; if (!p) continue; this.raised.push([b, b.quaternion.clone()]); p.getWorldQuaternion(_q1); _q2.setFromAxisAngle(_c, a * this.straight * W.kneel); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); } }
       const n = this.bones.Head.getWorldPosition(_a);
       const lx = hy == null ? fx : -Math.sin(player.yaw), lz = hy == null ? fz : -Math.cos(player.yaw);      // (behind your eyes, the way you look)
       obj.position.x += player.pos.x - lx * this.back - n.x; obj.position.z += player.pos.z - lz * this.back - n.z;
@@ -408,7 +416,7 @@ export class PlayerBody {
       if (wrist) g.p.add(this.arm.r.hand.getWorldPosition(_a).sub(wrist));
       this.barObj.matrix.copy(_gm.makeBasis(g.n, g.d, g.out).setPosition(g.p)); this.barObj.matrixWorldNeedsUpdate = true; this.barObj.visible = true;
     } else if (this.barObj) { this.barObj.visible = false; if (!player.club && this.clubOn) this.showArm(player); }
-    this.fixShown(player, goals); this.fillShown(player, goals); this.eatShown(player, goals);
+    this.fixShown(player, goals); this.fillShown(player, goals); this.eatShown(player, goals); this.lockShown(player, goals);
     // (The roll of bandage in your fingers.)
     if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
     if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
@@ -521,6 +529,7 @@ export class PlayerBody {
       const p = C.clone().addScaledVector(V.R, 0.02 + TEND.wide * x).addScaledVector(UP, 0.02 + TEND.high * y).addScaledVector(V.F, 0.015), n = V.R.clone().multiplyScalar(-x * 0.8).addScaledVector(UP, -0.35 - 0.5 * y).normalize(), f = V.F.clone().addScaledVector(UP, -0.5 + 0.35 * y).normalize();
       out.r = palmOn(1, p, f, n, 'grip', 1, 0.07); this.rollAt = p.addScaledVector(n, 0.018); return out;
     }
+    if (player.atLock) return this.lockGoals(player, out, { frame, at });      // (at a lock, with a pick: D-158)
     if (player.opening) return this.lidGoals(player, out, { frame, at, palmOn, dirn });      // (a chest's lid: D-156)
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
     if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
@@ -820,6 +829,25 @@ export class PlayerBody {
       p.addScaledVector(Rt, 0); out[sg < 0 ? 'l' : 'r'] = palmOn(sg, rest.lerp(p, G.w), f, n, 'cup', 1, G.open ? 0.1 : 0.085);
     }
     return out;
+  }
+  /**
+   * At a lock (D-158, src/locks.js): the pick between the finger and thumb of your right hand, out past the ends of them; the bent bar in your left, held by its end. Each hand comes to
+   * the thing it holds from its own side (`way`: how its fingers point, across, up and ahead). The right goes down out of sight for another pick when one has broken.
+   */
+  lockGoals(player, out, { frame, at }) {
+    const H = this.lockAt = player.locks.hold(), V = frame(0.5), up = smooth(0, 1, H.w), hold = (sg, point, D, lie, way) => {
+      const A = this.arm[sg < 0 ? 'l' : 'r'], k = A.size || this.scale, m = (v) => new THREE.Vector3(v[0] * sg, v[1], v[2]), t = m(lie).normalize(), y = new THREE.Vector3(0, 1, 0), yp = y.clone().addScaledVector(t, -t.y).normalize(), y1 = way.clone().addScaledVector(D, -way.dot(D)).normalize();
+      const L = new THREE.Matrix4().makeBasis(t, yp, new THREE.Vector3().crossVectors(t, yp)).transpose(), W = new THREE.Matrix4().makeBasis(D, y1, new THREE.Vector3().crossVectors(D, y1)).multiply(L), turn = (v) => v.applyMatrix4(W);
+      return { p: point.clone().sub(turn(m(PINCH.at)).multiplyScalar(k)), f: turn(new THREE.Vector3(0, 1, 0)), n: turn(new THREE.Vector3(0, 0, 1)), hand: 'pinch', w: 1, firm: true };
+    };
+    const R = at(V, 0.2, -0.44, 0.2).lerp(H.keep, up * (1 - H.away)), L = at(V, -0.2, -0.44, 0.2).lerp(H.bar, up);
+    const W0 = frame(0), way = (x, y, z) => new THREE.Vector3().addScaledVector(W0.R, x).addScaledVector(UP, y).addScaledVector(W0.F, z);
+    out.r = hold(1, R, H.A.clone().negate(), PINCH.on, way(-0.12, -0.12, 1)); out.l = hold(-1, L, H.Bo.clone().negate(), PINCH.side, way(0.25, 0.1, 1)); H.goR = R.clone().sub(H.keep); H.goL = L.clone().sub(H.bar); return out;
+  }
+  /** The tools, where the hands really have them. */
+  lockShown(player, goals) {
+    const H = player.atLock && this.lockAt; if (!H) { this.lockAt = null; return; } if (!goals.l || !goals.r) return;
+    player.locks.place(H, H.goL.add(this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p)), H.goR.add(this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p)));
   }
   /** Filling a lantern (D-152, src/oil.js): it hangs from your left hand by its wire, and the can in your right is tipped over it, its spout at the top of the lamp. */
   fillGoals(player, out, { frame, at, palmOn }) {

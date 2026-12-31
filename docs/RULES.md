@@ -283,6 +283,11 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **Given a reason, the drifter says so before he shoots**, once in a quarrel, and there are three ways past his gun | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
 | **Everybody takes being yelled at in one way, always the same**; the seven who never hit back never start a fight over it | Build (`tools/checks/jobs.mjs`) | Passing (D-156) |
 | **Yelling's words are the plan doc's**, "Phase 4 words", part 14, section 4 | Build (`tools/lint.mjs`) | Passing (D-156) |
+| **A lock is picked in the place, with your own hands, and the game goes on round you** | Build (`tools/checks/locks.mjs`) | Passing (D-158) |
+| **How hard a lock is:** somebody new to it opens an easy one with one pick, and a hard one breaks a few (Matt's card, Dec 30: "Fair") | Build (`tools/checks/locks.mjs`) | Passing (D-158) |
+| **What you picked is found open, and nobody says it was you unless somebody saw you** (Matt's card, Dec 30) | Build (`tools/checks/locks.mjs`) | Passing (D-158) |
+| **A quest can keep a door unlocked**, whatever the hour (the Story chat, Dec 30, for act one) | Build (`tools/checks/locks.mjs`) | Passing (D-158) |
+| **Lockpicking's words are the plan doc's**, "Phase 4 words", part 16 | Build (`tools/lint.mjs`) | Passing (D-158) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |

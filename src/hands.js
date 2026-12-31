@@ -49,9 +49,13 @@ export const HAND_POSES = {
   // Flat under a plate that lies on it (D-090): the thumb out to the side and a little down, so none of it is
   // above the palm to come up through the plate.
   tray:    { f: [[-4, 2, 0], [-4, 2, 0], [-4, 2, 0], [-4, 2, 0]], spread: 6, thumb: { to: [0.78, 0.62, -0.08], pad: [-0.3, 0.1, 0.95], mcp: 0, ip: 0 } },
+  // A thin flat thing between the pads of the first finger and the thumb (D-158: tools/dev/pinch.mjs works it out). PINCH says where in the hand the thing then is.
+  pinch:   { f: [[43, 60, 34], [53, 70, 40], [63, 82, 48], [71, 90, 54]], spread: 0, thumb: { to: [0.19, 1.13, 0.45], pad: [-0.39, 0.12, 0.87], mcp: 2, ip: 2 } },
   // Cupped, for pulling water or lying against a side.
   cup:     { f: [[14, 18, 10], [16, 20, 10], [18, 22, 12], [20, 24, 12]], spread: -3, thumb: { to: [0.42, 0.84, 0.34], pad: [-0.6, 0.0, 0.8], mcp: 6, ip: 8 } },
 };
+/** Where a pinched thing is in the right hand's own space, metres at size 1; and the two ways it can lie there: on past the ends of the fingers (`on`), or out at the thumb's side (`side`). */
+export const PINCH = { at: [0.028, 0.1008, 0.0497], on: [0.42, 0.68, -0.6], side: [0.93, 0.27, -0.25] };
 /** Where the middle of a rod of radius r lies in a hand that is round it, along the fingers from the wrist (metres at size 1). */
 export const gripAlong = (r) => 0.085 + (0.04 - Math.min(0.04, r)) * 0.3;
 
@@ -63,6 +67,8 @@ function thumbTurn(thumb, built) {
   const frame = (dir, pad, m) => { const d = new THREE.Vector3(...dir).normalize(), p = new THREE.Vector3(...pad); p.addScaledVector(d, -p.dot(d)).normalize(); return m.makeBasis(d, p, _x.crossVectors(d, p).clone()); };
   return q.setFromRotationMatrix(frame(thumb.to, thumb.pad, _m1).multiply(frame(built.dir, built.pad, _m0).invert()));
 }
+/** A pose made elsewhere (tools/dev/pinch.mjs), ready to be used. */
+export const readyPose = (p) => { p.tq = thumbTurn(p.thumb, asset.info.hand.thumb); return p; };
 function preparePoses(info) { for (const p of Object.values(HAND_POSES)) p.tq = thumbTurn(p.thumb, info.hand.thumb); }
 
 /** A pose part-way between two (t from 0 to 1), into `out` (which may be `a`). */

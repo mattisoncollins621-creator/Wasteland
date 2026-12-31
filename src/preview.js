@@ -203,10 +203,10 @@ if (q.get('person') !== '0') {
   scene.add(box(0.45, 1.45, 0.28, grey, { pos: [px, 0.725, pz] }), box(0.26, 0.3, 0.26, grey, { pos: [px, 1.6, pz] }));
 }
 // Catalog parts are framed on their own middle, from a little above, so signs up a wall and rugs on the floor show.
-const part = name === 'part', span = Math.max(size.length(), 1.2);
-const a = num('angle', 35) * Math.PI / 180, dist = num('dist', part ? span * 1.25 + 0.6 : size.length() * 1.25);
+const part = name === 'part', small = part && size.length() < 0.3, span = small ? size.length() : Math.max(size.length(), 1.2);
+const a = num('angle', 35) * Math.PI / 180, dist = num('dist', part ? (small ? span * 1.5 + 0.02 : span * 1.25 + 0.6) : size.length() * 1.25);      // (a small thing is looked at close: D-158)
 const h = num('height', part ? mid.y + span * 0.45 : size.y * 0.75);
-const camera = new THREE.PerspectiveCamera(num('fov', 45), innerWidth / innerHeight, 0.05, 300);
+const camera = new THREE.PerspectiveCamera(num('fov', 45), innerWidth / innerHeight, small ? 0.02 : 0.05, small ? 60 : 300);
 camera.position.set(Math.sin(a) * dist, h, Math.cos(a) * dist);
 camera.lookAt(0, num('look', part ? mid.y : size.y * 0.45), 0);
 const s = stats(model);

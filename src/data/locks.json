@@ -1,0 +1,54 @@
+{
+ "about": "Lockpicking (phase 4, build 7, D-158). Made by tools/lock_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. *word* is slanted: stressed, or what somebody does.",
+ "door": {
+  "pick": "Locked: E pick the lock",
+  "key": "Locked: E use the key",
+  "none": "Locked: you need a key or a lockpick"
+ },
+ "chest": {
+  "pick": "Locked chest: E pick the lock",
+  "none": "Locked chest: you need a lockpick"
+ },
+ "padlock": {
+  "pick": "Padlock: E pick the lock",
+  "none": "Padlock: you need a lockpick"
+ },
+ "move": "Move the pick",
+ "turn": "Turn the lock",
+ "stop": "Stop",
+ "left": "Lockpicks left: {n}",
+ "hard": [
+  "Lock: easy",
+  "Lock: medium",
+  "Lock: hard"
+ ],
+ "open": "It’s unlocked.",
+ "broke": "Your lockpick broke.",
+ "last": "Your last lockpick broke.",
+ "seen": "Someone saw you pick that lock.",
+ "unseen": "Nobody saw you pick that lock.",
+ "owner": {
+  "odessa": "“That’s locked.” *She waits until they look at her.* “I’m the one who locked it.”",
+  "eli": "“What are you looking for?” *he says.* “You could’ve just asked me.”",
+  "lottie": "“Hey! That’s locked.” *She looks at the lock, and not at them.* “You’d better not have broken it.”",
+  "amos": "“Oh. That’s, that’s locked.” *He’s looking at the lockpick.* “Please don’t do that.”",
+  "junie": "“Hey! What the hell do you think you’re doing?”"
+ },
+ "sold": "“Oh, no.” *He’s looking at the lockpick.* “I sold you that.”",
+ "folk": [
+  "“Lose your key?”",
+  "“That’s not your door.”"
+ ],
+ "aside": "“Come on. Come *on.*”",
+ "watch": {
+  "any": "“Get away from that lock.”",
+  "gus": "“I’m standing right here,” *he says.* “Put it away.”",
+  "remy": "“That’s not yours to open.” *He waits for them to move.*",
+  "nola": "“Are you picking that lock?” *She’s already running.* “You are! Hey!”"
+ },
+ "nothing": {
+  "gus": "“Somebody broke in, and they didn’t take a thing,” *he says.* “I’ve been trying to figure out why. Was it you?”"
+ },
+ "first": "“Did you lock yourself out?” *he says.* “I’ve, I’ve done that. Junie had to let me in.”",
+ "firstNoJunie": "“Did you lock yourself out? I’ve, I’ve done that.”"
+}
