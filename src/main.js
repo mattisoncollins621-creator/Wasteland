@@ -1138,7 +1138,7 @@ const condition = makeCondition({ player, memory: () => save.memory, area: () =>
   sound: (kind, v) => playSound(kind === 'stomach' ? 'stomach' : kind + myVoice(), v), busy: (why) => player.swimming || !!player.ladder || !!player.vaulting || !player.grounded || !!player.takedown || !!player.down || !!player.sitting || !!player.eating || (why === 'sleep' && (hunted() || !!player.dragging || !!locks.on)),
   passOut: () => sinkDown('drink'), nodOff: () => sinkDown('sleep'), beSick: (why) => throwUp(why) });
 condition.on = true; foodWord.of = (key) => { const f = marksOf(key).f; return f == null || !condition.on ? '' : goneBad(key) ? CONDITION_WORDS.bad || '' : +f >= clock.day ? 'fresh' : ''; };
-const sick = makeSick({ scene, player, area: () => area, sound: (k, v) => playSound(k, v), soundAt: (...a) => soundAt(...a), voice: (n) => (n ? (n.walk === 'Walk_F_Loop' ? 'Woman' : 'Man') : myVoice()),
+const sick = makeSick({ scene, player, area: () => area, sound: (k, v) => playSound(k, v), soundAt: (...a) => soundAt(...a), voice: (n) => (n ? (n.walk === 'Walk_F_Loop' ? 'Woman' : 'Man') : myVoice()), rumble: (k) => rumble(k),
   // (Heard: heads turn. Nobody comes to see about it.)
   heard: (p, n) => { for (const m of area.npcs) { const q = m.obj.position; if (m === n || m.kindName || !m.sheet.alive || Math.hypot(q.x - p.x, q.z - p.z) > 9 || m.state === 'fight' || m.asleep) continue; if (n) { if (Math.hypot(q.x - p.x, q.z - p.z) < 6) m.eyes = { who: n, t: 2.6 }; } else { m.eyes = { who: player, t: 3.5 }; condition.bother(); } } },
   over: (n, J) => { if (n) drunks.onward(n); else condition.wasSick(J.why); saidOfSick(n); } });
@@ -1164,7 +1164,7 @@ const eyes = makeEyes({ canvas, player, condition, sway: () => SWAYS[settings.sw
 /** Whatever you have in your hands is put away or let go of, before they are wanted for something else or your legs go. */
 const emptyHands = () => { eat.stop(); locks.stop(); pocket.stop?.(); if (body.fists) raise(false); if (player.armed) player.holster(); if (player.wields) takeUp(null); if (player.held && !player.stow()) player.putDown(); if (player.crouched) player.crouch(); eHold = null; };
 /** Too much to drink, or too long awake: your legs go, your eyes shut, and the hours go by. In Goodhaven's streets, drunk, the watch picks you up and you wake in the lock-up (Matt's card, Jan 1). */
-function sinkDown(why) { if (player.slump || player.gone || passing || busy || bench.active) return false; emptyHands(); player.slump = { t: 0, side: Math.random() < 0.5 ? -1 : 1, why, on: false }; setTimeout(() => playSound('fall', 0.6), 1300); return true; }
+function sinkDown(why) { if (player.slump || player.gone || passing || busy || bench.active) return false; emptyHands(); player.slump = { t: 0, side: Math.random() < 0.5 ? -1 : 1, why, on: false }; setTimeout(() => { playSound('fall', 0.6); rumble('hit'); }, 1300); return true; }
 /** What people say of how you are as you go by, once a day each and no oftener than COND.passing: somebody near who can see you, and has nothing better to do. */
 let passingT = 6; const remarked = new Map();
 function inPassing(dt) {

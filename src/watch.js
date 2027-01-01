@@ -140,7 +140,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     if (s.fine && !working() && (s.fine.last == null || t - s.fine.last > WATCH.every * 1440)) return 'owe';
     if (Object.keys(s.sus).length && (a.suspect == null || t - a.suspect > WATCH.every * 1440) && (a.clean == null || t - a.clean > 480)) return 'suspect';
     if (crept > WATCH.creep[0] && (a.creep == null || t - a.creep > WATCH.again)) return 'creep';
-    if (api.drunk?.(n)) return 'drunk';
+    if (api.drunk?.(n) && (a.drunk == null || t - a.drunk > 20)) return 'drunk';      // (told once, you have a moment to get going)
     if (area().id === 'town' && night() && !light() && a.light !== nightOf() && t - (a.creep ?? -1e9) > 20) return 'light';
     return null;
   }

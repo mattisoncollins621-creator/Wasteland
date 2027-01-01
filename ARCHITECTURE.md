@@ -103,6 +103,10 @@ src/
   eat.js              eating and drinking with your own hands, in three bites (D-155)
   chests.js           chests that open (D-156): the lid, your two hands on it, what lies inside, how far the hinges are heard
   locks.js            locks and picking them (D-158): what is locked and when, the pick, who finds it open; a quest's `keep` and `letGo`; its pieces are src/models/locks.js
+  condition.js        how you are (D-159): hunger, sleep and drink by the game's hours, what they do to your sheet, what is said of it; words in data/condition.json
+  sick.js             being sick (D-159), you and anybody else: the bend, what falls and what lies there
+  eyes.js             your eyelids, the dark at the edges and the blur (D-159)
+  drunks.js           the townsfolk who go home drunk (D-159): `Reeling` is somebody's legs with drink in them (npc.drunk)
   orders.js           the drifter's three jobs (D-156): what is wanted, whose, the pay and the days; giving a thing back
   holdup.js           his gun on you before he uses it, and the ways past it (D-156); the state is NPC.gunman.phase 'hold'
   inhand.js           what somebody has in their hands while they talk to you: his gun, or the thing you brought him (npc.takeHold)

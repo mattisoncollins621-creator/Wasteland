@@ -115,7 +115,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       for (const key of [...sheet.pack.keys()]) { const k = kindOfKey(key); if (!COND.keeps[k] || marksOf(key).f != null) continue; const n = sheet.stack(key); sheet.remove(key, n); sheet.add(key, n, { f: clock.day }); }
     },
     /** Start again from what has been saved. */
-    clear() { last = null; felt = null; due.length = 0; sickIn = null; quiet = 0; player.tipsy = null; for (const k of Object.keys(was)) delete was[k]; },
+    clear() { last = null; felt = null; api.bothered = -1e9; due.length = 0; sickIn = null; quiet = 0; player.tipsy = null; for (const k of Object.keys(was)) delete was[k]; },
     /** The hours that were slept have been counted (`pass`): they are not counted again. */
     caughtUp() { last = clock.total; },
     /** Each frame of play. dt: real seconds. */

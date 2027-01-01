@@ -32,7 +32,7 @@ function poolPaint(seed) {
 }
 
 /** scene; area(); soundAt(kind, pos, vol, hear); sound(kind, vol): your own; voice(n): 'Man' or 'Woman'; heard(pos, n): whoever is near hears it, and may look. */
-export function makeSick({ scene, player, area, sound, soundAt, voice, heard = () => {}, over = () => {} }) {
+export function makeSick({ scene, player, area, sound, soundAt, voice, rumble = () => {}, heard = () => {}, over = () => {} }) {
   const live = [], bits = [], pools = []; let mesh = null, paints = null, geo = null, at_ = null;
   const ready = () => {
     if (mesh) return; mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.86 }), SICK.bits.most); mesh.name = 'sick'; mesh.frustumCulled = false; mesh.castShadow = false; mesh.count = 0;
@@ -62,7 +62,7 @@ export function makeSick({ scene, player, area, sound, soundAt, voice, heard = (
       for (const J of [...live]) {
         J.t += dt; const n = J.n, t = J.t; if (n && (n.gone || n.limpNow || !n.sheet.alive || !['walk', 'stroll', 'act'].includes(n.state))) { api.stop(n); continue; }
         if (!n && (player.down || player.swimming || player.gone)) { api.stop(null); continue; }
-        while (J.heave < SICK.heaves.length && t >= SICK.heaves[J.heave][0]) { const p = SICK.heaves[J.heave++][1]; J.k = p; if (!n) { player.kick.vp -= 1.9 * p; player.viewK = p; if (p === 1) heard(player.pos, null); } else if (p === 1) heard(n.obj.position, n); }
+        while (J.heave < SICK.heaves.length && t >= SICK.heaves[J.heave][0]) { const p = SICK.heaves[J.heave++][1]; J.k = p; if (!n) { player.kick.vp -= 1.9 * p; player.viewK = p; rumble(p === 1 ? 'hit' : 'counter'); if (p === 1) heard(player.pos, null); } else if (p === 1) heard(n.obj.position, n); }
         J.k *= Math.max(0, 1 - dt * 4.5); J.off = t > SICK.over;
         if (n) pose(J, dt);
         for (const [i, [from, lasts]] of SICK.up.entries()) if (t >= from && t < from + lasts) {
