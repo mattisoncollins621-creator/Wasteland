@@ -10,6 +10,7 @@
 // Conditions and actions are plain names the data uses ("pq:start", "!tone:cold"); what each means is in
 // src/talkrules.js, so this file knows nothing about any one quest.
 import DATA from './data/talk.json';
+import { firstName } from './character.js';
 
 export const LINES = DATA;
 /**
@@ -55,6 +56,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   const nodeOf = (to) => (typeof to === 'function' ? to() : typeof to === 'string' ? DATA.nodes[to] : to);
   const fill = (text) => String(text).replace(/\{(\w+)\}/g, (m, k) => { const v = DATA.vars?.[k] ?? rules.vars(ctx())[k]; return v == null ? '' : fill(v); }).replace(/\s+$/, '');
   const nameOf = (n) => (n.person ? n.person.name.split(' ')[0] : n.gunman ? 'The drifter' : 'Townsperson');
+  const mine = () => firstName(player.sheet.name) || 'You';
   const greeting = (n, t) => {
     const own = rules.greeting?.(n, t); if (own) return own;          // (a greeting something has changed: Odessa's by name, D-097)
     const set = DATA.greetings[n.person?.id] || DATA.greetings.townsfolk, lines = set[t] || set.neutral; return `“${lines[(n.index ?? 0) % lines.length]}”`;
@@ -108,11 +110,11 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   };
   const leaveOf = () => S.node.leave || (S.isHub || S.node.then === 'hub' ? hub().leave : null) || { you: DATA.walkAway };
   const talkFor = (text) => { if (!text) return; if (spoken(text)) S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
-  const slurred = (r) => (r.check.skill === 'speech' ? rules.slur?.() || null : null);
+  const slurred = (r) => (r.check.skill === 'speech' ? rules.slur?.(r, S.npc) || null : null);
 
   function render() {
     elWho.textContent = nameOf(S.npc);
-    elText.innerHTML = (S.slur ? `<p class="slur">${shown(S.slur)}</p>` : '') + (S.text ? `<p>${shown(S.text)}</p>` : '');      // (the drifter says nothing until he is asked something)
+    elText.innerHTML = (S.slur ? `<p class="slur"><b>${esc(mine())}</b>${shown(S.slur)}</p>` : '') + (S.text ? `<p>${shown(S.text)}</p>` : '');      // (the drifter says nothing until he is asked something)
     let items;
     if (S.view === 'answer') items = [{ label: S.over ? leaveOf().you : DATA.back, act: S.over ? 'leave' : 'back' }];
     else {

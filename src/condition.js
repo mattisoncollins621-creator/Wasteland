@@ -31,7 +31,7 @@ export const COND = {
   does: {
     hungry: { stamina: 0.85, heals: 0 }, starved: { stamina: 0.65, heals: 0, breath: 0.85 }, well: { heals: 1.6 }, over: { breath: 0.7, pace: 0.92 }, queasy: { stamina: 0.85, breath: 0.7, heals: 0 },
     rested: { learns: 1.25 }, tired: { breath: 0.72, shake: 0.007 }, worn: { stamina: 0.85, breath: 0.5, shake: 0.016, speech: -0.05 },
-    tipsy: { speech: 0.12, shake: 0.006, noise: 1.15 }, drunk: { speech: -0.25, shake: 0.03, noise: 1.5, breath: 0.85 }, hungover: { stamina: 0.9, breath: 0.72, shake: 0.008, speech: -0.05 },
+    tipsy: { speech: 0.12, shake: 0.006, noise: 1.15 }, drunk: { speech: -0.25, shake: 0.03, noise: 1.5, breath: 0.85 }, hungover: { stamina: 0.9, breath: 0.72, shake: 0.008, speech: -0.05, pace: 0.94 },
   },
   aside: 9,          // real seconds at least from one thing muttered about yourself to the next
   passing: [5.5, 24, 0.5],  // metres from you that somebody says something of it in passing, real seconds from one of those to the next, and how often anybody does at all

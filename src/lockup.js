@@ -20,16 +20,16 @@ export function makeLockup({ player, crimes, watch, hud, dead, skip, go, exit, d
     LOCKUP, quick: false, shown: [], last: null, get dark() { return !!skipLine; },
     /** A key while a line of it is up: on to the next. */
     next() { skipLine?.(); },
-    /** `n`: who brings you in. how: { three, marked, carried }. */
+    /** `n`: who brings you in. how: { three, marked, carried, drunk }. drunk: only to sleep it off, so nobody goes through your pack, and nothing you owe is settled by it (part 17, D-159). */
     async in(n, how = {}) {
       const s = crimes.state, list = crimes.wanted(), id = n?.person?.id || null; api.shown = [];
       const kill = how.three || list.some((c) => c.kind === 'kill'), steal = list.some((c) => c.kind === 'steal'), marked = !kill && !s.marked && (how.marked || (steal && s.thefts > 0));
       player.gone = true; player.putAway?.();
       hud.dark('');
       // What was stolen goes back, and after a killing they keep your weapons.
-      const sheet = player.sheet, goods = crimes.goods(sheet); for (const g of goods) sheet.remove(g.key, g.n); if (goods.length) crimes.onTaken?.(goods.map((g) => g.kind)); if (goods.some((g) => g.kind === 'watch_shotgun')) watch.gun?.back(null, true); const taken = goods.length > 0 || !!s.took; s.took = false;
+      const sheet = player.sheet, goods = how.drunk ? [] : crimes.goods(sheet); for (const g of goods) sheet.remove(g.key, g.n); if (goods.length) crimes.onTaken?.(goods.map((g) => g.kind)); if (goods.some((g) => g.kind === 'watch_shotgun')) watch.gun?.back(null, true); const taken = !how.drunk && (goods.length > 0 || !!s.took); if (!how.drunk) s.took = false;
       if (kill) for (const key of [...sheet.pack.keys()]) if (['weapon', 'ammo'].includes(item(key).kind)) sheet.remove(key, sheet.stack(key));
-      const whose = list.find((c) => c.whose)?.whose || null; if (kill) crimes.addFine(crimes.fineFor(list.length ? list : [{ kind: 'kill' }]), whose, true); else crimes.dropFine();
+      const whose = list.find((c) => c.whose)?.whose || null; if (kill) crimes.addFine(crimes.fineFor(list.length ? list : [{ kind: 'kill' }]), whose, true); else if (!how.drunk) crimes.dropFine();
       watch.served(list, 'served'); api.last = { by: id, kill, marked, taken, carried: !!how.carried, from: clock.total };
       if (marked) {
         const gus = !dead('gus'), M = W.mark, D = W.dark.marked.map((x) => x.text), told = (t) => (gus ? `${first('gus')}: ${t}` : t);

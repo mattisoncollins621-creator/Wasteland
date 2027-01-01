@@ -11,13 +11,13 @@ import BOOK from './data/handbook.json';
 // The Betty's own face beside the count (cut from Matt's Gemini picture, art/money/betty-front.jpg).
 const COIN = import.meta.env.BASE_URL + 'assets/ui/betty.png';
 import { ATTRS, SKILLS, LIMBS, fullName } from './character.js';
-import { ITEMS, PLACES, SLOTS, item, inWords, kindOfKey, markWords, marksOf } from './items.js';
+import { ITEMS, PLACES, SLOTS, item, inWords, kindOfKey, markWords, marksOf, foodWord } from './items.js';
 import { armorOf } from './character.js';
 import CLOTHES from './data/clothes.words.json';
 import STEALTH_WORDS from './data/stealth.json';
 const OIL_WORDS = STEALTH_WORDS.fill, WORN = STEALTH_WORDS.worn;
 /** How much is left in a light, with nothing the matter: no red ink for that. */
-const plainMark = (key) => { const M = marksOf(key); return !!STEALTH_WORDS.left[kindOfKey(key)] && !(M.b >= 65) && !Object.keys(M).some((x) => x !== 'b'); };
+const plainMark = (key) => { const M = marksOf(key); if (M.f != null && !foodWord.bad(key) && Object.keys(M).length === 1) return true; return !!STEALTH_WORDS.left[kindOfKey(key)] && !(M.b >= 65) && !Object.keys(M).some((x) => x !== 'b'); };
 import { seal, betty } from './handbook.js';
 /** The seal beside each line of the Standing page (D-106): the harbor's fish scales, the company's wheat, the town's star. */
 const STAND_SEAL = { council: 'fish', cult: 'wheat', town: 'star' };

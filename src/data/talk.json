@@ -204,7 +204,7 @@
         { "you": "You fished here a long time.", "say": "“Forty years. I knew where the fish would be before the fish did.” *He looks at the water.* “I wouldn’t know now. It’s a different sea. Same damn color, is all.”" },
         { "you": "What do you see in that pamphlet?", "say": "“Not much. The quiz is a joke.” *He turns it over.* “But it says someone’s glad I’m here. Nobody’s put that in writing before.”", "do": ["pq:fact:eliOwns"] },
         { "you": "Odessa worries about you.", "if": ["!dead:odessa"], "say": "“She does. She worries at me, more than about me.” *A small smile.* “She means well. She always means well. It’s just... a lot, some days.”" },
-        { "you": "You miss her. Your wife.", "check": { "skill": "speech", "hard": 20 }, "pass": "“Every tide. Marta read to me while I mended. Tide tables, mostly. She did all the voices.” *He folds the pamphlet away.* “This isn’t her. I know it isn’t.”", "fail": "“That’s mine to carry. Watch the net, you’re standing on it.”" }
+        { "you": "You miss her. Your wife.", "grave": true, "check": { "skill": "speech", "hard": 20 }, "pass": "“Every tide. Marta read to me while I mended. Tide tables, mostly. She did all the voices.” *He folds the pamphlet away.* “This isn’t her. I know it isn’t.”", "fail": "“That’s mine to carry. Watch the net, you’re standing on it.”" }
       ]
     }
   },

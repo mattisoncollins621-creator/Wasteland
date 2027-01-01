@@ -108,9 +108,9 @@ doc's newest sections. `ARCHITECTURE.md` says what each file is; `docs/RULES.md`
 - When Matt is away: take the most reasonable reading, say which, and carry on; stop only at a decision that
   cannot be undone and could go either way.
 
-## Now: build 8's first half is built and tested, and waits for its last words (Jan 1)
+## Next: build 8's second half (dirt, blood, washing, chilled), once Matt has played the first and says go
 
-The Story chat writes them as part 17 of "Phase 4 words". When they are there: copy them into `docs/STORY.md`, add them to `tools/condition_words.py` (`you`, `bad`, `ground`, `slur`, `dark`, `watch`, `sick`, `rot`: the shapes are in `STAND` at the top of `tools/checks/condition.mjs`, which is to be taken out then), full pass, publish, plan doc, and stop. The two last sections of that check fail until the words are in.
+Its words are final: part 17, sections 8 to 12, with parts 3, 5 and 6. Before build 9, Matt is to be sent the list of perks and what each one does: the Story chat's part 7 waits for it.
 
 **The live build is `8bf4d42`** (686 checks in 69 parts): build 7, lockpicking (D-158), with "Give it back." (D-157). Matt has not played it yet. Before it: trading and fences, the second half (D-156, `b00c8b4`), with which build 6 is done and which he has not said anything about; the first half (D-155; he found nothing wrong), stealth after Matt's playtest (D-153: the neck snap, the struggle, 6 feet, a button for each, E, one line, the mouse's speed), stealth's second half (D-152), with which build 5 was done, stealth's first half (D-151), the freeze in gunfights (D-150), what Matt found playing build D, and the watch's own faces (D-149), clothes and armor (D-148), the eight named people on the new bodies (D-147), build C, nine guns, spears and the flare (D-142); no more stops on Windows, with a freeze log (D-144); and better checks (D-145). **A new paint that first shows in the middle of play goes to `ready.stand`** (`src/ready.js`), or the game stops for it on Matt's laptop. **Phase 4's other half is planned (D-139, Dec 25): read that record first, it has every answer Matt gave.**
 

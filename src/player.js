@@ -1122,7 +1122,7 @@ export class Player {
   reelTick(dt, going) {
     const T = this.tipsy, R = (this.reel ??= { t: Math.random() * 40, k: 0, yaw: 0, pitch: 0, roll: 0, off: 0, next: 4 }), S = Math.sin; R.k += ((T?.k || 0) - R.k) * Math.min(1, dt * 0.8); R.t += dt * (0.75 + 0.35 * R.k);
     if (!T && R.k < 0.01) { this.reel = null; return; }
-    const t = R.t, see = R.k ** 1.3 * (this.swayK ?? 1), legs = Math.max(0, R.k - 0.12) / 0.88;
+    const t = R.t, see = R.k ** 1.3 * (this.swayK ?? 1), legs = R.k * (R.k < 0.04 ? 2 : 0.96) + (R.k < 0.04 ? 0 : 0.04);      // (two beers already show in your feet)
     // (Slow circles, never the same twice: two waves that do not keep time with each other.)
     const y = (S(t * 0.83) * 0.62 + S(t * 0.37 + 2) * 0.38) * REEL.yaw * see, p = (S(t * 0.61 + 1) * 0.6 + S(t * 1.13) * 0.4) * REEL.pitch * see, free = this.enabled && !this.sitting && !this.lock && !this.atLock;
     if (free) { this.yaw += y - R.yaw; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + p - R.pitch)); } R.yaw = y; R.pitch = p;

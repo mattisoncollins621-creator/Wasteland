@@ -225,5 +225,123 @@
   "bad": "“That didn’t taste right.”",
   "chilled": "“Cold. Need a fire.”",
   "heavy": "“Too much. Something’s got to go.”"
- }
+ },
+ "you": {
+  "well": [
+   "Well fed",
+   "You heal faster."
+  ],
+  "hungry": [
+   "Hungry",
+   "You get tired sooner, and you don’t heal."
+  ],
+  "over": [
+   "Ate too much",
+   "You’re slow and short of breath until it settles."
+  ],
+  "queasy": [
+   "Ate something bad",
+   "You feel sick, and you might throw up."
+  ],
+  "rested": [
+   "Well rested",
+   "You learn faster."
+  ],
+  "tired": [
+   "Tired",
+   "Your breath comes back slower, and your aim shakes."
+  ],
+  "worn": [
+   "Worn out",
+   "It’s hard to see, and you could fall asleep standing up."
+  ],
+  "tipsy": [
+   "Tipsy",
+   "You’re better at talking, and not as good at walking."
+  ],
+  "drunk": [
+   "Drunk",
+   "You can’t walk, aim or talk straight."
+  ],
+  "hungover": [
+   "Hungover",
+   "Your head hurts, and it’ll be a slow morning."
+  ]
+ },
+ "sick": {
+  "self": [
+   "“Oh, God. Okay. Okay.”",
+   "“I don’t remember eating that.”",
+   "“Nobody saw that, right?”"
+  ],
+  "folk": [
+   {
+    "text": "“Oh, that’s disgusting.”"
+   },
+   {
+    "text": "“Get it all out. There you go.”"
+   },
+   {
+    "text": "“You need to go lie down.”"
+   },
+   {
+    "text": "“Not on my boots! *Not* on my boots!”",
+    "close": true
+   }
+  ],
+  "lottie": "“Outside! Go outside!” *It’s too late for that.* “Damn it, Marlowe.”",
+  "drunk": [
+   "“Okay. That’s better.”",
+   "“That wasn’t the beer. That was the stew.”"
+  ]
+ },
+ "watch": {
+  "home": {
+   "any": "“You’ve had enough. Go home.”",
+   "gus": "“I can walk you home or I can lock you up. It’s about the same walk.”",
+   "remy": "“You’re bothering people.” *He isn’t mad about it.* “Go on home.”",
+   "nola": "“You’re so drunk!” *she says. She’s trying not to laugh.* “You’ve got to go home, though. I mean it.”"
+  },
+  "again": {
+   "gus": "“I said home or the lock-up,” *he says.* “Pick one.”"
+  },
+  "go": "“All right. I’m going.”",
+  "wont": "“I’m not going anywhere.”",
+  "goes": {
+   "any": "“Straight home.”",
+   "gus": "“Good. Drink some water before you lie down.”",
+   "remy": "“Thank you. Take it slow.”",
+   "nola": "“And don’t stop at Lottie’s!”"
+  }
+ },
+ "slur": [
+  "“No, listen. Listen. What was I saying?”",
+  "“The thing is. Okay. The thing is, there’s a thing.”",
+  "“I had this all worked out on the way over here.”",
+  "“You’ve got a nice face. Has anybody ever told you that?”",
+  "“I’m not even drunk. You’re drunk.”"
+ ],
+ "dark": {
+  "drink": [
+   "That was one too many.",
+   "You’re lying right where you fell."
+  ],
+  "sleep": [
+   "You close your eyes for a second.",
+   "It was a lot longer than a second."
+  ]
+ },
+ "bad": {
+  "word": "spoiled",
+  "names": {
+   "fresh_fish": "Fish"
+  },
+  "says": "It’s gone bad. You could eat it, but you’d be sorry."
+ },
+ "rot": {
+  "amos": "“Oh. That’s, that’s gone bad. I’m sorry. I’d throw it out.”",
+  "lottie": "“That’s gone bad. Get it off my bar.”",
+  "drifter": "“No,” *he says.* “I can smell it from here.”"
+ },
+ "ground": "Sleep on the ground"
 }

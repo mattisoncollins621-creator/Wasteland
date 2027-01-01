@@ -42,6 +42,8 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
     say(group, n = null, o = {}) { if (!near(n)) return null; const L = api.pick(group, n, o); return L ? put(n, L, o) : null; },
     /** The one line of their own a named person has about the water, the first time (cold ones only in the cold months). */
     own(id, n, o = {}) { const L = WORDS.own[id]; if (!L || mem().own.includes(id) || !suits(L, n) || !near(n)) return null; mem().own.push(id); return put(n, L, { late: 8, ...o }); },
+    /** Whether it has been said already today. */
+    today(text) { const t = mem().said[text]; return t != null && Math.floor(t) === Math.floor(days()); },
     /** A line that has been read somewhere else (a dark screen) rests as if it had been said. */
     heard(L) { mem().said[L.text] = Math.floor(days() * 1000) / 1000; },
     hasOwn: (id) => !!WORDS.own[id], saidOwn: (id) => mem().own.includes(id),
@@ -52,7 +54,7 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
       queue = queue.filter((q) => now - q.at < q.late && !(q.at <= now && q.alive && !q.alive()));
       const i = queue.findIndex((q) => q.at <= now); if (i < 0) return;
       const { n, L } = queue.splice(i, 1)[0]; if (n && !near(n)) return;
-      mem().said[L.text] = Math.round(days() * 1000) / 1000;
+      api.heard(L);
       for (const k of Object.keys(mem().said)) if (days() - mem().said[k] >= WORDS.rest) delete mem().said[k];
       api.shownAt = performance.now(); show(n, L.text, (BARKS.show[0] + L.text.length * BARKS.show[1]) * 1000); if (n) n.say?.(mouthFor(aloud(L.text)));
       free = now + BARKS.gap + L.text.length * BARKS.each; api.last = { who: n?.person?.id || (n?.gunman ? 'drifter' : n ? 'f' + n.index : 'you'), text: L.text }; api.log.push(api.last); if (api.log.length > 60) api.log.shift();

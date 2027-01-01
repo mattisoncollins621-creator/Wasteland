@@ -4124,3 +4124,136 @@ Short, dry and under the breath, never inside a conversation. Each plays the fir
 - **Ate spoiled fish:** “That fish was looking at me. I should’ve listened.” (Anything else spoiled: “That didn’t taste right.”)
 - **Chilled:** “Cold. Need a fire.”
 - **Carrying too much:** “Too much. Something’s got to go.”
+
+## Phase 4 words, part 17: the player’s condition (final, Jan 1)
+
+For build 8. The Build chat asked for it (Jan 1). Sections 1 to 7 go in the first half, and sections 8 to 12 in the second. *Slanted text* is what somebody does. What people say to somebody drunk, worn out, filthy or bloody is already final (parts 3 and 4). So is what Jonah and Wren say about it to themself (part 6), and Lottie’s bath and laundry (part 5).
+
+### 1. The You page: eating, sleeping and drinking
+
+| Name | What it says |
+|---|---|
+| Well fed | You heal faster. |
+| Hungry | You get tired sooner, and you don’t heal. |
+| Ate too much | You’re slow and short of breath until it settles. |
+| Ate something bad | You feel sick, and you might throw up. |
+| Well rested | You learn faster. |
+| Tired | Your breath comes back slower, and your aim shakes. |
+| Worn out | It’s hard to see, and you could fall asleep standing up. |
+| Tipsy | You’re better at talking, and not as good at walking. |
+| Drunk | You can’t walk, aim or talk straight. |
+| Hungover | Your head hurts, and it’ll be a slow morning. |
+
+If one of these isn’t what the game does, the Build chat says so, and it gets changed.
+
+### 2. Throwing up
+
+- **Jonah or Wren, right after:** “Oh, God. Okay. Okay.” (plainest) / “I don’t remember eating that.” / “Nobody saw that, right?”
+- **Townsfolk who see it:** “Oh, that’s disgusting.” (plainest) / “Get it all out. There you go.” / “You need to go lie down.” / “Not on my boots! *Not* on my boots!” (Only if they’re close.)
+- **Lottie, when it’s her floor:** “Outside! Go outside!” *It’s too late for that.* “Damn it, Marlowe.”
+- **A drunk townsperson, after they’ve been sick:** “Okay. That’s better.” / “That wasn’t the beer. That was the stew.”
+
+### 3. The watch, when you’re drunk and bothering people
+
+**They send you home**
+
+- **Anybody:** “You’ve had enough. Go home.”
+- **Gus:** “I can walk you home or I can lock you up. It’s about the same walk.” (Part 3’s line.) If he’s already said it that day: “I said home or the lock-up,” *he says.* “Pick one.”
+- **Remy:** “You’re bothering people.” *He isn’t mad about it.* “Go on home.”
+- **Nola:** “You’re so drunk!” *she says. She’s trying not to laugh.* “You’ve got to go home, though. I mean it.”
+
+**What you can say**
+
+1. “All right. I’m going.”
+2. “I’m not going anywhere.” → The fine (part 8, section 9).
+
+**You go**
+
+- **Anybody:** “Straight home.”
+- **Gus:** “Good. Drink some water before you lie down.”
+- **Remy:** “Thank you. Take it slow.”
+- **Nola:** “And don’t stop at Lottie’s!”
+
+### 4. Too drunk to talk
+
+When they’re drunk and a Speech check fails, this is what comes out instead of what they picked. The other person answers with their usual “no.”
+
+- “No, listen. Listen. What was I saying?” (plainest)
+- “The thing is. Okay. The thing is, there’s a thing.”
+- “I had this all worked out on the way over here.”
+- “You’ve got a nice face. Has anybody ever told you that?”
+- “I’m not even drunk. You’re drunk.”
+
+If it’s about somebody who’s dead or badly hurt, it’s only ever the plainest one. In a quest, the quest’s own lines stay the way they’re written.
+
+### 5. The dark screen
+
+| When | Words |
+|---|---|
+| Out cold drunk, going dark | That was one too many. |
+| Waking up where you fell | You’re lying right where you fell. |
+| Nodding off standing up | You close your eyes for a second. |
+| Waking up from that | It was a lot longer than a second. |
+| Waking up in the lock-up | Part 8’s words: Somebody carried you here. / A night in the lock-up. / There’s a sign on the wall: LOST? STAY RIGHT WHERE YOU ARE! |
+
+Nobody goes through your pack because you’re drunk, so “They took back what you stole” doesn’t show. In the morning, they let you out with the lines they already have (part 8, section 11).
+
+### 6. Food that’s gone bad
+
+| Where | Words |
+|---|---|
+| After its name | (spoiled) |
+| Fresh fish, once it’s spoiled | Fish (spoiled) |
+| What the Pack says, for anything spoiled | It’s gone bad. You could eat it, but you’d be sorry. |
+
+**Trying to sell it**
+
+- **Amos:** “Oh. That’s, that’s gone bad. I’m sorry. I’d throw it out.”
+- **Lottie:** “That’s gone bad. Get it off my bar.”
+- **The drifter:** “No,” *he says.* “I can smell it from here.”
+
+### 7. Lying down outdoors
+
+The button: Sleep on the ground
+
+### 8. The You page: dirt, blood and cold
+
+| Name | What it says |
+|---|---|
+| Clean | People like talking to you more, and you get better prices. |
+| Dirty | It’s only dirt. It doesn’t cost you anything yet. |
+| Filthy | People don’t want to talk to you, you get worse prices, and they can smell you coming. |
+| Bloody | You scare people, you get worse prices, and the watch will want to know whose it is. |
+| Chilled | Your breath comes back slower until you warm up. |
+
+### 9. After the name of your clothes
+
+(dirty), (bloody) and (damp). If it’s more than one, blood goes first: (bloody, damp).
+
+### 10. Washing
+
+| Where | Words |
+|---|---|
+| The pump | Pump: E wash your hands and face |
+| The washstand | Washstand: E wash your hands and face |
+| The tub at home | Tub: E get in, hold E wash your clothes |
+| The tub at Lottie’s | Tub: E get in |
+
+### 11. Lottie’s laundry page
+
+| Where | Words |
+|---|---|
+| Company heading | We’ll Take Care Of That! |
+| Aside under it | “Stains happen to good people, too.” |
+| Plain heading | Lottie’s laundry |
+| The button | Have these washed |
+| After the name of clothes she has | (at Lottie’s) |
+
+What she says while she has them is already final (part 5): “Is it morning? It’s not morning.” When that one’s resting, she says, “They’re not dry yet.”
+
+### 12. Somebody smells you while you’re hiding
+
+- **Anybody:** “What’s that smell?” (plainest) / “Is there something dead in here?” / “Somebody’s in here. I can smell them.” / “I can smell you, you know.” (Part 4’s line.)
+- **Gus:** “Somebody back there needs a bath,” *he says.* “Come on out.”
+- **Remy:** “I can’t see you,” *he says.* “I can smell you, though.”
+- **Nola:** “Oh, that’s *awful!*” *She’s got her hand over her nose.* “Come out of there!”

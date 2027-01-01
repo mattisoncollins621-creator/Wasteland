@@ -136,7 +136,7 @@ export const kindOfKey = (key) => { const s = String(key), i = s.indexOf('|'); r
 /** A key's marks: { s: 'goodhaven' } ({}: none). */
 export const marksOf = (key) => { const out = {}, parts = String(key).split('|'); for (let i = 1; i < parts.length; i++) { const j = parts[i].indexOf('='); if (j > 0) out[parts[i].slice(0, j)] = parts[i].slice(j + 1); } return out; };
 /** What is said of food by how old it is, after its name (src/main.js sets it: '' for nothing). D-159. */
-export const foodWord = { of: () => '' };
+export const foodWord = { of: () => '', bad: () => false, words: null };
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
 export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
 /** How much is left in a lantern, or of a candle, by the hundredths burnt. */
@@ -163,7 +163,10 @@ export const wornIs = (gear, what) => { let n = WORN.base[what]; for (const s of
 export const kindOf = (id) => String(id).replace(/[-_]\d+$/, '').replace(/-.*$/, '');
 /** A thing's name inside a sentence: "pry bar", but "Company baton" (a name keeps its capital; the Story chat, "Phase 4 words", part 9). */
 export const inWords = (kind) => item(kind).name.toLowerCase().replace(/^the /, '').replace(/\b(company|cult|greater good)\b/g, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase()));
-export const item = (kind) => ITEMS[kindOfKey(kind)] || { name: kindOfKey(kind), lb: 1, kind: 'junk', worth: 0, about: '' };
+const gone = {};
+/** A kind once it has gone bad: what it is called then, and what the pack says of it (D-159). */
+const spoiled = (k) => (gone[k] ??= { ...ITEMS[k], name: foodWord.words?.names[k] || ITEMS[k].name, about: foodWord.words?.says || ITEMS[k].about, worth: 0 });
+export const item = (kind) => (ITEMS[kindOfKey(kind)]?.kind === 'food' && foodWord.bad(kind) ? spoiled(kindOfKey(kind)) : ITEMS[kindOfKey(kind)]) || { name: kindOfKey(kind), lb: 1, kind: 'junk', worth: 0, about: '' };
 for (const [k, t] of Object.entries(GUN_WORDS.names)) ITEMS[k].name = t; for (const [k, t] of Object.entries(GUN_WORDS.items)) ITEMS[k].about = t;      // (and build C's: the guns and what they fire)
 Object.assign(ITEMS.lamp_oil, STEALTH_WORDS.oil); Object.assign(ITEMS.watch_shotgun, { name: STEALTH_WORDS.gun.name, about: STEALTH_WORDS.gun.about });      // (and stealth's: D-152)
 for (const [k, [name, about]] of Object.entries(CLOTHES.items)) Object.assign(ITEMS[k], { name, about });      // (and build D's: clothes and armor)

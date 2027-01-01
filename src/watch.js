@@ -71,7 +71,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   };
   const last = (text, o = {}) => (text ? { say: text, last: true, ...o } : null);
   /** What they say when you have talked your way past them. (Nola has a joke in hers: not with somebody hurt or dead.) */
-  const through = (n) => { const blood = [...crimes.suspected(), ...crimes.wanted().map((c) => c.kind)].some((k) => k === 'hurt' || k === 'kill'); return id(n) === 'nola' && blood ? L.through.any[0] : line('through', n); };
+  const bloody = () => [...crimes.suspected(), ...crimes.wanted().map((c) => c.kind)].some((k) => k === 'hurt' || k === 'kill'), through = (n) => { const blood = bloody(); return id(n) === 'nola' && blood ? L.through.any[0] : line('through', n); };
 
   // ---- The talk ----
   const lightNode = (n) => ({ say: line('light', n), do: [() => { A().light = nightOf(); }], replies: [
@@ -85,14 +85,14 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     // (Broken in, and nothing taken that anybody knows of: Gus has a line of his own for that. Part 16, D-158.)
     const odd = !blood && kinds.includes('break') && !kinds.includes('steal') && LOCKED.nothing[id(n)], own = odd && !barks.resting(odd) ? odd : null; if (own) barks.heard({ text: own });
     return { say: own || line(blood ? 'suspectHurt' : 'suspectSteal', n), do: [() => { A().suspect = now(); }], replies: [
-      { you: Y.suspect.talk, check: { skill: 'speech', hard: WATCH.talk.suspect + (kinds.includes('kill') ? WATCH.talk.kill : 0) }, passGo: () => { const t = through(n); crimes.clear(kinds); return last(t); }, failGo: () => packNode(n) },
+      { you: Y.suspect.talk, grave: blood, check: { skill: 'speech', hard: WATCH.talk.suspect + (kinds.includes('kill') ? WATCH.talk.kill : 0) }, passGo: () => { const t = through(n); crimes.clear(kinds); return last(t); }, failGo: () => packNode(n) },
       { you: Y.suspect.nothing, goto: () => packNode(n) }, { you: Y.suspect.silent, goto: () => packNode(n) }], left: [() => badly(n)] };
   };
   /** They want to see the pack. must: there is proof, so it is not a question. asked: talking has not worked. */
   const packNode = (n, { must = false, asked = false, after = null } = {}) => {
     const replies = [{ you: Y.pack.yes, goto: () => looks(n, after) }];
     if (!must) { replies.push({ you: Y.pack.no, goto: () => { badly(n); return last(line('refused', n)); } });
-      if (!asked) replies.push({ you: Y.pack.talk, check: { skill: 'speech', hard: WATCH.talk.pack }, passGo: () => last(through(n)), failGo: () => packNode(n, { asked: true }) }); }
+      if (!asked) replies.push({ you: Y.pack.talk, grave: bloody(), check: { skill: 'speech', hard: WATCH.talk.pack }, passGo: () => last(through(n)), failGo: () => packNode(n, { asked: true }) }); }
     return { say: must ? L.packMust.any[0] : asked ? L.pack.any[0] : line('pack', n), replies, left: [() => (must ? run(n) : badly(n))] };
   };
   /** You said no, or walked off: they can't make you, and they keep an eye on you. */
@@ -147,8 +147,9 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   /** Drunk in the street and bothering people (D-159; the law: drinking itself is fine). The first time of a day they send you home; at it again, there is a fine. */
   const drunkNode = (n) => {
     const a = A(), W = api.drunkWords; api.drunkTold?.(); if (a.drunk != null && now() - a.drunk < WATCH.sober) { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); }
-    const own = W.home[id(n)], t = own && !barks.resting(own) ? own : W.home.any; barks.heard({ text: t }); a.drunk = now(); const say = (k) => { const T = W[k]; return last((T && (T[id(n)] || T.any)) || null) || null; };
-    return { say: t, replies: [{ you: W.go, goto: () => say('goes') }, { you: W.wont, goto: () => { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); } }] };
+    // (Gus has said it already as his hello to you, earlier today: then he says so. Nobody jokes with somebody they think has blood on their hands.)
+    const who = id(n), own = (T) => (T[who] && !barks.resting(T[who]) && !(who === 'nola' && bloody()) ? T[who] : T.any), t = W.again[who] && barks.today(W.home[who]) ? W.again[who] : who === 'gus' ? W.home.gus : own(W.home); barks.heard({ text: t }); a.drunk = now();
+    return { say: t, replies: [{ you: W.go, goto: () => { const g = own(W.goes); barks.heard({ text: g }); return last(g); } }, { you: W.wont, goto: () => { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); } }] };
   };
   const NODE = { drunk: drunkNode, arrest: arrestNode, owe: (n) => (S().fine.asks >= WATCH.asks ? orNode(n, 'wont') : fineNode(n, true)), suspect: suspectNode, creep: creepNode, light: lightNode };
   /** Where to stand to speak to you: a step or two off, on the side they come from. */
@@ -379,7 +380,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     if (res.hit) { res.lethal = false; if (d < 9) res.floored = true; } api.shots = (api.shots || 0) + 1; shot(n, player, res); player.onStruck?.(res, n);
   }
 
-  const api = {
+  const api = { drunkNode: (n) => drunkNode(n),
     /** (tests) Off, they keep to their rounds and have nothing to do with you. */
     on: true,
     WATCH, line, members, get job() { return job; }, get chase() { return chase; }, get follow() { return follow; }, nodes: { lightNode, creepNode, suspectNode, packNode, arrestNode, fineNode, orNode }, served, begin, finish, reason, going: null, after: null,
