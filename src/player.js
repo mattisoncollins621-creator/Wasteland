@@ -1167,7 +1167,8 @@ export class Player {
     this.stoop = !!this.kneel && !D;
     // (Your legs go: down, and over on your side. Being sick: bent over, looking at the ground.)
     const Z = this.slump; if (Z) Z.t += dt; const sink = Z ? ease(Math.min(1, Z.t / REEL.slump.secs)) : 0;
-    if (this.sick) this.pitch += (REEL.sick.pitch - this.pitch) * Math.min(1, dt * (this.sick.off ? 0 : 5));
+    // (Your head goes down, and comes up again to where you were looking.)
+    if (this.sick) { const J = this.sick; J.looked ??= Math.max(-0.45, Math.min(0.3, this.pitch)); this.pitch += ((J.off ? J.looked : REEL.sick.pitch) - this.pitch) * Math.min(1, dt * (J.off ? 4 : 5)); }
     const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     if (this.rousing > 0) this.rousing -= dt;      // (coming round: up off the ground slowly)
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : this.rousing > 0 ? 1.7 : 9));

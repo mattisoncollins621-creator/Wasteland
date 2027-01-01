@@ -352,7 +352,7 @@ export class PlayerBody {
       this.straight = (this.straight || 0) + ((player.atLock?.kind === 'door' && player.atLock.phase !== 'out' ? 1 : 0) - (this.straight || 0)) * Math.min(1, dt * 7);
       // (Being sick, it is bent the other way, over your knees: D-159.)
       this.doubled = (this.doubled || 0) + ((player.sick && !player.sick.off ? 1 : 0) - (this.doubled || 0)) * Math.min(1, dt * 5);
-      if (this.straight > 0.01 || this.doubled > 0.01) { this.raised = []; _c.set(rx, 0, rz); for (const [k, a] of UPRIGHT) { const b = this.bones[k], p = b?.parent; if (!p) continue; this.raised.push([b, b.quaternion.clone()]); p.getWorldQuaternion(_q1); _q2.setFromAxisAngle(_c, a * (this.straight * W.kneel - 0.85 * this.doubled)); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); } }
+      if (this.straight > 0.01 || this.doubled > 0.01) { this.raised = []; _c.set(rx, 0, rz); for (const [k, a] of UPRIGHT) { const b = this.bones[k], p = b?.parent; if (!p) continue; this.raised.push([b, b.quaternion.clone()]); p.getWorldQuaternion(_q1); _q2.setFromAxisAngle(_c, a * (this.straight * W.kneel - 1.02 * this.doubled)); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); } }
       const n = this.bones.Head.getWorldPosition(_a);
       const lx = hy == null ? fx : -Math.sin(player.yaw), lz = hy == null ? fz : -Math.cos(player.yaw);      // (behind your eyes, the way you look)
       obj.position.x += player.pos.x - lx * this.back - n.x; obj.position.z += player.pos.z - lz * this.back - n.z;
@@ -917,8 +917,8 @@ export class PlayerBody {
   sickGoals(player, out, { fx, fz, rx, rz, palmOn }) {
     for (const [s, sg] of [['l', -1], ['r', 1]]) {
       const th = this.bones[`thigh_${s}`], ca = this.bones[`calf_${s}`]; if (!th || !ca) return out; const a = th.getWorldPosition(new THREE.Vector3()), b = ca.getWorldPosition(new THREE.Vector3()), along = b.clone().sub(a).normalize();
-      const n = new THREE.Vector3(-fx, -0.55, -fz); n.addScaledVector(along, -n.dot(along)).normalize(); const f = along.clone().addScaledVector(new THREE.Vector3(rx, 0, rz), -sg * 0.45).normalize();
-      out[s] = palmOn(sg, b.lerp(a, 0.2).addScaledVector(n, -0.075 * this.scale), f, n, 'cup', 1, 0.07); out[s].bent = 0.5; out[s].elbow = new THREE.Vector3(rx * sg, 0.1, rz * sg).addScaledVector(new THREE.Vector3(fx, 0, fz), -0.3).normalize();
+      const n = new THREE.Vector3(-fx, -0.55, -fz); n.addScaledVector(along, -n.dot(along)).normalize(); const f = along.clone().addScaledVector(new THREE.Vector3(rx, 0, rz), -sg * 0.4).addScaledVector(n, 0.3).normalize();
+      out[s] = palmOn(sg, b.lerp(a, 0.1).addScaledVector(n, -0.098 * this.scale), f, n, 'cup', 1, 0.07); out[s].bent = 0.5; out[s].elbow = new THREE.Vector3(rx * sg, 0.1, rz * sg).addScaledVector(new THREE.Vector3(fx, 0, fz), -0.3).normalize();
     }
     return out;
   }

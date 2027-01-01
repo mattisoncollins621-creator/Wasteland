@@ -18,7 +18,10 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vect
 /** What lies there, painted: an uneven, wet, yellow-brown splash with bits in it, and drops flung out round it. */
 function poolPaint(seed) {
   let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d');
-  const blob = (x, y, r, col, rough) => { g.fillStyle = col; g.beginPath(); const n = 22, a0 = rnd() * 6.28; for (let i = 0; i <= n; i++) { const a = a0 + i / n * 6.2832, q = r * (1 - rough + rough * 2 * (0.5 + 0.5 * Math.sin(a * 3 + seed) * Math.cos(a * 5 + x)) * (0.7 + 0.3 * rnd())); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+  const blob = (x, y, r, col, rough) => {
+    const n = 26, a0 = rnd() * 6.28, P = Array.from({ length: n }, (_, i) => { const a = a0 + i / n * 6.2832, q = r * (1 - rough + rough * 2 * (0.5 + 0.5 * Math.sin(a * 3 + seed) * Math.cos(a * 5 + x)) * (0.7 + 0.3 * rnd())); return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), mid = (i) => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2];
+    g.fillStyle = col; g.beginPath(); g.moveTo(...mid(0)); for (let i = 1; i <= n; i++) g.quadraticCurveTo(...P[i % n], ...mid(i)); g.closePath(); g.fill();
+  };
   g.globalAlpha = 0.72; blob(128, 128, 82, '#6a5a34', 0.24); g.globalAlpha = 0.8; blob(126, 130, 68, '#82713f', 0.22);
   for (let i = 0; i < 11; i++) { g.globalAlpha = 0.45; blob(128 + (rnd() - 0.5) * 92, 128 + (rnd() - 0.5) * 92, 8 + rnd() * 18, rnd() < 0.5 ? '#94824f' : '#5d4f2e', 0.3); }
   for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, d = 60 + rnd() * 62; g.globalAlpha = 0.5 + rnd() * 0.3; blob(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1.2 + rnd() * 4.2, '#74633a', 0.2); }

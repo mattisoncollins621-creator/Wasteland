@@ -35,8 +35,8 @@ export default async ({ page2, check }) => {
     const show = (o) => JSON.stringify(o);
     check(r.opened && r.choices.length >= 5 && r.afterWait.time === '17:00' && r.afterWait.health > 40 && !r.afterWait.open,
       `waiting (T): three hours pass at once and you mend a little (${show(r.afterWait)}; choices ${r.choices.join(', ')})`);
-    check(r.beds.filter((b) => b === 'free').length === 1 && !r.owned.bed && !/sleep/.test(r.owned.prompt) && r.free.bed && /Bed: E sleep/.test(r.free.prompt),
-      `somebody's own bed is not offered to you; the pub's spare bed is, with its prompt (beds ${r.beds.join(', ')}; owned ${show(r.owned)}; free ${show(r.free)})`);
+    check(r.beds.filter((b) => b === 'free').length === 1 && r.owned.bed && /Bed: E sleep/.test(r.owned.prompt) && r.free.bed && /Bed: E sleep/.test(r.free.prompt),
+      `somebody's own bed is offered to you too, with nobody in it (D-159), and so is the pub's spare bed, with its prompt (beds ${r.beds.join(', ')}; owned ${show(r.owned)}; free ${show(r.free)})`);
     check(/^6:0\d$/.test(r.afterSleep.time) && r.afterSleep.day === 2 && r.afterSleep.healed && r.afterSleep.limb && r.saved && r.saved.day === 2 && r.savedAs === 'on sleeping' && r.sleepers.join() === 'faye' && r.lottie === 'town:chopping-block',
       `sleeping until 6:00 brings the next morning, heals you and mends a hurt leg, is kept as an autosave, and at 6:00 Faye is still asleep in her bed while Lottie is up and on her way to chop wood (${show(r.afterSleep)}, saved ${show(r.saved)}, asleep ${r.sleepers}, Lottie bound for ${r.lottie})`);
   }

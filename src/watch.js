@@ -146,7 +146,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
   }
   /** Drunk in the street and bothering people (D-159; the law: drinking itself is fine). The first time of a day they send you home; at it again, there is a fine. */
   const drunkNode = (n) => {
-    const a = A(), W = api.drunkWords; if (a.drunk != null && now() - a.drunk < WATCH.sober) { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); }
+    const a = A(), W = api.drunkWords; api.drunkTold?.(); if (a.drunk != null && now() - a.drunk < WATCH.sober) { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); }
     const own = W.home[id(n)], t = own && !barks.resting(own) ? own : W.home.any; barks.heard({ text: t }); a.drunk = now(); const say = (k) => { const T = W[k]; return last((T && (T[id(n)] || T.any)) || null) || null; };
     return { say: t, replies: [{ you: W.go, goto: () => say('goes') }, { you: W.wont, goto: () => { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); } }] };
   };
@@ -168,7 +168,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     // (Fists up at somebody as they get there, or at them: there is no talking to you.)
     J.up = player.fistsUp && d < 6 ? (J.up || 0) + dt : 0;
     if (arrest && (J.far > 0.7 || J.up > 1.2 || drawn() || hot())) { job = null; begin([n]); return; }
-    if (J.t > WATCH.hail && !arrest) { if (J.why === 'suspect') A().suspect = now(); if (J.why === 'light') A().light = nightOf(); if (J.why === 'creep') A().creep = now(); if (J.why === 'drunk') A().drunk = now(); if (J.why === 'owe') S().fine.last = now(); return drop(); }
+    if (J.t > WATCH.hail && !arrest) { if (J.why === 'suspect') A().suspect = now(); if (J.why === 'light') A().light = nightOf(); if (J.why === 'creep') A().creep = now(); if (J.why === 'drunk') { A().drunk = now(); api.drunkTold?.(); } if (J.why === 'owe') S().fine.last = now(); return drop(); }
     if (arrest && J.t > WATCH.hail * 2.5) return drop();
     n.lampUp = d < 4.5;
     if (d > WATCH.near) { if ((J.next = (J.next || 0) - dt) <= 0) { J.next = 0.35; n.chase(beside(n), arrest ? WATCH.come * 1.25 : WATCH.come); } return; }

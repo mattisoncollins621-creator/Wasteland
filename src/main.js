@@ -920,13 +920,13 @@ const crimes = makeCrimes({ save, slip: (kind, vars) => quests.slip(kind, vars),
 const canSpeak = (n) => favors.can(n) && !n.kindName && !!n.agent && !busy && !passing && !player.down && !player.gone && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming;
 const talkLater = { start: (n, node) => talk.start(n, node), get open() { return talk.open; } };
 const caught = makeCaught({ player, area: () => area, crimes, witness, standing, talk: talkLater, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) },
-  ready: () => !talk.open && !busy && !passing && !player.down && !player.gone && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming, free: (n) => canSpeak(n), returned: (n, got, money) => bodies.giveBack(n, got, money),
+  ready: () => !talk.open && !busy && !passing && !player.down && !player.gone && !player.sick && !player.slump && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming, free: (n) => canSpeak(n), returned: (n, got, money) => bodies.giveBack(n, got, money),
   unstall: (kind) => law.unstall(kind), went: (kinds) => orders.gaveBack(kinds), parent: () => save.memory.parent || 'mother', heard: (kind) => playSound(kind), self: selfSay,
   crossed: (n, c) => holdup.cross(n, c?.worth || 0) });      // (you took something of the drifter's, and would not answer for it: D-155, D-156)
 /** A light in your hand: a lantern or a candle that is lit. */
 const carriesLight = () => !!player.held && (/^(lantern|candle)/.test(player.held.id) ? !player.held.out : !!player.held.lit && /^torch/.test(player.held.id));
 const watch = makeWatch({ player, area: () => area, director, crimes, standing, talk: talkLater, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) },
-  dead: (id) => director.dead.has(id), ready: () => !talk.open && !busy && !passing && !player.down && !player.gone && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming && !player.dragging && !pq?.scene,
+  dead: (id) => director.dead.has(id), ready: () => !talk.open && !busy && !passing && !player.down && !player.gone && !player.sick && !player.slump && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming && !player.dragging && !pq?.scene,
   light: carriesLight, dark: () => area.id === 'town' && lightAt(clock.hour, {}).lamps > 0.3, places: () => LAW_PLACES, say: (n, t) => sceneLine(n, t), lockUp: (n, how) => lockup.in(n, how),
   burns: (p) => fire.fires.some((F) => !F.flare && Math.hypot(F.at.x - p.x, F.at.z - p.z) < 11),
   visitor: () => TOWN_MAP.buildings.find((b) => b.place === 'visitor'), workOff: (kind) => { amends.start(kind); if (area?.id === 'town') job.sync(area); }, working: () => amends.open, heard: (kind) => playSound(kind),
@@ -938,7 +938,7 @@ const oil = makeOil({ player, area: () => area, say: (t, ms) => hud.toast(t, ms)
 pack.oil = (key) => { if (body.fists) raise(false); if (player.armed) player.holster(); return oil.fill(key) === true; };
 const snuff = makeSnuff({ save, area: () => area, player, dark, shards, soundAt: (...a) => soundAt(...a), done: (...a) => stealth.lamp(...a) });
 const hush = makeHush({ player, area: () => area, underfoot, playSound: (...a) => playSound(...a), soundAt: (...a) => soundAt(...a) });
-const quiet_ = () => !talk.open && !busy && !passing && !player.down && !book.open && !reader.open && !wait.open && !bench.active;
+const quiet_ = () => !talk.open && !busy && !passing && !player.down && !player.sick && !player.slump && !book.open && !reader.open && !wait.open && !bench.active;
 const stealth = makeStealth({ player, area: () => area, director, watch, crimes, witness, law: { roomAt: (A) => law.roomAt(A) }, snuff, hush, dark, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) },
   carries: carriesLight, say: (n, t, o) => overboard.barks.put(n, { text: t }, o), soundAt: (...a) => soundAt(...a), playSound: (...a) => playSound(...a), ready: quiet_, household: (id, other) => !director.dead.has(other) && !director.out.has(other) });
 stealth.stall = AMOS_STALL.pos; stealth.onWoke = (n, by) => area.onWoke?.(n, by); watch.wary = (n) => stealth.of(n) > 0; crimes.sawCreeping = (key, t) => stealth.sawCreeping(key, t);
@@ -1141,7 +1141,13 @@ condition.on = true; foodWord.of = (key) => { const f = marksOf(key).f; return f
 const sick = makeSick({ scene, player, area: () => area, sound: (k, v) => playSound(k, v), soundAt: (...a) => soundAt(...a), voice: (n) => (n ? (n.walk === 'Walk_F_Loop' ? 'Woman' : 'Man') : myVoice()),
   // (Heard: heads turn. Nobody comes to see about it.)
   heard: (p, n) => { for (const m of area.npcs) { const q = m.obj.position; if (m === n || m.kindName || !m.sheet.alive || Math.hypot(q.x - p.x, q.z - p.z) > 9 || m.state === 'fight' || m.asleep) continue; if (n) { if (Math.hypot(q.x - p.x, q.z - p.z) < 6) m.eyes = { who: n, t: 2.6 }; } else { m.eyes = { who: player, t: 3.5 }; condition.bother(); } } },
-  over: (n, J) => { if (n) drunks.onward(n); else condition.wasSick(J.why); } });
+  over: (n, J) => { if (n) drunks.onward(n); else condition.wasSick(J.why); saidOfSick(n); } });
+/** What is said once somebody has been sick: by them, and when it was you, by one of those who had to watch (Lottie, when it is her floor). */
+const fresh_ = (L) => { const up = (L || []).filter((t) => !saidLately.resting(t)); return up.length ? up[Math.floor(Math.random() * up.length)] : null; };
+function saidOfSick(n) {
+  const W = CONDITION_WORDS.sick; if (!W || bench.active) return; const p = (n ? n.obj.position : player.pos); { const t = fresh_(n ? W.drunk : W.self); if (t) overboard.barks.put(n, { text: t }, { after: 0.5, late: 6, alive: n ? () => !n.gone : undefined }); } if (n) return;
+  const near = area.npcs.filter((m) => !m.kindName && !m.sister && m.sheet.alive && !m.asleep && m.seesHero > 0 && m.state !== 'fight' && Math.hypot(m.obj.position.x - p.x, m.obj.position.z - p.z) < 7), lottie = area.id === 'pub' && near.find((m) => m.person?.id === 'lottie'), who = lottie || near.find((m) => !m.person && !m.gunman), t = fresh_(lottie ? [W.lottie].flat() : W.folk); if (who && t) overboard.barks.put(who, { text: t }, { after: 2.4, late: 6, alive: () => !who.gone });
+}
 const throwUp = (why) => { if (player.swimming || player.ladder || player.vaulting || player.down || player.slump || player.sitting || player.takedown || !player.grounded || player.dragging) return false; emptyHands(); return sick.begin(null, why); };
 const drunks = makeDrunks({ area: () => area, barks: { put: (...a) => overboard.barks.put(...a), resting: (t) => overboard.barks.resting(t) }, sick, door: PUB_EXIT.pos, homes: HOME_DOORS, betty: BETTY_AT, ready: () => condition.on && !bench.active && settings.characters > 0 && director.enabled });
 const saidGreeting = talkRules.greeting; talkRules.greeting = (n, tone) => (condition.on && !bench.active ? condition.greeting(n, saidLately) : null) || saidGreeting(n, tone);
@@ -1150,7 +1156,7 @@ talkRules.slur = () => { const L = CONDITION_WORDS.slur; if (!L || !condition.on
 trade.rot = (id, key) => (goneBad(key) ? CONDITION_WORDS.rot?.[id] || null : null);
 /** What the You page says of it: [[name, what it does], ...]. */
 pack.condition = () => (condition.on && CONDITION_WORDS.you ? condition.states().map((k) => CONDITION_WORDS.you[k]).filter(Boolean) : []);
-watch.drunkWords = CONDITION_WORDS.watch; watch.drunk = (n) => !!CONDITION_WORDS.watch && condition.on && area.id === 'town' && condition.is('drunk') && clock.total - condition.bothered < 4 && n.seesHero > 0;
+watch.drunkWords = CONDITION_WORDS.watch; watch.drunk = (n) => !!CONDITION_WORDS.watch && condition.on && area.id === 'town' && condition.is('drunk') && clock.total - condition.bothered < 4 && n.seesHero > 0; watch.drunkTold = () => { condition.bothered = -1e9; };      // (said once for each time you bother somebody)
 brawl.onBumped = () => condition.bother();
 /** Settings: how much the view sways and blurs when you are drunk. */
 const SWAYS = { full: 1, less: 0.5, off: 0 };
@@ -1317,7 +1323,7 @@ function placeDrifter(at = null, chasing = false) {
 const CAMP_RULES = { cross: [1, 3], near: 7.5, warn: 3, again: 25, moves: [35, 80], comes: 10, hears: 5.5, off: [57, 0, -14] };
 const drifterCross = () => { if (drifter.cross == null) return false; const days = (clock.total - drifter.cross) / 1440, hurt = gunless() || (drifter.health != null && drifter.health < 70); if (days < CAMP_RULES.cross[hurt ? 1 : 0]) return true; drifter.cross = null; drifter.hands = true; const n = gunmanHere(); if (n && n.state !== 'gun') { n.gunman.angry = false; n.gunman.hands = true; n.actAnim = null; } return false; };
 /** His gun on you, and the ways past it (D-156, src/holdup.js). Scared off, he is gone from his camp for a few hours, and what was on his table is as he left it; if some of it is not, he knows who by. */
-const holdup = makeHoldup({ player, talk, ready: () => !busy && !passing && !player.down && !player.gone && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming && !player.takedown, say: (n, t) => sceneLine(n, t), heard: (kind) => playSound(kind),
+const holdup = makeHoldup({ player, talk, ready: () => !busy && !passing && !player.down && !player.gone && !player.sick && !player.slump && !book.open && !reader.open && !wait.open && !player.ladder && !player.swimming && !player.takedown, say: (n, t) => sceneLine(n, t), heard: (kind) => playSound(kind),
   settle: (n) => { drifter.cross = null; drifter.hands = true; n.gunman.angry = false; n.gunman.hands = true; n.actAnim = null; }, leaves: (n) => { drifter.away = { until: Math.round(clock.total + HOLDUP.away * 60), had: hisTable() }; n.goHome(CAMP_RULES.off); } });
 const hisTable = () => (area.id === 'town' ? area.dynamics.filter((d) => d.sale === 'drifter' && !d.gone && !d.free).length : null);
 function backAgain() { const had = drifter.away?.had; drifter.away = null; if (had != null && hisTable() < had) { drifter.cross = Math.round(clock.total); drifter.hands = true; } }
@@ -2259,7 +2265,7 @@ function turn(now) {
   prof.mark(bench.active ? bench.doing : 'input');
   if (talk.open && still) part('talk', () => talk.frame(dt));
   part('quests', () => quests.tick());
-  if (!still && !bench.active) { part('the dark', () => { dark.tick(dt); snuff.tick(dt); }); part('your noise', () => hush.tick(dt)); part('who is wary', () => stealth.tick(dt)); part('a hand in a pocket', () => pocket.tick(dt)); part('lamp oil', () => oil.tick(dt)); part('eating', () => eat.tick(dt)); part('how you are', () => { if (condition.on) { condition.tick(dt); eyes.tick(dt); if (frame % 30 === 7) { condition.dates(); inPassing(0.5); } } sick.tick(dt); if (player.slump && !player.slump.on && player.slump.t > EYES.shut[0] + 0.25) sunk().catch((e) => mistake('coming round', e)); }); part('the drunks', () => drunks.tick(dt)); part('a chest', () => chests.tick(dt)); part('a lock', () => { locks.tick(dt, locks.on ? lockStick() : null); lockDone(dt); }); part('the watch’s gun', () => watchgun.tick(dt)); part('listening', () => listen.tick(dt)); }
+  if (!still && !bench.active) { part('the dark', () => { dark.tick(dt); snuff.tick(dt); }); part('your noise', () => hush.tick(dt)); part('who is wary', () => stealth.tick(dt)); part('a hand in a pocket', () => pocket.tick(dt)); part('lamp oil', () => oil.tick(dt)); part('eating', () => eat.tick(dt)); part('how you are', () => { if (condition.on) { condition.tick(dt); eyes.tick(dt); if (frame % 30 === 7) { condition.dates(); inPassing(0.5); } } sick.tick(dt); if (player.slump && player.down) { player.slump = null; eyes.clear(); } if (player.slump && !player.slump.on && player.slump.t > EYES.shut[0] + 0.25) sunk().catch((e) => mistake('coming round', e)); }); part('the drunks', () => drunks.tick(dt)); part('a chest', () => chests.tick(dt)); part('a lock', () => { locks.tick(dt, locks.on ? lockStick() : null); lockDone(dt); }); part('the watch’s gun', () => watchgun.tick(dt)); part('listening', () => listen.tick(dt)); }
   prof.mark('quests');
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
