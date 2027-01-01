@@ -10,6 +10,7 @@ import { clock } from './clock.js';
 import { isGun } from './guns.js';
 import { item, kindOf, kindOfKey, marksOf, stackKey, TOWN_ID } from './items.js';
 import { groupOfId } from './standing.js';
+import { goneBad } from './condition.js';
 import WORDS from './data/trade.json';
 
 const THINGS_TO_PUT_IT_IN = new Set(['mug', 'bottle', 'jug', 'bowl', 'plate']);
@@ -31,11 +32,12 @@ export const TRADERS = {
  * patience  how many offers they will sit through; eases: game minutes for one of them to come back
  * room      how much of the price arguing can take off (or put on): to begin with, for each point of Barter, for each point of Charm over 5, for a warm welcome or a cold one,
  *           by chance either way (the same all day), and the least and the most
+ *           (state: how much of what you are in, tipsy or drunk, counts here too: D-159)
  * rude      an offer worse than this share of the price is an insult; near: within this much of what they would take, you are getting closer
  * gives     how far towards what they would take they come, each time you get closer
  * lot       how many rounds are sold at a time; learn: what a deal you argued for teaches you
  */
-export const TRADE = { days: 3, patience: 5, eases: 60, room: { from: 0.05, barter: 0.0016, charm: 0.01, warm: 0.04, cold: -0.04, luck: 0.03, least: 0.03, most: 0.25 }, rude: 0.5, near: 0.12, gives: 0.45, lot: 6, learn: 3 };
+export const TRADE = { days: 3, patience: 5, eases: 60, room: { from: 0.05, barter: 0.0016, charm: 0.01, warm: 0.04, cold: -0.04, luck: 0.03, least: 0.03, most: 0.25, state: 0.2 }, rude: 0.5, near: 0.12, gives: 0.45, lot: 6, learn: 3 };
 
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
 const STEW = { name: WORDS.food.stew.name, about: WORDS.food.stew.about, worth: 3, lb: 0, kind: 'food' };
@@ -66,7 +68,7 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
   /** How much of a price arguing can move, for this thing today. */
   const roomFor = (id, n, key) => {
     const R = TRADE.room, s = player.sheet, t = tone(n);
-    return Math.max(R.least, Math.min(R.most, R.from + s.skills.barter * R.barter + (s.attributes.charm - 5) * R.charm + (t === 'warm' ? R.warm : t === 'cold' ? R.cold : 0) + (hash(`${id}${kindOfKey(key)}${clock.day}`) - 0.5) * 2 * R.luck));
+    return Math.max(R.least, Math.min(R.most, R.from + s.skills.barter * R.barter + (s.attributes.charm - 5) * R.charm + (t === 'warm' ? R.warm : t === 'cold' ? R.cold : 0) + (s.cond?.speech || 0) * R.state + (hash(`${id}${kindOfKey(key)}${clock.day}`) - 0.5) * 2 * R.luck));
   };
   const lineOf = (side, key) => `${side}:${key}`;
 
@@ -95,7 +97,7 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
     yours(id) {
       const s = player.sheet, worn = new Set(Object.values(s.gear).filter(Boolean)), out = [];
       for (const [key, have] of s.pack) {
-        const n = have - (worn.has(key) ? 1 : 0), kind = kindOfKey(key), it = item(key); if (n <= 0 || it.handsOnly) continue; const lot = it.kind === 'ammo' && !it.gives ? Math.min(n, TRADE.lot) : 1, his = id === 'drifter' ? asked(key) : null, wants = his != null || kind !== 'watch_shotgun' && !!TRADERS[id].wants(kind, it);
+        const n = have - (worn.has(key) ? 1 : 0), kind = kindOfKey(key), it = item(key); if (n <= 0 || it.handsOnly) continue; const lot = it.kind === 'ammo' && !it.gives ? Math.min(n, TRADE.lot) : 1, his = id === 'drifter' ? asked(key) : null, wants = his != null || !goneBad(key) && kind !== 'watch_shotgun' && !!TRADERS[id].wants(kind, it);
         out.push({ key, name: it.name, n, lot, wants, price: his ?? (wants ? paysFor(id, key, lot) : 0), his: his != null, stolen: marksOf(key).s === TOWN_ID });
       }
       return out.sort((a, b) => b.wants - a.wants || a.name.localeCompare(b.name));

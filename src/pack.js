@@ -132,7 +132,7 @@ export function makePack({ player, hud, figure = null }) {
         <div class="about-you"><div>
           <h3 style="margin-top:0">${esc(fullName(s.name) || 'You')}</h3>
           <div class="bar${hp < max * 0.35 ? ' low' : ''}" style="height:8px;background:#bba67c"><i style="width:${Math.round(100 * hp / max)}%;background:var(--green)"></i></div>
-          <p>Health ${hp} of ${max} · Armor ${s.armor}<br><small>${limbs}</small></p>
+          <p>Health ${hp} of ${max} · Armor ${s.armor}<br><small>${limbs}</small></p>${(pack.condition?.() || []).length ? `<p class="states">${pack.condition().map(([name, plain]) => `<b>${esc(name)}.</b> ${esc(plain)}`).join('<br>')}</p>` : ''}
           <div class="cols"><div>${bars(['<tr><th>Attribute</th><th></th></tr>', ...ATTRS.map((a) => row(NAMES[a], s.attributes[a]))])}</div><div>${bars(['<tr><th>Skill</th><th></th></tr>', ...SKILLS.map((k) => row(NAMES[k], Math.floor(s.skills[k])))])}</div></div></div>
           <div class="me"><div class="figure"></div><table class="slots">${['hat', 'top', 'armor', 'gloves', 'bottom', 'pack'].map((slot) => row(esc(PLACE_NAMES[slot]), s.gear[slot] ? esc(item(s.gear[slot]).name) : `<small>${esc(WEAR_WORDS.none)}</small>`)).join('')}</table></div>
         </div>`;

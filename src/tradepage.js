@@ -75,7 +75,7 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
     refused(x) {
       const id = api.id, key = x.key; if (x.his) { api.last = 'his'; bye = false; onHis(api.who); return api.last; } if (/^watch_shotgun/.test(key)) { api.tell(trade.line(id, 'gun')); return (api.last = 'gun'); }
       if (x.stolen && id !== 'drifter') { const n = api.who, own = ownOf(n, key), t = own ? trade.line(id, 'own') || trade.line(id, 'stolen') : trade.line(id, 'stolen'); api.last = own ? 'own' : 'stolen'; bye = false; (own ? onOwn : onStolen)(n, t, x); return api.last; }
-      if (!x.wants) { api.tell(trade.line(id, 'no')); return (api.last = 'no'); }
+      if (!x.wants) { api.tell(trade.rot?.(id, x.key) || trade.line(id, 'no')); return (api.last = 'no'); }
       return null;
     },
     /** Make the offer that the slider is at. */

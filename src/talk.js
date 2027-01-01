@@ -108,10 +108,11 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   };
   const leaveOf = () => S.node.leave || (S.isHub || S.node.then === 'hub' ? hub().leave : null) || { you: DATA.walkAway };
   const talkFor = (text) => { if (!text) return; if (spoken(text)) S.npc.say?.(mouthFor(text)); onSay?.(S.npc, text); };
+  const slurred = (r) => (r.check.skill === 'speech' ? rules.slur?.() || null : null);
 
   function render() {
     elWho.textContent = nameOf(S.npc);
-    elText.innerHTML = S.text ? `<p>${shown(S.text)}</p>` : '';      // (the drifter says nothing until he is asked something)
+    elText.innerHTML = (S.slur ? `<p class="slur">${shown(S.slur)}</p>` : '') + (S.text ? `<p>${shown(S.text)}</p>` : '');      // (the drifter says nothing until he is asked something)
     let items;
     if (S.view === 'answer') items = [{ label: S.over ? leaveOf().you : DATA.back, act: S.over ? 'leave' : 'back' }];
     else {
@@ -161,14 +162,14 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
         S.view = 'list'; S.text = opening(); S.sel = 0; render(); return true;
       }
       const r = S.list[it.act]; if (!r) return false;
-      S.asked.add(r.you);
+      S.asked.add(r.you); S.slur = null;
       if (r.goto) { if (typeof r.goto === 'string') { enter(DATA.nodes[r.goto]); return true; } run(r.do); if (!S) return true; const to = nodeOf(r.goto); if (to) enter(to); else if (S) api.close(); return true; }
       let text, did;
       if (r.offer) {                                           // Faye's pamphlet, offered to this person
         const o = DATA.offer[S.id] || DATA.offer.townsperson; text = o.say; did = ['fav:p:offer'];
       } else if (r.check) {
         const o = odds(r.check), pass = S.roll < o.p;
-        player.sheet.use?.(r.check.skill, TALK.effort);
+        player.sheet.use?.(r.check.skill, TALK.effort); if (!pass) S.slur = slurred(r);      // (too drunk to say it: what came out, over what they say to it. D-159)
         api.last = { skill: r.check.skill, p: o.p, word: o.word, roll: S.roll, pass };
         if (r.passGo || r.failGo) { run([...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])]); if (!S) return true; const to = nodeOf(pass ? r.passGo : r.failGo); if (to) enter(to); else if (S) api.close(); return true; }
         text = pass ? r.pass : r.fail; did = [...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])];

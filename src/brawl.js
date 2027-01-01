@@ -108,7 +108,7 @@ export function makeBrawl({ save, player, area, barks, soundAt, voiceOf, pitchOf
   /** Dark, out of doors, and nothing alight in your hand. */
   const unlit = () => (clock.hour >= 21 || clock.hour < 5) && area().id === 'town' && !(player.held && /^lantern/.test(player.held.id));
   const bumped = (n, ran) => {
-    const id = idOf(n), T = touching.get(n), again = T.last != null && T.now - T.last < BRAWLS.bump.again; T.n = again ? T.n + 1 : 1; T.last = T.now;
+    api.onBumped?.(n); const id = idOf(n), T = touching.get(n), again = T.last != null && T.now - T.last < BRAWLS.bump.again; T.n = again ? T.n + 1 : 1; T.last = T.now;
     n.eyes = null; n.lookT = 0; n.looking = false;                // (they look at you: LOOK, close to)
     const had = !!n.carried;
     if (ran && n.state !== 'fight') {

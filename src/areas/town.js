@@ -132,6 +132,8 @@ export const MEND_AT = [-28.4, beachAt(QUAY + 2.6), QUAY + 2.6];
 /** Outside the visitor center, where the lock-up is (its inside comes in phase 5): where whoever is let out of it stands, and which way they look. */
 export const HALL_EXIT = { pos: [-1.1, 0, -42.5], yaw: 0.12 };
 /** Doors townsfolk without written routines go home through in the evening: the houses, and a few lodge at the pub. */
+/** Where Bountiful Betty stands, [x, z]. */
+export const BETTY_AT = BETTY;
 export const HOME_DOORS = [...HOUSES.map((_, i) => houseExit(i).pos), PUB_EXIT.pos];
 
 // --- The town's layout as numbers (step 8 build 2, D-097) ---

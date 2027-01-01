@@ -1,0 +1,229 @@
+{
+ "about": "How you are (phase 4, build 8, D-159). Made by tools/condition_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. day: only by day; only: a sign or a lamp; betty: only in the square, going by her.",
+ "rest": 3,
+ "folk": {
+  "bloody": [
+   {
+    "text": "“Is that blood? That’s blood.”"
+   },
+   {
+    "text": "“Don’t look. Keep walking.”"
+   },
+   {
+    "text": "“Are you all right? No. Don’t tell me.”"
+   },
+   {
+    "text": "“That’s not off a fish.”"
+   },
+   {
+    "text": "“Somebody ought to tell Gus.”"
+   }
+  ],
+  "drunk": [
+   {
+    "text": "“There goes the Marlowe. And there. And there.”"
+   },
+   {
+    "text": "“Street’s that way.”"
+   },
+   {
+    "text": "“Somebody had a good night.” “It’s noon.”",
+    "day": true
+   },
+   {
+    "text": "“Don’t stop here. Whatever you’re about to do, don’t do it here.”"
+   }
+  ],
+  "filthy": [
+   {
+    "text": "“Is that the fish, or is that you?”"
+   },
+   {
+    "text": "“Pump’s in the square.”"
+   },
+   {
+    "text": "“Stand downwind. No. Other way.”"
+   },
+   {
+    "text": "“Did you lose a bet?”"
+   }
+  ],
+  "worn": [
+   {
+    "text": "“Go to bed, Marlowe.”"
+   },
+   {
+    "text": "“I’ve seen livelier cod.”"
+   },
+   {
+    "text": "“Somebody get that Marlowe a chair.”"
+   },
+   {
+    "text": "“You’ve got your eyes shut. Did you know you’ve got your eyes shut?”"
+   }
+  ]
+ },
+ "several": [
+  {
+   "text": "“I’m not even going to ask.”"
+  },
+  {
+   "text": "“Pick one, for God’s sake.”"
+  }
+ ],
+ "own": {
+  "odessa": {
+   "bloody": "“Is that yours?” A pause. “If it isn’t, think about what you say next.”",
+   "drunk": "“Sit down before you fall on something that belongs to me.”",
+   "filthy": "“Stand back. Whatever that is, I don’t want it on me.”",
+   "worn": "“Go home. The trouble will still be here. It always is.”"
+  },
+  "eli": {
+   "bloody": "“Hell. Sit down. Where’s it coming from?”",
+   "drunk": "“Easy. I’ll stand here with you till it stops moving.”",
+   "filthy": "“You’ve been in something,” he says. “That’s all right. I’ve been in most things.”",
+   "worn": "“You’re asleep on your feet. I did that on a boat once. Once is all you get.”"
+  },
+  "lottie": {
+   "bloody": "“I just mopped that.” Then she looks up. “Oh, hell. What did you do?”",
+   "bloodyOut": "“Oh, hell. What did you do?”",
+   "drunk": "“You’re done. I don’t even have to look.”",
+   "filthy": "“I sell baths, you know. I’ve never wanted to sell one so bad.”",
+   "worn": "“You need a bed. I sell beer.”"
+  },
+  "amos": {
+   "bloody": "“Oh dear. Oh dear. Don’t touch the flour.”",
+   "bloodyOut": "“Oh dear. Should I get somebody? Who would I get?”",
+   "drunk": "“Have you eaten? You should eat. Please don’t lean on that.”",
+   "filthy": "“You, ah. There’s a pump. In the square. I’m only mentioning it.”",
+   "worn": "“You look the way I do when I’ve been at the books. Go home, please.”"
+  },
+  "junie": {
+   "bloody": "“Did you win?”",
+   "drunk": "“Oh, this is great. Walk to that post and back. I’ve got a Betty on the post.”",
+   "filthy": "“Shit, you stink. And I work with cod.”",
+   "worn": "“You look half dead. I’ve pulled up things in nets that looked more awake.”"
+  },
+  "faye": {
+   "bloody": "“Sweet corn alive! Is somebody hurt? Are *you* hurt?”",
+   "drunk": "“Somebody’s had a big day! Would you like some tea? I have a little left.”",
+   "filthy": "“I have a spare cloth, if you’d like it! It’s for the table, but the table won’t mind.”",
+   "worn": "“‘A rested associate is a productive associate!’” Then, not so loud: “I could walk you home.”"
+  },
+  "drifter": {
+   "bloody": "“Yours?” He doesn’t wait to hear. “Burn the shirt.”",
+   "drunk": "“You can sit by the fire. *By* it.”",
+   "filthy": "“You smell like me.”",
+   "worn": "“Sleep with your boots on. Somebody’ll take them.”"
+  },
+  "hester": {
+   "bloody": "“Come here to the light.” She looks for a while. “Wash. Then come back and tell me about it.”",
+   "drunk": "“I don’t talk to drink, child. Come back when it’s you.”",
+   "filthy": "“You’ve brought half the flats in with you. Stand over there.”",
+   "worn": "“Nobody ever mended anything tired. Go home.”"
+  },
+  "royce": {
+   "bloody": "“Shit. Sit down. Who do I need to go talk to?”",
+   "drunk": "“There’s the Marlowe! Somebody find the Marlowe a wall!”",
+   "filthy": "“What the hell did you fall in? Is there any more of it?”",
+   "worn": "“You’re no good to anybody like that. Go lie down. That’s an order, and you don’t even work for me.”"
+  },
+  "price": {
+   "bloody": "He holds out a folded handkerchief. “Please. Keep it.”",
+   "drunk": "“We’ll talk another time. I’d hate to have you agree to something.”",
+   "filthy": "He takes half a step back, politely. “I’m sure it was worth doing, whatever it was.”",
+   "worn": "“You’re working very hard. I don’t believe anybody’s paying you.”"
+  },
+  "corwin": {
+   "bloody": "“Was it the wheel? Did she catch you?”",
+   "drunk": "“Get your back against something. Not that. That moves.”",
+   "filthy": "“Is that grease? Salt and lard. That’s what gets it off.”",
+   "worn": "“You get used to it,” he says. “No, you don’t.”"
+  },
+  "marguerite": {
+   "bloody": "“Rinse that off the end of the quay. Cold water. Hot sets it.”",
+   "drunk": "“Get off the scale. I’m not buying.”",
+   "drunkOut": "“Stand up straight. You’re listing.”",
+   "filthy": "“I smell like fish because I work. What’s your excuse?”",
+   "worn": "“You’re at half speed. I’d pay you half.”"
+  },
+  "beau": {
+   "bloody": "“Tell me that’s not yours.” He’s already checking.",
+   "drunk": "“Oh, good, you’re a happy one. Come on. Arm over.”",
+   "filthy": "“Remember when you fell in the tar? You looked better in the tar.”",
+   "worn": "“You look like shit. When’d you last sleep? If you have to think about it, that’s the answer.”"
+  },
+  "verna": {
+   "bloody": "“Red never did suit your side of the family.”",
+   "drunk": "“I won’t tell a soul. I don’t suppose I’ll have to.”",
+   "filthy": "“And you came in where the bread is.”",
+   "filthyOut": "“And you walked through town like that. Past everybody.”",
+   "worn": "“You look just awful, dear. I hope it isn’t the house.”"
+  },
+  "gus": {
+   "bloody": "“Tell me about the blood.” He’s got a hand on his club. “Take your time.”",
+   "drunk": "“I can walk you home or I can lock you up. It’s about the same walk.”",
+   "filthy": "“My middle one comes home like that. She cries about the bath, too.”",
+   "worn": "“You look like me.”"
+  }
+ },
+ "bump": [
+  {
+   "text": "“Son of a *bitch.*” A breath. “Sorry.”"
+  },
+  {
+   "text": "“Who the hell put that *there?*”"
+  },
+  {
+   "text": "“Same damn one as last night.”"
+  },
+  {
+   "text": "“Excuse me.” Then they see what it is. “Oh. You’re a sign.”",
+   "only": "sign"
+  },
+  {
+   "text": "“Excuse me.” Then they see what it is. “Oh. You’re a lamp.”",
+   "only": "lamp"
+  },
+  {
+   "text": "“There were two of them. I went in between.”"
+  },
+  {
+   "text": "“I know what it *says!*”",
+   "only": "sign"
+  }
+ ],
+ "weave": [
+  {
+   "text": "“Left. Right. Left.” A wobble. “Left.”"
+  },
+  {
+   "text": "“I’ve got a boat in the morning.” A few steps. “Oh, no. I’ve got a *boat* in the morning.”"
+  },
+  {
+   "text": "“They’re all the same house. Who makes them all the same?”"
+  },
+  {
+   "text": "“Evening, Betty.” A few steps. “Don’t look at me like that.”",
+   "betty": true
+  }
+ ],
+ "self": {
+  "filthy": "“I can smell me.”",
+  "bloody": "“That’s not coming out.”",
+  "clean": "“There I am.”",
+  "tipsy": "“I’m very good at talking right now.”",
+  "drunk": "“Who moved the street?”",
+  "drunkIn": "“Floor’s moving.”",
+  "sit": "“I’ll just sit. Just for a second.”",
+  "after": "“Never again.” A breath. “Never that much again.”",
+  "worn": "“Bed. Where’s bed?”",
+  "nod": "“I’m awake. I’m awake.”",
+  "hungry": "“I’d eat the crate.”",
+  "full": "“Oh, that was a mistake.”",
+  "fish": "“That fish was looking at me. I should’ve listened.”",
+  "bad": "“That didn’t taste right.”",
+  "chilled": "“Cold. Need a fire.”",
+  "heavy": "“Too much. Something’s got to go.”"
+ }
+}

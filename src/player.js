@@ -124,6 +124,14 @@ export const OUT = { share: 0.75, most: 0.55, stay: 0.3, time: 0.42 };
  *   rise      seconds getting to your feet once you can; spare: seconds after that in which nothing floors you again
  *   drop      metres your eyes go down; roll: how far your view lies over (radians)
  */
+/**
+ * What you have had to drink, in your legs and your eyes (phase 4, build 8, D-159). All of it is for somebody about to drop: less of it the less you have had (`player.tipsy.k`, 0 to 1).
+ * yaw, pitch, roll  how far the view wanders, in radians, and back; the first two really turn you, so that what you aim at goes with them
+ * weave     how far off your own line your feet take you, in radians; stumble: seconds between one misstep and the next [least, and up to so many more], and how hard it throws you
+ * slump     your legs going, when you pass out or nod off: how far down your eyes come, how far your view lies over, and seconds of it
+ * sick      bent over, being sick: how far down your eyes come and how far your view goes down
+ */
+export const REEL = { yaw: 0.085, pitch: 0.05, roll: 0.085, weave: 0.6, stumble: [5, 9, 3.4], from: 0.3, slump: { drop: 1.28, roll: 0.75, secs: 2.1 }, sick: { drop: 0.34, pitch: -1.02 } };
 export const FALL = { light: 0.03, heavy: 0.16, bite: 0.07, shot: 0.2, tired: 1.6, least: 0.6, own: 0.14, tap: 0.17, weak: 0.4, rise: 0.75, spare: 3, drop: 1.25, roll: 0.5 };
 /**
  * Hitting somebody who is on the ground (D-136; Matt, Dec 24: "the view of hitting people on the ground needs to be adjusted", "the punches miss
@@ -376,7 +384,7 @@ export class Player {
       if (k.has('KeyD')) fx += 1;
       if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
-    if (this.down || this.opening || this.atLock) fx = fz = 0;                                  // on the ground you go nowhere
+    if (this.down || this.opening || this.atLock || this.sick || this.slump) fx = fz = 0;                                  // on the ground you go nowhere
     // (V held, or LB: a side is not a step that way but your head round the corner. D-151.)
     { const on = this.enabled && (k.has('KeyV') || pad.lean) && !this.sitting && !this.swimming && !this.ladder && !this.kneel && !this.lock && !this.dragging; const side = on ? Math.max(-1, Math.min(1, fx)) : 0; if (on) fx = 0; this.lean(side, dt); }
     // (Down on a knee over somebody: a step gets you up. Until a blow on its way has landed you stay.)
@@ -418,7 +426,8 @@ export class Player {
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     // Momentum: the pace you want (wx, wz) is gathered and lost over a moment. (Moved from outside, by a door or a
     // test, you arrive standing still.)
-    const wx = (fx * cos + fz * sin) / len * speed, wz = (-fx * sin + fz * cos) / len * speed, vel = this.vel;
+    let wx = (fx * cos + fz * sin) / len * speed, wz = (-fx * sin + fz * cos) / len * speed; const vel = this.vel;
+    if (this.tipsy || this.reel) this.reelTick(dt, wx || wz); if (this.reel?.off && (wx || wz)) { const a = this.reel.off, c = Math.cos(a), s = Math.sin(a), x = wx; wx = x * c - wz * s; wz = x * s + wz * c; }
     if (this.pos.distanceToSquared(this.posWas) > 1e-6) { vel.set(0, 0); this.settled = false; this.stillN = 0; } else if (!this.enabled) vel.set(0, 0);      // (moved from outside: the ground is asked about afresh, D-101)
     {
       const dvx = wx - vel.x, dvz = wz - vel.y, dl = Math.hypot(dvx, dvz), going = wx || wz;
@@ -611,7 +620,7 @@ export class Player {
     const f = this.feet(), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
     let best = null, bd = 1.9;
     for (const s of this.area.spots) {
-      if (s.type !== 'sleep' || s.claimedBy || s.owner) continue;            // somebody's own bed is not yours to sleep in
+      if (s.type !== 'sleep' || s.claimedBy) continue;            // (somebody's own bed too, with nobody in it: if they find you there it is trespass. D-159)
       const dx = s.seat.x - f[0], dz = s.seat.z - f[2], d = Math.hypot(dx, dz);
       if (d < bd && Math.abs(s.seat.y - 0.42 - f[1]) < 0.8 && (dx * fx + dz * fz) / (d || 1) > 0.2) { best = s; bd = d; }
     }
@@ -1106,8 +1115,27 @@ export class Player {
     const less = B.k * (this.armed && this.gun.aiming ? BOB.aiming : 1), a = B.on && !this.sitting && !this.swimming ? B.amp * less : 0;
     const swing = Math.sin(B.t * Math.PI), down = a * BOB.up * 0.5 * (1 - Math.cos(B.t * Math.PI * 2)) + (B.on ? B.land : 0), across = a * BOB.side * swing + this.leaning * LEAN.out, over = -a * BOB.roll * swing + (B.on ? B.lean * less : 0) - this.leaning * LEAN.roll + (this.ear || 0) * 0.24;
     const fwd = K.fwd + (this.ear || 0) * 0.16; this.camera.position.set(this.pos.x - Math.sin(this.yaw) * fwd + Math.cos(this.yaw) * across, this.pos.y + this.eye - K.down - this.viewDrop - down - Math.abs(this.leaning) * LEAN.low, this.pos.z - Math.cos(this.yaw) * fwd - Math.sin(this.yaw) * across);
-    const S = this.swayAt; this.camera.rotation.set(this.pitch + K.pitch + S[1], this.yaw + K.yaw + S[0], K.roll + this.lieRoll + S[2] + over);
+    const S = this.swayAt; this.camera.rotation.set(this.pitch + K.pitch + S[1], this.yaw + K.yaw + S[0], K.roll + this.lieRoll + S[2] + over + (this.reel?.roll || 0));
   }
+
+  /** Drink in your legs and your eyes (REEL): called as you move, whether you go anywhere or not. */
+  reelTick(dt, going) {
+    const T = this.tipsy, R = (this.reel ??= { t: Math.random() * 40, k: 0, yaw: 0, pitch: 0, roll: 0, off: 0, next: 4 }), S = Math.sin; R.k += ((T?.k || 0) - R.k) * Math.min(1, dt * 0.8); R.t += dt * (0.75 + 0.35 * R.k);
+    if (!T && R.k < 0.01) { this.reel = null; return; }
+    const t = R.t, see = R.k ** 1.3 * (this.swayK ?? 1), legs = Math.max(0, R.k - 0.12) / 0.88;
+    // (Slow circles, never the same twice: two waves that do not keep time with each other.)
+    const y = (S(t * 0.83) * 0.62 + S(t * 0.37 + 2) * 0.38) * REEL.yaw * see, p = (S(t * 0.61 + 1) * 0.6 + S(t * 1.13) * 0.4) * REEL.pitch * see, free = this.enabled && !this.sitting && !this.lock && !this.atLock;
+    if (free) { this.yaw += y - R.yaw; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + p - R.pitch)); } R.yaw = y; R.pitch = p;
+    R.roll = (S(t * 0.71 + 0.5) * 0.65 + S(t * 0.29) * 0.35) * REEL.roll * see;
+    R.off = (S(t * 1.27) * 0.55 + S(t * 0.53 + 3) * 0.45) * REEL.weave * legs;
+    // (And now and then a foot is not where you thought it was.)
+    if (going && this.grounded && R.k > REEL.from && !this.dodge && (R.next -= dt) <= 0) {
+      R.next = REEL.stumble[0] + Math.random() * REEL.stumble[1] * (1.6 - R.k); const side = Math.random() < 0.5 ? -1 : 1, v = REEL.stumble[2] * R.k * (this.crouched ? 0.5 : 1), c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      this.knockV.x += c * side * v; this.knockV.z += -s * side * v; if (this.swayK ?? 1) { this.kick.vr -= side * 1.1 * R.k; this.kick.vp -= 0.7 * R.k; } this.stumbles = (this.stumbles || 0) + 1; this.onAct?.('stumble');
+    }
+  }
+  /** A hiccup: your head gives a little jump. */
+  hiccup() { this.kick.vp += 0.55; this.kick.vr += (Math.random() - 0.5) * 0.3; }
 
   /** What the view does in a fight (it never moves your aim): it leans into your own blows and dips to a low
    *  target, and is knocked about by blows you take, on springs that bring it back. */
@@ -1137,11 +1165,15 @@ export class Player {
     // (Down on the ground your eyes are near it and your view lies over; hitting somebody who is lying there, you are on a knee beside them.)
     const D = this.down, lying = D && !D.rising, L = this.lock;
     this.stoop = !!this.kneel && !D;
-    const drop = this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
-    this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : 9));
+    // (Your legs go: down, and over on your side. Being sick: bent over, looking at the ground.)
+    const Z = this.slump; if (Z) Z.t += dt; const sink = Z ? ease(Math.min(1, Z.t / REEL.slump.secs)) : 0;
+    if (this.sick) this.pitch += (REEL.sick.pitch - this.pitch) * Math.min(1, dt * (this.sick.off ? 0 : 5));
+    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    if (this.rousing > 0) this.rousing -= dt;      // (coming round: up off the ground slowly)
+    this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : this.rousing > 0 ? 1.7 : 9));
     // (Your ear to a door: src/listen.js.)
     this.ear = (this.ear || 0) + ((this.earTo || 0) - (this.ear || 0)) * Math.min(1, dt * 7);
-    this.lieRoll += ((lying ? D.side * FALL.roll : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : 5));
+    this.lieRoll += ((lying ? D.side * FALL.roll : Z ? Z.side * REEL.slump.roll * sink : 0) - this.lieRoll) * Math.min(1, dt * (lying ? 7 : this.rousing > 0 ? 1.5 : 5));
   }
   /** Your view goes with what your arms have just done to somebody's neck (src/takedown.js): round to the right a little, and over. */
   wrench(power = 1) { const K = this.kick; K.vy -= 1.1 * power; K.vr -= 1.5 * power; K.vp -= 0.7 * power; }

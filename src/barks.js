@@ -43,7 +43,7 @@ export function makeBarks({ save, player, show, busy = null, cold = () => true, 
     /** The one line of their own a named person has about the water, the first time (cold ones only in the cold months). */
     own(id, n, o = {}) { const L = WORDS.own[id]; if (!L || mem().own.includes(id) || !suits(L, n) || !near(n)) return null; mem().own.push(id); return put(n, L, { late: 8, ...o }); },
     /** A line that has been read somewhere else (a dark screen) rests as if it had been said. */
-    heard(L) { mem().said[L.text] = Math.round(days() * 1000) / 1000; },
+    heard(L) { mem().said[L.text] = Math.floor(days() * 1000) / 1000; },
     hasOwn: (id) => !!WORDS.own[id], saidOwn: (id) => mem().own.includes(id),
     /** Nothing more from the place you have just left. */
     clear() { queue = []; free = 0; },

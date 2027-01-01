@@ -79,6 +79,11 @@
   /* Who you are fighting, under the compass (D-070). */
   #foe { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: none; text-align: center; min-width: 190px; pointer-events: none; font-size: calc(var(--ui) * .68); }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
+  /* Your eyelids, and the dark from being up too long (D-159, src/eyes.js). Each lid is half the screen and a little more, rounded as an eye is, with a soft edge. */
+  .needs { display: inline-flex; gap: 5px; margin-top: 5px; } .needs svg { width: 21px; height: 21px; fill: none; stroke: #e9dcb8; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0,0,0,.85)); } .needs svg.bad { stroke: #e58a6c; }
+  #eyelids { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #eyelids i { position: absolute; display: block; }
+  #eyelids .tired { inset: 0; opacity: 0; background: radial-gradient(ellipse 72% 68% at 50% 50%, rgba(0,0,0,0) 30%, rgba(10,6,4,.95) 100%); }
+  #eyelids .lid { left: -30%; right: -30%; height: 64%; visibility: hidden; background: #0b0705; will-change: transform; } #eyelids .top { top: 0; border-radius: 0 0 50% 50% / 0 0 34% 34%; box-shadow: 0 0 7vh 4vh #0b0705; transform: translateY(-100%); } #eyelids .low { bottom: 0; border-radius: 50% 50% 0 0 / 26% 26% 0 0; box-shadow: 0 0 6vh 3vh #0b0705; transform: translateY(100%); }
   #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 58%, rgba(28,18,8,0.34) 100%); }
   /* Locked on (D-077): where your next blow goes (up: straight; left, right: a hook; down: the body). */
   #rose { position: fixed; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; pointer-events: none; display: none; }
@@ -376,6 +381,7 @@
           <label class="row">Show the moment to parry <select id="setParry"><option value="on">On</option><option value="off">Off</option></select></label>
           <label class="row">View moves with your blows <span><input type="range" id="setSway" min="0" max="100" step="10" value="100" style="width:120px;vertical-align:middle"> <span id="swayNow" style="display:inline-block;min-width:2.8em;text-align:right">100%</span></span></label>
           <label class="row">View moves with your steps <span><input type="range" id="setBob" min="0" max="150" step="10" value="100" style="width:120px;vertical-align:middle"> <span id="bobNow" style="display:inline-block;min-width:2.8em;text-align:right">100%</span></span></label>
+          <label class="row">View sways when you’re drunk <select id="setSway"><option value="full">Full</option><option value="less">Less</option><option value="off">Off</option></select></label>
           <label class="row">Blood and gore <select id="setGore"><option value="on">On</option><option value="off">Off</option></select></label>
           <label class="row">Controller vibration <select id="setRumble"><option value="on">On</option><option value="off">Off</option></select></label>
           <h3>Sound</h3>

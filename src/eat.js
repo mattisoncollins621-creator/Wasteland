@@ -1,6 +1,6 @@
 // Eating and drinking (phase 4, build 6, D-155). Using food out of the Pack shuts the book, and you eat it with your own hands: a loaf or a fish in both, a pie out of its
 // tin with a spoon, a beer once the cork is out. Each bite takes a piece out of it and gives back a third of what it is worth to you; stop, and the rest of the bites are
-// lost with it (a half eaten fish is not a thing you can carry yet: food that lasts, and hunger, are build 8). A bowl of stew is set down on Lottie's bar, and eaten there.
+// lost with it. What it does for your hunger, and food that has gone bad, is src/condition.js (D-159). A bowl of stew is set down on Lottie's bar, and eaten there.
 // Where the hands go is src/body.js (`eatGoals`); the food, with its bites out of it, is src/models/food.js.
 import { item, kindOfKey } from './items.js';
 
@@ -16,7 +16,7 @@ export const EAT = {
 };
 
 /** player; free(): whether your hands can be used for it now; sound(kind, vol); onChange(): the pack has changed; done(kind, bites). */
-export function makeEat({ player, free = () => true, sound = () => {}, onChange = () => {}, done = () => {} }) {
+export function makeEat({ player, free = () => true, sound = () => {}, onChange = () => {}, done = () => {}, bit = () => {}, bad = () => false }) {
   let job = null;
   const api = {
     EAT, get job() { return job; },
@@ -27,7 +27,7 @@ export function makeEat({ player, free = () => true, sound = () => {}, onChange 
       job = { key, kind, how, at, t: 0, bites: 0, heals: at ? EAT.stew : item(key).eats, from: [player.pos.x, player.pos.z] };
       player.eating = { kind, how, at, t: 0, bites: 0, u: 0, on: 0, open: how !== 'drink', cork: 0 }; return true;
     },
-    stop() { if (!job) return; const J = job; job = null; player.eating = null; if (J.kind === 'beer' && !J.at) player.sheet.add('bottle', 1); onChange(); done(J.kind, J.bites); },
+    stop() { if (!job) return; const J = job; job = null; player.eating = null; if (J.kind === 'beer' && !J.at) player.sheet.add('bottle', 1); onChange(); done(J.kind, J.bites, J.key); },
     tick(dt) {
       if (!job) return; const J = job, X = player.eating; if (!X || player.blow || player.fistsUp || player.armed || player.held || player.takedown || player.swimming || player.down || player.ladder || player.dragging || player.gone || (J.at && Math.hypot(player.pos.x - J.from[0], player.pos.z - J.from[1]) > EAT.bar)) return api.stop();
       J.t += dt; if (J.t < 0.6 && !J.at) player.pitch += (EAT.look[J.how] - player.pitch) * Math.min(1, dt * 6); const how = J.how, first = EAT.first[how], each = EAT.each[how]; X.t = J.t;
@@ -35,7 +35,7 @@ export function makeEat({ player, free = () => true, sound = () => {}, onChange 
       const v = (J.t - first) / each, i = Math.floor(v), u = v - i; X.n = v < 0 ? 0 : i; X.u = v < 0 ? 0 : i >= EAT.bites ? 0 : u;
       // (Out of view and back: `on` is how far it is up in front of you.)
       const end = first + each * EAT.bites; X.on = Math.min(1, J.t / 0.4) * (1 - Math.min(1, Math.max(0, (J.t - end) / EAT.last)));
-      if (J.bites < EAT.bites && v >= J.bites + EAT.at[how]) { J.bites++; X.bites = J.bites; player.sheet.heal(J.heals / EAT.bites); sound(how === 'drink' ? 'drink' : how === 'spoon' ? 'chew' : 'eat', 0.75); player.sheet.use('survival', 0.4); }
+      if (J.bites < EAT.bites && v >= J.bites + EAT.at[how]) { J.bites++; X.bites = J.bites; if (!bad(J.key)) player.sheet.heal(J.heals / EAT.bites); bit(J.key, 1 / EAT.bites, EAT.bites - J.bites); sound(how === 'drink' ? 'drink' : how === 'spoon' ? 'chew' : 'eat', 0.75); player.sheet.use('survival', 0.4); }
       if (J.t >= end + EAT.last) api.stop();
     },
     clear() { job = null; player.eating = null; },

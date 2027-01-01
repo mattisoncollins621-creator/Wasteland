@@ -4032,3 +4032,95 @@ Act one’s quests need the store open after six on two nights, so a quest has t
 
 - **Main quest 1, the first evening:** the sheet says “Amos is keeping the store open for you” (final). It stays open until they’ve bought the food and the lamp oil.
 - **Main quest 3, the night of the dark:** Amos is in the store with a candle, for Marguerite’s salt (final).
+
+## Phase 4 words, parts 4, 5 and 6: how you are (build 8; final, Dec 23)
+
+The fifteen's own lines for Filthy, Bloody, Drunk and Worn out are on their sheets above (part 3), and the four states take the place of a person's greeting. The worst one goes first: Bloody, Drunk, Filthy, Worn out.
+
+### Filthy, bloody, drunk or worn out (build 8)
+
+Said in passing, or in place of a greeting.
+
+- **Filthy**
+  - “Is that the fish, or is that you?”
+  - “Pump’s in the square.”
+  - “Stand downwind. No. Other way.”
+  - “Did you lose a bet?”
+  - A child: “Mama, what’s that smell?” “That’s a Marlowe, honey.” (Children come in phase 5.)
+- **Bloody**
+  - “Is that blood? That’s blood.”
+  - “Don’t look. Keep walking.”
+  - “Are you all right? No. Don’t tell me.”
+  - “That’s not off a fish.”
+  - “Somebody ought to tell Gus.” (Once the watch is in the game.)
+- **Drunk**
+  - “There goes the Marlowe. And there. And there.”
+  - “Street’s that way.”
+  - “Somebody had a good night.” “It’s noon.” (By day.)
+  - “Don’t stop here. Whatever you’re about to do, don’t do it here.”
+- **Worn out**
+  - “Go to bed, Marlowe.”
+  - “I’ve seen livelier cod.”
+  - “Somebody get that Marlowe a chair.”
+  - “You’ve got your eyes shut. Did you know you’ve got your eyes shut?”
+- **More than one at once**
+  - “I’m not even going to ask.”
+  - “Pick one, for God’s sake.”
+
+### Going home drunk (Matt, Dec 23; build 8; final)
+
+- **They hit their head on a sign or a lantern.** The groan comes first, and then one of these, with a hand on the sore spot.
+  - “Son of a *bitch.*” A breath. “Sorry.” (They’re talking to the sign.)
+  - “Who the hell put that *there?*”
+  - “Same damn one as last night.”
+  - “Excuse me.” Then they see what it is. “Oh. You’re a sign.” (Or: “Oh. You’re a lamp.”)
+  - “There were two of them. I went in between.”
+  - “I know what it *says!*” (Signs only.)
+- **Weaving home.** Mumbled, to nobody. One each, and then they only walk.
+  - “Left. Right. Left.” A wobble. “Left.”
+  - “I’ve got a boat in the morning.” A few steps. “Oh, no. I’ve got a *boat* in the morning.”
+  - “They’re all the same house. Who makes them all the same?”
+  - “Evening, Betty.” A few steps. “Don’t look at me like that.” (Only in the square, going by her.)
+
+### Lottie’s bath and laundry (build 8)
+
+Matt decided on Dec 21 that she sells both from the start, and that her rooms are full in act one. These are added to her replies at the bar.
+
+1. “Do you do baths?” → (once) Lottie: “Out back, behind the stove. That’s hot water, not warm. Towel’s extra.” She waits a second. “It isn’t. I just like saying it.” Every time after, Lottie: “Water’s hot. Go on back.”
+   1. (Betties) “I’ll take one.” → (once) Lottie: “Boots off at the door. All of it off at the tub. I’m not coming in there, so don’t fall asleep.”
+   2. “Not today.” → Lottie: “Suit yourself.” (If they’re filthy, once: “Your neighbors’ll be sorry to hear it.”)
+   - Afterward, if they went in filthy, (once) Lottie: “There was a person under there. I had money on it.”
+   - Afterward, if they went in bloody, (once) Lottie: “I’m not going to ask what color that water was.”
+   - Afterward, any other time, Lottie: “Better?”
+2. “Can you wash some clothes?” → (once) Lottie: “By the outfit. They’ll be dry in the morning. Till then you’re wearing whatever else is in your pack, so I’d look at that first.” Every time after, Lottie: “In the basket. Dry by morning.”
+   - The page shows one price, with the blood already in it, so the player pays once.
+   1. If there’s blood on them, before the player pays → (once) Lottie: “It’s more for blood. I’m not judging. It’s just more scrubbing.”
+   2. (Betties) “Here.” → (once) Lottie: “In the basket. Not on the bar. *Not* on the bar.”
+   3. If it’s the only outfit they’ve got → Lottie: “Those are the only clothes you own. I’m not running that kind of bar.” She won’t take them.
+   4. If nothing’s dirty → Lottie: “These are clean. Go get in some trouble first.”
+   - Asking for them before morning, Lottie: “Is it morning? It’s not morning.”
+   - Picking them up, (once) Lottie: “All done. There was a crab in the pocket. I let it go.” Every time after, Lottie: “All done.”
+3. “Do you have a room?” → Lottie: “I’ve got rooms, and I’ve got Company people in all of them. They pay by the month and they fold the sheets. You’ve got a house. Use it.”
+
+If she’s cold with the player: for a bath, Lottie: “Harbor’s free.” For anything else, Lottie: “Not for you.”
+
+The build chat sets the prices, how long a bath takes, and how much more blood costs. The one thing the words lean on is that clothes are ready the next morning.
+
+### How they feel (Jonah and Wren, to themself)
+
+Short, dry and under the breath, never inside a conversation. Each plays the first time it fits, and then rests like any other joke.
+
+- **Feeling filthy:** “I can smell me.”
+- **Feeling bloody:** “That’s not coming out.”
+- **Clean again:** “There I am.”
+- **Tipsy, when talking is easier:** “I’m very good at talking right now.”
+- **Being drunk:** “Who moved the street?” (Indoors: “Floor’s moving.”)
+- **About to pass out:** “I’ll just sit. Just for a second.”
+- **The morning after:** “Never again.” A breath. “Never that much again.”
+- **Being worn out:** “Bed. Where’s bed?”
+- **Nodding off:** “I’m awake. I’m awake.”
+- **Hungry:** “I’d eat the crate.”
+- **Ate too much:** “Oh, that was a mistake.”
+- **Ate spoiled fish:** “That fish was looking at me. I should’ve listened.” (Anything else spoiled: “That didn’t taste right.”)
+- **Chilled:** “Cold. Need a fire.”
+- **Carrying too much:** “Too much. Something’s got to go.”

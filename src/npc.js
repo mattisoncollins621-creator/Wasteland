@@ -2176,6 +2176,7 @@ export class NPC {
       o.rotation.set(0, this.yaw, rollNow); this.rolledOver = true;
       o.position.x += Math.cos(this.yaw) * h * Math.sin(rollNow); o.position.z -= Math.sin(this.yaw) * h * Math.sin(rollNow); o.position.y += h * (1 - Math.cos(rollNow));
     } else if (this.rolledOver) { this.rolledOver = false; o.rotation.set(0, this.yaw, 0); }
+    this.drunk?.step(dt);      // (weaving: src/drunks.js, D-159)
     this.bodyTo(o.position.x, o.position.y + CFG.height / 2, o.position.z);
   }
 
@@ -2218,7 +2219,7 @@ export class NPC {
     this.lookTick(dt);
     // A hurt leg: they dip onto it with every step (and go slower: the sheet's moveFactor on their pace).
     const lame = this.sheet.hurtLegs > 0 && this.agent && this.state !== 'down' && this.state !== 'dead';
-    if ((lame || this.obj.rotation.z) && !this.burning && !this.limpNow) {
+    if ((lame || this.obj.rotation.z) && !this.burning && !this.limpNow && !this.drunk) {
       const v = lame ? this.agent.velocity() : null, sp = v ? Math.hypot(v.x, v.z) : 0;
       this.limpT = (this.limpT || 0) + dt * (4 + sp * 2.4);
       const want = sp > 0.25 ? Math.max(0, Math.sin(this.limpT)) * LIMP * (this.sheet.isHurt('rightLeg') ? -1 : 1) : 0;

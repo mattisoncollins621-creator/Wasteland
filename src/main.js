@@ -11,13 +11,13 @@ import { makeBrawl } from './brawl.js';
 import { WaterMap, brinkAlong } from './watermap.js';
 import { init as initRecast } from 'recast-navigation';
 import { hud } from './hud.js';
-import { SWAY as BLOWSWAY, SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, GROUND, THROW, throwStyle, LOOK_GUARD, CLIMB, HAUL, DRAG, TOW, BREATH, BARHAND } from './player.js';
+import { SWAY as BLOWSWAY, SNEAK, Player, thingName, MOVE, BOB, MELEE as REACH, twoHanded, FALL, REEL, GROUND, THROW, throwStyle, LOOK_GUARD, CLIMB, HAUL, DRAG, TOW, BREATH, BARHAND } from './player.js';
 import { Benchmark } from './bench.js';
 import { makeReady } from './ready.js';
 import { makeFreezes } from './freezes.js';
 import { SAVES, blank, migrate, tooOld, oldSaves, OLD_SAVE, loadDevice, writeDevice, takeBoot, setBoot, readSave, newestSave, listSaves, storeSave, deleteSave, exportSave, importSave, keepSaves, roomUsed, ago } from './save.js';
 import { makeSaveScreen } from './savescreen.js';
-import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS, HALL_EXIT, LAW_PLACES, MEND_AT } from './areas/town.js';
+import { buildTown, HOUSES_WITH_INSIDES, PUB_EXIT, DRIFTER_CAMP, FAYE_TABLE, AMOS_STALL, TOWN_MAP, TOWN_PLACES, TOWN_DOORS, TOWN_SPOTS, TOWN_TURNS, HALL_EXIT, LAW_PLACES, MEND_AT, HOME_DOORS, BETTY_AT } from './areas/town.js';
 import { NPC, nerveOf, CARRIED, GUNMAN, WITNESS, GAIT, LOOK, BRAWL, FALLS, LIE, LIMP_FALL, BURN, DISTRACT, WOKEN, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR } from './npc.js';
 import { makeWitness, MEMORY, keyOf } from './witness.js';
 import { makeStanding, STANDING, GROUPS, MEMBERS, groupOf } from './standing.js';
@@ -77,12 +77,16 @@ import { FOOD, foodPaint, spoon } from './models/food.js';
 import { makeTrade, TRADE, TRADERS } from './trade.js';
 import { makeTradePage } from './tradepage.js';
 import { makeEat, EAT } from './eat.js';
+import { makeCondition, COND, CONDITION_WORDS, goneBad } from './condition.js';
+import { makeSick, SICK } from './sick.js';
+import { makeEyes, EYES } from './eyes.js';
+import { makeDrunks, DRUNKS, Reeling } from './drunks.js';
 import { makeChests, CHEST } from './chests.js';
 import { makeLocks, LOCKS, PICK } from './locks.js';
 import { makeOrders, ORDERS } from './orders.js';
 import { makeHoldup, HOLDUP } from './holdup.js';
 import { makeYell, YELL } from './yell.js';
-import { item, inWords, kindOf, kindOfKey, lookOf, PLACES as WORN_AT, TOWN_ID, stackKey, marksOf, markWords } from './items.js';
+import { item, inWords, kindOf, kindOfKey, lookOf, PLACES as WORN_AT, TOWN_ID, stackKey, marksOf, markWords, foodWord } from './items.js';
 import { makeBodies, BODIES, POCKETS, SISTERS, whoOf } from './bodies.js';
 import { WORK } from './sisters.js';
 import { TASKS, LOAD } from './work.js';
@@ -210,6 +214,7 @@ player.onAct = (kind, arg) => {
   else if (kind === 'pick') playSound('pickup', 0.7);
   else if (kind === 'throw') body.play('throw', null, 1, { windup: arg.wind, swing: arg.style });     // (drawn back, brought forward, let go: D-091)
   else if (kind === 'threw') playSound('miss', arg.style === 'heave' ? 0.7 : 0.45);                 // the swish of it leaving the hand
+  else if (kind === 'stumble') playSound(STEP_SOUND[underfoot()] || 'stepDirt', 0.9);      // (a misstep, with drink in you: D-159)
   else if (kind === 'struggle' || kind === 'getUp') { /* (no sound of their own yet) */ }
   else body.play(kind, arg);
 };
@@ -965,7 +970,7 @@ stealth.on = watch.on;                                     // (in a test's page 
 // Their shotgun, once somebody has taken it from them (D-152, src/watchgun.js).
 const watchgun = watch.gun = makeWatchGun({ player, area: () => area, crimes, watch: () => watch, director, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, say: (n, t, o) => overboard.barks.put(n, { text: t }, o), now: (n, t) => sceneLine(n, t), tell: (t) => narrate(t, 6000) });
 const lockup = makeLockup({ player, crimes, watch, hud, director, dead: (id) => director.dead.has(id), first: firstOf, exit: HALL_EXIT, door: TOWN_DOORS.hall, heard: (kind) => playSound(kind), self: (which) => selfSay(which, 0),
-  skip: (mins) => { clock.skip(mins); timer.skipped(mins); overboard.passed(mins); director.resync(); crimes.passed(); player.sheet.rest(mins, REST.sleepHeals); }, go: async (id, spawn) => { if (save.memory.law?.marked && body.look?.law !== 'thief') makeBody(); await go(id, spawn); }, say: (n, t) => sceneLine(n, t, 7000), save: (why) => autosave(why) });
+  skip: (mins) => { clock.skip(mins); timer.skipped(mins); overboard.passed(mins); director.resync(); crimes.passed(); player.sheet.rest(mins, REST.sleepHeals); condition.pass(mins / 60, 'rough'); condition.caughtUp(); }, go: async (id, spawn) => { if (save.memory.law?.marked && body.look?.law !== 'thief') makeBody(); await go(id, spawn); }, say: (n, t) => sceneLine(n, t, 7000), save: (why) => autosave(why) });
 const amends = makeAmends({ crimes, quests, player, area: () => area, at: MEND_AT, turn: 0, nameOf: firstOf, heard: (kind) => playSound(kind), pass: (mins) => { clock.skip(mins); timer.skipped(mins); } });
 // (What people say to you about it as you go by, and the doors they keep shut: src/rumour.js.)
 const rumour = makeRumour({ worn: () => body.look, player, area: () => area, crimes, witness, director, dead: (id) => director.dead.has(id), barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, keyOf, say: (n, t) => sceneLine(n, t),
@@ -1023,7 +1028,7 @@ const pq = makePamphlets({ memory: save.memory, player, area: () => area, direct
   fx: (kind, t) => { if (kind === 'burn') { fire.burst?.(new THREE.Vector3(t.x, t.y, t.z)); soundAt('breakLanternFire', t, 0.7, 20); } else soundAt('splash', t, 0.5, 25); },
   vary: () => applyHabits(), line: sceneLine });
 pq.fireNear = (t) => fire.nearest(t);
-favors.own = (id, tone) => pq.greeting(id, tone); favors.dress = (n) => (bench.active ? null : rumour.dress(n) || stealth.day(n)); favors.sayLine = (n, t) => sceneLine(n, t);
+favors.own = (id, tone) => pq.greeting(id, tone); favors.dress = (n) => (bench.active ? null : (condition.on && condition.greeting(n, saidLately)) || rumour.dress(n) || stealth.day(n)); favors.sayLine = (n, t) => sceneLine(n, t);
 const talkRules = makeTalkRules({ job, favors, pq, witness, director, player, quests, memory: save.memory, trade: () => trade });
 /** Take the mouse again for looking round (after a screen that needed the cursor). Asking twice, or being refused, is no error. */
 const lockMouse = () => { try { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser says not now */ } };
@@ -1110,7 +1115,7 @@ const tradePage = makeTradePage({ $: hud.$, player, book, trade, nameOf: (id) =>
 tradePage.close = () => play();
 trade.show = (n, line) => { talk.close(); return tradePage.show(n, line); };
 /** The drifter, spoken to: he waits to be asked, and what he has is on his table. (Part 14, section 1.) */
-const drifterNode = (n, say = null) => (n.hostile ? null : { say: say ?? (trade.S('drifter').deals ? trade.line('drifter', 'back') : trade.WORDS.drifter.before),
+const drifterNode = (n, say = null) => (n.hostile ? null : { say: say ?? (condition.on ? condition.greeting(n, saidLately) : null) ?? (trade.S('drifter').deals ? trade.line('drifter', 'back') : trade.WORDS.drifter.before),
   replies: trade.open(n) ? [{ you: trade.WORDS.drifter.ask, goto: () => { const s = trade.S('drifter'), first = !s.met; s.met = true; talk.close(); tradePage.show(n, trade.line('drifter', first ? 'once' : 'open')); return null; } }, orders.reply(n)] : [] });
 /** His three jobs (D-156, src/orders.js). A thing that goes back, by your hand or the watch's, is where it was: in their pocket, or (Amos's rifle) in its chest the next time you come in. */
 const thingBack = (j) => {
@@ -1123,7 +1128,55 @@ const orders = makeOrders({ player, memory: () => save.memory, quests, heard: (k
 /** What was on you has been taken off you, or put back: whether it was one of those. */
 const goodsBack = (kinds) => { for (const j of ORDERS.list) if (kinds.includes(j.kind)) thingBack(j); orders.gaveBack(kinds); };
 crimes.onTaken = goodsBack;
-const eat = makeEat({ player, free: () => playing() && !player.swimming && !player.ladder && !player.sitting && !player.dragging && !player.down && !player.gone && !wear.job && !oil.job, sound: (k, v) => playSound(k, v), onChange: () => { if (book.is('pack')) pack.render(); }, done: () => {} });
+const eat = makeEat({ player, free: () => playing() && !player.swimming && !player.ladder && !player.sitting && !player.dragging && !player.down && !player.gone && !wear.job && !oil.job, sound: (k, v) => playSound(k, v), onChange: () => { if (book.is('pack')) pack.render(); }, bad: (key) => condition.on && goneBad(key), bit: (key, share, left) => { if (condition.on) condition.bite(key, share, left); }, done: (kind, bites, key) => { if (condition.on && bites >= EAT.bites && !goneBad(key)) condition.ate(key); } });
+/**
+ * How you are (phase 4, build 8, D-159): hunger, sleep and drink (src/condition.js), being sick (src/sick.js), your eyelids and the blur (src/eyes.js), and the drunks who go home from Lottie's
+ * (src/drunks.js). `condition.on`: off in the benchmark and in most of the tests, which are about something else.
+ */
+const myVoice = () => (body.person?.set === 'f' || save.look?.set === 'f' ? 'Woman' : 'Man');
+const condition = makeCondition({ player, memory: () => save.memory, area: () => area, playing: () => playing() && !player.gone && !player.slump, mutter: (t) => overboard.barks.put(null, { text: t }, { late: 9 }),
+  sound: (kind, v) => playSound(kind === 'stomach' ? 'stomach' : kind + myVoice(), v), busy: (why) => player.swimming || !!player.ladder || !!player.vaulting || !player.grounded || !!player.takedown || !!player.down || !!player.sitting || !!player.eating || (why === 'sleep' && (hunted() || !!player.dragging || !!locks.on)),
+  passOut: () => sinkDown('drink'), nodOff: () => sinkDown('sleep'), beSick: (why) => throwUp(why) });
+condition.on = true; foodWord.of = (key) => { const f = marksOf(key).f; return f == null || !condition.on ? '' : goneBad(key) ? CONDITION_WORDS.bad || '' : +f >= clock.day ? 'fresh' : ''; };
+const sick = makeSick({ scene, player, area: () => area, sound: (k, v) => playSound(k, v), soundAt: (...a) => soundAt(...a), voice: (n) => (n ? (n.walk === 'Walk_F_Loop' ? 'Woman' : 'Man') : myVoice()),
+  // (Heard: heads turn. Nobody comes to see about it.)
+  heard: (p, n) => { for (const m of area.npcs) { const q = m.obj.position; if (m === n || m.kindName || !m.sheet.alive || Math.hypot(q.x - p.x, q.z - p.z) > 9 || m.state === 'fight' || m.asleep) continue; if (n) { if (Math.hypot(q.x - p.x, q.z - p.z) < 6) m.eyes = { who: n, t: 2.6 }; } else { m.eyes = { who: player, t: 3.5 }; condition.bother(); } } },
+  over: (n, J) => { if (n) drunks.onward(n); else condition.wasSick(J.why); } });
+const throwUp = (why) => { if (player.swimming || player.ladder || player.vaulting || player.down || player.slump || player.sitting || player.takedown || !player.grounded || player.dragging) return false; emptyHands(); return sick.begin(null, why); };
+const drunks = makeDrunks({ area: () => area, barks: { put: (...a) => overboard.barks.put(...a), resting: (t) => overboard.barks.resting(t) }, sick, door: PUB_EXIT.pos, homes: HOME_DOORS, betty: BETTY_AT, ready: () => condition.on && !bench.active && settings.characters > 0 && director.enabled });
+const saidGreeting = talkRules.greeting; talkRules.greeting = (n, tone) => (condition.on && !bench.active ? condition.greeting(n, saidLately) : null) || saidGreeting(n, tone);
+/** Too drunk to say what you meant to (Matt, Dec 21: "you start talking nonsense"): what comes out instead, none of it twice in three days. */
+talkRules.slur = () => { const L = CONDITION_WORDS.slur; if (!L || !condition.on || !condition.is('drunk')) return null; const up = L.filter((t) => !saidLately.resting(t)), t = (up.length ? up : L)[Math.floor(Math.random() * (up.length || L.length))]; saidLately.heard({ text: t }); return t; };
+trade.rot = (id, key) => (goneBad(key) ? CONDITION_WORDS.rot?.[id] || null : null);
+/** What the You page says of it: [[name, what it does], ...]. */
+pack.condition = () => (condition.on && CONDITION_WORDS.you ? condition.states().map((k) => CONDITION_WORDS.you[k]).filter(Boolean) : []);
+watch.drunkWords = CONDITION_WORDS.watch; watch.drunk = (n) => !!CONDITION_WORDS.watch && condition.on && area.id === 'town' && condition.is('drunk') && clock.total - condition.bothered < 4 && n.seesHero > 0;
+brawl.onBumped = () => condition.bother();
+/** Settings: how much the view sways and blurs when you are drunk. */
+const SWAYS = { full: 1, less: 0.5, off: 0 };
+const eyes = makeEyes({ canvas, player, condition, sway: () => SWAYS[settings.sway] ?? 1 });
+/** Whatever you have in your hands is put away or let go of, before they are wanted for something else or your legs go. */
+const emptyHands = () => { eat.stop(); locks.stop(); pocket.stop?.(); if (body.fists) raise(false); if (player.armed) player.holster(); if (player.wields) takeUp(null); if (player.held && !player.stow()) player.putDown(); if (player.crouched) player.crouch(); eHold = null; };
+/** Too much to drink, or too long awake: your legs go, your eyes shut, and the hours go by. In Goodhaven's streets, drunk, the watch picks you up and you wake in the lock-up (Matt's card, Jan 1). */
+function sinkDown(why) { if (player.slump || player.gone || passing || busy || bench.active) return false; emptyHands(); player.slump = { t: 0, side: Math.random() < 0.5 ? -1 : 1, why, on: false }; setTimeout(() => playSound('fall', 0.6), 1300); return true; }
+/** What people say of how you are as you go by, once a day each and no oftener than COND.passing: somebody near who can see you, and has nothing better to do. */
+let passingT = 6; const remarked = new Map();
+function inPassing(dt) {
+  if ((passingT -= dt) > 0 || !playing() || player.crouched || body.fists || player.armed || watch.after_you || overboard.barks.waiting || !condition.seen().length) return; passingT = 2;
+  const p = player.pos, near = area.npcs.filter((n) => !n.kindName && !n.sister && n.sheet.alive && n.seesHero > 0 && ['walk', 'stroll', 'act'].includes(n.state) && !n.asleep && !n.drunk && !n.hostile && remarked.get(n.index) !== clock.day && Math.hypot(n.obj.position.x - p.x, n.obj.position.z - p.z) < COND.passing[0]);
+  if (!near.length || Math.random() > COND.passing[2]) return; const n = near[Math.floor(Math.random() * near.length)], t = condition.greeting(n, saidLately); remarked.set(n.index, clock.day); if (!t) return;
+  n.eyes = { who: player, t: 4 }; overboard.barks.put(n, { text: t }, { late: 3 }); passingT = COND.passing[1];
+}
+/** Who of the watch would come on you lying there: somebody alive, and a place they go by. */
+const pickedUp = () => { if (area.id !== 'town' || crimes.wanted().length) return null; const p = player.pos, near = Object.entries(area.named || {}).some(([k, s]) => /^watch-/.test(k) && Math.hypot((s.approach || s.seat).x - p.x, (s.approach || s.seat).z - p.z) < 17); return near ? [...ON_WATCH].find((id) => !director.dead.has(id)) || null : null; };
+async function sunk() {
+  const Z = player.slump; Z.on = true; player.gone = true; const why = Z.why, by = why === 'drink' ? pickedUp() : null, W = CONDITION_WORDS.dark?.[why] || [], stay = (t) => new Promise((r) => setTimeout(r, sunk.quick ? 30 : 1300 + t.length * 45)); hud.dark(''); hud.prompt('');
+  sunk.last = { why, by, from: clock.total };
+  if (by) { player.slump = null; eyes.clear(); await lockup.in(director.byId[by]?.npc || null, { carried: true }); sunk.last.to = clock.total; eyes.wake(); return; }
+  for (const t of W) { hud.dark(t); await stay(t); } if (!W.length) await stay('');
+  const mins = why === 'drink' ? 60 * (6.5 + Math.random()) : 60 * 5; passing = true; condition.pass(mins / 60, 'rough'); clock.skip(mins); timer.skipped(mins); overboard.passed(mins); crimes.passed(); amends.late(); condition.caughtUp(); director.resync(); populate(); player.sheet.rest(mins, REST.sleepHeals); applyLight();
+  await nextFrame(); await nextFrame(); player.slump = null; player.rousing = 2.6; eyes.wake(); hud.loading(false); player.gone = false; passing = false; sunk.last.to = clock.total; autosave('on sleeping');
+}
 /** Chests that open (D-156, src/chests.js): both hands to it, so whatever is in them is put away first. */
 const chests = makeChests({ player, area: () => area, free: () => playing() && !player.swimming && !player.ladder && !player.sitting && !player.dragging && !player.down && !player.gone && !wear.job && !oil.job && !eat.job && !player.blow, sound: (k, v) => playSound(k, v), noise: (p, r) => area.noise(new THREE.Vector3(p[0], p[1] + 0.4, p[2]), r * hush.covered(), player, 'creak') });
 player.chests = chests; const useChest = (c) => { if (body.fists) raise(false); if (player.armed) player.holster(); return chests.use(c); };
@@ -1190,6 +1243,7 @@ applyHabits();
 /** Warning somebody off, and yelling (D-156, src/yell.js): G, tapped or held; on a controller the D-pad's left held a moment for the one, and longer for the other (tapped, it is still crouching). */
 const yell = makeYell({ player, area: () => area, barks: { resting: saidLately.resting, heard: saidLately.heard, put: (n, L, o) => overboard.barks.put(n, L, o) }, say: (n, t, ms) => sceneLine(n, t, ms), parent: () => save.memory.parent || 'mother',
   free: () => playing() && !talk.open && !busy && !passing && !player.down && !player.gone && !player.swimming && !player.ladder && !player.takedown && !bench.active });
+{ const go_ = yell.go; yell.go = (...a) => { const r = go_(...a); if (r) condition.bother(); return r; }; }      // (drunk, it is one of the things the watch minds: D-159)
 let yellHold = null; const YELL_AFTER = [0.35, 0.95];
 const yellPress = (pad) => { const n = yell.target(1); if (!n) return false; clearTimeout(yellHold?.timer); const H = (yellHold = { n, pad, kind: pad ? null : 'warn' }), yells = () => { if (yellHold !== H) return; yellHold = null; if (playing()) yell.go('yell', yell.target(1) || n); }; H.timer = pad ? setTimeout(() => { H.kind = 'warn'; H.timer = setTimeout(yells, (YELL_AFTER[1] - YELL_AFTER[0]) * 1000); }, YELL_AFTER[0] * 1000) : setTimeout(yells, YELL_AFTER[0] * 1000); return true; };
 /** Let go: true if it was a warning. */
@@ -1349,7 +1403,7 @@ const wait = makeWait({
     : player.held ? 'Put that down first.'
     : watch.after_you ? 'You can\'t rest with the watch after you.'
     : area.fighters().some((f) => f.foe === player && (f.state === 'attack' || f.state === 'fight')) ? 'You can\'t rest while someone is fighting you.' : null),
-  onPass: (mins, asleep) => passTime(mins, asleep),
+  onPass: (mins, asleep) => passTime(mins, asleep), lie: () => (condition.on && area.id === 'town' && player.grounded ? CONDITION_WORDS.ground || '' : ''),
 });
 /** Everyone for the place you are in: `count` people, the six named ones among them. A count of 0 empties the place
  *  (tests), and while the benchmark counts heads the six are away so that 50 people is exactly 50. */
@@ -1359,13 +1413,20 @@ function populate(count = settings.characters) {
   if (director.enabled) placeDrifter();                    // (not for a head count, or an emptied place)
 }
 let passing = false;
+/** Minutes until whoever's bed it is comes up to it (src/routines.js), or null: you are up and out of it as they do. */
+const ownerBack = (spot) => {
+  const p = spot?.owner && !director.dead.has(spot.owner) && !director.out.has(spot.owner) ? director.byId[spot.owner] : null; if (!p) return null;
+  const at = p.steps.filter((s) => s.place === area.id && s.spot === spot.name).map((s) => (s.t - clock.minutes + 1440) % 1440); return at.length ? Math.min(...at) : null;
+};
 async function passTime(mins, asleep = false) {
   if (passing) return false;
+  { const bed = asleep && asleep !== 'rough' ? player.bedNear() : null, back = bed?.owner && director.enabled ? ownerBack(bed) : null; if (back != null && back < mins + 20) mins = Math.max(5, back - 3); }
   passing = true; player.gone = true;                     // nobody lands a blow or minds you while the hours go by
   hud.loading(true, asleep ? 'You sleep.' : 'You wait.', '');
   await new Promise((r) => setTimeout(r, 700));
   clock.skip(mins); timer.skipped(mins); overboard.passed(mins);
   crimes.passed(); amends.late();
+  if (condition.on) { condition.pass(mins / 60, asleep ? (asleep === 'rough' ? 'rough' : 'bed') : 'up'); condition.caughtUp(); }
   director.resync(); populate();                          // people go to where their day puts them now
   player.sheet.rest(mins, asleep ? REST.sleepHeals : 1);
   if (asleep) player.sheet.mendLimbs(mins / 480);         // a full night mends a limb from nothing
@@ -1461,7 +1522,7 @@ async function goNow(id, spawn) {
   area.onBarSwing = (n, heavy) => soundAt('barSwing', n.obj.position, heavy ? 0.9 : 0.7, 20);
   area.onSwung = (n, foe, res) => { if (foe === player) return; soundAt(!res?.hit ? 'miss' : res.weapon ? (res.clash ? stopSound(res.weapon, foe.wields) : landSound(res.weapon)) : res.blocked ? 'block' : res.heavy ? 'heavy' : 'hit', n.obj.position, res?.hit ? 0.9 : 0.4, 25); };
   area.onParted = (n, kind, gone) => bodies.parted(n, kind, gone);
-  area.onGroan = (n) => { if (!bench.active) soundAt(voiceOf(n, 'groan'), n.obj.position, 0.8, 16, pitchOf(n)); };
+  area.onGroan = (n) => { if (!bench.active) { soundAt(voiceOf(n, 'groan'), n.obj.position, 0.8, 16, pitchOf(n)); drunks.bumped(n); } };
   brawl.attach(area); aid.attach(area); { const f = area.onFound; area.onFound = (n, who) => { f?.(n, who); if (!bench.active) watch.found(n, who); }; } (crimes.state.been ??= {})[id] = 1;                     // (last: they go on from what is above)
   area.onSound = soundAt; area.onStep = stepOf; gore.heard = soundAt; area.onBleed = bleeds;
   gore.wall = (from, dir, reach) => area.wallAt(from, dir, reach);
@@ -1493,7 +1554,7 @@ async function goNow(id, spawn) {
   job.sync(area);
   pq.sync(area);
   if (save.spears?.length) { spears.load(save.spears); save.spears = []; }      // (any that were sticking in something when this was saved)
-  dark.enter(); snuff.enter(); stealth.enter(); oil.enter(); chests.enter(); locks.enter(); yell.enter(); eat.clear(); pocket.clear(); watchgun.enter();              // (whether there is a light on, which lamps are out, and nobody has heard a thing)
+  dark.enter(); snuff.enter(); stealth.enter(); oil.enter(); chests.enter(); locks.enter(); yell.enter(); eat.clear(); sick.clear(); drunks.out.clear(); pocket.clear(); watchgun.enter();              // (whether there is a light on, which lamps are out, and nobody has heard a thing)
   if (!benchClock) bodies.restore(area);                    // whoever lay here lies here still (or has been seen to)
   area.onWoke = (n, by) => { if (by === player) hud.toast('You woke someone.', 2600); };
   favors.sync(area); if (!benchClock) law.stall(area);       // a banner taken down stays down; Amos's goods are out in his hours
@@ -1601,7 +1662,7 @@ async function restore(id, said = '') {
     player.setLook(lookHeight(save.look || DEFAULT_PLAYER_LOOK)); makeBody();
     if (player.armed) player.holster(); body.fists = false; if (player.crouched) player.crouch();
     gunsFrom(save.gun); player.wield = save.hands?.wield || null; hadBar = null; wheel.load(save.hands?.wheel); wear.load(save.hands?.wear);
-    clock.load(save.clock);
+    clock.load(save.clock); condition.clear(); eyes.clear(); player.slump = null; player.sick = null;
     director.dead = new Set(witness.state.dead.named); bodies.reload();
     talk.close(); quests.toggle(false); skillsSeen = null;
     applyHabits(); director.resync(); favors.forgetGreetings();
@@ -1693,6 +1754,7 @@ function fillMenu() {
   hud.$('setGore').value = settings.gore === false ? 'off' : 'on'; gore.on = settings.gore !== false;
   // (How far your view goes with your steps: D-137. Whoever had it off keeps it off.)
   { const k = Math.round(100 * Math.max(0, Math.min(1.5, settings.steps ?? (settings.bob === false ? 0 : 1)))); hud.$('setBob').value = k; hud.$('bobNow').textContent = k + '%'; player.bob.k = k / 100; player.bob.on = k > 0; }
+  hud.$('setSway').value = settings.sway in SWAYS ? settings.sway : 'full'; player.swayK = SWAYS[settings.sway] ?? 1;      // (D-159)
   { const k = Math.round(100 * Math.max(0.2, Math.min(3, settings.mouse ?? 1))); hud.$('setMouse').value = k; hud.$('mouseNow').textContent = k + '%'; player.mouseSpeed = k / 100; }      // (D-153; Matt, Dec 28)
   hud.$('setParry').value = settings.parry === false ? 'off' : 'on';
   { const k = Math.round(100 * Math.max(0, Math.min(1, settings.sway ?? 1))); hud.$('setSway').value = k; hud.$('swayNow').textContent = k + '%'; player.sway = k / 100; }      // (how far your view goes with your own blows: D-136)
@@ -1756,6 +1818,7 @@ hud.$('setFps').onchange = (e) => { settings.fps = +e.target.value; hud.reset();
 hud.$('setArms').onchange = (e) => { settings.arms = e.target.value; body.always = settings.arms === 'always'; };
 hud.$('setParry').onchange = (e) => { settings.parry = e.target.value === 'on'; };
 hud.$('setSway').oninput = (e) => { settings.sway = +e.target.value / 100; player.sway = settings.sway; hud.$('swayNow').textContent = e.target.value + '%'; };
+hud.$('setSway').onchange = (e) => { settings.sway = e.target.value; player.swayK = SWAYS[settings.sway] ?? 1; };
 hud.$('setMouse').oninput = (e) => { settings.mouse = +e.target.value / 100; player.mouseSpeed = settings.mouse; hud.$('mouseNow').textContent = e.target.value + '%'; };
 hud.$('setBob').oninput = (e) => { settings.steps = +e.target.value / 100; settings.bob = settings.steps > 0; player.bob.k = settings.steps; player.bob.on = settings.bob; hud.$('bobNow').textContent = e.target.value + '%'; };
 hud.$('setGore').onchange = (e) => { settings.gore = e.target.value === 'on'; gore.on = settings.gore; if (!gore.on) { gore.clear(); washed(); for (const n of area.npcs) n._marks?.forEach((M) => M.clear()); } };
@@ -1799,7 +1862,7 @@ const CHARGE = { after: 0.24, full: 0.5, auto: 1.3 };       // seconds held befo
 let attackHeld = 0, wantHeavy = 0;
 // (D-101: the benchmark's results are a screen too. Left out, the game took the mouse straight back when they came up:
 // the view turned behind them and there was no cursor to scroll them with.)
-const playing = () => !(book.open || soundRoom.open || talk.open || reader.open || bench.active || benchShown() || creator.isOpen || wait.open || passing || busy);
+const playing = () => !(!!player.slump || !!player.sick || book.open || soundRoom.open || talk.open || reader.open || bench.active || benchShown() || creator.isOpen || wait.open || passing || busy);
 function attackDown(kill = false) {
   if (!playing() || player.takedown) return; if (locks.on) { locks.turn(true); return; }
   // (Behind somebody who has not seen you: an arm round their neck, whatever is in your hands. src/takedown.js, D-152.)
@@ -2178,11 +2241,11 @@ function turn(now) {
   // (With the handbook open, or something being read, the game is paused and you with it: nothing moves you, not
   // even your own weight. A place that has only just loaded has not had its first moment of physics yet.)
   else if (book.open || reader.open) { player.safe = true; player.enabled = false; }
-  else { player.safe = soundRoom.open || wait.open || talk.open || benchShown(); player.enabled = !player.safe && !player.gone; part('you', () => player.update(dt)); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
+  else { player.safe = soundRoom.open || wait.open || talk.open || benchShown(); player.enabled = !player.safe && !player.gone && !player.slump && !player.sick; part('you', () => player.update(dt)); const f = player.feet(); area.avoid(f[0], f[1], f[2]); }
   prof.mark(bench.active ? bench.doing : 'input');
   // Your own body: where you stand, doing what you do; seen from its eyes (or from outside, in a test's view).
   // (Timed as animation, D-101: the brief's budget puts "the player's body" there.)
-  part('your body', () => body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down }));
+  part('your body', () => body.update(dt, player, camera, { view: fixedView ? 'outside' : 'own', shadows: settings.shadows, visible: !bench.active && !player.down && !player.slump }));
   prof.mark('anim');
   if (player.sitting && !fixedView && !bench.active) camera.position.copy(body.eyeAt);
   if (!((talk.open || book.open || reader.open) && !bench.active)) player.sheet.tick(dt);      // (paused: no rest is had, no wound mends)
@@ -2196,7 +2259,7 @@ function turn(now) {
   prof.mark(bench.active ? bench.doing : 'input');
   if (talk.open && still) part('talk', () => talk.frame(dt));
   part('quests', () => quests.tick());
-  if (!still && !bench.active) { part('the dark', () => { dark.tick(dt); snuff.tick(dt); }); part('your noise', () => hush.tick(dt)); part('who is wary', () => stealth.tick(dt)); part('a hand in a pocket', () => pocket.tick(dt)); part('lamp oil', () => oil.tick(dt)); part('eating', () => eat.tick(dt)); part('a chest', () => chests.tick(dt)); part('a lock', () => { locks.tick(dt, locks.on ? lockStick() : null); lockDone(dt); }); part('the watch’s gun', () => watchgun.tick(dt)); part('listening', () => listen.tick(dt)); }
+  if (!still && !bench.active) { part('the dark', () => { dark.tick(dt); snuff.tick(dt); }); part('your noise', () => hush.tick(dt)); part('who is wary', () => stealth.tick(dt)); part('a hand in a pocket', () => pocket.tick(dt)); part('lamp oil', () => oil.tick(dt)); part('eating', () => eat.tick(dt)); part('how you are', () => { if (condition.on) { condition.tick(dt); eyes.tick(dt); if (frame % 30 === 7) { condition.dates(); inPassing(0.5); } } sick.tick(dt); if (player.slump && !player.slump.on && player.slump.t > EYES.shut[0] + 0.25) sunk().catch((e) => mistake('coming round', e)); }); part('the drunks', () => drunks.tick(dt)); part('a chest', () => chests.tick(dt)); part('a lock', () => { locks.tick(dt, locks.on ? lockStick() : null); lockDone(dt); }); part('the watch’s gun', () => watchgun.tick(dt)); part('listening', () => listen.tick(dt)); }
   prof.mark('quests');
   // The clock runs with the world (D-071); the light follows it four times a second.
   if (!still) clock.advance(dt);
@@ -2348,7 +2411,7 @@ function turn(now) {
   info.save = `${saveNote}, ${ago(lastSaveAt)} (visit ${save.launches})`;
   hud.update(now, info);
   hud.clockText = () => clock.label();
-  hud.vitals(player.sheet, body.fists || body.guard || player.armed || musicFight || !!player.down, !!aid.bleeding);
+  hud.vitals(player.sheet, body.fists || body.guard || player.armed || musicFight || !!player.down, !!aid.bleeding, condition.on ? condition.states() : []);
   hud.fight(player, body.fists || body.guard); hud.parry(player.cue && settings.parry !== false && !book.open && !talk.open); sparks.tick(dt); bloodTick(dt); if (player.swimming) washed();
   hud.senses(area.watched(), player.crouched, player.armed ? { loaded: player.gun.loaded, of: gunOf().chamber, spare: player.sheet.count(gunOf().rounds), reloading: player.gun.reloading > 0 } : null, bench.active ? undefined : { lit: player.lit, heard: stealth.justHeard, marks: player.crouched || stealth.justHeard || frame % 4 === 0 ? (lastMarks = stealth.marks()) : lastMarks });
   prof.mark('hud');
@@ -2376,7 +2439,7 @@ function turn(now) {
     const setTime = (t) => { clock.held = t == null ? null : ({ day: 12, dusk: 18.8, night: 23, dawn: 5.9 }[t] ?? t) * 60; clock.advance(0); applyLight(); };
     // Tests move the clock and put everyone where that time has them (the clock keeps running from there).
     const timeTo = (hour, day = clock.day) => { clock.held = null; clock.set(hour, day); director.resync(); populate(); applyLight(); };
-    window.__wl = { freezes, locks, LOCKS, PICK, LOCK_WORDS, atLock, throughDoor, padButtons, chests, CHEST, useChest, orders, ORDERS, holdup, HOLDUP, yell, YELL, drifterNode, backAgain, FOOD, spoon, takeNow, trade, tradePage, TRADE, TRADERS, eat, EAT, GUNMAN, eatAtBar, campTick, watchgun, WATCHGUN, oil, OIL, takedown, TAKE, pocket, POCKET, unaware, attackDown, attackUp, seenFrom, dark, DARK, skyAt, snuff, hush, HUSH, stealth, STEALTH, listen, FOLDED, foldedClothes, CLOTHES_WORDS, ahead: () => { ahead.now = true; return ahead(); }, get aheadDone() { return aheadDone; }, figure, playerLook, ready, freezes, scene, spears, flares, wound, makeRound, spotsOn, item, kindOf, hemi, gunsFrom, gunWhole, gunParts, workGun, HELD, GUN_KINDS, makeHand, HAND_POSES, blowOf, LOOSE: LOOSE_WEAPONS, rumour, RUMOUR, crimes, caught, watch, lockup, amends, LAW, LAW_WORDS, CAUGHT, WATCH, LOCKUP, AMENDS, HALL_EXIT, MEND_AT, LAID, wildfire, BLAZE, aid, AID, Hurt, WOUNDED, gore, standing, begging: () => area.npcs.find((n) => n.begs && n.foe === player && player.facing(n, 2.6, 0.7)) || null, blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, weaponMesh, armOf, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, openWheel, takeUp, drawGun, torches, TORCHES, wheel, WHEEL, WHEELED, iconAt, wear, WEAR, usedKey, wornOf, stateOf, keenOf, ARM_WORDS, newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { PICTURES, toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
+    window.__wl = { condition, COND, CONDITION_WORDS, goneBad, sick, SICK, eyes, EYES, drunks, DRUNKS, Reeling, sinkDown, sunk, throwUp, inPassing, REEL, foodWord, freezes, locks, LOCKS, PICK, LOCK_WORDS, atLock, throughDoor, padButtons, chests, CHEST, useChest, orders, ORDERS, holdup, HOLDUP, yell, YELL, drifterNode, backAgain, FOOD, spoon, takeNow, trade, tradePage, TRADE, TRADERS, eat, EAT, GUNMAN, eatAtBar, campTick, watchgun, WATCHGUN, oil, OIL, takedown, TAKE, pocket, POCKET, unaware, attackDown, attackUp, seenFrom, dark, DARK, skyAt, snuff, hush, HUSH, stealth, STEALTH, listen, FOLDED, foldedClothes, CLOTHES_WORDS, ahead: () => { ahead.now = true; return ahead(); }, get aheadDone() { return aheadDone; }, figure, playerLook, ready, freezes, scene, spears, flares, wound, makeRound, spotsOn, item, kindOf, hemi, gunsFrom, gunWhole, gunParts, workGun, HELD, GUN_KINDS, makeHand, HAND_POSES, blowOf, LOOSE: LOOSE_WEAPONS, rumour, RUMOUR, crimes, caught, watch, lockup, amends, LAW, LAW_WORDS, CAUGHT, WATCH, LOCKUP, AMENDS, HALL_EXIT, MEND_AT, LAID, wildfire, BLAZE, aid, AID, Hurt, WOUNDED, gore, standing, begging: () => area.npcs.find((n) => n.begs && n.foe === player && player.facing(n, 2.6, 0.7)) || null, blood: { struckMarks, markBody, marksOf: bloodOf, marksOn, bodyParts, HURT, MARKS: BLOODMARKS }, painted, nerveOf, swingPose, BEAT, PARRY, BLOWSWAY, sparks, bar: { BAR, weaponMesh, armOf, barMesh, barInHand, looseBar }, WEAPONS, finish, BREATH, BARHAND, Bout, BOUT, plead, DUCK, brawl, mayDie, blackOut, KNOCKED, raise, get wakeAt() { return wakeAt; }, set wakeAt(f) { wakeAt = f; }, PROTECT, TAKES, YIELDS, NERVE, SLIP, DRIFTER_BAR, raise, openWheel, takeUp, drawGun, torches, TORCHES, wheel, WHEEL, WHEELED, iconAt, wear, WEAR, usedKey, wornOf, stateOf, keenOf, ARM_WORDS, newBodies, full, awakeScreen, waterBench, Swim, overboard, ONLOOK, WATER_SOUNDS, BARKS, BARK_WORDS, SWIMMER, LADDER, ASHORE, NEVER_FIGHT, WaterMap, brinkAlong, TOW, WORK, WOOD, SPLIT, STANCE, TASKS, LOAD, CARRIED, THREE, holdSound, warmSound, HELD_SOUNDS, bodies, search, BODIES, POCKETS, SISTERS, whoOf, RAG, HUMAN, DOG, DRAG, LIMP_FALL, BODY_PROMPT, SEARCH_WORDS, bodyName, items: { stackKey, marksOf, markWords, TOWN_ID }, get bodyAt() { return bodyAt; }, NPC, timer, input, useController, padKeys, menuRoot, LOOK_GUARD, prof, playTiming, talk, quests, pq, LINES, TALK, MOUTH, WOKEN, reader, habits, book, nav, mapPlaces: places, questMarks, get mapShown() { return mapShown; }, padButtons, TOWN_MAP, TOWN_PLACES, sceneLine, get area() { return area; }, get pace() { return pace; }, set pace(v) { pace = v > 0 ? v : 1; }, places: Object.keys(builders), LIMITS, REPLACED, combat: { shoot, GUNS, strike, THROWN, thrownStrike, thrownHard, ATTACKS, FIGHT, SIDES, COMBOS, COMBO, STAMINA, comboFor, hitChance, hitPower, targetAlong, inReach, partAt }, rumbling, lockKey, AMBIENCE, airMix, AIR, gore, GORE, GLOW, wound, soundRoom, SOUND_LIST, AMBIENCE_LIST, heardAt, MOVE, BOB, REACH, GAIT, LOOK, PACE, RUN, STEPS, OTHERS_STEPS, makePerson, validLook, gunInfo, twoHanded, hairReport, get clips() { return clips; }, shards, BREAKS, FALL, FALLS, LIE, CLIMB, HAUL, CLIMB_HANDS, LADDER_PROMPT, GROUND, THROW, throwStyle, blaze, fire, FIRE, FIRE_LOOK, BURN, DISTRACT, setFire, set fireDice(v) { fireDice = v; }, fireRules, FIRE_TUNING, FIRE_DAMAGE_TABLE, FIRE_SOURCES, burnRules, burnRate, burnOdds, BURN_MODEL, step: (dt) => { frame++; area.update(dt, camera, frustum, frame, false); fireTick(dt); }, PIECES, MUSIC, music, musicFor, musicTick, auditionMusic, creditLines, musicLevels, pickMusic, SWAY, PLAYER, BRAWL, witness, drifter, placeDrifter, gunmanHere, notePursuit, wronged, GUNS, GUNMAN, WITNESS, MEMORY, standing, law, favors, speak, STANDING, GROUPS, MEMBERS, OWN, STALL, FAVORS, AMOS_STALL, FAYE_TABLE, SENSES, SNEAK, senseLight, sees, shoot, shotChance, DRIFTER_CAMP, get pursuit() { return pursuit; }, creatureInfo, pubExit: PUB_EXIT, clock, lightAt, wait, passTime, director, timeTo, job, CRATE_JOB, DAYS_PAY, MONEY, sound, melee: { attackDown, attackUp, guardDown, guardUp, padButtons }, player, save, pack, Character, settings, go, doSave, saves: { SAVES, migrate, list: listSaves, read: readSave, newest: newestSave, remove: deleteSave, exportSave, importSave, store: storeSave, restore, blocked: saveBlocked, hunted, quicksave, quickload, autosave, snapshot, screen: saveScreen, device, playing: lastUsed, get deaths() { return deaths; }, get keeps() { return keeps; }, get last() { return doSave.last; }, calmNow() { dangerAt = -1e9; } }, bench, startBench, hud, renderer, camera, playerLook, creator, body, handsFit: (outfit) => handsInfo()?.outfits?.[outfit] || null, people: { PICTURES, toBase, CREATOR, painted, baseInfo, MARKS, MARK_PLACES, SKINS, markSize, makePerson, validLook, lookFor, lookKey, headNames, headInfo, headHairs }, setTime, prof, RAPIER, holes: holeReport, solid: async () => (await import('./solidcheck.js')).walkThroughs(area, player.feet()), power: { get level() { return power.level; }, setPlant, tick: powerTick, apply: applyPower }, view: (pos, look, live = false) => { fixedView = pos ? { pos, look, live } : null; } };
     requestAnimationFrame(tick); if (!SKIP_CREATOR) ahead();
   } catch (e) {
     console.error(e);

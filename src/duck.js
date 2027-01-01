@@ -78,7 +78,7 @@ function meet(n, s, D, v, random) {
   if (along < 0.1 || along > DUCK.see[runs ? 1 : 0] || off > ext + DUCK.wide) return;
   const need = head - D.low + DUCK.clear, one = { s, dx, dz, need, how: 'miss', over: false };
   // (A test may say what they do: n.minds.)
-  const how = n.minds || (random() < DUCK.miss[runs || n.speaking > 0 ? 1 : 0] ? 'miss' : null);
+  const how = n.minds || (random() < DUCK.miss[runs || n.speaking > 0 || n.drunk ? 1 : 0] ? 'miss' : null);
   if (how !== 'miss') {
     const way = walks && !n.carried && !n.aside && how !== 'dip' ? wayRound(n, s, D, dx, dz, ext) : null;
     if (way) {

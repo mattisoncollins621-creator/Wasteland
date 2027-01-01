@@ -85,6 +85,8 @@ export class Reach {
     this.obj = obj; this.scale = scale; this.arm = {}; this.lean = 0; this.twist = 0; this.goal = { l: null, r: null, lean: 0, twist: 0 };
     /** Metres of nothing to do with their work: how far they bend their back to go under something (src/duck.js). */
     this.dip = 0;
+    /** And how far over to one side their back hangs (somebody drunk: src/drunks.js). */
+    this.loll = 0; this.over = 0;
     for (const [s, sg] of [['l', 1], ['r', -1]]) this.arm[s] = setupArm({ w: 0, p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), set: false }, B, s, sg, fit?.[s]);
     this.spine = ['spine_01', 'spine_02', 'spine_03'].map((n) => B[n]).filter(Boolean);
     this.bones = [...this.spine, ...['l', 'r'].flatMap((s) => [this.arm[s].upper, this.arm[s].lower, this.arm[s].hand])];
@@ -94,7 +96,7 @@ export class Reach {
    *  exactly that much its own and not the clip's, with no easing of its own (a blow: src/blows.js). */
   to(l, r, lean = 0, twist = 0) { this.goal.l = l; this.goal.r = r; this.goal.lean = lean; this.goal.twist = twist; }
   /** Nothing asked of them and nothing left to ease away. */
-  get idle() { return !this.goal.l && !this.goal.r && !this.goal.lean && !this.goal.twist && !this.dip && Math.abs(this.twist) < 0.004 && this.arm.l.w < 0.004 && this.arm.r.w < 0.004 && Math.abs(this.lean) < 0.004; }
+  get idle() { return !this.goal.l && !this.goal.r && !this.goal.lean && !this.goal.twist && !this.dip && !this.loll && Math.abs(this.over) < 0.004 && Math.abs(this.twist) < 0.004 && this.arm.l.w < 0.004 && this.arm.r.w < 0.004 && Math.abs(this.lean) < 0.004; }
   /** Before the clips are played on: what was put on top of them is taken off. */
   before() {
     this.bones.forEach((b, i) => { if (b.quaternion.equals(this.mine[i])) b.quaternion.copy(this.clip[i]); });
@@ -105,9 +107,11 @@ export class Reach {
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion));
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw), G = this.goal, k = Math.min(1, dt * REACH.ease);
     this.lean += (G.lean + this.dip - this.lean) * k; this.twist += (G.twist - this.twist) * Math.min(1, dt * REACH.turn);
-    if (Math.abs(this.lean) > 0.003 || Math.abs(this.twist) > 0.003) for (const b of this.spine) {
+    this.over += (this.loll - this.over) * k;
+    if (Math.abs(this.lean) > 0.003 || Math.abs(this.twist) > 0.003 || Math.abs(this.over) > 0.003) for (const b of this.spine) {
       b.parent.getWorldQuaternion(_q); _q2.copy(_q).multiply(b.quaternion);
       _q2.premultiply(_q3.setFromAxisAngle(_ax.set(fz, 0, -fx), this.lean / this.spine.length));
+      if (Math.abs(this.over) > 0.003) _q2.premultiply(_q3.setFromAxisAngle(_ax.set(fx, 0, fz), this.over / this.spine.length));
       if (Math.abs(this.twist) > 0.003) _q2.premultiply(_q3.setFromAxisAngle(_ax.set(0, 1, 0), this.twist / this.spine.length));
       b.quaternion.copy(_q.invert()).multiply(_q2);
     }

@@ -44,6 +44,8 @@ export const odds = (page, real = false) => page.evaluate((real) => {
   __wl.GUNMAN.peace = false; { const n = __wl.area?.npcs.find((m) => m.gunman); if (n) { n.actAnim = 'Pistol_Idle_Loop'; n.sendTo(__wl.NPC.point(n.gunman.home, 'stand', n.gunman.homeYaw), { anim: 'Pistol_Idle_Loop' }); } }
   // (Whoever is shot dead dies there and then, unless a check asks otherwise: D-138.)
   __wl.WOUNDED.odds.shot = __wl.WOUNDED.odds.blade = __wl.WOUNDED.drops = 0; __wl.LAID.odds = 0;
+  // (Nobody gets hungry, tired or drunk unless a check asks for it: D-159. tools/checks/condition.mjs turns it on.)
+  __wl.condition.on = false; __wl.player.sheet.cond = null;
   // (And whoever saw something tells at once: tools/law-check.js has them wait as they do in play, D-140.)
   __wl.LAW.tells = [0, 0];
   // (A wait in a check. On the wall's clock, D-093: this machine draws two to six frames a second, so it is given at least

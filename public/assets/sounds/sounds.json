@@ -1495,6 +1495,84 @@
    }
   ]
  },
+ "hicMan": {
+  "gain": 0.34,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_hic_man_1.ogg"
+   },
+   {
+    "file": "ludo_hic_man_2.ogg"
+   },
+   {
+    "file": "ludo_hic_man_3.ogg"
+   }
+  ]
+ },
+ "hicWoman": {
+  "gain": 0.34,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_hic_woman_1.ogg"
+   },
+   {
+    "file": "ludo_hic_woman_2.ogg"
+   },
+   {
+    "file": "ludo_hic_woman_3.ogg"
+   }
+  ]
+ },
+ "sickMan": {
+  "gain": 0.55,
+  "vary": 0.02,
+  "takes": [
+   {
+    "file": "ludo_sick_man.ogg"
+   }
+  ]
+ },
+ "sickWoman": {
+  "gain": 0.55,
+  "vary": 0.02,
+  "takes": [
+   {
+    "file": "ludo_sick_woman.ogg"
+   }
+  ]
+ },
+ "yawnMan": {
+  "gain": 0.34,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_yawn_man.ogg"
+   }
+  ]
+ },
+ "yawnWoman": {
+  "gain": 0.34,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_yawn_woman.ogg"
+   }
+  ]
+ },
+ "stomach": {
+  "gain": 0.4,
+  "vary": 0.06,
+  "takes": [
+   {
+    "file": "ludo_stomach_1.ogg"
+   },
+   {
+    "file": "ludo_stomach_2.ogg"
+   }
+  ]
+ },
  "ambience": {
   "wind": "ludo_amb_wind.ogg",
   "windNight": "ludo_amb_wind_night.ogg",

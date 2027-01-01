@@ -61,13 +61,16 @@ export class Character {
     this.pack = new Map(Object.entries(pack));          // item kind -> count
     this.gear = Object.fromEntries(SLOTS.map((s) => [s, gear[s] ?? null]));
     for (const id of Object.values(this.gear)) if (id && !this.pack.has(id)) this.pack.set(id, 1);   // worn things are in the pack too
+    this.cond = null;                                   // what being hungry, tired or drunk does to them (src/condition.js, D-159: only you)
     this.clothes = 0;                                   // what a townsperson's own clothes stop, wherever it lands (they wear what they are drawn in)
   }
 
   startingSkill(s) { return RULES.skill.start + RULES.skill.perAttr * this.attributes[SKILL_ATTR[s]]; }
   get maxHealth() { return RULES.health.base + RULES.health.perEndurance * this.attributes.endurance; }
   get alive() { return this.health > 0; }
-  get maxStamina() { return RULES.stamina.base + RULES.stamina.perEndurance * this.attributes.endurance; }
+  /** All the stamina they could have; and how much of that they have in them to get back to, as they are (D-159). */
+  get wholeStamina() { return RULES.stamina.base + RULES.stamina.perEndurance * this.attributes.endurance; }
+  get maxStamina() { return this.wholeStamina * (this.cond?.stamina ?? 1); }
   /** How much they have left to fight with, 0 (spent) to 1 (fresh). */
   get fresh() { return Math.max(0, Math.min(1, this.stamina / this.maxStamina)); }
   /** Spend stamina on a blow, a block or a dodge (it never goes below nothing). Returns what was left before. */
@@ -76,7 +79,7 @@ export class Character {
   breathe(dt, guarding = false) {
     if (this.stamina >= this.maxStamina) return;
     if ((this.spentAgo += dt) < RULES.stamina.wait) return;
-    this.stamina = Math.min(this.maxStamina, this.stamina + RULES.stamina.regen * (guarding ? RULES.stamina.guarding : 1) * dt);
+    this.stamina = Math.min(this.maxStamina, this.stamina + RULES.stamina.regen * (this.cond?.breath ?? 1) * (guarding ? RULES.stamina.guarding : 1) * dt);
   }
 
   // --- Health and limbs ---
@@ -102,8 +105,8 @@ export class Character {
   /** Slow healing over time (`dt` seconds of game time). */
   tick(dt) {
     if (!this.alive) return;
-    this.heal(RULES.health.regenPerMin * dt / 60);
-    for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + RULES.limb.healPerMin * dt / 60);
+    const well = this.cond?.heals ?? 1; this.heal(RULES.health.regenPerMin * well * dt / 60);
+    for (const l of LIMBS) this.limbs[l] = Math.min(1, this.limbs[l] + RULES.limb.healPerMin * well * dt / 60);
   }
 
   /** Rest through `minutes` of game time skipped at once (waiting or sleeping, src/wait.js): the healing that time
@@ -165,7 +168,7 @@ export class Character {
   /** Walking speed multiplier: Agility a little, hurt legs and carrying too much a lot. */
   get moveFactor() {
     let f = 0.95 + this.attributes.agility * 0.01;
-    f *= [1, 0.75, 0.55][this.hurtLegs];
+    f *= [1, 0.75, 0.55][this.hurtLegs] * (this.cond?.pace ?? 1);
     const over = this.weight - this.carryLimit;
     if (over > 0) f *= Math.max(0.3, 1 - over / this.carryLimit * 1.5);
     return f;
@@ -173,18 +176,18 @@ export class Character {
   get canRun() { return !this.overloaded && this.hurtLegs < 2; }
   get canJump() { return !this.overloaded && this.hurtLegs === 0; }
   /** How much a hurt arm and low Agility shake your aim (radians of sway; 0 is steady). */
-  get aimShake() { return 0.004 * (10 - this.attributes.agility) / 5 + 0.02 * this.hurtArms; }
+  get aimShake() { return 0.004 * (10 - this.attributes.agility) / 5 + 0.02 * this.hurtArms + (this.cond?.shake || 0); }
 
   // --- Skills grow with use ---
   /** Use a skill: it rises a little, more with Wits, less the higher it already is. */
   use(skill, effort = 1) {
     if (!(skill in this.skills)) return 0;
-    const s = this.skills[skill], gain = effort * 0.05 * (1 + (this.attributes.wits - 5) * 0.1) / (1 + s / 25);
+    const s = this.skills[skill], gain = effort * 0.05 * (1 + (this.attributes.wits - 5) * 0.1) * (this.cond?.learns ?? 1) / (1 + s / 25);
     this.skills[skill] = Math.min(RULES.skill.max, s + gain);
     return gain;
   }
   /** Chance (0..1) of passing a check of `difficulty` (0..100) with a skill. */
-  chance(skill, difficulty) { return clamp(0.5 + (this.skills[skill] - difficulty) / 60, 0.05, 0.95); }
+  chance(skill, difficulty) { return clamp(0.5 + (this.skills[skill] - difficulty) / 60 + (skill === 'speech' ? this.cond?.speech || 0 : 0), 0.05, 0.95); }
 
   // --- Save ---
   toJSON() {

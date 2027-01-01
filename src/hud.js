@@ -7,6 +7,17 @@
 import { input, padMarkup } from './gamepad.js';
 import STEALTH_WORDS from './data/stealth.json';
 const $ = (id) => document.getElementById(id);
+/** The small pictures under your health once something costs you (D-159, src/condition.js): an empty bowl, an eye half shut and one shut, a bad stomach, a full one, a bottle, and a sore head. */
+const NEEDS = {
+  hungry: '<path d="M3 11h18a9 8 0 0 1-6 7.5V20H9v-1.500A9 8 0 0 1 3 11z"/><path d="M14.500 8.500L20 3M19 2l2 2"/>',
+  tired: '<path d="M2.500 12.500C6 8 18 8 21.500 12.500"/><path d="M4 13.500c4 4.500 12 4.500 16 0"/><path d="M9.500 13.200a2.500 2.500 0 0 0 5 0"/>',
+  worn: '<path d="M2.500 10.500c4 5.500 15 5.500 19 0"/><path d="M5 13.200l-1.500 2.300M9.300 14.700l-.6 2.700M14.700 14.700l.6 2.700M19 13.200l1.500 2.300"/>',
+  queasy: '<circle cx="12" cy="12" r="9"/><path d="M8 9.500l1.500.800M16 9.500l-1.500.800"/><path d="M7.500 15.500c1.500-2 3 1 4.500 0s3-2 4.500 0"/>',
+  over: '<path d="M6 8c0-3 12-3 12 0 2.500 3 3 11-6 12-9-1-8.500-9-6-12z"/><path d="M9 13.500c1.500 1.500 4.500 1.500 6 0M12 4V2.500"/>',
+  drunk: '<path d="M10 2.500h4V8c0 2 3 2.500 3 5.500V20a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 20v-6.500C7 10.500 10 10 10 8z"/><path d="M7.500 15c3-1.500 6 1.500 9 0"/>',
+  hungover: '<path d="M8 21v-3.500C5 16 4 13.500 4 11a8 7.500 0 0 1 16 0c0 1.500-.5 2.500 1 4.500h-2v3h-4V21"/><path d="M12.500 6l-2.500 4h4l-2.500 4"/>',
+};
+const BAD = new Set(['worn', 'queasy', 'drunk']);
 /**
  * The compass. north: the way north lies on the ground, [x, z]. It follows the game's own sun (src/daylight.js),
  * which comes up over the land and goes down over the sea: so east is inland (-z), west is the sea (+z), and
@@ -74,22 +85,23 @@ export const hud = {
    * you carry too much. With both bars full and nothing to say, they fade away after a moment. busy: something is
    * happening (a fight, fists up, a gun out) that keeps them in view.
    */
-  vitals(s, busy = false, bleeding = false) {
+  vitals(s, busy = false, bleeding = false, needs = []) {
     const now = performance.now();
     if (now - (this._vt || 0) < 250) return;
     this._vt = now;
     const hp = Math.round(s.health), max = s.maxHealth;
     const hurt = ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'].filter((l) => s.isHurt(l)).map((l) => l.replace(/([A-Z])/, ' $1').toLowerCase());
-    const el = $('vitals'), full = hp >= max && s.fresh >= 0.995 && !hurt.length && !s.overloaded && !busy && !bleeding;
+    const el = $('vitals'), full = hp >= max && s.fresh >= 0.995 && !hurt.length && !s.overloaded && !busy && !bleeding && !needs.some((k) => NEEDS[k]);
     if (!full) this._fullAt = null; else this._fullAt ??= now;
     this.idle = full && now - this._fullAt > COMPASS.idle * 1000;
     el.classList.toggle('idle', this.idle);
-    const key = `${hp}|${max}|${hurt.join()}|${s.overloaded}|${bleeding}`;
+    const key = `${hp}|${max}|${hurt.join()}|${s.overloaded}|${bleeding}|${needs.join()}`, whole = s.stamina / (s.wholeStamina || s.maxStamina);
     if (key !== this._vk) {
       this._vk = key; this._st = -1;
       el.innerHTML = `<div class="bar${hp < max * 0.35 ? ' low' : ''}" title="Health"><i style="width:${Math.round(100 * hp / max)}%"></i></div>` +
-        `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * s.fresh)}%"></i></div>` +
-        (bleeding ? '<span class="hurt bleed"></span><br>' : '') + (hurt.length ? `<span class="hurt">Hurt: ${hurt.join(', ')}</span><br>` : '') + (s.overloaded ? '<span class="hurt">Too heavy to run or jump</span>' : '');
+        `<div class="bar stam" title="Stamina"><i id="stamI" style="width:${Math.round(100 * whole)}%"></i></div>` +
+        (bleeding ? '<span class="hurt bleed"></span><br>' : '') + (hurt.length ? `<span class="hurt">Hurt: ${hurt.join(', ')}</span><br>` : '') + (s.overloaded ? '<span class="hurt">Too heavy to run or jump</span><br>' : '') +
+        (needs.some((k) => NEEDS[k]) ? `<span class="needs">${needs.filter((k) => NEEDS[k]).map((k) => `<svg viewBox="0 0 24 24" data-need="${k}"${BAD.has(k) ? ' class="bad"' : ''}>${NEEDS[k]}</svg>`).join('')}</span>` : '');
     }
     const c = this.clockText?.() ?? '';
     if (c !== this._clock) { this._clock = c; $('clock').textContent = c; }
@@ -153,7 +165,7 @@ export const hud = {
   /** Each frame of a fight (D-077): your stamina bar follows your stamina, and while you are locked on to someone
    *  the mark in the middle of the view shows where your next blow goes and the blows you have landed in a row. */
   fight(player, fists) {
-    const st = Math.round(100 * player.sheet.fresh);
+    const st = Math.round(100 * player.sheet.stamina / player.sheet.wholeStamina);      // (of all you could have: hungry or worn out, it does not fill, D-159)
     if (st !== this._st) { this._st = st; const el = $('stamI'); if (el) el.style.width = st + '%'; }
     const on = !!player.lock && fists, side = on ? player.side : '', chain = on ? player.chain.join(' ') : '';
     if (on === this._rose && side === this._side && chain === this._chain) return;

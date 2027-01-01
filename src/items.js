@@ -135,8 +135,10 @@ export const stackKey = (kind, marks = null) => {
 export const kindOfKey = (key) => { const s = String(key), i = s.indexOf('|'); return i < 0 ? s : s.slice(0, i); };
 /** A key's marks: { s: 'goodhaven' } ({}: none). */
 export const marksOf = (key) => { const out = {}, parts = String(key).split('|'); for (let i = 1; i < parts.length; i++) { const j = parts[i].indexOf('='); if (j > 0) out[parts[i].slice(0, j)] = parts[i].slice(j + 1); } return out; };
+/** What is said of food by how old it is, after its name (src/main.js sets it: '' for nothing). D-159. */
+export const foodWord = { of: () => '' };
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
-export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' ? '' : MARK_WORDS[k] || k)).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
+export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
 /** How much is left in a lantern, or of a candle, by the hundredths burnt. */
 export const leftIn = (kind, gone) => STEALTH_WORDS.left[kind]?.[gone >= 100 ? 4 : gone >= 90 ? 3 : gone >= 65 ? 2 : gone >= 25 ? 1 : 0] || '';
 /** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */
