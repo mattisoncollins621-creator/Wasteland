@@ -19,12 +19,12 @@ const THINGS_TO_PUT_IT_IN = new Set(['mug', 'bottle', 'jug', 'bowl', 'plate']);
  * adds      what the price on the shelf is, for each Betty a thing is worth; dear: prices of their own, for what is scarce
  * pays      the share of its worth they give for a thing (the drifter: stolen or not, and no more than that)
  * till      what they have to spend, once they have had a few days
- * haggles   whether they do; always: what never runs out
+ * haggles   whether they do; always: what never runs out (the bottles on Lottie's bar stay there: what you buy comes from under it. Matt, Jan 1)
  * wants     what they buy
  */
 export const TRADERS = {
   amos: { at: ['store', 'counter'], adds: 1.17, dear: { lamp_oil: 10, torch: 3, ammo_box: 18 }, pays: 0.5, till: 120, haggles: true, wants: (k, it) => it.worth > 0 && !isGun(k) && !/^company_|^baton$/.test(k) },
-  lottie: { at: ['pub', 'bar'], adds: 1.17, dear: { stew: 4 }, pays: 0.5, till: 60, haggles: true, always: ['stew'], wants: (k, it) => it.kind === 'food' || THINGS_TO_PUT_IT_IN.has(k) },
+  lottie: { at: ['pub', 'bar'], adds: 1.17, dear: { stew: 4 }, pays: 0.5, till: 60, haggles: true, always: ['stew', 'beer'], wants: (k, it) => it.kind === 'food' || THINGS_TO_PUT_IT_IN.has(k) },
   drifter: { at: ['town', null], adds: 1.26, dear: { homemade_gun: 20, machete: 30, flare_gun: 45, revolver: 150, ammo_box: 18, flare_pair: 12, lockpick: 8 }, pays: 1 / 3, till: 80, haggles: false, wants: (k, it) => it.worth >= 2 && !['food', 'key', 'note', 'quest', 'keepsake'].includes(it.kind) },
 };
 /**
@@ -86,11 +86,12 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
       const A = area(), s = settle(id), out = [], here = A.dynamics.filter((d) => d.sale === id && !d.gone && !d.free && d !== player.held && owned(d));
       for (const k of TRADERS[id].always || []) out.push({ key: k, name: wareOf(k).name, n: Infinity, price: priceOf(id, k), things: [] });
       for (const kind of A.forSale?.[id] || []) {
+        if (TRADERS[id].always?.includes(kind)) continue;
         const L = here.filter((d) => kindOf(d.id) === kind), byKey = new Map(); for (const d of L) { const key = stackKey(kind, d.marks); byKey.set(key, [...(byKey.get(key) || []), d]); }
         if (!L.length) out.push({ key: kind, name: item(kind).name, n: 0, price: priceOf(id, kind), things: [], gone: true }); for (const [key, things] of byKey) out.push({ key, name: item(key).name, n: things.length, price: priceOf(id, key), things });
       }
       const order = ['food', 'aid', 'light', 'tool', 'mend', 'weapon', 'ammo', 'gear']; out.sort((a, b) => order.indexOf(wareOf(a.key).kind) - order.indexOf(wareOf(b.key).kind));
-      for (const [key, e] of Object.entries(s.extra)) { const had = out.find((x) => x.key === key); if (had && had.n !== Infinity) { had.n += e.n; had.gone = false; had.extra = e.n; } else out.push({ key, name: item(key).name, n: e.n, price: priceOf(id, key), things: [], extra: e.n }); }
+      for (const [key, e] of Object.entries(s.extra)) { const had = out.find((x) => x.key === key); if (had) { if (had.n !== Infinity) { had.n += e.n; had.gone = false; had.extra = e.n; } } else out.push({ key, name: item(key).name, n: e.n, price: priceOf(id, key), things: [], extra: e.n }); }
       return out;
     },
     /** What you have, as they see it: [{ key, name, n, lot, price, wants, stolen }]. What you are wearing is not offered. */
