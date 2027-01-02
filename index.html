@@ -78,6 +78,7 @@
   body.wheeling #prompt, body.wheeling #cross, body.wheeling #rose, body.wheeling #help { visibility: hidden; }
   /* Who you are fighting, under the compass (D-070). */
   #foe { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); display: none; text-align: center; min-width: 190px; pointer-events: none; font-size: calc(var(--ui) * .68); }
+  #slow { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 75% 72% at 50% 50%, rgba(10,12,14,0) 42%, rgba(10,12,14,.62) 100%); }
   #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(0,0,0,0) 45%, rgba(150,20,10,0.55) 100%); }
   /* Your eyelids, and the dark from being up too long (D-159, src/eyes.js). Each lid is half the screen and a little more, rounded as an eye is, with a soft edge. */
   .needs { display: inline-flex; gap: 5px; margin-top: 5px; } .needs svg { width: 21px; height: 21px; fill: none; stroke: #e9dcb8; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0,0,0,.85)); } .needs svg.bad { stroke: #e58a6c; }
@@ -223,6 +224,15 @@
   .onwheel { display: inline-block; width: .62em; height: .62em; margin-left: .5em; border: 2px solid var(--brass); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--paper); background: var(--brass); opacity: .85; }
   #packbody .it.away { opacity: .55; cursor: default; }
   #packbody .cond { display: flex; align-items: center; gap: 8px; clear: right; margin: .3em 0; } #packbody .cond u { flex: 1; max-width: 150px; height: 6px; background: #bba67c; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; } #packbody .cond s { display: block; height: 100%; background: var(--green); } #packbody .cond s.st1 { background: #b9822e; } #packbody .cond s.st2 { background: var(--red); }
+  /* What you can do (D-161): a pick waiting, one skill's page, and who you were. */
+  #youbody .skill { cursor: pointer; } #youbody .skill:hover td { background: rgba(63, 107, 71, .1); } #youbody .skill.waits td { background: rgba(196, 154, 28, .16); } #youbody .skill.waits td:first-child { box-shadow: inset 4px 0 0 var(--brass); } #youbody .skill small { display: block; color: #7a5410; font-family: Georgia, serif; font-style: italic; font-size: .78em; line-height: 1.15; } #youbody h3 small { margin-left: .6em; font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: .74em; color: #5c5542; }
+  .pips { display: inline-flex; gap: 3px; margin-left: .35em; vertical-align: 2px; } .pips u { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  #perksbody h3 { margin-top: .2em; border-bottom: 1px solid var(--green); display: flex; justify-content: space-between; align-items: baseline; } #perksbody h3 small { font-size: 1em; color: var(--green); } #perksbody .picks { margin: .35em 0 .5em; } #perksbody .picks b.some { color: #7a5410; }
+  #perksbody .perk { display: flex; align-items: center; gap: 14px; padding: 6px 8px 7px; border-bottom: 1px solid var(--rule); } #perksbody .perk > div { flex: 1; min-width: 0; } #perksbody .perk p { margin: .1em 0 0; line-height: 1.28; } #perksbody .perk:not(.mine):not(.can) > div { opacity: .72; } #perksbody .perk.mine { background: rgba(63, 107, 71, .1); box-shadow: inset 4px 0 0 var(--green); }
+  #perksbody .perk button { flex: none; margin: 0; white-space: nowrap; } #perksbody .yours { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-weight: 700; } #perksbody .yours .seal { width: 1.7em; height: 1.7em; }
+  #perksbody .sure { margin: 18px auto; max-width: 30em; border: 2px solid var(--green); outline: 1px solid var(--brass); outline-offset: -6px; padding: 14px 20px 16px; background: rgba(196, 154, 28, .08); } #perksbody .sure h3 { display: block; margin-top: 0; } #perksbody .sure .what { font-style: italic; color: #5c5542; } #perksbody .sure .acts button { margin: 4px 8px 0 0; } #perksbody .foot { margin-top: 10px; }
+  .bgs { display: grid; grid-template-columns: 1fr; gap: 7px; margin: 8px 0 14px; } #backgroundbody .bgs { grid-template-columns: 1fr 1fr; gap: 10px; } .bgs .bg { display: block; margin: 0; padding: 8px 12px 9px; text-align: left; background: rgba(255, 250, 235, .35); color: var(--ink); border: 1px solid #9f8b61; border-left: 4px solid var(--brass); border-radius: 4px; box-shadow: none; white-space: normal; font-weight: 400; line-height: 1.28; } .bgs .bg:hover { background: rgba(63, 107, 71, .12); } .bgs .bg.on { background: rgba(63, 107, 71, .18); border-left-color: var(--green); } .bgs .bg b { display: block; font-size: 1.08em; } .bgs .bg span { display: block; font-size: .92em; } .bgs .bg small { display: block; margin-top: 2px; color: #5c5542; font-size: .8em; }
+  .book:is([data-tab=perks], [data-tab=background]) #booktabs { display: none; } #tradebody .warm { visibility: hidden; margin: .1em 0 0 !important; color: #7a5410; font-style: italic; } #tradebody .warm.on { visibility: visible; }
   #youbody .cols { display: flex; gap: 22px; } #youbody .cols > div { flex: 1; }
   #standingbody table { font-size: 1.08em; max-width: 460px; } #standingbody td { padding: 8px; } #standingbody td .seal { margin-right: 10px; } #standingbody b { font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif; color: var(--green); } #standingbody b.hurt { color: var(--red); }
   #mapcanvas { display: block; margin: 0 auto; }
@@ -331,6 +341,7 @@
 <div id="parry"><svg viewBox="0 0 34 40"><path d="M17 2 31 7v12c0 9-6 15-14 19C9 34 3 28 3 19V7z" fill="rgba(232,180,106,.28)" stroke="#f0c983" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div id="rose"><i data-side="head"></i><i data-side="left"></i><i data-side="right"></i><i data-side="body"></i><span id="chain"></span></div>
 <div id="hurt"></div>
+<div id="slow"></div>
 <div id="creator" class="hidden"><div class="cpanel paper" id="cpanel"></div><div class="chint hudtext">Drag the figure to turn it</div></div>
 
 <div id="loading" class="overlay"><div id="loadtext">Loading…</div><small id="loadsub"></small></div>
@@ -361,6 +372,8 @@
       <section class="page hidden" data-page="trade" id="trade"><div id="tradebody"></div></section>
       <section class="page hidden" data-page="laundry" id="laundry"><div id="laundrybody"></div></section>
       <section class="page hidden" data-page="you"><div id="youbody"></div></section>
+      <section class="page hidden" data-page="perks"><div id="perksbody"></div></section>
+      <section class="page hidden" data-page="background"><div id="backgroundbody"></div></section>
       <section class="page hidden" data-page="assignments" id="quests"><div id="questsbody"></div></section>
       <section class="page hidden" data-page="standing"><div id="standingbody"></div></section>
       <section class="page hidden" data-page="map"><canvas id="mapcanvas"></canvas><p id="mapnote"><small></small></p></section>
@@ -418,7 +431,8 @@
           Sneaking: <kbd>C</kbd> crouch · hold <kbd>V</kbd> with <kbd>A</kbd> or <kbd>D</kbd> to lean round a corner · hold <kbd>E</kbd> at a door to listen · <kbd>H</kbd> whistle · <kbd>E</kbd> puts out a hanging lantern · crouched behind somebody who has not seen you: click knocks them out, right click kills them, hold <kbd>E</kbd> picks their pocket. By night it is dark between the lamps, and the light behind the eye shows how much there is on you; the marks point to whoever is noticing you<br>
           Fighting: <kbd>F</kbd> fists or weapon up (with an arm or a leg in your hand, F swings that) · beaten, somebody may beg: <kbd>E</kbd> lets them go · click a light blow · hold the click, then let go, a heavy blow · right click block (just as a blow lands, when the shield shows: a parry, and your next blow is quicker and harder) · <kbd>Q</kbd> dodge<br>
           Locked on (it happens when you hit someone; <kbd>X</kbd> or a middle click takes hold or lets go, and so does running): flick the mouse or the right stick and your blows come from that side until you flick another way: left or right a hook, down the body, up a straight one<br>
-          Combinations: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+          Combinations, once you have picked each of them as a Melee perk: straight, straight, hook · body, body, straight (leaves them open) · hook, the other hook, straight (knocks them down)<br>
+          <span id="keyTrip" class="hidden">Nola’s Trick: <kbd>E</kbd> Trip, with your fists up and somebody close who is fighting you (X on a controller)<br></span>
           The weapon wheel: hold <kbd>2</kbd> or <kbd>F</kbd>, point with the mouse and click, or turn the mouse wheel; <kbd>2</kbd> closes it. What is on it is chosen in the Pack<br>
           Weapons wear with use: a repair kit (in the Pack) or the workbench on the quay (hold <kbd>E</kbd>) fixes them · a torch lights itself when you take it in your hand<br>
           Guns: <kbd>2</kbd> draws the one you had out last, or puts it away; the wheel has the others · click fire · hold right click aim · <kbd>R</kbd> reload. Guns kill for good<br>

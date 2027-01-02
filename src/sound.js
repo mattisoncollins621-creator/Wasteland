@@ -73,6 +73,10 @@ export const SOUND_LIST = [
   { kind: 'scrub', group: 'The world', name: 'Wet clothes being scrubbed', when: 'You wash your clothes in a tub: once for each rub' },
   { kind: 'teeth', group: 'The world', name: 'Your teeth chattering', when: 'You are chilled, now and then' },
   { kind: 'pickTurn', group: 'The world', name: 'A lockpick turning in a lock', when: 'You move the pick, and when it shakes in the wrong spot' },
+  // Phase 4's build 9 (D-161), made the same way (Matt's card, Jan 2: "Go, with up to 3 Ludo credits").
+  { kind: 'pickNear', group: 'The world', name: 'A faint tick inside a lock', when: 'You have the perk for it, and the pick comes close to the right spot' },
+  { kind: 'takeApart', group: 'The world', name: 'A weapon being taken apart', when: 'You take a worn-out weapon to pieces for a repair kit' },
+  { kind: 'timeSlow', group: 'Guns', name: 'Time slowing down', when: 'You have the perk for it, and you aim' },
   { kind: 'pickSnap', group: 'The world', name: 'A lockpick breaking', when: 'You force the lock with the pick in the wrong spot' },
   { kind: 'lockOpen', group: 'The world', name: 'A lock giving', when: 'You have picked a door or a chest' },
   { kind: 'padlockOpen', group: 'The world', name: 'A padlock springing open', when: 'You have picked a padlock' },

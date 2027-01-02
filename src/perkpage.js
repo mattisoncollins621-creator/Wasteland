@@ -31,7 +31,7 @@ export function makePerkPage({ $, player, book, nameOf, heard = () => {}, onTake
     },
     backWord: 'Back',
     ask(id) { if (!api.list().find((x) => x.id === id)?.can) return false; api.asking = id; heard('page'); api.render(); book.nav?.put(body.querySelector('[data-sure="no"]')); return true; },
-    take() { const id = api.asking; api.asking = null; const ok = id && takePerk(player.sheet, id); api.render(); if (ok) { heard('stamp'); onTake(id); } book.nav?.put(body.querySelector('[data-take]') || body.querySelector('[data-back]')); return !!ok; },
+    take() { const id = api.asking; api.asking = null; const ok = id && takePerk(player.sheet, id); api.render(); if (ok) { heard('pickup'); onTake(id); } book.nav?.put(body.querySelector('[data-take]') || body.querySelector('[data-back]')); return !!ok; },
   };
   body?.addEventListener('click', (e) => {
     const t = e.target.closest('[data-take]'), q = e.target.closest('[data-sure]'); if (t) api.ask(t.dataset.take); else if (q) { if (q.dataset.sure === 'yes') api.take(); else api.back(); } else if (e.target.closest('[data-back]')) { api.asking = null; api.back(); }

@@ -1644,5 +1644,41 @@
     "file": "ludo_teeth_2.ogg"
    }
   ]
+ },
+ "pickNear": {
+  "gain": 0.22,
+  "vary": 0.05,
+  "takes": [
+   {
+    "file": "ludo_pick_near_1.ogg"
+   },
+   {
+    "file": "ludo_pick_near_2.ogg"
+   },
+   {
+    "file": "ludo_pick_near_3.ogg"
+   },
+   {
+    "file": "ludo_pick_near_4.ogg"
+   }
+  ]
+ },
+ "takeApart": {
+  "gain": 0.5,
+  "vary": 0.03,
+  "takes": [
+   {
+    "file": "ludo_take_apart.ogg"
+   }
+  ]
+ },
+ "timeSlow": {
+  "gain": 0.5,
+  "vary": 0.02,
+  "takes": [
+   {
+    "file": "ludo_time_slow.ogg"
+   }
+  ]
  }
 }

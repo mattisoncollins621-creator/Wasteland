@@ -143,7 +143,7 @@ export class WatchGear {
   }
   /** The gun in both hands (`out`), or on the back again. */
   draw(on) { this.out = !!on && !!this.gun; }
-  get busy() { const s = this.n.state; return s === 'fight' || s === 'hit' || s === 'yield' || s === 'take' || !!this.n.blow || !!this.n.sprints || !!this.n.wields; }
+  get busy() { const s = this.n.state; return s === 'fight' || s === 'lesson' || s === 'hit' || s === 'yield' || s === 'take' || !!this.n.blow || !!this.n.sprints || !!this.n.wields; }
   get lying() { const n = this.n; return n.limpNow || n.state === 'down' || n.state === 'dead' || !!n.floored || !!n.swim; }
   /** What their fingers do, for src/npc.js fistTick: { l, r }, or null to leave them be. */
   grip() { if (this.gunW > 0.4) return { l: 'grip', r: 'grip' }; if (this.inHand) return { l: 'grip', r: null }; return null; }

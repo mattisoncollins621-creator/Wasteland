@@ -72,6 +72,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     let p = check.skill === 'strength' ? Math.max(0.05, Math.min(0.95, 0.5 + (35 + (s.attributes.strength - 5) * 10 - check.hard) / 60)) : s.chance(check.skill, check.hard) + (s.attributes.charm - 5) * TALK.charm;
     p += S.tone === 'warm' ? TALK.warm : S.tone === 'cold' ? TALK.cold : 0;
     const r = regard(S.npc); p += r === 'minds' ? TALK.minds : r === 'likes' ? TALK.likes : 0;
+    p += rules.fond?.(S.npc) || 0;      // (they have had a word of yours that nobody else could have said: src/learned.js)
     for (const t of check.easier || []) if (rules.cond(t, c)) p += TALK.step;
     for (const t of check.harder || []) if (rules.cond(t, c)) p -= TALK.step;
     p = Math.max(0.05, Math.min(0.95, p));

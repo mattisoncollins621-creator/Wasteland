@@ -85,6 +85,8 @@ export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55, 
  * free: what does nothing (10 feet); kill: what takes all the health you could have; leg: from where one of your legs takes it; flat: from where you end up on the ground;
  * wet: water this deep takes all of it off you, and less of it less.
  */
+/** Nola's Trick (D-161): metres from middle to middle, breath, seconds before the next, seconds it takes and when it gets there; gus: how often a parry of yours takes what is in their hand, once Gus has shown you. */
+export const TRIP = { reach: 1.42, breath: 20, cool: 2.5, secs: 0.62, at: 0.27, gus: 0.5 };
 export const DROP = { free: 3.05, kill: 9.15, leg: 4.4, flat: 5.2, wet: 1.3 };
 /** The bar in your hands (D-133): reach: metres from your eyes to where it lands with the arm out; lean: how far you go into it. */
 export const BARHAND = { reach: 0.7, lean: [0.18, 0.26], cold: 1.0 };
@@ -393,7 +395,7 @@ export class Player {
       if (k.has('KeyD')) fx += 1;
       if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
-    if (this.down || this.opening || this.atLock || this.sick || this.slump || (this.washing && !this.sitting)) fx = fz = 0;                                  // on the ground you go nowhere
+    if (this.down || this.rooted || this.opening || this.atLock || this.sick || this.slump || (this.washing && !this.sitting)) fx = fz = 0;                                  // on the ground you go nowhere
     // (V held, or LB: a side is not a step that way but your head round the corner. D-151.)
     { const on = this.enabled && (k.has('KeyV') || pad.lean) && !this.sitting && !this.swimming && !this.ladder && !this.kneel && !this.lock && !this.dragging; const side = on ? Math.max(-1, Math.min(1, fx)) : 0; if (on) fx = 0; this.lean(side, dt); }
     // (Down on a knee over somebody: a step gets you up. Until a blow on its way has landed you stay.)
@@ -1251,9 +1253,27 @@ export class Player {
     this.onDown?.(true, by);
     return true;
   }
+  /**
+   * Nola's Trick (D-161): somebody you are fighting, or have locked on to, and near enough to get a foot behind. who: that one and nobody else (src/lessons.js, before you have it).
+   */
+  tripAt(who = null) {
+    if (!(who || this.sheet?.perk('nola')) || !this.canFight || !this.grounded || this.swimming || this.sitting || this.held || this.dragging || this.tripping || this.tripCool > 0 || this.crouched) return null;
+    const ok = (n) => n?.agent && !n.kindName && !n.gone && !n.untouchable && !n.lying && !n.swim && n.sheet.alive && this.facing(n, TRIP.reach, 0.75); if (who) return ok(who) ? who : null; if (!this.fistsUp) return null;
+    if (this.lock) return ok(this.lock) ? this.lock : null; return this.area.npcs.filter((n) => n.foe === this && (n.state === 'fight' || n.state === 'hit') && ok(n)).sort((a, b) => a.obj.position.distanceToSquared(this.pos) - b.obj.position.distanceToSquared(this.pos))[0] || null;
+  }
+  trip(who = null) {
+    const n = this.tripAt(who); if (!n) return false; if (this.sheet.stamina <= 0) { this.onTired?.('punch'); return false; }
+    this.sheet.spend(TRIP.breath); this.tripping = { t: 0, who: n, done: false }; this.tripCool = TRIP.cool; this.blow = null; this.charging = false; this.guarding = false; this.kick.vp -= 1.6; this.onAct?.('trip', n); return true;
+  }
+  tripTick(dt) {
+    if (this.tripCool > 0) this.tripCool -= dt; const T = this.tripping; if (!T) return; if (this.down || this.gone) { this.tripping = null; return; } T.t += dt; if (T.t > TRIP.secs) { this.tripping = null; return; }
+    if (T.done || T.t < TRIP.at) return; T.done = true; const n = T.who; if (n.gone || n.lying || !this.facing(n, TRIP.reach + 0.35, 1.1)) { T.missed = true; return; }
+    const res = { hit: true, damage: 0, limb: null, down: false, attack: 'trip', heavy: false, dodged: false, parried: false, blocked: false, broke: false, stagger: 1, push: 0.15, floored: true, side: null, turn: 0, opened: false, weapon: null, blade: false, gore: 0, lethal: false };
+    n.onStruck?.(res, this); this.sheet.use('melee', 'blow'); this.chain.length = 0; if (!n.lesson) this.onBlow?.(res, n); this.onTrip?.(res, n); this.lastPunch = { who: n, res, kind: 'trip' };
+  }
   /** Each frame while you are down: getting up, by itself and by `pressed` (Space or A went down this frame). */
   downTick(dt, pressed) {
-    if (this.downSpare > 0) this.downSpare -= dt;
+    if (this.downSpare > 0) this.downSpare -= dt; this.tripTick(dt);
     const D = this.down; if (!D) return;
     D.t += dt;
     if (D.rising) { if ((D.rising -= dt) <= 0) { this.down = null; this.downSpare = FALL.spare; this.onDown?.(false, null); } return; }
@@ -1284,6 +1304,8 @@ export class Player {
       if ((this.fallRnd || Math.random)() < base * (1 + FALL.tired * (1 - this.sheet.fresh)) && this.knockDown(by)) res.flooredYou = true;
     }
     if (res.parried) this.parried(res, by);
+    // (Gus's Way: now and then what they came at you with goes flying out of their hand. D-161.)
+    if (res.parried && res.weapon && by?.wields && by.letGoOf && this.sheet?.perk('gus') && (this.gusRnd || Math.random)() < TRIP.gus) { const kind = by.wields, d = by.letGoOf(); this.onAct?.('disarm', { by, kind, d }); }
     // Someone has come at you while your fists are up: your eyes go to them.
     if (b && by.sheet && !this.lock && this.fistsUp && this.lockHold <= 0) this.lockOn(by);
     this.onHurt?.(res, by);

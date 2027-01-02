@@ -12,7 +12,7 @@ import { PERK } from './perks.js';
  * low     metres your eyes come down to get at your own leg; look: where your eyes go as you begin (radians: an arm, a leg), and seconds of that
  * stays   game hours it can be seen on you
  */
-export const BIND = { time: 4.6, skill: 1.8, mends: [0.5, 0.005], each: 0.01, low: 0.68, look: [-0.5, -1.0, 0.8], stays: 14 };
+export const BIND = { time: 4.6, skill: 1.8, mends: [0.5, 0.005], each: 0.01, low: 0.68, look: [-0.42, -1.1, 0.8], stays: 14 };
 
 /** player; body: your own (src/body.js); free(): whether your hands can be used for it now; sound(kind, vol); onChange(): the pack has changed; done(): it is on; random. */
 export function makeBind({ player, body, free = () => true, sound = () => {}, onChange = () => {}, done = () => {}, random = Math.random }) {

@@ -24,8 +24,8 @@ export const betty = (name) => `<i class="betty" style="--i:${Math.max(0, POSES.
 if (typeof document !== 'undefined') for (const [k, f] of Object.entries(ART_FILES)) document.documentElement.style.setProperty(`--art-${k}`, `url("${ART}${f}")`);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** Pages with somebody waiting for your answer: there is no turning to another from there (src/tradepage.js, src/laundry.js). */
-const LONE = new Set(['trade', 'laundry']);
+/** Pages with somebody waiting for your answer, or that lead back to the one that opened them: there is no turning to another from there (src/tradepage.js, src/laundry.js, src/perkpage.js, src/bgpage.js). */
+const LONE = new Set(['trade', 'laundry', 'perks', 'background']);
 /**
  * $: document.getElementById. nav: the ring (src/menunav.js). pages: { id: { render, enter, leave } }.
  * name(): the player's name, for the cover. onOpen(tab), onClose(): the book has been opened or shut.

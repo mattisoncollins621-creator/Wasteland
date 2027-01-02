@@ -11,10 +11,13 @@
 // print under it. Slips that fire often carry no company line.
 import DATA from './data/quests.json';
 import LAW from './data/law.json';
+import PERKS from './data/perks.json';
 import { seal, betty } from './handbook.js';
 
 // (The law's slips, and the two sheets for working off a fine, are the Story chat's part 8: src/data/law.json, D-140.)
 Object.assign(DATA.slips, LAW.slips);
+// (A pick earned, and a move somebody has shown you: part 18, D-161.)
+DATA.slips.perk = { plain: PERKS.notice.plain, small: PERKS.notice.company }; DATA.slips.move = { plain: PERKS.shown.notice, small: '' };
 { const end = (t) => { const m = /^“(.+?)” (.+)$/.exec(t); return { company: m[1], plain: m[2] }; };
   for (const [k, places] of [['crates', ['docks', 'stalls']], ['nets', []]]) { const w = LAW.work[k]; DATA.sheets['amends-' + k] = { title: w.title, tagline: w.tagline, plain: w.plain, places, goal: w.goalNow || w.goal, facts: { who: w.who, whoAny: LAW.work.whoAny, whoNone: LAW.work.whoNone, left: w.left }, ends: { done: end(w.done), quit: end(w.quit) } }; } }
 export const QUESTS = DATA;
@@ -25,7 +28,7 @@ export const secondHalf = (company) => { const m = /^[^a-z]*?[.!]\s+(.+)$/.exec(
 /** How long a slip stays, in seconds, and how many wait in line before the oldest is let go unseen. */
 export const SLIPS = { stay: 4.2, most: 6 };
 /** The seal a slip carries (D-106): a star for new work, a tick for work closed, the company's wheat sheaf for the rest. */
-const SLIP_SEAL = { start: 'star', end: 'tick' };
+const SLIP_SEAL = { start: 'star', end: 'tick', perk: 'star', move: 'star' };
 
 /**
  * memory: the saved memories (sheets are kept beside standing); now(): the game minute; name(): the player's name;

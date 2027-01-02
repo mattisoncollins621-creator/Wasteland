@@ -1090,7 +1090,7 @@ export class NPC {
   /** A blow was thrown at this person: they give up what they were doing, reel if it landed, then fight or run.
    *  A shove is not a blow: they stagger, look at whoever did it, and go back to their day, unless it keeps happening. */
   onStruck(res, by) {
-    if (this.gone) return;
+    if (this.gone) return; if (this.lesson?.struck(res, by)) return;      // (they are showing you something: src/lessons.js, D-161)
     if (this.state === 'down' && this.rising > 0) { this.riseHit(res, by); return; }
     if (!this.agent || this.state === 'down' || this.state === 'dead') return;
     if (by && this.foe === by) res.knew = true;                     // (they were already at it: they know who this is, src/hurt.js)
@@ -1516,7 +1516,7 @@ export class NPC {
     this.hitStop = res.tripped || res.alight ? 0 : 0.11;          // (the held beat is added on, so getting up is not cut short by it)
     this.state = 'hit'; this.timer = this.hitStop + clips[fall].duration + MELEE.onGround + clips[up].duration;
     this.blow = null; this.lunge = null; this.guardUp = 0; this.untouchable = true;
-    this.area.onFall?.(this, res, by);
+    if (!this.lesson) this.area.onFall?.(this, res, by);
   }
   /**
    * Set alight (BURN). The fire catches on `part` of them ('head', 'body', an arm or a leg, or 'feet' for someone who
@@ -1691,11 +1691,12 @@ export class NPC {
   }
 
   // What they are doing about a blow arriving now (src/combat.js): their arms are up, and it comes from in front.
-  defence(by) { const T = this.turns; if (T && T.by === by && T.t >= T.at - PARRY.ready && inFront(this, this.yaw, by)) return 'parry'; const S = this.slip; if (S && S.by === by && S.t >= S.at - SLIP.from) return 'dodge'; return this.guardUp > 0 && inFront(this, this.yaw, by) ? 'block' : null; }
+  defence(by) { const own = this.lesson?.defence(by); if (own) return own; const T = this.turns; if (T && T.by === by && T.t >= T.at - PARRY.ready && inFront(this, this.yaw, by)) return 'parry'; const S = this.slip; if (S && S.by === by && S.t >= S.at - SLIP.from) return 'dodge'; return this.guardUp > 0 && inFront(this, this.yaw, by) ? 'block' : null; }
   /** True while they reel from a blow of their own that was turned aside. */
   get open() { return this.openT > 0; }
   /** Someone in front of them has started a blow that lands in `time` seconds: sometimes they get their guard up, or out of its way. */
   onAttackComing(by, attack, time, side = 'head') {
+    if (this.lesson) { this.lesson.coming(by, time, side); return; }
     const again = this.sawSide === side; this.sawSide = side;
     if (this.state !== 'fight' || this.blow || this.openT > 0 || this.slip || !inFront(this, this.yaw, by)) return;
     // (Somebody who can fight knocks it aside, and comes back at you: D-136.)
@@ -2103,6 +2104,7 @@ export class NPC {
     }
     if (this.state === 'burn') this.burnRun(dt, area);
     else if (this.state === 'hit' || this.state === 'fight' || this.state === 'yield' || this.state === 'take' || this.state === 'flee' || this.state === 'down') this.brawl(dt, area);
+    else if (this.state === 'lesson') { if (this.lesson) this.lesson.tick(dt, area); else this.settle(area); }
     else if (this.state === 'script') {
       if ((this.timer -= dt) <= 0) {
         const [name, dur] = this.script[this.scriptIndex++ % this.script.length];
@@ -2259,7 +2261,7 @@ export class NPC {
   /** The clips played on by `dt`, and what goes on top of them: getting up, a look, hands put to something. */
   playOn(dt) {
     if (this.load) this.loadHands(); else if (this.carried && this.carried.visible) this.carryHands();
-    this.bout?.hands(dt, this.state === 'fight' && this.bout.feet); if (this.bout || this.fist || this.gear || this.show) this.fistTick(dt, this.eyeD2 ?? 0);
+    this.bout?.hands(dt, (this.state === 'fight' || this.state === 'lesson') && this.bout.feet); if (this.bout || this.fist || this.gear || this.show) this.fistTick(dt, this.eyeD2 ?? 0);
     if (this.state === 'yield' || this.state === 'take') { const Y = this.stand_; if (Y.hands) plead(this, Y.hands, Y.t); }
     if (this.sore) soreHand(this);                               // (a hand to the head they have just hit: D-133)
     this.workTick(dt, this.near); this.gear?.hands(dt); this.show?.hands(dt);

@@ -59,6 +59,8 @@ export class Stance {
   feet(dt, yaw, o, lx, lz, fx, fz, G, k) {
     let worst = null, by = 1; const T = G.quick || STANCE.step;
     for (const s of ['l', 'r']) {
+      // (A foot that is at something of its own, round behind somebody's leg: src/lessons.js, D-161.)
+      if (G.sweep?.s === s) { const W = G.sweep, L = this.leg[s]; L.step = null; L.at = { x: W.x, z: W.z, yaw: W.yaw, up: W.up }; L.busy = true; continue; } this.leg[s].busy = false;
       const L = this.leg[s], side = L.side * G.apart / 2 * k, lead = (L.side * G.lead / 2 + G.go) * k, want = (L.want ??= {});
       want.x = o.x + lx * side + fx * lead + G.vx * T * 0.75; want.z = o.z + lz * side + fz * lead + G.vz * T * 0.75; want.yaw = yaw + L.side * STANCE.toes;
       if (!L.at) L.at = { x: L.was.x, z: L.was.z, yaw: yaw + L.side * 0.1, up: 0 };
@@ -69,7 +71,7 @@ export class Stance {
     }
     // (A long step in goes faster than a foot can follow it: past `leash` the foot left behind is drawn along the ground after them. Left where it was, it pulled
     // the hips down until they were all but sitting. D-141.)
-    for (const s of ['l', 'r']) { const L = this.leg[s]; if (L.step) continue; const hx = o.x + lx * L.side * G.apart / 2 * k, hz = o.z + lz * L.side * G.apart / 2 * k, dx = L.at.x - hx, dz = L.at.z - hz, d = Math.hypot(dx, dz), most = STANCE.leash * k; if (d > most) { L.at.x = hx + dx * most / d; L.at.z = hz + dz * most / d; } }
+    for (const s of ['l', 'r']) { const L = this.leg[s]; if (L.step || L.busy) continue; const hx = o.x + lx * L.side * G.apart / 2 * k, hz = o.z + lz * L.side * G.apart / 2 * k, dx = L.at.x - hx, dz = L.at.z - hz, d = Math.hypot(dx, dz), most = STANCE.leash * k; if (d > most) { L.at.x = hx + dx * most / d; L.at.z = hz + dz * most / d; } }
     if (worst && !this.leg.l.step && !this.leg.r.step) worst.step = { t: 0, x: worst.at.x, z: worst.at.z, yaw: worst.at.yaw };
   }
   get stepping() { return !!(this.leg.l.step || this.leg.r.step); }
@@ -88,7 +90,7 @@ export class Stance {
     const K2 = L.calf.getWorldPosition(new THREE.Vector3()), F2 = L.foot.getWorldPosition(new THREE.Vector3()), end = new THREE.Vector3().copy(H).addScaledVector(to, d);
     turnBone(L.calf, _q.setFromUnitVectors(F2.sub(K2).normalize(), end.sub(K2).normalize())); L.calf.updateWorldMatrix(false, true);
     // The foot as the clip has it on the ground, turned to where its toes point (and the heel up a little as it steps).
-    _q.setFromAxisAngle(_up, turn).multiply(L.rot); if (L.at.up > 0) _q.premultiply(_q2.setFromAxisAngle(_ax.set(Math.cos(toe), 0, -Math.sin(toe)), L.at.up / STANCE.lift * 0.35));
+    _q.setFromAxisAngle(_up, turn).multiply(L.rot); if (L.at.up > 0) _q.premultiply(_q2.setFromAxisAngle(_ax.set(Math.cos(toe), 0, -Math.sin(toe)), Math.min(0.6, L.at.up / STANCE.lift * 0.35)));
     L.calf.getWorldQuaternion(_q3); L.foot.quaternion.copy(_q3.invert().multiply(_q));
   }
   /** For the checks: how far a foot that is down is from where it was put (metres), and how the knees are bent (radians). */
