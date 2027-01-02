@@ -1,0 +1,30 @@
+{
+  "dog": {
+    "file": "dog.glb",
+    "scale": 1.25,
+    "turn": -0.385,
+    "lift": 0.39,
+    "biteAt": 0.45,
+    "clips": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "alert": "alert",
+      "growl": "growl",
+      "sniff": "sniff",
+      "howl": "howl",
+      "bite": "bite2",
+      "die": "die"
+    },
+    "neck": [
+      "neck_01",
+      "neck_02",
+      "neck1",
+      "neck_04",
+      "neck2",
+      "neck_06"
+    ],
+    "neckFix": 0.385,
+    "snout": 0.78
+  }
+}
