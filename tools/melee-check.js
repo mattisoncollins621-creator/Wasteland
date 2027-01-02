@@ -278,6 +278,8 @@
       const one = async (side) => { scene(1.05); await wait(200); return blowAt(side); };
       out.aimed = { head: await one('head'), left: await one('left'), right: await one('right'), body: await one('body') };
 
+      // (Each is a Melee perk of yours: D-161.)
+      P.sheet.perks = new Set(['third', 'dessert', 'downfront']);
       // Combinations: three blows landed in order; the mark shows the run so far; a blow landing on you ends it.
       scene(1.05); await wait(200);
       const c1 = [await blowAt('head'), await blowAt('head')]; await raf(); await raf(); const markMid = rose(); c1.push(await blowAt('right'));

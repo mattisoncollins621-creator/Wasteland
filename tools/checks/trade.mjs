@@ -125,5 +125,5 @@ export default async ({ page2, browser, context, url, check, seed = 1 }) => {
     out.money = S.money; await W.go('town', { pos: [0, 0, 4], yaw: 0 }); await wait(300); const arms = W.area.dynamics.filter((d) => ['weapon', 'ammo', 'gear', 'light', 'mend'].includes(W.item(W.kindOf(d.id)).kind) && !d.stall); out.free = arms.filter((d) => !d.owner).map((d) => d.id); out.owned = arms.filter((d) => d.owner).map((d) => [d.id, d.owner]); out.peace = W.GUNMAN.peace;`, own);
   await own.context().close();
   if (p.error) console.log('  trade check error:', p.error);
-  check(p.money === 30 && p.free?.length === 1 && p.free[0] === 'pipe-3' && p.owned?.filter(([, o]) => o === 'drifter').length === 6 && p.owned.filter(([, o]) => o !== 'drifter').length === 4, `without the test link there is no gun, blade or armor to be had in town for nothing but a length of pipe, and you start with ${p.money} Betties (${J([p.free, p.owned])})`);
+  check(p.money === 60 && p.free?.length === 1 && p.free[0] === 'pipe-3' && p.owned?.filter(([, o]) => o === 'drifter').length === 6 && p.owned.filter(([, o]) => o !== 'drifter').length === 4, `without the test link there is no gun, blade or armor to be had in town for nothing but a length of pipe, and you start with your background's money (a gambler's ${p.money} Betties) (${J([p.free, p.owned])})`);
 };

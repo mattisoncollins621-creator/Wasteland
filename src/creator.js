@@ -100,7 +100,7 @@ export function makeCreator({ hud, canvas, onDone }) {
   /** The first page of a new game: what you did in the ten years you were gone (D-161). */
   function renderBackground() {
     const P = BACKGROUND_WORDS.page;
-    panel.innerHTML = `<h1>${esc(P.company)}</h1><p class="aside">${esc(P.aside)}</p><p class="clead">${esc(P.lead)}</p>
+    panel.innerHTML = `${st.note ? `<p class="cnote" id="cOld">${esc(st.note)}</p>` : ''}<h1>${esc(P.company)}</h1><p class="aside">${esc(P.aside)}</p><p class="clead">${esc(P.lead)}</p>
       <div class="bgs">${backgroundCards(st.bg)}</div>`;
   }
   function render() {

@@ -949,7 +949,7 @@ const caught = makeCaught({ player, area: () => area, crimes, witness, standing,
   forgive: (n) => learned.forgive(n), crossed: (n, c) => holdup.cross(n, c?.worth || 0) });      // (you took something of the drifter's, and would not answer for it: D-155, D-156)
 /** A light in your hand: a lantern or a candle that is lit. */
 const carriesLight = () => !!player.held && (/^(lantern|candle)/.test(player.held.id) ? !player.held.out : !!player.held.lit && /^torch/.test(player.held.id));
-const learned = makeLearned({ player, memory: () => save.memory, slip: (kind, vars) => quests.slip(kind, vars), nameOf: (k) => SKILL_WORDS[k] || k,
+const learned = makeLearned({ player, memory: () => save.memory, slip: (kind, vars) => quests.slip(kind, vars), nameOf: (k) => SKILL_WORDS[k] || k, tone: (n) => witness.attitude(n),
   // (Your own words to somebody are about what is in front of the two of you.)
   fits: (n, g) => { const id = n.person?.id; if (g === 'salvager') return id === 'eli' ? /drying-rack/.test(n.spot?.name || '') : !director.dead.has('amos'); if (id === 'amos') return area.id === 'store'; if (id === 'lottie') return area.id === 'pub'; if (n.gunman) return !n.hostile && !n.leaving && area.id === 'town'; return true; } });
 const watch = makeWatch({ player, area: () => area, director, crimes, standing, talk: talkLater, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L), today: (t) => overboard.barks.today(t) },
@@ -1057,7 +1057,7 @@ const pq = makePamphlets({ memory: save.memory, player, area: () => area, direct
   fx: (kind, t) => { if (kind === 'burn') { fire.burst?.(new THREE.Vector3(t.x, t.y, t.z)); soundAt('breakLanternFire', t, 0.7, 20); } else soundAt('splash', t, 0.5, 25); },
   vary: () => applyHabits(), line: sceneLine });
 pq.fireNear = (t) => fire.nearest(t);
-favors.own = (id, tone) => pq.greeting(id, tone); favors.dress = (n) => (bench.active ? null : (condition.on && condition.greeting(n, saidLately)) || rumour.dress(n) || stealth.day(n) || (witness.attitude(n) === 'cold' ? null : learned.remembers(n))); favors.sayLine = (n, t) => sceneLine(n, t);
+favors.own = (id, tone) => pq.greeting(id, tone); favors.dress = (n) => (bench.active ? null : (condition.on && condition.greeting(n, saidLately)) || rumour.dress(n) || stealth.day(n)); favors.recalls = (n, tone) => (bench.active || tone === 'cold' || tone === 'refuse' ? null : learned.remembers(n)); favors.sayLine = (n, t) => sceneLine(n, t);
 const talkRules = makeTalkRules({ job, favors, pq, witness, director, player, quests, memory: save.memory, trade: () => trade }); talkRules.fond = (n) => learned.fond(n);
 /** Take the mouse again for looking round (after a screen that needed the cursor). Asking twice, or being refused, is no error. */
 const lockMouse = () => { try { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser says not now */ } };
@@ -1262,6 +1262,8 @@ brawl.onBumped = () => condition.bother();
 /** Settings: how much the view sways and blurs when you are drunk. */
 const SWAYS = { full: 1, less: 0.5, off: 0 };
 const eyes = makeEyes({ canvas, player, condition, sway: () => SWAYS[settings.sway] ?? 1 });
+/** How many times the ordinary healing you have asleep (src/wait.js; twice that with Beauty Sleep, D-161). */
+const sleepHeals = () => REST.sleepHeals * (player.sheet.perk('beauty') ? PERK.beauty : 1);
 /** Whatever you have in your hands is put away or let go of, before they are wanted for something else or your legs go. */
 const emptyHands = () => { eat.stop(); binder.stop(); lessons.stop(); washing.stop(); locks.stop(); pocket.stop?.(); if (body.fists) raise(false); if (player.armed) player.holster(); if (player.wields) takeUp(null); if (player.held && !player.stow()) player.putDown(); if (player.crouched) player.crouch(); eHold = null; };
 /** Too much to drink, or too long awake: your legs go, your eyes shut, and the hours go by. In Goodhaven's streets, drunk, the watch picks you up and you wake in the lock-up (Matt's card, Jan 1). */

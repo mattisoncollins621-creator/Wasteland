@@ -61,7 +61,9 @@
       await sect('food'); body.querySelector('.it[data-kind="bandage"]').click(); await raf();
       const band = { sel: __wl.pack.sel, about: $('packabout').textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
       P.sheet.health = P.sheet.maxHealth - 12; $('packabout').querySelector('[data-act="use"]').click(); await raf();
-      const used = { left: P.sheet.count('bandage'), healed: P.sheet.health > P.sheet.maxHealth - 12, line: lines.length && [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'bandage')?.textContent.replace(/\s+/g, ' ').trim() };
+      // (The book shuts for it, and it takes your own hands a few seconds: tools/checks/perks.mjs has that. Here it is done at once. D-161.)
+      const begun = !book.open && !!__wl.binder.job; __wl.binder.clear(); __wl.binder.finish('bandage'); __wl.pack.toggle(true); await raf(); await sect('food');
+      const used = { begun, left: P.sheet.count('bandage'), healed: P.sheet.health > P.sheet.maxHealth - 12, line: lines.length && [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'bandage')?.textContent.replace(/\s+/g, ' ').trim() };
       await sect('clothes'); body.querySelector('.it[data-kind="rust_coat"]').click(); await raf(); $('packabout').querySelector('[data-act="wear"]').click(); await raf();
       const worn = { gear: P.sheet.gear.top, line: [...body.querySelectorAll('.it')].find((el) => el.dataset.kind === 'rust_coat')?.textContent.replace(/\s+/g, ' ').trim(), acts: [...$('packabout').querySelectorAll('button')].map((b) => b.textContent).join('|') };
       await sect('rest'); body.querySelector('.it[data-kind="pamphlet"]').click(); await raf(); $('packabout').querySelector('[data-act="read"]').click(); await raf();

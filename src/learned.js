@@ -9,8 +9,8 @@ import { keyOf } from './witness.js';
 
 /** kid: game days a line of them rests; fond: what having had your own word with somebody is worth in a check with them after */
 export const LEARNED = { kid: 3, fond: 0.05 };
-/** memory(): save.memory; slip(kind, vars); nameOf(skill); fits(n, background): whether your own reply to them makes sense where they are; random. */
-export function makeLearned({ player, memory, slip, nameOf, fits = () => true, random = Math.random }) {
+/** memory(): save.memory; slip(kind, vars); nameOf(skill); tone(n): how they take you; fits(n, background): whether your own reply to them makes sense where they are; random. */
+export function makeLearned({ player, memory, slip, nameOf, fits = () => true, tone = () => 'neutral', random = Math.random }) {
   const M = () => { const m = (memory().perks ??= {}); m.told ??= {}; m.warm ??= {}; m.kids ??= {}; return m; }, S = () => player.sheet, who = (n) => n.person?.id || (n.gunman ? 'drifter' : null);
   const old = (n) => (n.person ? BACKGROUND.older.includes(n.person.id) : !n.gunman && !n.kindName && !n.sister && /grey|white|silver/.test(`${n.look?.hair || ''} ${n.look?.head || ''}`));
   const api = {
@@ -25,7 +25,7 @@ export function makeLearned({ player, memory, slip, nameOf, fits = () => true, r
     forgive(n) { const m = M(); if (!S().perk('mistake') || n.gunman || (m.once != null && clock.total - m.once < PERK.mistake.days * 1440)) return null; m.once = Math.round(clock.total); const any = W.mistake.any; return W.mistake[who(n)] || any[Math.floor(random() * any.length)]; },
     /** What only you can say to them, for src/talk.js `extra`. Said, they think a little better of you (`fond`). */
     replies(n) {
-      const id = who(n), g = S().background; if (!id || !g || !fits(n, g)) return [];
+      const id = who(n), g = S().background; if (!id || !g || !fits(n, g) || (tone(n) === 'cold' && !S().perk('moment'))) return [];      // (somebody cold with you keeps to the work in hand)
       return repliesTo(S(), id).map((r) => ({ you: r.you, say: r.say, tag: nameOfBackground(g), low: true, topic: true, do: [() => { M().warm[id] = 1; }] }));
     },
     fond: (n) => (M().warm[who(n)] ? LEARNED.fond : 0),
