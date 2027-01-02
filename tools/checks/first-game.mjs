@@ -7,6 +7,9 @@ export default async ({ context, page, url, check, fs, shot, shots, odds, onCloc
   // points spent, one attribute lowered for another.
   await page.boot(() => page.reload(), () => window.__wl && __wl.creator.isOpen);
   {
+    // (First of all, who you were: six to choose from, each shown in what they came home in. D-161.)
+    const bgs = await page.evaluate(() => { const c = __wl.creator, L = [...document.querySelectorAll('#cpanel [data-bg]')]; return { ids: L.map((b) => b.dataset.bg).join(), head: document.querySelector('#cpanel h1').textContent, done: !!document.getElementById('cDone') }; });
+    await page.click('#cpanel [data-bg="trapper"]'); await page.click('[data-act="bgBack"]'); await page.click('#cpanel [data-bg="gambler"]');
     const blocked = await page.evaluate(() => document.getElementById('cDone').disabled);
     await page.click('button[data-choose="set"][data-v="m"]');
     await page.click('button[data-choose="set"][data-v="f"]');
@@ -17,7 +20,7 @@ export default async ({ context, page, url, check, fs, shot, shots, odds, onCloc
     await page.evaluate(() => { const r = document.querySelector('input[data-range="height"]'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.evaluate(() => { const r = document.querySelector('input[data-morph="2"]'); r.value = 0.6; r.dispatchEvent(new Event('input', { bubbles: true })); });
     // (The whole name is fixed, D-108: it follows the body, Jonah for a man and Wren for a woman; nothing is typed.)
-    const whole = await page.evaluate(() => ({ label: document.querySelector('#cpanel h3').textContent, shown: document.getElementById('cFull').textContent, box: !!document.getElementById('cName') }));
+    const whole = await page.evaluate(() => ({ label: [...document.querySelectorAll('#cpanel h3')].slice(0, 2).map((h) => h.textContent).join(), shown: document.getElementById('cFull').textContent, box: !!document.getElementById('cName') }));
     const stillBlocked = await page.evaluate(() => document.getElementById('cDone').disabled);
     await page.click('button[data-attr="strength"][data-d="-1"]');
     for (const a of ['agility', 'agility', 'wits', 'charm', 'charm', 'endurance']) await page.click(`button[data-attr="${a}"][data-d="1"]`);
@@ -27,8 +30,9 @@ export default async ({ context, page, url, check, fs, shot, shots, odds, onCloc
     await page.waitForTimeout(1500);
     const made = await page.evaluate(() => ({ open: __wl.creator.isOpen, name: __wl.player.sheet.name, a: __wl.player.sheet.attributes, look: __wl.save.look, eye: +__wl.player.eye.toFixed(3), bodyEye: +__wl.body.eyeHeight.toFixed(3),
       stored: JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k).includes('"look"')) || '{}')).look?.set }));
-    const a = made.a;
-    check(blocked && stillBlocked && full && !made.open && made.name === 'Wren' && whole.label === 'Name' && whole.shown === 'Wren Marlowe' && !whole.box && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
+    const a = made.a, home = await page.evaluate(() => { const s = __wl.player.sheet; return { bg: s.background, money: s.money, speech: s.skills.speech, barter: s.skills.barter, guns: s.skills.guns, deck: s.count('card_deck'), hat: s.gear.hat, perks: __wl.waiting(s, 'speech') }; });
+    check(bgs.ids === 'deckhand,guard,salvager,medic,trapper,gambler' && bgs.head === 'Where Have You Been?' && !bgs.done && home.bg === 'gambler' && home.money === 60 && home.speech >= 20 && home.barter >= 20 && home.guns < 20 && home.deck === 1 && home.hat === 'flat_cap' && home.perks === 1, `a new game asks first who you were, and you come home with it (${JSON.stringify({ bgs, home })})`);
+    check(blocked && stillBlocked && full && !made.open && made.name === 'Wren' && whole.label === 'Gambler,Name' && whole.shown === 'Wren Marlowe' && !whole.box && a.strength === 4 && a.agility === 7 && a.wits === 6 && a.charm === 7 && a.endurance === 6
       && made.look.set === 'f' && made.look.height === 7 && made.look.build === 'heavy' && Math.abs(made.look.face[2] - 0.6) < 0.01 && preview.morph === 0.6
       && made.look.base && made.look.outfit === 'wren' && preview.head === 'wren' && preview.draws === 2 && made.look.hairStyle !== was.hair && made.look.top !== was.top && made.look.bottom !== was.bottom
       && made.look.skin === 6 && made.look.hair === 'black' && made.look.scars.cheek === 'l' && !!made.look.marks.handR && Math.abs(made.eye + 0.9 - made.bodyEye) < 0.002 && made.bodyEye > 1.75 * 0.9 && made.bodyEye < 1.75 * 0.96 && made.stored === 'f',

@@ -61,7 +61,7 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
   /** They come up to you, or keep about as far off as they mean to be, facing you. Returns whether they are there. */
   function keep(n, dt, want, still = false) {
     const p = n.agent.position(), o = n.obj.position, q = player.pos, d = Math.hypot(q.x - p.x, q.z - p.z) || 0.01, v = n.agent.velocity(), sp = Math.hypot(v.x, v.z); o.set(p.x, p.y, p.z);
-    const off = d - want; if (still || Math.abs(off) < (on.near ? 0.3 : 0.08)) { if (sp > 0.01) n.agent.resetMoveTarget(); on.near = true; } else { on.near = false; if ((on.path = (on.path || 0) - dt) <= 0) { on.path = 0.2; const k = off / d; n.agent.maxSpeed = Math.min(n.pace, 1.3); n.agent.requestMoveTarget(area().onNav(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k)); } }
+    const off = d - want; if (still || Math.abs(off) < (on.near || on.phase === 'his' || (on.phase === 'yours' && on.id === 'gus') ? 0.32 : 0.08)) { if (sp > 0.01) n.agent.resetMoveTarget(); on.near = true; } else { on.near = false; if ((on.path = (on.path || 0) - dt) <= 0) { on.path = 0.2; const k = off / d; n.agent.maxSpeed = Math.min(n.pace, 1.3); n.agent.requestMoveTarget(area().onNav(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k)); } }
     n.yaw += Math.max(-dt * 5, Math.min(dt * 5, turn(Math.atan2(q.x - p.x, q.z - p.z), n.yaw))); if (!n.bout) { if (on.near || sp < 0.12) n.play('Idle_Loop'); else n.stepAt(sp); } return on.near;
   }
   /** Places about them: [to their right, up, ahead of them], metres for somebody of their size. */
