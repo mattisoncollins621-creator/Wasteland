@@ -25,7 +25,7 @@ Audited on 2026-12-15 (D-036); the art rules and groundwork checks were added on
 
 ## Performance budget (set on the Acer Chromebook 315, default settings)
 
-The Chromebook is not tested any more (Matt, Jan 2, D-162): these are the figures it last gave, and the simpler setting stays for weak machines. What counts now is a steady frame rate on Matt's laptop; phase 5's hard test is that with the whole town in.
+The Chromebook is not tested any more (Matt, Jan 2, D-162): these are the figures it last gave, and the simpler setting stays for weak machines. What counts now is Matt's laptop: no cap, and never under 60 with the whole town in and 50 people in view (his card, Jan 2, D-163).
 
 | Rule | Check | State |
 | --- | --- | --- |

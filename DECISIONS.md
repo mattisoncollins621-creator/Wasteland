@@ -4503,6 +4503,15 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - Phase 5's hard test is a steady frame rate on his laptop with the whole town in.
 - **To raise with him when phase 5 is planned:** two limits the Chromebook set. The cap of 30 frames a second: it is what the game starts with (`settings.fps` in `src/config.js`); "Stronger computer" in the menu already takes it off, so the question is what the game should start with. And 25 different looks on screen at once (D-131), which is as many as were tried and not where it broke: it needs a run on the laptop first.
 
+**D-163. Phase 5 is planned: thirteen builds (Jan 2).** The plan itself is in the plan doc's Phase 5 tab, "The plan for phase 5", with a table of the builds, who does each, on which model and what each needs first. Matt's cards:
+
+- **Builders: "One for build 1, then two (Recommended)".** The lead does places, people and quests (builds 3 to 6, 8, 10 to 13); the second does weather, water and creatures (2, 7 and 9), on a branch of their own, never publishing. The files each may change are listed before the second starts.
+- **Side quests: "Seven now, five in phase 6 (Recommended)".** Eli's Faith, One Dose Left, A Light in the Burned House, The Winter Thief and the Boat Race open after main quests 3 and 4, which are phase 6's: they are built there, between the main quests they follow.
+- **Frame rate: "No cap, never under 60 (Recommended)".** On his laptop, with the whole town in and 50 people in view. Steady 30 stays in the menu. Build 1 makes no cap the start, and has the game pick the stronger setting by itself when the computer can take it.
+- **Children: "4 faces, 2 sizes (Recommended)".** With four outfits; about 500 Meshy credits by the build chat's estimate. The Art chat draws them, and asks before it spends any.
+- **25 looks at once** is tried at 50 in build 1's test; he decides from the figures.
+- **For build 1, from the code:** the town is 120 by 111 m, its ground one painted picture (`GroundPainter(-60, -69, 60, 42)` in `src/areas/town.js`) and its walking map one piece (`threeToSoloNavMesh` in `src/area.js`), and the fog ends at 165 m. The coast is 2 km by 1 km: ground, walking map, grass, lamps and solid boxes all have to come in pieces as you get near. On the laptop (`docs/bench/2026-12-26-victus-v15.txt`, the old bodies) 50 people took 8.2 ms of work a frame (slowest 1% of moments: 71 a second), 100 took 12.8 (40). 60 a second allows 16.7.
+
 ## Open items
 
 - **After D-161, for Matt's eyes, ears and hands:** the three sounds; whether a first perk comes after about an hour of playing as he plays; the pages on the controller; the trip, both lessons and bandaging himself in motion; how slowed time feels with the mouse and with the stick; whether long falls are fair; whether six seconds of breath is right for aiming and for swimming; and which perks nobody would pick.
