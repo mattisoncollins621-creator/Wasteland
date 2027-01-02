@@ -79,14 +79,15 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
   const hub = () => {
     const n = S.npc, P = DATA.people[S.id] || {}, cold = S.tone === 'cold';
     const open = (P.open || []).find((o) => holds(o.if));
-    const replies = [...(extra?.(n) || [])];
+    const more = extra?.(n) || [], replies = more.filter((r) => !r.low), low = more.filter((r) => r.low);      // (low: what comes after the first of their everyday subjects, as Lottie's baths do)
     if (holds(['fav:p:give'])) replies.push({ you: DATA.offer.you, offer: true });
     // (Someone cold keeps to the work in hand: nothing said only to be friendly.)
     for (const r of P.replies || []) if (holds(r.if) && (!cold || r.goto || r.do || r.check)) replies.push(r);
     let topics = (S.id ? P.topics || [] : cold ? [] : [DATA.townsfolk[(n.index ?? 0) % DATA.townsfolk.length]]).filter((r) => holds(r.if));
     // (Someone who is cold answers only their first subject, shortly, and that ends the talk.)
     if (cold && topics.length) topics = [{ ...topics[0], say: topics[0].cold || topics[0].say, end: true }];
-    return { say: open ? open.say : greeting(n, S.tone), replies: [...replies, ...topics.map((t) => ({ ...t, topic: true }))], leave: P.leave || null };
+    topics = topics.map((t) => ({ ...t, topic: true }));
+    return { say: open ? open.say : greeting(n, S.tone), replies: [...replies, ...topics.slice(0, 1), ...low, ...topics.slice(1)], leave: P.leave || null };
   };
   /** What the node in hand opens with: the hub's greeting, or the node's own line (the first of several that fits). */
   const opening = () => {

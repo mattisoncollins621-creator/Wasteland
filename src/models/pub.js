@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { box, shingledSlab, panel } from './kit.js';
 import { M } from './materials.js';
 import { wallGrime, makeBeamSign } from './signs.js';
+import { bathOutside } from './wash.js';
 
 // The same size as the room inside (src/areas/pub.js: 12 x 10 m, two floors of 3.2 m), with its door, windows and
 // fireplace chimney where the room has them (Matt, Dec 16, D-051: "We need to do this one"; was 8 x 7 m).
@@ -78,7 +79,7 @@ export function makePub() {
   windowAt(0.65, 4.95, 'back'); windowAt(2.95, 4.95, 'back');
   // More windows (Matt, Dec 16: the back and the side by the house were bare): the back downstairs either side of the
   // bar, one more upstairs; the stairwell side under the landing and upstairs by the stairs.
-  windowAt(-3.6, 1.65, 'back'); windowAt(4.4, 1.65, 'back'); windowAt(-3.0, 4.95, 'back');
+  windowAt(-3.6, 1.65, 'back'); windowAt(-3.0, 4.95, 'back');
   windowAt(-3.2, 1.65, 'left'); windowAt(-3.5, 4.85, 'left'); windowAt(2.0, 4.85, 'left');
 
   // The fireplace's chimney: stone up the right (east) wall behind it, through the eave, capped above the roof.
@@ -86,6 +87,9 @@ export function makePub() {
   const chZ = -2.6, chTop = roofAt(chZ) + 0.95;
   add(box(0.7, chTop, 1.3, M.rock(), { tile: 1.6, pos: [w / 2 + 0.35, chTop / 2, chZ] }));
   add(box(0.86, 0.12, 1.46, M.slab(), { pos: [w / 2 + 0.35, chTop + 0.06, chZ] }));
+
+  // Lottie's bath room, a lean-to at the back, behind the bar's far end (D-160; it covers where a window was).
+  const bathSolids = bathOutside({ add, B, siding, sage, sageDark, roofMat, drift, shingledSlab });
 
   // Front door (the game's door trigger sits here).
   const door = new THREE.Group();
@@ -102,7 +106,7 @@ export function makePub() {
   add(shingledSlab(w + 0.5, 0.12, plen, roofMat, drift, { pos: [0, (py0 + py1) / 2 + 0.06, d / 2 + pd / 2 + 0.1], slope: ps, seed: 7 }));
   add(B(w + 0.5, 0.05, plen - 0.1, under, { pos: [0, (py0 + py1) / 2 - 0.02, d / 2 + pd / 2 + 0.1], rot: [ps, 0, 0] }));
   add(B(w + 0.3, 0.16, 0.16, sage, { pos: [0, py1 - 0.12, d / 2 + pd] }));
-  g.userData.solids = [[0.7, Math.min(chTop, 6), 1.3, w / 2 + 0.35, Math.min(chTop, 6) / 2, chZ]];     // the chimney; the posts are added below
+  g.userData.solids = [[0.7, Math.min(chTop, 6), 1.3, w / 2 + 0.35, Math.min(chTop, 6) / 2, chZ], ...bathSolids];     // the chimney and the bath room; the posts are added below
   for (const x of [-w / 2 + 0.05, -2.3, 0.85, 3.4, w / 2 - 0.05]) {     // the door (x = 2) between two posts
     add(B(0.2, py1 - 0.12, 0.2, sage, { pos: [x, (py1 - 0.12) / 2, d / 2 + pd] }));
     g.userData.solids.push([0.2, py1 - 0.12, 0.2, x, (py1 - 0.12) / 2, d / 2 + pd]);      // solid (Matt, Dec 16: "the posts in front of the pub")

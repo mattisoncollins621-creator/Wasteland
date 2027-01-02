@@ -9,7 +9,8 @@ import { clips, lookHeight, lookKey, makePerson, validLook } from './assets.js';
 const TURN = { drag: 0.012, stick: 3.2, step: Math.PI / 4, start: 0.4, ease: 10 };
 
 /** look(): how you look now, clothes and all. */
-export function makeFigure({ renderer, look }) {
+/** paint(person): what you have got on you, laid on the figure too (src/blood.js soil, D-160). */
+export function makeFigure({ renderer, look, paint = () => {} }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(20, 1, 0.1, 40), table = new THREE.Group(); scene.add(table);
   scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a7a60, 1.9)); const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-1.5, 3, 3); scene.add(key); const rim = new THREE.DirectionalLight(0xcfe0e8, 0.7); rim.position.set(2.5, 2, -2.5); scene.add(rim);
   // The paper it stands on, lighter in the middle, and its shadow at its feet: painted.
@@ -25,7 +26,7 @@ export function makeFigure({ renderer, look }) {
     const was = F.person, at = F.mixer?.time || 0; F.mixer?.stopAllAction(); const p = F.person = makePerson(l); p.obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
     F.mixer = new THREE.AnimationMixer(p.obj); F.mixer.clipAction(clips.Idle_Loop || Object.values(clips)[0]).play(); F.mixer.setTime(at); table.add(p.obj);
     // (The one before is seen until the new one's paint is on it, and thrown away after it, so that a picture they share is not painted twice.)
-    if (was) F.old.push(was); p.obj.visible = !was; F.tall = lookHeight(l); F.asked = performance.now();
+    paint(p); if (was) F.old.push(was); p.obj.visible = !was; F.tall = lookHeight(l); F.asked = performance.now();
   }
   const settle = () => { const p = F.person; if (!p || (!painted(p) && performance.now() - F.asked < 3000)) return; if (F.old.length) { p.obj.visible = true; F.old.splice(0).forEach(dispose); } };
   const api = {
@@ -36,7 +37,7 @@ export function makeFigure({ renderer, look }) {
       if (!F.shown) { F.shown = true; F.due = 0; } api.dress();
     },
     /** Dressed again, if anything of how you look has changed. */
-    dress() { const l = validLook(look()), k = lookKey(l) + JSON.stringify([l.face, l.build, l.height, l.law, l.marks, l.scars]); if (k !== F.key || !F.person) { F.key = k; rebuild(l); } },
+    dress() { const l = validLook(look()), k = lookKey(l) + JSON.stringify([l.face, l.build, l.height, l.law, l.marks, l.scars]); if (k !== F.key || !F.person) { F.key = k; rebuild(l); } else paint(F.person); },
     hide() { if (!F.shown) return; F.shown = false; el.remove(); F.mixer?.stopAllAction(); F.old.splice(0).forEach(dispose); dispose(F.person); F.person = F.mixer = null; F.key = ''; },
     turn(by) { F.yaw += by; F.to = F.yaw; }, step(by) { F.to += by * TURN.step; },
     /** One frame of the page: `now` in milliseconds; stick: how far the right stick is pushed across. */

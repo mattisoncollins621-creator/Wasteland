@@ -63,6 +63,8 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
     return s;
   };
   const priceOf = shelfPrice;
+  /** What you are like to stand next to (D-160): clean, it is a little less; filthy, or with blood on you, it is more, and what they give you is less. (The drifter has no opinion.) */
+  const face = (id) => (id === 'drifter' ? 1 : player.sheet.cond?.price ?? 1), forYou = (id, key) => Math.max(1, Math.round(priceOf(id, key) * face(id))), toYou = (id, key, n) => { const p = api.paysFor(id, key, n); return p && Math.max(1, Math.round(p / face(id))); };
   /** What they give for `n` of it, before any arguing. */
   const paysFor = (id, key, n = 1) => { const it = item(key), k = kindOfKey(key), burnt = +(marksOf(key).b || 0); return it.worth > 0 ? Math.max(1, Math.round(it.worth * n * TRADERS[id].pays * (['lamp_oil', 'lantern', 'candle'].includes(k) ? 1 - burnt / 125 : 1))) : 0; };
   /** How much of a price arguing can move, for this thing today. */
@@ -84,14 +86,14 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
     /** What they have: [{ key, name, n, price, things, gone, extra }]. gone: they had it, and it has been bought, or stolen. */
     stock(id) {
       const A = area(), s = settle(id), out = [], here = A.dynamics.filter((d) => d.sale === id && !d.gone && !d.free && d !== player.held && owned(d));
-      for (const k of TRADERS[id].always || []) out.push({ key: k, name: wareOf(k).name, n: Infinity, price: priceOf(id, k), things: [] });
+      for (const k of TRADERS[id].always || []) out.push({ key: k, name: wareOf(k).name, n: Infinity, price: forYou(id, k), things: [] });
       for (const kind of A.forSale?.[id] || []) {
         if (TRADERS[id].always?.includes(kind)) continue;
         const L = here.filter((d) => kindOf(d.id) === kind), byKey = new Map(); for (const d of L) { const key = stackKey(kind, d.marks); byKey.set(key, [...(byKey.get(key) || []), d]); }
-        if (!L.length) out.push({ key: kind, name: item(kind).name, n: 0, price: priceOf(id, kind), things: [], gone: true }); for (const [key, things] of byKey) out.push({ key, name: item(key).name, n: things.length, price: priceOf(id, key), things });
+        if (!L.length) out.push({ key: kind, name: item(kind).name, n: 0, price: forYou(id, kind), things: [], gone: true }); for (const [key, things] of byKey) out.push({ key, name: item(key).name, n: things.length, price: forYou(id, key), things });
       }
       const order = ['food', 'aid', 'light', 'tool', 'mend', 'weapon', 'ammo', 'gear']; out.sort((a, b) => order.indexOf(wareOf(a.key).kind) - order.indexOf(wareOf(b.key).kind));
-      for (const [key, e] of Object.entries(s.extra)) { const had = out.find((x) => x.key === key); if (had) { if (had.n !== Infinity) { had.n += e.n; had.gone = false; had.extra = e.n; } } else out.push({ key, name: item(key).name, n: e.n, price: priceOf(id, key), things: [], extra: e.n }); }
+      for (const [key, e] of Object.entries(s.extra)) { const had = out.find((x) => x.key === key); if (had) { if (had.n !== Infinity) { had.n += e.n; had.gone = false; had.extra = e.n; } } else out.push({ key, name: item(key).name, n: e.n, price: forYou(id, key), things: [], extra: e.n }); }
       return out;
     },
     /** What you have, as they see it: [{ key, name, n, lot, price, wants, stolen }]. What you are wearing is not offered. */
@@ -99,7 +101,7 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
       const s = player.sheet, worn = new Set(Object.values(s.gear).filter(Boolean)), out = [];
       for (const [key, have] of s.pack) {
         const n = have - (worn.has(key) ? 1 : 0), kind = kindOfKey(key), it = item(key); if (n <= 0 || it.handsOnly) continue; const lot = it.kind === 'ammo' && !it.gives ? Math.min(n, TRADE.lot) : 1, his = id === 'drifter' ? asked(key) : null, wants = his != null || !goneBad(key) && kind !== 'watch_shotgun' && !!TRADERS[id].wants(kind, it);
-        out.push({ key, name: it.name, n, lot, wants, price: his ?? (wants ? paysFor(id, key, lot) : 0), his: his != null, stolen: marksOf(key).s === TOWN_ID });
+        out.push({ key, name: it.name, n, lot, wants, price: his ?? (wants ? toYou(id, key, lot) : 0), his: his != null, stolen: marksOf(key).s === TOWN_ID });
       }
       return out.sort((a, b) => b.wants - a.wants || a.name.localeCompare(b.name));
     },
@@ -135,7 +137,7 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
         // (What is his to sell is yours now: no mark of any theft on it, unless it was stolen when he bought it.)
         const gives = item(x.key).gives; if (gives) P.add(gives[0], gives[1]); else P.add(x.key, 1); return { key: gives ? gives[0] : x.key, n: gives ? gives[1] : 1 };
       }
-      if (s.money < price) return null; P.remove(x.key, x.lot); P.money += price; s.money -= price; const e = (s.extra[x.key] ??= { n: 0, t: now() }); e.n += x.lot; e.t = now();
+      if (s.money < price) return null; P.remove(x.key, x.lot); P.money += price; s.money -= price; const as = stackKey(x.key, { d: null, g: null, m: null }), e = (s.extra[as] ??= { n: 0, t: now() }); e.n += x.lot; e.t = now();      // (washed, before it goes on a shelf)
       // (Somebody else's thing, sold on: kept for the quests that ask. Act two's quest 7 wants to know what became of Amos's rifle.)
       const s0 = marksOf(x.key)?.s; if (s0) (memory().sold ??= {})[kindOfKey(x.key)] = { to: id, day: clock.day, from: s0 };
       return { key: x.key, n: x.lot };

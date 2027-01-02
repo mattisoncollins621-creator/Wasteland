@@ -2,7 +2,8 @@
 // never kills you. Nothing drains on the screen: a small picture comes up under your health once something costs you, and the You page says it in words.
 // Everything is counted in the game's own hours (one is two and a half minutes of yours), so that waiting, sleeping and a night in the lock-up count too.
 // What it does to you is a handful of numbers on your sheet (`sheet.cond`), which src/character.js reads; what the view and your feet do is `player.tipsy`, in src/player.js.
-// (Filthy, bloody and chilled are the second half of the build. Bile, the Gator Gang's drug, comes in phase 5: it goes in here beside `drink`, as a state with hours of its own.)
+// Dirt, blood, wet clothes and the cold are src/clean.js, the second half (D-160): `condition.clean`, and its states stand here with the rest.
+// (Bile, the Gator Gang's drug, comes in phase 5: it goes in here beside `drink`, as a state with hours of its own.)
 import { clock } from './clock.js';
 import { item, kindOfKey, marksOf, stackKey } from './items.js';
 import WORDS from './data/condition.json';
@@ -27,16 +28,18 @@ export const COND = {
   hang: { least: 4, each: 0.8, most: 8 },
   queasy: { hours: 4, gets: 0.85, at: [25, 50], odds: 0.75 }, sick: { from: 5, odds: 0.6, at: [6, 22] },
   keeps: { fresh_fish: 2, eel_pie: 3, loaf: 4 },
-  // What each does to you: stamina (how much you have), breath (how fast it comes back), heals, learns, pace, shake (radians on your aim), speech (on the chance of a check), noise (of your steps).
+  // What each does to you: stamina (how much you have), breath (how fast it comes back), heals, learns, pace, shake (radians on your aim), speech (on the chance of a check), noise (of your steps),
+  // price (times what a thing costs you, and what you are paid is divided by it).
   does: {
     hungry: { stamina: 0.85, heals: 0 }, starved: { stamina: 0.65, heals: 0, breath: 0.85 }, well: { heals: 1.6 }, over: { breath: 0.7, pace: 0.92 }, queasy: { stamina: 0.85, breath: 0.7, heals: 0 },
     rested: { learns: 1.25 }, tired: { breath: 0.72, shake: 0.007 }, worn: { stamina: 0.85, breath: 0.5, shake: 0.016, speech: -0.05 },
     tipsy: { speech: 0.12, shake: 0.006, noise: 1.15 }, drunk: { speech: -0.25, shake: 0.03, noise: 1.5, breath: 0.85 }, hungover: { stamina: 0.9, breath: 0.72, shake: 0.008, speech: -0.05, pace: 0.94 },
+    clean: { speech: 0.06, price: 0.95 }, filthy: { speech: -0.15, price: 1.12 }, bloody: { speech: -0.15, price: 1.12 }, chilled: { breath: 0.62 },
   },
   aside: 9,          // real seconds at least from one thing muttered about yourself to the next
   passing: [5.5, 24, 0.5],  // metres from you that somebody says something of it in passing, real seconds from one of those to the next, and how often anybody does at all
 };
-const PLAIN = { stamina: 1, breath: 1, heals: 1, learns: 1, pace: 1, shake: 0, speech: 0, noise: 1 };
+const PLAIN = { stamina: 1, breath: 1, heals: 1, learns: 1, pace: 1, shake: 0, speech: 0, noise: 1, price: 1 };
 /** The order the worst is in, for what people say of you (part 3 of the words: Bloody, Drunk, Filthy, Worn out). */
 export const WORST = ['bloody', 'drunk', 'filthy', 'worn'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (v) => Math.round(v * 100) / 100;
@@ -46,9 +49,9 @@ export const goneBad = (key, day = clock.day) => { const k = COND.keeps[kindOfKe
 
 /**
  * player; memory(): the save's own; area(); mutter(text): something you say to yourself; sound(kind, vol); playing(): whether the game is going (no menu, no talk);
- * passOut(): you have drunk until you drop; nodOff(): you fall asleep where you stand; beSick(why): up it comes, and whether it could; busy(): something is going on that you would not nod off in
+ * passOut(): you have drunk until you drop; nodOff(): you fall asleep where you stand; beSick(why): up it comes, and whether it could; busy(): something is going on that you would not nod off in; dead(id): whether one of the named is
  */
-export function makeCondition({ player, memory, area, mutter, sound = () => {}, playing = () => true, passOut, nodOff, beSick, busy = () => false, random = () => Math.random() }) {
+export function makeCondition({ player, memory, area, mutter, sound = () => {}, playing = () => true, passOut, nodOff, beSick, busy = () => false, dead = () => false, random = () => Math.random() }) {
   let last = null, felt = null, quiet = 0, sickIn = null, hic = 0, yawn = 0, growl = 0, over_ = false; const due = [], was = {};
   const S = () => (memory().cond ??= { fed: COND.fed.begin, up: COND.up.begin, rest: 0, drink: 0, peak: 0, hang: 0, queasy: 0, over: 0, heard: {} });
   const hardy = () => 1 + ((player.sheet?.attributes.endurance ?? 5) - 5) * COND.drink.hardy, at = (k) => COND.drink[k] * hardy();
@@ -60,7 +63,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       if (s.queasy > 0) out.push('queasy'); if (s.over > 0) out.push('over'); if (s.fed < COND.fed.hungry) out.push('hungry'); else if (s.fed >= COND.fed.well && !(s.queasy > 0) && !(s.over > 0)) out.push('well');
       if (s.up >= COND.up.worn) out.push('worn'); else if (s.up >= COND.up.tired) out.push('tired'); else if (s.rest > 0 && !(s.hang > 0)) out.push('rested');
       if (f >= at('drunk')) out.push('drunk'); else if (f >= at('tipsy')) out.push('tipsy'); else if (s.hang > 0) out.push('hungover');
-      return out;
+      if (api.clean) out.push(...api.clean.states()); return out;
     },
     is: (k) => api.states().includes(k),
     /** What other people can see of it, the worst first. */
@@ -75,8 +78,8 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
     },
     /** You have bothered somebody: bumped into them, yelled at them, or been sick where they could see (the watch minds that of a drunk: src/watch.js). */
     bother() { api.bothered = clock.total; }, bothered: -1e9,
-    /** Hours go by. how: 'up' (awake), 'bed' (asleep in one), 'rough' (asleep on the ground, or in a chair). */
-    pass(h, how = 'up') {
+    /** Hours go by. how: 'up' (awake), 'bed' (asleep in one), 'rough' (asleep on the ground, or in a chair). inside: in the lock-up, which is not out of doors. */
+    pass(h, how = 'up', inside = false) {
       if (!(h > 0)) return; const s = S(), asleep = how !== 'up';
       s.fed = clamp(s.fed - COND.fed.hour * h * (asleep ? 0.5 : 1), 0, 130); s.queasy = Math.max(0, s.queasy - h); s.over = Math.max(0, s.over - h); s.rest = Math.max(0, s.rest - h);
       if (asleep) { s.up = Math.max(0, s.up - h * (how === 'bed' ? COND.up.bed : COND.up.rough)); if (how === 'bed' && h >= COND.up.night && s.up < 4) { s.rest = COND.up.rested; s.up = 0; } } else s.up = Math.min(COND.up.nods + 2, s.up + h);
@@ -84,7 +87,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       if (s.drink <= 0) s.hang = Math.max(0, s.hang - h);
       s.drink = Math.max(0, s.drink - COND.drink.gone * h); if (asleep && h >= COND.up.night) s.drink = 0;
       if (s.drink < 0.4 && s.peak > 0) { if (s.peak >= at('drunk')) s.hang = Math.min(COND.hang.most, COND.hang.least + (s.peak - at('drunk')) * COND.hang.each); s.peak = 0; s.sick = false; }
-      if (s.drink === 0 && asleep) felt = 0;
+      if (s.drink === 0 && asleep) felt = 0; api.clean?.pass(h, how, inside);
     },
     /** A bite of something, or a swallow: `share` of the whole of it. */
     bite(key, share, left = 0) {
@@ -107,7 +110,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
     /** What somebody says of how you are, in place of their greeting, or null. (Somebody with lines of their own says those; a line that is resting is not said again until it has.) */
     greeting(n, heard) {
       const L = api.seen(); if (!L.length || n?.kindName || n?.sister) return null; const id = n.person?.id || (n.gunman ? 'drifter' : null), own = WORDS.own[id], k = L[0], out = area()?.id === 'town';
-      const list = own ? [(id === 'amos' ? area()?.id !== 'store' : out) && own[`${k}Out`] ? own[`${k}Out`] : own[k]] : id ? [] : (L.length > 1 ? WORDS.several : WORDS.folk[k]).filter((x) => !x.day || (clock.hour > 6 && clock.hour < 17)).map((x) => x.text);
+      const list = own ? [(id === 'amos' ? area()?.id !== 'store' : out) && own[`${k}Out`] ? own[`${k}Out`] : own[k]] : id ? [] : (L.length > 1 ? WORDS.several : WORDS.folk[k]).filter((x) => (!x.day || (clock.hour > 6 && clock.hour < 17)) && !(/\bGus\b/.test(x.text) && dead('gus'))).map((x) => x.text);
       const up = list.filter((t) => t && !heard.resting(t)); if (!up.length) return null; const t = up[Math.floor(random() * up.length)]; heard.heard({ text: t }); return t;
     },
     /** What the food in your pack is: whatever has no day on it was got today. */
@@ -115,7 +118,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       for (const key of [...sheet.pack.keys()]) { const k = kindOfKey(key); if (!COND.keeps[k] || marksOf(key).f != null) continue; const n = sheet.stack(key); sheet.remove(key, n); sheet.add(key, n, { f: clock.day }); }
     },
     /** Start again from what has been saved. */
-    clear() { last = null; felt = null; api.bothered = -1e9; due.length = 0; sickIn = null; quiet = 0; player.tipsy = null; for (const k of Object.keys(was)) delete was[k]; },
+    clear() { last = null; felt = null; api.bothered = -1e9; due.length = 0; sickIn = null; quiet = 0; player.tipsy = null; for (const k of Object.keys(was)) delete was[k]; api.clean?.clear(); },
     /** The hours that were slept have been counted (`pass`): they are not counted again. */
     caughtUp() { last = clock.total; },
     /** Each frame of play. dt: real seconds. */
@@ -130,7 +133,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       // What the view and your feet do with it (src/player.js, src/eyes.js).
       const far = api.far, tired = clamp((s.up - COND.up.tired) / (COND.up.nods - COND.up.tired), 0, 1);
       P.tipsy = far > 0.02 ? { k: far, drunk: has('drunk') } : null; P.noisy = P.sheet?.cond?.noise || 1; api.tired = tired;
-      if (!playing()) return;
+      if (!playing()) return; api.clean?.tick(dt);
       // Hiccups, a yawn, and your stomach.
       if ((has('tipsy') || has('drunk')) && (hic -= dt) <= 0) { if (hic < 0 && api.hics) { sound('hic', 0.5 + 0.3 * far); P.hiccup?.(); } api.hics = (api.hics || 0) + 1; hic = random() < 0.45 ? 2.2 + random() * 1.5 : 14 + random() * 26; }
       if (s.up >= COND.up.tired && (yawn -= dt) <= 0) { if (api.yawns) { sound('yawn', 0.55); api.yawning = 2.4; } api.yawns = (api.yawns || 0) + 1; yawn = (has('worn') ? 45 : 110) * (0.7 + random() * 0.6); }

@@ -66,6 +66,12 @@ export const SOUND_LIST = [
   { kind: 'yawnMan', group: 'The world', name: 'A man yawning', when: 'You have been up too long' },
   { kind: 'yawnWoman', group: 'The world', name: 'A woman yawning', when: 'You have been up too long' },
   { kind: 'stomach', group: 'The world', name: 'Your stomach growling', when: 'You are hungry' },
+  // Its second half (D-160), made the same way (Matt's card, Jan 2: "Go, with up to 5 Ludo credits").
+  { kind: 'pump', group: 'The world', name: 'The pump in the square', when: 'You wash your hands and face at it' },
+  { kind: 'washHands', group: 'The world', name: 'Washing in a basin', when: 'You wash your hands and face at a washstand' },
+  { kind: 'bath', group: 'The world', name: 'Sitting in a tub', when: 'You take a bath' },
+  { kind: 'scrub', group: 'The world', name: 'Wet clothes being scrubbed', when: 'You wash your clothes in a tub: once for each rub' },
+  { kind: 'teeth', group: 'The world', name: 'Your teeth chattering', when: 'You are chilled, now and then' },
   { kind: 'pickTurn', group: 'The world', name: 'A lockpick turning in a lock', when: 'You move the pick, and when it shakes in the wrong spot' },
   { kind: 'pickSnap', group: 'The world', name: 'A lockpick breaking', when: 'You force the lock with the pick in the wrong spot' },
   { kind: 'lockOpen', group: 'The world', name: 'A lock giving', when: 'You have picked a door or a chest' },

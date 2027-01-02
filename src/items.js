@@ -124,7 +124,9 @@ export const ITEMS = {
 /** The town everything in the test settlement stands in: where a stolen thing was stolen (the `s` mark). */
 export const TOWN_ID = 'goodhaven';
 /** What each mark is called on the Pack page (the build chat's plain words). */
-export const MARK_WORDS = { s: 'stolen', f: 'fresh', d: 'dirty' };
+export const MARK_WORDS = { s: 'stolen', f: 'fresh' };
+/** What is on something you wear: dirt and blood (hundredths), and the hour it will be dry (D-160). */
+const ON_CLOTH = new Set(['d', 'g', 'm']);
 /** A pack's key for a kind with marks ({ s: 'goodhaven' }); the kind alone when it has none. `kind` may be a key
  *  already: its own marks are kept, and `marks` laid over them (a mark set to null is taken off). */
 export const stackKey = (kind, marks = null) => {
@@ -137,8 +139,10 @@ export const kindOfKey = (key) => { const s = String(key), i = s.indexOf('|'); r
 export const marksOf = (key) => { const out = {}, parts = String(key).split('|'); for (let i = 1; i < parts.length; i++) { const j = parts[i].indexOf('='); if (j > 0) out[parts[i].slice(0, j)] = parts[i].slice(j + 1); } return out; };
 /** What is said of food by how old it is, after its name (src/main.js sets it: '' for nothing). D-159. */
 export const foodWord = { of: () => '', bad: () => false, words: null };
+/** What is said of a thing you can wear by what is on it, after its name (src/main.js sets it; src/clean.js knows it): "bloody, damp". D-160. */
+export const clothWord = { of: () => '' };
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
-export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
+export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' || ON_CLOTH.has(k) ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(M.d || M.g || M.m ? clothWord.of(key) : []).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
 /** How much is left in a lantern, or of a candle, by the hundredths burnt. */
 export const leftIn = (kind, gone) => STEALTH_WORDS.left[kind]?.[gone >= 100 ? 4 : gone >= 90 ? 3 : gone >= 65 ? 2 : gone >= 25 ? 1 : 0] || '';
 /** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */

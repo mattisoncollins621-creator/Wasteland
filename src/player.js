@@ -13,6 +13,7 @@ import { blowOf, beat, quick, ATTACKS, FIGHT, PARRY, SIDES, COMBO, STAMINA, GUNS
 import { SENSES } from './senses.js';
 import { CLIMB, ladderInfo, onLadder } from './ladders.js';
 import { CHEST } from './chests.js';
+import { WASH } from './washing.js';
 import { PICK } from './locks.js';
 
 /** Standing still (D-101): the solid world is asked one frame in `ask`; settled means the last answer moved you by
@@ -384,7 +385,7 @@ export class Player {
       if (k.has('KeyD')) fx += 1;
       if (!fx && !fz && (pad.x || pad.z)) { fx = pad.x; fz = pad.z; }        // a controller's left stick, as far as it is pushed
     }
-    if (this.down || this.opening || this.atLock || this.sick || this.slump) fx = fz = 0;                                  // on the ground you go nowhere
+    if (this.down || this.opening || this.atLock || this.sick || this.slump || (this.washing && !this.sitting)) fx = fz = 0;                                  // on the ground you go nowhere
     // (V held, or LB: a side is not a step that way but your head round the corner. D-151.)
     { const on = this.enabled && (k.has('KeyV') || pad.lean) && !this.sitting && !this.swimming && !this.ladder && !this.kneel && !this.lock && !this.dragging; const side = on ? Math.max(-1, Math.min(1, fx)) : 0; if (on) fx = 0; this.lean(side, dt); }
     // (Down on a knee over somebody: a step gets you up. Until a blow on its way has landed you stay.)
@@ -394,7 +395,8 @@ export class Player {
     // Sitting (D-066): nothing moves but your head; any move key or Space stands you up where people step in.
     if (this.sitting) {
       const jumpKey = this.unspent(k.has('Space') || pad.jump);
-      if (this.enabled && (fx || fz || jumpKey)) { this.stand(); this.spaceWas = true; }
+      if (this.enabled && (fx || fz || jumpKey) && this.washing) this.onWashed?.();      // (out of the tub: src/washing.js)
+      else if (this.enabled && (fx || fz || jumpKey)) { this.stand(); this.spaceWas = true; }
       else {
         // You can look round as far as a seated neck and shoulders turn, not out through your own back.
         const st = this.sitting, turn = Math.atan2(Math.sin(this.yaw - st.yaw), Math.cos(this.yaw - st.yaw));
@@ -1124,7 +1126,7 @@ export class Player {
     if (!T && R.k < 0.01) { this.reel = null; return; }
     const t = R.t, see = R.k ** 1.3 * (this.swayK ?? 1), legs = R.k * (R.k < 0.04 ? 2 : 0.96) + (R.k < 0.04 ? 0 : 0.04);      // (two beers already show in your feet)
     // (Slow circles, never the same twice: two waves that do not keep time with each other.)
-    const y = (S(t * 0.83) * 0.62 + S(t * 0.37 + 2) * 0.38) * REEL.yaw * see, p = (S(t * 0.61 + 1) * 0.6 + S(t * 1.13) * 0.4) * REEL.pitch * see, free = this.enabled && !this.sitting && !this.lock && !this.atLock;
+    const y = (S(t * 0.83) * 0.62 + S(t * 0.37 + 2) * 0.38) * REEL.yaw * see, p = (S(t * 0.61 + 1) * 0.6 + S(t * 1.13) * 0.4) * REEL.pitch * see, free = this.enabled && !this.sitting && !this.lock && !this.atLock && !this.washing;
     if (free) { this.yaw += y - R.yaw; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + p - R.pitch)); } R.yaw = y; R.pitch = p;
     R.roll = (S(t * 0.71 + 0.5) * 0.65 + S(t * 0.29) * 0.35) * REEL.roll * see;
     R.off = (S(t * 1.27) * 0.55 + S(t * 0.53 + 3) * 0.45) * REEL.weave * legs;
@@ -1158,7 +1160,7 @@ export class Player {
       for (let i = 0; i < 3; i++) { const sg = i === 1 ? 1 : P.sg, a = w[i] * sg * P.k * this.sway, b = h[i] * sg * P.k * this.sway; S[i] = q < c ? P.from[i] + (a - P.from[i]) * (1 - (1 - q / c) ** 2) : q < 1 ? a + (b - a) * v ** 1.4 : b * u; }
       if (late >= P.back) this.punchView = null;
     } else for (let i = 0; i < 3; i++) this.swayAt[i] *= Math.max(0, 1 - dt * 12);
-    K.fwd = P ? fwd : this.picking ? K.fwd + ((this.picking.leaving ? 0 : 0.19) - K.fwd) * Math.min(1, dt * 7) : this.atLock ? K.fwd + ((this.atLock.phase === 'out' ? 0 : PICK[this.atLock.kind].lean) - K.fwd) * Math.min(1, dt * 7) : this.opening ? K.fwd + (CHEST.lean[this.opening.open ? 0 : 1] * this.opening.w - K.fwd) * Math.min(1, dt * 9) : K.fwd * Math.max(0, 1 - dt * 16);      // (picking: leaning in, for an arm to go down past somebody's hip)
+    K.fwd = P ? fwd : this.picking ? K.fwd + ((this.picking.leaving ? 0 : 0.19) - K.fwd) * Math.min(1, dt * 7) : this.atLock ? K.fwd + ((this.atLock.phase === 'out' ? 0 : PICK[this.atLock.kind].lean) - K.fwd) * Math.min(1, dt * 7) : this.opening ? K.fwd + (CHEST.lean[this.opening.open ? 0 : 1] * this.opening.w - K.fwd) * Math.min(1, dt * 9) : this.washing && !this.sitting ? K.fwd + ((this.washing.off ? 0 : WASH.lean[this.washing.kind] || 0) - K.fwd) * Math.min(1, dt * 6) : K.fwd * Math.max(0, 1 - dt * 16);      // (picking: leaning in, for an arm to go down past somebody's hip)
     K.down += (down - K.down) * Math.min(1, dt * 22);
     // (The dip of a landing: down quickly and back more slowly, the same at any frame rate.)
     { const B = this.bob; if (B.landD) { B.landT += dt; const u = B.landT / BOB.landIn; B.land = B.landD * u * Math.exp(1 - u); if (u > 9) { B.landD = 0; B.land = 0; } } }
@@ -1169,7 +1171,7 @@ export class Player {
     const Z = this.slump; if (Z) Z.t += dt; const sink = Z ? ease(Math.min(1, Z.t / REEL.slump.secs)) : 0;
     // (Your head goes down, and comes up again to where you were looking.)
     if (this.sick) { const J = this.sick; J.looked ??= Math.max(-0.45, Math.min(0.3, this.pitch)); this.pitch += ((J.off ? J.looked : REEL.sick.pitch) - this.pitch) * Math.min(1, dt * (J.off ? 4 : 5)); }
-    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.washing && !this.sitting ? (this.washing.off ? 0 : WASH.low[this.washing.kind] || 0) : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     if (this.rousing > 0) this.rousing -= dt;      // (coming round: up off the ground slowly)
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : this.rousing > 0 ? 1.7 : 9));
     // (Your ear to a door: src/listen.js.)

@@ -266,6 +266,26 @@
   "hungover": [
    "Hungover",
    "Your head hurts, and it’ll be a slow morning."
+  ],
+  "clean": [
+   "Clean",
+   "People like talking to you more, and you get better prices."
+  ],
+  "dirty": [
+   "Dirty",
+   "It’s only dirt. It doesn’t cost you anything yet."
+  ],
+  "filthy": [
+   "Filthy",
+   "People don’t want to talk to you, you get worse prices, and they can smell you coming."
+  ],
+  "bloody": [
+   "Bloody",
+   "You scare people, you get worse prices, and the watch will want to know whose it is."
+  ],
+  "chilled": [
+   "Chilled",
+   "Your breath comes back slower until you warm up."
   ]
  },
  "sick": {
@@ -343,5 +363,69 @@
   "lottie": "“That’s gone bad. Get it off my bar.”",
   "drifter": "“No,” *he says.* “I can smell it from here.”"
  },
- "ground": "Sleep on the ground"
+ "ground": "Sleep on the ground",
+ "on": [
+  "dirty",
+  "bloody",
+  "damp"
+ ],
+ "wash": {
+  "pump": "Pump: E wash your hands and face",
+  "stand": "Washstand: E wash your hands and face",
+  "home": "Tub: E get in, hold E wash your clothes",
+  "lottie": "Tub: E get in"
+ },
+ "smell": {
+  "any": [
+   "“What’s that smell?”",
+   "“Is there something dead in here?”",
+   "“Somebody’s in here. I can smell them.”",
+   "“I can smell you, you know.”"
+  ],
+  "gus": "“Somebody back there needs a bath,” *he says.* “Come on out.”",
+  "remy": "“I can’t see you,” *he says.* “I can smell you, though.”",
+  "nola": "“Oh, that’s *awful!*” *She’s got her hand over her nose.* “Come out of there!”"
+ },
+ "bath": {
+  "ask": "“Do you do baths?”",
+  "first": "“Out back, behind the stove. That’s hot water, not warm. Towel’s extra.” She waits a second. “It isn’t. I just like saying it.”",
+  "again": "“Water’s hot. Go on back.”",
+  "yes": "“I’ll take one.”",
+  "boots": "“Boots off at the door. All of it off at the tub. I’m not coming in there, so don’t fall asleep.”",
+  "no": "“Not today.”",
+  "suit": "“Suit yourself.”",
+  "neighbors": "“Your neighbors’ll be sorry to hear it.”",
+  "after": {
+   "filthy": "“There was a person under there. I had money on it.”",
+   "bloody": "“I’m not going to ask what color that water was.”",
+   "any": "“Better?”"
+  },
+  "cold": "“Harbor’s free.”"
+ },
+ "laundry": {
+  "ask": "“Can you wash some clothes?”",
+  "first": "“By the outfit. They’ll be dry in the morning. Till then you’re wearing whatever else is in your pack, so I’d look at that first.”",
+  "again": "“In the basket. Dry by morning.”",
+  "blood": "“It’s more for blood. I’m not judging. It’s just more scrubbing.”",
+  "here": "“Here.”",
+  "basket": "“In the basket. Not on the bar. *Not* on the bar.”",
+  "only": "“Those are the only clothes you own. I’m not running that kind of bar.”",
+  "clean": "“These are clean. Go get in some trouble first.”",
+  "early": "“Is it morning? It’s not morning.”",
+  "dry": "“They’re not dry yet.”",
+  "crab": "“All done. There was a crab in the pocket. I let it go.”",
+  "done": "“All done.”",
+  "cold": "“Not for you.”",
+  "page": {
+   "company": "We’ll Take Care Of That!",
+   "aside": "“Stains happen to good people, too.”",
+   "plain": "Lottie’s laundry",
+   "button": "Have these washed",
+   "at": "at Lottie’s"
+  }
+ },
+ "room": {
+  "ask": "“Do you have a room?”",
+  "says": "“I’ve got rooms, and I’ve got Company people in all of them. They pay by the month and they fold the sheets. You’ve got a house. Use it.”"
+ }
 }

@@ -13,11 +13,20 @@ export const MARKS = { n: 12, near: 0.75, soak: 7 };
 
 const HEAD_V = '#include <common>\nvarying vec3 vBind;', PUT_V = '#include <begin_vertex>\nvBind = position;';
 const HEAD_F = `#include <common>
-varying vec3 vBind; uniform int bN; uniform float bS; uniform vec4 bAt[${MARKS.n}]; uniform vec4 bHow[${MARKS.n}]; uniform vec4 bDown[${MARKS.n}]; uniform vec4 bCut[${MARKS.n}];
+varying vec3 vBind; uniform int bN; uniform float bS; uniform vec4 bAt[${MARKS.n}]; uniform vec4 bHow[${MARKS.n}]; uniform vec4 bDown[${MARKS.n}]; uniform vec4 bCut[${MARKS.n}]; uniform vec4 bG; uniform float bW;
 float bh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float bn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(bh(i), bh(i + vec3(1,0,0)), f.x), mix(bh(i + vec3(0,1,0)), bh(i + vec3(1,1,0)), f.x), f.y), mix(mix(bh(i + vec3(0,0,1)), bh(i + vec3(1,0,1)), f.x), mix(bh(i + vec3(0,1,1)), bh(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 // (All sizes in metres: vBind is brought to metres by bS. at.w: its size; how: kind, how much, a number of its own, the edge's raggedness; down: which way blood runs from it, and how far; cut: half the line of a cut, and its width.)
+// (bG: dirt over bW, metres from the ground, and under it, and blood over it and under it, each from nothing to 1: what you have got on you little by little, D-160. Dirt is
+// thickest at the hems and knees and in the folds; old blood is in blotches that grow and run together, brown, and what has just been spilt is laid over both.)
 const PUT_F = `#include <map_fragment>
+if (bG.x + bG.y + bG.z + bG.w > 0.) {
+  vec3 G0 = vBind * bS, G = G0 * (bW > 0. ? 1. : 2.6) + 5.3; float a = bn(G * 7. + 3.), b = bn(G * 23. + 11.), c = bn(G * 90.), d = bn(G * 260. + 5.), up = smoothstep(bW - .02, bW + .02, G0.y + (b - .5) * .03), di = mix(bG.y, bG.x, up), bl = mix(bG.w, bG.z, up);
+  float low = bW > 0. ? (1. - up) * (1. - smoothstep(.05, .62, G0.y)) : 0., n = a * .48 + b * .34 + c * .18, e0 = .84 - di * .5 - low * di * .3, g = smoothstep(e0, e0 + .17, n) * smoothstep(0., .25, di) * (.5 + .4 * di);
+  diffuseColor.rgb *= 1. - .22 * di; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .086, .05) * (.65 + .7 * c) * (.8 + .4 * d), g);
+  float s = bn(G * 11. + 31.) * .55 + bn(G * 34. + 7.) * .3 + c * .15, e = .79 - bl * .45, t = smoothstep(e, e + .035, s) * step(.001, bl), rim = smoothstep(e, e + .03, s) * (1. - smoothstep(e + .03, e + .1, s));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .2 + vec3(.125, .0105, .008) * (.7 + .5 * b), t * (.82 + .12 * rim));
+}
 if (bN > 0) {
   vec3 P = vBind * bS; float n1 = bn(P * 70.), n2 = bn(P * 210. + 7.), rag = n1 * .65 + n2 * .35 - .5, wet = 0., bru = 0., raw = 0., deep = 0., cloth = 0., seep = 0., fold = 0.;
   for (int i = 0; i < ${MARKS.n}; i++) {
@@ -42,7 +51,7 @@ if (bN > 0) {
 class Marks {
   constructor(mesh) {
     const V = () => Array.from({ length: MARKS.n }, () => new THREE.Vector4()); this.mesh = mesh; this.list = [];
-    this.u = { bN: { value: 0 }, bS: { value: 1 }, bAt: { value: V() }, bHow: { value: V() }, bDown: { value: V() }, bCut: { value: V() } };
+    this.u = { bN: { value: 0 }, bS: { value: 1 }, bG: { value: new THREE.Vector4() }, bW: { value: -1e3 }, bAt: { value: V() }, bHow: { value: V() }, bDown: { value: V() }, bCut: { value: V() } };
     for (const m of [].concat(mesh.material)) wearMarks(m, this.u);
   }
   /** at, down, cut: in metres, in the mesh's own space before any pose. */
@@ -123,11 +132,18 @@ export function markThing(mesh, at, o, still = false) {
   const p = M.put({ kind: BLOOD, k: 0.95, soak: still ? 0 : 1, down: new THREE.Vector3(0, -1, 0), ...o, at }); if (still) { p.ran = p.run; M.send(); } else thing.add(M); return p;
 }
 const thing = new Set();
+/** What you have got on you little by little (src/clean.js), on your own body, your hands, or you as the page shows you. top, under: { d, g } from 0 to 1, over and under `waist` (metres; none: all of it is `top`). scale: metres to one of the mesh's own. */
+export function soil(mesh, top, under = top, { waist = null, scale = null } = {}) {
+  if (!mesh?.material) return; const any = top.d + top.g + under.d + under.g > 0.001; if (!any && !mesh.userData.marks) return;
+  if (!mesh.userData.marks && !mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } const u = marksOn(mesh).u;
+  u.bG.value.set(top.d, under.d, top.g, under.g); u.bW.value = waist ?? -1e3; if (scale) u.bS.value = scale;
+}
 /** What is on a thing of yours, before it is made again (you have put something on): taken off it, to be put on the new one with `bloodied`. */
 export function takeMarks(mesh) { const M = mesh?.userData.marks; if (!M) return null; thing.delete(M); return M.list.length ? M.toJSON() : null; }
 export function bloodied(mesh, list) { if (!mesh || !list?.length) return; if (!mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } const M = marksOn(mesh); M.load(list); M.send(); thing.add(M); }
 /** Everything of yours that has blood on it, clean again (the sea does it). True if there was any. */
-export function washed() { let was = false; for (const M of thing) if (M.list.length) { was = true; M.clear(); } return was; }
+// (only: of these things alone, as your hands at a pump.)
+export function washed(only = null) { let was = false; for (const M of thing) if (M.list.length && (!only || only.includes(M.mesh))) { was = true; M.clear(); } return was; }
 /**
  * Every kind of paint somebody here can come to wear once they bleed, handed to `stand` (src/ready.js) while the place is loading: the first blow of a fight must not stop the game to make it.
  * Each on a body and on a thing by itself (an arm that has come off), and on one cut from somebody who was bloody already.

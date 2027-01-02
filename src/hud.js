@@ -7,7 +7,7 @@
 import { input, padMarkup } from './gamepad.js';
 import STEALTH_WORDS from './data/stealth.json';
 const $ = (id) => document.getElementById(id);
-/** The small pictures under your health once something costs you (D-159, src/condition.js): an empty bowl, an eye half shut and one shut, a bad stomach, a full one, a bottle, and a sore head. */
+/** The small pictures under your health once something costs you (D-159, src/condition.js): an empty bowl, an eye half shut and one shut, a bad stomach, a full one, a bottle, and a sore head; a smell coming off something, a drop, and a frost (D-160). */
 const NEEDS = {
   hungry: '<path d="M3 11h18a9 8 0 0 1-6 7.5V20H9v-1.500A9 8 0 0 1 3 11z"/><path d="M14.500 8.500L20 3M19 2l2 2"/>',
   tired: '<path d="M2.500 12.500C6 8 18 8 21.500 12.500"/><path d="M4 13.500c4 4.500 12 4.500 16 0"/><path d="M9.500 13.200a2.500 2.500 0 0 0 5 0"/>',
@@ -15,9 +15,12 @@ const NEEDS = {
   queasy: '<circle cx="12" cy="12" r="9"/><path d="M8 9.500l1.500.800M16 9.500l-1.500.800"/><path d="M7.500 15.500c1.500-2 3 1 4.500 0s3-2 4.500 0"/>',
   over: '<path d="M6 8c0-3 12-3 12 0 2.500 3 3 11-6 12-9-1-8.500-9-6-12z"/><path d="M9 13.500c1.500 1.500 4.500 1.500 6 0M12 4V2.500"/>',
   drunk: '<path d="M10 2.500h4V8c0 2 3 2.500 3 5.500V20a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 20v-6.500C7 10.500 10 10 10 8z"/><path d="M7.500 15c3-1.500 6 1.500 9 0"/>',
+  filthy: '<path d="M4 18c2-3.500 5-3 8-3s6-.5 8 3z"/><path d="M7.500 11c-1.800-1.800 1.800-3.200 0-5M12 11c-1.800-1.800 1.800-3.200 0-5M16.500 11c-1.800-1.800 1.800-3.200 0-5"/>',
+  bloody: '<path d="M12 3c3.500 5 6 8 6 11.500a6 6 0 0 1-12 0C6 11 8.500 8 12 3z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+  chilled: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/><path d="M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
   hungover: '<path d="M8 21v-3.500C5 16 4 13.500 4 11a8 7.500 0 0 1 16 0c0 1.500-.5 2.500 1 4.500h-2v3h-4V21"/><path d="M12.500 6l-2.500 4h4l-2.500 4"/>',
 };
-const BAD = new Set(['worn', 'queasy', 'drunk']);
+const BAD = new Set(['worn', 'queasy', 'drunk', 'bloody']);
 /**
  * The compass. north: the way north lies on the ground, [x, z]. It follows the game's own sun (src/daylight.js),
  * which comes up over the land and goes down over the sea: so east is inland (-z), west is the sea (+z), and

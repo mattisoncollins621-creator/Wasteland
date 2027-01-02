@@ -181,7 +181,7 @@ let talkLines = 0;
   // in the pack; every place on the map is a place in the town, and the other way round; assignments name real places.
   const book = JSON.parse(fs.readFileSync('src/data/handbook.json', 'utf8')), page = fs.readFileSync('index.html', 'utf8');
   // (The cover, the page for searching a body, D-119, and the one for trading, D-155, are pages no tab turns to.)
-  const pages = [...page.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'cover' && p !== 'search' && p !== 'trade');
+  const pages = [...page.matchAll(/data-page="(\w+)"/g)].map((m) => m[1]).filter((p) => p !== 'cover' && p !== 'search' && p !== 'trade' && p !== 'laundry');
   for (const t of book.tabs) { if (!pages.includes(t.id)) fail(`src/data/handbook.json: the tab "${t.id}" has no page in index.html`); if (!t.name || !t.heading || !t.aside) fail(`src/data/handbook.json: the tab "${t.id}" needs a name, a heading and an aside`); }
   for (const p of pages) if (!book.tabs.some((t) => t.id === p)) fail(`index.html has a handbook page "${p}" with no tab in src/data/handbook.json`);
   const items = fs.readFileSync('src/items.js', 'utf8'), kinds = new Set([...items.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])), grouped = new Set(book.groups.flatMap((g) => g.kinds));

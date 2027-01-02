@@ -74,7 +74,7 @@ export function makeAid({ save, player, area, bodies, barks, witness, standing, 
     /** How far through it you are, 0 to 1, or null. */
     get share() { return tend ? Math.min(1, tend.t / tend.dur) : null; },
     done(n) {
-      const s = player.sheet; s.remove('bandage'); s.use('medicine', AID.dress.learn); const by = mine(n), named = n.person?.id; tend.ok = true; (tend.cloth ??= wrap(n))?.set(1); n.dress(player); n.sheet.heal(AID.dress.heals * (1 + s.skills.medicine / 100)); n.mercy = true; if (n.gunman) n.gaveUp = true;
+      const s = player.sheet; api.onDressed?.(n); s.remove('bandage'); s.use('medicine', AID.dress.learn); const by = mine(n), named = n.person?.id; tend.ok = true; (tend.cloth ??= wrap(n))?.set(1); n.dress(player); n.sheet.heal(AID.dress.heals * (1 + s.skills.medicine / 100)); n.mercy = true; if (n.gunman) n.gaveUp = true;
       api.last = { who: n, by, moved: null };
       const rec = n.crimeRec; if (by && !n.gunman && rec && !rec.mended && rec.kind === 'assault') tell('You bandaged someone you hurt. Goodhaven counts that for part of what you did.', 5200); thanks(n, true);
       if (by) api.last.moved = witness.mended(n); else if (!n.gunman) { api.last.moved = standing.move('town', STANDING.mercy.other); if (named) witness.like(named); }

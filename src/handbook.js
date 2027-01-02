@@ -24,6 +24,8 @@ export const betty = (name) => `<i class="betty" style="--i:${Math.max(0, POSES.
 if (typeof document !== 'undefined') for (const [k, f] of Object.entries(ART_FILES)) document.documentElement.style.setProperty(`--art-${k}`, `url("${ART}${f}")`);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+/** Pages with somebody waiting for your answer: there is no turning to another from there (src/tradepage.js, src/laundry.js). */
+const LONE = new Set(['trade', 'laundry']);
 /**
  * $: document.getElementById. nav: the ring (src/menunav.js). pages: { id: { render, enter, leave } }.
  * name(): the player's name, for the cover. onOpen(tab), onClose(): the book has been opened or shut.
@@ -75,14 +77,14 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
     toggle(tab) { return api.is(tab) ? (api.hide(), false) : api.show(tab); },
     /** Turn one page on (1) or back (-1), round the tabs. */
     turn(by) {
-      if (api.tab === 'trade') return false;                    // (somebody is waiting for your answer: src/tradepage.js)
+      if (LONE.has(api.tab)) return false;                    // (somebody is waiting for your answer: src/tradepage.js)
       const i = TABS.findIndex((t) => t.id === api.tab), n = TABS.length;
       return api.show(TABS[((i < 0 ? (by > 0 ? -1 : 0) : i) + by + n) % n].id);
     },
     /** Draw the page that is open again (something on it has changed). */
     render() { if (api.open) pages[api.tab]?.render?.(); },
     foot() {
-      const lone = api.tab === 'trade';      // (no other pages from there)
+      const lone = LONE.has(api.tab);      // (no other pages from there)
       foot.innerHTML = `<span>${esc(QUESTS.cover.title)}</span><span>${lone ? (pad() ? 'stick or D-pad move · right stick scrolls · A choose · B close' : 'arrows move · Enter chooses · Esc closes') : pad() ? 'LB RB pages · stick or D-pad move · right stick scrolls · A choose · B close' : '1 to 7 pages · arrows move · Enter chooses · Tab closes'}</span>`;
     },
     /** A key while the book is open. Returns true if the book dealt with it. */
@@ -90,7 +92,7 @@ export function makeHandbook({ $, nav, pages, name, onOpen = null, onClose = nul
       if (nav.key(e)) return true;
       if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type === 'text') return false;       // (a name being typed)
       const d = /^(Digit|Numpad)([1-7])$/.exec(e.code);
-      if (d) { if (api.tab !== 'trade') api.show(TABS[+d[2] - 1].id); return true; }
+      if (d) { if (!LONE.has(api.tab)) api.show(TABS[+d[2] - 1].id); return true; }
       if (api.tab === 'pack' && (e.code === 'KeyQ' || e.code === 'KeyE')) { pages.pack?.turn?.(e.code === 'KeyQ' ? -1 : 1); return true; }      // (the Pack's own sections: D-141)
       if (e.code === 'PageDown' || e.code === 'BracketRight') { api.turn(1); return true; }
       if (e.code === 'PageUp' || e.code === 'BracketLeft') { api.turn(-1); return true; }

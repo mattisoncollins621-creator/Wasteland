@@ -29,7 +29,7 @@ import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
 import { tableware } from './models/furniture.js';
 import { FOOD, spoon as foodSpoon } from './models/food.js';
 import { EAT } from './eat.js';
-import { markThing, bindOf, takeMarks, bloodied } from './blood.js';
+import { markThing, bindOf, takeMarks, bloodied, soil } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
 import { WEAR } from './wear.js';
@@ -97,6 +97,10 @@ const rollMesh = (scene) => { const m = new THREE.Mesh(new THREE.CylinderGeometr
 const TEND = { turns: 4.5, wide: 0.13, high: 0.075 };
 /** How far each bone of the back is brought up out of the kneel, in radians, for the lock of a door (D-158); the head comes down to it a little. */
 const UPRIGHT = [['spine_01', 0.34], ['spine_02', 0.3], ['spine_03', 0.24], ['neck_01', -0.16], ['Head', -0.3]], _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+/** How high the belt is on a body of size 1, metres from the ground, as it is modelled. */
+export const WAIST = 1.0;
+/** In a tub (D-160): how your legs lie, each from the hip and from the knee: forward, up and out to the side; and your feet. */
+const TUBBED = { thigh: [0.7, 0.7, 0.1], calf: [0.66, -0.75, -0.02], foot: [0.55, 0.8, 0.05] };
 export class PlayerBody {
   constructor(scene) {
     this.scene = scene; this.person = null; this.fists = false; this.always = false;
@@ -175,8 +179,10 @@ export class PlayerBody {
       A.rest = A.upper.position.clone();
       A.w = 0; A.set = false;
     }
-    this.look = look; if (hands) for (const s of ['l', 'r']) bloodied(this.arm[s].jointed?.mesh, red[s]); if (same && red.body) { bloodied(p.body, red.body); p.body.userData.marks.u.bS.value = this.scale; }
+    this.look = look; if (hands) for (const s of ['l', 'r']) bloodied(this.arm[s].jointed?.mesh, red[s]); if (same && red.body) { bloodied(p.body, red.body); p.body.userData.marks.u.bS.value = this.scale; } if (this.dirt) this.soil(this.dirt);
   }
+  /** What you have got on you, as src/clean.js sees it: on what you have on, over and under your belt, and on your hands. (Your head is not drawn for your own eyes.) D-160. */
+  soil(seen) { this.dirt = seen; const p = this.person; if (!p) return; soil(p.body, seen.top, seen.bottom, { waist: WAIST * this.scale, scale: this.scale }); for (const s of ['l', 'r']) { const m = this.arm[s].jointed?.mesh; if (m) soil(m, seen.hands); } }
   dispose() {
     if (this.gunObj) { this.scene.remove(this.gunObj); this.gunObj = null; this.gunKind = null; for (const c of this.empties?.list || []) c.obj.removeFromParent(); for (const m of Object.values(this.handRounds || {})) m.removeFromParent(); this.empties = this.handRounds = null; }
     for (const m of Object.values(this.barObjs || {})) this.scene.remove(m); this.barObjs = null; this.barObj = null;
@@ -295,6 +301,8 @@ export class PlayerBody {
     const sp = this.speed, W = this.weights, sit = !!player.sitting, swim = !!player.swimming, onLadder = player.ladder || null, climb = !!player.vaulting || !!onLadder;
     const want = { idle: 0, walk: 0, jog: 0, sprint: 0, sit: 0, crouch: 0, creep: 0, kneel: 0 };
     if (sit) want.sit = 1;
+    else if (player.washing?.kind === 'clothes') want.kneel = 1;      // down by the tub, to wash your clothes (D-160)
+    else if (player.washing && !player.washing.off) { want.crouch = player.washing.kind === 'pump' ? 0.3 : 0.16; want.idle = 1 - want.crouch; }      // bent over a trough or a basin
     else if (player.atLock && player.atLock.phase !== 'out') want.kneel = 1;      // down on a knee to a lock (D-158)
     else if (player.opening?.open) want.kneel = 1;      // down to a chest, on a knee, to get your fingers under its lid (D-156)
     else if (player.sick && !player.sick.off) { want.crouch = 0.55; want.idle = 0.45; }      // bent over with your hands on your knees (D-159)
@@ -325,7 +333,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.atLock || player.takedown;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.atLock || player.takedown || player.washing;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -338,6 +346,7 @@ export class PlayerBody {
       const sp0 = player.sitting.spot, f = player.sitting.forward, up = player.sitting.up;
       obj.rotation.set(0, sp0.yaw, 0);
       obj.position.set(sp0.seat.x + Math.sin(sp0.yaw) * f, sp0.seat.y + up, sp0.seat.z + Math.cos(sp0.yaw) * f);
+      if (player.washing?.kind === 'bath') this.tubbed(sp0);
     } else {
       // Placed by the neck as it is this frame, so the clips' leaning and swaying (a walk leans the chest forward, a
       // sprint more) moves the hips and legs under you and never brings the collar up under the camera. Standing, the
@@ -349,9 +358,9 @@ export class PlayerBody {
       obj.position.set(player.pos.x, feetY, player.pos.z);
       obj.updateMatrixWorld(true);
       // (On a knee at the lock of a door your back is up straight, with the keyhole before your chest: the clip's kneel is bent down over something on the ground. D-158.)
-      this.straight = (this.straight || 0) + ((player.atLock?.kind === 'door' && player.atLock.phase !== 'out' ? 1 : 0) - (this.straight || 0)) * Math.min(1, dt * 7);
+      this.straight = (this.straight || 0) + ((player.atLock?.kind === 'door' && player.atLock.phase !== 'out' ? 1 : player.washing?.kind === 'clothes' ? 0.55 : 0) - (this.straight || 0)) * Math.min(1, dt * 7);
       // (Being sick, it is bent the other way, over your knees: D-159.)
-      this.doubled = (this.doubled || 0) + ((player.sick && !player.sick.off ? 1 : 0) - (this.doubled || 0)) * Math.min(1, dt * 5);
+      this.doubled = (this.doubled || 0) + ((player.sick && !player.sick.off ? 1 : player.washing && !sit && !player.washing.off && player.washing.kind !== 'clothes' ? (player.washing.kind === 'pump' ? 0.5 : 0.36) : 0) - (this.doubled || 0)) * Math.min(1, dt * 5);
       if (this.straight > 0.01 || this.doubled > 0.01) { this.raised = []; _c.set(rx, 0, rz); for (const [k, a] of UPRIGHT) { const b = this.bones[k], p = b?.parent; if (!p) continue; this.raised.push([b, b.quaternion.clone()]); p.getWorldQuaternion(_q1); _q2.setFromAxisAngle(_c, a * (this.straight * W.kneel - 1.02 * this.doubled)); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); } }
       const n = this.bones.Head.getWorldPosition(_a);
       const lx = hy == null ? fx : -Math.sin(player.yaw), lz = hy == null ? fz : -Math.cos(player.yaw);      // (behind your eyes, the way you look)
@@ -386,7 +395,7 @@ export class PlayerBody {
       const k = Math.min(1, dt * SWAY.ease); S.x += (cl(ry * SWAY.turn) - S.x) * k; S.y += (cl(-rp * SWAY.turn) - S.y) * k;
     }
     if (!player.wields) this.barHad = false;
-    const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own, dt });
+    const goals = this.armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, own, dt }); player.washAt = this.washAt || null;
     this.goals = goals;                                              // (kept for the checks: where each hand was asked to be)
     if (this.gunAt) {
       if (!this.gunObj) {
@@ -441,9 +450,9 @@ export class PlayerBody {
   get armLength() { const A = this.arm?.r; return A?.l1 ? A.l1 + A.l2 : null; }
 
   armGoals(player, camera, { fx, fz, rx, rz, pitch, sit, swim, dt = 0 }) {
-    const out = { l: null, r: null }; this.barAt = null;
-    if (sit) return out;
-    const cam = camera.position, act = this.act;
+    const out = { l: null, r: null }; this.barAt = null; this.washAt = null;
+    if (sit && player.washing?.kind !== 'bath') return out;
+    const cam = sit ? this.eyeAt : camera.position, act = this.act;      // (sitting, your eyes are where your body has them; the camera comes to them after this)
     // The view's own directions, following the pitch by `follow` (1: glued to the view; 0: level with the ground).
     const frame = (follow) => {
       const pp = pitch * follow, c = Math.cos(pp), sn = Math.sin(pp);
@@ -535,6 +544,7 @@ export class PlayerBody {
     if (player.atLock) return this.lockGoals(player, out, { frame, at });      // (at a lock, with a pick: D-158)
     if (player.opening) return this.lidGoals(player, out, { frame, at, palmOn, dirn });      // (a chest's lid: D-156)
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
+    if (player.washing) return this.washGoals(player, out, { frame, at, palmOn, dirn });      // (at a pump, in a tub: D-160)
     if (player.sick) return player.sick.off ? out : this.sickGoals(player, out, { fx, fz, rx, rz, palmOn });      // (being sick: a hand on each knee, D-159)
     if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
@@ -912,6 +922,52 @@ export class PlayerBody {
     const G = foot.clone().addScaledVector(Yb, 0.095); out.r = palmOn(1, G.clone().addScaledVector(Rb, 0.036), Fb.clone().negate().addScaledVector(Yb, 0.12).normalize(), Rb.clone().negate(), 'grip', 1, gripAlong(0.036));
     const k = X.cork, cork = foot.clone().addScaledVector(Yb, 0.3 + 0.12 * smooth(0.86, 1, k)).addScaledVector(V.R, -0.1 * smooth(0.9, 1, k)); if (X.t < 1.25) { const w = smooth(0, 0.35, k), away = smooth(0.95, 1.25, X.t), p = at(V, -0.28, -0.4, 0.3).lerp(cork, w * (1 - away)); out.l = palmOn(-1, p.addScaledVector(UP, 0.012), dirn(V, 0.75, -0.05, 0.5), new THREE.Vector3(0, -1, 0).addScaledVector(V.R, 0.35).normalize(), 'grip', 1, 0.085); }
     this.eatAt = { C: foot, X1: Rb, Y1: Yb, Z1: Fb, base: 0 }; return out;
+  }
+  /**
+   * Sitting in the tub (D-160): the sitting pose is for a chair, so your back is laid against its end and your legs along it, your knees up out of the water and a little apart.
+   * (Each bone is turned from where the clip has it to where it should point; undone before the clips are played on, as your back is.)
+   */
+  tubbed(spot) {
+    const B = this.bones, sy = Math.sin(spot.yaw), cy = Math.cos(spot.yaw), dir = (v, sg) => new THREE.Vector3(sy * v[0] + cy * sg * v[2], v[1], cy * v[0] - sy * sg * v[2]).normalize(); this.raised ??= []; this.person.obj.updateMatrixWorld(true);
+    const aim = (name, kid, to) => { const b = B[name], k = B[kid]; if (!b || !k) return; const a = b.getWorldPosition(new THREE.Vector3()), from = k.getWorldPosition(new THREE.Vector3()).sub(a).normalize(); this.raised.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(_q1); _q2.setFromUnitVectors(from, to); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); };
+    const lay = B.spine_01; if (lay) { this.raised.push([lay, lay.quaternion.clone()]); lay.parent.getWorldQuaternion(_q1); _q2.setFromAxisAngle(new THREE.Vector3(cy, 0, -sy), -0.16); lay.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); lay.updateMatrixWorld(true); }
+    for (const [s, sg] of [['l', 1], ['r', -1]]) { aim(`thigh_${s}`, `calf_${s}`, dir(TUBBED.thigh, sg)); aim(`calf_${s}`, `foot_${s}`, dir(TUBBED.calf, sg)); aim(`foot_${s}`, `ball_${s}`, dir(TUBBED.foot, sg)); }
+  }
+  /**
+   * Washing (D-160, src/washing.js `hold`). At a pump: your right hand on its handle, your left cupped under the spout, then both rubbed together in the water, and up over your face.
+   * At a basin the same without the handle. In a tub: one hand along the other arm, held out over the water, then the other way about, then your face. Clothes: both hands on them, one
+   * holding them and the other rubbing it against them on the tub's near side.
+   */
+  washGoals(player, out, { frame, at, palmOn, dirn }) {
+    const H = player.washer?.hold(); if (!H) return out; const V = frame(0), L = frame(1), up = (x, y, z) => at(L, x, y, z);
+    // (Over your face: both palms to it, fingers up, rubbed up and down; what there is to see is the heels of your hands and your wrists.)
+    const face = (sg, t) => palmOn(sg, up(sg * 0.056, -0.1 + 0.028 * Math.sin(t * 9 + (sg > 0 ? 0.5 : 0)), 0.165), dirn(L, -sg * 0.24, 1, 0.1), dirn(L, -sg * 0.28, 0.1, -1), 'cup', 1, 0.1);
+    const mix = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; return { p: a.p.clone().lerp(b.p, k), f: a.f.clone().lerp(b.f, k).normalize(), n: a.n.clone().lerp(b.n, k).normalize(), hand: k > 0.5 ? b.hand : a.hand, w: a.w + (b.w - a.w) * k }; };
+    if (H.kind === 'bath') {
+      const s = H.side || 1, arm = (sg) => { const out0 = sg === -H.side; return out0; }, C = (x, y, z) => { const q = at(V, x, 0, z); q.y = H.y + y; return q; };
+      const held = (sg) => palmOn(sg, C(sg * 0.1 - sg * 0.02, 0.13, 0.5), dirn(V, -sg * 0.42, 0.06, 1), dirn(V, 0, -1, 0.05), 'relaxed', 1, 0.075);      // (the arm being washed: out ahead over the water)
+      const rub = 0.5 - 0.5 * Math.cos(H.t * 4.6), other = -s; void arm;
+      if (H.side) {
+        // (The other hand lies over it and goes up and down it, from the wrist toward the elbow, which hangs a little under the line to the shoulder.)
+        const A = this.arm[other < 0 ? 'l' : 'r'], g = held(other), w = g.p.clone(), ax = A.upper.getWorldPosition(new THREE.Vector3()).sub(w).normalize().addScaledVector(UP, -0.42).normalize(), p = w.addScaledVector(ax, 0.01 + 0.13 * rub), n = new THREE.Vector3(0, -1, 0).addScaledVector(V.R, -s * 0.35); n.addScaledVector(ax, -n.dot(ax)).normalize();
+        const f = V.R.clone().multiplyScalar(-s).addScaledVector(V.F, 0.5); f.addScaledVector(n, -f.dot(n)).normalize(); out[other < 0 ? 'l' : 'r'] = g; const k = Math.min(1, H.t / 0.5); out[s < 0 ? 'l' : 'r'] = { ...palmOn(s, p.addScaledVector(n, -0.047), f, n, 'cup', k, 0.085) }; this.washAt = p.clone(); return out;
+      }
+      for (const sg of [-1, 1]) out[sg < 0 ? 'l' : 'r'] = mix(palmOn(sg, C(sg * 0.13, 0.015, 0.36), dirn(V, -sg * 0.35, -0.05, 1), dirn(V, -sg * 0.3, 1, 0), 'cup', 1, 0.075), face(sg, H.t), H.face); return out;
+    }
+    if (H.kind === 'clothes') {
+      const C = H.at, r = H.rub - 0.5; out.l = palmOn(-1, C.clone().addScaledVector(V.R, -0.1).addScaledVector(UP, 0.035), dirn(V, 0.45, -0.1, 0.9), dirn(V, 0.15, -1, 0), 'cup', H.w, 0.085);
+      out.r = palmOn(1, C.clone().addScaledVector(V.R, 0.07 - 0.1 * r).addScaledVector(V.F, 0.085 * r).addScaledVector(UP, 0.045), dirn(V, -0.55, -0.1, 0.85), dirn(V, -0.15, -1, 0), 'cup', H.w, 0.085); return out;
+    }
+    const t = H.t, slide = 0.03 * Math.sin(t * 12), turn = 0.35 * Math.sin(t * 5.3);
+    // (Palm to palm in the water, each across the other, slid along and turned about.)
+    const rub = (sg) => { const f = dirn(V, -sg * 0.62, -0.1 + sg * 0.05, 0.78), n = dirn(V, -sg * 0.85, sg * (0.25 + 0.3 * turn), -0.4); return palmOn(sg, H.rub.clone().addScaledVector(f, sg * slide).addScaledVector(UP, sg * 0.004), f, n, 'cup', H.on, 0.1); };
+    out.l = rub(-1); out.r = rub(1);
+    if (H.handle && H.both < 1) {
+      // (Over the end of the handle, its line across your palm, and with it down and up.)
+      const D = H.handle.way.clone().normalize(), n = UP.clone().negate().addScaledVector(D, D.y).normalize(), f = new THREE.Vector3().crossVectors(D, n).normalize(); if (f.dot(V.F) < 0) f.negate(); const g = palmOn(1, H.handle.p.clone().addScaledVector(n, -0.016), f, n, 'grip', H.on, 0.09); out.r = mix(g, out.r, H.both);
+      const c = palmOn(-1, H.rub.clone().addScaledVector(V.R, -0.012).addScaledVector(UP, -0.05), dirn(V, 0.5, 0.05, 0.85), dirn(V, 0.1, 1, -0.1), 'cup', H.on, 0.085); out.l = mix(c, out.l, H.both);
+    }
+    if (H.face > 0) { out.l = mix(out.l, face(-1, t), H.face); out.r = mix(out.r, face(1, t), H.face); } return out;
   }
   /** Being sick (D-159, src/sick.js): a hand on each leg just over the knee, its fingers down and in, your weight on them. */
   sickGoals(player, out, { fx, fz, rx, rz, palmOn }) {

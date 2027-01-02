@@ -38,6 +38,7 @@ import { makeTallGrass } from '../grass.js';
 import { looseBoard } from '../models/street.js';
 import { Woodpile } from '../firewood.js';
 import { toolMesh } from '../work.js';
+import { PUMP, makePump, pumpHandle, pumpAt } from '../models/wash.js';
 
 const QUAY = 24, WATER = -1.7, BETTY = [0, -35], BEACH_X = -22.4;
 const PUB_AT = [-13, -16], PUB_ROT = Math.PI / 2;     // front on the same line as the houses (x = -8), 3 m from the next house
@@ -84,6 +85,8 @@ const QUAY_BENCH = [10.6, 20.4, -0.55];
 const WORKBENCH_AT = [7.7, 17.7, -0.35], onWorkbench = (u, v) => { const [x, z] = toWorld([u, v], [WORKBENCH_AT[0], WORKBENCH_AT[1]], WORKBENCH_AT[2]); return [x, WORKBENCH.top + 0.05, z]; };
 /** Faye's table in the square [x, z]: where she offers her favor (src/favors.js). */
 export const FAYE_TABLE = [-2.2, -28.2];
+/** The pump, at the corner of the square by the stalls: [x, z], and the way its front faces (D-160). */
+export const PUMP_AT = [6.7, -26.4, -Math.PI / 2 - 0.35];
 const onBench = ([x, z, rot], side) => { const [sx, sz] = toWorld([side, 0], [x, z], rot), [ax, az] = toWorld([side, 0.9], [x, z], rot); return { type: 'sit', pos: [sx, 0, sz], yaw: rot, approach: [ax, 0, az], seatH: 0.45 }; };
 /** Amos's stall in the square (step 6, D-092): where it stands [x, z] and how high its counter is. His goods lie
  *  on it in his hours (src/owners.js). */
@@ -396,6 +399,12 @@ export async function buildTown(settings) {
   const street = (obj, x, z, rotY, collider, r = 1.3, touch = false) => {
     a.place(obj, [x, 0, z], { rotY, collider, touch }); spotShade(x, z, 0.4, 0.4); keepClear.push([x, z, r]);
   };
+  // The pump, with the ground dark and wet about its trough. Its handle moves (src/washing.js), so it is not merged with the rest.
+  {
+    const [x, z, yaw] = PUMP_AT, s = Math.sin(yaw), c = Math.cos(yaw), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c], [tw, td, rim] = PUMP.trough; street(makePump(), x, z, yaw, [tw * 2 + 0.04, rim, td * 2 + 0.06], 1.5); { const [px, pz] = at(0, PUMP.pivot[2]); a.box([0.2, 1.4, 0.2], [px, 0.7, pz], { visible: false, rotY: yaw }); }
+    const handle = pumpHandle(), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; g.add(handle); g.traverse((o) => { o.castShadow = true; }); pumpAt(handle, 1); a.group.add(g); { const [wx, wz] = at(0, 0.35); spotShade(wx, wz, 1.0, 0.5); gp.circle('dirt', wx, wz, 0.9, 0.55); }
+    (a.basins ??= []).push({ kind: 'pump', at: [x, 0, z], yaw, out: td, handle }); mark('pump', x, 0, z, yaw);
+  }
   const lampAt = [];      // where each lantern's flame is, for the night's light (src/lamps.js)
   for (const [x, z] of [[4.05, -20], [-4.05, -9], [4.05, 2], [-4.05, 5.5], [-4.05, 22], [-13, -25.2], [13, -25.2]]) { street(S.makeLampPost({ pane: false }), x, z, 0, [0.45, 3.3, 0.45]); lampAt.push({ x, y: 3.16, z, ground: 0, pane: [S.POST_PANE.w, S.POST_PANE.h] }); }
   // The Cult has hung its banners on the lamp posts at the square's corners, out over the paving.

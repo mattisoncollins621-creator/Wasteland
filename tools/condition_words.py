@@ -39,12 +39,12 @@ for id, name in NAMES.items():
 self = {'filthy': S['Feeling filthy'], 'bloody': S['Feeling bloody'], 'clean': S['Clean again'], 'tipsy': S['Tipsy, when talking is easier'], 'drunk': bare(S['Being drunk']), 'drunkIn': inside(S['Being drunk'], 'Indoors'), 'sit': S['About to pass out'],
         'after': S['The morning after'], 'worn': S['Being worn out'], 'nod': S['Nodding off'], 'hungry': S['Hungry'], 'full': S['Ate too much'], 'fish': bare(S['Ate spoiled fish']), 'bad': inside(S['Ate spoiled fish'], 'Anything else spoiled'),
         'chilled': S['Chilled'], 'heavy': S['Carrying too much']}
-# Part 17. (Sections 8 to 12 are for the second half of the build: they are in the copy, and come in here when it does.)
+# Part 17, all of it.
 E = text[text.index('## Phase 4 words, part 17'):]; k = E.find('\n## ', 5); E = E[:k] if k > 0 else E
 def rows(s): return [[c.strip() for c in l.strip('|').split('|')] for l in s.splitlines() if l.startswith('| ')][1:]
 def lines(s): return [re.sub(r'\s*\((?:plainest|Only if they’re close\.)\)', '', x).strip() for x in s.split(' / ')]
 YOU = {'well': 'Well fed', 'hungry': 'Hungry', 'over': 'Ate too much', 'queasy': 'Ate something bad', 'rested': 'Well rested', 'tired': 'Tired', 'worn': 'Worn out', 'tipsy': 'Tipsy', 'drunk': 'Drunk', 'hungover': 'Hungover'}
-page = dict(rows(sec('1\\.', E))); you = {k: [v, page[v]] for k, v in YOU.items()}
+page = {**dict(rows(sec('1\\.', E))), **dict(rows(sec('8\\.', E)))}; you = {k: [v, page[v]] for k, v in {**YOU, 'clean': 'Clean', 'dirty': 'Dirty', 'filthy': 'Filthy', 'bloody': 'Bloody', 'chilled': 'Chilled'}.items()}
 T2 = said(sec('2\\.', E)); folkSick = [{'text': lines(x)[0], **({'close': True} if 'Only if they’re close' in x else {})} for x in T2['Townsfolk who see it'].split(' / ')]
 sick = {'self': lines(T2['Jonah or Wren, right after']), 'folk': folkSick, 'lottie': T2['Lottie, when it’s her floor'], 'drunk': lines(T2['A drunk townsperson, after they’ve been sick'])}
 T3 = sec('3\\.', E); HOMES, GOES = said(T3[:T3.index('**What you can say**')]), said(T3[T3.index('**You go**'):]); WHO = {'any': 'Anybody', 'gus': 'Gus', 'remy': 'Remy', 'nola': 'Nola'}
@@ -55,6 +55,23 @@ slur = [lines(l[2:])[0] for l in sec('4\\.', E).splitlines() if l.startswith('- 
 D5 = dict(rows(sec('5\\.', E))); dark = {'drink': [D5['Out cold drunk, going dark'], D5['Waking up where you fell']], 'sleep': [D5['Nodding off standing up'], D5['Waking up from that']]}
 S6 = sec('6\\.', E); R6, SELL = dict(rows(S6)), said(S6); bad = {'word': R6['After its name'].strip('()'), 'names': {'fresh_fish': R6['Fresh fish, once it’s spoiled'].split(' (')[0]}, 'says': R6['What the Pack says, for anything spoiled']}
 rot = {'amos': SELL['Amos'], 'lottie': SELL['Lottie'], 'drifter': SELL['The drifter']}; ground = re.search(r'The button: (.*)', sec('7\\.', E)).group(1).strip()
+# Dirt, blood and washing (D-160): part 17, sections 9 to 12, and Lottie's bath and laundry (part 5).
+S9 = sec('9\\.', E); on = re.findall(r'\(([a-z]+)\)', S9)[:3]; assert on == ['dirty', 'bloody', 'damp'], on
+W10 = dict(rows(sec('10\\.', E))); wash = {'pump': W10['The pump'], 'stand': W10['The washstand'], 'home': W10['The tub at home'], 'lottie': W10['The tub at Lottie’s']}
+S11 = sec('11\\.', E); R11 = dict(rows(S11)); dry = re.search(r'she says, (“[^”]*”)', S11).group(1)
+T12 = said(sec('12\\.', E)); smell = {'any': lines(re.sub(r'\s*\(Part 4’s line\.\)', '', T12['Anybody'])), **{k: T12[v] for k, v in {'gus': 'Gus', 'remy': 'Remy', 'nola': 'Nola'}.items()}}
+LB = sec('Lottie’s bath and laundry'); q = '(“[^”]*”)'
+def lot(a, b=None): i = LB.index(a) + len(a); m = re.match(r'[^“]*', LB[i:]); r = LB[i:].split('\n')[0]; r = r[:r.index(b)] if b else r; return re.sub(r'^.*?Lottie: ', '', r).strip()
+bath = {'ask': re.search(r'1\. ' + q, LB).group(1), 'first': lot('1. “Do you do baths?” → (once)', ' Every time after'), 'again': re.search(r'Every time after, Lottie: ' + q, LB).group(1),
+        'yes': re.search(r'\(Betties\) ' + q + r' → \(once\) Lottie: “Boots', LB).group(1), 'boots': lot('“I’ll take one.” → (once)'), 'no': '“Not today.”', 'suit': re.search(r'“Not today\.” → Lottie: ' + q, LB).group(1), 'neighbors': re.search(r'If they’re filthy, once: ' + q, LB).group(1),
+        'after': {'filthy': lot('if they went in filthy, (once)'), 'bloody': lot('if they went in bloody, (once)'), 'any': lot('any other time,')}, 'cold': re.search(r'for a bath, Lottie: ' + q, LB).group(1)}
+L2 = LB[LB.index('2. “Can you wash'):LB.index('3. “Do you have a room')]
+laundry = {'ask': '“Can you wash some clothes?”', 'first': lot('2. “Can you wash some clothes?” → (once)', ' Every time after'), 'again': re.search(r'Every time after, Lottie: ' + q, L2).group(1), 'blood': lot('before the player pays → (once)'),
+           'here': '“Here.”', 'basket': lot('“Here.” → (once)'), 'only': re.search(r'the only outfit they’ve got → Lottie: ' + q, L2).group(1), 'clean': re.search(r'nothing’s dirty → Lottie: ' + q, L2).group(1),
+           'early': re.search(r'before morning, Lottie: ' + q, L2).group(1), 'dry': dry, 'crab': re.search(r'Picking them up, \(once\) Lottie: ' + q, L2).group(1), 'done': re.search(r'Picking them up.*Every time after, Lottie: ' + q, L2).group(1), 'cold': re.search(r'For anything else, Lottie: ' + q, LB).group(1),
+           'page': {'company': R11['Company heading'], 'aside': R11['Aside under it'], 'plain': R11['Plain heading'], 'button': R11['The button'], 'at': R11['After the name of clothes she has'].strip('()')}}
+room = {'ask': '“Do you have a room?”', 'says': lot('3. “Do you have a room?” → ')}
+for w in (bath['no'], laundry['ask'], laundry['here'], room['ask']): assert w in LB, w
 out = {'about': 'How you are (phase 4, build 8, D-159). Made by tools/condition_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. day: only by day; only: a sign or a lamp; betty: only in the square, going by her.',
-       'rest': 3, 'folk': {k: folk(P[v]) for k, v in states.items()}, 'several': folk(P['More than one at once']), 'own': own, 'bump': bump, 'weave': weave, 'self': self, 'you': you, 'sick': sick, 'watch': watch, 'slur': slur, 'dark': dark, 'bad': bad, 'rot': rot, 'ground': ground}
+       'rest': 3, 'folk': {k: folk(P[v]) for k, v in states.items()}, 'several': folk(P['More than one at once']), 'own': own, 'bump': bump, 'weave': weave, 'self': self, 'you': you, 'sick': sick, 'watch': watch, 'slur': slur, 'dark': dark, 'bad': bad, 'rot': rot, 'ground': ground, 'on': on, 'wash': wash, 'smell': smell, 'bath': bath, 'laundry': laundry, 'room': room}
 (root / 'src/data/condition.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')

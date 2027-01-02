@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { box, shared, lambert } from './kit.js';
 import { M } from './materials.js';
+import { waterPaint } from './wash.js';
 import { FOOD, FOOD_KINDS } from './food.js';
 import { makePick, makePadlock, makePlug, makeStaple } from './locks.js';
 
@@ -283,6 +284,7 @@ export function makeWashstand() {
   add(g, box(0.5, 0.03, 0.4, M.bleached(), { pos: [0, 0.2, 0] }));
   const basin = lathe([[0, 0], [0.11, 0], [0.17, 0.09], [0.16, 0.095], [0.1, 0.01], [0, 0.01]], M.pewter());
   basin.position.y = 0.8; g.add(basin);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20).rotateX(-Math.PI / 2), waterPaint()); water.position.y = 0.872; g.add(water);      // (to wash in: D-160)
   return g;
 }
 

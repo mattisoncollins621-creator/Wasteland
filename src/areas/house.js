@@ -12,6 +12,7 @@ import { looseBoard } from '../models/street.js';
 import { M } from '../models/materials.js';
 import * as F from '../models/furniture.js';
 import * as HM from '../models/home.js';
+import { TUB } from '../models/wash.js';
 import { shell, window, frontDoor, stairs, toWorld, ceilingBulb } from './interior.js';
 import { houseExit } from './town.js';
 
@@ -67,6 +68,8 @@ export async function buildHouse(index = 0) {
   a.place(F.makeDrawers(), [s * (W / 2 - 0.25), H, 2.6], { rotY: -s * Math.PI / 2 }); look(F.makeLinen(), [s * (W / 2 - 0.27), H + 0.94, 2.6], -s * Math.PI / 2);
   a.place(F.makeWashstand(), [s * 1.2, H, D / 2 - 0.3], { rotY: Math.PI });           // between two front windows
   a.place(HM.makeTinTub(), [-s * 0.25, H, D / 2 - 0.5], { rotY: s > 0 ? Math.PI : 0, collider: [1.4, 0.5, 0.8] });   // its bucket away from the washstand
+  a.basins = [{ kind: 'home', at: [-s * 0.25, H, D / 2 - 0.5], yaw: Math.PI, out: 0.36, floor: TUB.floor }, { kind: 'stand', at: [s * 1.2, H, D / 2 - 0.3], yaw: Math.PI, out: 0.225, top: 0.88 }];      // (to wash at, and in: src/washing.js, D-160)
+  a.warm = [[chx, 0, chz]];
   { const m = wearMark('water_ring', 0.8); m.rotation.x = -Math.PI / 2; m.position.set(-s * 0.3, H + 0.004, D / 2 - 1.15); look(m, [0, 0, 0]); }   // splashes in front of the tub
   ceilingBulb(a, look, [s * 1.2, 2 * H - 0.2, 0], 0.6);
   look(makeRug(1.2), [s * 1.6, H, 0.3]);

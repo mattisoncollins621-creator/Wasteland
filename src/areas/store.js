@@ -50,7 +50,7 @@ export async function buildStore() {
   a.place(F.makeNightstand(), [-2.2, 0, -D / 2 + 0.3]);
   const CHEST_AT = [-0.17, 0, -D / 2 + 0.45]; a.chest('amos', CHEST_AT, { padlock: true });      // (by the back wall, past Junie's bed, where there is room to stand in front of it: D-156)
   const [sx, sz] = STORE_OPENINGS.pipe;                                            // the stove, under the roof pipe
-  a.place(H_.makeStove(H), [sx - H_.STOVE_PIPE[0], 0, sz - H_.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] });
+  a.place(H_.makeStove(H), [sx - H_.STOVE_PIPE[0], 0, sz - H_.STOVE_PIPE[1]], { collider: [0.8, 0.9, 0.6] }); a.warm = [[sx, 0, sz]];
   a.place(H_.makeDrySink(), [2.75, 0, PZ - 0.4], { rotY: Math.PI });                // against the new wall (clear of its rail), facing the room
   // Electric bulbs on the plant (D-058): one over the shop floor in front of the counter, one in the back room.
   ceilingBulb(a, look, [0.2, H, 1.7], 0.85);

@@ -10,6 +10,7 @@ import { makeVisitorCenter } from './visitor.js';
 import { makeTidalPlant } from './tidal.js';
 import { makeCrate } from './crate.js';
 import { makeDoor, makeRailing } from './door.js';
+import { makeBasket, makePump, makeTowel, pumpAt, pumpHandle, tubWater, TUB } from './wash.js';
 import { makePadlock, makePick, makePickRoll, makeLockPlate, makePlug, makeStaple, makeTurner, rollPlaces } from './locks.js';
 import * as F from './furniture.js';
 import * as S from './street.js';
@@ -40,6 +41,10 @@ export const CATALOG = [
   ['Home', 'Cast-iron stove', 'HM.makeStove(2.4)', () => HM.makeStove(2.4), 'src/models/home.js. Pipe to the given height at STOVE_PIPE; place it under a chimney'],
   ['Home', 'Kitchen dresser and dry sink', 'HM.makeDrySink()', HM.makeDrySink, '1.2 m wide, against a wall at -z'],
   ['Home', 'Tin bathtub', 'HM.makeTinTub()', HM.makeTinTub, 'With a bucket'],
+  ['Home', 'Tin bathtub, filled', 'HM.makeTinTub(), tubWater()', () => { const g = new THREE.Group(), w = tubWater(); w.position.y = TUB.high; g.add(HM.makeTinTub(), w); return g; }, 'Soapy water in it (src/washing.js)'],
+  ['Home', 'Laundry basket', 'makeBasket()', makeBasket, 'Lottie\'s, by the bath room door'],
+  ['Home', 'Towel on a peg', 'makeTowel()', makeTowel, 'In Lottie\'s bath room'],
+  ['Street', 'The pump', 'makePump(), pumpHandle()', () => { const g = new THREE.Group(), h = pumpHandle(); pumpAt(h, 0.4); g.add(makePump(), h); return g; }, 'In the square; its handle moves (src/washing.js)'],
   ['Home', 'Privy', 'HM.makePrivy()', HM.makePrivy, 'Outhouse, door ajar, front +z'],
   ['Furniture', 'Table', 'F.makeTable()', F.makeTable, 'src/models/furniture.js. Top at 0.76 m'],
   ['Furniture', 'Chair', 'F.makeChair()', F.makeChair, 'Seat 0.45 m, back at -z'],

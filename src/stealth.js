@@ -8,6 +8,10 @@ import { clock } from './clock.js';
 import { hears } from './senses.js';
 import { keyOf } from './witness.js';
 import W from './data/stealth.json';
+import CONDITION from './data/condition.json';
+
+/** Somebody filthy is smelled before they are seen (D-160): metres, how long it takes somebody right beside you to notice, and seconds until the same one does again. */
+export const SMELL = { from: 3.4, secs: 1.5, again: 40 };
 
 /**
  * night    hours in which somebody about in the dark is something to look into; on the watch or not
@@ -63,19 +67,19 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
     const want = STEALTH.search[isWatch(n) ? 0 : 1]; while (H.length < want) { const a = Math.random() * 6.2832, r = rand(...STEALTH.round); H.push({ x: at.x + Math.sin(a) * r, y: at.y, z: at.z + Math.cos(a) * r }); } return H.slice(0, want);
   }
   /**
-   * Something for `n` to go on: `kind` is what it was ('step', 'creak', 'crash', 'thud', 'whistle', 'glimpse', 'lamp', 'broken', 'bump', 'blow', 'woke'), `at` where. Returns the step of the ladder they are on, or 0.
+   * Something for `n` to go on: `kind` is what it was ('step', 'creak', 'crash', 'thud', 'whistle', 'glimpse', 'lamp', 'broken', 'bump', 'blow', 'woke', 'smell'), `at` where. Returns the step of the ladder they are on, or 0.
    */
   function clue(n, at, kind) {
     if (!api.on || !free(n) || player.down) return 0; const night = dark_(), room = mine(n), home = area().id !== 'town';
     // (By day a noise in the street is a noise in the street.)
-    if (!night && !room) { if (LOUD.has(kind) && kind !== 'bump' && !wary.has(n)) { n.crashAt = { x: at.x, y: at.y ?? 1, z: at.z, t: 3 }; if (!api.dayT || now - api.dayT > 6) { const t = kind === 'whistle' ? one(W.folk.whistle) : kind === 'thud' ? one(W.folk.thrown) : null; if (t && !isWatch(n) && speak(n, t)) api.dayT = now; } } return 0; }
+    if (!night && !room && kind !== 'smell') { if (LOUD.has(kind) && kind !== 'bump' && !wary.has(n)) { n.crashAt = { x: at.x, y: at.y ?? 1, z: at.z, t: 3 }; if (!api.dayT || now - api.dayT > 6) { const t = kind === 'whistle' ? one(W.folk.whistle) : kind === 'thud' ? one(W.folk.thrown) : null; if (t && !isWatch(n) && speak(n, t)) api.dayT = now; } } return 0; }
     if (kind === 'step' && (n.seesHero > 0 || (home && !room))) return 0;            // (whom they can see is no mystery, and people walk about in a pub)
     // (Somebody walking along upright with a light, or home of an evening, is only somebody walking along.)
     if (kind === 'step' && !room && (carries() || (!isWatch(n) && !player.crouched && clock.hour > 12 && clock.hour < 22.5))) return 0;
     const w = wary.get(n); at = { x: at.x, y: at.y ?? n.obj.position.y, z: at.z };
     if (w) { w.at = at; w.last = now; if (kind === 'glimpse') w.half = true; if (w.stage === 1 && w.t > STEALTH.more) w.come = true; else if (w.stage === 2) { w.more = true; if (w.there == null && kind !== 'step') go(n, w, at); } else if (w.stage === 3) { w.left = [...places(at, n).slice(0, 1), ...w.left].slice(0, 4); } return w.stage; }
-    const v = { n, stage: 1, t: 0, for: rand(...STEALTH.wonder), at, kind, half: kind === 'glimpse', come: LOUD.has(kind) && (isWatch(n) || room || kind !== 'bump'), more: false, said: null, last: now, night: nightNo(), home }; wary.set(n, v); hold(n); turnTo(n, at);
-    v.said = kind === 'lamp' ? (isWatch(n) ? own(W.watch.lampOut, n) : one(W.folk.lampOut)) : kind === 'broken' ? (isWatch(n) ? own(W.watch.broken, n) : one(W.folk.lampShot)) : isWatch(n) ? one(W.watch.hear) : kind === 'whistle' ? one(W.folk.whistle) : (kind === 'crash' || kind === 'thud') ? one(W.folk.thrown) : one(W.folk.hear);
+    const v = { n, stage: 1, t: 0, for: rand(...STEALTH.wonder), at, kind, half: kind === 'glimpse', come: kind === 'smell' || (LOUD.has(kind) && (isWatch(n) || room || kind !== 'bump')), more: false, said: null, last: now, night: nightNo(), home }; wary.set(n, v); hold(n); turnTo(n, at);
+    v.said = kind === 'smell' ? (isWatch(n) ? own({ ...CONDITION.smell, any: one(CONDITION.smell.any) }, n) : one(CONDITION.smell.any)) : kind === 'lamp' ? (isWatch(n) ? own(W.watch.lampOut, n) : one(W.folk.lampOut)) : kind === 'broken' ? (isWatch(n) ? own(W.watch.broken, n) : one(W.folk.lampShot)) : isWatch(n) ? one(W.watch.hear) : kind === 'whistle' ? one(W.folk.whistle) : (kind === 'crash' || kind === 'thud') ? one(W.folk.thrown) : one(W.folk.hear);
     v.sayAt = rand(0.35, 0.9) + (wary.size - 1) * 0.5; return 1;
   }
   /** Somebody who is not on the watch only comes over if it is near, and no more than two of them at a time. */
@@ -222,7 +226,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
       together(dt); lamps(dt); sleepers(dt);
       if ((thinks -= dt) > 0) return; thinks = 0.25; fresh();
       // Half seen: more than a glance at somebody low in the dark, and then no more of them.
-      const low = player.crouched || player.cover < 1 || !!law.roomAt(a);
+      const low = player.crouched || player.cover < 1 || !!law.roomAt(a); if (low && api.reeks?.()) smelled(a);
       for (const n of a.npcs) {
         if (n.gunman) { gunman(n); continue; } const A = n.aware || 0, was = n.glimpsed || 0; if (n.seesHero > 0 && A > was) n.glimpsed = A; else if (A < 0.05) n.glimpsed = 0; else if (A < was - 0.12) { n.glimpsed = 0; if (was >= STEALTH.glimpse && was < 1 && low && !(n.seesHero > 0) && n.sawAt) clue(n, n.sawAt, 'glimpse'); }
         if (n.seesHero > 0) { (n.sawAt ??= {}).x = player.pos.x; n.sawAt.y = player.pos.y - 0.9; n.sawAt.z = player.pos.z; }
@@ -231,6 +235,14 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
       }
     },
   };
+  /** You are hiding, and they can smell you (D-160): the nearer the sooner, and not through a wall. */
+  function smelled(a) {
+    for (const n of a.npcs) {
+      const d = flat(n.obj.position, player.pos), near = d < SMELL.from && Math.abs(n.obj.position.y + 0.9 - player.pos.y) < 1.6 && free(n) && !n.asleep && !(n.seesHero > 0) && !n.drunk; if (!near) { if (n.nosed) n.nosed = Math.max(0, n.nosed - 0.1); continue; }
+      if (now < (n.smeltAt || -1e9) + SMELL.again) continue; const p = player.pos, q = n.obj.position; if (!a.lineOfSight([q.x, q.y + 1.5, q.z], [p.x, p.y, p.z])) continue;
+      if ((n.nosed = (n.nosed || 0) + 0.25 * (1.25 - d / SMELL.from) / SMELL.secs) < 1) continue; n.nosed = 0; n.smeltAt = now; api.smelt = (api.smelt || 0) + 1; if (clue(n, player.pos, 'smell')) api.onSmell?.(n);
+    }
+  }
   /** Whether you are by something that is theirs. */
   const about = (n) => { const a = area(), w = id(n); if (a.keeper === w || a.private?.some((z) => z.owners.includes(w))) return true; return a.id === 'town' && w === 'amos' && api.stall && Math.hypot(player.pos.x - api.stall[0], player.pos.z - api.stall[1]) < 4.2; };
   /** The drifter, who wants you dead, and has his own way of looking (src/npc.js): what he says as he does. */

@@ -16,6 +16,8 @@ import { makeStewPot, makeChalkboard } from '../models/camp.js';
 import { shelfPrice } from '../trade.js';
 import TRADE_WORDS from '../data/trade.json';
 import { ceilingBulb, stairRail } from './interior.js';
+import * as HM from '../models/home.js';
+import { BATH, TUB, makeBasket, makeTowel } from '../models/wash.js';
 
 const W = 12, D = 10, H = 3.2;   // room width, depth, floor-to-floor height
 
@@ -41,14 +43,18 @@ export async function buildPub() {
 
   // --- The room: floor, walls, ceiling ---
   solid([W, 0.4, D], [0, -0.2, 0], M.floorBoards());
-  solid([W + 0.4, 2 * H, 0.2], [0, H, -D / 2 - 0.1], M.siding(), { swap: true });
+  // (The back wall has a way through to Lottie's bath room in it, past the end of the bar: D-160.)
+  const [bdx, bdw, bdh] = BATH.door, bd0 = bdx - bdw / 2, bd1 = bdx + bdw / 2;
+  solid([bd0 + W / 2 + 0.2, 2 * H, 0.2], [(bd0 - W / 2 - 0.2) / 2, H, -D / 2 - 0.1], M.siding(), { swap: true }); solid([W / 2 + 0.2 - bd1, 2 * H, 0.2], [(bd1 + W / 2 + 0.2) / 2, H, -D / 2 - 0.1], M.siding(), { swap: true });
+  solid([bdw, 2 * H - bdh, 0.2], [bdx, (2 * H + bdh) / 2, -D / 2 - 0.1], M.siding(), { swap: true, nav: false });
   solid([W + 0.4, 2 * H, 0.2], [0, H, D / 2 + 0.1], M.siding(), { swap: true });
   solid([0.2, 2 * H, D], [-W / 2 - 0.1, H, 0], M.siding(), { swap: true });
   solid([0.2, 2 * H, D], [W / 2 + 0.1, H, 0], M.siding(), { swap: true });
   solid([W, 0.2, D], [0, 2 * H + 0.1, 0], M.boards(), { nav: false });
   // Sage wainscoting with a rail on both floors, beams under each ceiling, posts in the corners.
   for (const y0 of [0, H]) {
-    for (const [w, d, x, z] of [[W, 0.03, 0, -D / 2 + 0.015], [W, 0.03, 0, D / 2 - 0.015], [0.03, D, -W / 2 + 0.015, 0], [0.03, D, W / 2 - 0.015, 0]]) {
+    const north = y0 ? [[W, 0.03, 0, -D / 2 + 0.015]] : [[bd0 - 0.1 + W / 2, 0.03, (bd0 - 0.1 - W / 2) / 2, -D / 2 + 0.015]];
+    for (const [w, d, x, z] of [...north, [W, 0.03, 0, D / 2 - 0.015], [0.03, D, -W / 2 + 0.015, 0], [0.03, D, W / 2 - 0.015, 0]]) {
       look(box(w, 1.0, d, M.sage(), { tile: 1.6, swap: true }), [x, y0 + 0.5, z]);
       look(box(w + (w > d ? 0 : 0.04), 0.06, d + (d > w ? 0 : 0.04), M.drift()), [x, y0 + 1.02, z]);
     }
@@ -71,7 +77,7 @@ export async function buildPub() {
   win('east', 0.3, 1.65); win('east', 3.6, 1.65); win('south', -0.5, 1.65); win('south', 4.6, 1.65);
   win('north', 0.65, H + 1.75); win('north', 2.95, H + 1.75); win('north', -3.0, H + 1.75);
   // The windows added outside on Dec 16, matched here: the north wall either side of the bar, the stairwell wall.
-  win('north', -3.6, 1.65); win('north', 4.4, 1.65); win('west', -3.2, 1.65); win('west', -3.5, H + 1.65); win('west', 2.0, H + 1.65); win('east', -1, H + 1.65); win('east', 2.8, H + 1.65); win('south', -1.2, H + 1.65); win('south', 3.6, H + 1.65);
+  win('north', -3.6, 1.65); win('west', -3.2, 1.65); win('west', -3.5, H + 1.65); win('west', 2.0, H + 1.65); win('east', -1, H + 1.65); win('east', 2.8, H + 1.65); win('south', -1.2, H + 1.65); win('south', 3.6, H + 1.65);
 
   // --- Upper floor, the stairwell along the west wall, the staircase ---
   const sx0 = -W / 2, sx1 = -W / 2 + 1.5;
@@ -145,6 +151,24 @@ export async function buildPub() {
   for (const side of [-0.35, 0.35]) {
     const s = toWorld([side, 0], benchAt, benchRot), ap = toWorld([side, 0.9], benchAt, benchRot);
     seats.push([[s[0], 0, s[1]], benchRot, [ap[0], 0, ap[1]], 0.45]);
+  }
+
+  // --- Out back, behind the stove: the bath (D-160). A door past the end of the bar, a stove to heat the water, the tin tub behind it, and her laundry basket by the door. ---
+  {
+    const [x0, x1] = BATH.x, [, z1] = BATH.z, w = x1 - x0, cx = (x0 + x1) / 2, zb = -D / 2, d = zb - z1, cz = (zb + z1) / 2, h = BATH.high;
+    solid([w, 0.4, d], [cx, -0.2, cz], M.floorBoards()); solid([w, h, 0.12], [cx, h / 2, z1 + 0.06], M.boards(), { swap: true }); for (const x of [x0 + 0.06, x1 - 0.06]) solid([0.12, h, d - 0.2], [x, h / 2, cz - 0.1], M.boards(), { swap: true });
+    solid([w, 0.14, d - 0.2], [cx, h + 0.07, cz - 0.1], M.boards(), { nav: false });
+    for (const x of [x0 + 0.17, x1 - 0.17]) look(box(0.1, h, 0.1, M.drift()), [x, h / 2, z1 + 0.17]); look(box(w - 0.24, 0.12, 0.05, M.drift()), [cx, 0.06, z1 + 0.145]);
+    // The frame of the door, and its leaf, which stands open until somebody is in the tub.
+    for (const s of [-1, 1]) look(box(0.1, bdh + 0.1, 0.26, M.drift()), [bdx + s * (bdw / 2 + 0.03), (bdh + 0.1) / 2, zb - 0.1]); look(box(bdw + 0.22, 0.1, 0.28, M.drift()), [bdx, bdh + 0.05, zb - 0.1]);
+    const leaf = new THREE.Group(), lw = bdw - 0.05; leaf.name = 'bath door'; leaf.add(box(lw, bdh - 0.03, 0.04, M.greenPaint(), { pos: [-lw / 2, bdh / 2, 0] })); for (const y of [0.3, bdh - 0.34]) for (const z of [-0.032, 0.032]) leaf.add(box(lw - 0.1, 0.12, 0.024, M.greenPaintDark(), { pos: [-lw / 2, y, z] })); for (const z of [-0.035, 0.035]) leaf.add(box(0.05, 0.13, 0.03, M.iron(), { pos: [-lw + 0.08, 0.98, z] }));
+    leaf.position.set(bd1 - 0.025, 0, zb - 0.16); leaf.traverse((o) => { if (o.isMesh) o.castShadow = false; }); a.group.add(leaf); a.bathDoor = { leaf, at(u) { leaf.rotation.y = -1.62 * u; } }; a.bathDoor.at(1);
+    // Inside: the stove with its back to the pub's wall, the tub, a stool for your clothes, towels on pegs, and a small high window.
+    a.place(HM.makeStove(h), [BATH.stove[0], 0, BATH.stove[1]], { rotY: Math.PI, collider: [0.76, 0.9, 0.6] }); a.place(HM.makeTinTub(), [BATH.tub[0], 0, BATH.tub[1]], { collider: [1.36, 0.5, 0.74] }); seat(F.makeStool(), [5.5, 0, -7.45]);
+    for (const [z, y] of [[-6.55, 1.55], [-7.0, 1.55]]) look(makeTowel(), [x1 - 0.13, y, z], -Math.PI / 2); ring(4.3, 0, -6.72, 0.7);
+    const o = new THREE.Group(); o.add(box(0.72, 0.56, 0.04, M.sage(), { tile: 1.6 })); o.add(panel(0.56, 0.4, M.window4(), 0.04).translateZ(0.025)); o.add(box(0.82, 0.05, 0.12, M.drift(), { pos: [0, -0.3, 0.05] })); look(o, [BATH.window, 1.72, z1 + 0.14]);
+    ceilingBulb(a, look, [4.75, h, -6.6], 0.42, { range: 5 }); a.place(makeBasket(), [4.45, 0, -4.62], { collider: [0.5, 0.35, 0.5], nav: false });
+    a.warm = [[W / 2 - 0.35, 0, -2.6], [BATH.stove[0], 0, BATH.stove[1]]]; a.basins = [{ kind: 'lottie', at: [BATH.tub[0], 0, BATH.tub[1]], yaw: 0, out: 0.35, floor: TUB.floor, door: (u) => a.bathDoor.at(u) }, { kind: 'stand', at: [W / 2 - 0.3, H, 1.5], yaw: -Math.PI / 2, out: 0.225, top: 0.88 }];
   }
 
   // --- Upstairs: three beds along the north wall, bedside tables, drawers, a chest, a washstand, a small table ---
