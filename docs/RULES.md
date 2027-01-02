@@ -10,7 +10,7 @@ Audited on 2026-12-15 (D-036); the art rules and groundwork checks were added on
 | --- | --- |
 | Phase 1 does not start until Matt has tried the test scene on the Chromebook and signed off on the brief | Nothing from the eight foundation systems is in the repository. Checked by hand at the Dec 15 audit |
 | Open decisions go to Matt as question cards in chat, not as lists in a doc | By hand |
-| Every report says what could not be tested (sound, the Chromebook) and what Matt needs to check | By hand |
+| Every report says what could not be tested (sound, the laptop) and what Matt needs to check | By hand |
 | The plan doc is updated as decisions are made; DECISIONS.md gets an entry | By hand; ARCHITECTURE.md had fallen behind and was rewritten at the audit |
 | Matt sees each new asset before it is treated as done | Pictures of every new model go to Matt in chat |
 | Only freely redistributable files go in the repository; each has a row in docs/ASSETS.md | By hand. Meshy shapes are owned outright (paid plan, Dec 15) |
@@ -23,7 +23,9 @@ Audited on 2026-12-15 (D-036); the art rules and groundwork checks were added on
 | No "stand here": every routine step is a visible action at a real object | A test follows each person through a day | Phase 1 (system 4). The test scene still has 53 "stand" spots in town and 6 in the pub as filler |
 | Quests only point at people and objects that exist | Build (the lint, over `src/data/talk.json` and `src/data/quests.json`: every node a line goes to, every condition and action, every person, and every fact and ending the quest's code speaks of is there) | Passing for the pamphlets quest (D-096) |
 
-## Performance budget (Acer Chromebook 315, default settings)
+## Performance budget (set on the Acer Chromebook 315, default settings)
+
+The Chromebook is not tested any more (Matt, Jan 2, D-162): these are the figures it last gave, and the simpler setting stays for weak machines. What counts now is a steady frame rate on Matt's laptop; phase 5's hard test is that with the whole town in.
 
 | Rule | Check | State |
 | --- | --- | --- |

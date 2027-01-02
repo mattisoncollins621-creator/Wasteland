@@ -4497,6 +4497,12 @@ Matt, Dec 26: "when we do build the other areas, should we just make it all one 
 - **To try them out:** `?picks=3` in the address gives every skill three picks (1 to 8).
 - **Mine, for Matt to overrule:** every number in `GROW`, `PERK`, `DROP`, `BIND`, `TRIP` and `LESSON`; the money and the clothes of each background; who counts as old enough to remember you; that E is the trip.
 
+**D-162. The Chromebook is not tested any more (Matt, by way of the Story chat, Jan 2).** He has a much better laptop now.
+
+- The simpler setting stays in the game, for weak machines. No build is judged by the Chromebook or held up for it, and there is no Chromebook check at the end of a build or a phase.
+- Phase 5's hard test is a steady frame rate on his laptop with the whole town in.
+- **To raise with him when phase 5 is planned:** two limits the Chromebook set. The cap of 30 frames a second: it is what the game starts with (`settings.fps` in `src/config.js`); "Stronger computer" in the menu already takes it off, so the question is what the game should start with. And 25 different looks on screen at once (D-131), which is as many as were tried and not where it broke: it needs a run on the laptop first.
+
 ## Open items
 
 - **After D-161, for Matt's eyes, ears and hands:** the three sounds; whether a first perk comes after about an hour of playing as he plays; the pages on the controller; the trip, both lessons and bandaging himself in motion; how slowed time feels with the mouse and with the stick; whether long falls are fair; whether six seconds of breath is right for aiming and for swimming; and which perks nobody would pick.
