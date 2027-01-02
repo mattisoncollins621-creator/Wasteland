@@ -15,6 +15,8 @@ import { CLIMB, ladderInfo, onLadder } from './ladders.js';
 import { CHEST } from './chests.js';
 import { WASH } from './washing.js';
 import { PICK } from './locks.js';
+import { PERK } from './perks.js';
+import { BIND } from './bindup.js';
 
 /** Standing still (D-101): the solid world is asked one frame in `ask`; settled means the last answer moved you by
  *  less than `moved` metres each way. */
@@ -74,10 +76,16 @@ export const BOB = { up: 0.056, side: 0.03, roll: 0.0125, lean: 0.011, aiming: 0
  * Breath (phase 4, build 3, D-133; Matt's card, Dec 24: "About 20 seconds, jumping and dragging bodies should cost
  * endurance"). It is the same stamina a fight is paid from (100 with 5 Endurance). run: a second of running flat out costs
  * this much (20 seconds of it); jump: each jump; drag: a second of hauling somebody along. Walking is free. again: run
- * right out, you only walk until you have this share of it back (a few seconds); jump too tired: you do not leave the
+ * right out, you only walk until you have this share of it back (a few seconds; swim: a second of swimming fast, D-161: slowly is free, and run right out you swim slowly); jump too tired: you do not leave the
  * ground with less than `jump`. dragTired: the share of your dragging pace you go at with nothing left.
  */
-export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55 };
+export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55, swim: 5 };
+/**
+ * A long way down (phase 4, build 9, D-161; Matt's cards, Jan 2: "Make long falls hurt", "Yes, from about 30 feet"). In metres fallen, worked out from how fast you come down:
+ * free: what does nothing (10 feet); kill: what takes all the health you could have; leg: from where one of your legs takes it; flat: from where you end up on the ground;
+ * wet: water this deep takes all of it off you, and less of it less.
+ */
+export const DROP = { free: 3.05, kill: 9.15, leg: 4.4, flat: 5.2, wet: 1.3 };
 /** The bar in your hands (D-133): reach: metres from your eyes to where it lands with the arm out; lean: how far you go into it. */
 export const BARHAND = { reach: 0.7, lean: [0.18, 0.26], cold: 1.0 };
 //   (D-135, after Matt's videos of Dec 24.) flick: how far the stick must be pushed to choose a side, which then stays until
@@ -260,7 +268,7 @@ export class Player {
     // Momentum and the walking view (D-083).
     this.vel = new THREE.Vector2(); this.posWas = new THREE.Vector3(); this.bob = { on: true, k: 1, lean: 0, amp: 0, t: 0, land: 0, landD: 0, landT: 0 };
     // What F raises (D-133): your fists (null) or 'pry_bar'; and whether what you carry is in your left hand, the right free.
-    this.wield = null; this.club = null; this.leftHeld = false; this.puffed = false;
+    this.wield = null; this.club = null; this.leftHeld = false; this.puffed = false; this.lookRate = 1;      // (lookRate: while time is slowed for you, your own eyes are not: src/norush.js)
     // (kind: which of your guns is out, or was last; in: what is loaded in each of them; load: one being loaded a round at a time. D-142)
     this.armed = false; this.gun = { kind: 'revolver', in: {}, get loaded() { return this.in[this.kind] || 0; }, set loaded(n) { this.in[this.kind] = n; }, cool: 0, reloading: 0, load: null, aiming: false };
 
@@ -345,12 +353,12 @@ export class Player {
     }
     if (this.guarding) this.guardT += dt; if (this.guardRest > 0) this.guardRest -= dt; if (this.answer && (this.answer.t -= dt) <= 0) this.answer = null;
     // (A blow on its way to you, and whether now is the moment to raise your guard to it: the mark the screen shows. D-136.)
-    { const C = this.coming; if (C) { C.t -= dt; const by = C.by; if (C.t <= -0.05 || !by.sheet?.alive || by.gone || (by.agent && !by.blow)) this.coming = null; } this.cue = !!this.coming && this.coming.t <= FIGHT.cue && this.canFight && !this.armed && !this.down && !this.guarding && !(this.guardRest > 0) && inFront(this, this.yaw + Math.PI, this.coming.by); }
+    { const C = this.coming; if (C) { C.t -= dt; const by = C.by; if (C.t <= -0.05 || !by.sheet?.alive || by.gone || (by.agent && !by.blow)) this.coming = null; } this.cue = !!this.coming && this.coming.t <= FIGHT.cue * this.parryFor && this.canFight && !this.armed && !this.down && !this.guarding && !(this.guardRest > 0) && inFront(this, this.yaw + Math.PI, this.coming.by); }
     if (this.dodgeCool > 0) this.dodgeCool -= dt;
     this.sheet?.breathe(dt, this.guarding);
     const G = this.gun;
     if (G.cool > 0) { const was = G.cool, W = GUNS[G.kind].work || 0; G.cool -= dt; if (W && this.armed && was >= W && G.cool < W) this.onGun?.('work'); }      // (its bolt, or its lever)
-    if (G.load) this.loadTick(dt); else if (G.reloading > 0 && (G.reloading -= dt) <= 0) this.finishReload();
+    { const L = dt * (this.sheet?.perk('nowaiting') ? PERK.nowaiting : 1); if (G.load) this.loadTick(L); else if (G.reloading > 0 && (G.reloading -= L) <= 0) this.finishReload(); }
     if (this.armed && (!this.canFight || !this.sheet.count(GUNS[G.kind].item))) this.holster();
     // (What is in front of a long barrel, so that it is not put through a wall: src/gunhold.js.)
     if (this.armed && this.area && (this.wallT = (this.wallT || 0) - dt) <= 0) { this.wallT = 0.07; this.wallAhead = this.area.wallAt(this.camera.position, this.forward(_dir), 1.6)?.dist ?? 9; }
@@ -368,10 +376,10 @@ export class Player {
       else if ((this.aimT = (this.aimT || 0) + dt) > LOCK.rest) { const k = Math.max(0, 1 - dt * 14); this.aim.x *= k; this.aim.y *= k; }
       this.pick = this.side;
     } else if (this.enabled && (pad.lookX || pad.lookY)) {
-      this.yaw -= pad.lookX * PAD_LOOK.turn * dt; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt));
+      this.yaw -= pad.lookX * PAD_LOOK.turn * dt * this.lookRate; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - pad.lookY * PAD_LOOK.tilt * dt * this.lookRate));
     }
     if (this.enabled && !this.wheelUp) {
-      const turn = 1.9 * dt;                    // arrow keys also look around (handy without mouse capture)
+      const turn = 1.9 * dt * this.lookRate;                    // arrow keys also look around (handy without mouse capture)
       if (k.has('ArrowLeft')) this.yaw += turn;
       if (k.has('ArrowRight')) this.yaw -= turn;
       if (k.has('ArrowUp')) this.pitch = Math.min(1.5, this.pitch + turn);
@@ -413,13 +421,13 @@ export class Player {
     const l0 = Math.hypot(fx, fz) || 1, backing = Math.max(0, fz) / l0, sideways = Math.abs(fx) / l0;
     // (Run right out of breath, you walk until some of it is back: BREATH.)
     if (this.puffed && (sheet?.fresh ?? 1) >= BREATH.again) this.puffed = false;
-    const running = wantRun && (!sheet || sheet.canRun) && !this.puffed && !this.crouched && !this.dragging && fz < -0.1 * l0;
+    const running = wantRun && !this.binding && (!sheet || sheet.canRun) && !this.puffed && !this.crouched && !this.dragging && fz < -0.1 * l0;
     // (Behind your guard, winding up a heavy blow, aiming, or crouched, you only shuffle.)
     const slowed = this.guarding || this.charging || this.crouched || (this.armed && this.gun.aiming);
     const speed = (running && !slowed ? PLAYER.run : PLAYER.walk) * (sheet ? sheet.moveFactor : 1) * (this.guarding ? 0.5 : this.charging ? 0.65 : 1) * (this.crouched ? SNEAK.pace : 1) * (this.armed && this.gun.aiming ? GUNHAND.aimPace : 1)
       * (this.dragging ? this.dragPace(dt, !!(fx || fz)) : 1 - (1 - MOVE.back) * backing - (1 - MOVE.side) * sideways * (1 - backing));
     this.running = running && !slowed && !!(fx || fz);
-    if (this.running && sheet && this.grounded && !this.swimming) { sheet.spend(BREATH.run * dt); if (sheet.stamina <= 0) { this.puffed = true; this.onTired?.('run'); } }
+    if (this.running && sheet && this.grounded && !this.swimming) { sheet.spend(BREATH.run * (sheet.perk('norunning') ? PERK.norunning : 1) * dt); if (sheet.stamina <= 0) { this.puffed = true; this.onTired?.('run'); } }
     // (Running breaks a lock: it is how you turn your back on a fight.)
     // (Held on someone you face them, so the way out is backward or sideways: trying to run counts, though you only
     // run once you have turned.)
@@ -518,8 +526,8 @@ export class Player {
     { const got = Math.hypot(m.x, m.z); this.stoppedT = meant > 1e-5 && got < meant * 0.5 ? (this.stoppedT || 0) + dt : 0;
       if (this.stoppedT > MOVE.wall) vel.multiplyScalar(Math.max(0.2, got / meant)); }
     // Landing: the view dips with the fall and comes back.
-    if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; this.onAct?.('land', -fell); }
-    if (this.running && sheet) sheet.use('athletics', Math.hypot(m.x, m.z) * 0.02);    // running trains Athletics
+    if (wasUp && this.grounded && fell < -BOB.from) { this.bob.landD = Math.min(BOB.land[1], -fell * BOB.land[0]); this.bob.landT = 0; this.onAct?.('land', -fell); this.fell(-fell); }
+    if (this.running && sheet) sheet.use('athletics', 'run', Math.hypot(m.x, m.z));    // running trains Athletics
     // How fast you are going, and the noise of your feet (src/senses.js): running is heard a long way, a crouch barely.
     const went = Math.hypot(m.x, m.z); this.speed = dt > 0 ? went / dt : 0;
     // The walking view: how strongly it bobs (with your pace, on the ground), and how many steps along you are.
@@ -531,7 +539,7 @@ export class Player {
     if (this.speed > 0.4 && this.grounded && (this.stepT -= dt) <= 0) {
       this.stepT = SNEAK.step;
       this.area.noise?.(this.pos, SENSES.noise[this.crouched ? 'sneak' : this.running ? 'run' : 'step'] * (this.tread?.() ?? 1), this, 'step');      // (tread: what is underfoot, and what else there is to hear: src/hush.js)
-      if (this.crouched && sheet && this.area.watched?.().most > 0.05) sheet.use('sneak', 0.5);      // creeping past someone trains Sneak
+      if (this.crouched && sheet && this.area.watched?.().most > 0.05) sheet.use('sneak', 'step');      // creeping past someone trains Sneak
     }
     if (this.pos.y < -30) { this.pos.set(0, 3, 0); this.vy = 0; }
     // (Only when you have moved, D-101: set every frame, your solid body was kept awake in the physics world.)
@@ -541,6 +549,15 @@ export class Player {
     if (this.held) this.carry(dt);
     if (this.dragging) this.dragTick(dt);
     this.tellSwingers(dt);
+  }
+
+  /** You have come down on your feet at `v` metres a second: a long way is felt (DROP). Told to `onFell` ({ harm, from, leg, flat }); whatever wears the most of it, nothing you have on helps. */
+  fell(v) {
+    const from = v * v / (2 * PLAYER.gravity), S = this.sheet, D = DROP; this.lastFall = from; if (!S?.alive || from <= D.free || this.gone) return null;
+    const W = this.area?.water, deep = W ? Math.max(0, W.surface(this.pos.x, this.pos.z) - this.feet()[1]) : 0, soft = Math.max(0, 1 - deep / D.wet), share = (from - D.free) / (D.kill - D.free) * soft * (S.perk('stairs') ? PERK.stairs : 1); if (share <= 0.01) return null;
+    const harm = share * S.maxHealth, leg = from * soft > D.leg ? (Math.random() < 0.5 ? 'leftLeg' : 'rightLeg') : null, flat = share < 1 && from * soft > D.flat;
+    S.hurt(harm, null, { fire: true }); if (leg) S.limbs[leg] = Math.max(0, S.limbs[leg] - share * 1.3); this.kick.vp -= 2.5 + share * 4; this.kick.vr += (Math.random() - 0.5) * 3;
+    const res = { harm, from, leg, flat: S.alive && flat && this.knockDown(null), share }; this.onFell?.(res); return res;
   }
 
   // ---- Dragging a body (D-119, D-120) ----
@@ -567,6 +584,8 @@ export class Player {
     H.dip = going ? D.heave.dip * (w + 1) * H.going : 0;
     const strong = 1 + D.strong * ((this.sheet?.attributes?.strength ?? 5) - 5), s = this.sheet;
     if (going && s) s.spend(BREATH.drag * dt);                    // (dead weight takes your breath: BREATH)
+    // (Somebody who has the way of it goes as fast as they walk: D-161.)
+    if (s?.perk('shuttle') && !who.kindName) return (s.stamina <= 0 ? BREATH.dragTired : 1) * PERK.shuttle.pace * (0.25 + 0.75 * H.going) * (1 + D.heave.swing * 0.2 * w);
     return (s && s.stamina <= 0 ? BREATH.dragTired : 1) * (who.kindName ? D.dog : D.pace / Math.max(0.8, who.scale || 1)) * strong * (0.25 + 0.75 * H.going) * (1 + D.heave.swing * w);
   }
   /** The way your body faces while you drag: at what you have hold of, whichever way you look. As a yaw, or null. */
@@ -708,8 +727,10 @@ export class Player {
       if (this.held) this.putDown();                      // what you carry, you let go of
     }
     const sheet = this.sheet, ath = sheet ? sheet.skills.athletics : 15;
-    const sp = (fast && (!sheet || sheet.canRun) ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * (this.dragging ? TOW.pace : 1) * dt;
-    if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', sp * 0.03);       // swimming trains Athletics too
+    // (Fast takes your breath, and with none left you swim slowly until some of it is back; slowly takes none. D-161.)
+    fast = fast && (!sheet || sheet.canRun) && !this.puffed; if (fast && sheet && Math.hypot(fx, fz) > 0.01) { sheet.spend(BREATH.swim * (sheet.perk('pool') ? PERK.pool : 1) * dt); if (sheet.stamina <= 0) { this.puffed = true; this.onTired?.('swim'); } }
+    const sp = (fast ? SWIM.fast : SWIM.speed) * (0.85 + ath / 200) * (sheet ? Math.min(1, sheet.moveFactor) : 1) * (this.dragging ? TOW.pace : 1) * dt;
+    if (sheet && Math.hypot(fx, fz) > 0.01) sheet.use('athletics', 'swim', sp);       // swimming trains Athletics too
     const target = level + SWIM.eyes + (this.dragging ? TOW.eyes : 0) - this.eye;          // body height that puts the eyes just above the water
     // A damped spring toward the surface: you dip in after a fall and bob back up.
     this.vy += ((target - this.pos.y) * 16 - this.vy * 5) * dt;
@@ -822,7 +843,7 @@ export class Player {
       if (pressed) { this.dropLadder(0.25); return true; }
       const sp = (fast ? CLIMB.fast : CLIMB.speed) * (this.sheet ? Math.min(1, this.sheet.moveFactor) : 1);
       A.feet += go * sp * dt; A.going = go * sp;
-      if (go) { A.climbed += Math.abs(go) * sp * dt; this.sheet?.use('athletics', sp * dt * 0.04); }
+      if (go) { A.climbed += Math.abs(go) * sp * dt; this.sheet?.use('athletics', 'climb', sp * dt); }
       if (A.feet >= hi) { A.feet = hi; A.going = 0; if (go > 0.3) { A.mode = 'over'; A.t = 0; } }
       else if (A.feet <= I.low) { A.feet = I.low; A.going = 0; if (go < -0.3) { this.dropLadder(0.2); return true; } }
       // (Each rung comes as a pull: the view rises faster as a hand draws you up and slower as the next one reaches.)
@@ -1171,7 +1192,7 @@ export class Player {
     const Z = this.slump; if (Z) Z.t += dt; const sink = Z ? ease(Math.min(1, Z.t / REEL.slump.secs)) : 0;
     // (Your head goes down, and comes up again to where you were looking.)
     if (this.sick) { const J = this.sick; J.looked ??= Math.max(-0.45, Math.min(0.3, this.pitch)); this.pitch += ((J.off ? J.looked : REEL.sick.pitch) - this.pitch) * Math.min(1, dt * (J.off ? 4 : 5)); }
-    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.washing && !this.sitting ? (this.washing.off ? 0 : WASH.low[this.washing.kind] || 0) : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.binding?.leg ? BIND.low : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.washing && !this.sitting ? (this.washing.off ? 0 : WASH.low[this.washing.kind] || 0) : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     if (this.rousing > 0) this.rousing -= dt;      // (coming round: up off the ground slowly)
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : this.rousing > 0 ? 1.7 : 9));
     // (Your ear to a door: src/listen.js.)
@@ -1236,10 +1257,10 @@ export class Player {
     const D = this.down; if (!D) return;
     D.t += dt;
     if (D.rising) { if ((D.rising -= dt) <= 0) { this.down = null; this.downSpare = FALL.spare; this.onDown?.(false, null); } return; }
-    const k = FALL.weak + (1 - FALL.weak) * (this.sheet?.fresh ?? 1);
+    const k = (FALL.weak + (1 - FALL.weak) * (this.sheet?.fresh ?? 1)) * (this.sheet?.perk('upnatem') ? PERK.upnatem : 1), q = this.sheet?.perk('upnatem') ? PERK.upnatem : 1;
     if (pressed) { D.taps++; D.up += FALL.tap * k; this.onAct?.('struggle'); }
     D.up = Math.min(1, D.up + FALL.own * k * dt);
-    if (D.up >= 1 && D.t >= FALL.least) { D.rising = FALL.rise; this.onAct?.('getUp'); }
+    if (D.up >= 1 && D.t >= FALL.least / q) { D.rising = FALL.rise / q; this.onAct?.('getUp'); }
   }
   /** A blow was thrown at you (it has already been taken off your health if it landed). */
   onStruck(res, by) {
@@ -1281,7 +1302,7 @@ export class Player {
     if (!on) return this.holster();
     if (!this.canFight) return false; const G = this.gun, k = [kind, G.kind, this.guns[0]].find((x) => x && this.sheet.count(GUNS[x].item)); if (!k || (kind && k !== kind)) return false;
     if (this.armed && k === G.kind) return true; G.aiming = false; G.reloading = 0; G.load = null; if (k !== G.kind) { G.kind = k; G.cool = 0; }
-    this.armed = true; this.guarding = false; this.charging = false; this.blow = null; this.unlock();
+    this.armed = true; this.guarding = false; this.charging = false; this.blow = null; this.unlock(); G.first = true;
     this.onGun?.('draw');
     return true;
   }
@@ -1300,7 +1321,9 @@ export class Player {
     const worn = this.gunState, D = GUNHAND.dud;
     if (Math.random() < (R.dud || 0) + (worn > 1 ? D : 0)) { G.cool = 0.4; this.onGun?.('dud'); return false; }      // (it only clicks: the round is still in it)
     G.loaded--; G.cool = R.every;
-    const W = GUNHAND.worn[worn], stray = (G.aiming ? R.spread[1] : R.spread[0]) * W[0] * (1 + this.speed * GUNHAND.moving) * (1.5 - this.sheet.skills.guns / 100) + W[1] + this.sheet.aimShake;
+    // (What you have picked up about shooting: src/perks.js. A charge of shot still spreads as wide as its own barrel sends it.)
+    const S = this.sheet, has = (k) => S.perk(k), low = has('seated') && this.crouched, W = has('gentlyused') ? GUNHAND.worn[0] : GUNHAND.worn[worn], sure = has('firstcome') && G.first; G.first = false;
+    const stray = sure ? (R.pellets ? R.spread[1] : 0) : (G.aiming ? R.spread[1] : R.spread[0]) * W[0] * (1 + this.speed * GUNHAND.moving * (has('moving') ? PERK.moving : 1)) * (1.5 - S.skills.guns / 100) * (low && !R.pellets ? PERK.seated[1] : 1) + W[1] + S.aimShake * (low ? PERK.seated[0] : 1); this.lastStray = stray;
     // (Who sees it fired is asked now, before the round lands and the noise goes out: a shot sends whoever hears
     // it running, and someone already up off their bench and turning is no longer looking at you. D-093.)
     const saw = this.area.witnesses ? this.area.witnesses() : null, cam = this.camera.position, all = [];
@@ -1471,8 +1494,8 @@ export class Player {
     // (With nothing left you can still throw a light one, weakly; a heavy blow needs something behind it.)
     if (heavy && this.sheet.stamina <= 0) { this.onTired?.('heavy'); return false; }
     const S = SIDES[side] || SIDES.head, q = quick(this); let windup = (A.windup + S.windup) * q; this.pick = side; this.step = null;
-    this.guarding = false; this.charging = false; if (this.answer) windup *= ANSWER;
-    this.punchCool = (A.cooldown + S.windup) * q * [1, 1.25, 1.6][this.sheet.hurtArms];       // hurt arms are slower
+    this.guarding = false; this.charging = false; const back = this.answer ? ANSWER * (this.sheet.perk('sender') ? PERK.sender : 1) : 1; windup *= back;
+    this.punchCool = (A.cooldown + S.windup) * q * [1, 1.25, 1.6][this.sheet.hurtArms] * (back < ANSWER ? PERK.sender : 1);       // hurt arms are slower
     // Left, right, left; a heavy blow is the right; a hook is the hand of its own side.
     // (With one hand on a lantern, every blow is the right's; a bar always is.)
     this.punchSide = bar || this.leftHeld ? 1 : S.hand || (heavy ? 1 : -this.punchSide);
@@ -1502,7 +1525,7 @@ export class Player {
       who.onAttackComing?.(this, A, windup, side);
     } else at = this.area.pokePoint?.(cam, _dir, MELEE.arm + 0.35) || null;
     // The last blow of a combination (the blows before it landed clean, in order, and this one is the right one).
-    const combo = who && this.lock === who ? comboFor(this.chain, side) : null;
+    const combo = who && this.lock === who ? comboFor(this.chain, side, (c) => this.sheet.perk(c.perk)) : null;
     this.blow = { t: windup, attack: A, who, kind, side: this.punchSide, dir: (this.lock === who && who) || bar || side !== 'head' ? side : null, combo, stepIn, way: this.step && { x: this.step.x, z: this.step.z } };
     this.punchView = { t: 0, at: windup, back: SWAY.back[heavy ? 1 : 0], lean, dip, go: SWAY[bar ? 'bar' + ({ left: 'Left', right: 'Right', body: 'Body' }[side] || 'Head') : S.hand ? 'hook' : side === 'body' ? 'body' : 'head'], sg: bar ? 1 : this.punchSide, k: heavy ? SWAY.heavy : 1, from: [...this.swayAt] };
     this.onAct?.('punch', { side: this.punchSide, at, heavy, windup, swing: this.blow.dir, bar: !!bar });
@@ -1571,11 +1594,13 @@ export class Player {
     const w = b.dir === 'left' || (b.side < 0 && b.dir !== 'right') ? -1 : 1, k = this.sway;
     this.punchCool = Math.max(this.punchCool, PARRY.cool); this.answer = null; this.guardRest = 0; this.kick.vy += -w * 2 * k; this.kick.vr += w * 2.2 * k; this.kick.vp += 0.8 * k; this.onAct?.('turned', { side: b.side || 1, way: w });
   }
+  /** How much longer than anybody's your moment to parry is. */
+  get parryFor() { return this.sheet?.perk('extended') ? PERK.extended : 1; }
   /** What you are doing about a blow arriving now (src/combat.js). */
   defence(by) {
     if (this.down) return null;                                 // on the ground there is no guard and no getting out of the way
     if (this.dodge && this.dodge.t < FIGHT.dodge) return 'dodge';
-    if (this.guarding && inFront(this, this.yaw + Math.PI, by)) return this.guardT <= FIGHT.parry ? 'parry' : 'block';
+    if (this.guarding && inFront(this, this.yaw + Math.PI, by)) return this.guardT <= FIGHT.parry * this.parryFor ? 'parry' : 'block';
     return null;
   }
   /** A quick step out of the way (Q): the way you are moving, or back if you are standing. For a moment nothing can
@@ -1583,7 +1608,7 @@ export class Player {
   dodgeNow(dx = null, dz = null) {
     if (!this.canFight || !this.grounded || this.dodge || this.dodgeCool > 0) return false;
     if (this.sheet.stamina <= 0) { this.onTired?.('dodge'); return false; }       // nothing left to jump with
-    this.sheet.spend(STAMINA.dodge);
+    this.sheet.spend(STAMINA.dodge * (this.sheet.perk('pardon') ? PERK.pardon : 1)); this.sheet.use('athletics', 'dodge');
     if (dx == null) { const k = this.keys; dx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) || this.stick.x; dz = (k.has('KeyS') ? 1 : 0) - (k.has('KeyW') ? 1 : 0) || this.stick.z; }
     if (Math.hypot(dx, dz) < 0.3) { dx = 0; dz = 1; }
     const l = Math.hypot(dx, dz), sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), slow = [1, 0.8, 0.6][this.sheet.hurtLegs];

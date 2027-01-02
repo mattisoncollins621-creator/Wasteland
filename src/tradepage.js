@@ -4,7 +4,8 @@
 // What they say is written under their name as they say it. The words are src/data/trade.json; the rules, src/trade.js.
 import { cash } from './job.js';
 import { item, markWords, marksOf } from './items.js';
-import { TRADE, wareOf } from './trade.js';
+import { wareOf } from './trade.js';
+import { PERK_WORDS } from './perks.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (n) => (n > 0 && n < 0.1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
@@ -50,8 +51,8 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
         const can = buy ? player.sheet.money >= D.ask : true, hears = trade.hears(id), ways = T.haggles && hears;
         const lo = buy ? Math.max(1, Math.floor(D.shelf * 0.4)) : D.ask, hi = buy ? D.ask : Math.max(D.ask + 2, Math.ceil(D.shelf * 1.7)), v = (api.value = Math.max(lo, Math.min(hi, api.value)));
         deal = `<p class="price"><span>${esc(W.price)}</span><b>${D.ask !== D.shelf ? `<s>${D.shelf}</s> ` : ''}${esc(cash(D.ask))}</b></p>`;
-        if (T.haggles) deal += `<label class="offer${ways ? '' : ' off'}"><span>${esc(W.offer)}</span><b id="offern">${esc(cash(v))}</b><input type="range" id="offer" min="${lo}" max="${hi}" step="1" value="${v}"${ways && hi > lo ? '' : ' disabled'}></label>
-          <p class="patience"><span>${esc(W.patience)}</span><i>${Array.from({ length: TRADE.patience }, (_, i) => `<u${i < s.pat && s.out == null ? ' class="in"' : ''}></u>`).join('')}</i></p>`;
+        if (T.haggles) deal += `<label class="offer${ways ? '' : ' off'}"><span>${esc(W.offer)}</span><b id="offern">${esc(cash(v))}</b><input type="range" id="offer" min="${lo}" max="${hi}" step="1" value="${v}"${ways && hi > lo ? '' : ' disabled'}></label>${buy && ways && player.sheet.perk('warmer') ? `<p class="warm${trade.warm(D, v) ? ' on' : ''}" id="offerwarm">${esc(PERK_WORDS.warmer)}</p>` : ''}
+          <p class="patience"><span>${esc(W.patience)}</span><i>${Array.from({ length: trade.most() }, (_, i) => `<u${i < s.pat && s.out == null ? ' class="in"' : ''}></u>`).join('')}</i></p>`;
         deal += `<div class="acts">${T.haggles ? `<button data-act="offer"${ways && hi > lo ? '' : ' disabled'}>${esc(W.make)}</button>` : ''}<button data-act="take"${can ? '' : ' disabled'}>${esc(T.haggles ? (buy ? W.pay : W.take) : buy ? W.buy : W.sell)}</button>${leave}</div>`;
       } else deal = `<div class="acts">${buy ? '' : `<button data-act="take">${esc(W.sell)}</button>`}${leave}</div>`;
       box.innerHTML = `<h4>${esc(it.name)}${lot}</h4><p>${esc(it.about || '')}</p>${x.key === 'stew' ? '' : `<p><small>Weight ${num(it.lb * (x.lot || 1))} lb</small></p>`}${deal}`;
@@ -68,7 +69,7 @@ export function makeTradePage({ $, player, book, trade, nameOf, heard = () => {}
     tell(line, draw = true) { if (line) { api.said = line; const el = body.querySelector('.said'); if (el) el.innerHTML = spokenHtml(line); if (api.who) api.who.say?.(Math.min(5, 0.6 + line.length * 0.05)); } if (draw) api.render(); },
     /** The slider has been moved. */
     slide(v) {
-      api.value = +v; const el = $('offern'); if (el) el.textContent = cash(api.value); if (api.started) return; api.started = true;
+      api.value = +v; const el = $('offern'); if (el) el.textContent = cash(api.value); const D = api.deal; if (D) $('offerwarm')?.classList.toggle('on', trade.warm(D, api.value)); if (api.started) return; api.started = true;
       const x = api.line, food = wareOf(x.key).kind === 'food' && x.key !== 'beer', t = api.side === 'sell' ? null : api.id === 'lottie' ? (x.key === 'beer' ? trade.line('lottie', 'start', null, false) : food ? trade.line('lottie', 'startFood', null, false) : null) : trade.line(api.id, 'start', null, false); if (t) api.tell(t, false);
     },
     /** What nobody here will take off you, whatever the price; true if it was one of those. */

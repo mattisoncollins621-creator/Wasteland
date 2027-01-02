@@ -2,6 +2,7 @@
 // his camp) and his gun comes up, and he says so: "That's far enough. Hands." It can be talked down, paid off or scared off, each once; walk away from it, or fail, and he
 // shoots. Hurt him first and there is none of this. He says it once in a quarrel (NPC.gunman.hands), which is over in a game day (main.js, drifterCross).
 // The words are part 3 of the plan document's "Phase 4 words" (src/data/trade.json, "drifter.hands").
+import { PERK } from './perks.js';
 import { cash } from './job.js';
 import WORDS from './data/trade.json';
 
@@ -28,7 +29,7 @@ export function makeHoldup({ player, talk, ready, say, heard = () => {}, settle 
       const p = api.price, replies = [];
       if (!talked) replies.push({ you: W.speech[0], check: { skill: 'speech', hard: HOLDUP.speech }, passGo: () => over(n, 'talked', W.speech[1]), failGo: () => api.node(n, W.speech[2], true) });
       if (player.sheet.money >= p) replies.push({ you: W.pay[0], tag: cash(p), goto: () => { player.sheet.money -= p; if (n.sheet) n.sheet.money = (n.sheet.money || 0) + p; heard('coins'); return over(n, 'paid', W.pay[1]); } });
-      replies.push({ you: W.strength[0], check: { skill: 'strength', hard: HOLDUP.strength }, passGo: () => over(n, 'scared', W.strength[1], () => leaves(n)), failGo: () => ({ say: W.strength[2], last: true, left: [() => shoots(n)] }) });
+      replies.push({ you: W.strength[0], check: { skill: 'strength', hard: HOLDUP.strength - (player.sheet.perk('wise') ? PERK.wise.easier : 0) }, passGo: () => over(n, 'scared', W.strength[1], () => leaves(n)), failGo: () => ({ say: W.strength[2], last: true, left: [() => shoots(n)] }) });
       return { say, replies, left: [() => shoots(n)] };
     },
     /** A few times a second. n: the drifter, if he is here. */

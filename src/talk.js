@@ -11,6 +11,7 @@
 // src/talkrules.js, so this file knows nothing about any one quest.
 import DATA from './data/talk.json';
 import { firstName } from './character.js';
+import { PERK_WORDS } from './perks.js';
 
 export const LINES = DATA;
 /**
@@ -18,18 +19,19 @@ export const LINES = DATA;
  * under their face the view is aimed, in radians, so that the face is clear of the panel of replies. words: the
  * odds a check shows, from the chance of passing. step: what "one word easier" is worth. charm: the chance each
  * point of Charm over 5 adds. warm, cold: what their group's standing adds; minds, likes: what they remember of you
- * themselves. effort: how much trying a check trains the skill. mouth: seconds their mouth moves for each
+ * themselves. mouth: seconds their mouth moves for each
  * character of a line, and the most for one line.
  */
 export const TALK = {
   fov: 60, turn: 6, below: 0.2,
   words: [[0.65, 'Likely'], [0.45, 'Even'], [0.25, 'Unlikely'], [0, 'Slim']],
-  step: 0.2, charm: 0.03, warm: 0.1, cold: -0.15, minds: -0.1, likes: 0.1, effort: 3,
+  step: 0.2, charm: 0.03, warm: 0.1, cold: -0.15, minds: -0.1, likes: 0.1,
   mouth: [0.055, 7],
 };
 export const oddsWord = (p) => TALK.words.find(([min]) => p >= min)[1];
 const SKILL_NAMES = { speech: 'Speech', barter: 'Barter', strength: 'Strength' };
 
+const bareWords = (s) => String(s).replace(/^“|”$/g, '');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** A line as it is shown: directions between asterisks in italics, two speeches in a row as two paragraphs. */
 export const shown = (text) => esc(text).replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/” “/g, '”</p><p>“');
@@ -43,9 +45,10 @@ export const mouthFor = (text) => Math.min(TALK.mouth[1], 0.6 + spoken(text).len
  * tone(npc): 'warm' | 'neutral' | 'cold' | 'refuse' | null; regard(npc): what they remember of you themselves
  * ('minds', 'likes' or null); canTalk(npc); onOpen(npc), onClose(npc); speak(npc, line): a line said in passing;
  * heard(kind): a sound. onSay(npc, text): each thing they say in the conversation, as they begin it. first(npc): a node this person opens with before
- * anything in the data (being caught, a fine, what they saw: src/caught.js, src/watch.js), or null. extra(npc): more you can say to them, before their everyday subjects.
+ * anything in the data (being caught, a fine, what they saw: src/caught.js, src/watch.js), or null. again: { ready(), use() }: whether a failed Speech check can be tried once more today (src/perks.js, D-161).
+ * extra(npc): more you can say to them, before their everyday subjects.
  */
-export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null, first = null, extra = null }) {
+export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onClose, speak, heard = null, onSay = null, first = null, extra = null, again = null }) {
   const box = $('talk'), elWho = $('talkwho'), elText = $('talktext'), elList = $('talkreplies');
   // (A node made on the spot, phase 4 build A: { say, replies, leave, left, last } as in the data, but what it does may be functions,
   // `goto`, `passGo` and `failGo` may be nodes or functions that give one, and `tag` is shown before a reply as a check is.)
@@ -77,7 +80,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
 
   /** What this person has to say in general: their greeting, what bears on the work in hand, their subjects. */
   const hub = () => {
-    const n = S.npc, P = DATA.people[S.id] || {}, cold = S.tone === 'cold';
+    const n = S.npc, P = DATA.people[S.id] || {}, cold = S.tone === 'cold' && !player.sheet.perk?.('moment');      // (A Moment of Your Time: wary of you, they still hear you out)
     const open = (P.open || []).find((o) => holds(o.if));
     const more = extra?.(n) || [], replies = more.filter((r) => !r.low), low = more.filter((r) => r.low);      // (low: what comes after the first of their everyday subjects, as Lottie's baths do)
     if (holds(['fav:p:give'])) replies.push({ you: DATA.offer.you, offer: true });
@@ -117,7 +120,8 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     elWho.textContent = nameOf(S.npc);
     elText.innerHTML = (S.slur ? `<p class="slur"><b>${esc(mine())}</b>${shown(S.slur)}</p>` : '') + (S.text ? `<p>${shown(S.text)}</p>` : '');      // (the drifter says nothing until he is asked something)
     let items;
-    if (S.view === 'answer') items = [{ label: S.over ? leaveOf().you : DATA.back, act: S.over ? 'leave' : 'back' }];
+    if (S.view === 'again') items = [{ label: bareWords(PERK_WORDS.again), tag: `[${SKILL_NAMES.speech}: ${odds(S.failed.check).word}]`, act: 'again' }, { label: DATA.back, act: 'accept' }];
+    else if (S.view === 'answer') items = [{ label: S.over ? leaveOf().you : DATA.back, act: S.over ? 'leave' : 'back' }];
     else {
       S.list = replies();
       items = S.list.map((r, i) => {
@@ -131,11 +135,20 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
     elList.querySelector('.sel')?.scrollIntoView?.({ block: 'nearest' });
   }
 
+  /** A check has gone one way or the other: what they say to it, and what it does. */
+  const settle = (r, pass) => {
+    S.failed = null;
+    if (r.passGo || r.failGo) { run([...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])]); if (!S) return true; const to = nodeOf(pass ? r.passGo : r.failGo); if (to) enter(to); else if (S) api.close(); return true; }
+    return says(pass ? r.pass : r.fail, [...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])], r);
+  };
+  /** Their answer to what you have said. (It is worked out before what it does is done: "{left} to go" is the number as it stood.) */
+  const says = (text, did, r) => { S.text = fill(text || ''); S.view = 'answer'; S.over = !!r.end; S.sel = 0; run(did); if (!S) return true; render(); talkFor(S.text); return true; };
+
   const api = {
     get open() { return !!S; },
     get state() { return S; },
     /** (tests) The roll every check of the next conversation is tried against, 0..1 (null: by chance). */
-    fixRoll: null,
+    fixRoll: null, fixAgain: null,
     last: null,
     /** What is on the panel now, as words: { who, text, replies: [labels], view }. */
     read() { return S ? { who: nameOf(S.npc), id: S.id, text: S.text, view: S.view, over: !!S.over, replies: S.items.map((it) => (it.tag ? it.tag + ' ' : '') + it.label), asked: S.items.filter((it) => it.asked).map((it) => it.label) } : null; },
@@ -164,7 +177,10 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
         if (!S.isHub && S.node.then === 'hub' && !(S.node.replies || []).length) { S.node = {}; S.isHub = true; }
         S.view = 'list'; S.text = opening(); S.sel = 0; render(); return true;
       }
-      const r = S.list[it.act]; if (!r) return false;
+      // (Said another way, once a day: a new roll, and what comes of it is what comes of it.)
+      if (it.act === 'again') { const f = S.failed, o = odds(f.check), roll = api.fixAgain ?? Math.random(), pass = roll < o.p; again.use(); S.slur = null; api.last = { skill: f.check.skill, p: o.p, word: o.word, roll, pass, again: true }; return settle(f, pass); }
+      if (it.act === 'accept') return settle(S.failed, false);
+      const r = S.list[it.act]; if (!r) return false; const fresh = !S.asked.has(r.you);
       S.asked.add(r.you); S.slur = null;
       if (r.goto) { if (typeof r.goto === 'string') { enter(DATA.nodes[r.goto]); return true; } run(r.do); if (!S) return true; const to = nodeOf(r.goto); if (to) enter(to); else if (S) api.close(); return true; }
       let text, did;
@@ -172,17 +188,13 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
         const o = DATA.offer[S.id] || DATA.offer.townsperson; text = o.say; did = ['fav:p:offer'];
       } else if (r.check) {
         const o = odds(r.check), pass = S.roll < o.p;
-        player.sheet.use?.(r.check.skill, TALK.effort); if (!pass) S.slur = slurred(r);      // (too drunk to say it: what came out, over what they say to it. D-159)
+        if (fresh) player.sheet.use?.(r.check.skill, 'check'); if (!pass) S.slur = slurred(r);      // (too drunk to say it: what came out, over what they say to it. D-159)
         api.last = { skill: r.check.skill, p: o.p, word: o.word, roll: S.roll, pass };
-        if (r.passGo || r.failGo) { run([...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])]); if (!S) return true; const to = nodeOf(pass ? r.passGo : r.failGo); if (to) enter(to); else if (S) api.close(); return true; }
-        text = pass ? r.pass : r.fail; did = [...(r.do || []), ...((pass ? r.passDo : r.failDo) || [])];
+        // (It has not worked, and you may have another try at it: nothing comes of the first until you have let it be.)
+        if (!pass && r.check.skill === 'speech' && again?.ready()) { S.failed = r; S.view = 'again'; S.sel = 0; S.slur ||= `“${r.you}”`; if (r.fail && !r.failGo) S.text = fill(r.fail); render(); talkFor(r.fail && !r.failGo ? S.text : ''); return true; }
+        return settle(r, pass);
       } else { text = r.say; did = r.do; }
-      // (The answer is worked out before what it does is done: "{left} to go" is the number as it stood.)
-      S.text = fill(text || ''); S.view = 'answer'; S.over = !!r.end; S.sel = 0;
-      run(did);
-      if (!S) return true;                                     // (what it did closed the conversation)
-      render(); talkFor(S.text);
-      return true;
+      return says(text, did, r);
     },
     /** Pick the reply whose words begin with `words` (tests, and nothing else). Returns the answer shown, or null. */
     choose(words) {
@@ -191,10 +203,10 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
       api.pick(i);
       return S ? S.text : '';
     },
-    back() { if (S && S.view === 'answer' && !S.over) api.pick(0); },
+    back() { if (S && S.view === 'again') api.pick(1); else if (S && S.view === 'answer' && !S.over) api.pick(0); },
     /** Walk away: the moments that note it do (a node's `left`), and whoever has a parting line says it. */
     leave() {
-      if (!S) return false;
+      if (!S) return false; if (S.view === 'again') return api.pick(1);
       const n = S.npc, L = S.view === 'answer' && S.over ? null : leaveOf(), left = S.view === 'answer' && S.over ? null : S.node.left;
       run(left);
       const bye = L?.say ? fill(L.say) : '';
@@ -217,7 +229,7 @@ export function makeTalk({ $, player, rules, tone, regard, canTalk, onOpen, onCl
       if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyT') { S.sel = (S.sel + S.items.length - 1) % S.items.length; render(); return true; }
       if (code === 'ArrowDown' || code === 'KeyS' || code === 'Tab') { S.sel = (S.sel + 1) % S.items.length; render(); return true; }
       if (code === 'Enter' || code === 'KeyE' || code === 'Space' || code === 'NumpadEnter') { api.pick(S.sel); return true; }
-      if (code === 'Escape' || code === 'KeyQ') { if (S.view === 'answer' && !S.over) api.back(); else api.leave(); return true; }
+      if (code === 'Escape' || code === 'KeyQ') { if (S.view === 'again' || (S.view === 'answer' && !S.over)) api.back(); else api.leave(); return true; }
       return true;                                             // (nothing else reaches the game while you talk)
     },
     /** Each frame while open: the view comes round to their face; they turn to you and their mouth moves. */

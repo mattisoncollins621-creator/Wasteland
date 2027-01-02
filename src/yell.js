@@ -24,7 +24,7 @@ export function makeYell({ player, area, barks, say, parent = () => 'mother', fr
   /** One that has not been said for a while, or the plainest (the first). */
   const pick = (L, ok = () => true) => { const all = [].concat(L).filter(ok), up = all.filter((t) => !barks.resting(t)); return up.length ? up[Math.floor(Math.random() * up.length)] : all[0]; };
   const old = (n) => (n.person ? OVER_40.has(n.person.id) : /gray|grey|white|silver/i.test(`${n.look?.hair || ''}${n.look?.beardHair || ''}`) || (n.look?.head && /elder|old|gray/.test(n.look.head)));
-  const temper = (n) => WORDS.temper[keyOf(n)] || ((n.nerve ?? 0.5) < YELL.tempers[0] ? 'scared' : (n.nerve ?? 0.5) > YELL.tempers[1] ? 'angry' : 'calm');
+  const temper = (n) => WORDS.temper[keyOf(n)] || ((n.nerve ?? 0.5) < YELL.tempers[0] + (player.sheet.perk('wise') ? 0.12 : 0) ? 'scared' : (n.nerve ?? 0.5) > YELL.tempers[1] ? 'angry' : 'calm');
   const quarrel = (n) => { const k = keyOf(n), q = known.get(k); if (q && clock.total - q.at < YELL.again && clock.total >= q.at) return q; const fresh = { n: 0, at: clock.total }; known.set(k, fresh); return fresh; };
   /** Whoever it was said to answers at once, over the top of whatever else is being said; somebody else waits their turn. */
   const answer = (n, text) => { if (text) later.push({ n, t: rand(0.75, 1), go: () => { if (BUSY.has(n.state)) return; barks.heard({ text }); say(n, text); } }); return text; };

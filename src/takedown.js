@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { WEAPONS } from './combat.js';
 import { bothHands } from './arms.js';
 import WORDS from './data/stealth.json';
+import { PERK } from './perks.js';
 
 /**
  * reach    metres from them at which you can, and pick: at which you can get a hand into a pocket; back: radians from the way they face that is behind them (their pockets: a little more to the side of them will do)
@@ -40,7 +41,7 @@ export function makeTakedown({ player, area, body, witness, soundAt, gore, tired
   /** The nearest person in front of you, near enough, with their back to you and no idea you are there. pocket: for a hand in their pocket, which can be done from their side too. */
   function near(pocket = false) {
     const A = area(); if (T || !A || !ready() || !player.crouched || player.down || player.gone || player.swimming || player.ladder || player.sitting || player.vaulting || player.dragging || player.kneel || player.dodge) return null;
-    let best = null, d0 = pocket ? TAKE.pick : TAKE.reach; const was = last[pocket ? 1 : 0], p = player.pos, lx = -Math.sin(player.yaw), lz = -Math.cos(player.yaw), feet = player.feet()[1];
+    let best = null, d0 = pocket ? TAKE.pick : TAKE.reach + (player.sheet.perk('reachout') ? PERK.reachout : 0); const was = last[pocket ? 1 : 0], p = player.pos, lx = -Math.sin(player.yaw), lz = -Math.cos(player.yaw), feet = player.feet()[1];
     for (const n of A.npcs) {
       const o = n.obj.position, x = o.x - p.x, z = o.z - p.z, d = Math.hypot(x, z); const mine = n === was; if (d > d0 + (mine ? 0.15 : 0) || !whole(n) || !unaware(n) || Math.abs(o.y - feet) > 0.75) continue;
       if ((x * lx + z * lz) / (d || 1) < 0.55) continue;                                                    // (you are looking at them)
@@ -64,7 +65,7 @@ export function makeTakedown({ player, area, body, witness, soundAt, gore, tired
   function finish() {
     const { n } = T, kill = !!T.kill; for (const m of seers(n)) T.saw.add(m); T.phase = 'drop'; T.t = 0; player.crouched = T.low; const seen = [...T.saw].filter((m) => !m.gone && m.sheet.alive);
     n.lastHurtBy = player; n.choked = !seen.includes(n); n.sheet.health = 0; n.letGo?.(); n.sinks = true; n.neckGone = kill && !T.blade;      // (forward, away from you, as your arm comes off them)
-     if (kill) n.die(null); else n.goDown(null); n.downBy = player; player.sheet.use('sneak', 3); player.sheet.use('melee', 1); done(n, { kill, seen, blade: T.blade });
+     if (kill) n.die(null); else n.goDown(null); n.downBy = player; player.sheet.use('sneak', 'taken'); player.sheet.use('melee', 'blow'); done(n, { kill, seen, blade: T.blade });
   }
   const api = {
     TAKE, WORDS: WORDS.behind, near, begin, get on() { return T; }, blade,

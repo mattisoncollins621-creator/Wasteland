@@ -9,6 +9,7 @@ import { hears } from './senses.js';
 import { keyOf } from './witness.js';
 import W from './data/stealth.json';
 import CONDITION from './data/condition.json';
+import { PERK } from './perks.js';
 
 /** Somebody filthy is smelled before they are seen (D-160): metres, how long it takes somebody right beside you to notice, and seconds until the same one does again. */
 export const SMELL = { from: 3.4, secs: 1.5, again: 40 };
@@ -44,6 +45,8 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   /** Whether you are somewhere of theirs that you have no business in. */
   const mine = (n) => { const z = law.roomAt(area()); return !!z && !!n.person && z.owners.includes(n.person.id); };
   const heldBack = (n) => isWatch(n) && watch.occupied(n);
+  /** They give up on you sooner, for somebody who knows how to be forgotten (src/perks.js): how long they stand and look, and how many places into. */
+  const short = () => (player.sheet?.perk('outofsight') ? PERK.outofsight : null);
   const free = (n) => n.agent && n.senses && !n.gone && !n.kindName && !n.gunman && !n.sister && !n.hostile && !n.burning && !n.swim && !n.limpNow && n.canBeSent() && !n.script && !heldBack(n) && !(n.calm > 0);
 
   // ---- What they say ----
@@ -64,7 +67,7 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
   /** Places to look into round about: first what somebody could be hiding in, then anywhere. */
   function places(at, n) {
     const o = n.obj.position, H = hush.hides().filter((h) => flat(h, at) < STEALTH.round[1]).sort((a, b) => flat(a, at) - flat(b, at)).slice(0, 2).map((h) => { const d = flat(h, o) || 1, r = (h.rx || h.r || 1) + 0.7; return { x: h.x + (o.x - h.x) / d * r, y: at.y, z: h.z + (o.z - h.z) / d * r, in: h }; });
-    const want = STEALTH.search[isWatch(n) ? 0 : 1]; while (H.length < want) { const a = Math.random() * 6.2832, r = rand(...STEALTH.round); H.push({ x: at.x + Math.sin(a) * r, y: at.y, z: at.z + Math.cos(a) * r }); } return H.slice(0, want);
+    const want = Math.max(1, STEALTH.search[isWatch(n) ? 0 : 1] - (short()?.fewer || 0)); while (H.length < want) { const a = Math.random() * 6.2832, r = rand(...STEALTH.round); H.push({ x: at.x + Math.sin(a) * r, y: at.y, z: at.z + Math.cos(a) * r }); } return H.slice(0, want);
   }
   /**
    * Something for `n` to go on: `kind` is what it was ('step', 'creak', 'crash', 'thud', 'whistle', 'glimpse', 'lamp', 'broken', 'bump', 'blow', 'woke', 'smell'), `at` where. Returns the step of the ladder they are on, or 0.
@@ -111,9 +114,9 @@ export function makeStealth({ player, area, director, watch, crimes, witness, la
       n.chaseEnd?.(); w.there = 0; w.yaw = Math.atan2(w.at.x - o.x, w.at.z - o.z); if (flat(o, w.at) < 0.6) w.yaw = n.yaw; if (w.stage === 3 && w.spot?.in) w.yaw = Math.atan2(w.spot.in.x - o.x, w.spot.in.z - o.z); if (n.state === 'walk') turnTo(n, { x: o.x + Math.sin(w.yaw), z: o.z + Math.cos(w.yaw) });
     }
     w.there += dt; if (isWatch(n)) n.lampUp = dark_() && area().id === 'town'; if (n.spot?.temp) n.spot.yaw = w.yaw + Math.sin(w.there * 1.9) * 1.15;
-    if (w.stage === 2) { if (w.there < STEALTH.look) return; if (!w.more && !w.half) return giveUp(n, w); w.stage = 3; w.t = 0; w.left = places(w.at, n); w.count = 0; const t = isWatch(n) ? (id(n) === 'gus' && !barks.resting(W.watch.gusSearch[0]) ? W.watch.gusSearch[0] : one(W.watch.search)) : one(W.folk.search); if (speak(n, t) && W.folkThen[t]) queue.push({ t: now + 3.2, n, text: W.folkThen[t], w }); }
-    else if (w.there < STEALTH.each) return;
-    if (w.stage === 3 && player.crouched && w.spot?.in && w.there >= STEALTH.each && flat(w.spot.in, player.pos) < (w.spot.in.rx || w.spot.in.r || 1) + 0.5 && flat(o, player.pos) < 2.6) return sure(n, w);        // (they are looking right into it)
+    const soon = short()?.secs || 1; if (w.stage === 2) { if (w.there < STEALTH.look * soon) return; if (!w.more && !w.half) return giveUp(n, w); w.stage = 3; w.t = 0; w.left = places(w.at, n); w.count = 0; const t = isWatch(n) ? (id(n) === 'gus' && !barks.resting(W.watch.gusSearch[0]) ? W.watch.gusSearch[0] : one(W.watch.search)) : one(W.folk.search); if (speak(n, t) && W.folkThen[t]) queue.push({ t: now + 3.2, n, text: W.folkThen[t], w }); }
+    else if (w.there < STEALTH.each * soon) return;
+    if (w.stage === 3 && player.crouched && w.spot?.in && w.there >= STEALTH.each * soon && flat(w.spot.in, player.pos) < (w.spot.in.rx || w.spot.in.r || 1) + 0.5 && flat(o, player.pos) < (player.cover === 0 ? PERK.grass : 2.6)) return sure(n, w);        // (they are looking right into it)
     w.spot = w.left.shift(); if (!w.spot) return giveUp(n, w); n.lampUp = false; go(n, w, w.spot);
   }
 

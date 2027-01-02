@@ -5,6 +5,7 @@ import { clock } from './clock.js';
 import { PLAYER } from './config.js';
 import { SNEAK } from './player.js';
 import { wornIs } from './items.js';
+import { PERK } from './perks.js';
 
 /**
  * under: how far a step carries on each kind of ground, against stone; grass: in tall grass; slow: creeping as slowly as you can, a step carries this share of what it does at your full creep
@@ -37,7 +38,9 @@ export function makeHush({ player, area, underfoot, playSound, soundAt }) {
     tread() {
       const g = api.grass() > 0.08, full = PLAYER.walk * SNEAK.pace, k = player.crouched ? HUSH.slow + (1 - HUSH.slow) * Math.min(1, (player.speed || 0) / full) : 1;
       if (g && rustle <= 0 && player.speed > 0.25) { rustle = player.crouched ? 1.05 : 0.6; playSound('grass', player.crouched ? 0.4 : player.running ? 1 : 0.7); }
-      return (HUSH.under[underfoot()] || 1) * (g ? HUSH.grass : 1) * k * api.covered() * wornIs(player.sheet?.gear, 'noise');      // (and what you have on: D-152)
+      // (Quiet Hours, and the Courtesy Shuttle: src/perks.js.)
+      const S = player.sheet, soft = (player.crouched && S?.perk('quiet') ? PERK.quiet : 1) * (player.dragging && S?.perk('shuttle') ? PERK.shuttle.noise : 1);
+      return soft * (HUSH.under[underfoot()] || 1) * (g ? HUSH.grass : 1) * k * api.covered() * wornIs(player.sheet?.gear, 'noise');      // (and what you have on: D-152)
     },
     /** What there is to hide in or behind, as places to look into: [{ x, z }]. */
     hides: () => [...(area()?.tall?.patches || []), ...(area()?.bushes || [])],
@@ -51,7 +54,7 @@ export function makeHush({ player, area, underfoot, playSound, soundAt }) {
       A.tall?.update((performance.now() / 1000) % 3600, { x: player.pos.x, y: f[1], z: player.pos.z });
     },
   };
-  Object.defineProperty(player, 'cover', { configurable: true, get() { if (!player.crouched) return 1; const A = area(), H = HUSH.hides; if (api.grass() > 0.12) return H.grass; const p = player.pos; return (A?.bushes || []).some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r + H.by) ? H.bush : 1; } });
-  player.tread = () => api.tread();
+  Object.defineProperty(player, 'cover', { configurable: true, get() { if (!player.crouched) return 1; const A = area(), H = HUSH.hides; if (api.grass() > 0.12) return player.sheet?.perk('grass') ? 0 : H.grass; const p = player.pos; return (A?.bushes || []).some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r + H.by) ? H.bush : 1; } });
+  player.tread = () => api.tread(); player.trodOn = PERK.grass;
   return api;
 }

@@ -1,0 +1,342 @@
+{
+ "about": "Skills and perks (phase 4, build 9, D-161). Made by tools/perk_words.py from docs/STORY.md, which is the plan document word for word: change a line there, never here. Each perk: [its name, what it says].",
+ "skills": {
+  "guns": {
+   "norush": [
+    "There’s No Rush",
+    "Everything slows down for a few seconds when you aim. It uses up your breath."
+   ],
+   "nowaiting": [
+    "No Waiting!",
+    "You reload a third faster."
+   ],
+   "seated": [
+    "Please Be Seated",
+    "Your aim barely shakes when you’re crouched."
+   ],
+   "firstcome": [
+    "First Come, First Served",
+    "Your first shot after you draw goes right where you point it."
+   ],
+   "moving": [
+    "Keep the Line Moving",
+    "Moving only throws your aim off half as much."
+   ],
+   "gentlyused": [
+    "Gently Used",
+    "A worn-out gun shoots as straight for you as a good one."
+   ]
+  },
+  "melee": {
+   "third": [
+    "Third Time’s the Charm",
+    "Two to the head and then a hook. The hook hits a lot harder."
+   ],
+   "dessert": [
+    "Save Room for Dessert",
+    "Two to the body and then one to the head. It leaves them wide open."
+   ],
+   "downfront": [
+    "Down in Front!",
+    "A hook from each side and then one straight ahead. It puts them on the ground."
+   ],
+   "extended": [
+    "Extended Hours",
+    "You have longer to parry."
+   ],
+   "sender": [
+    "Return to Sender",
+    "After you parry, your next hit comes twice as fast."
+   ],
+   "solicitors": [
+    "No Solicitors",
+    "Blocking only uses up half as much breath."
+   ]
+  },
+  "sneak": {
+   "quiet": [
+    "Quiet Hours",
+    "Your steps only carry half as far when you’re crouched."
+   ],
+   "finders": [
+    "Finders Keepers",
+    "You go through a pocket a third faster."
+   ],
+   "outofsight": [
+    "Out of Sight, Out of Mind",
+    "People give up looking for you sooner."
+   ],
+   "shuttle": [
+    "Courtesy Shuttle",
+    "You can drag a body as fast as you walk, and it hardly makes a sound."
+   ],
+   "reachout": [
+    "Reach Out to a Neighbor",
+    "You can grab somebody from a step farther back."
+   ],
+   "grass": [
+    "Please Stay Off the Grass",
+    "In tall grass, nobody sees you unless they walk right into you."
+   ]
+  },
+  "lockpick": {
+   "room": [
+    "Room for Everyone",
+    "The right spot is bigger, so it’s easier to hit."
+   ],
+   "handle": [
+    "Handle with Care",
+    "When a pick ought to break, half the time it doesn’t."
+   ],
+   "listen": [
+    "Please Listen Carefully",
+    "You hear a faint tick when the pick’s close to the right spot."
+   ],
+   "found": [
+    "Leave It the Way You Found It",
+    "You can lock it again behind you, so nobody finds it open."
+   ],
+   "disturb": [
+    "Do Not Disturb",
+    "Picking a lock only makes half as much noise."
+   ],
+   "comein": [
+    "Come Right In!",
+    "Easy locks open right away."
+   ]
+  },
+  "speech": {
+   "again": [
+    "Please Try Again",
+    "Once a day, you can have another try at a Speech check you failed."
+   ],
+   "moment": [
+    "A Moment of Your Time",
+    "People who are wary of you will still hear you out."
+   ],
+   "mistake": [
+    "Honest Mistake",
+    "Once a week, somebody who catches you at something small lets it go."
+   ],
+   "wise": [
+    "A Word to the Wise",
+    "Scaring people works more often, and they keep quiet longer."
+   ],
+   "happyhour": [
+    "Happy Hour",
+    "When you’re drunk, you can still talk as well as when you’re tipsy."
+   ],
+   "discount": [
+    "Frequent Guest Discount",
+    "Your fines are a third smaller."
+   ]
+  },
+  "barter": {
+   "warmer": [
+    "Getting Warmer",
+    "You can tell when you’re close to the lowest a trader will go."
+   ],
+   "patience": [
+    "Thank You for Your Patience",
+    "Traders put up with two more offers before they’re done with you."
+   ],
+   "pockets": [
+    "Deep Pockets",
+    "Traders have half again as much money to buy your things with."
+   ],
+   "noquestions": [
+    "No Questions Asked",
+    "The drifter pays more for stolen things."
+   ],
+   "usual": [
+    "The Usual",
+    "Food and drinks at Lottie’s cost a third less."
+   ],
+   "vintage": [
+    "Vintage",
+    "Worn things sell for almost as much as good ones."
+   ]
+  },
+  "medicine": {
+   "prompt": [
+    "Prompt Attention",
+    "You bandage twice as fast."
+   ],
+   "better": [
+    "All Better!",
+    "A bandage heals half again as much."
+   ],
+   "waste": [
+    "Waste Not, Want Not",
+    "One time in three, you get to keep the bandage."
+   ],
+   "never": [
+    "Like It Never Happened",
+    "A bandage fixes a hurt arm or leg all the way."
+   ],
+   "kitchen": [
+    "Compliments of the Kitchen",
+    "Hangovers and bad food only last half as long."
+   ],
+   "beauty": [
+    "Beauty Sleep",
+    "You heal twice as fast while you sleep."
+   ]
+  },
+  "repair": {
+   "little": [
+    "A Little Goes a Long Way",
+    "A repair kit fixes half again as much."
+   ],
+   "built": [
+    "Built to Last",
+    "What you fix wears out half as fast."
+   ],
+   "buytwo": [
+    "Buy Two, Get One Free",
+    "One time in three, you get to keep the repair kit."
+   ],
+   "apart": [
+    "Some Disassembly Required",
+    "You can take a badly worn weapon apart and get a repair kit out of it."
+   ]
+  },
+  "athletics": {
+   "norunning": [
+    "No Running!",
+    "Sprinting uses up a third less of your breath."
+   ],
+   "pardon": [
+    "Pardon Me!",
+    "Dodging only uses up half as much breath."
+   ],
+   "upnatem": [
+    "Up and at ’Em",
+    "You get back on your feet twice as fast."
+   ],
+   "baggage": [
+    "Extra Baggage",
+    "You can carry 30 more pounds."
+   ],
+   "stairs": [
+    "Please Use the Stairs",
+    "Falls only hurt half as much."
+   ],
+   "pool": [
+    "Everybody Into the Pool!",
+    "Swimming doesn’t tire you out."
+   ]
+  }
+ },
+ "taught": {
+  "nola": [
+   "Nola’s Trick",
+   "Nola showed you this. You can take somebody’s legs out from under them."
+  ],
+  "gus": [
+   "Gus’s Way",
+   "Gus showed you this. When you parry, you can knock the weapon right out of their hand."
+  ],
+  "royce": [
+   "Royce’s Shove",
+   "Royce showed you this. A good shove puts them on the ground."
+  ]
+ },
+ "lessons": {
+  "nola": {
+   "ask": "“How do you catch everybody?”",
+   "offer": "“I don’t. I get close and I trip them.” *She’s already looking at their feet.* “Want me to show you?”",
+   "yes": "“Okay.”",
+   "no": "“Not right now.”",
+   "later": "“All right. I’m around.”",
+   "then": [
+    "“See? Everybody watches your hands. Now you do me.”",
+    "“*Yes!* Just like that.” *She gets up and brushes off her coat.* “Don’t tell Gus I showed you.”"
+   ]
+  },
+  "gus": {
+   "ask": "“What do you do when somebody comes at you with a knife?”",
+   "offer": "“I take it away from him.” *He holds out his club.* “Here. Come at me with this. Go slow.”",
+   "yes": "“All right.”",
+   "no": "“Maybe later.”",
+   "later": "“Any time.”",
+   "then": [
+    "“Go for the hand. He can’t hold on to it if he can’t feel his fingers. Again.”",
+    "“That’s it. Now you don’t have to kill him.”"
+   ]
+  },
+  "royce": {
+   "ask": "“You ever lose a fight?”",
+   "offer": "“Sure. Not lately.” *He puts down what he’s carrying.* “Come here. I’ll show you something.”",
+   "yes": "“Show me.”",
+   "no": "“Some other time.”",
+   "later": "“You know where I am.”",
+   "then": [
+    "“You don’t have to hit anybody. Get in close, get your shoulder down, and push. Try it.”",
+    "“Lower.”",
+    "“There you go!” *He gets up. He isn’t smiling anymore.* “Just don’t do it by the water. Somebody goes in the wrong way, and that’s it.”"
+   ]
+  }
+ },
+ "notice": {
+  "company": "“You’ve Earned A Little Something!”",
+  "plain": "{Skill}: pick a perk on the You page."
+ },
+ "beside": [
+  "1 pick waiting",
+  "{n} picks waiting"
+ ],
+ "page": {
+  "company": "Employee Enrichment!",
+  "aside": "“Growth is required. How you grow is up to you.”",
+  "plain": "{Skill} perks",
+  "picks": [
+   "No picks right now.",
+   "You have 1 pick.",
+   "You have {n} picks."
+  ],
+  "next": "Next pick at {n}.",
+  "yours": "Yours",
+  "take": "Take this one"
+ },
+ "sure": {
+  "company": "All Selections Are Final!",
+  "plain": "Take {Perk}? You can’t change it later.",
+  "yes": "Take it",
+  "no": "Not yet"
+ },
+ "empty": {
+  "company": "This Program Is Still Being Planted!",
+  "plain": "Nothing to pick here yet."
+ },
+ "shown": {
+  "heading": "Things people showed you",
+  "notice": "You learned {move}."
+ },
+ "again": "“Let me say that a different way.”",
+ "mistake": {
+  "any": [
+   "“I’ll let that one go.”",
+   "“Just this once.”",
+   "“Go on. I didn’t see it.”"
+  ],
+  "gus": "“I’m going to say I didn’t see that. Don’t make me say it twice.”",
+  "remy": "*He looks somewhere else for a second.* “That’s the one you get.”",
+  "nola": "“Fine. That one doesn’t count.”",
+  "lottie": "“Everybody gets one. That was yours.”",
+  "amos": "“Oh dear. Well. I’m sure you meant to ask.”"
+ },
+ "warmer": "Getting warmer. They won’t go much lower.",
+ "lock": "Lock it again",
+ "apart": "Take it apart",
+ "keys": {
+  "nola": "Trip",
+  "royce": "Shove"
+ },
+ "fell": [
+  "“Ow. Damn.”",
+  "“That was farther than it looked.”",
+  "“Okay. Still in one piece.”"
+ ],
+ "swim": "“I’ve got to slow down.”"
+}

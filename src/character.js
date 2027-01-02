@@ -2,6 +2,7 @@
 // same five attributes, ten skills that grow with use, one health bar plus four limbs that can be hurt, a pack
 // limited by weight (pounds), and gear: clothes in five places and a bag (D-148). The numbers are a first pass, to be tuned in play.
 import { ITEMS, PLACES, SLOTS, garment, item, stackKey, kindOfKey, marksOf } from './items.js';
+import { GROW, PERK, skillOf } from './perks.js';
 
 /**
  * The player's family (the Story tab, "Lore: the Marlowes"; Matt, Dec 19): the surname is fixed, so that people can
@@ -47,7 +48,7 @@ export const RULES = {
 let armorHit = null;
 /** What is told when a blow lands on something that wears (src/wear.js): (the sheet, the thing's line in the pack, how hard the blow was). */
 export const onArmorHit = (f) => { armorHit = f; };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAUGHT = { nola: 1, gus: 1, royce: 1 };
 
 export class Character {
   constructor({ name = '', attributes = {}, skills = {}, gear = {}, pack = {}, money = 0 } = {}) {
@@ -62,12 +63,16 @@ export class Character {
     this.gear = Object.fromEntries(SLOTS.map((s) => [s, gear[s] ?? null]));
     for (const id of Object.values(this.gear)) if (id && !this.pack.has(id)) this.pack.set(id, 1);   // worn things are in the pack too
     this.cond = null;                                   // what being hungry, tired or drunk does to them (src/condition.js, D-159: only you)
+    this.perks = null;                                  // the perks picked, and the moves people have shown you (src/perks.js, D-161: only you)
+    this.background = null;                             // what you did while you were gone (src/background.js)
     this.clothes = 0;                                   // what a townsperson's own clothes stop, wherever it lands (they wear what they are drawn in)
   }
 
   startingSkill(s) { return RULES.skill.start + RULES.skill.perAttr * this.attributes[SKILL_ATTR[s]]; }
   get maxHealth() { return RULES.health.base + RULES.health.perEndurance * this.attributes.endurance; }
   get alive() { return this.health > 0; }
+  /** Whether they have a perk (a key of PERK, or 'nola', 'gus', 'royce' for a move shown to you). */
+  perk(id) { return !!this.perks && this.perks.has(id); }
   /** All the stamina they could have; and how much of that they have in them to get back to, as they are (D-159). */
   get wholeStamina() { return RULES.stamina.base + RULES.stamina.perEndurance * this.attributes.endurance; }
   get maxStamina() { return this.wholeStamina * (this.cond?.stamina ?? 1); }
@@ -118,7 +123,7 @@ export class Character {
   // --- Pack and gear ---
   get carryLimit() {
     const bag = this.gear.pack ? (item(this.gear.pack).carry || 0) : 0;
-    return RULES.carry.base + RULES.carry.perStrength * this.attributes.strength + bag;
+    return RULES.carry.base + RULES.carry.perStrength * this.attributes.strength + bag + (this.perk('baggage') ? PERK.baggage : 0);
   }
   get weight() { let w = 0; for (const [k, n] of this.pack) w += item(k).lb * n; return Math.round(w * 100) / 100; }
   get overloaded() { return this.weight > this.carryLimit; }
@@ -179,9 +184,10 @@ export class Character {
   get aimShake() { return 0.004 * (10 - this.attributes.agility) / 5 + 0.02 * this.hurtArms + (this.cond?.shake || 0); }
 
   // --- Skills grow with use ---
-  /** Use a skill: it rises a little, more with Wits, less the higher it already is. */
-  use(skill, effort = 1) {
+  /** Use a skill: it rises a little, more with Wits, less the higher it already is. effort: how much, or the name of a use of it (GROW, src/perks.js), `times` over. */
+  use(skill, effort = 1, times = 1) {
     if (!(skill in this.skills)) return 0;
+    if (typeof effort === 'string') { const e = GROW[skill]?.[effort]; if (e == null) throw new Error(`no use "${effort}" of ${skill} (src/perks.js GROW)`); effort = e; } effort *= times;
     const s = this.skills[skill], gain = effort * 0.05 * (1 + (this.attributes.wits - 5) * 0.1) * (this.cond?.learns ?? 1) / (1 + s / 25);
     this.skills[skill] = Math.min(RULES.skill.max, s + gain);
     return gain;
@@ -195,7 +201,7 @@ export class Character {
     return {
       name: this.name, attributes: { ...this.attributes }, skills: Object.fromEntries(Object.entries(this.skills).map(([k, v]) => [k, r(v)])),
       health: r(this.health), limbs: Object.fromEntries(Object.entries(this.limbs).map(([k, v]) => [k, r(v)])),
-      pack: Object.fromEntries(this.pack), gear: { ...this.gear }, money: this.money,
+      pack: Object.fromEntries(this.pack), gear: { ...this.gear }, money: this.money, ...(this.perks?.size ? { perks: [...this.perks] } : {}), ...(this.background ? { background: this.background } : {}),
     };
   }
   static fromJSON(o) {
@@ -203,6 +209,8 @@ export class Character {
     // (A save from before clothes were things of their own, D-148: what was worn then is not anything now. src/main.js puts on what they were made in.)
     if (o?.gear && !('top' in o.gear)) { c.bare = true; for (const k of [...c.pack.keys()]) if (!(kindOfKey(k) in ITEMS)) c.pack.delete(k); }
     if (o?.health != null) c.health = Math.min(c.maxHealth, o.health);
+    if (o?.background) c.background = o.background;
+    if (o?.perks) c.perks = new Set(o.perks.filter((id) => id in TAUGHT || skillOf(id)));
     if (o?.limbs) for (const l of LIMBS) if (o.limbs[l] != null) c.limbs[l] = o.limbs[l];
     return c;
   }
@@ -215,7 +223,7 @@ export function clothe(sheet, look) {
   for (const s of ['top', 'bottom']) { const k = garment(s, look?.[s]) || garment(s, s === 'top' ? 'sweater' : 'canvas'); if (!sheet.stack(k)) sheet.add(k); sheet.equip(k); }
   return sheet;
 }
-/** What a new player has to spend: enough for a few days' bread, and not for anything to shoot with (until build 9 makes it a choice at the start). D-155. */
+/** What a new player has to spend with no background (a test's): enough for a few days' bread. Each of the six has its own (src/background.js). D-155. */
 export const START_MONEY = 30;
 /** A new player: base attributes, the clothes chosen on the page where they are made, a satchel, two bandages. The creator replaces the attributes. */
 export function newPlayer(name = '', attributes = {}, look = null) {

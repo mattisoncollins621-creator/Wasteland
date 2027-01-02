@@ -7,6 +7,7 @@
 // far through a wall. Noticing takes time: each watcher's `aware` of the player rises while they see them, faster
 // the nearer and plainer they are, and falls away when they don't.
 import * as THREE from 'three';
+import { PERK } from './perks.js';
 
 /**
  * view: half the angle a person sees, each side of where they face. beside: metres within which they notice you
@@ -45,6 +46,8 @@ export function sees(watcher, target, area) {
   const w = watcher.fightPos(_a), t = target.fightPos(_b);
   const dx = t.x - w.x, dz = t.z - w.z, d = Math.hypot(dx, dz);
   if (Math.abs(t.y - w.y) > 4) return 0;
+  // (Somebody who has the way of tall grass is not seen in it at all, until they are walked into: `cover` 0, D-161.)
+  if (target.crouched && target.cover === 0) return d < target.trodOn ? 1 : 0;
   const range = seenFrom(target);
   if (d > range) return 0;
   if (d > SENSES.beside) {
@@ -64,7 +67,7 @@ export function sees(watcher, target, area) {
 export function notice(aware, seen, dt, target = null) {
   // (The higher their Sneak, the longer someone creeping takes to go from being noticed to being seen: Matt, Dec 19.)
   const slow = target?.crouched ? 1 + SENSES.sneakSlow * (target.sheet?.skills.sneak ?? 0) / 100 : 1;
-  return seen > 0 ? Math.min(1, aware + dt * seen / (SENSES.notice * slow)) : Math.max(0, aware - dt / SENSES.forget);
+  return seen > 0 ? Math.min(1, aware + dt * seen / (SENSES.notice * slow)) : Math.max(0, aware - dt / (SENSES.forget * (target?.sheet?.perk?.('outofsight') ? PERK.outofsight.secs : 1)));
 }
 /** Whether a noise of `loud` metres made at `from` reaches `listener` (half as far with a wall between). */
 export function hears(listener, from, loud, area) {

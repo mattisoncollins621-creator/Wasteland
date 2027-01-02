@@ -1,0 +1,146 @@
+{
+ "about": "The six backgrounds (phase 4, build 9, D-161). Made by tools/perk_words.py from docs/STORY.md: change a line there, never here. What each gives is src/background.js.",
+ "page": {
+  "company": "Where Have You Been?",
+  "aside": "“Every returning guest has a story. Please choose one.”",
+  "lead": "You’ve been gone ten years. What were you doing?"
+ },
+ "old": {
+  "company": "Our Records Are Incomplete!",
+  "plain": "You started before anybody asked. Pick one now, and it counts from here on."
+ },
+ "six": {
+  "deckhand": {
+   "name": "Deckhand",
+   "line": "You worked the trading boats out of Port Sable. You can haul, climb and swim, and you know what things are worth.",
+   "kid": "“Always in somebody’s boat.”",
+   "thing": "marlinspike",
+   "item": [
+    "Marlinspike",
+    "For working a knot loose. It’s worn smooth where your thumb goes."
+   ],
+   "replies": [
+    {
+     "to": "odessa",
+     "you": "If you’re ever short a hand, I’ve worked ten years of decks.",
+     "say": "“I know what you’ve worked. We’ve got nine hands and fish for six. Ask me in the spring.”"
+    },
+    {
+     "to": "remy",
+     "you": "I saw boats out of Port Sable with twice your gear. They caught less.",
+     "say": "“We know where to put it.” *He almost smiles.*"
+    }
+   ]
+  },
+  "guard": {
+   "name": "Caravan guard",
+   "line": "You rode guard on the Causeway, from one toll town to the next. You can shoot, and you can fight up close.",
+   "kid": "“Always in a fight, and usually for somebody else.”",
+   "thing": "guard_whistle",
+   "item": [
+    "Guard’s whistle",
+    "A tin whistle on a cord. Three blasts meant everybody down off the wagons."
+   ],
+   "replies": [
+    {
+     "to": "gus",
+     "you": "I rode guard on the Causeway. If you need another body some night, ask.",
+     "say": "“I’ll ask. Out there you got paid to shoot first. Here you wait till I say.”"
+    },
+    {
+     "to": "drifter",
+     "you": "You came down the Causeway. Which toll towns?",
+     "say": "“All of them, one time or another.” *He looks at them for a while.* “I’ve seen you on a wagon. You had a better coat.”"
+    }
+   ]
+  },
+  "salvager": {
+   "name": "Salvager",
+   "line": "You dove the Drowned Mile for whatever was left. You can fix most things, and you can open most locks.",
+   "kid": "“Took everything apart to see how it worked.”",
+   "thing": "dive_slate",
+   "item": [
+    "Dive slate",
+    "A slate and a stub of grease pencil, for talking underwater. The last thing on it is an arrow."
+   ],
+   "replies": [
+    {
+     "to": "junie",
+     "you": "I dove the Drowned Mile. Anything in the store need fixing?",
+     "say": "“The scale, the back door and the stove. He won’t pay you for it.”"
+    },
+    {
+     "to": "eli",
+     "you": "I pulled nets like that off wrecks. Nobody out there could mend one.",
+     "say": "“No. It takes a while to learn.” *He holds it up to the light.* “I could show you. It’s slow.”"
+    }
+   ]
+  },
+  "medic": {
+   "name": "Medic’s hand",
+   "line": "You helped at the clinic in Port Sable. You can patch people up, and you learned how to talk to them while you did it.",
+   "kid": "“Brought home every hurt thing you found.”",
+   "thing": "clinic_scissors",
+   "item": [
+    "Clinic scissors",
+    "Blunt on one side, so they don’t cut the person. The clinic never asked for them back."
+   ],
+   "replies": [
+    {
+     "to": "eli",
+     "you": "How are your hands, in this cold?",
+     "say": "“They hurt in the morning. They’re all right once I get going.” *He looks at them.* “Nobody’s asked me that in a while.”"
+    },
+    {
+     "to": "faye",
+     "you": "You look tired. Are you sleeping?",
+     "say": "“Oh! I’m fine. I’m very well rested.” *She isn’t.* “It’s kind of you to ask. Nobody here does.”"
+    }
+   ]
+  },
+  "trapper": {
+   "name": "Trapper",
+   "line": "You hunted and trapped the woods inland. You know how to live out there, and how to keep from being heard.",
+   "kid": "“Gone all day and back with your boots soaked.”",
+   "thing": "snare_wire",
+   "item": [
+    "Snare wire",
+    "Enough wire for three snares. You never needed a fourth."
+   ],
+   "replies": [
+    {
+     "to": "drifter",
+     "you": "You’ve got your fire on the wrong side of the wind.",
+     "say": "“It’s where I want it. The smoke goes toward town, and nobody comes out to look.”"
+    },
+    {
+     "to": "amos",
+     "you": "If I brought you hides, would you take them?",
+     "say": "“Hides? Well. I might. If they’re clean.” *He looks at the door.* “Don’t bring them through the front.”"
+    }
+   ]
+  },
+  "gambler": {
+   "name": "Gambler",
+   "line": "You lived on cards and talk in the toll towns. You can talk your way into a deal, and usually out of one.",
+   "kid": "“Could talk your way out of anything. Mostly did.”",
+   "thing": "card_deck",
+   "item": [
+    "Deck of cards",
+    "Fifty-one cards. You know which one’s missing, and nobody else does."
+   ],
+   "replies": [
+    {
+     "to": "lottie",
+     "you": "Anybody play cards in here?",
+     "say": "“Not for money. Not since the last one who asked me that.”"
+    },
+    {
+     "to": "amos",
+     "you": "You look at the door every time it opens. Who are you expecting?",
+     "say": "“Nobody. Oh dear. Was I doing that?” *He looks at the door.*"
+    }
+   ]
+  }
+ }
+}

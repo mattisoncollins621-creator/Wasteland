@@ -9,6 +9,7 @@ import { cash } from './job.js';
 import { item, kindOf, kindOfKey } from './items.js';
 import { keyOf } from './witness.js';
 import { groupOfId, STANDING } from './standing.js';
+import { PERK } from './perks.js';
 import { LAW_WORDS as W, KEEPS_QUIET, WRITES_DOWN, ON_WATCH, familyOf } from './crimes.js';
 
 /**
@@ -27,9 +28,9 @@ const hash = (n) => { let t = Math.imul((n + 3) * 7919, 0x9e3779b1) >>> 0; t = M
 
 /**
  * player; area(); crimes; witness; standing; talk (src/talk.js); barks (what has been said lately); ready(): whether a conversation can open now;
- * free(n): whether they can speak; unstall(kind): a thing taken from the stall is back on it; parent(): what you call the parent you lost; heard(kind): a sound; self(which).
+ * free(n): whether they can speak; unstall(kind): a thing taken from the stall is back on it; parent(): what you call the parent you lost; heard(kind): a sound; self(which). forgive(n): what they say as they let it go, once a week (src/perks.js, Honest Mistake), or null.
  */
-export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, went = () => {}, parent = () => 'mother', heard = () => {}, self = () => {}, crossed = () => {} }) {
+export function makeCaught({ player, area, crimes, witness, standing, talk, barks, ready, free, returned = () => {}, unstall = () => {}, went = () => {}, parent = () => 'mother', heard = () => {}, self = () => {}, crossed = () => {}, forgive = () => null }) {
   const S = () => crimes.state, C = W.caught, F = C.folk, Y = W.you, now = () => clock.total;
   const sheetOf = (n) => (n.gunman ? C.drifter : (n.person && C[n.person.id]) || null), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   let pending = null, refs = new Map(), shoes = new Set(), his = 0;
@@ -62,6 +63,10 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
     if (!c.room && r) replies.push({ you: Y.caught.back, goto: () => { giveBack(c); went(c.what || []); if (after && !c.his) { witness.note(key, 'refused'); standing.move(c.group, STANDING.moves.jobFail); } return end('back', line(n, 'back')); } });
     return { say, replies, leave: { you: Y.caught.go }, left: [() => leftIt(n, c)] };
   };
+  /** Something small: in their room after being told, or a thing worth next to nothing. */
+  const small = (c) => c.room || (c.kind === 'steal' && (c.worth || 0) <= PERK.mistake.worth);
+  /** They let it go, and what you took is yours. */
+  const letGo = (n, c) => { const t = small(c) ? forgive(n) : null; if (!t) return null; return { say: t, last: true, do: [() => { keep(c); refs.delete(c.id); if (c.his) c.done = true; else crimes.settle(c, 'let go'); api.forgave = c; }] }; };
   /** You went, and said nothing: it counts, and they caught you at it, which is proof. */
   const leftIt = (n, c) => {
     refs.delete(c.id); if (c.his) { if (!c.done) { c.done = true; crossed(n, c); } return; }      // (the drifter: he settles it himself)
@@ -90,7 +95,7 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
       return sawNode(n, text, true);
     } });
     const lean = (skill) => {
-      const passes = id ? FEARS.has(id) : null, hard = CAUGHT.scare[skill === 'strength' ? 1 : 0] + (id ? 0 : (nerveOf(n) - 0.5) * 2 * CAUGHT.nerve);
+      const passes = id ? FEARS.has(id) : null, hard = CAUGHT.scare[skill === 'strength' ? 1 : 0] + (id ? 0 : (nerveOf(n) - 0.5) * 2 * CAUGHT.nerve) - (player.sheet.perk('wise') ? PERK.wise.easier : 0);
       const after = (ok) => {
         spoke();
         if (buy === 'none' || buy === 'file') { witness.like(id, false); standing.move(groupOfId(id), STANDING.moves.jobFail); return last(line(n, 'scare')); }
@@ -176,7 +181,7 @@ export function makeCaught({ player, area, crimes, witness, standing, talk, bark
       // (You have got away from them, out of the door or down the street: that is going, and saying nothing.)
       if (d > CAUGHT.near * 2) { pending = null; gone(n, c); if (P.sent) n.onFree?.(); return; }
       if (!ready() || !free(n)) { if (P.t > CAUGHT.come + 12) { pending = null; gone(n, c); } return; }
-      pending = null; const after = P.sent ? () => n.onFree?.() : null; if (talk.start(n, P.node ? P.node() : caughtNode(n, c, P.say))) { api.done = after; if (!S().ever) { S().ever = true; self('caught'); } } else { gone(n, c); after?.(); }
+      pending = null; const after = P.sent ? () => n.onFree?.() : null; if (talk.start(n, P.node ? P.node() : letGo(n, c) || caughtNode(n, c, P.say))) { api.done = after; if (!S().ever) { S().ever = true; self('caught'); } } else { gone(n, c); after?.(); }
     },
     /** The place is about to be left: whoever was coming to speak to you has seen you go. */
     left() { if (pending) { const { n, c, node } = pending; pending = null; if (!node) leftIt(n, c); } refs = new Map(); },

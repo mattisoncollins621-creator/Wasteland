@@ -974,7 +974,7 @@ stealth.on = watch.on;                                     // (in a test's page 
 // Their shotgun, once somebody has taken it from them (D-152, src/watchgun.js).
 const watchgun = watch.gun = makeWatchGun({ player, area: () => area, crimes, watch: () => watch, director, barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, say: (n, t, o) => overboard.barks.put(n, { text: t }, o), now: (n, t) => sceneLine(n, t), tell: (t) => narrate(t, 6000) });
 const lockup = makeLockup({ player, crimes, watch, hud, director, dead: (id) => director.dead.has(id), first: firstOf, exit: HALL_EXIT, door: TOWN_DOORS.hall, heard: (kind) => playSound(kind), self: (which) => selfSay(which, 0),
-  skip: (mins) => { clock.skip(mins); timer.skipped(mins); overboard.passed(mins); director.resync(); crimes.passed(); player.sheet.rest(mins, REST.sleepHeals); condition.pass(mins / 60, 'rough', true); condition.caughtUp(); }, go: async (id, spawn) => { if (save.memory.law?.marked && body.look?.law !== 'thief') makeBody(); await go(id, spawn); }, say: (n, t) => sceneLine(n, t, 7000), save: (why) => autosave(why) });
+  skip: (mins) => { clock.skip(mins); timer.skipped(mins); overboard.passed(mins); director.resync(); crimes.passed(); player.sheet.rest(mins, sleepHeals()); condition.pass(mins / 60, 'rough', true); condition.caughtUp(); }, go: async (id, spawn) => { if (save.memory.law?.marked && body.look?.law !== 'thief') makeBody(); await go(id, spawn); }, say: (n, t) => sceneLine(n, t, 7000), save: (why) => autosave(why) });
 const amends = makeAmends({ crimes, quests, player, area: () => area, at: MEND_AT, turn: 0, nameOf: firstOf, heard: (kind) => playSound(kind), pass: (mins) => { clock.skip(mins); timer.skipped(mins); } });
 // (What people say to you about it as you go by, and the doors they keep shut: src/rumour.js.)
 const rumour = makeRumour({ worn: () => body.look, player, area: () => area, crimes, witness, director, dead: (id) => director.dead.has(id), barks: { resting: (t) => overboard.barks.resting(t), heard: (L) => overboard.barks.heard(L) }, keyOf, say: (n, t) => sceneLine(n, t),
@@ -1241,7 +1241,7 @@ async function sunk() {
   const show = (t) => { sunk.shown.push(t); hud.dark(t); return new Promise((r) => { const id = setTimeout(() => sunk.next?.(), sunk.quick ? 30 : LOCKUP.line[0] * 1000 + t.length * LOCKUP.line[1] * 1000); sunk.next = () => { clearTimeout(id); sunk.next = null; r(); }; }); };
   sunk.last = { why, by, from: clock.total }; await show(went);
   if (by) { player.slump = null; eyes.clear(); await lockup.in(director.byId[by]?.npc || null, { carried: true, drunk: true }); sunk.last.to = clock.total; eyes.wake(); return; }
-  const mins = why === 'drink' ? 60 * (6.5 + Math.random()) : 60 * 5; passing = true; condition.pass(mins / 60, 'rough'); clock.skip(mins); timer.skipped(mins); overboard.passed(mins); crimes.passed(); amends.late(); condition.caughtUp(); director.resync(); populate(); player.sheet.rest(mins, REST.sleepHeals); applyLight();
+  const mins = why === 'drink' ? 60 * (6.5 + Math.random()) : 60 * 5; passing = true; condition.pass(mins / 60, 'rough'); clock.skip(mins); timer.skipped(mins); overboard.passed(mins); crimes.passed(); amends.late(); condition.caughtUp(); director.resync(); populate(); player.sheet.rest(mins, sleepHeals()); applyLight();
   await show(woke); await nextFrame(); await nextFrame(); player.slump = null; player.rousing = 2.6; eyes.wake(); hud.loading(false); player.gone = false; passing = false; sunk.last.to = clock.total; autosave('on sleeping');
 }
 /** Chests that open (D-156, src/chests.js): both hands to it, so whatever is in them is put away first. */
@@ -1495,7 +1495,7 @@ async function passTime(mins, asleep = false) {
   crimes.passed(); amends.late();
   if (condition.on) { condition.pass(mins / 60, asleep ? (asleep === 'rough' ? 'rough' : 'bed') : 'up'); condition.caughtUp(); }
   director.resync(); populate();                          // people go to where their day puts them now
-  player.sheet.rest(mins, asleep ? REST.sleepHeals : 1);
+  player.sheet.rest(mins, asleep ? sleepHeals() : 1);
   if (asleep) player.sheet.mendLimbs(mins / 480);         // a full night mends a limb from nothing
   applyLight();
   await nextFrame(); await nextFrame();

@@ -29,7 +29,7 @@ import { FOLDED, foldedClothes, isClothes } from './models/clothes.js';
 import { tableware } from './models/furniture.js';
 import { FOOD, spoon as foodSpoon } from './models/food.js';
 import { EAT } from './eat.js';
-import { markThing, bindOf, takeMarks, bloodied, soil } from './blood.js';
+import { markThing, bindOf, takeMarks, bloodied, soil, wrapThing } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
 import { armOf } from './arms.js';
 import { WEAR } from './wear.js';
@@ -306,6 +306,7 @@ export class PlayerBody {
     else if (player.atLock && player.atLock.phase !== 'out') want.kneel = 1;      // down on a knee to a lock (D-158)
     else if (player.opening?.open) want.kneel = 1;      // down to a chest, on a knee, to get your fingers under its lid (D-156)
     else if (player.sick && !player.sick.off) { want.crouch = 0.55; want.idle = 0.45; }      // bent over with your hands on your knees (D-159)
+    else if (player.binding?.leg) want.kneel = 1;                 // down on a knee, to get at your own leg (D-161)
     else if (player.stoop) want.kneel = 1;                        // on a knee over somebody lying there (D-136)
     else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (player.dragging && !player.tow?.sea) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
@@ -333,7 +334,7 @@ export class PlayerBody {
     // ---- where the body stands ----
     const s = this.scale, feetY = player.pos.y - PLAYER.halfHeight - PLAYER.radius;
     // Looking down, the body stands back so the camera is in front of the chest; swimming forward it lies out behind.
-    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.atLock || player.takedown || player.washing;
+    const handsBusy = player.held || player.dragging || this.act || this.fists || this.always || this.guard || swim || climb || player.armed || player.fixing || player.filling || player.eating || player.picking || player.atLock || player.takedown || player.washing || player.binding;
     // (Swimming, the camera is at the brow: the shoulders are as near as they can be, so the reaching hands show.)
     // (Dragging a body and looking away from it, you look down over your own shoulder or back: the camera is out past the
     // open collar that way too, not over it, looking into the coat. D-122.)
@@ -431,7 +432,8 @@ export class PlayerBody {
     this.fixShown(player, goals); this.fillShown(player, goals); this.eatShown(player, goals); this.lockShown(player, goals);
     // (The roll of bandage in your fingers.)
     if (player.mending && this.needleAt) { const N = (this.needle ??= toolMesh('needle')); if (N.parent !== this.scene) this.scene.add(N); N.visible = true; N.position.copy(this.needleAt.p); N.lookAt(this.needleAt.p.clone().add(this.needleAt.z)); } else if (this.needle) this.needle.visible = false;
-    if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
+    if (player.binding && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)), T = this.rollAt; R.visible = true; R.position.copy(T.p); R.quaternion.setFromUnitVectors(UP, T.along); R.rotateY(T.spin); R.scale.setScalar(1.15 - 0.5 * player.binding.u); this.ribbon(T); } else if (this.strip) this.strip.visible = false;
+    if (player.binding) { /* (shown already) */ } else if (player.tending && this.rollAt) { const R = (this.rollObj ??= rollMesh(this.scene)); R.visible = true; R.position.copy(this.rollAt); R.rotation.set(0, Math.atan2(rx, rz), Math.PI / 2 + player.tending.u * 30); R.scale.setScalar(1.15 - 0.45 * player.tending.u); } else if (this.rollObj?.visible) this.rollObj.visible = false;
     // The gun is drawn in the hand that holds it: where the wrist really is once the arm has been solved, not where
     // it was asked to be. (Matt, Dec 17: at the hip "the handgun will look like it's floating every once in a while
     // when walking". The hand trailed its goal as you moved, and fell short of it looking up; the gun did neither.)
@@ -546,6 +548,7 @@ export class PlayerBody {
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
     if (player.washing) return this.washGoals(player, out, { frame, at, palmOn, dirn });      // (at a pump, in a tub: D-160)
     if (player.sick) return player.sick.off ? out : this.sickGoals(player, out, { fx, fz, rx, rz, palmOn });      // (being sick: a hand on each knee, D-159)
+    if (player.binding) return this.bindGoals(player, out, { frame, at, palmOn, dirn });      // (a bandage on yourself: D-161)
     if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
     // Mending a net (D-140, src/amends.js): a fold of it held up in the left hand, the needle through it and drawn tight with the right, as Eli does it.
@@ -968,6 +971,36 @@ export class PlayerBody {
       const c = palmOn(-1, H.rub.clone().addScaledVector(V.R, -0.012).addScaledVector(UP, -0.05), dirn(V, 0.5, 0.05, 0.85), dirn(V, 0.1, 1, -0.1), 'cup', H.on, 0.085); out.l = mix(c, out.l, H.both);
     }
     if (H.face > 0) { out.l = mix(out.l, face(-1, t), H.face); out.r = mix(out.r, face(1, t), H.face); } return out;
+  }
+  /**
+   * Bandaging yourself (D-161, src/bindup.js). An arm: it is held across in front of you, and the other hand takes the roll over it, round under it and over again, going up it from the wrist. A leg:
+   * one hand flat on your thigh, holding the end down, and the other over it from side to side.
+   */
+  bindGoals(player, out, { frame, at, palmOn, dirn }) {
+    const X = player.binding, S = this.scale, sb = X.side, so = -sb, key = (sg) => (sg < 0 ? 'l' : 'r'), on = smooth(0, 0.45, X.t) * (1 - smooth(X.dur - 0.3, X.dur, X.t)), th = Math.max(0, X.t - 0.5) * 5.4;
+    if (X.leg) {
+      const V = frame(0), a = this.bones[`thigh_${key(sb)}`].getWorldPosition(new THREE.Vector3()), b = this.bones[`calf_${key(sb)}`].getWorldPosition(new THREE.Vector3()), ax = b.clone().sub(a).normalize(), C = a.clone().lerp(b, 0.56 - 0.1 * X.u), top = UP.clone().addScaledVector(ax, -ax.y).normalize(), side = new THREE.Vector3().crossVectors(ax, top).normalize(); if (side.dot(V.R) < 0) side.negate();
+      const R = 0.098 * S, x = Math.cos(th), y = Math.abs(Math.sin(th)), hold = C.clone().addScaledVector(top, R + 0.012).addScaledVector(ax, -0.07).addScaledVector(side, -so * 0.02);
+      out[key(sb)] = palmOn(sb, hold, ax.clone().addScaledVector(side, so * 0.55).normalize(), top.clone().negate(), 'flat', on > 0.02 ? 1 : 0, 0.08);
+      const p = C.clone().addScaledVector(side, x * (R + 0.05)).addScaledVector(top, 0.02 + y * (R + 0.045)), n = side.clone().multiplyScalar(-x * 0.85).addScaledVector(top, -0.3 - 0.6 * y).normalize(); out[key(so)] = palmOn(so, p, ax.clone().addScaledVector(side, -so * 0.35).normalize(), n, 'grip', on > 0.02 ? 1 : 0, 0.07);
+      this.rollAt = { p: p.clone().addScaledVector(n, 0.02), along: ax, spin: th * 3, from: C.clone().addScaledVector(side, x * R).addScaledVector(top, y * R * 0.9) }; return out;
+    }
+    const V = frame(0.75), low = -0.3 * (1 - on), c = at(V, so * 0.095, -0.235 + low, 0.37 * S), f = dirn(V, so * 0.94, 0.1, 0.34), g = palmOn(sb, c, f, dirn(V, 0, -0.62, -0.78), 'fist', 1, 0.07); out[key(sb)] = g;
+    // (Round it: a little past the wrist to begin with, and toward the elbow. The palm is always to the sleeve; under it and behind it the roll is passed along by the fingers.)
+    const ax = f.clone().negate(), C = g.p.clone().addScaledVector(ax, (0.055 + 0.085 * X.u) * S), u1 = UP.clone().addScaledVector(ax, -ax.y).normalize(), u2 = new THREE.Vector3().crossVectors(ax, u1).normalize(); if (u2.dot(V.F) < 0) u2.negate();
+    const cs = Math.cos(th), sn = Math.sin(th), R = (0.088 - 0.012 * cs) * S, p = C.clone().addScaledVector(u1, cs * R * (cs < 0 ? 0.92 : 1)).addScaledVector(u2, -sn * R * 0.95), inn = C.clone().sub(p).normalize(), n = inn.clone().multiplyScalar(0.8).addScaledVector(u1, -0.35).normalize();
+    const fd = V.F.clone().multiplyScalar(0.8).addScaledVector(V.R, -so * 0.5).addScaledVector(UP, 0.25).normalize(); out[key(so)] = palmOn(so, p, fd, n, 'grip', on > 0.02 ? 1 : 0, 0.075); out[key(so)].bent = 0.5; out[key(so)].elbow = dirn(V, so * 0.8, -0.9, -0.1);
+    this.rollAt = { p: p.clone().addScaledVector(n, 0.018), along: ax, spin: th * 3, from: C.clone().addScaledVector(u1, cs * 0.046 * S).addScaledVector(u2, -sn * 0.046 * S) }; return out;
+  }
+  /** The length of cloth between the roll and what it is going round. */
+  ribbon(T) {
+    const M = (this.strip ??= (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xc9ba99 })); m.name = 'bandage strip'; m.frustumCulled = false; this.scene.add(m); return m; })()), d = _a.copy(T.p).sub(T.from), l = d.length(); if (l < 0.01) { M.visible = false; return; }
+    M.visible = true; const y = d.normalize(), x = T.along.clone().addScaledVector(y, -T.along.dot(y)).normalize(), z = new THREE.Vector3().crossVectors(x, y); M.quaternion.setFromRotationMatrix(_gm.makeBasis(x, y, z)); M.position.copy(T.from).addScaledVector(y, l / 2); M.scale.set(0.05, l, 0.002);
+  }
+  /** A bandage on one of your own limbs, in the paint of what you have on (src/blood.js `wrapThing`). */
+  bandage(limb) {
+    const s = limb.startsWith('left') ? 'l' : 'r', arm = limb.endsWith('Arm'), a = this.bones?.[arm ? `lowerarm_${s}` : `thigh_${s}`], b = this.bones?.[arm ? `hand_${s}` : `calf_${s}`], mesh = this.person?.body; if (!a || !b || !mesh) return null; this.person.obj.updateMatrixWorld(true);
+    const A = a.getWorldPosition(new THREE.Vector3()), B = b.getWorldPosition(new THREE.Vector3()); return wrapThing(mesh, A.clone().lerp(B, arm ? 0.62 : 0.5), { r: (arm ? 0.11 : 0.16) * this.scale, w: (arm ? 0.056 : 0.07) * this.scale, line: B.sub(A).normalize() });
   }
   /** Being sick (D-159, src/sick.js): a hand on each leg just over the knee, its fingers down and in, your weight on them. */
   sickGoals(player, out, { fx, fz, rx, rz, palmOn }) {

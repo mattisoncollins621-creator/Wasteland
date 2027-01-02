@@ -12,6 +12,9 @@ import { makePerson, clips, CREATOR, validLook, toBase, lookHeight, DEFAULT_PLAY
 import { TOPS, BOTTOMS, HAIR, BEARDS, FACE_SCARS, SKINS, MARKS, PLACES, marksFor, OWN_HAIR } from './base.js';
 import { ATTRS, SKILLS, SKILL_ATTR, RULES, validAttributes, Character, fullName, nameFor } from './character.js';
 import { HAIR_COLOURS } from './people.js';
+import { BACKGROUND_WORDS, SIX, begin } from './background.js';
+import { cash } from './job.js';
+import { lookOf } from './items.js';
 
 const MORPH_NAMES = { wide: 'Face width', tall: 'Face length', jaw: 'Jaw', chin: 'Chin', nose: 'Nose', brow: 'Brow' };
 const ATTR_TEXT = {
@@ -37,7 +40,7 @@ export function randomLook(set, rnd = Math.random) {
 }
 
 export function makeCreator({ hud, canvas, onDone }) {
-  const root = hud.$('creator'), panel = hud.$('cpanel');
+  const root = hud.$('creator'), panel = hud.$('cpanel'); let api_ = null;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x2b261f);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 40);
@@ -55,11 +58,13 @@ export function makeCreator({ hud, canvas, onDone }) {
   const turntable = new THREE.Group(); scene.add(turntable);
 
   const st = {
-    open: false, mode: 'new', look: null, name: '', attrs: {}, person: null, mixer: null, yaw: 0.35, focus: 'body',
+    open: false, mode: 'new', step: 'look', bg: null, over: null, look: null, name: '', attrs: {}, person: null, mixer: null, yaw: 0.35, focus: 'body',
     view: { y: 1, d: 4.4 }, before: null, old: [],
   };
 
   // ---- the figure ----
+  /** What you have on besides a shirt and pants (a cap, gloves), by what you did while you were gone: of the one looked at, on the page where that is chosen. */
+  const wearing = () => { const id = st.mode === 'new' ? st.over || st.bg : null; if (!id) return st.look; const gear = {}; for (const k of SIX[id].wears) gear[k === 'work_gloves' ? 'gloves' : 'hat'] = k; const L = lookOf(gear); return { ...st.look, hat: L.hat, gloves: L.gloves, ...(st.step === 'bg' ? SIX[id].look : {}) }; };
   function dispose(p) {
     if (!p) return;
     p.obj.removeFromParent();
@@ -69,7 +74,7 @@ export function makeCreator({ hud, canvas, onDone }) {
   function rebuild() {
     const was = st.person, clock = st.mixer?.time || 0; st.mixer?.stopAllAction();
     st.look = validLook(st.look);
-    const p = makePerson(st.look);
+    const p = makePerson(wearing());
     st.builtHeight = st.look.height;
     p.obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     turntable.add(p.obj);
@@ -92,16 +97,24 @@ export function makeCreator({ hud, canvas, onDone }) {
   function choice(id, opts, value) {
     return opts.map(([v, t]) => `<button class="small ${v === value ? '' : 'quiet'}" data-choose="${id}" data-v="${v}">${t}</button>`).join('');
   }
+  /** The first page of a new game: what you did in the ten years you were gone (D-161). */
+  function renderBackground() {
+    const P = BACKGROUND_WORDS.page;
+    panel.innerHTML = `<h1>${esc(P.company)}</h1><p class="aside">${esc(P.aside)}</p><p class="clead">${esc(P.lead)}</p>
+      <div class="bgs">${backgroundCards(st.bg)}</div>`;
+  }
   function render() {
+    if (st.step === 'bg') { renderBackground(); return; }
     const L = st.look, set = L.set, bare = L.hairStyle === 'bald' || L.hairStyle === 'shaved';
     const left = pointsLeft();
-    const sheet = new Character({ attributes: st.attrs });
+    const sheet = new Character({ attributes: st.attrs }); if (st.bg && st.mode === 'new') begin(sheet, st.bg, true);
     const best = [...SKILLS].sort((a, b) => sheet.skills[b] - sheet.skills[a]).slice(0, 3).map((s) => `${SKILL_NAMES[s]} ${Math.round(sheet.skills[s])}`).join(', ');
     const swatch = (v, colour, title) => `<button class="swatch ${L.hair === v ? 'on' : ''}" data-hair="${v ?? ''}" title="${title}" style="background:${colour}"></button>`;
     panel.innerHTML = `
       <h1>${st.mode === 'new' ? 'Coming home' : 'Change your character'}</h1>
       <p class="clead">${st.mode === 'new' ? 'You were born in Goodhaven and left years ago. Now you’re back, for a funeral. Who comes home?' : 'Test scene only: change how you look and your attributes. What you carry stays.'}</p>
       ${st.note ? `<p class="cnote" id="cOld">${esc(st.note)}</p>` : ''}
+      ${st.mode === 'new' && st.bg ? `<section data-focus="body"><h3>${esc(BACKGROUND_WORDS.six[st.bg].name)}</h3><p class="cnote">${esc(BACKGROUND_WORDS.six[st.bg].line)}</p>${row('', '<button class="quiet small" data-act="bgBack">Change</button>')}</section>` : ''}
       <section data-focus="body">
         <h3>Name</h3>
         <p class="cname"><b id="cFull">${esc(fullName(nameFor(L.set)))}</b></p>
@@ -178,6 +191,8 @@ export function makeCreator({ hud, canvas, onDone }) {
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const L = st.look;
+    if (b.dataset.bg) { const fresh = st.bg !== b.dataset.bg; st.bg = b.dataset.bg; st.over = null; if (fresh) Object.assign(L, SIX[st.bg].look); st.step = 'look'; st.focus = 'body'; rebuild(); render(); panel.scrollTop = 0; api_.onStep?.(panel.querySelector('button')); return; }
+    if (b.dataset.act === 'bgBack') { st.step = 'bg'; st.over = null; rebuild(); render(); panel.scrollTop = 0; api_.onStep?.(panel.querySelector(`[data-bg="${st.bg}"]`)); return; }
     if (b.dataset.choose === 'set' && b.dataset.v !== L.set) {
       const f = b.dataset.v === 'f';
       st.look = validLook({ ...L, set: b.dataset.v, beard: 'none', hairStyle: f ? (L.hairStyle === 'cropped' ? 'tail' : L.hairStyle) : (L.hairStyle === 'tail' ? 'cropped' : L.hairStyle) });
@@ -205,10 +220,13 @@ export function makeCreator({ hud, canvas, onDone }) {
       render(); return;
     }
     if (b.dataset.act === 'faceReset') { L.face = CREATOR.morphs.map(() => 0); reshapeFace(); render(); return; }
-    if (b.dataset.act === 'random') { st.look = randomLook(L.set); rebuild(); render(); return; }
+    if (b.dataset.act === 'random') { st.look = { ...randomLook(L.set), ...(st.bg && st.mode === 'new' ? { top: L.top, bottom: L.bottom } : {}) }; rebuild(); render(); return; }      // (somebody else, in the clothes you came home in)
     if (b.dataset.act === 'cancel') { close(); onDone(null); return; }
     if (b.dataset.act === 'done') finish();
   });
+  // (The one pointed at, or with the ring on it, is who stands there.)
+  const lookAt = (id) => { if (st.step !== 'bg' || !id || st.over === id) return; st.over = id; clearTimeout(st.wait); st.wait = setTimeout(() => { if (st.open && st.step === 'bg') rebuild(); }, 90); };
+  panel.addEventListener('pointerover', (e) => lookAt(e.target.closest('[data-bg]')?.dataset.bg));
   // Drag the figure round (anywhere right of the panel).
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => { if (st.open) { drag = { x: e.clientX, yaw: st.yaw }; canvas.setPointerCapture?.(e.pointerId); } });
@@ -217,8 +235,8 @@ export function makeCreator({ hud, canvas, onDone }) {
 
   function finish() {
     const name = nameFor(st.look.set);
-    if (!validAttributes(st.attrs)) { why(); return false; }
-    const out = { look: validLook(st.look), name, attributes: { ...st.attrs }, mode: st.mode };
+    if (!validAttributes(st.attrs)) { why(); return false; } if (st.mode === 'new' && st.step === 'bg') return false;
+    const out = { look: validLook(st.look), name, attributes: { ...st.attrs }, mode: st.mode, background: st.mode === 'new' ? st.bg : null };
     close();
     onDone(out);
     return true;
@@ -229,13 +247,13 @@ export function makeCreator({ hud, canvas, onDone }) {
     st.mixer?.stopAllAction(); for (const o of st.old.splice(0)) dispose(o); dispose(st.person); st.person = null; st.mixer = null;
   }
 
-  const creator = {
+  const creator = api_ = {
     scene, camera,
     get isOpen() { return st.open; },
     get state() { return st; },
     /** mode 'new' (a new game: no going back) or 'edit' (from the menu); start: { look, name, attributes }. */
     open(mode = 'new', start = {}) {
-      st.mode = mode; st.open = true; st.note = start.note || '';
+      st.mode = mode; st.open = true; st.note = start.note || ''; st.step = mode === 'new' ? 'bg' : 'look'; st.bg = null; st.over = null;
       st.look = start.look ? toBase(start.look) : randomLook(Math.random() < 0.5 ? 'm' : 'f');
       st.name = nameFor(st.look.set);
       st.attrs = Object.fromEntries(ATTRS.map((a) => [a, start.attributes?.[a] ?? RULES.attr.base]));
@@ -246,7 +264,11 @@ export function makeCreator({ hud, canvas, onDone }) {
       rebuild(); render();
       creator.resize();
     },
-    finish, randomLook,
+    finish, randomLook, lookAt,
+    /** Who you were, chosen (the checks, and nothing else): the page goes on to how you look. */
+    choose(id) { st.step = 'bg'; render(); panel.querySelector(`[data-bg="${id}"]`)?.click(); return st.bg === id; },
+    /** Told when the page has changed, with what the ring should start on (src/main.js). */
+    onStep: null,
     resize() {
       const w = innerWidth, h = innerHeight, side = w > 760 ? PANEL : 0;
       camera.aspect = w / h;
@@ -268,3 +290,5 @@ export function makeCreator({ hud, canvas, onDone }) {
   };
   return creator;
 }
+/** The six, to choose from: each its name, what you did, and what it gives. (The page an older game is asked on is the same: src/bgpage.js.) */
+export const backgroundCards = (on = null, whole = true) => Object.entries(BACKGROUND_WORDS.six).map(([id, b]) => `<button class="bg${on === id ? ' on' : ''}" data-bg="${id}"${on === id ? ' data-first' : ''}><b>${esc(b.name)}</b><span>${esc(b.line)}</span><small>${[...SIX[id].skills.map((s) => SKILL_NAMES[s]), ...(whole ? [cash(SIX[id].money)] : []), b.item[0]].map(esc).join(' · ')}</small></button>`).join('');

@@ -5,6 +5,7 @@
 // One of them at a time has something to do with you (`job`): they come over, and speak when they are near. With proof they take you in: go with
 // them and there is a fine to pay, or work, or the lock-up; run or raise a hand and it is the clubs, and you wake up there. A gun or a blade in
 // your hand is answered with the old shotgun, which is Gus's to carry, on duty or off.
+import { PERK } from './perks.js';
 import * as THREE from 'three';
 import { clock } from './clock.js';
 import { cash } from './job.js';
@@ -151,7 +152,10 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     const who = id(n), own = (T) => (T[who] && !barks.resting(T[who]) && !(who === 'nola' && bloody()) ? T[who] : T.any), t = W.again[who] && barks.today(W.home[who]) ? W.again[who] : who === 'gus' ? W.home.gus : own(W.home); barks.heard({ text: t }); a.drunk = now();
     return { say: t, replies: [{ you: W.go, goto: () => { const g = own(W.goes); barks.heard({ text: g }); return last(g); } }, { you: W.wont, goto: () => { a.drunk = now(); crimes.addFine(crimes.smallFine('drunk'), null, true); return fineNode(n); } }] };
   };
+  /** They have caught you at something small, and let it go this once (Honest Mistake): the same moment, and nothing comes of it. */
+  const ONCE = { light: () => { A().light = nightOf(); }, creep: () => { A().creep = now(); }, drunk: () => { A().drunk = now(); api.drunkTold?.(); } };
   const NODE = { drunk: drunkNode, arrest: arrestNode, owe: (n) => (S().fine.asks >= WATCH.asks ? orNode(n, 'wont') : fineNode(n, true)), suspect: suspectNode, creep: creepNode, light: lightNode };
+  for (const [k, done] of Object.entries(ONCE)) { const usual = NODE[k]; NODE[k] = (n) => { const again = k !== 'drunk' || (A().drunk != null && now() - A().drunk < WATCH.sober), t = again ? api.forgive?.(n) : null; return t ? last(t, { do: [done] }) : usual(n); }; }
   /** Where to stand to speak to you: a step or two off, on the side they come from. */
   const beside = (n, k = 1.35) => { const o = n.obj.position, d = flat(o, player.pos) || 1, f = player.feet(); return area().onNav(player.pos.x + (o.x - player.pos.x) * k / d, f[1], player.pos.z + (o.z - player.pos.z) * k / d); };
   /** Their club out, if they still have one (it can be taken off them: src/bodies.js). */
@@ -326,7 +330,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
     const able = [...C.who].filter(up); if (!able.length) { const at = C.at || P3(P); chase = null; if (killer() || C.call) { if (area().id === 'town') lookFor(at, 'kill', []); else { follow = null; comeIn('kill'); } } return; }
     // (Nothing on you but having swung at one of them: with nobody after you for it, it is over when it is over.)
     const seen = able.some((n) => n.seesHero > 0 || flat(n.obj.position, P) < 2.5); C.unseen = seen ? 0 : C.unseen + dt; if (seen) C.at = P3(P); const close = near(), d = flat(close.obj.position, P);
-    if (C.unseen > WATCH.lost[0] && d > WATCH.lost[1]) return finish(true); if (player.swimming && d < 14 && C.t > 25) return finish();
+    if (C.unseen > WATCH.lost[0] * (player.sheet.perk('outofsight') ? PERK.outofsight.chase : 1) && d > WATCH.lost[1]) return finish(true); if (player.swimming && d < 14 && C.t > 25) return finish();
     if (!C.second && C.t - (C.said || 0) > WATCH.second && player.speed > 3 && close.seesHero > 0 && !drawn()) { C.second = true; if (id(close) === 'nola' && !C.kill) shout(close); }
     // A gun or a blade in your hand: they say it once, and then it is the shotgun.
     const out = drawn(); if (out && !C.warned && (close.seesHero > 0 || d < 4)) { C.warned = C.t; say(close, api.gun?.drawn(close) || line('drawn', close)); callGun(); }

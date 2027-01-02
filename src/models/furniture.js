@@ -7,6 +7,7 @@ import { box, shared, lambert } from './kit.js';
 import { M } from './materials.js';
 import { waterPaint } from './wash.js';
 import { FOOD, FOOD_KINDS } from './food.js';
+import { KEEPSAKES } from './keepsakes.js';
 import { makePick, makePadlock, makePlug, makeStaple } from './locks.js';
 
 const add = (g, m) => (g.add(m), m);
@@ -391,6 +392,8 @@ const KINDS = {
   // (A lockpick, lying flat, one of four; and a padlock somebody has got open. D-158: src/models/locks.js.)
   lockpick: () => { const g = new THREE.Group(), p = makePick(picked++ % 4); p.rotation.x = -Math.PI / 2; g.add(p); return g; },
   padlock: () => makePadlock({ open: 1 }),
+  // (What the six backgrounds brought home, D-161: src/models/keepsakes.js.)
+  ...KEEPSAKES,
   // (Food and drink, D-155: src/models/food.js.)
   ...Object.fromEntries(FOOD_KINDS.map((k) => [k, () => FOOD[k]()])),
 };
@@ -416,6 +419,7 @@ const HOLDS = {
   lantern: { bail: [0, 0.29], tube: 0.004 }, lamp_oil: { bail: [0.022, 0.212], tube: 0.0035 },
   loaf: { under: 'cup' }, eel_pie: { under: 'cup' }, fresh_fish: { under: 'tray' }, salted_fish: { under: 'tray' }, smoked_fish: { under: 'tray' },
   lockpick: { under: 'tray' }, padlock: { under: 'cup' },
+  ...Object.fromEntries(Object.keys(KEEPSAKES).map((k) => [k, { under: 'tray' }])),
 };
 /** Things too thin for the least a physics box can be: its half size, and how high over what it lies on the middle of the thing is drawn (D-158). */
 const THIN = { lockpick: [[0.0085, 0.006, 0.042], 0.0042] };

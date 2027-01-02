@@ -11,6 +11,8 @@ import { isGun } from './guns.js';
 import { item, kindOf, kindOfKey, marksOf, stackKey, TOWN_ID } from './items.js';
 import { groupOfId } from './standing.js';
 import { goneBad } from './condition.js';
+import { GROW, PERK } from './perks.js';
+import { wears, wornOf } from './wear.js';
 import WORDS from './data/trade.json';
 
 const THINGS_TO_PUT_IT_IN = new Set(['mug', 'bottle', 'jug', 'bowl', 'plate']);
@@ -35,14 +37,16 @@ export const TRADERS = {
  *           (state: how much of what you are in, tipsy or drunk, counts here too: D-159)
  * rude      an offer worse than this share of the price is an insult; near: within this much of what they would take, you are getting closer
  * gives     how far towards what they would take they come, each time you get closer
- * lot       how many rounds are sold at a time; learn: what a deal you argued for teaches you
+ * lot       how many rounds are sold at a time; worn: the share of its price a thing worn right through has lost (D-161: until then a wreck sold for what a new one did)
  */
-export const TRADE = { days: 3, patience: 5, eases: 60, room: { from: 0.05, barter: 0.0016, charm: 0.01, warm: 0.04, cold: -0.04, luck: 0.03, least: 0.03, most: 0.25, state: 0.2 }, rude: 0.5, near: 0.12, gives: 0.45, lot: 6, learn: 3 };
+export const TRADE = { days: 3, patience: 5, eases: 60, room: { from: 0.05, barter: 0.0016, charm: 0.01, warm: 0.04, cold: -0.04, luck: 0.03, least: 0.03, most: 0.25, state: 0.2 }, rude: 0.5, near: 0.12, gives: 0.45, lot: 6, worn: 0.6 };
 
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
 const STEW = { name: WORDS.food.stew.name, about: WORDS.food.stew.about, worth: 3, lb: 0, kind: 'food' };
+/** What is left of a thing's price for the wear on it. soft: how much of that loss is still taken off (Vintage: src/perks.js). */
+const wornShare = (key, soft = 1) => (wears(key) ? 1 - TRADE.worn * soft * wornOf(key) / 100 : 1);
 /** The price on the shelf (or on the board) at `id`'s, for one of a kind. */
-export const shelfPrice = (id, key) => { const T = TRADERS[id], k = kindOfKey(key); return T.dear[k] ?? Math.max(1, Math.round((wareOf(key).worth || 0) * T.adds)); };
+export const shelfPrice = (id, key) => { const T = TRADERS[id], k = kindOfKey(key); return Math.max(1, Math.round((T.dear[k] ?? (wareOf(key).worth || 0) * T.adds) * wornShare(key))); };
 export const wareOf = (key) => (key === 'stew' ? STEW : item(key));
 
 /**
@@ -50,23 +54,26 @@ export const wareOf = (key) => (key === 'stew' ? STEW : item(key));
  * peaceful(n): whether the drifter has nothing against you; asked(key): what the drifter will pay for the thing he told you of (src/orders.js), or null.
  */
 export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, asked = () => null }) {
-  const now = () => clock.total;
+  const now = () => clock.total, knows = (k) => player.sheet.perk(k);
+  /** What they keep to spend, and how many offers they will sit through, with somebody they have come to know (src/perks.js). */
+  const till = (id) => TRADERS[id].till * (knows('pockets') ? PERK.pockets : 1), most = () => TRADE.patience + (knows('patience') ? PERK.patience : 0);
   /** What is remembered of a trader: { money, t, out, pat, patT, extra, lines, day, met }. */
   const S = (id) => { const all = (memory().trade ??= {}), T = TRADERS[id], s = (all[id] ??= { money: T.till, t: now(), out: null, pat: TRADE.patience, patT: now(), extra: {}, lines: {}, day: clock.day }); return s; };
   /** Days have gone by: their money goes back towards what they keep, what you sold them is sold on, their patience comes back. */
   const settle = (id) => {
-    const s = S(id), T = TRADERS[id], t = now(), days = (t - s.t) / 1440;
-    if (days >= 0.25) { const step = T.till * days / TRADE.days; s.money = Math.round(s.money < T.till ? Math.min(T.till, s.money + step) : Math.max(T.till, s.money - step)); s.t = t; }
+    const s = S(id), keep = till(id), t = now(), days = (t - s.t) / 1440;
+    if (knows('pockets') && !s.deep) { s.deep = true; s.money = Math.round(s.money + keep - TRADERS[id].till); } if (knows('patience') && !s.calm) { s.calm = true; s.pat = Math.min(most(), s.pat + PERK.patience); }      // (there at once: you have just picked it)
+    if (days >= 0.25) { const step = keep * days / TRADE.days; s.money = Math.round(s.money < keep ? Math.min(keep, s.money + step) : Math.max(keep, s.money - step)); s.t = t; }
     for (const [k, e] of Object.entries(s.extra)) if (t - e.t >= TRADE.days * 1440) delete s.extra[k];
     if (s.day !== clock.day) { s.day = clock.day; s.lines = {}; s.out = null; }
-    const back = Math.floor((t - s.patT) / TRADE.eases); if (back > 0) { s.pat = Math.min(TRADE.patience, s.pat + back); s.patT = t; }
+    const back = Math.floor((t - s.patT) / TRADE.eases); if (back > 0) { s.pat = Math.min(most(), s.pat + back); s.patT = t; }
     return s;
   };
   const priceOf = shelfPrice;
   /** What you are like to stand next to (D-160): clean, it is a little less; filthy, or with blood on you, it is more, and what they give you is less. (The drifter has no opinion.) */
-  const face = (id) => (id === 'drifter' ? 1 : player.sheet.cond?.price ?? 1), forYou = (id, key) => Math.max(1, Math.round(priceOf(id, key) * face(id))), toYou = (id, key, n) => { const p = api.paysFor(id, key, n); return p && Math.max(1, Math.round(p / face(id))); };
+  const face = (id) => (id === 'drifter' ? 1 : player.sheet.cond?.price ?? 1), forYou = (id, key) => Math.max(1, Math.round(priceOf(id, key) * face(id) * (id === 'lottie' && knows('usual') && wareOf(key).kind === 'food' ? PERK.usual : 1))), toYou = (id, key, n) => { const p = api.paysFor(id, key, n); return p && Math.max(1, Math.round(p / face(id))); };
   /** What they give for `n` of it, before any arguing. */
-  const paysFor = (id, key, n = 1) => { const it = item(key), k = kindOfKey(key), burnt = +(marksOf(key).b || 0); return it.worth > 0 ? Math.max(1, Math.round(it.worth * n * TRADERS[id].pays * (['lamp_oil', 'lantern', 'candle'].includes(k) ? 1 - burnt / 125 : 1))) : 0; };
+  const paysFor = (id, key, n = 1) => { const it = item(key), k = kindOfKey(key), M = marksOf(key), burnt = +(M.b || 0), share = id === 'drifter' && M.s && knows('noquestions') ? PERK.noquestions : TRADERS[id].pays; return it.worth > 0 ? Math.max(1, Math.round(it.worth * n * share * wornShare(key, knows('vintage') ? PERK.vintage : 1) * (['lamp_oil', 'lantern', 'candle'].includes(k) ? 1 - burnt / 125 : 1))) : 0; };
   /** How much of a price arguing can move, for this thing today. */
   const roomFor = (id, n, key) => {
     const R = TRADE.room, s = player.sheet, t = tone(n);
@@ -75,7 +82,9 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
   const lineOf = (side, key) => `${side}:${key}`;
 
   const api = {
-    TRADERS, TRADE, WORDS, S, settle, priceOf, paysFor, roomFor,
+    TRADERS, TRADE, WORDS, S, settle, priceOf, paysFor, roomFor, most, till,
+    /** Whether `value` is close to the lowest they will go, for somebody who can tell (Getting Warmer). */
+    warm: (D, value, shelf = D.shelf) => knows('warmer') && D.best < shelf && Math.abs(value - D.best) <= Math.max(1, Math.round(shelf * PERK.warmer)),
     who: (n) => (n?.gunman ? 'drifter' : TRADERS[n?.person?.id] ? n.person.id : null),
     /** Whether `n` is where they sell things, and willing. */
     open(n) {
@@ -129,8 +138,8 @@ export function makeTrade({ player, area, memory, tone, barks, owned, peaceful, 
     },
     /** It is agreed: the money and the thing change hands. x: a line of `stock` or `yours`. Returns what was handed over. */
     close(id, side, x, price, argued = false) {
-      const s = S(id), P = player.sheet, A = area(); delete s.lines[lineOf(side, x.key)]; s.pat = Math.min(TRADE.patience, s.pat + 1); s.deals = (s.deals || 0) + 1;
-      if (argued) P.use('barter', TRADE.learn + Math.abs(price - x.price) * 0.4); else P.use('barter', 0.5);
+      const s = S(id), P = player.sheet, A = area(); delete s.lines[lineOf(side, x.key)]; s.pat = Math.min(most(), s.pat + 1); s.deals = (s.deals || 0) + 1;
+      { const G = GROW.barter; P.use('barter', argued ? Math.min(G.most, G.argued + price * G.worth + Math.abs(price - x.price) * G.down) : Math.min(G.argued, G.plain + price * G.plainWorth)); }
       if (side === 'buy') {
         if (P.money < price) return null; P.money -= price; s.money += price; if (x.key === 'stew') return { key: 'stew', n: 1 };
         const d = x.things[0]; if (d) { A.take(d); (A.brokenAt ??= new Map()).set(d.id, Math.round(now())); } else { const e = s.extra[x.key]; if (e && !(e.n -= 1)) delete s.extra[x.key]; }

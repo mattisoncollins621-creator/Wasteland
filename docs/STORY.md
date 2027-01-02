@@ -4257,3 +4257,321 @@ What she says while she has them is already final (part 5): “Is it morning? It
 - **Gus:** “Somebody back there needs a bath,” *he says.* “Come on out.”
 - **Remy:** “I can’t see you,” *he says.* “I can smell you, though.”
 - **Nola:** “Oh, that’s *awful!*” *She’s got her hand over her nose.* “Come out of there!”
+
+## Phase 4 words, part 7: perks (final, Jan 2)
+
+**Final (Matt, Jan 2).** For build 9. Every 10 points in a skill gives one pick from that skill’s own list. What each one does is the Build chat’s list, at the end of the Phase 4 tab (Jan 1). Matt read the names and lines and made them all final, and the three lessons in section 10, too.
+
+The name is the Company’s, like something off a sign or out of the handbook. The line under it says plainly what the perk does, so nobody has to guess.
+
+### 1. Guns
+
+| What it does | Name | The line |
+|---|---|---|
+| Aiming slows time for a few seconds, and uses up breath | There’s No Rush | Everything slows down for a few seconds when you aim. It uses up your breath. |
+| Reload a third faster | No Waiting! | You reload a third faster. |
+| Crouched, your aim barely shakes | Please Be Seated | Your aim barely shakes when you’re crouched. |
+| The first shot after you draw goes where you point it | First Come, First Served | Your first shot after you draw goes right where you point it. |
+| Moving spoils your aim half as much | Keep the Line Moving | Moving only throws your aim off half as much. |
+| Worn guns shoot as straight as good ones | Gently Used | A worn-out gun shoots as straight for you as a good one. |
+
+### 2. Melee
+
+| What it does | Name | The line |
+|---|---|---|
+| One-two-hook: the last punch hits much harder | Third Time’s the Charm | Two to the head and then a hook. The hook hits a lot harder. |
+| Body, body, head: leaves them open | Save Room for Dessert | Two to the body and then one to the head. It leaves them wide open. |
+| Left, right, straight: puts them on the ground | Down in Front! | A hook from each side and then one straight ahead. It puts them on the ground. |
+| The moment to parry is longer | Extended Hours | You have longer to parry. |
+| After a parry, your next blow comes twice as fast | Return to Sender | After you parry, your next hit comes twice as fast. |
+| Blocking costs half as much stamina | No Solicitors | Blocking only uses up half as much breath. |
+
+### 3. Sneak
+
+| What it does | Name | The line |
+|---|---|---|
+| Your crouched steps are heard half as far | Quiet Hours | Your steps only carry half as far when you’re crouched. |
+| You go through a pocket a third faster | Finders Keepers | You go through a pocket a third faster. |
+| People give up looking for you sooner | Out of Sight, Out of Mind | People give up looking for you sooner. |
+| You drag a body as fast as you walk, and quietly | Courtesy Shuttle | You can drag a body as fast as you walk, and it hardly makes a sound. |
+| You can grab somebody from a step further back | Reach Out to a Neighbor | You can grab somebody from a step farther back. |
+| In tall grass nobody sees you unless they walk into you | Please Stay Off the Grass | In tall grass, nobody sees you unless they walk right into you. |
+
+### 4. Lockpick
+
+| What it does | Name | The line |
+|---|---|---|
+| The right spot is bigger | Room for Everyone | The right spot is bigger, so it’s easier to hit. |
+| Half the time, a pick that would break doesn’t | Handle with Care | When a pick ought to break, half the time it doesn’t. |
+| You hear a faint tick when the pick is close | Please Listen Carefully | You hear a faint tick when the pick’s close to the right spot. |
+| You can lock it again behind you | Leave It the Way You Found It | You can lock it again behind you, so nobody finds it open. |
+| Picking makes half the noise | Do Not Disturb | Picking a lock only makes half as much noise. |
+| Easy locks open right away | Come Right In! | Easy locks open right away. |
+
+### 5. Speech
+
+| What it does | Name | The line |
+|---|---|---|
+| Once a day, you can try a failed Speech check again | Please Try Again | Once a day, you can have another try at a Speech check you failed. |
+| People who are cold to you still hear you out | A Moment of Your Time | People who are wary of you will still hear you out. |
+| Once a week, somebody who catches you at something small lets it go | Honest Mistake | Once a week, somebody who catches you at something small lets it go. |
+| Scaring people works more often, and they stay quiet longer | A Word to the Wise | Scaring people works more often, and they keep quiet longer. |
+| Drunk, you still talk as well as when you’re tipsy | Happy Hour | When you’re drunk, you can still talk as well as when you’re tipsy. |
+| Your fines are a third smaller | Frequent Guest Discount | Your fines are a third smaller. |
+
+### 6. Barter
+
+| What it does | Name | The line |
+|---|---|---|
+| You can tell when you’re close to a trader’s lowest price | Getting Warmer | You can tell when you’re close to the lowest a trader will go. |
+| Traders put up with two more offers | Thank You for Your Patience | Traders put up with two more offers before they’re done with you. |
+| Traders keep half again as much money for your things | Deep Pockets | Traders have half again as much money to buy your things with. |
+| The drifter pays more for stolen things | No Questions Asked | The drifter pays more for stolen things. |
+| Food and drink at Lottie’s cost a third less | The Usual | Food and drinks at Lottie’s cost a third less. |
+| Worn things sell for almost as much as good ones | Vintage | Worn things sell for almost as much as good ones. |
+
+### 7. Medicine
+
+| What it does | Name | The line |
+|---|---|---|
+| You bandage twice as fast | Prompt Attention | You bandage twice as fast. |
+| A bandage heals half again as much | All Better! | A bandage heals half again as much. |
+| One time in three, the bandage isn’t used up | Waste Not, Want Not | One time in three, you get to keep the bandage. |
+| A bandage mends a hurt arm or leg all the way | Like It Never Happened | A bandage fixes a hurt arm or leg all the way. |
+| Hangovers and bad food last half as long | Compliments of the Kitchen | Hangovers and bad food only last half as long. |
+| You heal twice as fast while you sleep | Beauty Sleep | You heal twice as fast while you sleep. |
+
+### 8. Repair (four for now)
+
+| What it does | Name | The line |
+|---|---|---|
+| A repair kit mends half again as much | A Little Goes a Long Way | A repair kit fixes half again as much. |
+| What you mend wears out half as fast | Built to Last | What you fix wears out half as fast. |
+| One time in three, the kit isn’t used up | Buy Two, Get One Free | One time in three, you get to keep the repair kit. |
+| You can take a badly worn weapon apart for a repair kit | Some Disassembly Required | You can take a badly worn weapon apart and get a repair kit out of it. |
+
+### 9. Athletics
+
+| What it does | Name | The line |
+|---|---|---|
+| Sprinting uses a third less stamina | No Running! | Sprinting uses up a third less of your breath. |
+| Dodging costs half as much | Pardon Me! | Dodging only uses up half as much breath. |
+| You get back on your feet twice as fast | Up and at ’Em | You get back on your feet twice as fast. |
+| You can carry 30 lb more | Extra Baggage | You can carry 30 more pounds. |
+| Falls hurt half as much | Please Use the Stairs | Falls only hurt half as much. |
+| Swimming doesn’t tire you | Everybody Into the Pool! | Swimming doesn’t tire you out. |
+
+### 10. Three moves people teach
+
+These aren’t picks. Somebody has to show the player. The name’s whoever taught it, not the Company’s, and it stays on the page for the rest of the game. *Slanted text* is what somebody does.
+
+| The move | Who teaches it | Name | The line |
+|---|---|---|---|
+| A: take their legs out from under them | Nola, on the watch | Nola’s Trick | Nola showed you this. You can take somebody’s legs out from under them. |
+| B: a parry can knock the weapon out of their hand | Gus | Gus’s Way | Gus showed you this. When you parry, you can knock the weapon right out of their hand. |
+| C: a shove that puts them on the ground | Royce | Royce’s Shove | Royce showed you this. A good shove puts them on the ground. |
+
+**Why these three.** Nola’s the fastest runner in town, and catching people is the part of the job she likes. Gus would rather nobody got killed. Royce is who he is, and in quest 13 he uses this same shove on the player at the back wall (planning only, never in act one).
+
+**When (for the Build chat to settle).** The reply shows up once Melee is 30. Nola and Gus only teach somebody the watch has nothing on. Royce will teach anybody the town doesn’t hate. Each one happens once, in the daytime. Nola’s and Royce’s are in the open. Gus’s is in the Watch hall, where he is all day: he comes around the desk (Matt, Jan 2). Royce’s goes in when Royce does.
+
+**Nola**
+
+- **Player:** “How do you catch everybody?”
+- **Nola:** “I don’t. I get close and I trip them.” *She’s already looking at their feet.* “Want me to show you?”
+- **Player, one:** “Okay.” / **two:** “Not right now.”
+- **If not now:** “All right. I’m around.”
+- *She hooks a foot behind theirs and pulls, and they’re on their back in the road.*
+- **Nola:** “See? Everybody watches your hands. Now you do me.”
+- *They do. She goes down flat, and she’s laughing before she lands.*
+- **Nola:** “*Yes!* Just like that.” *She gets up and brushes off her coat.* “Don’t tell Gus I showed you.”
+
+**Gus**
+
+- **Player:** “What do you do when somebody comes at you with a knife?”
+- **Gus:** “I take it away from him.” *He holds out his club.* “Here. Come at me with this. Go slow.”
+- **Player, one:** “All right.” / **two:** “Maybe later.”
+- **If later:** “Any time.”
+- *They swing. He knocks it aside and gives their wrist a whack, and the club’s on the ground.*
+- **Gus:** “Go for the hand. He can’t hold on to it if he can’t feel his fingers. Again.”
+- *They trade. It takes them three tries.*
+- **Gus:** “That’s it. Now you don’t have to kill him.”
+
+**Royce**
+
+- **Player:** “You ever lose a fight?”
+- **Royce:** “Sure. Not lately.” *He puts down what he’s carrying.* “Come here. I’ll show you something.”
+- **Player, one:** “Show me.” / **two:** “Some other time.”
+- **If some other time:** “You know where I am.”
+- **Royce:** “You don’t have to hit anybody. Get in close, get your shoulder down, and push. Try it.”
+- *They try it. He doesn’t move.*
+- **Royce:** “Lower.”
+- *They try it again, and he goes over backward into a pile of net.*
+- **Royce:** “There you go!” *He gets up. He isn’t smiling anymore.* “Just don’t do it by the water. Somebody goes in the wrong way, and that’s it.”
+
+## Phase 4 words, part 18: picking a perk, perks in play, and the six backgrounds (final, Jan 2)
+
+Final (Matt read it, Jan 2). For build 9. These are the 17 items the Build chat asked for on Jan 2 (Phase 4 tab, “Words build 9 still needs from the Story chat”), in its order. Short lines for the Build chat skip the outside review, so Matt’s read was the last step. The Build chat can use it as written. Words in {braces} are filled in by the game. Slanted text is what somebody does.
+
+### 1. The notice when a pick is earned
+
+- Company: “You’ve Earned A Little Something!”
+- Plain: {Skill}: pick a perk on the You page.
+
+### 2. Beside a skill on the You page
+
+- One waiting: 1 pick waiting
+- More than one: {n} picks waiting
+
+### 3. One skill’s page
+
+- Company heading: “Employee Enrichment!”
+- Aside: “Growth is required. How you grow is up to you.”
+- Plain heading: {Skill} perks
+- Picks: You have 1 pick. / You have {n} picks. / No picks right now.
+- The next one: Next pick at {n}.
+- On a perk they already have: Yours
+- The button: Take this one
+
+### 4. Before it’s final
+
+- Company: “All Selections Are Final!”
+- Plain: Take {Perk}? You can’t change it later.
+- Buttons: Take it / Not yet
+
+### 5. Survival’s page, while it’s empty
+
+- Company: “This Program Is Still Being Planted!”
+- Plain: Nothing to pick here yet.
+
+### 6. Moves people taught you
+
+- The heading: Things people showed you
+- The notice: You learned {move}.
+
+### 7. Please Try Again
+
+- The reply: “Let me say that a different way.”
+
+### 8. Honest Mistake
+
+What somebody says when they let it go.
+
+- Anybody: “I’ll let that one go.”
+- Anybody: “Just this once.”
+- Anybody: “Go on. I didn’t see it.”
+- Gus: “I’m going to say I didn’t see that. Don’t make me say it twice.”
+- Remy: *He looks somewhere else for a second.* “That’s the one you get.”
+- Nola: “Fine. That one doesn’t count.”
+- Lottie: “Everybody gets one. That was yours.”
+- Amos: “Oh dear. Well. I’m sure you meant to ask.”
+
+### 9. Getting Warmer
+
+- On the trading page: Getting warmer. They won’t go much lower.
+
+### 10. Leave It the Way You Found It
+
+- The prompt, for a door or a chest: Lock it again
+
+### 11. Some Disassembly Required
+
+- The button in the Pack: Take it apart
+
+### 12. On the Controls page
+
+- Nola’s Trick: Trip
+- Royce’s Shove: Shove
+
+### 13. Jonah or Wren, to themself
+
+After a long fall:
+
+- “Ow. Damn.”
+- “That was farther than it looked.”
+- “Okay. Still in one piece.”
+
+Too out of breath to swim fast:
+
+- “I’ve got to slow down.”
+
+### 14. The page where a background is chosen
+
+- Company heading: “Where Have You Been?”
+- Aside: “Every returning guest has a story. Please choose one.”
+- Plain lead: You’ve been gone ten years. What were you doing?
+
+| Name | The line |
+|---|---|
+| Deckhand | You worked the trading boats out of Port Sable. You can haul, climb and swim, and you know what things are worth. |
+| Caravan guard | You rode guard on the Causeway, from one toll town to the next. You can shoot, and you can fight up close. |
+| Salvager | You dove the Drowned Mile for whatever was left. You can fix most things, and you can open most locks. |
+| Medic’s hand | You helped at the clinic in Port Sable. You can patch people up, and you learned how to talk to them while you did it. |
+| Trapper | You hunted and trapped the woods inland. You know how to live out there, and how to keep from being heard. |
+| Gambler | You lived on cards and talk in the toll towns. You can talk your way into a deal, and usually out of one. |
+
+For a game that was started before there were backgrounds:
+
+- Company: “Our Records Are Incomplete!”
+- Plain: You started before anybody asked. Pick one now, and it counts from here on.
+
+### 15. One thing each brought home
+
+| Background | Name | The Pack line |
+|---|---|---|
+| Deckhand | Marlinspike | For working a knot loose. It’s worn smooth where your thumb goes. |
+| Caravan guard | Guard’s whistle | A tin whistle on a cord. Three blasts meant everybody down off the wagons. |
+| Salvager | Dive slate | A slate and a stub of grease pencil, for talking underwater. The last thing on it is an arrow. |
+| Medic’s hand | Clinic scissors | Blunt on one side, so they don’t cut the person. The clinic never asked for them back. |
+| Trapper | Snare wire | Enough wire for three snares. You never needed a fourth. |
+| Gambler | Deck of cards | Fifty-one cards. You know which one’s missing, and nobody else does. |
+
+### 16. Replies only that background can give
+
+Two for each, and only to people who are in the game now. Each one shows with the background’s name in front, the way a skill does.
+
+**Deckhand**
+
+- To Odessa: “If you’re ever short a hand, I’ve worked ten years of decks.”
+- Odessa: “I know what you’ve worked. We’ve got nine hands and fish for six. Ask me in the spring.”
+- To Remy: “I saw boats out of Port Sable with twice your gear. They caught less.”
+- Remy: “We know where to put it.” *He almost smiles.*
+
+**Caravan guard**
+
+- To Gus: “I rode guard on the Causeway. If you need another body some night, ask.”
+- Gus: “I’ll ask. Out there you got paid to shoot first. Here you wait till I say.”
+- To the drifter: “You came down the Causeway. Which toll towns?”
+- The drifter: “All of them, one time or another.” *He looks at them for a while.* “I’ve seen you on a wagon. You had a better coat.”
+
+**Salvager**
+
+- To Junie: “I dove the Drowned Mile. Anything in the store need fixing?”
+- Junie: “The scale, the back door and the stove. He won’t pay you for it.”
+- To Eli: “I pulled nets like that off wrecks. Nobody out there could mend one.”
+- Eli: “No. It takes a while to learn.” *He holds it up to the light.* “I could show you. It’s slow.”
+
+**Medic’s hand**
+
+- To Eli: “How are your hands, in this cold?”
+- Eli: “They hurt in the morning. They’re all right once I get going.” *He looks at them.* “Nobody’s asked me that in a while.”
+- To Faye: “You look tired. Are you sleeping?”
+- Faye: “Oh! I’m fine. I’m very well rested.” *She isn’t.* “It’s kind of you to ask. Nobody here does.”
+
+**Trapper**
+
+- To the drifter: “You’ve got your fire on the wrong side of the wind.”
+- The drifter: “It’s where I want it. The smoke goes toward town, and nobody comes out to look.”
+- To Amos: “If I brought you hides, would you take them?”
+- Amos: “Hides? Well. I might. If they’re clean.” *He looks at the door.* “Don’t bring them through the front.”
+
+**Gambler**
+
+- To Lottie: “Anybody play cards in here?”
+- Lottie: “Not for money. Not since the last one who asked me that.”
+- To Amos: “You look at the door every time it opens. Who are you expecting?”
+- Amos: “Nobody. Oh dear. Was I doing that?” *He looks at the door.*
+
+### 17. The “as a kid, they say” lines
+
+The six lines from Dec 19 are in the Story lock, under “what’s out there, and the six backgrounds.” All six are final as written (Matt, Jan 2).

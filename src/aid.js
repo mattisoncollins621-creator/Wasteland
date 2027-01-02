@@ -7,6 +7,7 @@ import { clock } from './clock.js';
 import { markBody, bleedOn, WRAP } from './blood.js';
 import { NEVER_FIGHT } from './swim.js';
 import { STANDING } from './standing.js';
+import { PERK } from './perks.js';
 
 /**
  * dress   seconds to bandage somebody; skill: how many of them go with all of Medicine; reach: how near you must be to where it hurts, and how squarely you must look at it; heals: health they have back
@@ -16,7 +17,7 @@ import { STANDING } from './standing.js';
  * call    somebody lying hurt calls out again after so many seconds; near: metres within which there is somebody to ask to stay; seen: seconds until a neighbor within `from` metres shouts something
  * alone   metres with nobody else in them, for what you say to yourself at a body; at: how near you are to it
  */
-export const AID = { dress: { time: 3.6, skill: 1.6, reach: 2.1, off: 0.62, heals: 12, learn: 6 }, help: { near: 15, often: 0.6, after: [5, 11], time: 7, clear: 3.2 }, bleed: { at: { bite: 7, weapon: 9, shot: 1 }, share: 0.45, most: 15, floor: 5, secs: 60, drip: [0.7, 1.5] },
+export const AID = { dress: { time: 3.6, skill: 1.6, reach: 2.1, off: 0.62, heals: 12 }, help: { near: 15, often: 0.6, after: [5, 11], time: 7, clear: 3.2 }, bleed: { at: { bite: 7, weapon: 9, shot: 1 }, share: 0.45, most: 15, floor: 5, secs: 60, drip: [0.7, 1.5] },
   found: { near: 11, off: 1.15, stay: [6, 10], you: 4.5, again: 40 }, alone: 13, at: 3.4, call: { again: [13, 24], near: 4.5, seen: [2.5, 5], from: 15 } };
 const rand = (a, b) => a + Math.random() * (b - a), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -64,7 +65,7 @@ export function makeAid({ save, player, area, bodies, barks, witness, standing, 
       return best;
     },
     get stocked() { return player.sheet.count('bandage') > 0; },
-    seconds() { return AID.dress.time - AID.dress.skill * Math.min(1, player.sheet.skills.medicine / 100); },
+    seconds() { return (AID.dress.time - AID.dress.skill * Math.min(1, player.sheet.skills.medicine / 100)) * (player.sheet.perk('prompt') ? PERK.prompt : 1); },
     /** Down beside them, and at it. */
     start(n) {
       if (tend || !n?.hurt || n.hurt.dressed || !api.stocked) return false; if (player.held) player.putDown?.(); if (player.armed) player.holster(); player.unlock(true);
@@ -74,7 +75,7 @@ export function makeAid({ save, player, area, bodies, barks, witness, standing, 
     /** How far through it you are, 0 to 1, or null. */
     get share() { return tend ? Math.min(1, tend.t / tend.dur) : null; },
     done(n) {
-      const s = player.sheet; api.onDressed?.(n); s.remove('bandage'); s.use('medicine', AID.dress.learn); const by = mine(n), named = n.person?.id; tend.ok = true; (tend.cloth ??= wrap(n))?.set(1); n.dress(player); n.sheet.heal(AID.dress.heals * (1 + s.skills.medicine / 100)); n.mercy = true; if (n.gunman) n.gaveUp = true;
+      const s = player.sheet, kept = s.perk('waste') && Math.random() < PERK.waste; api.onDressed?.(n); if (!kept) s.remove('bandage'); s.use('medicine', 'other'); const by = mine(n), named = n.person?.id; tend.ok = true; (tend.cloth ??= wrap(n))?.set(1); n.dress(player); n.sheet.heal(AID.dress.heals * (1 + s.skills.medicine / 100) * (s.perk('better') ? PERK.better : 1)); if (s.perk('never')) n.sheet.mendLimbs(1); n.mercy = true; if (n.gunman) n.gaveUp = true;
       api.last = { who: n, by, moved: null };
       const rec = n.crimeRec; if (by && !n.gunman && rec && !rec.mended && rec.kind === 'assault') tell('You bandaged someone you hurt. Goodhaven counts that for part of what you did.', 5200); thanks(n, true);
       if (by) api.last.moved = witness.mended(n); else if (!n.gunman) { api.last.moved = standing.move('town', STANDING.mercy.other); if (named) witness.like(named); }

@@ -14,6 +14,7 @@
 //   f  fresh: the game day it was caught or baked (food spoils in build 8; nothing sets or reads it yet)
 //   d  dirty: 1 to 3 (clothes, build 8; nothing sets or reads it yet)
 //   b  burnt: hundredths of what a lantern or a candle has in it, or of a can of lamp oil that has been poured, in fives (src/oil.js) (D-152)
+//   h  fixed to last (src/wear.js, Built to Last: D-161); nothing is said of it
 //   w  worn: hundredths of a weapon, or a piece of armor, worn away, in fives (src/wear.js), or of a torch burnt (src/torch.js) (D-141)
 // `item(key)` answers for a key as for a kind.
 
@@ -22,6 +23,7 @@ import GUN_WORDS from './data/guns.words.json';
 import CLOTHES from './data/clothes.words.json';
 import STEALTH_WORDS from './data/stealth.json';
 import TRADE_WORDS from './data/trade.json';
+import BACKGROUND_WORDS from './data/backgrounds.json';
 
 export const ITEMS = {
   mug: { name: 'Stoneware mug', lb: 0.8, kind: 'junk', hold: true, worth: 1, about: 'A heavy mug. It breaks if you throw it, and people hear it.' },
@@ -118,6 +120,9 @@ export const ITEMS = {
   associate_badge: { name: 'Associate badge', lb: 0.05, kind: 'keepsake', worth: 0, about: 'A Company badge. It says FAYE, with a number under it. There’s no last name.' },
   tea_tin: { name: 'Tin of tea', lb: 0.3, kind: 'keepsake', worth: 5, about: 'A tin of Company tea. There are pencil marks down the side, with a date next to each one.' },
   trade_goods: { name: 'Bundle of trade goods', lb: 3, kind: 'junk', worth: 12, about: 'Fishhooks, buttons, thread and a cracked mirror, rolled up in a blanket. Somebody will want it.' },
+  // What each of the six brought home (phase 4, build 9, D-161): keepsakes, that do nothing. Their names and what is said of each are the Story chat's (src/data/backgrounds.json).
+  marlinspike: { lb: 0.5, kind: 'keepsake', hold: true, worth: 4 }, guard_whistle: { lb: 0.1, kind: 'keepsake', hold: true, worth: 2 }, dive_slate: { lb: 0.9, kind: 'keepsake', hold: true, worth: 2 },
+  clinic_scissors: { lb: 0.2, kind: 'keepsake', hold: true, worth: 5 }, snare_wire: { lb: 0.3, kind: 'keepsake', hold: true, worth: 2 }, card_deck: { lb: 0.2, kind: 'keepsake', hold: true, worth: 2 },
   photograph: { name: 'Photograph', lb: 0.01, kind: 'keepsake', worth: 0, about: 'A young man with a sea bag over his shoulder, squinting into the sun. The edges have gone soft from handling.' },
 };
 
@@ -142,7 +147,7 @@ export const foodWord = { of: () => '', bad: () => false, words: null };
 /** What is said of a thing you can wear by what is on it, after its name (src/main.js sets it; src/clean.js knows it): "bloody, damp". D-160. */
 export const clothWord = { of: () => '' };
 /** The marks, in words, for a line of the Pack page: "stolen", "stolen, dirty" ('' for none). */
-export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' || ON_CLOTH.has(k) ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(M.d || M.g || M.m ? clothWord.of(key) : []).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
+export const markWords = (key) => { const M = marksOf(key); return Object.keys(M).map((k) => (k === 'w' ? wearWord(kindOfKey(key), +M.w) : k === 'b' || k === 'h' || ON_CLOTH.has(k) ? '' : k === 'f' ? foodWord.of(key) : MARK_WORDS[k] || k)).concat(M.d || M.g || M.m ? clothWord.of(key) : []).concat(STEALTH_WORDS.left[kindOfKey(key)] ? leftIn(kindOfKey(key), +(M.b || 0)) : []).filter(Boolean).join(', '); };
 /** How much is left in a lantern, or of a candle, by the hundredths burnt. */
 export const leftIn = (kind, gone) => STEALTH_WORDS.left[kind]?.[gone >= 100 ? 4 : gone >= 90 ? 3 : gone >= 65 ? 2 : gone >= 25 ? 1 : 0] || '';
 /** How worn, or how burnt, in words ('': too little to say). From 35 it is worn, from 70 badly: the same as WEAR.states, src/wear.js. */
@@ -176,3 +181,4 @@ Object.assign(ITEMS.lamp_oil, STEALTH_WORDS.oil); Object.assign(ITEMS.watch_shot
 for (const [k, [name, about]] of Object.entries(CLOTHES.items)) Object.assign(ITEMS[k], { name, about });      // (and build D's: clothes and armor)
 for (const [k, w] of Object.entries(TRADE_WORDS.food)) if (ITEMS[k]) Object.assign(ITEMS[k], w);      // (and build 6's: food and drink; the stew is not a thing you carry)
 for (const [k, t] of Object.entries(WORDS.items)) ITEMS[k].about = t;      // (what is said of build B's things is kept with the rest of its words)
+for (const b of Object.values(BACKGROUND_WORDS.six)) Object.assign(ITEMS[b.thing], { name: b.item[0], about: b.item[1] });      // (and build 9's: what you brought home)

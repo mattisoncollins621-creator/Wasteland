@@ -58,7 +58,7 @@ export function makeTalkRules({ job, favors, pq, witness, director, player, ques
       const [a, b, d] = token.split(':'), n = c.npc, F = favors.state;
       if (a === 'pq') return pq.act(token.slice(3), c);
       if (a === 'met') { met()[key(c)] = true; return; }
-      if (a === 'trade') { if (c.tone !== 'cold') trade().show(n, c.talk.state.text); return; }      // (somebody cold with you sells you nothing)
+      if (a === 'trade') { if (c.tone !== 'cold' || player.sheet.perk('moment')) trade().show(n, c.talk.state.text); return; }      // (somebody cold with you sells you nothing)
       if (a === 'job') {
         if (b === 'start') return job.start();
         if (b === 'pay') return job.pay();

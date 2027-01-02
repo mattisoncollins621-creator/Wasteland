@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { item, kindOfKey } from './items.js';
 import WORDS from './data/stealth.json';
 import LAW_WORDS from './data/law.json';
+import { PERK } from './perks.js';
 
 /**
  * first, each   seconds until your fingers close on the first thing, and on each after it; heavy: seconds more for each pound of it, to `most`
@@ -24,7 +25,8 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
   function where(n, sd, out) { (n.hips ??= n.obj.getObjectByName('pelvis')).getWorldPosition(out); const y = n.yaw, fx = Math.sin(y), fz = Math.cos(y), k = n.scale, wide = (n.look?.build === 'heavy' ? 0.185 : 0.15) * k; out.x += (-fz * sd * wide - fx * 0.03 * k); out.z += (fx * sd * wide - fz * 0.03 * k); out.y += 0.03 * k; return out; }
   /** What there is, in the order your fingers come to it. */
   function inside(n) { const L = bodies.loot(n), out = L.items.flatMap((x) => Array.from({ length: x.n }, () => ({ key: x.key, lb: item(x.key).lb || 0 }))).sort((a, b) => a.lb - b.lb); if (L.money > 0) out.splice(Math.min(out.length, Math.random() < 0.6 ? 0 : 1), 0, { key: 'money', lb: 0 }); return out; }
-  const wait = (x) => POCKET.each + Math.min(POCKET.most, (x?.lb || 0) * POCKET.heavy);
+  const quick = () => (player.sheet.perk('finders') ? 1 / PERK.finders : 1);      // (Finders Keepers: src/perks.js)
+  const wait = (x) => (POCKET.each + Math.min(POCKET.most, (x?.lb || 0) * POCKET.heavy)) * quick();
   function end(how) { const Q = P; P = null; player.picking = Q.hand; Q.hand.leaving = 0; if (!Q.n.gone) Q.n.felt = 0; over(Q, how); }
   const api = {
     POCKET, WORDS: W, get on() { return P; }, near: () => (P || player.armed || player.fistsUp || player.takedown || (player.held && !player.leftHeld && !player.canLeft) ? null : take.near(true)),
@@ -34,7 +36,7 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
       if (d > POCKET.in + 0.05) player.step = { x: -dx / d, z: -dz / d, len: d - POCKET.in, t: 0, dur: 0.3 + 0.24 * (d - POCKET.in), wait: 0 };
       const late = d > POCKET.in + 0.05 ? Math.max(0, player.step.dur - 0.34) : 0;      // (from a couple of steps off your hand goes out as you get there: D-153)
       const y = n.yaw, hand = { n, t: 0, out: 1, w: 1, fx: Math.sin(y), fz: Math.cos(y), sx: rx * sd, sz: rz * sd, at: () => where(n, sd, new THREE.Vector3()) };
-      P = { n, t: 0, late, felt: 0, left: inside(n), got: [], money: 0, saw: new Set(), next: POCKET.first + late, hand }; player.picking = hand; soundAt('search', o, 0.4, 5); return true;
+      P = { n, t: 0, late, felt: 0, left: inside(n), got: [], money: 0, saw: new Set(), next: POCKET.first * quick() + late, hand }; player.picking = hand; soundAt('search', o, 0.4, 5); return true;
     },
     /** E is up. */
     stop() { if (!P) return; const Q = P; end('let go'); if (Q.got.length || Q.money) found(W.got.replace('{name}', Q.name || 'them'), 3600); else found(Q.empty ? W.empty : W.soon, 2200); },
@@ -55,7 +57,7 @@ export function makePocket({ player, area, take, bodies, soundAt, found = () => 
       const x = P.left.shift(); if (!x) { if (!P.got.length && !P.money) { P.empty = true; return api.stop(); } return api.stop(); }
       const got = bodies.take(n, x.key, 1); soundAt('search', o, 0.55, 5); if (got) { if (x.key === 'money') { P.money += got.n; found(got.n === 1 ? W.one : W.money.replace('{number}', got.n), 1700); } else { P.got.push({ key: got.mine || x.key, kind: kindOfKey(x.key), n: 1 }); found(W.found.replace('{thing}', item(x.key).name), 1700); } }
       if (P.saw.size && P.got.length + (P.money ? 1 : 0) === 1) found(W.seen, 2600);
-      P.felt += POCKET.find[0] + x.lb * POCKET.find[1]; player.sheet.use('sneak', 1.5); P.next = P.t + wait(P.left[0]);
+      P.felt += POCKET.find[0] + x.lb * POCKET.find[1]; player.sheet.use('sneak', 'pocket'); P.next = P.t + wait(P.left[0]);
     },
     clear() { P = null; player.picking = null; },
   };

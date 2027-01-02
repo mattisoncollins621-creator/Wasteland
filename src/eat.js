@@ -35,7 +35,7 @@ export function makeEat({ player, free = () => true, sound = () => {}, onChange 
       const v = (J.t - first) / each, i = Math.floor(v), u = v - i; X.n = v < 0 ? 0 : i; X.u = v < 0 ? 0 : i >= EAT.bites ? 0 : u;
       // (Out of view and back: `on` is how far it is up in front of you.)
       const end = first + each * EAT.bites; X.on = Math.min(1, J.t / 0.4) * (1 - Math.min(1, Math.max(0, (J.t - end) / EAT.last)));
-      if (J.bites < EAT.bites && v >= J.bites + EAT.at[how]) { J.bites++; X.bites = J.bites; if (!bad(J.key)) player.sheet.heal(J.heals / EAT.bites); bit(J.key, 1 / EAT.bites, EAT.bites - J.bites); sound(how === 'drink' ? 'drink' : how === 'spoon' ? 'chew' : 'eat', 0.75); player.sheet.use('survival', 0.4); }
+      if (J.bites < EAT.bites && v >= J.bites + EAT.at[how]) { J.bites++; X.bites = J.bites; if (!bad(J.key)) player.sheet.heal(J.heals / EAT.bites); bit(J.key, 1 / EAT.bites, EAT.bites - J.bites); sound(how === 'drink' ? 'drink' : how === 'spoon' ? 'chew' : 'eat', 0.75); player.sheet.use('survival', 'bite'); }
       if (J.t >= end + EAT.last) api.stop();
     },
     clear() { job = null; player.eating = null; },

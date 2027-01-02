@@ -10,6 +10,7 @@
 import { clock } from './clock.js';
 import { STANDING, groupOfId } from './standing.js';
 import { item, kindOfKey, marksOf, TOWN_ID } from './items.js';
+import { PERK } from './perks.js';
 import WORDS from './data/law.json';
 
 export { WORDS as LAW_WORDS };
@@ -41,9 +42,9 @@ const rand = (a, b) => a + Math.random() * (b - a), first = (name) => String(nam
 
 /**
  * save; slip(kind, vars): a notice slip; say(text, ms): a line of narration; standing, witness; nameOf(key): the first name of whoever is
- * kept under a key, or null for somebody without one; alive(key), awake(key): of one of the named, wherever they are; self(which): something you say to yourself; heard(c, key): somebody has just told of a crime.
+ * kept under a key, or null for somebody without one; alive(key), awake(key): of one of the named, wherever they are; self(which): something you say to yourself; perk(id): whether you have one (src/perks.js); heard(c, key): somebody has just told of a crime.
  */
-export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => true, awake = () => true, self = () => {} }) {
+export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => true, awake = () => true, self = () => {}, perk = () => false }) {
   const S = () => { const m = (save.memory ??= {}), s = (m.law ??= {}); s.n ??= 0; s.crimes ??= []; s.sus ??= {}; s.fine ??= null; s.marked ??= false; s.thefts ??= 0; s.secrets ??= []; s.tries ??= {}; s.out ??= {}; s.seen ??= {}; s.small ??= []; s.asked ??= {}; s.scared ??= 0; s.bought ??= 0; return s; };
   const now = () => clock.total, days = (t) => (now() - t) / 1440, r1 = (n) => Math.round(n * 10) / 10;
   const open = () => S().crimes.filter((c) => !c.done), byId = (id) => S().crimes.find((c) => c.id === id) || null;
@@ -114,7 +115,7 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
       for (const c of list) { if (c.kind === 'kill') { kill = true; n += F.kill; } else n += (F[c.kind] || F.small) + (c.kind === 'steal' ? Math.ceil((c.worth || 0) * F.over) : 0) + (c.weapon ? F.weapon : 0); }
       return kill ? n : Math.min(F.most, n);
     },
-    addFine(n, whose = null, quiet = false) { const s = S(); n = Math.max(1, Math.round(n)); s.fine = { n: (s.fine?.n || 0) + n, whose: whose || s.fine?.whose || null, t: s.fine?.t ?? r1(now()), asks: s.fine?.asks || 0, last: quiet ? r1(now()) : s.fine?.last ?? null }; tell('fined', { n }); return s.fine; },
+    addFine(n, whose = null, quiet = false) { const s = S(); n = Math.max(1, Math.round(n * (perk('discount') ? PERK.discount : 1))); s.fine = { n: (s.fine?.n || 0) + n, whose: whose || s.fine?.whose || null, t: s.fine?.t ?? r1(now()), asks: s.fine?.asks || 0, last: quiet ? r1(now()) : s.fine?.last ?? null }; tell('fined', { n }); return s.fine; },
     payFine() { const s = S(); if (!s.fine) return 0; const n = s.fine.n; s.fine = null; tell('paid'); return n; },
     dropFine() { const f = S().fine; S().fine = null; return f; },
 
@@ -127,8 +128,9 @@ export function makeCrimes({ save, slip, say, standing, nameOf, alive = () => tr
       s.secrets = s.secrets.filter((x) => x.talk || days(x.t) < LAW.week);
       if (!fresh || s.secrets.some((x) => x.talk)) return;
       // (Decided now, so that loading later changes nothing. Anybody still holding one can be the one who talks.)
-      if (Math.random() < LAW.secrets[Math.min(LAW.secrets.length - 1, s.secrets.length)]) {
-        const from = s.secrets[Math.floor(Math.random() * s.secrets.length)], keys = Object.keys(from.who); from.talk = { key: keys[Math.floor(Math.random() * keys.length)], at: r1(now() + rand(...LAW.talks)) };
+      // (Scared by somebody who knows how, they keep it longer: A Word to the Wise.)
+      const wise = how === 'scare' && perk('wise'); if (Math.random() < LAW.secrets[Math.min(LAW.secrets.length - 1, s.secrets.length)] * (wise ? PERK.wise.talks : 1)) {
+        const from = s.secrets[Math.floor(Math.random() * s.secrets.length)], keys = Object.keys(from.who); from.talk = { key: keys[Math.floor(Math.random() * keys.length)], at: r1(now() + rand(...LAW.talks) * (wise ? PERK.wise.later : 1)) };
       }
     },
     /** Somebody has talked: the town hears what you did, and how you kept it quiet. */

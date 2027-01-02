@@ -7,6 +7,7 @@
 import { clock } from './clock.js';
 import { item, kindOfKey, marksOf, stackKey } from './items.js';
 import WORDS from './data/condition.json';
+import { PERK } from './perks.js';
 
 export { WORDS as CONDITION_WORDS };
 /**
@@ -72,19 +73,19 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
     get far() { return clamp((api.felt - at('tipsy') * 0.6) / (at('out') - at('tipsy') * 0.6), 0, 1); },
     /** What it all comes to, on your sheet. */
     put() {
-      const M = { ...PLAIN }, L = api.states().map((k) => (k === 'hungry' && S().fed < COND.fed.hungry / 4 ? 'starved' : k));
-      for (const k of L) { const d = COND.does[k]; if (d) for (const [w, v] of Object.entries(d)) if (w === 'shake' || w === 'speech') M[w] += v; else if (w === 'heals') M[w] = v === 0 || M[w] === 0 ? 0 : M[w] * v; else M[w] *= v; }
+      const M = { ...PLAIN }, jolly = player.sheet?.perk('happyhour'), L = api.states().map((k) => (k === 'hungry' && S().fed < COND.fed.hungry / 4 ? 'starved' : k));
+      for (const k of L) { const d = COND.does[k]; if (d) for (let [w, v] of Object.entries(d)) { if (w === 'speech' && k === 'drunk' && jolly) v = COND.does.tipsy.speech; if (w === 'shake' || w === 'speech') M[w] += v; else if (w === 'heals') M[w] = v === 0 || M[w] === 0 ? 0 : M[w] * v; else M[w] *= v; } }
       if (player.sheet) { player.sheet.cond = M; if (player.sheet.stamina > player.sheet.maxStamina) player.sheet.stamina = player.sheet.maxStamina; } return M;
     },
     /** You have bothered somebody: bumped into them, yelled at them, or been sick where they could see (the watch minds that of a drunk: src/watch.js). */
     bother() { api.bothered = clock.total; }, bothered: -1e9,
     /** Hours go by. how: 'up' (awake), 'bed' (asleep in one), 'rough' (asleep on the ground, or in a chair). inside: in the lock-up, which is not out of doors. */
     pass(h, how = 'up', inside = false) {
-      if (!(h > 0)) return; const s = S(), asleep = how !== 'up';
-      s.fed = clamp(s.fed - COND.fed.hour * h * (asleep ? 0.5 : 1), 0, 130); s.queasy = Math.max(0, s.queasy - h); s.over = Math.max(0, s.over - h); s.rest = Math.max(0, s.rest - h);
+      if (!(h > 0)) return; const s = S(), asleep = how !== 'up', past = h * (player.sheet?.perk('kitchen') ? PERK.kitchen : 1);      // (Compliments of the Kitchen: a bad head and a bad fish are over sooner)
+      s.fed = clamp(s.fed - COND.fed.hour * h * (asleep ? 0.5 : 1), 0, 130); s.queasy = Math.max(0, s.queasy - past); s.over = Math.max(0, s.over - h); s.rest = Math.max(0, s.rest - h);
       if (asleep) { s.up = Math.max(0, s.up - h * (how === 'bed' ? COND.up.bed : COND.up.rough)); if (how === 'bed' && h >= COND.up.night && s.up < 4) { s.rest = COND.up.rested; s.up = 0; } } else s.up = Math.min(COND.up.nods + 2, s.up + h);
       // (What you have drunk wears off; and once it has, or you have slept on it, comes the rest of it.)
-      if (s.drink <= 0) s.hang = Math.max(0, s.hang - h);
+      if (s.drink <= 0) s.hang = Math.max(0, s.hang - past);
       s.drink = Math.max(0, s.drink - COND.drink.gone * h); if (asleep && h >= COND.up.night) s.drink = 0;
       if (s.drink < 0.4 && s.peak > 0) { if (s.peak >= at('drunk')) s.hang = Math.min(COND.hang.most, COND.hang.least + (s.peak - at('drunk')) * COND.hang.each); s.peak = 0; s.sick = false; }
       if (s.drink === 0 && asleep) felt = 0; api.clean?.pass(h, how, inside);

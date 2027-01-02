@@ -23,6 +23,7 @@
 // townsperson's clips and step-in in src/npc.js, a creature's lunge in src/creature.js), by one rule: the blow is
 // thrown facing the target, the fist or teeth are on the target's body at the moment `strike` is called, and the
 // target's reaction starts that same moment.
+import { PERK } from './perks.js';
 import * as THREE from 'three';
 import { LIMBS } from './character.js';
 
@@ -127,12 +128,12 @@ export const SIDES = {
  * Combinations (D-077): aimed blows landed clean, one after another with no more than `gap` seconds between and
  * nothing landing on you meanwhile. The last blow of one gets its bonus: `power` times the damage, `stagger` times
  * the reel, `opens` leaves them reeling and open (as after a counter), `floors` knocks them down. `hook` is either
- * hand. First versions: the three are Claude's, for Matt to change.
+ * hand. First versions: the three are Claude's, for Matt to change. perk: yours only once you have picked it (D-161); townsfolk know them all.
  */
 export const COMBOS = [
-  { name: 'One-two-hook', blows: ['head', 'head', 'hook'], power: 1.6, stagger: 1.5 },
-  { name: 'Body-body-head', blows: ['body', 'body', 'head'], power: 1.25, opens: true },
-  { name: 'Left-right-straight', blows: ['hook', 'hook', 'head'], power: 1.25, floors: true },
+  { name: 'One-two-hook', blows: ['head', 'head', 'hook'], power: 1.6, stagger: 1.5, perk: 'third' },
+  { name: 'Body-body-head', blows: ['body', 'body', 'head'], power: 1.25, opens: true, perk: 'dessert' },
+  { name: 'Left-right-straight', blows: ['hook', 'hook', 'head'], power: 1.25, floors: true, perk: 'downfront' },
 ];
 export const COMBO = { gap: 1.7 };
 /** blockCost: stamina a blow taken on a raised guard costs the one guarding (light, heavy). weak: how hard a
@@ -142,10 +143,10 @@ export const STAMINA = { blockCost: [8, 18], weak: 0.6, dodge: 12 };
 /** Pay for starting a move (`attack.tire`). Everyone who starts a blow calls this once, when it starts. */
 export function tire(fighter, attack) { (fighter.sheet ?? fighter).spend?.((attack.tire || 0) * (fighter.sure ? quick(fighter) : 1)); }
 /** The combination that `side` would complete after the blows in `chain` (their sides, oldest first), or null. */
-export function comboFor(chain, side) {
+export function comboFor(chain, side, knows = null) {
   const is = (want, got) => want === got || (want === 'hook' && (got === 'left' || got === 'right'));
   for (const c of COMBOS) {
-    const n = c.blows.length; if (chain.length < n - 1) continue;
+    const n = c.blows.length; if (chain.length < n - 1 || (knows && !knows(c))) continue;
     const past = chain.slice(chain.length - (n - 1));
     if (!is(c.blows[n - 1], side) || !past.every((s, i) => is(c.blows[i], s))) continue;
     // (Two hooks in a row mean one from each hand.)
@@ -219,7 +220,7 @@ export function shoot(attacker, target, gun, part = 'body', rnd = Math.random) {
   const A = attacker.sheet ?? attacker, T = target.sheet ?? target;
   const out = { hit: false, damage: 0, limb: null, down: false, attack: gun.name, heavy: true, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: null, turn: 0, opened: false, shot: true, lethal: !target.spared, part };      // (spared: somebody this cannot happen to is knocked out, src/npc.js PROTECT)
   if (!T.alive) return out;
-  A.use?.('guns', 1);
+  A.use?.('guns', 'hit');
   const [lo, hi] = gun.damage, limb = LIMBS.includes(part) ? part : null;
   out.hit = true; out.limb = limb; out.part = part;
   out.damage = T.hurt((lo + (hi - lo) * rnd()) * (part === 'head' ? gun.head : limb ? gun.limb : 1) * (target.caughtOut?.(attacker) || 1), limb, { part, behind: target.behind?.(attacker) });
@@ -264,13 +265,13 @@ export function strike(attacker, target, attack, rnd = Math.random, how = null) 
   const out = { hit: false, damage: 0, limb: null, down: false, attack: attack.name, heavy: !!attack.heavy, dodged: false, parried: false, blocked: false, broke: false, stagger: 0, push: 0, floored: false, side: how?.side || null, turn: S?.turn || 0, opened: false, weapon: attack.weapon || null, blade: !!attack.blade, chop: !!attack.chop, stab: !!attack.stab && (how?.side === 'head' || how?.side === 'body'), soft: !!attack.soft, clash: false };
   if (!A.alive || !T.alive) return out;
   let def = target.defence?.(attacker, attack) || null; const open = !!target.open;
-  if (!attack.certain) A.use('melee', 1);
+  if (!attack.certain) A.use?.('melee', 'blow');
   if (def === 'dodge') { out.dodged = true; return out; }
   if (def === 'parry') { out.parried = true; attacker.onParried?.(target); return out; }
   // (Someone on the ground cannot get out of the way: `helpless`.)
   // A guard is held up with stamina: each blow it takes costs some, and with none left it gives way.
   if (def === 'block' && !attack.harmless && T.spend) {
-    if (T.stamina <= 0) { def = null; out.broke = true; } else T.spend(STAMINA.blockCost[attack.heavy ? 1 : 0]);
+    if (T.stamina <= 0) { def = null; out.broke = true; } else T.spend(STAMINA.blockCost[attack.heavy ? 1 : 0] * (T.perk?.('solicitors') ? PERK.solicitors : 1));
   }
   const [lo, hi] = attack.damage;
   out.hit = true;

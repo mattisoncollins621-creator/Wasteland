@@ -131,6 +131,11 @@ export function markThing(mesh, at, o, still = false) {
   if (!mesh.userData.marks) { if (!mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } } const M = marksOn(mesh); if (M.list.length >= 9 && Math.random() < 0.6) return null;
   const p = M.put({ kind: BLOOD, k: 0.95, soak: still ? 0 : 1, down: new THREE.Vector3(0, -1, 0), ...o, at }); if (still) { p.ran = p.run; M.send(); } else thing.add(M); return p;
 }
+/** A band of cloth round something of yours (your own sleeve: src/bindup.js, D-161), as on anybody you have bandaged. p: the middle of it, line: along the arm, both in the world. Returns { set(share), off() }. */
+export function wrapThing(mesh, p, { r, w, line }) {
+  if (!mesh) return null; if (!mesh.userData.marks && !mesh.material.userData.mine) { mesh.material = ownCopy(mesh.material); mesh.material.userData.mine = true; } const M = marksOn(mesh), B = bindOf(mesh, p, [DOWN, line]); M.u.bS.value = B.S;
+  const mark = M.put({ kind: WRAP, r, k: 1, w, at: B.at.multiplyScalar(B.S), down: B.dirs[0], cut: B.dirs[1].normalize() }); return { mark, set(u) { mark.w = w * u; M.send(); }, off() { const i = M.list.indexOf(mark); if (i >= 0) { M.list.splice(i, 1); M.send(); } } };
+}
 const thing = new Set();
 /** What you have got on you little by little (src/clean.js), on your own body, your hands, or you as the page shows you. top, under: { d, g } from 0 to 1, over and under `waist` (metres; none: all of it is `top`). scale: metres to one of the mesh's own. */
 export function soil(mesh, top, under = top, { waist = null, scale = null } = {}) {
