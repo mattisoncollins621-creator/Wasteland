@@ -17,7 +17,7 @@ import { PERK_WORDS as W } from './perks.js';
  * whack     seconds after your swing is turned that he has your wrist, that he says what it was, and that he goes for the club; stoop: seconds to pick it up
  * swing     seconds his own swing takes to come, and between them; parry: how many times longer your moment to turn it is
  */
-export const LESSON = { melee: 30, near: [0.86, 1.12, 1.34], come: 7, most: 75, far: 7, trip: [0.86, 0.5], brush: [0.3, 2.5], offer: [0.45, 1.35, 1.9], whack: [0.3, 1.0, 3.2], stoop: [0.55, 1.15], swing: [1.05, 1.5], parry: 3.2 };
+export const LESSON = { melee: 30, near: [0.8, 1.12, 1.34], come: 7, most: 75, far: 7, trip: [0.86, 0.5], brush: [0.3, 2.5], offer: [0.45, 1.35, 1.9], whack: [0.42, 1.15, 3.4], stoop: [0.55, 1.15], swing: [1.05, 1.5], parry: 3.2 };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const goal = () => ({ p: V(), f: V(0, 0, 1), n: V(0, -1, 0), drive: 1, firm: true });
 
@@ -37,7 +37,7 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
       return { you: L.ask, goto: () => ({ say: L.offer, replies: [{ you: L.yes, goto: () => { talk.close(); api.begin(n); return null; } }, { you: L.no, say: L.later, end: true }] }) };
     },
     begin(n) {
-      if (!api.ready(n)) return false; const id = n.person.id; director.hold(id); n.offSpot(); n.agent.resetMoveTarget(); n.curious = null; n.state = 'lesson'; n.play('Idle_Loop');
+      if (!api.ready(n)) return false; const id = n.person.id; director.hold(id); n.offSpot(); n.fightMode(true); n.agent.resetMoveTarget(); n.curious = null; n.state = 'lesson'; n.play('Idle_Loop');
       on = n.lesson = { id, n, phase: 'come', t: 0, all: 0, tick, struck, coming, defence: () => (on?.phase === 'yours' && id === 'gus' ? 'parry' : null) }; arm(null); player.rooted = true; return true;
     },
     /** What the play screen says, and what E does, while you are having one: { key: 'E', does: 'Trip' } or null. */
@@ -61,7 +61,7 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
   /** They come up to you, or keep about as far off as they mean to be, facing you. Returns whether they are there. */
   function keep(n, dt, want, still = false) {
     const p = n.agent.position(), o = n.obj.position, q = player.pos, d = Math.hypot(q.x - p.x, q.z - p.z) || 0.01, v = n.agent.velocity(), sp = Math.hypot(v.x, v.z); o.set(p.x, p.y, p.z);
-    const off = d - want; if (still || Math.abs(off) < (on.near ? 0.3 : 0.06)) { if (sp > 0.01) n.agent.resetMoveTarget(); on.near = true; } else { on.near = false; if ((on.path = (on.path || 0) - dt) <= 0) { on.path = 0.2; const k = off / d; n.agent.maxSpeed = Math.min(n.pace, 1.3); n.agent.requestMoveTarget(area().onNav(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k)); } }
+    const off = d - want; if (still || Math.abs(off) < (on.near ? 0.3 : 0.08)) { if (sp > 0.01) n.agent.resetMoveTarget(); on.near = true; } else { on.near = false; if ((on.path = (on.path || 0) - dt) <= 0) { on.path = 0.2; const k = off / d; n.agent.maxSpeed = Math.min(n.pace, 1.3); n.agent.requestMoveTarget(area().onNav(p.x + (q.x - p.x) * k, p.y, p.z + (q.z - p.z) * k)); } }
     n.yaw += Math.max(-dt * 5, Math.min(dt * 5, turn(Math.atan2(q.x - p.x, q.z - p.z), n.yaw))); if (!n.bout) { if (on.near || sp < 0.12) n.play('Idle_Loop'); else n.stepAt(sp); } return on.near;
   }
   /** Places about them: [to their right, up, ahead of them], metres for somebody of their size. */
@@ -78,7 +78,7 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
     if (L.phase === 'trip') {
       // (A hand to your shoulder, which is what you watch, and her foot round behind yours and back.)
       keep(n, dt, LESSON.near[0], true); const u = L.t / LESSON.trip[0], [, down] = LESSON.trip, reach = ease(u / 0.3) * (1 - ease((u - 0.72) / 0.28)), push = ease((u - down + 0.14) / 0.16), f = body.bones?.Head ? player.feet() : [player.pos.x, 0, player.pos.z], q = at(n, [0, 0, 0]);
-      const ahead = Math.hypot(f[0] - q.x, f[2] - q.z) / n.scale; n.stance.goal.sweep = sweepOf(n, u, down, ahead); n.stance.goal.down = 0.05 * reach; n.stance.goal.ahead = 0.06 * reach;
+      const ahead = Math.hypot(f[0] - q.x, f[2] - q.z) / n.scale; n.stance.goal.sweep = sweepOf(n, u, down, Math.min(0.66, ahead)); n.stance.goal.down = 0.06 * reach; n.stance.goal.ahead = 0.12 * reach;
       hands(n, put(n, A.l, [-0.15, 1.24 + 0.06 * reach, 0.28 + (ahead - 0.42) * reach], [0.12, 0.55, 0.85], [0.1, -0.15, 1], reach), put(n, A.r, [0.15, 1.3, 0.3 + (ahead - 0.44) * reach + 0.1 * push], [-0.1, 0.62, 0.78], [-0.05, -0.1, 1], reach), 0.14 * reach + 0.06 * push, 0);
       if (!L.did && u >= down) { L.did = true; sound('hit', 0.5); player.rooted = false; if (!player.knockDown(n)) return end(false); setTimeout(() => { sound('fall', 0.8); rumble('hit'); }, 260); }
       if (u >= 1) { n.stance.goal.sweep = null; n.stand(false); n.handsOn(null); go('said'); } return;
@@ -104,21 +104,22 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
     if (L.phase === 'yours') { keep(n, dt, near); feet(n); return; }
     if (L.phase === 'whack') {
       // (Your arm is held out wide on his left; his right comes down on the wrist of it.)
-      keep(n, dt, near, true); feet(n); const [hit, told, next] = LESSON.whack, u = L.t / hit, k = u < 1 ? ease(u) : 1 - ease((L.t - hit) / 0.35), w = body.arm.r.hand ? body.arm.r.hand.getWorldPosition(V()) : at(n, [0, 1.2, 0.6]);
-      if (L.t < hit + 0.4) { const R = A.r, up = at(n, [0.2, 1.5, 0.3]); R.p.copy(up).lerp(w, u < 1 ? ease((u - 0.35) / 0.65) : 1).addScaledVector(V(0, 1, 0), 0.05); R.f.copy(way(n, [-0.5, -0.15, 0.85])); R.n.set(0, -1, 0); R.drive = Math.min(1, k * 2); hands(n, put(n, A.l, [-0.24, 1.3, 0.5], [0.1, 0.9, 0.3], [0.7, 0, 0.7], Math.min(1, k * 2)), R, 0.1 * k, 0.25 * k); } else if (n.handsFor === 'lesson') n.handsOn(null);
+      keep(n, dt, near, true); n.play('Idle_Ready_Loop'); const [hit, told, next] = LESSON.whack, u = L.t / hit, k = u < 1 ? ease(u * 2) : 1 - ease((L.t - hit - 0.14) / 0.35), w = body.arm.r.hand ? body.arm.r.hand.getWorldPosition(V()) : at(n, [0, 1.2, 0.6]);
+      if (L.t < hit) (L.wrist ??= V()).copy(w); if (L.t < hit + 0.5) { const R = A.r, v = u < 1 ? ease((u - 0.45) / 0.55) : 1, up = at(n, [0.24, 1.62, 0.34]); R.p.copy(up).lerp(L.wrist || w, v).addScaledVector(V(0, 1, 0), 0.06); R.f.copy(way(n, [-0.55, 0.55 - 0.7 * v, 0.8])); R.n.copy(way(n, [-0.15, -0.9, 0.25 - 0.25 * v])); R.drive = k; hands(n, put(n, A.l, [-0.27, 1.36, 0.46], [0.05, 0.92, 0.3], [0.5, 0, 0.85], k), R, 0.05 * k + 0.12 * k * v, 0.1 * k - 0.28 * k * (v - 0.4)); } else if (n.handsFor === 'lesson') n.handsOn(null);
       if (!L.did && L.t > hit) { L.did = true; drop(L, w); sound('hit', 0.7); rumble('hit'); player.kick.vp -= 1.6; player.kick.vr -= 1.4; player.sheet.remove('watch_club', 1); L.mine = false; arm(null); }
       if (!L.told && L.t > told) { L.told = true; say(n, T[0]); } if (L.t > next) { rest(n); go('fetch'); L.then = 'his'; } return;
     }
     if (L.phase === 'fetch') {
-      const d = L.club; if (!d || d.gone || !area().dynamics.includes(d)) { L.club = null; n.sheet.add('watch_club', 1); } else {
+      const d = L.club; if (L.up == null && (!d || d.gone || !area().dynamics.includes(d))) { L.club = null; n.sheet.add('watch_club', 1); L.up = L.t - 1; }      // (somebody has it: he has another)
+      if (L.up == null) {
         // (Over to it, down for it, and up again with it in his hand.)
         const q = d.body.translation(), p = n.agent.position(), o = n.obj.position, far = Math.hypot(q.x - p.x, q.z - p.z); o.set(p.x, p.y, p.z); n.yaw += Math.max(-dt * 6, Math.min(dt * 6, turn(Math.atan2(q.x - p.x, q.z - p.z), n.yaw)));
         if (!L.at && far > 0.62 && L.t < 5) { if ((L.path = (L.path || 0) - dt) <= 0) { L.path = 0.2; n.agent.maxSpeed = 1.3; n.agent.requestMoveTarget(area().onNav(p.x + (q.x - p.x) * (1 - 0.48 / far), p.y, p.z + (q.z - p.z) * (1 - 0.48 / far))); } const v = n.agent.velocity(), sp = Math.hypot(v.x, v.z); if (sp > 0.12) n.stepAt(sp); else n.play('Idle_Loop'); return; }
         if (!L.at) { L.at = L.t; n.agent.resetMoveTarget(); n.stand(true); Object.assign(n.stance.goal, { apart: 0.34, lead: 0.3, ahead: 0, tip: 0, twist: 0, go: 0, vx: 0, vz: 0, quick: 0 }); } n.play('Idle_Loop');
         const t = L.t - L.at, [down, up] = LESSON.stoop, k = t < down ? ease(t / down) : 1 - ease((t - down) / (up - down)), R = A.r; R.p.set(q.x, q.y + 0.03, q.z).lerp(at(n, [0.2, 0.9, 0.25]), 1 - k); R.f.copy(way(n, [-0.15, -0.75, 0.65])); R.n.copy(way(n, [-0.5, -0.8, 0.1])); R.drive = Math.min(1, t * 5); n.stance.goal.down = 0.42 * k; n.stance.goal.ahead = -0.1 * k; hands(n, null, R, 0.85 * k);
-        if (t < down) return; if (!d.taken_) { d.taken_ = true; area().removeLoose(d); L.club = null; n.sheet.add('watch_club', 1); n.takeUp('watch_club'); sound('pickup', 0.5); L.up = L.t; } return;
+        if (t >= down) { area().removeLoose(d); L.club = null; n.sheet.add('watch_club', 1); n.takeUp('watch_club'); sound('pickup', 0.5); L.up = L.t; } return;
       }
-      const t = L.up == null ? 1 : L.t - L.up, k = 1 - ease(t / 0.6); if (n.stance) { n.stance.goal.down = 0.42 * k; } if (k > 0) { hands(n, null, put(n, A.r, [0.2, 0.55 + 0.4 * (1 - k), 0.35 - 0.1 * (1 - k)], [-0.15, -0.6, 0.7], [-0.5, -0.8, 0.1]), 0.85 * k); return; }
+      const t = L.t - L.up, k = 1 - ease(t / 0.6); if (n.stance) { n.stance.goal.down = 0.42 * k; } if (k > 0) { hands(n, null, put(n, A.r, [0.2, 0.55 + 0.4 * (1 - k), 0.35 - 0.1 * (1 - k)], [-0.15, -0.6, 0.7], [-0.5, -0.8, 0.1]), 0.85 * k); return; }
       n.stand(false); n.handsOn(null); L.at = L.up = null; if (L.then === 'end') { n.takeUp(null); end(true); return; } n.takeUp('watch_club'); ready(n); how('guard'); go('his'); return;
     }
     if (L.phase === 'his') {
@@ -143,7 +144,7 @@ export function makeLessons({ player, area, director, body, clear = () => true, 
   function struck(res, by) {
     const L = on; if (!L || by !== player) { end(false); return false; }
     if (L.id === 'nola' && res.attack === 'trip' && L.phase === 'yours') { const { n } = L; L.phase = 'floored'; L.t = 0; n.foe = player; n.onlyShoved = true; n.calm = 3; n.floor({ floored: true, push: 0.12 }, player); n.onFree = () => { if (on !== L || n.state === 'dead') return; n.onFree = null; n.offSpot(); n.agent.resetMoveTarget(); n.state = 'lesson'; n.play('Idle_Loop'); go('brush'); }; return true; }
-    if (L.id === 'gus' && L.phase === 'yours' && res.parried) { go('whack'); return true; }
+    if (L.id === 'gus' && L.phase === 'yours' && res.parried) { rest(L.n); go('whack'); return true; }
     if (!res.hit) return true; end(false); return false;
   }
   return api;

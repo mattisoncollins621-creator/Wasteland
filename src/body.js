@@ -309,6 +309,7 @@ export class PlayerBody {
     else if (player.opening?.open) want.kneel = 1;      // down to a chest, on a knee, to get your fingers under its lid (D-156)
     else if (player.sick && !player.sick.off) { want.crouch = 0.55; want.idle = 0.45; }      // bent over with your hands on your knees (D-159)
     else if (player.binding?.leg) want.kneel = 1;                 // down on a knee, to get at your own leg (D-161)
+    else if (player.tripping) { want.crouch = 0.42; want.idle = 0.58; }      // (Nola's Trick: D-161)
     else if (player.stoop) want.kneel = 1;                        // on a knee over somebody lying there (D-136)
     else if (player.crouched && !swim && !climb) { const wk = smooth(0.1, 0.4, sp); want.creep = wk; want.crouch = 1 - wk; }      // sneaking (D-080), or down over someone on the ground (D-091)
     else if (player.dragging && !player.tow?.sea) { const wk = smooth(0.1, 0.4, sp); want.walk = 0.5 * wk; want.idle = 0.5 * (1 - wk); want.creep = 0.5 * wk; want.crouch = 0.5 * (1 - wk); }      // bent to the weight of a body (D-120)
@@ -988,8 +989,9 @@ export class PlayerBody {
   /** Nola's Trick (D-161): your right foot goes round behind theirs and hooks it back to you, as your hand goes to their chest. (Each bone turned from where the clip has it; undone before the clips are played on.) */
   legOut(T, { fx, fz, rx, rz, feetY }) {
     const B = this.bones, th = B.thigh_r, ca = B.calf_r, ft = B.foot_r; if (!th || !ca || !ft) return; this.raised ??= []; const u = T.t / TRIP.secs, w = smooth(0, 0.3, u) * (1 - smooth(0.72, 1, u)), hook = smooth(0.3, 0.6, u), o = T.who.obj.position, H = th.getWorldPosition(new THREE.Vector3()), K = ca.getWorldPosition(new THREE.Vector3()), F = ft.getWorldPosition(new THREE.Vector3());
-    const d = Math.min(1.2, Math.hypot(o.x - H.x, o.z - H.z)), ahead = d + 0.06 - 0.34 * hook, side = 0.2 * (1 - hook) - 0.02, P = new THREE.Vector3(H.x + fx * ahead + rx * (side - 0.1), feetY + 0.1 + 0.16 * Math.sin(Math.PI * Math.min(1, u / 0.45)), H.z + fz * ahead + rz * (side - 0.1)).lerp(F, 1 - w);
-    const l1 = K.distanceTo(H), l2 = F.distanceTo(K), to = P.sub(H), D = Math.min(to.length(), (l1 + l2) * 0.998); to.normalize(); const along = (l1 * l1 - l2 * l2 + D * D) / (2 * D), out = Math.sqrt(Math.max(0, l1 * l1 - along * along)), pole = new THREE.Vector3(fx, 0.25, fz); pole.addScaledVector(to, -pole.dot(to)).normalize();
+    const d = Math.min(1.2, Math.hypot(o.x - H.x, o.z - H.z)), ahead = d + 0.06 - 0.34 * hook, side = 0.2 * (1 - hook) - 0.02, P = new THREE.Vector3(H.x + fx * ahead + rx * (side - 0.1), feetY + 0.11 + 0.1 * Math.sin(Math.PI * Math.min(1, u / 0.45)), H.z + fz * ahead + rz * (side - 0.1)).lerp(F, 1 - w);
+    // (It stays by the ground: too far off to reach, it falls short, and does not go up.)
+    const l1 = K.distanceTo(H), l2 = F.distanceTo(K), to = P.sub(H), far = Math.sqrt(Math.max(0.01, ((l1 + l2) * 0.995) ** 2 - to.y * to.y)), flat = Math.hypot(to.x, to.z); if (flat > far) { to.x *= far / flat; to.z *= far / flat; } const D = Math.min(to.length(), (l1 + l2) * 0.998); to.normalize(); const along = (l1 * l1 - l2 * l2 + D * D) / (2 * D), out = Math.sqrt(Math.max(0, l1 * l1 - along * along)), pole = new THREE.Vector3(fx, 0.25, fz); pole.addScaledVector(to, -pole.dot(to)).normalize();
     const knee = H.clone().addScaledVector(to, along).addScaledVector(pole, out), end = H.clone().addScaledVector(to, D), swing = (b, from, want) => { this.raised.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(_q1); _q2.setFromUnitVectors(from.normalize(), want.normalize()); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); };
     swing(th, K.clone().sub(H), knee.clone().sub(H)); const K2 = ca.getWorldPosition(new THREE.Vector3()), F2 = ft.getWorldPosition(new THREE.Vector3()); swing(ca, F2.sub(K2), end.sub(K2));
   }

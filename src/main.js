@@ -1149,7 +1149,7 @@ tradePage.close = () => play();
 trade.show = (n, line) => { talk.close(); return tradePage.show(n, line); };
 /** The drifter, spoken to: he waits to be asked, and what he has is on his table. (Part 14, section 1.) */
 const drifterNode = (n, say = null) => (n.hostile ? null : { say: say ?? (condition.on ? condition.greeting(n, saidLately) : null) ?? (trade.S('drifter').deals ? trade.line('drifter', 'back') : trade.WORDS.drifter.before),
-  replies: trade.open(n) ? [{ you: trade.WORDS.drifter.ask, goto: () => { const s = trade.S('drifter'), first = !s.met; s.met = true; talk.close(); tradePage.show(n, trade.line('drifter', first ? 'once' : 'open')); return null; } }, orders.reply(n)] : [] });
+  replies: trade.open(n) ? [{ you: trade.WORDS.drifter.ask, goto: () => { const s = trade.S('drifter'), first = !s.met; s.met = true; talk.close(); tradePage.show(n, trade.line('drifter', first ? 'once' : 'open')); return null; } }, orders.reply(n), ...learned.replies(n)] : [] });
 /** His three jobs (D-156, src/orders.js). A thing that goes back, by your hand or the watch's, is where it was: in their pocket, or (Amos's rifle) in its chest the next time you come in. */
 const thingBack = (j) => {
   if (j.kind === 'lever_rifle') { const id = 'lever_rifle-2'; if (area.id === 'store') { area.taken?.delete(id); area.brokenAt?.delete(id); } else if (save.bodies.store) save.bodies.store = save.bodies.store.filter((s) => s.id !== id); return; }
@@ -1171,7 +1171,7 @@ const norush = makeNoRush({ player, free: () => playing() && !bench.active, soun
 /** What Nola and Gus show you (src/lessons.js). */
 const lessons = makeLessons({ player, area: () => area, director, body, say: (n, t) => sceneLine(n, t, 6200), sound: (k, v) => playSound(k, v), rumble: (k) => rumble(k), learn: (id) => { learned.shown(id); autosave('on learning something'); },
   clear: () => !crimes.wanted().length && !crimes.state.fine && !watch.after_you && !player.slump && !player.sick,
-  arm: (kind) => { if (kind) { if (player.held) freeHand(); player.wield = kind; raise(true); } else { if (body.fists || player.club) raise(false); guardUp(); if (player.armed) player.holster(); if (player.held) freeHand(); } }, how: () => hud.toast(RAISED.fists, 5200) });
+  arm: (kind) => { if (kind) { if (player.held) freeHand(); player.wield = kind; hadBar = player.arms.slice(); raise(true); } else { if (body.act && body.act.kind !== 'reach') body.act = null; player.blow = null; if (body.fists || player.club) raise(false); guardUp(); if (player.armed) player.holster(); if (player.held) freeHand(); } }, how: () => hud.toast(RAISED.fists, 5200) });
 /** Whether somebody on the watch has anything to say to you that is not the law's. */
 const withWatch = (n) => lessons.ready(n) || (!crimes.wanted().length && learned.replies(n).length > 0);
 /**
@@ -1343,8 +1343,8 @@ input.onChange = () => { if (book.open) book.foot(); };
 nav.onMove = (el) => { if (el?.dataset?.bg && creator.isOpen) creator.lookAt(el.dataset.bg); if (el?.classList?.contains('it') && el.dataset.kind) { if (el.closest('#searchbody')) search.pick(el.dataset.kind); else if (el.dataset.side) tradePage.pick(el.dataset.side, el.dataset.kind); else pack.pick(el.dataset.kind); } };
 const talk = makeTalk({ $: hud.$, player, rules: talkRules, tone: (n) => witness.attitude(n), regard: (n) => witness.regard(n),
   canTalk: (n) => !!n && (n.gunman ? n.holdsUp || (favors.can(n) && !n.leaving) : favors.can(n)) && !n.kindName && !!n.agent && !busy && !passing && !player.down && !player.gone,
-  first: (n) => watch.first(n) || (n.gunman ? drifterNode(n) : caught.first(n)) || (n.gear && withWatch(n) ? { say: '', replies: [] } : null), again: learned.again,
-  extra: (n) => [...(orders.giveBack(n) || []), lessons.reply(n, talk), ...laundry.replies(n), ...learned.replies(n)].filter(Boolean),
+  first: (n) => watch.first(n) || (n.gunman ? drifterNode(n) : caught.first(n)) || (n.gear && withWatch(n) ? { say: '', replies: [lessons.reply(n, talk), ...learned.replies(n)].filter(Boolean) } : null), again: learned.again,
+  extra: (n) => [...(orders.giveBack(n) || []), ...laundry.replies(n), ...learned.replies(n)].filter(Boolean),
   onOpen: () => { hud.prompt(''); player.keys.clear(); eHold = null; },
   onClose: (n) => { if (!book.open) lockMouse(); caught.closed(); watch.closed(n); },
   // (Junie shows you where: "up the hill to Dad's stall", and her arm goes up that way. Matt, Dec 23.)

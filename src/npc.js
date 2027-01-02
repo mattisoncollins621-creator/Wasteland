@@ -201,7 +201,7 @@ export const FISTS = { on: 9, off: 11 };      // metres from the eye within whic
 // stay down unless you let them go; leave: metres off, or your hands lowered for `calm` seconds, at which they take it that you have; again: how many of those hit while they beg go on begging, sooner than run.
 export const YIELDS = { stay: [5, 8], back: 0.9, near: 3.2, kneels: 0.85, beg: [16, 24], leave: 6, calm: 2.2, again: 0.6 };
 /** States in which their feet and arms are the fight's own (src/bout.js). */
-const BOUTS = new Set(['fight', 'hit', 'yield', 'take']);
+const BOUTS = new Set(['fight', 'lesson', 'hit', 'yield', 'take']);
 // peace (D-155; the Story chat, Dec 29: he sells things, so he no longer shoots at whoever he sees): he has nothing against you until you give him a reason, which is a weapon
 // in your hand in his camp, taking what is his, or hitting him; off, he is what he was before that (tools/checks/page.mjs: what the older checks were written for).
 export const GUNMAN = { peace: true, range: 24, aim: [0.8, 1.2], between: [0.6, 0.95], burst: [2, 3], cover: [2, 3.4], giveUp: 14, loses: 4, guns: 38, look: 1007, duck: 0.85 };
@@ -396,7 +396,7 @@ export class NPC {
   }
   /** In a fight, and near enough to be seen, their hands are fists; round a bar one is, and the other open behind it as a guard. */
   fistTick(dt, d2) {
-    const F = this.fist, on = !!F?.was, fights = this.state === 'fight' || (on && this.state === 'hit');
+    const F = this.fist, on = !!F?.was, fights = this.state === 'fight' || (on && this.state === 'hit') || (this.state === 'lesson' && !!this.bout);
     const has = this.gear?.grip() || this.show?.grip() || null, want = !!this.wields || ((fights || has) && d2 < (on ? FISTS.off : FISTS.on) ** 2); if (want !== on) this.fisted(want);
     if (!want || !this.fist) return;
     if (has && !this.wields && !fights) { this.fist.set('r', has.r || 'relaxed'); this.fist.set('l', has.l || 'relaxed'); this.fist.tick(dt); return; }

@@ -456,6 +456,7 @@ export function makeWatch({ player, area, director, crimes, standing, talk, bark
       if ((glance -= dt) > 0 || hush > 0) return; glance = 0.25; if (!body && !crimes.wanted().length && (turn = (turn + 1) % 4) === 0) bodies(); if (player.down || talk.open) return;
       for (const n of members()) {
         if (!up(n) || ((body?.n === n || signal?.n === n) && !crimes.wanted().length)) continue; if (api.wary?.(n) && !crimes.wanted().length) continue; const d = flat(n.obj.position, p);
+        if (n.lesson) continue;      // (showing you something: src/lessons.js)
         if ((n.state === 'fight' && n.foe === player) || (n.state === 'hit' && n.foe === player)) { begin([n]); return; }        // (somebody has swung at them)
         if (d > WATCH.sees || !(n.seesHero > 0) || !n.canBeSent()) continue; const why = reason(n); if (!why) continue;
         director.hold(id(n)); job = { n, why, t: 0 }; if (why === 'arrest' && (drawn() || hot())) { job = null; begin([n]); } return;

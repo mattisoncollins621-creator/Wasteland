@@ -85,8 +85,8 @@ export const BREATH = { run: 5, jump: 8, drag: 4, again: 0.25, dragTired: 0.55, 
  * free: what does nothing (10 feet); kill: what takes all the health you could have; leg: from where one of your legs takes it; flat: from where you end up on the ground;
  * wet: water this deep takes all of it off you, and less of it less.
  */
-/** Nola's Trick (D-161): metres from middle to middle, breath, seconds before the next, seconds it takes and when it gets there; gus: how often a parry of yours takes what is in their hand, once Gus has shown you. */
-export const TRIP = { reach: 1.42, breath: 20, cool: 2.5, secs: 0.62, at: 0.27, gus: 0.5 };
+/** Nola's Trick (D-161): metres from middle to middle, how near you step in, how far your eyes go down with it, breath, seconds before the next, seconds it takes and when it gets there; gus: how often a parry of yours takes what is in their hand, once Gus has shown you. */
+export const TRIP = { reach: 1.5, close: 0.74, low: 0.13, breath: 20, cool: 2.5, secs: 0.62, at: 0.27, gus: 0.5 };
 export const DROP = { free: 3.05, kill: 9.15, leg: 4.4, flat: 5.2, wet: 1.3 };
 /** The bar in your hands (D-133): reach: metres from your eyes to where it lands with the arm out; lean: how far you go into it. */
 export const BARHAND = { reach: 0.7, lean: [0.18, 0.26], cold: 1.0 };
@@ -1194,7 +1194,7 @@ export class Player {
     const Z = this.slump; if (Z) Z.t += dt; const sink = Z ? ease(Math.min(1, Z.t / REEL.slump.secs)) : 0;
     // (Your head goes down, and comes up again to where you were looking.)
     if (this.sick) { const J = this.sick; J.looked ??= Math.max(-0.45, Math.min(0.3, this.pitch)); this.pitch += ((J.off ? J.looked : REEL.sick.pitch) - this.pitch) * Math.min(1, dt * (J.off ? 4 : 5)); }
-    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.binding?.leg ? BIND.low : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.washing && !this.sitting ? (this.washing.off ? 0 : WASH.low[this.washing.kind] || 0) : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
+    const drop = Z ? REEL.slump.drop * sink : this.sick && !this.sick.off ? REEL.sick.drop : this.takedown?.eyeY != null && this.takedown.phase === 'hold' ? this.pos.y + this.eye - this.takedown.eyeY : lying ? FALL.drop : this.tripping && this.tripping.t < TRIP.secs * 0.7 ? TRIP.low : this.binding?.leg ? BIND.low : this.stoop ? GROUND.drop : this.atLock && this.atLock.phase !== 'out' ? PICK[this.atLock.kind].low : this.opening ? CHEST.low[this.opening.open ? 0 : 1] : this.washing && !this.sitting ? (this.washing.off ? 0 : WASH.low[this.washing.kind] || 0) : this.crouched && !this.sitting && !this.swimming ? SNEAK.drop : this.dragging && !this.tow?.sea ? DRAG.drop + (this.tow?.dip || 0) : 0;
     if (this.rousing > 0) this.rousing -= dt;      // (coming round: up off the ground slowly)
     this.viewDrop += (drop - this.viewDrop) * Math.min(1, dt * (lying ? 7 : D ? 4.5 : this.rousing > 0 ? 1.7 : 9));
     // (Your ear to a door: src/listen.js.)
@@ -1263,7 +1263,8 @@ export class Player {
   }
   trip(who = null) {
     const n = this.tripAt(who); if (!n) return false; if (this.sheet.stamina <= 0) { this.onTired?.('punch'); return false; }
-    this.sheet.spend(TRIP.breath); this.tripping = { t: 0, who: n, done: false }; this.tripCool = TRIP.cool; this.blow = null; this.charging = false; this.guarding = false; this.kick.vp -= 1.6; this.onAct?.('trip', n); return true;
+    this.sheet.spend(TRIP.breath); this.tripping = { t: 0, who: n, done: false }; this.tripCool = TRIP.cool; this.blow = null; const o = n.obj.position, dx = o.x - this.pos.x, dz = o.z - this.pos.z, d = Math.hypot(dx, dz) || 1; if (d > TRIP.close + 0.02) this.step = { x: dx / d, z: dz / d, len: d - TRIP.close, t: 0, dur: TRIP.at * 0.92, wait: 0 };
+    this.charging = false; this.guarding = false; this.kick.vp -= 1.6; this.onAct?.('trip', n); return true;
   }
   tripTick(dt) {
     if (this.tripCool > 0) this.tripCool -= dt; const T = this.tripping; if (!T) return; if (this.down || this.gone) { this.tripping = null; return; } T.t += dt; if (T.t > TRIP.secs) { this.tripping = null; return; }
