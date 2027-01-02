@@ -130,7 +130,7 @@ export function makeCondition({ player, memory, area, mutter, sound = () => {}, 
       // The first time each of them comes on, you say so.
       for (const [k, w, t] of [['hungry', 'hungry', 1], ['worn', 'worn', 1.5], ['tipsy', 'tipsy', 2], ['drunk', area()?.id === 'town' ? 'drunk' : 'drunkIn', 1.5], ['hungover', 'after', 3]]) { const on = has(k); if (on && was[k] === false) api.mutter(w, t); was[k] = on; }
       { const heavy = !!P.sheet?.overloaded; if (heavy && was.heavy === false) api.mutter('heavy', 0.6); was.heavy = heavy; }
-      for (const d of due) { d.t -= dt; if (d.t < 0) d.late -= dt; } { const i = due.findIndex((d) => d.t <= 0); if (i >= 0 && quiet <= 0 && playing() && !P.eating) { const d = due.splice(i, 1)[0]; if (d.late > 0) { s.heard[d.k] = Math.round(now); quiet = COND.aside; api.lastSaid = d.k; mutter(WORDS.self[d.k]); } } }
+      for (const d of due) { d.t -= dt; if (d.t < 0) d.late -= dt; } { const i = due.findIndex((d) => d.t <= 0); if (i >= 0 && quiet <= 0 && playing() && !P.eating) { const d = due.splice(i, 1)[0]; if (d.late > 0) { s.heard[d.k] = Math.floor(now); quiet = COND.aside; api.lastSaid = d.k; mutter(WORDS.self[d.k]); } } }
       // What the view and your feet do with it (src/player.js, src/eyes.js).
       const far = api.far, tired = clamp((s.up - COND.up.tired) / (COND.up.nods - COND.up.tired), 0, 1);
       P.tipsy = far > 0.02 ? { k: far, drunk: has('drunk') } : null; P.noisy = P.sheet?.cond?.noise || 1; api.tired = tired;
