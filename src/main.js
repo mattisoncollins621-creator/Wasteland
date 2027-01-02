@@ -1184,7 +1184,10 @@ stealth.reeks = () => condition.on && !player.swimming && condition.is('filthy')
 function soilMe() { const v = clean.seen(), k = 1 - washing.rinse, h = { d: v.hands.d * k, g: v.hands.g * k }, u = { d: v.under.d * k, g: v.under.g * k }; body.soil(naked ? { top: u, bottom: u, hands: h } : { ...v, hands: h }); }
 /** Each frame of play. */
 function cleanTick(dt) {
-  if ((dirtT -= dt) <= 0) { dirtT = 0.5; soilMe(); bloodSeen(); if (area.id === 'pub' && !washing.job) { const n = director.byId.lottie?.npc; if (n && !n.gone && n.seesHero > 0 && Math.hypot(n.obj.position.x - player.pos.x, n.obj.position.z - player.pos.z) < 7 && laundry.S().after) { const t = laundry.after(); if (t) overboard.barks.put(n, { text: t }, { late: 8 }); } } }
+  if ((dirtT -= dt) <= 0) { dirtT = 0.5; soilMe(); bloodSeen(); if (area.id === 'pub' && !washing.job) {
+    // (Lottie dead, and your clothes still with her: they are in the basket by the bath room door, to be taken.)
+    const W = laundry.S().wash; if (W && director.dead.has('lottie')) { laundry.S().wash = null; W.keys.forEach((k, i) => area.drop(kindOfKey(k), [4.45 + 0.05 * (i % 2), 0.5 + 0.13 * i, -4.62])); }
+     const n = director.byId.lottie?.npc; if (n && !n.gone && n.seesHero > 0 && Math.hypot(n.obj.position.x - player.pos.x, n.obj.position.z - player.pos.z) < 7 && laundry.S().after) { const t = laundry.after(); if (t) overboard.barks.put(n, { text: t }, { late: 8 }); } } }
   if (condition.S().chilled && (teethT -= dt) <= 0) { teethT = 14 + Math.random() * 22; playSound('teeth', 0.5); player.kick.vr += (Math.random() - 0.5) * 0.25; } nosesTick(dt); washing.tick(dt); if (washing.job) soilMe();
 }
 condition.on = true; clothWord.of = (key) => (condition.on ? onClothes(key, CONDITION_WORDS.on) : ''); foodWord.of = (key) => { const f = marksOf(key).f; return f == null || !condition.on ? '' : goneBad(key) ? CONDITION_WORDS.bad.word : +f >= clock.day && kindOfKey(key) !== 'fresh_fish' ? 'fresh' : ''; }; foodWord.bad = (key) => condition.on && goneBad(key); foodWord.words = CONDITION_WORDS.bad;
@@ -2194,7 +2197,7 @@ addEventListener('keydown', (e) => {
     if (look) { eHold = { d: look, timer: setTimeout(eHeld, HOLD_E * 1000) }; return; }
   }
   if (e.code === 'KeyE' && chestNear && playing()) { const id = locks.chest(chestNear); if (id && chestNear.u < 0.02 && locks.locked(id)) { atLock(id, chestNear.lock, chestNear); return; } useChest(chestNear); return; }      // (D-156; its lock first, D-158)
-  if (e.code === 'KeyE' && washNear && playing()) { washAt_(washNear); return; }      // (a pump, a basin or a tub: D-160)
+  if (e.code === 'KeyE' && washNear && playing()) { if (!e.repeat && !tubHold) washAt_(washNear); return; }      // (a pump, a basin or a tub: D-160)
   // (A hanging lantern: a hand up to it, its little door, a breath. D-151.)
   if (e.code === 'KeyE' && lampNear && playing()) { if (snuff.press(lampNear)) { body.play('lamp', lampNear.at); if (lampNear.how === 'on') playSound('snuff', 0.8); } return; }
   if (e.code === 'KeyE' && favors.pull()) return;

@@ -387,7 +387,7 @@ export async function buildTown(settings) {
   a.place(makeParkBench(), [QB[0], 0, QB[1]], { rotY: QBR, collider: [2.0, 0.9, 0.6] }); gp.box('shade', QB[0], QB[1], 2.2, 0.9, QBR, 0.72); gp.box('block', QB[0], QB[1], 2.1, 1.0, QBR);
   mark('quay_bench', QB[0], 0, QB[1], QBR);
   // Privies behind the homes in the test settlement: the house by the pub, the pub and the store (Matt, Dec 16).
-  for (const [x, z, rot, name] of [[-17.6, -4.5, Math.PI / 2, 'privy_house_0'], [-21.6, -13.2, Math.PI / 2, 'privy_pub'], [19.6, -12.2, -Math.PI / 2, 'privy_store']]) {
+  for (const [x, z, rot, name] of [[-17.6, -4.5, Math.PI / 2, 'privy_house_0'], [-22.6, -13.2, Math.PI / 2, 'privy_pub'], [19.6, -12.2, -Math.PI / 2, 'privy_store']]) {
     a.place(HM.makePrivy(), [x, 0, z], { rotY: rot, collider: [1.3, 2.4, 1.4] });
     footprint(x, z, 1.3, 1.4, rot, 0.7);
     mark(name, x, 0, z, rot);

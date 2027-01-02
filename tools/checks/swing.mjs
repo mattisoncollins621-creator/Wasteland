@@ -23,7 +23,7 @@ export default async ({ page2, check }) => {
       const light = bulbs[0].obj.children.find((o) => o.isPointLight), lw = light.getWorldPosition(new __wl.THREE.Vector3());
       return { count: S.length, kinds: [...new Set(names)], moving, kicked, before: +before.toFixed(3), bulbs: bulbs.length, bulbSwings: Math.abs(bulbs[0].a[0]) + Math.abs(bulbs[0].a[1]) > 0.01, lightMoves: Math.abs(lw.x - bulbs[0].obj.position.x) + Math.abs(lw.z - bulbs[0].obj.position.z) > 0.005 };
     }, r0);
-    check(r.count >= 8 && r.kinds.includes('sign_hang') && r.kinds.includes('banner_hang') && r.kinds.includes('lantern_hang') && r.moving >= 4 && r.kicked && r.bulbs === 3 && r.bulbSwings && r.lightMoves,
+    check(r.count >= 8 && r.kinds.includes('sign_hang') && r.kinds.includes('banner_hang') && r.kinds.includes('lantern_hang') && r.moving >= 4 && r.kicked && r.bulbs === 4 && r.bulbSwings && r.lightMoves,
       `signs, banners and lanterns sway in the wind and swing when walked into; the pub's bulbs swing with their light (${JSON.stringify(r)})`);
   }
 };

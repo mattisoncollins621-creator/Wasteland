@@ -156,11 +156,11 @@ export async function buildPub() {
   // --- Out back, behind the stove: the bath (D-160). A door past the end of the bar, a stove to heat the water, the tin tub behind it, and her laundry basket by the door. ---
   {
     const [x0, x1] = BATH.x, [, z1] = BATH.z, w = x1 - x0, cx = (x0 + x1) / 2, zb = -D / 2, d = zb - z1, cz = (zb + z1) / 2, h = BATH.high;
-    solid([w, 0.4, d], [cx, -0.2, cz], M.floorBoards()); solid([w, h, 0.12], [cx, h / 2, z1 + 0.06], M.boards(), { swap: true }); for (const x of [x0 + 0.06, x1 - 0.06]) solid([0.12, h, d - 0.2], [x, h / 2, cz - 0.1], M.boards(), { swap: true });
+    solid([w, 0.4, d], [cx, -0.2, cz], M.floorBoards()); solid([w, h, 0.12], [cx, h / 2, z1 + 0.06], M.boards(), { swap: true }); for (const x of [x0 + 0.06, x1 - 0.06]) solid([0.12, h, d - 0.32], [x, h / 2, cz - 0.04], M.boards(), { swap: true });
     solid([w, 0.14, d - 0.2], [cx, h + 0.07, cz - 0.1], M.boards(), { nav: false });
     for (const x of [x0 + 0.17, x1 - 0.17]) look(box(0.1, h, 0.1, M.drift()), [x, h / 2, z1 + 0.17]); look(box(w - 0.24, 0.12, 0.05, M.drift()), [cx, 0.06, z1 + 0.145]);
     // The frame of the door, and its leaf, which stands open until somebody is in the tub.
-    for (const s of [-1, 1]) look(box(0.1, bdh + 0.1, 0.26, M.drift()), [bdx + s * (bdw / 2 + 0.03), (bdh + 0.1) / 2, zb - 0.1]); look(box(bdw + 0.22, 0.1, 0.28, M.drift()), [bdx, bdh + 0.05, zb - 0.1]);
+    for (const s of [-1, 1]) look(box(0.1, bdh + 0.1, 0.26, M.drift()), [bdx + s * (bdw / 2 + 0.03), (bdh + 0.1) / 2, zb - 0.1]); look(box(bdw + 0.22, 0.1, 0.28, M.drift()), [bdx, bdh + 0.036, zb - 0.1]);
     const leaf = new THREE.Group(), lw = bdw - 0.05; leaf.name = 'bath door'; leaf.add(box(lw, bdh - 0.03, 0.04, M.greenPaint(), { pos: [-lw / 2, bdh / 2, 0] })); for (const y of [0.3, bdh - 0.34]) for (const z of [-0.032, 0.032]) leaf.add(box(lw - 0.1, 0.12, 0.024, M.greenPaintDark(), { pos: [-lw / 2, y, z] })); for (const z of [-0.035, 0.035]) leaf.add(box(0.05, 0.13, 0.03, M.iron(), { pos: [-lw + 0.08, 0.98, z] }));
     leaf.position.set(bd1 - 0.025, 0, zb - 0.16); leaf.traverse((o) => { if (o.isMesh) o.castShadow = false; }); a.group.add(leaf); a.bathDoor = { leaf, at(u) { leaf.rotation.y = -1.62 * u; } }; a.bathDoor.at(1);
     // Inside: the stove with its back to the pub's wall, the tub, a stool for your clothes, towels on pegs, and a small high window.

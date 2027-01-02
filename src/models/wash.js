@@ -74,7 +74,7 @@ export const BATH = { x: [3.1, 6.0], z: [-5, -8.0], high: 2.35, rise: 0.55, door
 /** The lean-to, from outside: boards, a shingled slope, one small window and the stove's pipe. Added to the pub's own group. */
 export function bathOutside({ add, B, siding, sage, sageDark, roofMat, drift, shingledSlab }) {
   const [x0, x1] = BATH.x, [zb, z1] = BATH.z, w = x1 - x0, d = zb - z1, cx = (x0 + x1) / 2, cz = (zb + z1) / 2, h = BATH.high, r = BATH.rise, T = { tile: 2.4, tileU: 5.2 };
-  add(B(w, h, 0.12, siding, { ...T, pos: [cx, h / 2, z1 + 0.06] })); for (const s of [-1, 1]) { const x = s < 0 ? x0 + 0.06 : x1 - 0.06; add(B(0.12, h, d, siding, { ...T, pos: [x, h / 2, cz] }));
+  add(B(w, h, 0.12, siding, { ...T, pos: [cx, h / 2, z1 + 0.06] })); for (const s of [-1, 1]) { const x = s < 0 ? x0 + 0.06 : x1 - 0.06; add(B(0.12, h, d - 0.12, siding, { ...T, pos: [x, h / 2, cz + 0.06] }));
     const tri = new THREE.BufferGeometry(), X = s < 0 ? x0 : x1, P = s < 0 ? [X, h, zb, X, h + r, zb, X, h, z1] : [X, h, zb, X, h, z1, X, h + r, zb], U = s < 0 ? [0, h / 2.4, 0, (h + r) / 2.4, d / 5.2, h / 2.4] : [0, h / 2.4, d / 5.2, h / 2.4, 0, (h + r) / 2.4]; tri.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); tri.computeVertexNormals(); add(new THREE.Mesh(tri, siding)); }
   const a = Math.atan2(r, d), len = (d + 0.3) / Math.cos(a), slab = shingledSlab(w + 0.4, 0.1, len, roofMat, drift, { pos: [cx, h + r / 2 + 0.06 - 0.15 * Math.tan(a), cz - 0.15], slope: -a, seed: 9 }); add(slab);
   for (const x of [x0, x1]) add(B(0.14, h, 0.14, sage, { pos: [x, h / 2, z1] })); add(B(w + 0.3, 0.12, 0.08, sage, { pos: [cx, h + 0.0, z1 - 0.04] }));

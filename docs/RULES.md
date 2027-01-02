@@ -294,6 +294,12 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **The sway can be turned off**, and then the picture stands still | Build (`tools/checks/condition.mjs`) | Passing (D-159) |
 | **The drunks going home are townsfolk with no name**, never one of the named (Matt, Dec 23) | Build (`tools/checks/condition.mjs`) | Passing (D-159) |
 | **The words of how you are are the plan doc's**, "Phase 4 words", parts 4 to 6 and 17 | Build (`tools/lint.mjs`) | Passing (D-159) |
+| **You and each thing you wear get dirty on their own,** and being only dirty costs nothing (Matt's cards, Dec 21) | Build (`tools/checks/clean.mjs`) | Passing (D-160) |
+| **Filthy, you can be smelled while you hide,** and not when you are only dirty (Matt, Dec 21: "risk having people smell you out") | Build (`tools/checks/clean.mjs`) | Passing (D-160) |
+| **Blood on you is never proof:** the watch may put it together with somebody hurt or killed that day, and then you are suspected and asked | Build (`tools/checks/clean.mjs`) | Passing (D-160) |
+| **With "Blood and gore" off there is no blood on you,** in the picture or in what anybody says | Build (`tools/checks/clean.mjs`) | Passing (D-160) |
+| **Nobody is seen undressed:** in a tub you are in an undershirt and drawers, and Lottie's door is shut | Looking | (D-160) |
+| **The words for dirt, washing and Lottie's are the plan doc's,** "Phase 4 words", parts 5, 6 and 17 | Build (`tools/lint.mjs`) | Passing (D-160) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |

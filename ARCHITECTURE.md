@@ -104,6 +104,9 @@ src/
   chests.js           chests that open (D-156): the lid, your two hands on it, what lies inside, how far the hinges are heard
   locks.js            locks and picking them (D-158): what is locked and when, the pick, who finds it open; a quest's `keep` and `letGo`; its pieces are src/models/locks.js
   condition.js        how you are (D-159): hunger, sleep and drink by the game's hours, what they do to your sheet, what is said of it; words in data/condition.json
+  clean.js            dirt, blood, wet clothes and the cold (D-160): on you, and as marks on each thing you wear; `condition.clean`
+  washing.js          washing at a pump, a basin or a tub, and clothes by hand (D-160): where your hands are, the water, the hour that goes by
+  laundry.js          Lottie's bath and laundry (D-160): what you ask her, the page, and the clothes back in the morning
   sick.js             being sick (D-159), you and anybody else: the bend, what falls and what lies there
   eyes.js             your eyelids, the dark at the edges and the blur (D-159)
   drunks.js           the townsfolk who go home drunk (D-159): `Reeling` is somebody's legs with drink in them (npc.drunk)
@@ -169,6 +172,7 @@ src/
                       bake() (merges a model into one mesh per material), shared() materials
   models/materials.js THE list of materials. Every surface uses one of these, so a whole place merges by material
   models/pub.js store.js house.js visitor.js tidal.js    building exteriors, each from its Gemini picture
+  models/wash.js      the pump and its handle, Lottie's bath room from outside, the laundry basket, a towel, the water in a tub (D-160)
   models/door.js      shared plank door and stair railing
   models/furniture.js pub and bedroom furniture, tableware, the outdoor bench, the fireplace and its moving fire
   models/market.js    market stall, handcart, the sisters' cart, a wrapped body, drying rack, lobster pots, cargo stack, mooring bollard
