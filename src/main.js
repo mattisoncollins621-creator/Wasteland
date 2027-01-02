@@ -579,6 +579,7 @@ const downPrompt = () => {
 const whoIs = (f) => f?.name || f?.sheet?.name || 'Townsperson';
 player.onBlow = (res, who) => {
   if (res.finish) { hud.foe(who, whoIs(who), res.lethal ? 'killed' : 'still out cold'); return; }
+  if (res.attack === 'trip') { hud.foe(who, whoIs(who), res.floored ? 'down they go' : ''); return; }      // (Nola's Trick: D-161)
   const W = res.weapon ? WEAPONS[res.weapon] : null;
   const what = res.combo ? `${res.combo}!` : res.blocked ? 'blocked: only' : res.broke ? 'through their guard:' : res.side && (W || res.side !== 'head') ? `${W ? W.sides[res.side] : SIDES[res.side].label}:` : res.heavy ? 'a heavy blow:' : 'you hit for';
   hud.foe(who, whoIs(who), res.hit ? `${what} ${Math.round(res.damage)}${who.kindName && res.maimed && !res.down ? ': its leg is off' : res.hurt ? ': badly hurt' : res.down ? (who.kindName ? ': it is dead' : res.lethal ? ': dead' : ': knocked out') : res.floored ? ': down they go' : res.opened ? ': they are open' : ''}` : res.parried ? 'they parried you' : res.dodged ? 'they got out of its way' : 'you missed');

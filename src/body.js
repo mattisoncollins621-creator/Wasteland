@@ -31,7 +31,7 @@ import { FOOD, spoon as foodSpoon } from './models/food.js';
 import { EAT } from './eat.js';
 import { markThing, bindOf, takeMarks, bloodied, soil, wrapThing } from './blood.js';
 import { swingPose, readyPose, guardPose, parryPose, parryArm, turnedPose, turnedArm, gripOn, arc, ownFist, leftOn, FIST } from './blows.js';
-import { armOf } from './arms.js';
+import { bothHands, armOf } from './arms.js';
 import { WEAR } from './wear.js';
 import { mendingTools } from './models/workbench.js';
 import { gunInfo, gunTurn, gunTick, gunRounds, chamberAt, roundMesh } from './gun.js';
@@ -555,7 +555,7 @@ export class PlayerBody {
     if (player.filling) return this.fillGoals(player, out, { frame, at, palmOn });      // (a lantern being filled: D-152)
     if (player.washing) return this.washGoals(player, out, { frame, at, palmOn, dirn });      // (at a pump, in a tub: D-160)
     if (player.sick) return player.sick.off ? out : this.sickGoals(player, out, { fx, fz, rx, rz, palmOn });      // (being sick: a hand on each knee, D-159)
-    if (player.tripping) return this.tripGoals(player, out, { frame, at, palmOn, dirn });      // (Nola's Trick: D-161)
+    if (player.tripping && !player.wields) return this.tripGoals(player, out, { frame, at, palmOn, dirn });      // (Nola's Trick: D-161)
     if (player.binding) return this.bindGoals(player, out, { frame, at, palmOn, dirn });      // (a bandage on yourself: D-161)
     if (player.eating) return this.eatGoals(player, out, { frame, at, palmOn, dirn });      // (eating, or drinking: D-155)
     if (player.fixing) return this.fixGoals(player, out, { frame, at, palmOn });      // (a weapon being mended: D-141)
@@ -688,6 +688,8 @@ export class PlayerBody {
     }
     this.gunAt = null;
     const bar = player.wields && !swim;
+    // (With something in your right hand it is your left that goes to their chest.)
+    if (bar && player.tripping) { const had = {}; this.tripGoals(player, had, { frame, at, palmOn, dirn }, -1); this.barGoals(player, out, kept, { frame, at, dirn, palmOn, dt }); if (!bothHands(player.wields)) out.l = had.l; return out; }
     if (bar && (!act || act.kind === 'punch' || act.kind === 'parry' || act.kind === 'turned')) return this.barGoals(player, out, kept, { frame, at, dirn, palmOn, dt });
     if (act) {
       const u = act.t;
@@ -1010,9 +1012,9 @@ export class PlayerBody {
     const knee = H.clone().addScaledVector(to, along).addScaledVector(pole, out), end = H.clone().addScaledVector(to, D), swing = (b, from, want) => { this.raised.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(_q1); _q2.setFromUnitVectors(from.normalize(), want.normalize()); b.quaternion.premultiply(_q1.clone().invert().multiply(_q2).multiply(_q1)); b.updateMatrixWorld(true); };
     swing(th, K.clone().sub(H), knee.clone().sub(H)); const K2 = ca.getWorldPosition(new THREE.Vector3()), F2 = ft.getWorldPosition(new THREE.Vector3()); swing(ca, F2.sub(K2), end.sub(K2));
   }
-  tripGoals(player, out, { frame, at, palmOn, dirn }) {
-    const T = player.tripping, V = frame(0), u = T.t / TRIP.secs, w = smooth(0, 0.28, u) * (1 - smooth(0.7, 1, u)), n = T.who, o = n.obj.position, c = new THREE.Vector3(o.x, o.y + 1.24 * (n.scale || 1), o.z).addScaledVector(V.F, -0.16), home = at(V, 0.2, -0.3, 0.32), to = home.lerp(c.addScaledVector(V.R, 0.1), w);
-    out.r = palmOn(1, to, dirn(V, -0.15, 0.75, 0.6), dirn(V, -0.05, -0.1, 1), 'press', 1); out.l = palmOn(-1, at(V, -0.2, -0.3, 0.32).lerp(at(V, -0.17, -0.24, 0.4), w), dirn(V, 0.2, 0.6, 0.75), dirn(V, 0.5, -0.4, 0.6), 'fist', 1); return out;
+  tripGoals(player, out, { frame, at, palmOn, dirn }, push = 1) {
+    const T = player.tripping, V = frame(0), u = T.t / TRIP.secs, w = smooth(0, 0.28, u) * (1 - smooth(0.7, 1, u)), n = T.who, o = n.obj.position, c = new THREE.Vector3(o.x, o.y + 1.24 * (n.scale || 1), o.z).addScaledVector(V.F, -0.16), home = at(V, 0.2 * push, -0.3, 0.32), to = home.lerp(c.addScaledVector(V.R, 0.1 * push), w);
+    out[push > 0 ? 'r' : 'l'] = palmOn(push, to, dirn(V, -0.15 * push, 0.75, 0.6), dirn(V, -0.05 * push, -0.1, 1), 'press', 1); if (push > 0) out.l = palmOn(-1, at(V, -0.2, -0.3, 0.32).lerp(at(V, -0.17, -0.24, 0.4), w), dirn(V, 0.2, 0.6, 0.75), dirn(V, 0.5, -0.4, 0.6), 'fist', 1); return out;
   }
   /**
    * Bandaging yourself (D-161, src/bindup.js). An arm: it is held across in front of you, and the other hand takes the roll over it, round under it and over again, going up it from the wrist. A leg:

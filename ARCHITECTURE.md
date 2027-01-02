@@ -102,6 +102,14 @@ src/
   tradepage.js        the trading page: for sale, the deal, your pack; a handbook page with no tab
   eat.js              eating and drinking with your own hands, in three bites (D-155)
   chests.js           chests that open (D-156): the lid, your two hands on it, what lies inside, how far the hinges are heard
+  perks.js            skills growing and the 52 perks (D-161): what each use counts for (`GROW`), what each perk does in numbers (`PERK`), picks earned, waiting and taken; whoever needs one asks `sheet.perk(id)`
+  perkpage.js, bgpage.js   one skill's page of the handbook, off the You page; and who you were, asked of an older game
+  background.js       the six backgrounds (D-161): skills, money, clothes, the thing brought home, their own replies, the "as a kid" lines
+  learned.js          what skills and a past give you outside any one thing (D-161): the notice, a second try, something small let go of, your own replies; `memory.perks`
+  lessons.js          Nola's and Gus's lessons, acted out (D-161): their state 'lesson', step by step
+  bindup.js           bandaging yourself with your own hands (D-161); `bindGoals` in body.js puts them there
+  norush.js           time slowed while you aim (D-161)
+  models/keepsakes.js the six things brought home
   locks.js            locks and picking them (D-158): what is locked and when, the pick, who finds it open; a quest's `keep` and `letGo`; its pieces are src/models/locks.js
   condition.js        how you are (D-159): hunger, sleep and drink by the game's hours, what they do to your sheet, what is said of it; words in data/condition.json
   clean.js            dirt, blood, wet clothes and the cold (D-160): on you, and as marks on each thing you wear; `condition.clean`

@@ -300,6 +300,14 @@ pictures with their smaller copies). Download to play both places: about 15 MB.
 | **With "Blood and gore" off there is no blood on you,** in the picture or in what anybody says | Build (`tools/checks/clean.mjs`) | Passing (D-160) |
 | **Nobody is seen undressed:** in a tub you are in an undershirt and drawers, and Lottie's door is shut | Looking | (D-160) |
 | **The words for dirt, washing and Lottie's are the plan doc's,** "Phase 4 words", parts 5, 6 and 17 | Build (`tools/lint.mjs`) | Passing (D-160) |
+| **Every perk does what its line says,** and nobody but you has any | Build (`tools/checks/perks.mjs`: most of them, with and without; the rest by hand) | Passing (D-161) |
+| **A first perk after about an hour of using a skill** (Matt's card, Jan 2) | Build (`tools/checks/perks.mjs`, by the sums in `HOUR`) | Passing (D-161) |
+| **A pick is for good,** and is asked about first | Build (`tools/checks/perks.mjs`) | Passing (D-161) |
+| **Bandaging yourself takes time and your own hands,** and the roll is used up when it is on, not before (Matt's card, Jan 2) | Build (`tools/checks/perks.mjs`) | Passing (D-161) |
+| **A fall of 10 feet does nothing, and one of 30 kills** (Matt's card, Jan 2) | Build (`tools/checks/perks.mjs`) | Passing (D-161) |
+| **A lesson is no fight and no crime,** and nobody is hurt in one | Build (`tools/checks/perks.mjs`) | Passing (D-161) |
+| **A background gives two skills to 20, its money and one keepsake,** and an older game keeps what it had | Build (`tools/checks/perks.mjs`, `tools/checks/first-game.mjs`) | Passing (D-161) |
+| **The words of the perks and the backgrounds are the plan doc's**, "Phase 4 words", parts 7 and 18 | Build (`tools/lint.mjs`) | Passing (D-161) |
 | **The guns' words are the plan doc's**, "Phase 4 words", part 10; it is "sawed-off", never "sawn-off" (Matt, Dec 26) | Build (`tools/lint.mjs`) | Passing (D-142) |
 | **What you wear is what is seen on you**, and the turning figure shows only what is worn, never what is picked (Matt's cards, Dec 27) | Build (`tools/clothes-check.js`) | Passing (D-148) |
 | **Gloves hide the thief's hook, the exile's, and any mark on a hand** while they are on (Matt, Dec 25) | Build (`tools/clothes-check.js`) | Passing (D-148) |
