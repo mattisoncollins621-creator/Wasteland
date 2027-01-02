@@ -805,10 +805,25 @@ export class PlayerBody {
     // (Its edge up and a little toward you: that is what the stone is on.)
     const lead = U.clone().addScaledVector(F, X.bench ? -0.2 : -0.3); lead.addScaledVector(d, -lead.dot(d)).normalize();
     out.l = palmOn(-1, G.clone().addScaledVector(U, W.r), F.clone().addScaledVector(R, 0.3).addScaledVector(U, -0.25).normalize(), U.clone().negate(), HAND_POSES.grip, 1, gripAlong(W.r));
+    if (X.apart) return this.apartGoals(player, out, { R, U, F, G, W, d, lead, up, palmOn });
     const u = (X.t / WEAR.stroke) % 1, there = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), near = W.gun ? 0.07 : 0.115, far = Math.max(near + (W.gun ? 0.06 : 0.12), Math.min(W.tip - up - 0.03, 0.4));
     const c = G.clone().addScaledVector(d, near + (far - near) * there).addScaledVector(lead, W.r + 0.006 + 0.022 * lift), n = lead.clone().negate(), f = F.clone().addScaledVector(R, -0.35); f.addScaledVector(lead, -f.dot(lead)).normalize();      // (the hand lies along the face of the stone, whichever way that is)
     out.r = palmOn(1, c.clone().addScaledVector(lead, 0.012), f, n, (this.rubPose ??= mixPose(HAND_POSES.flat, HAND_POSES.relaxed, 0.3)), 1, 0.1);      // (flat on it: bent, the fingers went through the stone)
     this.fixAt = { p: G.clone().addScaledVector(d, -up), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
+  }
+  /** Taking one to pieces (D-161): the right hand goes to one place on it after another, works a piece loose with a twist or two, and has it away and down; at the end what is left goes after them. */
+  apartGoals(player, out, { R, U, F, G, W, d, lead, up, palmOn }) {
+    const X = player.fixing, n = 4, all = WEAR.apart.secs, each = all * 0.9 / n, i = Math.min(n - 1, Math.floor(X.t / each)), u = Math.min(1, (X.t - i * each) / each), long = Math.min(W.tip - up, 0.36), place = [0.34, 0.72, 0.5, 0.18][i] * long + 0.05, to = smooth(0, 0.24, u), away = smooth(0.66, 1, u), twist = 0.55 * Math.sin(Math.max(0, Math.min(1, (u - 0.24) / 0.4)) * Math.PI * 4), last = smooth(all * 0.92, all, X.t);
+    const c = G.clone().addScaledVector(d, place).addScaledVector(lead, W.r + 0.012), low = c.clone().addScaledVector(R, 0.16).addScaledVector(U, -0.24).addScaledVector(F, -0.1), p = low.clone().lerp(c, to * (1 - away)).addScaledVector(lead, 0.05 * Math.sin(away * Math.PI));
+    const nn = lead.clone().negate().addScaledVector(R, -0.5).addScaledVector(d, twist).normalize(), f = F.clone().multiplyScalar(0.55).addScaledVector(R, -0.5).addScaledVector(U, -0.45); f.addScaledVector(nn, -f.dot(nn)).normalize(); out.r = palmOn(1, p, f, nn, 'grip', 1, 0.105);
+    for (const g of [out.l]) g.p.addScaledVector(U, -0.3 * last); this.partAt = { p: p.clone().addScaledVector(f, 0.02), i, shown: u > 0.6, q: twist + i, f, n: nn };
+    this.fixAt = { p: G.clone().addScaledVector(d, -up).addScaledVector(U, -0.3 * last), d, out: lead, n: new THREE.Vector3().crossVectors(d, lead), c, f, lead }; return out;
+  }
+  /** The little things that come off it: a screw, a spring, a plate and a pin, one in your fingers at a time. */
+  partShown(X) {
+    const P = X?.apart && this.partAt?.shown ? this.partAt : null; if (!P) { if (this.parts) for (const m of this.parts) m.visible = false; if (!X) this.partAt = null; return; }
+    this.parts ??= (() => { const steel = new THREE.MeshLambertMaterial({ color: 0x6f6a60 }), brass = new THREE.MeshLambertMaterial({ color: 0x8d7440 }), L = [new THREE.CylinderGeometry(0.0055, 0.004, 0.034, 8), new THREE.TorusGeometry(0.01, 0.0028, 6, 14), new THREE.BoxGeometry(0.03, 0.05, 0.004), new THREE.CylinderGeometry(0.004, 0.004, 0.055, 7)].map((g, i) => { const m = new THREE.Mesh(g, i === 1 || i === 3 ? brass : steel); m.name = 'weapon part'; m.frustumCulled = false; this.scene.add(m); return m; }); return L; })();
+    this.parts.forEach((m, i) => { m.visible = i === P.i; if (m.visible) { m.position.copy(P.p); m.quaternion.setFromUnitVectors(UP, P.f); } });
   }
   /**
    * Somebody held from behind (D-152, src/takedown.js): your right arm goes round their neck from its side, the crook of it under their chin, and your left hand is over their
@@ -1062,12 +1077,12 @@ export class PlayerBody {
   }
   /** The weapon in the left hand and what the right works it with, where the hands really are once the arms are solved. */
   fixShown(player, goals) {
-    const X = player.fixing, g = X && this.fixAt; if (!g) { if (this.fixObj) { this.fixObj.visible = false; this.stone.visible = this.rag.visible = false; } return; }
+    const X = player.fixing, g = X && this.fixAt; this.partShown(X); if (!g) { if (this.fixObj) { this.fixObj.visible = false; this.stone.visible = this.rag.visible = false; } return; }
     if (this.fixObj?.name !== X.kind) { this.fixObj?.removeFromParent(); this.fixObj = isGun(X.kind) ? gunAcross(X.kind) : isClothes(X.kind) ? foldedClothes(X.kind).mesh : weaponMesh(X.kind); this.fixObj.name = X.kind; this.fixObj.matrixAutoUpdate = false; this.fixObj.frustumCulled = false; this.scene.add(this.fixObj); }
     if (!this.stone) { const T = mendingTools(); this.stone = T.stone; this.rag = T.rag; this.scene.add(this.stone, this.rag); }
     const l = X.bench ? _b.set(0, 0, 0) : this.arm.l.hand.getWorldPosition(_b).sub(goals.l.p), r = this.arm.r.hand.getWorldPosition(_a).sub(goals.r.p), tool = X.rag ? this.rag : this.stone;
     this.fixObj.matrix.makeBasis(g.n, g.d, g.out).setPosition(g.p.clone().add(l)); this.fixObj.matrixWorldNeedsUpdate = true; this.fixObj.visible = true;
-    this.stone.visible = !X.rag; this.rag.visible = X.rag; const z = g.f.clone().addScaledVector(g.lead, -g.f.dot(g.lead)).normalize(); _gm.makeBasis(new THREE.Vector3().crossVectors(g.lead, z), g.lead, z); tool.quaternion.setFromRotationMatrix(_gm); tool.position.copy(g.c).add(r);
+    this.stone.visible = !X.rag && !X.apart; this.rag.visible = X.rag; const z = g.f.clone().addScaledVector(g.lead, -g.f.dot(g.lead)).normalize(); _gm.makeBasis(new THREE.Vector3().crossVectors(g.lead, z), g.lead, z); tool.quaternion.setFromRotationMatrix(_gm); tool.position.copy(g.c).add(r);
   }
   /** A hand held in view with nothing to do: fists up (F), or low and swaying (the menu's "always"). */
   restHand(sg, frame, at, dirn) {

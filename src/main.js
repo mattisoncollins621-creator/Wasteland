@@ -1037,7 +1037,9 @@ const brawl = makeBrawl({ save, player, area: () => area, barks: overboard.barks
 // The badly hurt, bandages, your own bleeding, and coming on a body (src/aid.js, D-138).
 // Wear and mending (D-141, src/wear.js). What is said of it is the Story chat's (src/data/arms.words.json).
 const wear = makeWear({ player, area: () => area, heard: (kind, vol) => playSound(kind, vol), pass: (mins) => { clock.skip(mins); timer.skipped(mins); }, onChange: () => { if (book?.is?.('pack')) pack.render(); }, onDress: () => { undressed = true; } });
-wear.onState = (kind, state, name) => narrate(isArmor(kind) ? CLOTHES_WORDS.worn[state - 1].replace('{armor}', name) : (isGun(kind) ? GUN_WORDS : ARM_WORDS).nowWorn[state - 1].replace('{weapon}', name)); wear.onMended = (key, bench) => narrate(ARM_WORDS.mended[bench ? 'bench' : 'kit'].replace('{weapon}', inWords(key)));
+wear.onState = (kind, state, name) => narrate(isArmor(kind) ? CLOTHES_WORDS.worn[state - 1].replace('{armor}', name) : (isGun(kind) ? GUN_WORDS : ARM_WORDS).nowWorn[state - 1].replace('{weapon}', name)); pack.apart = (key) => { if (player.club) player.clubDown(false); if (player.armed) player.holster(); if (body.fists) { body.fists = false; player.fistsUp = false; } if (player.held) freeHand(); play(); return wear.takeApart(key); };
+wear.onApart = () => { const it = item('mending_kit'); playSound('pickup', 0.7); hud.toast(`Took the ${inWords('mending_kit')} (${it.lb} lb). Carrying ${player.sheet.weight} of ${player.sheet.carryLimit} lb.`, 2600); };
+wear.onMended = (key, bench) => narrate(ARM_WORDS.mended[bench ? 'bench' : 'kit'].replace('{weapon}', inWords(key)));
 const aid = makeAid({ save, player, area: () => area, bodies, barks: overboard.barks, witness, standing, soundAt, playSound, voiceOf, pitchOf, gore, tell: narrate, dead: (id) => director.dead.has(id), on: () => !bench.active });
 /** Who cannot be killed until their story is done with them (PROTECT in src/npc.js): a quest ends it for one of the six with `mayDie(id)`. */
 PROTECT.over = (id) => !!save.memory?.mayDie?.[id];

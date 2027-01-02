@@ -27,7 +27,7 @@ export function makePerkPage({ $, player, book, nameOf, heard = () => {}, onTake
       body.innerHTML = `<h3>${esc(P.plain.replace('{Skill}', name))}<small>${Math.floor(s.skills[k])}</small></h3>
         <p class="picks"><b class="${n ? 'some' : ''}">${esc(n > 1 ? P.picks[2].replace('{n}', n) : P.picks[n])}</b>${next ? ` ${esc(P.next.replace('{n}', next))}` : ''}</p>
         ${sure || `${empty ? `<p>${esc(E.plain)}</p>` : `<div class="perklist">${L.map(row).join('')}</div>`}${moves ? `<h3>${esc(WORDS.shown.heading)}</h3><div class="perklist">${moves}</div>` : ''}`}
-        <div class="acts foot"><button class="quiet" data-back${L.some((x) => x.can) || ask ? '' : ' data-first'}>${esc(api.backWord)}</button></div>`;
+        ${ask ? '' : `<div class="acts foot"><button class="quiet" data-back${L.some((x) => x.can) ? '' : ' data-first'}>${esc(api.backWord)}</button></div>`}`;
     },
     backWord: 'Back',
     ask(id) { if (!api.list().find((x) => x.id === id)?.can) return false; api.asking = id; heard('page'); api.render(); book.nav?.put(body.querySelector('[data-sure="no"]')); return true; },

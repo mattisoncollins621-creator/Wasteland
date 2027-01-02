@@ -19,7 +19,7 @@ import { inWords, item, kindOfKey, marksOf, SLOTS, stackKey } from './items.js';
  * apart   secs: for taking one to pieces; from: how worn it must be (badly)
  * stroke  seconds from one stroke of the stone to the next
  */
-export const WEAR = { step: 5, most: 100, states: [35, 70], loss: 0.35, heavy: 2, clash: 1.6, guard: 0.8, world: 1.2, kit: { secs: 3.8, mends: [30, 0.55] }, bench: { secs: 4.4, mins: 10, near: 0.95 }, apart: { secs: 3.6, from: 70 }, stroke: 0.68 };
+export const WEAR = { step: 5, most: 100, states: [35, 70], loss: 0.35, heavy: 2, clash: 1.6, guard: 0.8, world: 1.2, kit: { secs: 3.8, mends: [30, 0.55] }, bench: { secs: 4.4, mins: 10, near: 0.95 }, apart: { secs: 3.6, from: 70 }, stroke: 0.68, look: -0.42 };      // (look: your eyes go down to what is in your hands)
 
 /** How worn the thing on this line of a pack is, 0 to 100. */
 export const wornOf = (key) => +(marksOf(key).w || 0);
@@ -88,7 +88,7 @@ export function makeWear({ player, area, tell, heard, pass, onChange = () => {},
     tick(dt) {
       if (!job) return; const J = job, X = player.fixing;
       if (!X || !api.free || player.blow || player.fistsUp || player.armed || !sheet().stack(J.key) || (J.bench ? !api.bench : Math.hypot(player.pos.x - J.at[0], player.pos.z - J.at[1]) > 1.2)) return api.stop();
-      const n0 = Math.floor(J.t / WEAR.stroke); J.t += dt; X.t = J.t; if (J.apart) { if (J.t === dt) heard('takeApart', 0.9); } else if (Math.floor(J.t / WEAR.stroke) > n0 || J.t === dt) heard('mend', 0.9);
+      const n0 = Math.floor(J.t / WEAR.stroke); J.t += dt; X.t = J.t; if (!J.bench && J.t < 0.7) player.pitch += (WEAR.look - player.pitch) * Math.min(1, dt * 6); if (J.apart) { if (J.t === dt) heard('takeApart', 0.9); } else if (Math.floor(J.t / WEAR.stroke) > n0 || J.t === dt) heard('mend', 0.9);
       // (Your eyes go to the work as you begin on it, and are your own after that.)
       if (J.t < 0.7) { const k = Math.min(1, dt * 7); player.pitch += ((J.bench ? -0.72 : -0.42) - player.pitch) * k; if (J.bench) { const want = J.bench.yaw, d = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)); player.yaw += d * k; } }
       if (J.t < J.secs) return; const U = player.sheet, G = GROW.repair;
